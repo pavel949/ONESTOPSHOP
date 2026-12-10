@@ -1740,7 +1740,7 @@ function AppContent() {
       stays: `${activeDestinationName} Hotels, Resorts, Villas, Condos & New Builds | One-Stop Abroad`,
       experiences: `${activeDestinationName} Sea Programs, Yachts, Catamarans & Shows | One-Stop Abroad`,
       services: `${activeDestinationName} Cleaning, Repairs, Fast-Track & 40+ Phuket Crew | One-Stop Abroad`,
-      situations: `${activeDestinationName} Особенные ситуации иностранца за рубежом | One-Stop Abroad`,
+      situations: `Особые ситуации за рубежом — ${activeDestinationName} | One-Stop Abroad`,
       relocation: `${activeDestinationName} Visas, TM30 & Relocation Guide | One-Stop Abroad`,
       investments: `${activeDestinationName} Investment Villas & Freehold Condos | One-Stop Abroad`,
       'become-partner': `Become a Partner — Property Owners, Services & Experiences | One-Stop Abroad`,
@@ -1785,11 +1785,11 @@ function AppContent() {
       <div className="min-h-screen bg-[#FAF8F4] flex flex-col items-center justify-center p-6 text-center text-[#14171A]">
         <RotateCw className="w-7 h-7 text-[#0F4C4C] animate-spin mb-4" strokeWidth={1.75} />
         <h2 className="text-panel">
-          {t('Загружаем ваш консьерж-сервис', 'Preparing your concierge')}
+          {t('Открываем каталог', 'Preparing your concierge')}
         </h2>
         <p className="text-sm text-[#5E666E] mt-1">
           {t(
-            'Подбираем виллы, комплексы, яхты и команду на острове...',
+            'Собираем виллы, яхты и сервисы — это займёт пару секунд…',
             'Loading residences, yachts, and on-island specialists...'
           )}
         </p>
@@ -1965,7 +1965,7 @@ function AppContent() {
                                   {t('Долгосрочная аренда', 'Long-Term Leases')}
                                 </div>
                                 <div className="text-[11px] text-[#5E666E]">
-                                  {t('Помесячные контракты 1–12 мес. и релокация', 'Monthly contracts 1–12 mos & family leases')}
+                                  {t('Договор на 1–12 месяцев и помощь с переездом', 'Monthly contracts 1–12 mos & family leases')}
                                 </div>
                               </button>
                               <button
@@ -1979,10 +1979,10 @@ function AppContent() {
                                 className="w-full px-3 py-2.5 rounded-xl text-left hover:bg-[#FAF8F4] transition-colors cursor-pointer"
                               >
                                 <div className="font-semibold text-[#14171A]">
-                                  {t('Лучшие комплексы для аренды', 'Featured Rental Complexes')}
+                                  {t('Жилые комплексы', 'Featured Rental Complexes')}
                                 </div>
                                 <div className="text-[11px] text-[#5E666E]">
-                                  {t('Каталог резиденций с планировками и картой', 'Project directory with floorplans & amenities')}
+                                  {t('Планировки, расположение и свободные квартиры', 'Project directory with floorplans & amenities')}
                                 </div>
                               </button>
                               <div className="h-px bg-[#14171A]/[0.07] my-1" />
@@ -2012,7 +2012,7 @@ function AppContent() {
                                   },
                                   shows_events: {
                                     title: 'Шоу, билеты и пляжные клубы',
-                                    desc: 'VIP-ложи на шоу, Muay Thai и кабаны у моря',
+                                    desc: 'VIP-места на шоу, муай-тай и пляжные клубы',
                                   },
                                   food_culture: {
                                     title: 'Гастрономия, шеф-повар и культура',
@@ -2020,7 +2020,7 @@ function AppContent() {
                                   },
                                   wellness_nature: {
                                     title: 'Велнес, гольф и заповедная природа',
-                                    desc: 'Слоновьи заповедники, гольф-клубы и выездной SPA',
+                                    desc: 'Заповедники слонов, гольф и спа с выездом',
                                   },
                                 };
                                 const fb = ruFallback[v.id] || ruFallback[v.slug];
@@ -2140,7 +2140,7 @@ function AppContent() {
                                 }}
                                 className="w-full px-3 py-2 rounded-xl text-left font-semibold text-[#0F4C4C] hover:bg-[#0F4C4C]/[0.06] transition-colors cursor-pointer"
                               >
-                                {t('Все особые ситуации иностранца →', 'Explore All Expat Life Situations →')}
+                                {t('Все особые ситуации →', 'Explore All Expat Life Situations →')}
                               </button>
                             </div>
                           )}
@@ -2176,7 +2176,7 @@ function AppContent() {
                                   {t('Вторичное жильё', 'Resale Properties')}
                                 </div>
                                 <div className="text-[11px] text-[#5E666E]">
-                                  {t('Готовые виллы и апартаменты с подтверждённым ADR', 'Title-ready villas & condos with audited yield')}
+                                  {t('Готовые виллы и апартаменты с подтверждённой доходностью', 'Title-ready villas & condos with audited yield')}
                                 </div>
                               </button>
                               <button
@@ -2192,7 +2192,7 @@ function AppContent() {
                                   {t('Застройщики', 'Vetted Developers')}
                                 </div>
                                 <div className="text-[11px] text-[#5E666E]">
-                                  {t('Реестр девелоперов, сданные объекты и гарантии', 'Track record, delivered units & live projects')}
+                                  {t('Проверенные застройщики и их сданные объекты', 'Track record, delivered units & live projects')}
                                 </div>
                               </button>
                             </div>
@@ -2288,7 +2288,7 @@ function AppContent() {
                         <div className="text-[11px] text-[#5E666E] truncate">
                           {isAuthenticated
                             ? `${firebaseUser?.email}${isAdmin ? ' · Admin' : ''}`
-                            : t('Войдите для броней и «Моего хаба»', 'Sign in for bookings & My Hub')}
+                            : t('Войдите, чтобы видеть брони и заявки', 'Sign in for bookings & My Hub')}
                         </div>
                       </div>
                       {isAuthenticated ? (
@@ -2338,11 +2338,11 @@ function AppContent() {
                       >
                         <span className="inline-flex items-center gap-2.5">
                           <UserCheck className="w-4 h-4 text-[#0F4C4C]" strokeWidth={1.6} />
-                          <span>{t('Мой хаб и бронирования', 'My Hub & Bookings')}</span>
+                          <span>{t('Личный кабинет', 'My Hub & Bookings')}</span>
                         </span>
                         {profile?.kycStatus === 'verified' && (
                           <span className="text-[11px] font-semibold text-[#157F56]">
-                            {t('Верифицирован', 'Verified')}
+                            {t('Профиль подтверждён', 'Verified')}
                           </span>
                         )}
                       </button>
@@ -2360,7 +2360,7 @@ function AppContent() {
                         }`}
                       >
                         <LifeBuoy className="w-4 h-4 text-[#0F4C4C]" strokeWidth={1.6} />
-                        <span>{t('Особые ситуации иностранца', 'Expat Life Situations')}</span>
+                        <span>{t('Особые ситуации', 'Expat Life Situations')}</span>
                       </button>
 
                       <button
@@ -2446,7 +2446,7 @@ function AppContent() {
                         className="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left font-medium text-[#14171A] hover:bg-[#FAF8F4] transition-colors cursor-pointer"
                       >
                         <Sparkles className="w-4 h-4 text-[#C89B3C]" strokeWidth={1.6} />
-                        <span>{t('Подобрать план переезда', 'Plan Your Move Quiz')}</span>
+                        <span>{t('Составить план переезда', 'Plan Your Move Quiz')}</span>
                       </button>
 
                       <button
@@ -2459,7 +2459,7 @@ function AppContent() {
                       >
                         <span className="inline-flex items-center gap-2">
                           <AlertTriangle className="w-4 h-4" strokeWidth={1.75} />
-                          <span>{t('24/7 Экстренная помощь SOS', '24/7 Emergency SOS')}</span>
+                          <span>{t('Экстренная помощь 24/7', '24/7 Emergency SOS')}</span>
                         </span>
                         <span className="text-[11px] font-mono">24/7</span>
                       </button>
@@ -2697,7 +2697,7 @@ function AppContent() {
                           activeDestinationId === 'phuket'
                             ? t('40+ специалистов на месте', '40+ specialists on site')
                             : t(
-                                `${staffRoster.filter((s) => s.destinationId === activeDestinationId).length || 5}+ локальных служб`,
+                                `${staffRoster.filter((s) => s.destinationId === activeDestinationId).length || 5}+ местных служб`,
                                 `${staffRoster.filter((s) => s.destinationId === activeDestinationId).length || 5}+ on-island desks`
                               )
                         }
@@ -3057,11 +3057,11 @@ function AppContent() {
                   ) : (
                     <div className="bg-white border border-[#14171A]/[0.08] shadow-[0_2px_14px_rgba(20,23,26,0.05)] rounded-2xl p-10 text-center space-y-4">
                       <h2 className="text-section text-[#14171A]">
-                        {t('Войдите, чтобы открыть «Мой хаб»', 'Sign in to open My Abroad Hub')}
+                        {t('Войдите в личный кабинет', 'Sign in to open My Abroad Hub')}
                       </h2>
                       <p className="text-sm text-[#5E666E] max-w-md mx-auto leading-relaxed">
                         {t(
-                          'Управляйте бронированиями жилья, трансферами, избранными виллами, визовым чек-листом и заявками 24/7 в одном окне.',
+                          'Здесь собраны ваши брони, трансферы, избранное, документы для визы и заявки. Всё в одном месте.',
                           'Manage your active stays, airport transfers, saved homes, visa checklist, and 24/7 support requests in one place.'
                         )}
                       </p>
@@ -3250,7 +3250,7 @@ function AppContent() {
                 </div>
                 <p className="text-xs text-[#5E666E] mt-1.5 leading-relaxed max-w-sm">
                   {t(
-                    'Управляемая экосистема жизни, аренды, сервисов, впечатлений и инвестиций за рубежом со своей командой на месте и эскроу-защитой.',
+                    'Жильё, сервисы, впечатления и покупка недвижимости за рубежом. Наша команда работает на месте, а оплата проходит через защищённый счёт.',
                     'Managed living, curated stays, home care, private charters, and real estate advisory abroad — backed by our on-island team & escrow protection.'
                   )}
                 </p>
@@ -3265,7 +3265,7 @@ function AppContent() {
                 </span>
                 <span className="text-[11px] font-semibold text-[#157F56] bg-[#ECF7F2] border border-[#157F56]/20 rounded-lg px-2.5 py-1.5 inline-flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>{t('40+ на острове · Эскроу', '40+ On-Island · Escrow')}</span>
+                  <span>{t('40+ человек на месте · Защищённая оплата', '40+ On-Island · Escrow')}</span>
                 </span>
               </div>
             </div>
@@ -3339,7 +3339,7 @@ function AppContent() {
                     onClick={() => setShowQuiz(true)}
                     className="hover:text-[#0F4C4C] transition-colors cursor-pointer text-left"
                   >
-                    {t('1-мин подбор плана', '1-Min Relocation Quiz')}
+                    {t('Подбор плана за минуту', '1-Min Relocation Quiz')}
                   </button>
                 </li>
                 <li>
@@ -3348,7 +3348,7 @@ function AppContent() {
                     onClick={() => setBundleDrawerOpen(true)}
                     className="hover:text-[#0F4C4C] transition-colors cursor-pointer text-left"
                   >
-                    {t('Единый маршрут (−5%)', 'Trip Bundle (−5%)')}
+                    {t('Маршрут поездки (−5%)', 'Trip Bundle (−5%)')}
                   </button>
                 </li>
                 <li>
@@ -3364,7 +3364,7 @@ function AppContent() {
                     }}
                     className="hover:text-[#0F4C4C] transition-colors cursor-pointer text-left"
                   >
-                    {t('Мой хаб и бронирования', 'My Abroad Hub')}
+                    {t('Личный кабинет', 'My Abroad Hub')}
                   </button>
                 </li>
                 <li>
@@ -3385,7 +3385,7 @@ function AppContent() {
             {/* Col 4: 24/7 Direct Concierge & SOS */}
             <div className="lg:col-span-3 space-y-3">
               <div className="font-display font-bold text-xs uppercase tracking-wider text-[#14171A]">
-                {t('Прямой консьерж 24/7', '24/7 Direct Concierge')}
+                {t('Консьерж на связи 24/7', '24/7 Direct Concierge')}
               </div>
               <div className="space-y-1.5">
                 <a
@@ -3413,7 +3413,7 @@ function AppContent() {
                   className="px-3.5 py-2 rounded-xl bg-[#FFF5F5] border border-[#C53030]/30 hover:bg-[#C53030] text-[#C53030] hover:text-white font-semibold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <AlertTriangle className="w-3.5 h-3.5" />
-                  <span>{t('24/7 Экстренный SOS', '24/7 Emergency SOS')}</span>
+                  <span>{t('SOS 24/7', '24/7 Emergency SOS')}</span>
                 </button>
 
                 {isAdmin && (
@@ -3424,7 +3424,7 @@ function AppContent() {
                     className="px-3 py-2 rounded-xl border border-[#C89B3C]/50 text-[#9A6B17] hover:bg-[#FDF6E9] transition-colors text-xs font-semibold cursor-pointer"
                   >
                     {seedingCatalog
-                      ? t('Синхронизация...', 'Syncing...')
+                      ? t('Обновляем…', 'Syncing...')
                       : t('Обновить каталог', 'Sync Catalog')}
                   </button>
                 )}

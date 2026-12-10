@@ -146,7 +146,7 @@ interface ServicesMarketplaceProps {
 
 const OFFERING_SUBCATEGORY_RU: Record<string, string> = {
   'Deep Cleaning': 'Глубокий клининг вилл',
-  'Engineering & AC Repair': 'Инженерия, электрика и ремонт AC',
+  'Engineering & AC Repair': 'Электрика, сантехника и ремонт кондиционеров',
   'Pest Control': 'Дезинсекция и защита от термитов',
   'Pool & Garden': 'Бассейн и сад',
   'Turnkey Care': 'Ежемесячный уход за домом',
@@ -776,7 +776,7 @@ export default function ServicesMarketplace({
   return (
     <div className="space-y-8">
       <MarketplacePageHeader
-        eyebrow={<>{destinationName} · {t('40+ штатных специалистов и проверенные партнёры', '40+ Local Staff & Trusted Partner Network')}</>}
+        eyebrow={<>{destinationName} · {t('40+ специалистов в штате и проверенные партнёры', '40+ Local Staff & Trusted Partner Network')}</>}
         title={<>{activeGroupMeta
               ? lang === 'ru'
                 ? activeGroupMeta.labelRu
@@ -790,7 +790,7 @@ export default function ServicesMarketplace({
                 ? activeGroupMeta.subtitleRu
                 : activeGroupMeta.subtitleEn
               : t(
-                  'Вызывайте нашу команду на острове для клининга, ремонта и дезинсекции, арендуйте застрахованные авто и трансферы, оформляйте визы, налоги и компании.',
+                  'Уборка, ремонт и дезинсекция силами нашей команды, застрахованные авто и трансферы, визы, налоги и регистрация компании.',
                   'Dispatch our salaried island teams for deep cleaning and repairs, rent insured vehicles, or engage bilingual legal, tax, and company formation advisors.'
                 )}</>}
         actions={<><button
@@ -799,7 +799,7 @@ export default function ServicesMarketplace({
             className="lg:hidden px-4 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
           >
             <Send className="w-3.5 h-3.5" />
-            <span>{t('Отправить запрос на сервис', 'Send Service Enquiry')}</span>
+            <span>{t('Оставить заявку', 'Send Service Enquiry')}</span>
           </button>
           {canPublish && (
           <button
@@ -884,7 +884,7 @@ export default function ServicesMarketplace({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={t(
-                    'Поиск услуги: клининг, AC, виза DTV, налоги, компания, Alphard...',
+                    'Уборка, кондиционер, виза DTV, налоги, Alphard…',
                     'Search services: cleaning, AC, DTV visa, tax, company, Alphard...'
                   )}
                   className="w-full pl-8 pr-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A] placeholder-[#8A929A] focus:outline-none focus:border-[#0F4C4C]"
@@ -898,7 +898,7 @@ export default function ServicesMarketplace({
                 className="px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A] focus:outline-none focus:border-[#0F4C4C] cursor-pointer"
               >
                 <option value="all">{t('Любой исполнитель', 'All teams & partners')}</option>
-                <option value="inhouse">{t('Штатная команда 40+', 'Local 40+ Staff')}</option>
+                <option value="inhouse">{t('Наша команда', 'Local 40+ Staff')}</option>
                 <option value="partner">{t('Проверенные партнёры', 'Verified Partners')}</option>
               </select>
 
@@ -993,7 +993,7 @@ export default function ServicesMarketplace({
                       <>
                         <span aria-hidden="true">·</span>
                         <span className="text-[#0F4C4C] font-semibold">
-                          {t(`Ответ за ${matchedVert.slaMinutes} мин`, `Reply in ${matchedVert.slaMinutes} min`)}
+                          {t(`Ответим за ${matchedVert.slaMinutes} мин`, `Reply in ${matchedVert.slaMinutes} min`)}
                         </span>
                       </>
                     )}
@@ -1002,7 +1002,7 @@ export default function ServicesMarketplace({
                         <span aria-hidden="true">·</span>
                         <span className="inline-flex items-center gap-1 font-medium text-[#157F56]">
                           <ShieldCheck className="w-3.5 h-3.5" />
-                          <span>{t('Штатная команда 40+', 'Local 40+ Crew')}</span>
+                          <span>{t('Наша команда', 'Local 40+ Crew')}</span>
                         </span>
                       </>
                     )}
@@ -1052,7 +1052,7 @@ export default function ServicesMarketplace({
                   <span className="text-xs font-semibold text-[#0F4C4C] inline-flex items-center gap-1.5">
                     <Car className="w-4 h-4" />
                     <span>
-                      {t('Парк авто для самостоятельной аренды и с водителем', 'Insured Car Fleet (Self-Drive & Chauffeur)')}
+                      {t('Автомобили с водителем и без', 'Insured Car Fleet (Self-Drive & Chauffeur)')}
                     </span>
                   </span>
                   <span className="text-[11px] font-mono text-[#5E666E]">
@@ -1115,7 +1115,7 @@ export default function ServicesMarketplace({
               <div className="bg-white border border-dashed border-[#14171A]/[0.15] rounded-2xl p-10 text-center space-y-3">
                 <p className="text-sm text-[#14171A] font-medium">
                   {t(
-                    `По заданным фильтрам в ${destinationName} подходящие сервисы не найдены.`,
+                    `В локации ${destinationName} по этим фильтрам ничего не нашлось. Попробуйте их ослабить или оставьте заявку.`,
                     `No verified providers matched these filters in ${destinationName}.`
                   )}
                 </p>
@@ -1173,7 +1173,7 @@ export default function ServicesMarketplace({
                           <span aria-hidden="true">·</span>
                           <span className="inline-flex items-center gap-1 font-medium text-[#157F56]">
                             <ShieldCheck className="w-3.5 h-3.5" />
-                            <span>{t('Проверен · Защита заказа', 'Verified · Order Protection')}</span>
+                            <span>{t('Проверен · Оплата защищена', 'Verified · Order Protection')}</span>
                           </span>
                         </>
                       )}
@@ -1234,14 +1234,14 @@ export default function ServicesMarketplace({
           <div className="bg-white border border-[#C89B3C]/35 p-5 rounded-2xl space-y-3.5 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
             <div>
               <span className="text-[11px] font-semibold text-[#A57A22] uppercase tracking-wider">
-                {t('Прямой консьерж-деск', 'Direct Concierge Desk')}
+                {t('Консьерж', 'Direct Concierge Desk')}
               </span>
               <h3 className="text-card text-[#14171A] mt-0.5">
                 {t('Нужен нестандартный сервис?', 'Need a Custom Service Quote?')}
               </h3>
               <p className="text-xs text-[#5E666E] mt-1 leading-relaxed">
                 {t(
-                  'Все заявки на сервисы сохраняются в вашем кабинете и дублируются напрямую менеджеру.',
+                  'Опишите задачу — менеджер подберёт исполнителя. Заявка сохранится в личном кабинете.',
                   'All service enquiries are tracked in your dashboard and routed directly to our concierge lead.'
                 )}
               </p>
@@ -1252,7 +1252,7 @@ export default function ServicesMarketplace({
               className="w-full py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
               <Send className="w-3.5 h-3.5" />
-              <span>{t('Оставить заявку на сервис', 'Submit Service Enquiry')}</span>
+              <span>{t('Оставить заявку', 'Submit Service Enquiry')}</span>
             </button>
             <div className="grid grid-cols-1 gap-2 pt-1 text-xs">
               <a
@@ -1279,12 +1279,12 @@ export default function ServicesMarketplace({
           <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-2xl space-y-5 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
             <div>
               <h3 className="text-card text-[#14171A]">
-                {t('Мои заказы и защита оплаты', 'Scheduled Services & Protection')}
+                {t('Мои заказы', 'Scheduled Services & Protection')}
               </h3>
               <p className="text-xs text-[#5E666E] mt-1">
                 {isAuthenticated
                   ? t(
-                      'Отслеживайте активные заявки и подтверждайте выполнение работ.',
+                      'Здесь видно, что в работе, и здесь же вы подтверждаете выполнение.',
                       'Review your active requests and confirm job completion once work is delivered.'
                     )
                   : t(
@@ -1303,7 +1303,7 @@ export default function ServicesMarketplace({
                   </p>
                   <p className="text-xs text-[#5E666E] mt-1">
                     {t(
-                      'Выберите специалиста слева для бронирования с защитой оплаты.',
+                      'Выберите услугу в списке — оплата будет защищена до подтверждения работы.',
                       'Book any specialist on the left to schedule with Payment Protection.'
                     )}
                   </p>
@@ -1348,7 +1348,7 @@ export default function ServicesMarketplace({
                       )}
 
                       <div className="flex justify-between items-center text-xs pt-2 border-t border-[#14171A]/[0.08]">
-                        <span className="text-[#5E666E]">{t('Сумма под защитой', 'Protected Total')}</span>
+                        <span className="text-[#5E666E]">{t('Защищённая сумма', 'Protected Total')}</span>
                         <span className="text-[#14171A] font-mono font-semibold tabular-nums">
                           {formatPrice(ticket.price)} {currency}
                         </span>
@@ -1393,10 +1393,10 @@ export default function ServicesMarketplace({
               <div className="px-6 py-4 bg-[#FAF8F4] border-b border-[#14171A]/[0.08] flex items-center justify-between">
                 <span className="font-display font-semibold text-sm text-[#14171A]">
                   {bookingForCar
-                    ? t('Бронирование авто с защитой', 'Reserve Insured Vehicle')
+                    ? t('Бронирование авто', 'Reserve Insured Vehicle')
                     : bookingForOffering
-                      ? t('Вызов штатной команды 40+', 'Dispatch 40+ Team / Care Order')
-                      : t('Заказ сервиса с защитой', 'Schedule Protected Service')}
+                      ? t('Вызов нашей команды', 'Dispatch 40+ Team / Care Order')
+                      : t('Заказ услуги', 'Schedule Protected Service')}
                 </span>
                 <button
                   type="button"
@@ -1421,7 +1421,7 @@ export default function ServicesMarketplace({
                   </h4>
                   <p className="text-xs text-[#5E666E] leading-relaxed">
                     {t(
-                      'Заказ подтверждён. Вы также можете сразу уточнить детали у менеджера в WhatsApp или по email.',
+                      'Заказ подтверждён. Детали можно уточнить у менеджера в WhatsApp или по почте.',
                       'Your booking is confirmed and protected until completion. You can also share arrival or access details directly with our desk.'
                     )}
                   </p>
@@ -1531,7 +1531,7 @@ export default function ServicesMarketplace({
                   {userBookings.length > 0 && (
                     <div>
                       <label className="text-xs font-medium text-[#5E666E] block mb-1">
-                        {t('Привязать к вашей брони жилья (опционально)', 'Link to your stay booking (optional)')}
+                        {t('Связать с бронью жилья (по желанию)', 'Link to your stay booking (optional)')}
                       </label>
                       <select
                         value={selectedBookingId}
@@ -1564,13 +1564,13 @@ export default function ServicesMarketplace({
                   </div>
                   <div>
                     <label className="text-xs font-medium text-[#5E666E] block mb-1">
-                      {t('Комментарии (опционально)', 'Details (optional)')}
+                      {t('Комментарий (по желанию)', 'Details (optional)')}
                     </label>
                     <input
                       type="text"
                       maxLength={500}
                       placeholder={t(
-                        'Код ворот, номер рейса, пожелания...',
+                        'Код от ворот, номер рейса, пожелания',
                         'Gate code, flight number, wishes...'
                       )}
                       value={orderNotes}
@@ -1614,10 +1614,10 @@ export default function ServicesMarketplace({
                       className="px-4 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl cursor-pointer disabled:opacity-60"
                     >
                       {loading || submittingPayment
-                        ? t('Проверяем оплату...', 'Processing Checkout...')
+                        ? t('Проверяем оплату…', 'Processing Checkout...')
                         : paymentMethod === 'manager_invoice'
                           ? t('Оформить и выставить счёт', 'Confirm & Issue Invoice')
-                          : t('Оплатить в эскроу и заказать', 'Pay with Escrow & Order')}
+                          : t('Оплатить и заказать', 'Pay with Escrow & Order')}
                     </button>
                   </div>
                 </div>
@@ -1644,7 +1644,7 @@ export default function ServicesMarketplace({
             >
               <div className="px-6 py-4 bg-[#FAF8F4] border-b border-[#14171A]/[0.08] flex items-center justify-between">
                 <span className="font-display font-semibold text-sm text-[#14171A]">
-                  {t('Запрос на сервис / консьерж', 'Service Enquiry')}
+                  {t('Заявка консьержу', 'Service Enquiry')}
                 </span>
                 <button
                   type="button"
@@ -1664,7 +1664,7 @@ export default function ServicesMarketplace({
                     </p>
                     <p className="text-xs text-[#5E666E] leading-relaxed">
                       {t(
-                        `Запрос сохранён в вашем кабинете и направлен на ${ADMIN_CONTACT_EMAIL}. Для мгновенного ответа продублируйте в WhatsApp:`,
+                        `Заявка сохранена в личном кабинете, менеджер уже её видит. Если вопрос срочный, напишите в WhatsApp:`,
                         `Your enquiry is tracked in My Hub and routed to ${ADMIN_CONTACT_EMAIL}. For instant response, continue in WhatsApp or Email:`
                       )}
                     </p>
@@ -1783,7 +1783,7 @@ export default function ServicesMarketplace({
                       rows={3}
                       maxLength={1800}
                       placeholder={t(
-                        'Укажите район, количество гостей/комнат, номер рейса или особые пожелания...',
+                        'Район, сколько гостей или комнат, номер рейса, особые пожелания',
                         'Specify area, number of guests/bedrooms, flight number, or special requests...'
                       )}
                       value={enquiryMessage}
@@ -1798,10 +1798,10 @@ export default function ServicesMarketplace({
                     className="w-full py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60"
                   >
                     {enquirySending
-                      ? t('Отправляем...', 'Sending...')
+                      ? t('Отправляем…', 'Sending...')
                       : isAuthenticated
                         ? t('Отправить запрос', 'Submit Service Enquiry')
-                        : t('Войти через Google для отправки', 'Sign in with Google to Submit')}
+                        : t('Войти через Google и отправить', 'Sign in with Google to Submit')}
                   </button>
 
                   <div className="pt-2 border-t border-[#14171A]/[0.08] flex items-center justify-between text-[11px] text-[#5E666E]">
@@ -1980,7 +1980,7 @@ export default function ServicesMarketplace({
                       rows={3}
                       maxLength={1500}
                       placeholder={t(
-                        'Что входит в услугу, сроки выполнения, языки...',
+                        'Что входит в услугу, сроки, языки',
                         'Describe deliverables, turnaround SLA, and languages supported...'
                       )}
                       value={newProv.description}
@@ -2003,7 +2003,7 @@ export default function ServicesMarketplace({
                       className="px-5 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60"
                     >
                       {creatingProvider
-                        ? t('Сохраняем...', 'Saving...')
+                        ? t('Сохраняем…', 'Saving...')
                         : isAdmin
                           ? t('Опубликовать', 'Publish Live')
                           : t('Отправить заявку', 'Submit Application')}

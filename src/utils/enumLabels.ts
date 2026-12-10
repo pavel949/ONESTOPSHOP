@@ -7,7 +7,7 @@ type Translate = (ru: string, en: string) => string;
 const LABELS: Record<string, [ru: string, en: string]> = {
   // Lifecycle statuses (bookings, tickets, invoices, enquiries, SOS, partners, KYC)
   pending: ['Ожидает', 'Pending'],
-  escrow: ['В эскроу', 'In escrow'],
+  escrow: ['Оплата защищена', 'In escrow'],
   active: ['Активно', 'Active'],
   completed: ['Завершено', 'Completed'],
   cancelled: ['Отменено', 'Cancelled'],
@@ -24,7 +24,7 @@ const LABELS: Record<string, [ru: string, en: string]> = {
   reserved: ['Забронировано', 'Reserved'],
   available: ['Доступно', 'Available'],
   sold: ['Продано', 'Sold'],
-  dispatched: ['Команда выехала', 'Dispatched'],
+  dispatched: ['Команда в пути', 'Dispatched'],
   on_site: ['На месте', 'On site'],
   resolved: ['Решено', 'Resolved'],
   approved: ['Одобрено', 'Approved'],
@@ -36,7 +36,7 @@ const LABELS: Record<string, [ru: string, en: string]> = {
   // Partner tiers & tracks
   pending_review: ['На проверке', 'Pending review'],
   verified_partner: ['Проверенный партнёр', 'Verified partner'],
-  exclusive_managed: ['Эксклюзивное управление', 'Exclusive managed'],
+  exclusive_managed: ['Под нашим управлением', 'Exclusive managed'],
   property_owner: ['Владелец недвижимости', 'Property owner'],
   service_provider: ['Поставщик услуг', 'Service provider'],
   experience_operator: ['Оператор впечатлений', 'Experience operator'],

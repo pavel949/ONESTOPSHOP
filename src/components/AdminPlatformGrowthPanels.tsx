@@ -344,7 +344,7 @@ export default function AdminPlatformGrowthPanels({
                       >
                         <option value="pending_review">{t('На проверке', 'Pending Review')}</option>
                         <option value="verified_partner">{t('Проверенный партнёр', 'Verified Partner')}</option>
-                        <option value="exclusive_managed">{t('Эксклюзивное управление', 'Exclusive Managed')}</option>
+                        <option value="exclusive_managed">{t('Под нашим управлением', 'Exclusive Managed')}</option>
                       </select>
                     </label>
 

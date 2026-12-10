@@ -407,9 +407,15 @@ app.get('/api/ical/:propertySlug', (req, res) => {
   return res.send(icsBody);
 });
 
+// One voice for every AI answer: the platform's calm, friendly, competent tone.
+function voiceInstruction(lang: unknown): string {
+  const ru = lang === 'ru';
+  return `Write in ${ru ? 'Russian' : 'English'}. Voice: calm, friendly and competent, like an experienced local advisor talking to a client. Plain words, short sentences, no hype, no exclamation marks, no capital-letter emphasis. Say what is certain, flag what must be checked with a lawyer or the immigration office, and end with one practical next step.${ru ? ' Use natural Russian, not calques from English; prefer «защищённая оплата» to «эскроу» and «квартира» or «объект» to «юнит».' : ''}`;
+}
+
 // Gemini Relocation & Local Guide Chat (with Google Search Grounding)
 app.post('/api/gemini/chat', async (req, res) => {
-  const { message, visaType, userContext, destinationName } = req.body || {};
+  const { message, visaType, userContext, destinationName, lang } = req.body || {};
   const dest = destinationName || 'Phuket';
 
   const client = getGeminiClient();
@@ -444,7 +450,9 @@ Target Visa Track: ${visaType || 'General inquiry'}
 
 Client Question: "${String(message || '').slice(0, 1000)}"
 
-Provide accurate, practical guidance for ${dest} covering visa requirements, local address registration (TM30 / local equivalent), neighborhoods, schools, or property ownership rules. Keep the response concise (3–4 well-structured paragraphs or bullet sections) and use Google Search grounding for current regulations.`;
+Provide accurate, practical guidance for ${dest} covering visa requirements, local address registration (TM30 / local equivalent), neighborhoods, schools, or property ownership rules. Keep the response concise (3–4 well-structured paragraphs or bullet sections) and use Google Search grounding for current regulations.
+
+${voiceInstruction(lang)}`;
 
     const response = await client.models.generateContent({
       model: 'gemini-3.5-flash',
@@ -480,6 +488,7 @@ app.post('/api/gemini/investment', async (req, res) => {
     customBudget,
     occupancyProjection,
     adrProjection,
+    lang,
   } = req.body || {};
 
   if (!propertyTitle || !purchasePrice) {
@@ -528,7 +537,9 @@ Analyze this investment scenario concisely in Markdown (max 350 words):
 - Management Fee (15%): $${mgmtFee.toLocaleString()} USD | Maintenance: $${maint.toLocaleString()} USD
 - Modeled Net Revenue: $${netRev.toLocaleString()} USD (${netYield}% net yield)
 
-Cover: (1) Cashflow assessment, (2) District demand drivers in ${propertyArea || dest}, (3) Foreign ownership / leasehold diligence steps, and (4) Turnkey management setup at 15%.`;
+Cover: (1) Cashflow assessment, (2) District demand drivers in ${propertyArea || dest}, (3) Foreign ownership / leasehold diligence steps, and (4) Turnkey management setup at 15%.
+
+${voiceInstruction(lang)}`;
 
     const response = await client.models.generateContent({
       model: 'gemini-3.5-flash',

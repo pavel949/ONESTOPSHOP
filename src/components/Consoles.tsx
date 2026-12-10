@@ -1130,7 +1130,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                   </h3>
                   <p className="text-xs text-[#5E666E] mt-0.5">
                     {t(
-                      'Отвечайте гостям напрямую в их личный кабинет «Мой хаб».',
+                      'Отвечайте гостям напрямую в их личный кабинет личный кабинет.',
                       'Respond directly to guests in their My Abroad Hub thread.'
                     )}
                   </p>

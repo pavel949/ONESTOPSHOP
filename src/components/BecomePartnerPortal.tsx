@@ -110,15 +110,15 @@ export default function BecomePartnerPortal({
       ),
       benefits: [
         t(
-          'Единая карточка объекта с Google Maps, медиа и поюнитовым календарём',
+          'Карточка объекта с картой, фото и календарём для каждой квартиры',
           'Unified asset profile with Google Maps sync, unit media & canonical calendar'
         ),
         t(
-          'Прямой трафик платёжеспособных экспатов и инвесторов',
+          'Клиенты, которые переезжают, отдыхают и покупают — без посредников',
           'Direct demand from international travelers, expats & property buyers'
         ),
         t(
-          'Индивидуальная ставка комиссии для эксклюзивных портфелей',
+          'Особая комиссия для эксклюзивных объектов',
           'Negotiable custom commission tier for multi-unit or exclusive portfolios'
         ),
       ],
@@ -132,20 +132,20 @@ export default function BecomePartnerPortal({
         'Visas, legal conveyancing, transfers, villa care, drivers, tutors & repairs'
       ),
       rateSummary: t(
-        `Базовая комиссия ${vDefaults.local_service}% · Escrow-выплата после выполнения`,
+        `Комиссия ${vDefaults.local_service}% · Выплата после выполнения работы`,
         `Standard ${vDefaults.local_service}% commission · Escrow payout on completion`
       ),
       benefits: [
         t(
-          'Предоплаченные заявки через эскроу без холодного привлечения',
+          'Заявки приходят уже оплаченными — искать клиентов не нужно',
           'Pre-qualified escrow-backed orders with zero ad spend'
         ),
         t(
-          'Встроенный SLA-трекер и репутация верифицированного партнёра',
+          'Сроки ответа и отзывы видны в кабинете',
           'Verified Partner badge with SLA tracking and repeat client retention'
         ),
         t(
-          'Поддержка по расчётам в USD, THB, EUR и RUB',
+          'Расчёты в USD, THB, EUR и RUB',
           'Multi-currency pricing visibility across USD, THB, EUR & RUB'
         ),
       ],
@@ -159,20 +159,20 @@ export default function BecomePartnerPortal({
         'Private yacht charters, island expeditions, wellness retreats & curated tours'
       ),
       rateSummary: t(
-        `Базовая комиссия ${vDefaults.experience_charter}% · Мгновенная или SLA-бронь`,
+        `Комиссия ${vDefaults.experience_charter}% · Мгновенная бронь или по запросу`,
         `Standard ${vDefaults.experience_charter}% commission · Instant or SLA-confirmed booking`
       ),
       benefits: [
         t(
-          'Продвижение в Hero Spotlight и сезонных подборках платформы',
+          'Показ на главной и в сезонных подборках',
           'Eligible for Hero Spotlight merchandising & seasonal member deals'
         ),
         t(
-          'Защита от отмен через эскроу и прозрачные условия бронирования',
+          'Защита от отмен и понятные условия брони',
           'Escrow deposit protection with transparent cancellation terms'
         ),
         t(
-          'Прямая интеграция с жильём — допродажа вашим гостям на месте',
+          'Ваши программы видят гости, которые уже забронировали жильё',
           'Cross-sold directly to confirmed villa & resort guests on-island'
         ),
       ],
@@ -198,7 +198,7 @@ export default function BecomePartnerPortal({
     if (!companyName.trim() || !contactName.trim() || !email.trim() || !phone.trim() || !portfolioSummary.trim()) {
       setErrorMsg(
         t(
-          'Пожалуйста, заполните название, контактные данные и описание вашего портфеля.',
+          'Заполните название, контакты и описание ваших объектов или услуг.',
           'Please complete company/brand name, contact details, and portfolio summary.'
         )
       );
@@ -225,7 +225,7 @@ export default function BecomePartnerPortal({
       });
       setSubmittedNotice(
         t(
-          'Заявка партнёра отправлена на модерацию. Мы рассмотрим условия и активируем ваш кабинет партнёра.',
+          'Заявка отправлена. Мы рассмотрим её и откроем вам кабинет партнёра.',
           'Partner application submitted for Admin review. We will confirm your commission terms and activate your Partner Console.'
         )
       );
@@ -252,17 +252,17 @@ export default function BecomePartnerPortal({
       <div className="border-b border-[#14171A]/[0.08] pb-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
         <div className="lg:col-span-8 space-y-3">
           <p className="text-xs font-semibold text-[#A57A22] uppercase tracking-[0.14em]">
-            {t('Партнёрская экосистема One-Stop Abroad', 'One-Stop Abroad Supply Ecosystem')}
+            {t('Партнёрам One-Stop Abroad', 'One-Stop Abroad Supply Ecosystem')}
           </p>
           <h1 className="text-page text-[#14171A]">
             {t(
-              'Станьте партнёром платформы — привлекайте международных клиентов с гарантией доверия',
+              'Станьте партнёром — к вам придут клиенты, которые нам доверяют',
               'Become a Partner — reach international visitors under one trusted marketplace'
             )}
           </h1>
           <p className="text-sm text-[#5E666E] max-w-2xl leading-relaxed">
             {t(
-              'Размещайте виллы и апартаменты в аренду и продажу, предлагайте локальные сервисы или морские чартеры. Мы управляем витриной, мультивалютными расчётами, промо-кампаниями и защитой сделок.',
+              'Сдавайте и продавайте виллы и апартаменты, предлагайте местные услуги или морские прогулки. Витрину, расчёты в разных валютах, продвижение и защиту сделок мы берём на себя.',
               'List villas and condos for short-term rent, long-term lease, or sale, or offer verified local services and sea experiences. We manage storefront demand, multi-currency conversion, promotions, and escrow-backed booking reliability.'
             )}
           </p>
@@ -271,11 +271,11 @@ export default function BecomePartnerPortal({
         <div className="lg:col-span-4 bg-white border border-[#14171A]/[0.08] rounded-2xl p-5 space-y-3 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#0F4C4C]">
             <ShieldCheck className="w-4 h-4 shrink-0 text-[#157F56]" />
-            <span>{t('Гарантия надёжности платформы', 'Platform Reliability Layer')}</span>
+            <span>{t('Как мы защищаем сделки', 'Platform Reliability Layer')}</span>
           </div>
           <p className="text-xs text-[#5E666E] leading-relaxed">
             {t(
-              `Поддерживаем как собственный канонический календарь (Instant Book), так и внешний календарь партнёра (подтверждение за ${registries.commissions.defaultPartnerSlaHours} ч + защита эскроу).`,
+              `Можно вести календарь у нас — тогда гости бронируют сразу. Или подтверждать даты по запросу в течение ${registries.commissions.defaultPartnerSlaHours} ч; оплата гостя при этом защищена.`,
               `Supports both Platform-Owned Calendars (Instant Book) and Partner-Managed Calendars (${registries.commissions.defaultPartnerSlaHours}h confirmation SLA + escrow protection).`
             )}
           </p>
@@ -311,7 +311,7 @@ export default function BecomePartnerPortal({
               </h2>
               <p className="text-xs text-[#5E666E]">
                 {t(
-                  'Статус модерации, уровень верификации и индивидуальные условия комиссии.',
+                  'Статус заявки, уровень проверки и ваши условия.',
                   'Live approval status, verification tier, and agreed commission terms.'
                 )}
               </p>
@@ -352,7 +352,7 @@ export default function BecomePartnerPortal({
                   {enumLabel(acc.track, t)} · {acc.destinationId} ·{' '}
                   {acc.calendarPreference === 'platform_owned'
                     ? t('Календарь платформы (мгновенная бронь)', 'Platform Calendar (Instant Book)')
-                    : t('Внешний календарь (SLA)', 'Partner Calendar (SLA)')}
+                    : t('Свой календарь (по запросу)', 'Partner Calendar (SLA)')}
                 </div>
                 <div className="flex items-center justify-between pt-2 border-t border-[#14171A]/[0.08] font-mono tabular-nums">
                   <span className="text-[#5E666E]">
@@ -364,7 +364,7 @@ export default function BecomePartnerPortal({
                           `Инд. комиссия: ${acc.commissionOverridePct}%`,
                           `Custom Rate: ${acc.commissionOverridePct}%`
                         )
-                      : t('Стандартная ставка вертикали', 'Standard vertical rate')}
+                      : t('Стандартная комиссия', 'Standard vertical rate')}
                   </span>
                 </div>
                 {acc.adminNotes && (
@@ -401,7 +401,7 @@ export default function BecomePartnerPortal({
                       isSelected ? 'text-[#0F4C4C]' : 'text-[#5E666E]'
                     }`}
                   >
-                    {isSelected ? t('Выбрано', 'Selected') : t('Выбрать трек', 'Select track')}
+                    {isSelected ? t('Выбрано', 'Selected') : t('Выбрать', 'Select track')}
                   </span>
                 </div>
                 <div>
@@ -441,7 +441,7 @@ export default function BecomePartnerPortal({
               </h2>
               <p className="text-xs text-[#5E666E] mt-0.5">
                 {t(
-                  'Заявка попадает в Partner CRM администратора для утверждения статуса и комиссии.',
+                  'Администратор рассмотрит заявку и согласует с вами условия.',
                   'Applications route directly into the Admin Partner CRM for tier verification and commission terms.'
                 )}
               </p>
@@ -545,7 +545,7 @@ export default function BecomePartnerPortal({
             <label className="space-y-1.5">
               <span className="text-[#5E666E] font-medium block">
                 {selectedTrack === 'property_owner'
-                  ? t('Количество объектов / юнитов', 'Number of Properties / Units')
+                  ? t('Сколько объектов или квартир', 'Number of Properties / Units')
                   : t('Количество услуг / программ', 'Number of Services / Experiences')}
               </span>
               <input
@@ -563,7 +563,7 @@ export default function BecomePartnerPortal({
           {selectedDest && selectedDest.neighborhoods.length > 0 && (
             <div className="space-y-2 text-xs">
               <span className="text-[#5E666E] font-medium block">
-                {t('Районы покрытия (из канонического реестра)', 'Districts Served (Canonical Registry)')}
+                {t('Районы работы', 'Districts Served (Canonical Registry)')}
               </span>
               <div className="flex flex-wrap gap-2">
                 {selectedDest.neighborhoods.map((n) => {
@@ -608,7 +608,7 @@ export default function BecomePartnerPortal({
                 </div>
                 <p className="text-[11px] text-[#5E666E]">
                   {t(
-                    'Живой календарь синхронизирован с One-Stop Abroad. Максимальная конверсия и приоритет в выдаче.',
+                    'Календарь ведётся у нас, гости бронируют сразу. Такие объекты показываем выше.',
                     'Live availability managed directly on One-Stop Abroad for instant booking and top grid ranking.'
                   )}
                 </p>
@@ -627,14 +627,14 @@ export default function BecomePartnerPortal({
                   <Clock className="w-4 h-4 text-[#A57A22]" />
                   <span>
                     {t(
-                      `Календарь партнёра · SLA ${registries.commissions.defaultPartnerSlaHours} ч`,
+                      `Свой календарь · ответ до ${registries.commissions.defaultPartnerSlaHours} ч`,
                       `Partner Calendar · ${registries.commissions.defaultPartnerSlaHours}h Verified SLA`
                     )}
                   </span>
                 </div>
                 <p className="text-[11px] text-[#5E666E]">
                   {t(
-                    'Вы подтверждаете даты по запросу; платформа защищает клиента через эскроу и гарантию замены.',
+                    'Вы подтверждаете даты по запросу, а мы защищаем оплату гостя и подбираем замену, если даты заняты.',
                     'You confirm availability on request while the platform safeguards the guest with escrow & backup protection.'
                   )}
                 </p>
@@ -652,7 +652,7 @@ export default function BecomePartnerPortal({
               value={portfolioSummary}
               onChange={(e) => setPortfolioSummary(e.target.value)}
               placeholder={t(
-                'Опишите ваши объекты, типы юнитов, доступность для аренды/продажи, ссылки на фото или лицензии...',
+                'Какие у вас объекты, планировки, что сдаётся или продаётся, ссылки на фото или лицензии',
                 'Describe your properties, unit types, rental/sales availability, service licenses, or fleet details...'
               )}
               className="w-full bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl px-3 py-2 text-[#14171A] placeholder:text-[#7C848D] focus:border-[#0F4C4C] outline-none"
@@ -667,7 +667,7 @@ export default function BecomePartnerPortal({
                     'Google Sign-In is required to link your partner application to your account.'
                   )
                 : t(
-                    'После одобрения вы получите доступ к Partner Portal и индивидуальной ставке комиссии.',
+                    'После одобрения откроем вам кабинет партнёра и согласуем комиссию.',
                     'Once approved, your account unlocks the Partner Console and agreed commission rate.'
                   )}
             </div>
@@ -679,7 +679,7 @@ export default function BecomePartnerPortal({
               <Sparkles className="w-3.5 h-3.5" />
               <span>
                 {submitting
-                  ? t('Отправляем...', 'Submitting...')
+                  ? t('Отправляем…', 'Submitting...')
                   : !isAuthenticated
                     ? t('Войти и отправить заявку', 'Sign In & Submit Application')
                     : t('Отправить заявку партнёра', 'Submit Partner Application')}
@@ -692,7 +692,7 @@ export default function BecomePartnerPortal({
         <div className="lg:col-span-4 space-y-5">
           <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-5 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
             <h3 className="text-subhead text-[#14171A]">
-              {t('Каноническая сетка комиссий', 'Canonical Commission Schedule')}
+              {t('Комиссии', 'Canonical Commission Schedule')}
             </h3>
             <div className="space-y-2 text-xs">
               {(
@@ -717,7 +717,7 @@ export default function BecomePartnerPortal({
             </div>
             <p className="text-[11px] text-[#5E666E] leading-relaxed">
               {t(
-                'Для эксклюзивных портфелей, прямых застройщиков и крупных операторов администратор может назначить индивидуальную ставку на уровне партнёра или конкретного объекта.',
+                'Для эксклюзивных объектов, застройщиков и крупных операторов можем согласовать особую комиссию.',
                 'Exclusive portfolios, developers, and volume operators can receive custom partner-level or listing-level commission overrides.'
               )}
             </p>

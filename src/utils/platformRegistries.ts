@@ -61,21 +61,21 @@ export const DEFAULT_TAXONOMIES_REGISTRY: CanonicalTaxonomiesRegistry = {
   protectionHighlights: [
     {
       titleEn: 'Escrow Payment Protection',
-      titleRu: 'Эскроу-защита платежа',
+      titleRu: 'Защищённая оплата',
       detailEn: 'Funds are safeguarded by One-Stop Abroad until check-in or service delivery is confirmed.',
-      detailRu: 'Средства защищены платформой до подтверждения заезда или выполнения услуги.',
+      detailRu: 'Деньги хранятся на защищённом счёте, пока вы не заселитесь или не подтвердите выполнение услуги.',
     },
     {
       titleEn: 'Best-Terms Parity Guarantee',
-      titleRu: 'Гарантия лучших условий',
+      titleRu: 'Честные условия',
       detailEn: 'Transparent bilingual agreements with zero hidden agency surcharges or surprise local fees.',
-      detailRu: 'Прозрачные двуязычные договоры без скрытых комиссий и навязанных доплат.',
+      detailRu: 'Договоры на двух языках, без скрытых комиссий и доплат.',
     },
     {
       titleEn: 'Verified Backup Alternative',
-      titleRu: 'Гарантия замены объекта',
+      titleRu: 'Замена объекта',
       detailEn: 'If an external partner cannot confirm within SLA, our team secures an equal-or-better verified alternative or full refund.',
-      detailRu: 'Если внешний партнёр не подтверждает бронь в срок SLA, консьерж подбирает равнозначную замену или возвращает 100% оплаты.',
+      detailRu: 'Если владелец не подтвердит бронь вовремя, консьерж предложит равноценный вариант или вернёт деньги полностью.',
     },
   ],
 };
@@ -93,7 +93,7 @@ export const DEFAULT_COMMISSIONS_REGISTRY: CanonicalCommissionsRegistry = {
   escrowHoldPolicyEn:
     'Platform escrow holds guest deposits until check-in verification; external partner calendars carry an automatic SLA confirmation deadline and verified backup unit guarantee.',
   escrowHoldPolicyRu:
-    'Эскроу платформы удерживает депозит до подтверждения заезда; объекты на календаре партнёра защищены таймером SLA и гарантией равнозначной замены.',
+    'Депозит хранится на защищённом счёте до заселения. Если даты подтверждает владелец, мы следим за сроком ответа и при необходимости предложим равноценную замену.',
 };
 
 export function buildDefaultPlatformRegistries(): PlatformRegistriesState {
@@ -124,7 +124,7 @@ export function buildSeedPromotions(): PlatformPromotion[] {
       targetTitle: 'Laguna Lakelands Residences',
       title: 'Direct Developer Terms & 12% Early-Season Villa Privilege',
       titleRu: 'Прямые условия застройщика и −12% на раннее бронирование вилл',
-      subtitleRu: 'Резиденции в Бангтао под управлением платформы: мгновенная бронь по календарю, fast-track в аэропорту и полная эскроу-защита.',
+      subtitleRu: 'Резиденции в Бангтао под нашим управлением: мгновенная бронь, быстрый проход в аэропорту и защищённая оплата.',
       subtitle:
         'Platform-managed Bang Tao residences with instant canonical calendar booking, airport fast-track, and full escrow protection.',
       badgeLabel: 'Hero Spotlight · -12%',
@@ -145,7 +145,7 @@ export function buildSeedPromotions(): PlatformPromotion[] {
       targetTitle: 'Private 52ft Catamaran — Racha & Coral Islands',
       title: 'Complimentary Sunset Champagne & Transfer',
       titleRu: 'Шампанское на закате и трансфер в подарок',
-      subtitleRu: 'Бронируйте любой дневной чартер яхты на Пхукете со скидкой 10% для участников платформы.',
+      subtitleRu: 'Скидка 10% на любую дневную аренду яхты на Пхукете.',
       subtitle: 'Book any full-day Phuket yacht charter with 10% platform member privilege.',
       badgeLabel: 'Member Deal · -10%',
       discountPct: 10,
@@ -164,8 +164,8 @@ export function buildSeedPromotions(): PlatformPromotion[] {
       targetId: 'prop_bali_canggu_sanctuary',
       targetTitle: 'Canggu & Uluwatu Managed Villa Collection',
       title: 'Zero-Agency-Fee Winter Stays + Protected Escrow',
-      titleRu: 'Зимние виллы без агентской комиссии и с эскроу-защитой',
-      subtitleRu: 'Проверенные виллы с бассейном на Бали: мгновенное подтверждение или ответ партнёра за 4 часа и гарантированная замена.',
+      titleRu: 'Виллы на зиму без агентской комиссии',
+      subtitleRu: 'Проверенные виллы с бассейном на Бали: подтверждение сразу или в течение 4 часов, а если не сложится — замена.',
       subtitle:
         'Hand-verified Bali pool villas with instant confirmation or 4-hour partner SLA and guaranteed backup replacement.',
       badgeLabel: 'Bali Spotlight · -10%',
@@ -326,7 +326,7 @@ export const SERVICE_GROUPS_META: ServiceGroupMeta[] = [
     id: 'home_care',
     labelRu: 'Дом и быт',
     labelEn: 'Home & Property Care',
-    subtitleRu: 'Клининг, инженерия и AC, дезинсекция, уход за виллой, няни и шеф-повар',
+    subtitleRu: 'Уборка, ремонт и кондиционеры, дезинсекция, уход за виллой, няни и шеф-повар',
     subtitleEn: 'Deep cleaning, AC & MEP repairs, pest control, turnkey care, nanny & private chef',
     categories: ['cleaning', 'household', 'tutor'],
     verticalIds: ['property_care'],
@@ -335,7 +335,7 @@ export const SERVICE_GROUPS_META: ServiceGroupMeta[] = [
     id: 'auto_rental',
     labelRu: 'Аренда авто',
     labelEn: 'Auto Rental & Transfers',
-    subtitleRu: 'Премиальные авто с доставкой к вилле, VIP Fast-Track и личные трансферы',
+    subtitleRu: 'Авто с доставкой к вилле, Fast Track в аэропорту и трансферы',
     subtitleEn: 'Villa-delivered SUVs & MPVs, VIP airport fast-track, and private chauffeur transfers',
     categories: ['auto_rental', 'transfer', 'driver', 'fast_track'],
     verticalIds: ['arrival_concierge'],
@@ -344,7 +344,7 @@ export const SERVICE_GROUPS_META: ServiceGroupMeta[] = [
     id: 'legal_tax',
     labelRu: 'Юридические и налоговые услуги',
     labelEn: 'Legal, Tax & Visas',
-    subtitleRu: 'Проверка титулов и договоров, налоги и резидентство, DTV/LTR визы и TM30',
+    subtitleRu: 'Проверка права собственности и договоров, налоги, визы DTV и LTR, TM30',
     subtitleEn: 'Title & lease due diligence, tax residency advisory, DTV/LTR visas, and TM30',
     categories: ['legal', 'tax', 'visa'],
     verticalIds: [],
