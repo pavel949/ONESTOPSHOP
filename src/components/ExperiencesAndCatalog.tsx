@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import MarketplacePageHeader from './MarketplacePageHeader';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Anchor,
@@ -571,28 +572,17 @@ export default function ExperiencesAndCatalog({
 
   return (
     <section className="space-y-8 text-[#14171A]" aria-label={t('Подборка впечатлений и чартеров', 'Curated Experiences and Charters')}>
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[#14171A]/[0.08] pb-6">
-        <div className="space-y-1.5 max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#A57A22]">
-            {destinationName} · {t('Впечатления и морской флот', 'Experiences & Yacht Fleet')}
-          </p>
-          <h1 className="text-page text-[#14171A]">
-            {t(
+      <MarketplacePageHeader
+        eyebrow={<>{destinationName} · {t('Впечатления и морской флот', 'Experiences & Yacht Fleet')}</>}
+        title={<>{t(
               'Морские программы, яхты, шоу, гастрономия и велнес',
               'Sea Programs, Yachts, Shows, Culinary & Wellness'
-            )}
-          </h1>
-          <p className="text-sm text-[#5E666E] leading-relaxed">
-            {t(
+            )}</>}
+        description={<>{t(
               'Приватные катамараны и моторные яхты, VIP-билеты на шоу, шеф-повара на виллу, гольф и спа — с прямой координацией нашей команды на месте.',
               'Reserve private catamarans, flybridge yachts, Royal Box show tickets, in-villa chefs, golf, and spa rituals—coordinated directly by our local island team.'
-            )}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3 shrink-0">
-          {canPublish && (
+            )}</>}
+        actions={<>{canPublish && (
           <button
             type="button"
             onClick={() => {
@@ -614,9 +604,8 @@ export default function ExperiencesAndCatalog({
             <Plus className="w-3.5 h-3.5" />
             <span>{t('Добавить программу / яхту', 'Add Experience / Yacht')}</span>
           </button>
-          )}
-        </div>
-      </div>
+          )}</>}
+      />
 
       {/* Dynamic Vertical Track Switcher & Rich Filter Bar */}
       <div className="space-y-3">

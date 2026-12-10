@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import MarketplacePageHeader from './MarketplacePageHeader';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Building2,
@@ -1149,49 +1150,9 @@ export default function RealEstateHub({
       className="space-y-6"
       aria-label={t('Каталог недвижимости', 'Real Estate Marketplace')}
     >
-      {/* Editorial Section Header + Listings / Projects Directory Switch */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-        <div className="space-y-2.5 max-w-2xl">
-          <div className="inline-flex bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1 rounded-xl">
-            <button
-              type="button"
-              onClick={() => {
-                setCurrentHubView('listings');
-                setCurrentProjectId(null);
-              }}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                currentHubView === 'listings'
-                  ? 'bg-[#0F4C4C] text-white shadow-xs'
-                  : 'text-[#5E666E] hover:text-[#14171A]'
-              }`}
-            >
-              <Home className="w-3.5 h-3.5" strokeWidth={1.75} />
-              <span>{t('Аренда и объявления', 'Listings & Stays')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setCurrentHubView('projects');
-                setCurrentProjectId(null);
-              }}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                currentHubView === 'projects'
-                  ? 'bg-[#0F4C4C] text-white shadow-xs'
-                  : 'text-[#5E666E] hover:text-[#14171A]'
-              }`}
-            >
-              <Compass className="w-3.5 h-3.5" strokeWidth={1.75} />
-              <span>
-                {t(
-                  `Каталог проектов и карта (${destinationProjectsCount})`,
-                  `Projects Directory & Map (${destinationProjectsCount})`
-                )}
-              </span>
-            </button>
-          </div>
-
-          <h2 className="text-section text-[#14171A]">
-            {currentHubView === 'projects'
+      <MarketplacePageHeader
+        eyebrow={<>{destinationName} · {t('Аренда и проживание', 'Stays & Homes')}</>}
+        title={<>{currentHubView === 'projects'
               ? t(
                   `Жилые комплексы, курорты и виллы: ${destinationName}`,
                   `Residential Projects & Estates in ${destinationName}`
@@ -1199,10 +1160,8 @@ export default function RealEstateHub({
               : t(
                   `Проверенная недвижимость и виллы: ${destinationName}`,
                   `Verified Homes, Resorts & Acquisitions in ${destinationName}`
-                )}
-          </h2>
-          <p className="text-sm text-[#5E666E] leading-relaxed">
-            {currentHubView === 'projects'
+                )}</>}
+        description={<>{currentHubView === 'projects'
               ? t(
                   'Изучайте локацию на интерактивной карте, расстояния до пляжей и школ, видео-обзоры, планировки и бронируйте конкретные доступные юниты напрямую.',
                   'Explore project locations on the interactive map, nearby distances, video walkthroughs, floorplans, and book individual available units directly.'
@@ -1210,12 +1169,8 @@ export default function RealEstateHub({
               : t(
                   'Посуточная и помесячная аренда, новостройки от застройщиков и вторичный рынок с личной проверкой и сопровождением команды на острове.',
                   'Book verified short stays and monthly residences, or explore new builds and resale villas backed by our on-site local team.'
-                )}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          {currentHubView === 'listings' && (
+                )}</>}
+        actions={<>{currentHubView === 'listings' && (
             <div className="inline-flex flex-wrap bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1 rounded-xl">
               {[
                 { id: 'all' as const, label: t('Все объекты', 'All') },
@@ -1255,9 +1210,45 @@ export default function RealEstateHub({
             <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
             <span>{t('Разместить объект', 'List Property')}</span>
           </button>
-          )}
-        </div>
-      </div>
+          )}</>}
+      />
+      <div className="inline-flex bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1 rounded-xl">
+            <button
+              type="button"
+              onClick={() => {
+                setCurrentHubView('listings');
+                setCurrentProjectId(null);
+              }}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                currentHubView === 'listings'
+                  ? 'bg-[#0F4C4C] text-white shadow-xs'
+                  : 'text-[#5E666E] hover:text-[#14171A]'
+              }`}
+            >
+              <Home className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>{t('Аренда и объявления', 'Listings & Stays')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setCurrentHubView('projects');
+                setCurrentProjectId(null);
+              }}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                currentHubView === 'projects'
+                  ? 'bg-[#0F4C4C] text-white shadow-xs'
+                  : 'text-[#5E666E] hover:text-[#14171A]'
+              }`}
+            >
+              <Compass className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>
+                {t(
+                  `Каталог проектов и карта (${destinationProjectsCount})`,
+                  `Projects Directory & Map (${destinationProjectsCount})`
+                )}
+              </span>
+            </button>
+          </div>
 
       {currentHubView === 'projects' ? (
         <div className="bg-transparent">

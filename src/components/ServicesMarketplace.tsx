@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import MarketplacePageHeader from './MarketplacePageHeader';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Calendar,
@@ -774,39 +775,28 @@ export default function ServicesMarketplace({
 
   return (
     <div className="space-y-8">
-      {/* Header Offer Block */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[#14171A]/[0.08] pb-6">
-        <div className="space-y-1.5 max-w-2xl">
-          <p className="text-xs font-semibold text-[#A57A22]">
-            {destinationName} · {t('40+ штатных специалистов и проверенные партнёры', '40+ Local Staff & Trusted Partner Network')}
-          </p>
-          <h2 className="text-section text-[#14171A]">
-            {activeGroupMeta
+      <MarketplacePageHeader
+        eyebrow={<>{destinationName} · {t('40+ штатных специалистов и проверенные партнёры', '40+ Local Staff & Trusted Partner Network')}</>}
+        title={<>{activeGroupMeta
               ? lang === 'ru'
                 ? activeGroupMeta.labelRu
                 : activeGroupMeta.labelEn
               : t(
                   'Дом и быт, аренда авто, юристы и услуги для бизнеса',
                   'Home Care, Car Rental, Legal & Tax, Business Services'
-                )}
-          </h2>
-          <p className="text-sm text-[#5E666E] leading-relaxed">
-            {activeGroupMeta
+                )}</>}
+        description={<>{activeGroupMeta
               ? lang === 'ru'
                 ? activeGroupMeta.subtitleRu
                 : activeGroupMeta.subtitleEn
               : t(
                   'Вызывайте нашу команду на острове для клининга, ремонта и дезинсекции, арендуйте застрахованные авто и трансферы, оформляйте визы, налоги и компании.',
                   'Dispatch our salaried island teams for deep cleaning and repairs, rent insured vehicles, or engage bilingual legal, tax, and company formation advisors.'
-                )}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 shrink-0 text-xs">
-          <button
+                )}</>}
+        actions={<><button
             type="button"
             onClick={() => handleOpenEnquiry(`${destinationName} Concierge Service`)}
-            className="px-4 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+            className="lg:hidden px-4 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
           >
             <Send className="w-3.5 h-3.5" />
             <span>{t('Отправить запрос на сервис', 'Send Service Enquiry')}</span>
@@ -820,9 +810,8 @@ export default function ServicesMarketplace({
             <Plus className="w-3.5 h-3.5" />
             <span>{isAdmin ? t('Добавить сервис', 'Add Service') : t('Стать партнёром', 'Register Partner')}</span>
           </button>
-          )}
-        </div>
-      </div>
+          )}</>}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-8 space-y-4">
