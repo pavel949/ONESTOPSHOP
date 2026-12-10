@@ -180,7 +180,7 @@ export default function FirstScreenConcierge({
               <span className="text-white/40" aria-hidden="true">
                 ·
               </span>
-              <span className="text-[#E9C978]">{resolvedStaffLabel}</span>
+              <span className="text-[#A57A22]">{resolvedStaffLabel}</span>
               <span className="text-white/40 hidden sm:inline" aria-hidden="true">
                 ·
               </span>
@@ -193,7 +193,7 @@ export default function FirstScreenConcierge({
               {lang === 'ru' ? (
                 <>
                   Ваш дом, сервис и{' '}
-                  <em className="font-editorial italic font-semibold text-[#E9C978]">
+                  <em className="font-editorial italic font-semibold text-[#A57A22]">
                     спокойствие
                   </em>{' '}
                   за рубежом — со своей командой на месте
@@ -201,7 +201,7 @@ export default function FirstScreenConcierge({
               ) : (
                 <>
                   Your home, local care, and{' '}
-                  <em className="font-editorial italic font-semibold text-[#E9C978]">
+                  <em className="font-editorial italic font-semibold text-[#A57A22]">
                     peace of mind
                   </em>{' '}
                   abroad — backed by our on-island team
@@ -220,7 +220,7 @@ export default function FirstScreenConcierge({
           {/* UNIFIED FLOATING SEARCH CAPSULE WITH INLINE GOOGLE PLACES */}
           <form
             onSubmit={handleSubmitSearch}
-            className="bg-white rounded-2xl xl:rounded-3xl p-2.5 shadow-[0_18px_48px_rgba(14,19,21,0.28)] border border-white/70 space-y-2"
+            className="bg-white rounded-2xl xl:rounded-3xl p-2.5 shadow-[0_18px_48px_rgba(14,19,21,0.28)] border border-[#14171A]/70 space-y-2"
           >
             {/* Top Mini Intent Switcher inside Capsule */}
             <div className="flex flex-wrap items-center justify-between gap-2 px-2 pt-0.5">

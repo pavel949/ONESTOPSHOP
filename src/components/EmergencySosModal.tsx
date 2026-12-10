@@ -147,20 +147,20 @@ export default function EmergencySosModal({
             animate={{ scale: 1, y: 0 }}
             exit={{ scale: 0.97, y: 10 }}
             transition={{ duration: 0.16 }}
-            className="bg-[#141619] border border-rose-500/30 rounded-xl max-w-xl w-full overflow-hidden my-6 text-xs"
+            className="bg-white border border-rose-500/30 rounded-xl max-w-xl w-full overflow-hidden my-6 text-xs"
           >
             {/* Header */}
-            <div className="px-6 py-4 bg-[#1C1214] border-b border-rose-500/20 flex items-center justify-between">
+            <div className="px-6 py-4 bg-[#FDECEC] border-b border-rose-500/20 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0" />
+                <AlertTriangle className="w-5 h-5 text-[#C53030] shrink-0" />
                 <div>
-                  <h2 className="text-panel text-[#F4F4F0]">
+                  <h2 className="text-panel text-[#14171A]">
                     {t(
                       `Экстренная линия 24/7 · ${destinationName}`,
                       `24/7 Emergency Support Line · ${destinationName}`
                     )}
                   </h2>
-                  <p className="text-[11px] text-rose-200/80">
+                  <p className="text-[11px] text-[#C53030]/80">
                     {t(
                       `Команда 40+ на острове · ${activeOnDutyCount} дежурных координаторов на смене`,
                       `40+ On-Island Team · ${activeOnDutyCount} active dispatch leads on shift now`
@@ -171,7 +171,7 @@ export default function EmergencySosModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="text-[#9CA3AF] hover:text-[#F4F4F0] cursor-pointer"
+                className="text-[#5E666E] hover:text-[#14171A] cursor-pointer"
                 aria-label={t('Закрыть окно SOS', 'Close SOS Dialog')}
               >
                 <X className="w-5 h-5" />
@@ -182,24 +182,24 @@ export default function EmergencySosModal({
               {/* Active SOS Tickets for Current User */}
               {activeUserTickets.length > 0 && (
                 <div className="space-y-2.5">
-                  <span className="text-[11px] font-semibold text-[#E5B84B] block">
+                  <span className="text-[11px] font-semibold text-[#0F4C4C] block">
                     {t('Ваши активные обращения', 'Your Active Dispatch Requests')}
                   </span>
                   {activeUserTickets.map((req) => (
                     <div
                       key={req.id}
-                      className="p-3.5 rounded-lg border border-white/[0.1] bg-[#0B0C0E] space-y-2"
+                      className="p-3.5 rounded-lg border border-[#14171A]/[0.1] bg-[#FAF8F4] space-y-2"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-[#F4F4F0]">
+                        <span className="font-semibold text-[#14171A]">
                           {getCategoryLabel(req.category, lang)}
                         </span>
-                        <span className="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 font-medium capitalize">
+                        <span className="px-2 py-0.5 rounded bg-rose-500/15 text-[#C53030] font-medium capitalize">
                           {enumLabel(req.status, t)}
                         </span>
                       </div>
-                      <p className="text-[#9CA3AF]">{req.description}</p>
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#9CA3AF] pt-1 border-t border-white/[0.06]">
+                      <p className="text-[#5E666E]">{req.description}</p>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5E666E] pt-1 border-t border-[#14171A]/[0.06]">
                         <span>
                           {req.assignedStaffName
                             ? t(`Назначен: ${req.assignedStaffName}`, `Assigned: ${req.assignedStaffName}`)
@@ -212,14 +212,14 @@ export default function EmergencySosModal({
                           <button
                             type="button"
                             onClick={() => void onCancelRequest(req.id)}
-                            className="text-rose-400 hover:underline cursor-pointer"
+                            className="text-[#C53030] hover:underline cursor-pointer"
                           >
                             {t('Отменить', 'Cancel Request')}
                           </button>
                         )}
                       </div>
                       {req.dispatchNotes && (
-                        <p className="text-[11px] text-emerald-300">
+                        <p className="text-[11px] text-[#157F56]">
                           {t('Комментарий координатора:', 'Dispatcher note:')} {req.dispatchNotes}
                         </p>
                       )}
@@ -229,8 +229,8 @@ export default function EmergencySosModal({
               )}
 
               {submittedOk && (
-                <div className="p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2.5 text-emerald-200">
-                  <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0" />
+                <div className="p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2.5 text-[#157F56]">
+                  <CheckCircle className="w-5 h-5 text-[#157F56] shrink-0" />
                   <span>
                     {t(
                       `Сигнал SOS принят! Дежурный координатор (${destinationName}) уже получил данные и свяжется с вами.`,
@@ -241,21 +241,21 @@ export default function EmergencySosModal({
               )}
 
               {submitErr && (
-                <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-200">
+                <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[#C53030]">
                   {submitErr}
                 </div>
               )}
 
               {!isAuthenticated ? (
-                <div className="p-6 rounded-lg border border-white/[0.1] bg-[#0B0C0E] text-center space-y-3">
-                  <ShieldCheck className="w-8 h-8 text-[#E5B84B] mx-auto" />
-                  <h3 className="text-subhead text-[#F4F4F0]">
+                <div className="p-6 rounded-lg border border-[#14171A]/[0.1] bg-[#FAF8F4] text-center space-y-3">
+                  <ShieldCheck className="w-8 h-8 text-[#0F4C4C] mx-auto" />
+                  <h3 className="text-subhead text-[#14171A]">
                     {t(
                       'Войдите через Google для вызова помощи 24/7',
                       'Sign in with Google for Instant 24/7 Dispatch'
                     )}
                   </h3>
-                  <p className="text-[#9CA3AF] leading-relaxed">
+                  <p className="text-[#5E666E] leading-relaxed">
                     {t(
                       'Авторизация нужна, чтобы медики, юристы и дежурные координаторы мгновенно получили ваши контакты и адрес объекта.',
                       'Emergency tickets require verified account authentication so medical, legal, and property responders can verify your location and villa records immediately.'
@@ -284,13 +284,13 @@ export default function EmergencySosModal({
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">
+                      <label className="text-[#5E666E] block mb-1">
                         {t('Тип ситуации', 'Incident Type')}
                       </label>
                       <select
                         value={category}
                         onChange={(e) => setCategory(e.target.value as EmergencyCategory)}
-                        className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       >
                         {(
                           ['medical', 'legal', 'property_emergency', 'airport_crisis', 'general_sos'] as EmergencyCategory[]
@@ -302,7 +302,7 @@ export default function EmergencySosModal({
                       </select>
                     </div>
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">
+                      <label className="text-[#5E666E] block mb-1">
                         {t('Срочность и время отклика', 'Urgency & Response SLA')}
                       </label>
                       <select
@@ -310,7 +310,7 @@ export default function EmergencySosModal({
                         onChange={(e) =>
                           setUrgency(e.target.value as EmergencyRequest['urgency'])
                         }
-                        className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       >
                         <option value="critical">
                           {t('Критическая (звонок за 10 мин)', 'Critical (10-min callback)')}
@@ -327,7 +327,7 @@ export default function EmergencySosModal({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1 flex items-center gap-1">
+                      <label className="text-[#5E666E] block mb-1 flex items-center gap-1">
                         <PhoneCall className="w-3.5 h-3.5" />{' '}
                         {t('WhatsApp / Telegram / Телефон *', 'WhatsApp / Direct Phone *')}
                       </label>
@@ -337,11 +337,11 @@ export default function EmergencySosModal({
                         placeholder="+66 8X XXX XXXX"
                         value={contactPhone}
                         onChange={(e) => setContactPhone(e.target.value)}
-                        className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0] font-mono"
+                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A] font-mono"
                       />
                     </div>
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1 flex items-center gap-1">
+                      <label className="text-[#5E666E] block mb-1 flex items-center gap-1">
                         <MapPin className="w-3.5 h-3.5" />{' '}
                         {t('Точный адрес / Название виллы *', 'Exact Location / Villa *')}
                       </label>
@@ -351,13 +351,13 @@ export default function EmergencySosModal({
                         placeholder={t('Напр.: Бангтао Вилла 4B / Аэропорт HKT', 'e.g. Bangtao Villa 4B / HKT Gate 2')}
                         value={locationText}
                         onChange={(e) => setLocationText(e.target.value)}
-                        className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="text-[#9CA3AF] block mb-1">
+                    <label className="text-[#5E666E] block mb-1">
                       {t(
                         'Что произошло и какая помощь нужна прямо сейчас *',
                         'What happened & immediate assistance needed *'
@@ -373,14 +373,14 @@ export default function EmergencySosModal({
                       )}
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
-                      className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                     />
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/[0.08]">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#14171A]/[0.08]">
                     <div className="flex flex-wrap items-center gap-3">
-                      <span className="text-[#9CA3AF] inline-flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5 text-rose-400" />
+                      <span className="text-[#5E666E] inline-flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-[#C53030]" />
                         {t('Время ответа:', 'Target dispatch SLA:')}{' '}
                         {urgency === 'critical'
                           ? t('10 мин', '10 min')
@@ -394,7 +394,7 @@ export default function EmergencySosModal({
                         )}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-emerald-400 hover:underline inline-flex items-center gap-1 font-medium"
+                        className="text-[#157F56] hover:underline inline-flex items-center gap-1 font-medium"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
                         <span>WA {ADMIN_WHATSAPP_DISPLAY}</span>

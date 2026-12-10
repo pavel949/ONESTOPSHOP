@@ -164,10 +164,10 @@ export default function CanonicalRegistriesManager({
   ];
 
   return (
-    <div className="space-y-6 text-[#F4F4F0]">
+    <div className="space-y-6 text-[#14171A]">
       {/* Sub-tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
-        <div className="inline-flex flex-wrap items-center gap-1.5 bg-[#141619] p-1 rounded-lg border border-white/[0.08]">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#14171A]/[0.08] pb-4">
+        <div className="inline-flex flex-wrap items-center gap-1.5 bg-white p-1 rounded-lg border border-[#14171A]/[0.08]">
           <button
             type="button"
             onClick={() => {
@@ -176,8 +176,8 @@ export default function CanonicalRegistriesManager({
             }}
             className={`px-3.5 py-2 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
               section === 'currencies'
-                ? 'bg-[#23272F] text-[#E5B84B]'
-                : 'text-[#9CA3AF] hover:text-[#F4F4F0]'
+                ? 'bg-[#F2EFE9] text-[#0F4C4C]'
+                : 'text-[#5E666E] hover:text-[#14171A]'
             }`}
           >
             <Coins className="w-3.5 h-3.5" />
@@ -192,8 +192,8 @@ export default function CanonicalRegistriesManager({
             }}
             className={`px-3.5 py-2 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
               section === 'taxonomies'
-                ? 'bg-[#23272F] text-[#E5B84B]'
-                : 'text-[#9CA3AF] hover:text-[#F4F4F0]'
+                ? 'bg-[#F2EFE9] text-[#0F4C4C]'
+                : 'text-[#5E666E] hover:text-[#14171A]'
             }`}
           >
             <Tags className="w-3.5 h-3.5" />
@@ -208,8 +208,8 @@ export default function CanonicalRegistriesManager({
             }}
             className={`px-3.5 py-2 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
               section === 'commissions'
-                ? 'bg-[#23272F] text-[#E5B84B]'
-                : 'text-[#9CA3AF] hover:text-[#F4F4F0]'
+                ? 'bg-[#F2EFE9] text-[#0F4C4C]'
+                : 'text-[#5E666E] hover:text-[#14171A]'
             }`}
           >
             <Percent className="w-3.5 h-3.5" />
@@ -222,14 +222,14 @@ export default function CanonicalRegistriesManager({
             type="button"
             disabled={saving}
             onClick={handleSaveActiveSection}
-            className="px-4 py-2 bg-[#E5B84B] hover:bg-[#EFC866] disabled:opacity-50 text-[#0B0C0E] text-xs font-semibold rounded-md inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] disabled:opacity-50 text-white text-xs font-semibold rounded-md inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <Save className="w-3.5 h-3.5" />
             <span>{saving ? t('Сохранение...', 'Saving...') : t('Сохранить реестр', 'Save Registry')}</span>
           </button>
         ) : (
-          <div className="inline-flex items-center gap-1.5 text-xs text-[#9CA3AF]">
-            <Lock className="w-3.5 h-3.5 text-[#E5B84B]" />
+          <div className="inline-flex items-center gap-1.5 text-xs text-[#5E666E]">
+            <Lock className="w-3.5 h-3.5 text-[#0F4C4C]" />
             <span>{t('Только просмотр (требуются права Админа)', 'Read-only (Admin required to edit)')}</span>
           </div>
         )}
@@ -239,8 +239,8 @@ export default function CanonicalRegistriesManager({
         <div
           className={`p-3.5 rounded-lg border text-xs flex items-center gap-2 ${
             statusMsg.type === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-              : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+              ? 'bg-emerald-500/10 border-emerald-500/30 text-[#157F56]'
+              : 'bg-rose-500/10 border-rose-500/30 text-[#C53030]'
           }`}
         >
           {statusMsg.type === 'success' ? (
@@ -255,12 +255,12 @@ export default function CanonicalRegistriesManager({
       {/* SECTION 1: CURRENCIES & LIVE FX */}
       {section === 'currencies' && (
         <div className="space-y-5">
-          <div className="bg-[#141619] border border-white/[0.08] rounded-xl overflow-hidden">
-            <div className="p-5 border-b border-white/[0.08]">
+          <div className="bg-white border border-[#14171A]/[0.08] rounded-xl overflow-hidden">
+            <div className="p-5 border-b border-[#14171A]/[0.08]">
               <h3 className="text-card">
                 {t('Канонические валюты и обменные курсы (база = 1 USD)', 'Canonical Currencies & Exchange Rates (Base = 1 USD)')}
               </h3>
-              <p className="text-xs text-[#9CA3AF] mt-0.5">
+              <p className="text-xs text-[#5E666E] mt-0.5">
                 {t(
                   'Изменения мгновенно применяются ко всем ценникам недвижимости, чартеров, сервисов и конвертеру валют.',
                   'Changes immediately propagate to every property price, yacht charter, service card, and currency converter widget.'
@@ -270,7 +270,7 @@ export default function CanonicalRegistriesManager({
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#0B0C0E] text-[#9CA3AF] border-b border-white/[0.06]">
+                <thead className="bg-[#FAF8F4] text-[#5E666E] border-b border-[#14171A]/[0.06]">
                   <tr>
                     <th className="py-3 px-4 font-medium">{t('Код', 'Code')}</th>
                     <th className="py-3 px-4 font-medium">{t('Символ', 'Symbol')}</th>
@@ -281,10 +281,10 @@ export default function CanonicalRegistriesManager({
                     {isAdmin && <th className="py-3 px-4 font-medium text-right">{t('Действие', 'Action')}</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/[0.05]">
+                <tbody className="divide-y divide-[#14171A]/[0.05]">
                   {currencies.map((cur, idx) => (
-                    <tr key={cur.code} className="hover:bg-white/[0.02]">
-                      <td className="py-2.5 px-4 font-mono font-bold text-[#E5B84B]">{cur.code}</td>
+                    <tr key={cur.code} className="hover:bg-[#14171A]/[0.02]">
+                      <td className="py-2.5 px-4 font-mono font-bold text-[#0F4C4C]">{cur.code}</td>
                       <td className="py-2.5 px-4">
                         <input
                           type="text"
@@ -295,7 +295,7 @@ export default function CanonicalRegistriesManager({
                             next[idx] = { ...cur, symbol: e.target.value };
                             setCurrencies(next);
                           }}
-                          className="w-14 bg-[#0B0C0E] border border-white/[0.1] rounded px-2 py-1 text-xs font-mono text-[#F4F4F0] disabled:opacity-60"
+                          className="w-14 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded px-2 py-1 text-xs font-mono text-[#14171A] disabled:opacity-60"
                         />
                       </td>
                       <td className="py-2.5 px-4">
@@ -309,7 +309,7 @@ export default function CanonicalRegistriesManager({
                               next[idx] = { ...cur, labelEn: e.target.value };
                               setCurrencies(next);
                             }}
-                            className="w-32 bg-[#0B0C0E] border border-white/[0.1] rounded px-2 py-1 text-xs text-[#F4F4F0] disabled:opacity-60"
+                            className="w-32 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded px-2 py-1 text-xs text-[#14171A] disabled:opacity-60"
                           />
                           <input
                             type="text"
@@ -320,7 +320,7 @@ export default function CanonicalRegistriesManager({
                               next[idx] = { ...cur, labelRu: e.target.value };
                               setCurrencies(next);
                             }}
-                            className="w-36 bg-[#0B0C0E] border border-white/[0.1] rounded px-2 py-1 text-xs text-[#F4F4F0] disabled:opacity-60"
+                            className="w-36 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded px-2 py-1 text-xs text-[#14171A] disabled:opacity-60"
                           />
                         </div>
                       </td>
@@ -339,7 +339,7 @@ export default function CanonicalRegistriesManager({
                             };
                             setCurrencies(next);
                           }}
-                          className="w-24 text-right bg-[#0B0C0E] border border-white/[0.1] rounded px-2 py-1 text-xs font-mono tabular-nums text-[#F4F4F0] disabled:opacity-60"
+                          className="w-24 text-right bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded px-2 py-1 text-xs font-mono tabular-nums text-[#14171A] disabled:opacity-60"
                         />
                       </td>
                       <td className="py-2.5 px-4 text-right">
@@ -356,7 +356,7 @@ export default function CanonicalRegistriesManager({
                             };
                             setCurrencies(next);
                           }}
-                          className="w-20 text-right bg-[#0B0C0E] border border-white/[0.1] rounded px-2 py-1 text-xs font-mono tabular-nums text-[#F4F4F0] disabled:opacity-60"
+                          className="w-20 text-right bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded px-2 py-1 text-xs font-mono tabular-nums text-[#14171A] disabled:opacity-60"
                         />
                       </td>
                       <td className="py-2.5 px-4 text-center">
@@ -369,7 +369,7 @@ export default function CanonicalRegistriesManager({
                             next[idx] = { ...cur, active: e.target.checked };
                             setCurrencies(next);
                           }}
-                          className="accent-[#E5B84B] cursor-pointer"
+                          className="accent-[#0F4C4C] cursor-pointer"
                         />
                       </td>
                       {isAdmin && (
@@ -380,7 +380,7 @@ export default function CanonicalRegistriesManager({
                               onClick={() =>
                                 setCurrencies(currencies.filter((c) => c.code !== cur.code))
                               }
-                              className="text-[#9CA3AF] hover:text-rose-400 cursor-pointer"
+                              className="text-[#5E666E] hover:text-[#C53030] cursor-pointer"
                               aria-label={`Remove ${cur.code}`}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -395,61 +395,61 @@ export default function CanonicalRegistriesManager({
             </div>
 
             {isAdmin && (
-              <div className="p-4 bg-[#0B0C0E] border-t border-white/[0.06] grid grid-cols-2 md:grid-cols-6 gap-2.5 items-end text-xs">
+              <div className="p-4 bg-[#FAF8F4] border-t border-[#14171A]/[0.06] grid grid-cols-2 md:grid-cols-6 gap-2.5 items-end text-xs">
                 <label className="space-y-1">
-                  <span className="text-[#9CA3AF] block">{t('Код ISO', 'ISO Code')}</span>
+                  <span className="text-[#5E666E] block">{t('Код ISO', 'ISO Code')}</span>
                   <input
                     type="text"
                     placeholder="AED / GBP / IDR"
                     value={newCur.code}
                     onChange={(e) => setNewCur({ ...newCur, code: e.target.value.toUpperCase() })}
-                    className="w-full bg-[#141619] border border-white/[0.1] rounded px-2.5 py-1.5 font-mono text-[#F4F4F0]"
+                    className="w-full bg-white border border-[#14171A]/[0.1] rounded px-2.5 py-1.5 font-mono text-[#14171A]"
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[#9CA3AF] block">{t('Символ', 'Symbol')}</span>
+                  <span className="text-[#5E666E] block">{t('Символ', 'Symbol')}</span>
                   <input
                     type="text"
                     placeholder="د.إ / £ / Rp"
                     value={newCur.symbol}
                     onChange={(e) => setNewCur({ ...newCur, symbol: e.target.value })}
-                    className="w-full bg-[#141619] border border-white/[0.1] rounded px-2.5 py-1.5 font-mono text-[#F4F4F0]"
+                    className="w-full bg-white border border-[#14171A]/[0.1] rounded px-2.5 py-1.5 font-mono text-[#14171A]"
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[#9CA3AF] block">{t('Название (EN)', 'Name (EN)')}</span>
+                  <span className="text-[#5E666E] block">{t('Название (EN)', 'Name (EN)')}</span>
                   <input
                     type="text"
                     placeholder="UAE Dirham"
                     value={newCur.labelEn}
                     onChange={(e) => setNewCur({ ...newCur, labelEn: e.target.value })}
-                    className="w-full bg-[#141619] border border-white/[0.1] rounded px-2.5 py-1.5 text-[#F4F4F0]"
+                    className="w-full bg-white border border-[#14171A]/[0.1] rounded px-2.5 py-1.5 text-[#14171A]"
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[#9CA3AF] block">Название (RU)</span>
+                  <span className="text-[#5E666E] block">Название (RU)</span>
                   <input
                     type="text"
                     placeholder="Дирхам ОАЭ"
                     value={newCur.labelRu}
                     onChange={(e) => setNewCur({ ...newCur, labelRu: e.target.value })}
-                    className="w-full bg-[#141619] border border-white/[0.1] rounded px-2.5 py-1.5 text-[#F4F4F0]"
+                    className="w-full bg-white border border-[#14171A]/[0.1] rounded px-2.5 py-1.5 text-[#14171A]"
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[#9CA3AF] block">{t('За 1 USD', 'Per 1 USD')}</span>
+                  <span className="text-[#5E666E] block">{t('За 1 USD', 'Per 1 USD')}</span>
                   <input
                     type="number"
                     step="0.01"
                     value={newCur.ratePerUsd}
                     onChange={(e) => setNewCur({ ...newCur, ratePerUsd: Number(e.target.value) })}
-                    className="w-full bg-[#141619] border border-white/[0.1] rounded px-2.5 py-1.5 font-mono tabular-nums text-[#F4F4F0]"
+                    className="w-full bg-white border border-[#14171A]/[0.1] rounded px-2.5 py-1.5 font-mono tabular-nums text-[#14171A]"
                   />
                 </label>
                 <button
                   type="button"
                   onClick={handleAddCurrency}
-                  className="px-3 py-1.5 bg-[#23272F] hover:bg-[#2E333E] text-[#F4F4F0] font-medium rounded-md inline-flex items-center justify-center gap-1 cursor-pointer h-[30px]"
+                  className="px-3 py-1.5 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#14171A] font-medium rounded-md inline-flex items-center justify-center gap-1 cursor-pointer h-[30px]"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{t('Добавить', 'Add')}</span>
@@ -464,12 +464,12 @@ export default function CanonicalRegistriesManager({
       {section === 'taxonomies' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Property Classes */}
-          <div className="bg-[#141619] border border-white/[0.08] rounded-xl p-5 space-y-4">
+          <div className="bg-white border border-[#14171A]/[0.08] rounded-xl p-5 space-y-4">
             <div>
               <h3 className="text-subhead">
                 {t('Классы недвижимости', 'Canonical Property Classes')}
               </h3>
-              <p className="text-xs text-[#9CA3AF]">
+              <p className="text-xs text-[#5E666E]">
                 {t('Используются в каталоге, фильтрах и форме добавления.', 'Drives filters and listing studio selectors.')}
               </p>
             </div>
@@ -477,13 +477,13 @@ export default function CanonicalRegistriesManager({
               {taxonomies.propertyClasses.map((cls) => (
                 <div
                   key={cls.id}
-                  className="flex items-center justify-between bg-[#0B0C0E] px-3 py-2 rounded-md border border-white/[0.06]"
+                  className="flex items-center justify-between bg-[#FAF8F4] px-3 py-2 rounded-md border border-[#14171A]/[0.06]"
                 >
                   <div>
-                    <span className="font-mono text-[#E5B84B]">{cls.id}</span>
-                    <span className="text-white/25 mx-2">·</span>
-                    <span className="text-[#F4F4F0]">{cls.labelEn}</span>
-                    <span className="text-[#9CA3AF]"> / {cls.labelRu}</span>
+                    <span className="font-mono text-[#0F4C4C]">{cls.id}</span>
+                    <span className="text-[#14171A]/25 mx-2">·</span>
+                    <span className="text-[#14171A]">{cls.labelEn}</span>
+                    <span className="text-[#5E666E]"> / {cls.labelRu}</span>
                   </div>
                   {isAdmin && (
                     <button
@@ -494,7 +494,7 @@ export default function CanonicalRegistriesManager({
                           propertyClasses: taxonomies.propertyClasses.filter((c) => c.id !== cls.id),
                         })
                       }
-                      className="text-[#9CA3AF] hover:text-rose-400 cursor-pointer"
+                      className="text-[#5E666E] hover:text-[#C53030] cursor-pointer"
                     >
                       ×
                     </button>
@@ -509,14 +509,14 @@ export default function CanonicalRegistriesManager({
                   placeholder={t('slug (напр. penthouse)', 'slug (e.g. penthouse)')}
                   value={newPropClass.id}
                   onChange={(e) => setNewPropClass({ ...newPropClass, id: e.target.value })}
-                  className="bg-[#0B0C0E] border border-white/[0.1] rounded px-2 py-1.5 font-mono"
+                  className="bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded px-2 py-1.5 font-mono"
                 />
                 <input
                   type="text"
                   placeholder={t('Название на английском', 'English label')}
                   value={newPropClass.labelEn}
                   onChange={(e) => setNewPropClass({ ...newPropClass, labelEn: e.target.value })}
-                  className="bg-[#0B0C0E] border border-white/[0.1] rounded px-2 py-1.5"
+                  className="bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded px-2 py-1.5"
                 />
                 <button
                   type="button"
@@ -536,7 +536,7 @@ export default function CanonicalRegistriesManager({
                     });
                     setNewPropClass({ id: '', labelEn: '', labelRu: '' });
                   }}
-                  className="bg-[#23272F] hover:bg-[#2E333E] text-[#F4F4F0] rounded font-medium cursor-pointer"
+                  className="bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#14171A] rounded font-medium cursor-pointer"
                 >
                   {t('+ Класс', '+ Add Class')}
                 </button>
@@ -545,12 +545,12 @@ export default function CanonicalRegistriesManager({
           </div>
 
           {/* Service Categories */}
-          <div className="bg-[#141619] border border-white/[0.08] rounded-xl p-5 space-y-4">
+          <div className="bg-white border border-[#14171A]/[0.08] rounded-xl p-5 space-y-4">
             <div>
               <h3 className="text-subhead">
                 {t('Категории локальных сервисов', 'Canonical Service Categories')}
               </h3>
-              <p className="text-xs text-[#9CA3AF]">
+              <p className="text-xs text-[#5E666E]">
                 {t('Поддерживаемые направления для партнёров-специалистов.', 'Supported tracks for verified local specialists.')}
               </p>
             </div>
@@ -558,13 +558,13 @@ export default function CanonicalRegistriesManager({
               {taxonomies.serviceCategories.map((cat) => (
                 <div
                   key={cat.id}
-                  className="flex items-center justify-between bg-[#0B0C0E] px-3 py-2 rounded-md border border-white/[0.06]"
+                  className="flex items-center justify-between bg-[#FAF8F4] px-3 py-2 rounded-md border border-[#14171A]/[0.06]"
                 >
                   <div>
-                    <span className="font-mono text-[#E5B84B]">{cat.id}</span>
-                    <span className="text-white/25 mx-2">·</span>
-                    <span className="text-[#F4F4F0]">{cat.labelEn}</span>
-                    <span className="text-[#9CA3AF]"> / {cat.labelRu}</span>
+                    <span className="font-mono text-[#0F4C4C]">{cat.id}</span>
+                    <span className="text-[#14171A]/25 mx-2">·</span>
+                    <span className="text-[#14171A]">{cat.labelEn}</span>
+                    <span className="text-[#5E666E]"> / {cat.labelRu}</span>
                   </div>
                   {isAdmin && (
                     <button
@@ -577,7 +577,7 @@ export default function CanonicalRegistriesManager({
                           ),
                         })
                       }
-                      className="text-[#9CA3AF] hover:text-rose-400 cursor-pointer"
+                      className="text-[#5E666E] hover:text-[#C53030] cursor-pointer"
                     >
                       ×
                     </button>
@@ -592,14 +592,14 @@ export default function CanonicalRegistriesManager({
                   placeholder={t('slug (напр. wellness)', 'slug (e.g. wellness)')}
                   value={newSvcCat.id}
                   onChange={(e) => setNewSvcCat({ ...newSvcCat, id: e.target.value })}
-                  className="bg-[#0B0C0E] border border-white/[0.1] rounded px-2 py-1.5 font-mono"
+                  className="bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded px-2 py-1.5 font-mono"
                 />
                 <input
                   type="text"
                   placeholder={t('Название на английском', 'English label')}
                   value={newSvcCat.labelEn}
                   onChange={(e) => setNewSvcCat({ ...newSvcCat, labelEn: e.target.value })}
-                  className="bg-[#0B0C0E] border border-white/[0.1] rounded px-2 py-1.5"
+                  className="bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded px-2 py-1.5"
                 />
                 <button
                   type="button"
@@ -619,7 +619,7 @@ export default function CanonicalRegistriesManager({
                     });
                     setNewSvcCat({ id: '', labelEn: '', labelRu: '' });
                   }}
-                  className="bg-[#23272F] hover:bg-[#2E333E] text-[#F4F4F0] rounded font-medium cursor-pointer"
+                  className="bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#14171A] rounded font-medium cursor-pointer"
                 >
                   {t('+ Категория', '+ Add Category')}
                 </button>
@@ -628,7 +628,7 @@ export default function CanonicalRegistriesManager({
           </div>
 
           {/* Project Amenities */}
-          <div className="bg-[#141619] border border-white/[0.08] rounded-xl p-5 space-y-4">
+          <div className="bg-white border border-[#14171A]/[0.08] rounded-xl p-5 space-y-4">
             <h3 className="text-subhead">
               {t('Удобства уровня проекта / комплекса', 'Project-Level Canonical Amenities')}
             </h3>
@@ -639,7 +639,7 @@ export default function CanonicalRegistriesManager({
                   placeholder={t('Напр., Private Marina Berth', 'e.g. Private Marina Berth')}
                   value={newProjAmenity}
                   onChange={(e) => setNewProjAmenity(e.target.value)}
-                  className="flex-1 bg-[#0B0C0E] border border-white/[0.1] rounded px-2.5 py-1.5"
+                  className="flex-1 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded px-2.5 py-1.5"
                 />
                 <button
                   type="button"
@@ -652,7 +652,7 @@ export default function CanonicalRegistriesManager({
                     });
                     setNewProjAmenity('');
                   }}
-                  className="px-3 bg-[#23272F] hover:bg-[#2E333E] rounded font-medium cursor-pointer"
+                  className="px-3 bg-[#F2EFE9] hover:bg-[#E9E4DA] rounded font-medium cursor-pointer"
                 >
                   {t('Добавить', 'Add')}
                 </button>
@@ -662,7 +662,7 @@ export default function CanonicalRegistriesManager({
               {taxonomies.projectAmenities.map((item) => (
                 <span
                   key={item}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#0B0C0E] border border-white/[0.08] rounded-md text-[#D1D5DB]"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-md text-[#424950]"
                 >
                   <span>{item}</span>
                   {isAdmin && (
@@ -674,7 +674,7 @@ export default function CanonicalRegistriesManager({
                           projectAmenities: taxonomies.projectAmenities.filter((a) => a !== item),
                         })
                       }
-                      className="text-[#9CA3AF] hover:text-rose-400 cursor-pointer"
+                      className="text-[#5E666E] hover:text-[#C53030] cursor-pointer"
                     >
                       ×
                     </button>
@@ -685,7 +685,7 @@ export default function CanonicalRegistriesManager({
           </div>
 
           {/* Unit Amenities */}
-          <div className="bg-[#141619] border border-white/[0.08] rounded-xl p-5 space-y-4">
+          <div className="bg-white border border-[#14171A]/[0.08] rounded-xl p-5 space-y-4">
             <h3 className="text-subhead">
               {t('Удобства уровня юнита / виллы', 'Unit-Level Canonical Amenities')}
             </h3>
@@ -696,7 +696,7 @@ export default function CanonicalRegistriesManager({
                   placeholder={t('Напр., Saltwater Plunge Pool', 'e.g. Saltwater Plunge Pool')}
                   value={newUnitAmenity}
                   onChange={(e) => setNewUnitAmenity(e.target.value)}
-                  className="flex-1 bg-[#0B0C0E] border border-white/[0.1] rounded px-2.5 py-1.5"
+                  className="flex-1 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded px-2.5 py-1.5"
                 />
                 <button
                   type="button"
@@ -709,7 +709,7 @@ export default function CanonicalRegistriesManager({
                     });
                     setNewUnitAmenity('');
                   }}
-                  className="px-3 bg-[#23272F] hover:bg-[#2E333E] rounded font-medium cursor-pointer"
+                  className="px-3 bg-[#F2EFE9] hover:bg-[#E9E4DA] rounded font-medium cursor-pointer"
                 >
                   {t('Добавить', 'Add')}
                 </button>
@@ -719,7 +719,7 @@ export default function CanonicalRegistriesManager({
               {taxonomies.unitAmenities.map((item) => (
                 <span
                   key={item}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#0B0C0E] border border-white/[0.08] rounded-md text-[#D1D5DB]"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-md text-[#424950]"
                 >
                   <span>{item}</span>
                   {isAdmin && (
@@ -731,7 +731,7 @@ export default function CanonicalRegistriesManager({
                           unitAmenities: taxonomies.unitAmenities.filter((a) => a !== item),
                         })
                       }
-                      className="text-[#9CA3AF] hover:text-rose-400 cursor-pointer"
+                      className="text-[#5E666E] hover:text-[#C53030] cursor-pointer"
                     >
                       ×
                     </button>
@@ -746,12 +746,12 @@ export default function CanonicalRegistriesManager({
       {/* SECTION 3: COMMISSIONS & GUEST PROTECTION SLA */}
       {section === 'commissions' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 bg-[#141619] border border-white/[0.08] rounded-xl p-5 space-y-4">
+          <div className="lg:col-span-7 bg-white border border-[#14171A]/[0.08] rounded-xl p-5 space-y-4">
             <div>
               <h3 className="text-card">
                 {t('Базовые комиссии по вертикалям (%)', 'Default Commission Rates by Vertical (%)')}
               </h3>
-              <p className="text-xs text-[#9CA3AF] mt-0.5">
+              <p className="text-xs text-[#5E666E] mt-0.5">
                 {t(
                   'Приоритет расчёта: Переопределение объекта → Соглашение партнёра → Базовая ставка вертикали.',
                   'Resolution hierarchy: Listing Override → Partner Agreement Override → Vertical Default.'
@@ -763,11 +763,11 @@ export default function CanonicalRegistriesManager({
               {verticalRows.map((row) => (
                 <div
                   key={row.key}
-                  className="flex items-center justify-between gap-4 bg-[#0B0C0E] border border-white/[0.06] rounded-lg px-4 py-3"
+                  className="flex items-center justify-between gap-4 bg-[#FAF8F4] border border-[#14171A]/[0.06] rounded-lg px-4 py-3"
                 >
                   <div>
-                    <div className="text-xs font-medium text-[#F4F4F0]">{row.label}</div>
-                    <div className="text-[11px] text-[#9CA3AF]">{row.hint}</div>
+                    <div className="text-xs font-medium text-[#14171A]">{row.label}</div>
+                    <div className="text-[11px] text-[#5E666E]">{row.hint}</div>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <input
@@ -786,18 +786,18 @@ export default function CanonicalRegistriesManager({
                           },
                         })
                       }
-                      className="w-20 text-right bg-[#141619] border border-white/[0.12] rounded px-2.5 py-1.5 text-sm font-mono font-bold text-[#E5B84B] tabular-nums disabled:opacity-60"
+                      className="w-20 text-right bg-white border border-[#14171A]/[0.12] rounded px-2.5 py-1.5 text-sm font-mono font-bold text-[#0F4C4C] tabular-nums disabled:opacity-60"
                     />
-                    <span className="text-xs font-mono text-[#9CA3AF]">%</span>
+                    <span className="text-xs font-mono text-[#5E666E]">%</span>
                   </div>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="lg:col-span-5 bg-[#141619] border border-white/[0.08] rounded-xl p-5 space-y-4">
+          <div className="lg:col-span-5 bg-white border border-[#14171A]/[0.08] rounded-xl p-5 space-y-4">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+              <ShieldCheck className="w-4 h-4 text-[#157F56]" />
               <h3 className="text-card">
                 {t('SLA внешнего календаря и защита гостей', 'External Calendar SLA & Guest Protection')}
               </h3>
@@ -805,7 +805,7 @@ export default function CanonicalRegistriesManager({
 
             <div className="grid grid-cols-2 gap-3 text-xs">
               <label className="space-y-1">
-                <span className="text-[#9CA3AF] block">
+                <span className="text-[#5E666E] block">
                   {t('SLA подтверждения (часы)', 'Partner SLA (hours)')}
                 </span>
                 <input
@@ -820,12 +820,12 @@ export default function CanonicalRegistriesManager({
                       defaultPartnerSlaHours: Math.max(1, Number(e.target.value) || 4),
                     })
                   }
-                  className="w-full bg-[#0B0C0E] border border-white/[0.1] rounded px-3 py-2 font-mono tabular-nums text-[#F4F4F0] disabled:opacity-60"
+                  className="w-full bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded px-3 py-2 font-mono tabular-nums text-[#14171A] disabled:opacity-60"
                 />
               </label>
 
               <label className="space-y-1">
-                <span className="text-[#9CA3AF] block">
+                <span className="text-[#5E666E] block">
                   {t('Окно замены объекта (часы)', 'Backup Unit Window (hrs)')}
                 </span>
                 <input
@@ -840,13 +840,13 @@ export default function CanonicalRegistriesManager({
                       backupAlternativeGuaranteeHours: Math.max(1, Number(e.target.value) || 6),
                     })
                   }
-                  className="w-full bg-[#0B0C0E] border border-white/[0.1] rounded px-3 py-2 font-mono tabular-nums text-[#F4F4F0] disabled:opacity-60"
+                  className="w-full bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded px-3 py-2 font-mono tabular-nums text-[#14171A] disabled:opacity-60"
                 />
               </label>
             </div>
 
             <label className="space-y-1 text-xs block">
-              <span className="text-[#9CA3AF] block">{t('Политика защиты (EN)', 'Protection Policy (EN)')}</span>
+              <span className="text-[#5E666E] block">{t('Политика защиты (EN)', 'Protection Policy (EN)')}</span>
               <textarea
                 rows={3}
                 disabled={!isAdmin}
@@ -854,12 +854,12 @@ export default function CanonicalRegistriesManager({
                 onChange={(e) =>
                   setCommissions({ ...commissions, escrowHoldPolicyEn: e.target.value })
                 }
-                className="w-full bg-[#0B0C0E] border border-white/[0.1] rounded px-3 py-2 text-[#F4F4F0] disabled:opacity-60"
+                className="w-full bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded px-3 py-2 text-[#14171A] disabled:opacity-60"
               />
             </label>
 
             <label className="space-y-1 text-xs block">
-              <span className="text-[#9CA3AF] block">Политика защиты (RU)</span>
+              <span className="text-[#5E666E] block">Политика защиты (RU)</span>
               <textarea
                 rows={3}
                 disabled={!isAdmin}
@@ -867,7 +867,7 @@ export default function CanonicalRegistriesManager({
                 onChange={(e) =>
                   setCommissions({ ...commissions, escrowHoldPolicyRu: e.target.value })
                 }
-                className="w-full bg-[#0B0C0E] border border-white/[0.1] rounded px-3 py-2 text-[#F4F4F0] disabled:opacity-60"
+                className="w-full bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded px-3 py-2 text-[#14171A] disabled:opacity-60"
               />
             </label>
           </div>

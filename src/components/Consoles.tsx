@@ -543,15 +543,15 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
   const allSidebarItems = sidebarGroups.flatMap((g) => g.items);
 
   return (
-    <div className="bg-[#0F1216] text-[#F4F4F0] rounded-3xl p-4 sm:p-6 border border-[#14171A]/[0.1] shadow-[0_12px_36px_rgba(20,23,26,0.08)]">
+    <div className="bg-white text-[#14171A] rounded-3xl p-4 sm:p-6 border border-[#14171A]/[0.1] shadow-[0_12px_36px_rgba(20,23,26,0.08)]">
       <div className="flex flex-col lg:flex-row gap-6 items-start">
         {/* LEFT VERTICAL SIDEBAR (Desktop) */}
-        <aside className="hidden lg:flex lg:w-64 shrink-0 flex-col bg-[#14171C] border border-white/[0.08] rounded-2xl p-4 space-y-5 sticky top-24">
-          <div className="pb-3.5 border-b border-white/[0.08]">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#E5B84B]">
+        <aside className="hidden lg:flex lg:w-64 shrink-0 flex-col bg-[#F5F2EC] border border-[#14171A]/[0.08] rounded-2xl p-4 space-y-5 sticky top-24">
+          <div className="pb-3.5 border-b border-[#14171A]/[0.08]">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#0F4C4C]">
               {t('Операционная панель', 'Operations Console')}
             </p>
-            <p className="text-xs text-[#9CA3AF] mt-1">
+            <p className="text-xs text-[#5E666E] mt-1">
               {destinationName} {isAdmin ? t('· Права администратора', '· Admin Access') : t('· Кабинет партнёра', '· Partner Desk')}
             </p>
           </div>
@@ -559,7 +559,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
           <nav className="space-y-5" aria-label={t('Навигация по операциям', 'Operations navigation')}>
             {sidebarGroups.map((group) => (
               <div key={group.title} className="space-y-1.5">
-                <p className="px-2.5 text-[10px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                <p className="px-2.5 text-[10px] font-semibold uppercase tracking-wider text-[#5E666E]">
                   {group.title}
                 </p>
                 <div className="space-y-0.5">
@@ -573,13 +573,13 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                         onClick={() => setConsoleView(item.id)}
                         className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
                           active
-                            ? 'bg-white/[0.09] text-[#F4F4F0] font-semibold border border-white/[0.08]'
-                            : 'text-[#9CA3AF] hover:text-[#F4F4F0] hover:bg-white/[0.04] border border-transparent'
+                            ? 'bg-[#14171A]/[0.09] text-[#14171A] font-semibold border border-[#14171A]/[0.08]'
+                            : 'text-[#5E666E] hover:text-[#14171A] hover:bg-[#14171A]/[0.04] border border-transparent'
                         }`}
                       >
                         <span className="inline-flex items-center gap-2.5 min-w-0">
                           <Icon
-                            className={`w-4 h-4 shrink-0 ${active ? 'text-[#E5B84B]' : 'text-[#6B7280]'}`}
+                            className={`w-4 h-4 shrink-0 ${active ? 'text-[#0F4C4C]' : 'text-[#5E666E]'}`}
                             strokeWidth={1.7}
                           />
                           <span className="truncate">{item.label}</span>
@@ -588,8 +588,8 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                           <span
                             className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold shrink-0 tabular-nums ${
                               active
-                                ? 'bg-[#E5B84B] text-[#0B0C0E]'
-                                : 'bg-white/[0.08] text-[#D1D5DB]'
+                                ? 'bg-[#0F4C4C] text-white'
+                                : 'bg-[#14171A]/[0.08] text-[#424950]'
                             }`}
                           >
                             {item.badge}
@@ -605,9 +605,9 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
         </aside>
 
         {/* MOBILE / TABLET COMPACT SECTION SELECTOR */}
-        <div className="lg:hidden w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#14171C] border border-white/[0.08] rounded-2xl p-3">
+        <div className="lg:hidden w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F5F2EC] border border-[#14171A]/[0.08] rounded-2xl p-3">
           <div className="text-xs">
-            <span className="text-[#E5B84B] font-semibold uppercase tracking-wider text-[10px] block">
+            <span className="text-[#0F4C4C] font-semibold uppercase tracking-wider text-[10px] block">
               {t('Операционная панель', 'Operations Console')} · {destinationName}
             </span>
           </div>
@@ -615,7 +615,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
             aria-label={t('Выберите раздел консоли', 'Select operations console section')}
             value={consoleView}
             onChange={(e) => setConsoleView(e.target.value as typeof consoleView)}
-            className="bg-[#0B0C0E] border border-white/[0.12] rounded-xl px-3 py-2 text-xs text-[#F4F4F0] font-medium"
+            className="bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl px-3 py-2 text-xs text-[#14171A] font-medium"
           >
             {allSidebarItems.map((item) => (
               <option key={item.id} value={item.id}>
@@ -629,11 +629,11 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
         {/* MAIN WORKSPACE CONTENT */}
         <div className="flex-1 min-w-0 w-full space-y-6">
           {/* Console Active View Header */}
-          <div className="border-b border-white/[0.08] pb-5 space-y-1.5">
-            <p className="text-xs font-medium text-[#E5B84B]">
+          <div className="border-b border-[#14171A]/[0.08] pb-5 space-y-1.5">
+            <p className="text-xs font-medium text-[#0F4C4C]">
               {t('Портал партнёров и операций', 'Operations & Partner Portal')} {isAdmin ? t('· Доступ администратора', '· Admin Access') : ''}
             </p>
-            <h2 className="text-section text-[#F4F4F0]">
+            <h2 className="text-section text-[#14171A]">
               {consoleView === 'owner' && t('Кабинет владельца и доходности', 'Owner & Yield Portal')}
               {consoleView === 'provider' && t('Кабинет сервисного партнёра', 'Service Partner Workspace')}
               {consoleView === 'dispatch' && t('Диспетчер 24/7 SOS и дежурная команда', '24/7 Emergency Dispatch & 40+ Team')}
@@ -645,7 +645,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
               {consoleView === 'crm' && t('Воронка клиентских сделок', 'Lead Lifecycle Pipeline')}
               {consoleView === 'finance' && t('Финансовый реестр и выплаты', 'Finance Ledger & Payouts')}
             </h2>
-            <p className="text-sm text-[#A1A6B0]">
+            <p className="text-sm text-[#5E666E]">
               {consoleView === 'owner' &&
                 t(
                   'Управляйте объектами, синхронизацией каналов, входящими бронями и заявками на обслуживание.',
@@ -711,30 +711,30 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
             className="grid grid-cols-1 lg:grid-cols-3 gap-6"
           >
             <div className="lg:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-[#141619] p-5 border border-white/[0.08] rounded-xl">
-                <span className="text-xs text-[#9CA3AF] block">{t('Объекты в управлении', 'Managed stays')}</span>
-                <span className="text-2xl font-display font-bold text-[#F4F4F0] font-mono tabular-nums mt-1 block">
+              <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
+                <span className="text-xs text-[#5E666E] block">{t('Объекты в управлении', 'Managed stays')}</span>
+                <span className="text-2xl font-display font-bold text-[#14171A] font-mono tabular-nums mt-1 block">
                   {ownerStays.length}
                 </span>
-                <p className="text-xs text-[#9CA3AF] mt-1 truncate">
+                <p className="text-xs text-[#5E666E] mt-1 truncate">
                   {primaryStay ? `${primaryStay.title} · ${primaryStay.area}` : t('Опубликуйте объект для управления', 'Publish a residence in Stays to manage')}
                 </p>
               </div>
-              <div className="bg-[#141619] p-5 border border-white/[0.08] rounded-xl">
-                <span className="text-xs text-[#9CA3AF] block">{t('Входящие бронирования', 'Incoming lease bookings')}</span>
-                <span className="text-2xl font-display font-bold text-[#E5B84B] font-mono tabular-nums mt-1 block">
+              <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
+                <span className="text-xs text-[#5E666E] block">{t('Входящие бронирования', 'Incoming lease bookings')}</span>
+                <span className="text-2xl font-display font-bold text-[#0F4C4C] font-mono tabular-nums mt-1 block">
                   {ownerBookings.length}
                 </span>
-                <p className="text-xs text-[#9CA3AF] mt-1 font-mono tabular-nums">
+                <p className="text-xs text-[#5E666E] mt-1 font-mono tabular-nums">
                   {formatPrice(ownerBookings.reduce((s, b) => s + b.totalAmount, 0))} {currency} · {t('общий объём', 'total commitment')}
                 </p>
               </div>
-              <div className="bg-[#141619] p-5 border border-white/[0.08] rounded-xl">
-                <span className="text-xs text-[#9CA3AF] block">{t('Активные OTA-каналы', 'Active distribution channels')}</span>
-                <span className="text-2xl font-display font-bold text-[#F4F4F0] font-mono tabular-nums mt-1 block">
+              <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
+                <span className="text-xs text-[#5E666E] block">{t('Активные OTA-каналы', 'Active distribution channels')}</span>
+                <span className="text-2xl font-display font-bold text-[#14171A] font-mono tabular-nums mt-1 block">
                   {Object.values(otaSync).filter(Boolean).length} / 3
                 </span>
-                <p className="text-xs text-[#9CA3AF] mt-1">
+                <p className="text-xs text-[#5E666E] mt-1">
                   {otaSync.airbnb ? t('Airbnb: вкл', 'Airbnb Active') : t('Airbnb: пауза', 'Airbnb Paused')} ·{' '}
                   {otaSync.booking ? t('Booking: вкл', 'Booking Active') : t('Booking: пауза', 'Booking Paused')}
                 </p>
@@ -742,14 +742,14 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
             </div>
 
             {/* Maintenance Work Orders */}
-            <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-2">
+            <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 lg:col-span-2">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-card text-[#F4F4F0] flex items-center gap-2">
-                    <Wrench className="w-4 h-4 text-[#E5B84B]" />
+                  <h3 className="text-card text-[#14171A] flex items-center gap-2">
+                    <Wrench className="w-4 h-4 text-[#0F4C4C]" />
                     <span>{t('Заявки на обслуживание', 'Maintenance Work Orders')}</span>
                   </h3>
-                  <p className="text-xs text-[#9CA3AF] mt-0.5">
+                  <p className="text-xs text-[#5E666E] mt-0.5">
                     Logged directly for your properties.
                   </p>
                 </div>
@@ -758,7 +758,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                   <select
                     value={primaryStay?.id || ''}
                     onChange={(e) => setSelectedStayId(e.target.value)}
-                    className="bg-[#0B0C0E] text-[#F4F4F0] border border-white/[0.1] rounded-md px-2.5 py-1.5 text-xs max-w-[220px]"
+                    className="bg-[#FAF8F4] text-[#14171A] border border-[#14171A]/[0.1] rounded-md px-2.5 py-1.5 text-xs max-w-[220px]"
                   >
                     {ownerStays.map((st) => (
                       <option key={st.id} value={st.id}>
@@ -775,12 +775,12 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                   placeholder={t('Опишите задачу по обслуживанию...', 'Describe maintenance task...')}
                   value={newWoText}
                   onChange={(e) => setNewWoText(e.target.value)}
-                  className="flex-1 min-w-[200px] px-3.5 py-2 border border-white/[0.1] bg-[#0B0C0E] text-[#F4F4F0] rounded-md text-sm focus:outline-none focus:border-[#E5B84B]"
+                  className="flex-1 min-w-[200px] px-3.5 py-2 border border-[#14171A]/[0.1] bg-[#FAF8F4] text-[#14171A] rounded-md text-sm focus:outline-none focus:border-[#0F4C4C]"
                 />
                 <select
                   value={newWoPriority}
                   onChange={(e) => setNewWoPriority(e.target.value as WorkOrder['priority'])}
-                  className="px-3 py-2 border border-white/[0.1] bg-[#0B0C0E] text-[#F4F4F0] rounded-md text-xs"
+                  className="px-3 py-2 border border-[#14171A]/[0.1] bg-[#FAF8F4] text-[#14171A] rounded-md text-xs"
                 >
                   <option value="low">{t('Низкий', 'Low')}</option>
                   <option value="medium">{t('Средний', 'Medium')}</option>
@@ -789,7 +789,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                 <button
                   type="submit"
                   disabled={submittingWo || !newWoText.trim()}
-                  className="px-4 py-2 bg-[#E5B84B] hover:bg-[#EFC866] disabled:opacity-50 text-[#0B0C0E] rounded-md text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
+                  className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] disabled:opacity-50 text-white rounded-md text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{submittingWo ? 'Saving...' : 'Add Task'}</span>
@@ -798,30 +798,30 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
 
               <div className="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
                 {workOrders.length === 0 ? (
-                  <p className="text-xs text-[#9CA3AF] py-6 text-center border border-dashed border-white/[0.1] rounded-lg">
+                  <p className="text-xs text-[#5E666E] py-6 text-center border border-dashed border-[#14171A]/[0.1] rounded-lg">
                     No maintenance work orders logged yet.
                   </p>
                 ) : (
                   workOrders.map((wo) => (
                     <div
                       key={wo.id}
-                      className="p-3.5 border border-white/[0.08] rounded-lg flex items-center justify-between gap-3 bg-[#101215]"
+                      className="p-3.5 border border-[#14171A]/[0.08] rounded-lg flex items-center justify-between gap-3 bg-[#F5F2EC]"
                     >
                       <div>
-                        <span className="font-medium text-sm text-[#F4F4F0] block">{wo.task}</span>
-                        <span className="text-xs text-[#9CA3AF] capitalize">
+                        <span className="font-medium text-sm text-[#14171A] block">{wo.task}</span>
+                        <span className="text-xs text-[#5E666E] capitalize">
                           {wo.propertyTitle} · Priority: {wo.priority}
                         </span>
                       </div>
                       {wo.status === 'completed' ? (
-                        <span className="text-emerald-400 text-xs font-medium inline-flex items-center gap-1 shrink-0">
+                        <span className="text-[#157F56] text-xs font-medium inline-flex items-center gap-1 shrink-0">
                           <CheckCircle className="w-3.5 h-3.5" /> Completed
                         </span>
                       ) : (
                         <button
                           type="button"
                           onClick={() => onCompleteWorkOrder(wo.id)}
-                          className="px-3 py-1.5 bg-[#F4F4F0] hover:bg-white text-[#0B0C0E] font-semibold rounded-md text-xs transition-colors shrink-0 cursor-pointer"
+                          className="px-3 py-1.5 bg-[#14171A] hover:bg-[#2A2F35] text-white font-semibold rounded-md text-xs transition-colors shrink-0 cursor-pointer"
                         >
                           Mark Fixed
                         </button>
@@ -833,10 +833,10 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
             </div>
 
             {/* OTA Channel Sync */}
-            <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4">
+            <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4">
               <div>
-                <h3 className="text-card text-[#F4F4F0]">{t('Синхронизация OTA-каналов', 'OTA Channel Sync')}</h3>
-                <p className="text-xs text-[#9CA3AF] mt-0.5">
+                <h3 className="text-card text-[#14171A]">{t('Синхронизация OTA-каналов', 'OTA Channel Sync')}</h3>
+                <p className="text-xs text-[#5E666E] mt-0.5">
                   {primaryStay
                     ? `Active sync settings for ${primaryStay.title}.`
                     : 'Select or create a residence to manage OTA sync.'}
@@ -851,20 +851,20 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                 ].map((ota) => (
                   <div
                     key={ota.id}
-                    className="flex justify-between items-center py-2 border-b border-white/[0.06] last:border-none"
+                    className="flex justify-between items-center py-2 border-b border-[#14171A]/[0.06] last:border-none"
                   >
-                    <span className="text-sm text-[#F4F4F0]">{ota.label}</span>
+                    <span className="text-sm text-[#14171A]">{ota.label}</span>
                     <button
                       type="button"
                       disabled={!primaryStay}
                       onClick={() => primaryStay && onToggleOtaSync(primaryStay, ota.id)}
                       aria-label={`Toggle ${ota.label}`}
                       className={`w-10 h-5 rounded-full p-0.5 transition-colors cursor-pointer disabled:opacity-40 ${
-                        ota.active ? 'bg-[#E5B84B]' : 'bg-white/15'
+                        ota.active ? 'bg-[#0F4C4C]' : 'bg-[#14171A]/15'
                       }`}
                     >
                       <div
-                        className={`w-4 h-4 rounded-full bg-[#0B0C0E] transition-transform ${
+                        className={`w-4 h-4 rounded-full bg-[#FAF8F4] transition-transform ${
                           ota.active ? 'translate-x-5' : 'translate-x-0'
                         }`}
                       />
@@ -874,8 +874,8 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
               </div>
 
               {primaryStay && (
-                <div className="pt-3 border-t border-white/[0.08] space-y-2 text-xs">
-                  <span className="text-[#9CA3AF] block font-medium">
+                <div className="pt-3 border-t border-[#14171A]/[0.08] space-y-2 text-xs">
+                  <span className="text-[#5E666E] block font-medium">
                     {t('Календарь iCal (.ics) для внешних OTA', 'Live RFC 5545 iCal Feed (.ics)')}
                   </span>
                   <div className="flex items-center gap-2">
@@ -887,7 +887,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                         setCopiedIcal(true);
                         setTimeout(() => setCopiedIcal(false), 1800);
                       }}
-                      className="flex-1 py-1.5 px-2.5 bg-[#101215] hover:bg-[#191D24] border border-white/[0.12] rounded-md text-[#E5B84B] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
+                      className="flex-1 py-1.5 px-2.5 bg-[#F5F2EC] hover:bg-[#E9E4DA] border border-[#14171A]/[0.12] rounded-md text-[#0F4C4C] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <Copy className="w-3 h-3" />
                       <span>{copiedIcal ? t('Скопировано', 'Copied') : t('Копировать URL', 'Copy iCal URL')}</span>
@@ -895,7 +895,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                     <a
                       href={`/api/ical/${primaryStay.id}.ics?title=${encodeURIComponent(primaryStay.title)}`}
                       download={`${primaryStay.id}.ics`}
-                      className="py-1.5 px-2.5 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded-md whitespace-nowrap"
+                      className="py-1.5 px-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md whitespace-nowrap"
                     >
                       .ics
                     </a>
@@ -906,15 +906,15 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
 
             {/* Property Listings & Seasonal Rate Manager */}
             {onCreateComplex && (
-              <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
+              <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-card text-[#F4F4F0]">
+                    <h3 className="text-card text-[#14171A]">
                       {isAdmin
                         ? 'Property Portfolio & Seasonal Rate Cards'
                         : 'My Property Applications & Active Listings'}
                     </h3>
-                    <p className="text-xs text-[#9CA3AF] mt-0.5">
+                    <p className="text-xs text-[#5E666E] mt-0.5">
                       {isAdmin
                         ? 'Add rental or sale properties with unique Property IDs, seasonal rates, and unit plans.'
                         : 'Apply to list your villa or condo for rental or sale. Each property receives a unique Property ID and goes to Admin review.'}
@@ -926,7 +926,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                       setEditingComplex(null);
                       setStudioOpen(true);
                     }}
-                    className="px-4 py-2 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold text-xs rounded-lg inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-lg inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>
@@ -941,33 +941,33 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                     .map((prop) => (
                       <div
                         key={prop.id}
-                        className="p-4 bg-[#101215] border border-white/[0.08] rounded-xl flex flex-col justify-between gap-3"
+                        className="p-4 bg-[#F5F2EC] border border-[#14171A]/[0.08] rounded-xl flex flex-col justify-between gap-3"
                       >
                         <div>
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[#0B0C0E] border border-white/[0.1] text-[#E5B84B] inline-flex items-center gap-1">
+                            <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[#FAF8F4] border border-[#14171A]/[0.1] text-[#0F4C4C] inline-flex items-center gap-1">
                               <Hash className="w-3 h-3" />
                               {getPropertyDisplayCode(prop)}
                             </span>
                             <span
                               className={`text-[11px] font-medium capitalize px-2 py-0.5 rounded ${
                                 prop.approvalStatus === 'approved'
-                                  ? 'bg-emerald-500/15 text-emerald-400'
+                                  ? 'bg-emerald-500/15 text-[#157F56]'
                                   : prop.approvalStatus === 'pending'
-                                    ? 'bg-amber-500/15 text-amber-300'
-                                    : 'bg-rose-500/15 text-rose-400'
+                                    ? 'bg-amber-500/15 text-[#A57A22]'
+                                    : 'bg-rose-500/15 text-[#C53030]'
                               }`}
                             >
                               {prop.approvalStatus}
                             </span>
                           </div>
-                          <span className="font-semibold text-sm text-[#F4F4F0] block mt-2">
+                          <span className="font-semibold text-sm text-[#14171A] block mt-2">
                             {prop.title}
                           </span>
-                          <span className="text-[#9CA3AF] capitalize block text-[11px] mt-0.5">
+                          <span className="text-[#5E666E] capitalize block text-[11px] mt-0.5">
                             {prop.propertyClass} · {prop.area} · {Math.max(1, prop.unitSummaries.length)} plan(s)
                           </span>
-                          <span className="text-[#9CA3AF] font-mono tabular-nums block mt-1">
+                          <span className="text-[#5E666E] font-mono tabular-nums block mt-1">
                             {prop.minPricePerNight > 0 && `${formatPrice(prop.minPricePerNight)}/${t('ночь', 'nt')} `}
                             {prop.minPricePerMonth > 0 && `· ${formatPrice(prop.minPricePerMonth)}/${t('мес', 'mo')} `}
                             {prop.minSalePrice > 0 && `· ${formatPrice(prop.minSalePrice)}`}
@@ -979,9 +979,9 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                             setEditingComplex(prop);
                             setStudioOpen(true);
                           }}
-                          className="w-full py-2 bg-[#1B1E24] hover:bg-[#252A33] border border-white/[0.1] text-[#F4F4F0] font-medium rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="w-full py-2 bg-[#F2EFE9] hover:bg-[#E9E4DA] border border-[#14171A]/[0.1] text-[#14171A] font-medium rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                          <Edit3 className="w-3.5 h-3.5 text-[#E5B84B]" />
+                          <Edit3 className="w-3.5 h-3.5 text-[#0F4C4C]" />
                           <span>{t('Редактировать объект и тарифы', 'Edit Listing & Rates')}</span>
                         </button>
                       </div>
@@ -991,12 +991,12 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
             )}
 
             {/* Incoming Property Bookings (with Partner Calendar SLA Confirmation) */}
-            <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
+            <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
               <div>
-                <h3 className="text-card text-[#F4F4F0]">
+                <h3 className="text-card text-[#14171A]">
                   {t('Входящие заявки и бронирования', 'Incoming Lease & Stay Applications')}
                 </h3>
-                <p className="text-xs text-[#9CA3AF] mt-0.5">
+                <p className="text-xs text-[#5E666E] mt-0.5">
                   {t(
                     'Подтверждайте запросы по внешнему календарю в рамках SLA или фиксируйте заселение по защищённым броням.',
                     'Confirm partner-calendar requests within SLA or release protection funds upon check-in.'
@@ -1004,7 +1004,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                 </p>
               </div>
               {ownerBookings.length === 0 ? (
-                <p className="text-xs text-[#9CA3AF] py-6 text-center border border-dashed border-white/[0.1] rounded-lg">
+                <p className="text-xs text-[#5E666E] py-6 text-center border border-dashed border-[#14171A]/[0.1] rounded-lg">
                   {t('По вашим объектам пока нет бронирований.', 'No stay bookings recorded for your properties yet.')}
                 </p>
               ) : (
@@ -1014,22 +1014,22 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                     return (
                       <div
                         key={bk.id}
-                        className="p-4 border border-white/[0.08] rounded-lg bg-[#101215] flex flex-col justify-between gap-3 text-xs"
+                        className="p-4 border border-[#14171A]/[0.08] rounded-lg bg-[#F5F2EC] flex flex-col justify-between gap-3 text-xs"
                       >
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-semibold text-sm text-[#F4F4F0]">
+                            <span className="font-semibold text-sm text-[#14171A]">
                               {bk.stayTitle}
                             </span>
                             <span
                               className={`capitalize font-medium px-2 py-0.5 rounded text-[11px] ${
                                 bk.status === 'active' || bk.status === 'completed'
-                                  ? 'bg-emerald-500/15 text-emerald-400'
+                                  ? 'bg-emerald-500/15 text-[#157F56]'
                                   : bk.status === 'cancelled'
-                                    ? 'bg-rose-500/15 text-rose-300'
+                                    ? 'bg-rose-500/15 text-[#C53030]'
                                     : bk.status === 'pending'
-                                      ? 'bg-amber-500/15 text-amber-300'
-                                      : 'bg-[#E5B84B]/15 text-[#E5B84B]'
+                                      ? 'bg-amber-500/15 text-[#A57A22]'
+                                      : 'bg-[#0F4C4C]/15 text-[#0F4C4C]'
                               }`}
                             >
                               {bk.status === 'pending'
@@ -1039,16 +1039,16 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                   : bk.status}
                             </span>
                           </div>
-                          <span className="text-[#9CA3AF] block">
+                          <span className="text-[#5E666E] block">
                             {t('Гость', 'Guest')}: {bk.clientName} ({bk.clientEmail})
                           </span>
-                          <span className="text-[#9CA3AF] font-mono tabular-nums block">
+                          <span className="text-[#5E666E] font-mono tabular-nums block">
                             {t('Заезд', 'Start')} {bk.checkInDate} · {bk.durationMonths}{' '}
                             {bk.durationUnit === 'days' ? t('дн.', 'days') : t('мес.', 'mo')} ·{' '}
-                            <strong className="text-[#F4F4F0]">{formatPrice(bk.totalAmount)}</strong> ({currency})
+                            <strong className="text-[#14171A]">{formatPrice(bk.totalAmount)}</strong> ({currency})
                           </span>
                           {bk.calendarOwnership === 'partner_external' && bk.status === 'pending' && (
-                            <span className="inline-flex items-center gap-1 text-[11px] text-amber-300 mt-0.5 font-medium">
+                            <span className="inline-flex items-center gap-1 text-[11px] text-[#A57A22] mt-0.5 font-medium">
                               <Clock className="w-3 h-3" />
                               {t('SLA-эскалация: подтвердите наличие по внешнему календарю', 'SLA Escalation Active · Confirm partner calendar within window')}
                               {bk.partnerConfirmationSlaHours ? ` (${bk.partnerConfirmationSlaHours} ${t('ч SLA', 'h SLA')})` : ''}
@@ -1056,7 +1056,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                           )}
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-white/[0.06]">
+                        <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[#14171A]/[0.06]">
                           {bk.status === 'pending' && onConfirmPartnerBooking && canManageBooking && (
                             <>
                               <button
@@ -1074,7 +1074,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                     setBusyBookingId(null);
                                   }
                                 }}
-                                className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-[#0B0C0E] font-semibold rounded-md cursor-pointer transition-colors"
+                                className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-white font-semibold rounded-md cursor-pointer transition-colors"
                               >
                                 {busyBookingId === bk.id
                                   ? t('Сохранение...', 'Saving...')
@@ -1095,7 +1095,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                     setBusyBookingId(null);
                                   }
                                 }}
-                                className="px-3 py-1.5 bg-white/[0.08] hover:bg-rose-500/25 text-[#F4F4F0] font-medium rounded-md cursor-pointer transition-colors"
+                                className="px-3 py-1.5 bg-[#14171A]/[0.08] hover:bg-rose-500/25 text-[#14171A] font-medium rounded-md cursor-pointer transition-colors"
                               >
                                 {t('Отклонить / Замена', 'Decline / Backup')}
                               </button>
@@ -1106,7 +1106,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                             <button
                               type="button"
                               onClick={() => onReleaseBookingEscrow(bk)}
-                              className="px-3 py-1.5 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded-md cursor-pointer transition-colors"
+                              className="px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md cursor-pointer transition-colors"
                             >
                               {t('Подтвердить заселение', 'Confirm Check-In')}
                             </button>
@@ -1121,13 +1121,13 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
 
             {/* Direct Partner Inquiries Routed to This Owner */}
             {enquiries.filter((e) => currentUid && e.targetOwnerId === currentUid).length > 0 && (
-              <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
+              <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
                 <div>
-                  <h3 className="text-card text-[#F4F4F0] flex items-center gap-2">
-                    <MessageSquare className="w-4 h-4 text-[#E5B84B]" />
+                  <h3 className="text-card text-[#14171A] flex items-center gap-2">
+                    <MessageSquare className="w-4 h-4 text-[#0F4C4C]" />
                     <span>{t('Вопросы клиентов по вашим объектам', 'Direct Guest Questions for Your Listings')}</span>
                   </h3>
-                  <p className="text-xs text-[#9CA3AF] mt-0.5">
+                  <p className="text-xs text-[#5E666E] mt-0.5">
                     {t(
                       'Отвечайте гостям напрямую в их личный кабинет «Мой хаб».',
                       'Respond directly to guests in their My Abroad Hub thread.'
@@ -1162,18 +1162,18 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                       return (
                         <div
                           key={enq.id}
-                          className="p-4 border border-white/[0.08] rounded-xl bg-[#101215] space-y-2.5"
+                          className="p-4 border border-[#14171A]/[0.08] rounded-xl bg-[#F5F2EC] space-y-2.5"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div>
-                              <span className="font-semibold text-sm text-[#F4F4F0] block">
+                              <span className="font-semibold text-sm text-[#14171A] block">
                                 {enq.subjectTitle}
                               </span>
-                              <span className="text-[#9CA3AF]">
+                              <span className="text-[#5E666E]">
                                 {enq.clientName} · {enq.clientEmail}
                               </span>
                             </div>
-                            <span className="capitalize px-2 py-0.5 rounded bg-[#E5B84B]/15 text-[#E5B84B] font-medium">
+                            <span className="capitalize px-2 py-0.5 rounded bg-[#0F4C4C]/15 text-[#0F4C4C] font-medium">
                               {enumLabel(enq.status, t)}
                             </span>
                           </div>
@@ -1183,8 +1183,8 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                 key={`${enq.id}_o_${i}`}
                                 className={`p-2 rounded-lg border ${
                                   m.senderRole === 'client'
-                                    ? 'bg-[#0B0C0E] border-white/[0.08] text-[#D1D5DB]'
-                                    : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-200'
+                                    ? 'bg-[#FAF8F4] border-[#14171A]/[0.08] text-[#424950]'
+                                    : 'bg-emerald-500/10 border-emerald-500/25 text-[#157F56]'
                                 }`}
                               >
                                 <span className="text-[10px] uppercase font-semibold block">
@@ -1204,7 +1204,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                   setReplyDraftByEnq({ ...replyDraftByEnq, [enq.id]: e.target.value })
                                 }
                                 placeholder={t('Ваш ответ гостю...', 'Reply to guest...')}
-                                className="flex-1 px-2.5 py-1.5 bg-[#0B0C0E] border border-white/[0.1] rounded text-[#F4F4F0]"
+                                className="flex-1 px-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded text-[#14171A]"
                               />
                               {onAppendEnquiryMessage && (
                                 <AttachToCaseButton
@@ -1232,7 +1232,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                     setReplyingEnqId(null);
                                   }
                                 }}
-                                className="px-3 py-1.5 bg-[#E5B84B] text-[#0B0C0E] font-semibold rounded cursor-pointer disabled:opacity-50"
+                                className="px-3 py-1.5 bg-[#0F4C4C] text-white font-semibold rounded cursor-pointer disabled:opacity-50"
                               >
                                 {t('Ответить', 'Send')}
                               </button>
@@ -1257,12 +1257,12 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
             transition={{ duration: 0.16 }}
             className="grid grid-cols-1 lg:grid-cols-3 gap-6"
           >
-            <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-2">
+            <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 lg:col-span-2">
               <div>
-                <h3 className="text-card text-[#F4F4F0]">
+                <h3 className="text-card text-[#14171A]">
                   {t('Заказы на услуги и расчёты', 'Service Orders & Payout Tickets')}
                 </h3>
-                <p className="text-xs text-[#9CA3AF] mt-0.5">
+                <p className="text-xs text-[#5E666E] mt-0.5">
                   {t(
                     'Выполняйте закреплённые сервисные заказы и подтверждайте завершение для перечисления выплаты.',
                     'Deliver assigned client services and sign off completion to release funds.'
@@ -1272,37 +1272,37 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
 
               <div className="space-y-3">
                 {providerTickets.length === 0 ? (
-                  <p className="text-xs text-[#9CA3AF] py-8 text-center border border-dashed border-white/[0.1] rounded-lg">
+                  <p className="text-xs text-[#5E666E] py-8 text-center border border-dashed border-[#14171A]/[0.1] rounded-lg">
                     {t('Активных заказов по вашему аккаунту пока нет.', 'No active service orders linked to your account yet.')}
                   </p>
                 ) : (
                   providerTickets.map((ticket) => (
                     <div
                       key={ticket.id}
-                      className="p-4 border border-white/[0.08] rounded-lg flex flex-col sm:flex-row justify-between sm:items-center gap-3 bg-[#101215]"
+                      className="p-4 border border-[#14171A]/[0.08] rounded-lg flex flex-col sm:flex-row justify-between sm:items-center gap-3 bg-[#F5F2EC]"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2 text-xs">
-                          <span className="font-semibold text-[#F4F4F0] text-sm">{ticket.providerName}</span>
-                          <span className="text-[#9CA3AF]">·</span>
-                          <span className="capitalize text-[#E5B84B]">{enumLabel(ticket.category, t)}</span>
+                          <span className="font-semibold text-[#14171A] text-sm">{ticket.providerName}</span>
+                          <span className="text-[#5E666E]">·</span>
+                          <span className="capitalize text-[#0F4C4C]">{enumLabel(ticket.category, t)}</span>
                         </div>
-                        <p className="text-xs text-[#9CA3AF] font-mono tabular-nums">
+                        <p className="text-xs text-[#5E666E] font-mono tabular-nums">
                           {t('Клиент', 'Client')}: {ticket.clientName} · {t('Дата', 'Scheduled')} {ticket.dateScheduled} ·{' '}
-                          <strong className="text-[#F4F4F0]">{formatPrice(ticket.price)}</strong> ({currency})
+                          <strong className="text-[#14171A]">{formatPrice(ticket.price)}</strong> ({currency})
                         </p>
                       </div>
 
                       <div>
                         {ticket.status === 'completed' ? (
-                          <span className="text-emerald-400 text-xs font-medium inline-flex items-center gap-1">
+                          <span className="text-[#157F56] text-xs font-medium inline-flex items-center gap-1">
                             <CheckCircle className="w-3.5 h-3.5" /> {t('Выполнено', 'Completed')}
                           </span>
                         ) : (
                           <button
                             type="button"
                             onClick={() => onCompleteTicket(ticket)}
-                            className="px-3.5 py-2 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] rounded-md text-xs font-semibold transition-colors cursor-pointer"
+                            className="px-3.5 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white rounded-md text-xs font-semibold transition-colors cursor-pointer"
                           >
                             {isAdmin || ticket.userId === currentUid
                               ? t('Завершить и выплатить', 'Complete & Release Payout')
@@ -1316,12 +1316,12 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
               </div>
             </div>
 
-            <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-5 text-xs">
+            <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-5 text-xs">
               <div>
-                <h3 className="text-card text-[#F4F4F0]">
+                <h3 className="text-card text-[#14171A]">
                   {t('Публикация новых предложений', 'Partner Listing Applications')}
                 </h3>
-                <p className="text-[#9CA3AF] mt-1 leading-relaxed">
+                <p className="text-[#5E666E] mt-1 leading-relaxed">
                   {t(
                     'Добавьте объект недвижимости, локальный сервис или программу впечатлений. Заявки проходят модерацию перед публикацией на витрине.',
                     'Apply to list your property, island service, or tour experience. Submissions enter the Admin approval queue before public launch.'
@@ -1335,7 +1335,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                         setEditingComplex(null);
                         setStudioOpen(true);
                       }}
-                      className="w-full py-2 px-3 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="w-full py-2 px-3 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <Building2 className="w-3.5 h-3.5" />
                       <span>{t('Добавить объект недвижимости', 'Apply to List Property')}</span>
@@ -1348,9 +1348,9 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                         setServiceFormMsg(null);
                         setServiceModalOpen(true);
                       }}
-                      className="w-full py-2 px-3 bg-[#23272F] hover:bg-[#2E3440] text-[#F4F4F0] font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="w-full py-2 px-3 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#14171A] font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
                     >
-                      <Briefcase className="w-3.5 h-3.5 text-[#E5B84B]" />
+                      <Briefcase className="w-3.5 h-3.5 text-[#0F4C4C]" />
                       <span>{t('Добавить сервис / услугу', 'Apply to List Service')}</span>
                     </button>
                   )}
@@ -1361,45 +1361,45 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                         setExpFormMsg(null);
                         setExpModalOpen(true);
                       }}
-                      className="w-full py-2 px-3 bg-[#23272F] hover:bg-[#2E3440] text-[#F4F4F0] font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="w-full py-2 px-3 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#14171A] font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-[#E5B84B]" />
+                      <Sparkles className="w-3.5 h-3.5 text-[#0F4C4C]" />
                       <span>{t('Добавить впечатление / тур', 'Apply to List Experience')}</span>
                     </button>
                   )}
                 </div>
               </div>
 
-              <div className="space-y-3 pt-3 border-t border-white/[0.08]">
-                <h4 className="text-subhead text-[#F4F4F0]">
+              <div className="space-y-3 pt-3 border-t border-[#14171A]/[0.08]">
+                <h4 className="text-subhead text-[#14171A]">
                   {t('Показатели SLA по сервисам', 'Service SLAs')}
                 </h4>
-                <div className="flex justify-between border-b border-white/[0.06] pb-2.5">
-                  <span className="text-[#9CA3AF]">{t('Всего заказов', 'Orders logged')}</span>
-                  <span className="text-[#F4F4F0] font-mono font-semibold tabular-nums">
+                <div className="flex justify-between border-b border-[#14171A]/[0.06] pb-2.5">
+                  <span className="text-[#5E666E]">{t('Всего заказов', 'Orders logged')}</span>
+                  <span className="text-[#14171A] font-mono font-semibold tabular-nums">
                     {providerTickets.length}
                   </span>
                 </div>
-                <div className="flex justify-between border-b border-white/[0.06] pb-2.5">
-                  <span className="text-[#9CA3AF]">{t('Выполнено', 'Completed')}</span>
-                  <span className="text-emerald-400 font-mono font-semibold tabular-nums">
+                <div className="flex justify-between border-b border-[#14171A]/[0.06] pb-2.5">
+                  <span className="text-[#5E666E]">{t('Выполнено', 'Completed')}</span>
+                  <span className="text-[#157F56] font-mono font-semibold tabular-nums">
                     {providerTickets.filter((ticket) => ticket.status === 'completed').length}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#9CA3AF]">{t('Базовая комиссия', 'Platform fee')}</span>
-                  <span className="text-[#F4F4F0] font-mono tabular-nums">{t('10% после сдачи', '10% on release')}</span>
+                  <span className="text-[#5E666E]">{t('Базовая комиссия', 'Platform fee')}</span>
+                  <span className="text-[#14171A] font-mono tabular-nums">{t('10% после сдачи', '10% on release')}</span>
                 </div>
               </div>
             </div>
 
             {currentUid && enquiries.filter((e) => e.targetOwnerId === currentUid).length > 0 && (
-              <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
+              <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
                 <div>
-                  <h3 className="text-card text-[#F4F4F0]">
+                  <h3 className="text-card text-[#14171A]">
                     {t('Вопросы гостей по вашим сервисам и турам', 'Guest Questions on Your Services & Experiences')}
                   </h3>
-                  <p className="text-xs text-[#9CA3AF] mt-0.5">
+                  <p className="text-xs text-[#5E666E] mt-0.5">
                     {t(
                       'Отвечайте клиентам напрямую — переписка сохраняется в карточке заказа клиента.',
                       'Reply directly to guests — all messages stay synced in the client enquiry thread.'
@@ -1434,18 +1434,18 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                       return (
                         <div
                           key={enq.id}
-                          className="p-4 border border-white/[0.08] rounded-xl bg-[#101215] space-y-2.5"
+                          className="p-4 border border-[#14171A]/[0.08] rounded-xl bg-[#F5F2EC] space-y-2.5"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div>
-                              <span className="font-semibold text-sm text-[#F4F4F0] block">
+                              <span className="font-semibold text-sm text-[#14171A] block">
                                 {enq.subjectTitle}
                               </span>
-                              <span className="text-[#9CA3AF]">
+                              <span className="text-[#5E666E]">
                                 {enq.clientName} · {enq.clientEmail}
                               </span>
                             </div>
-                            <span className="capitalize text-[#E5B84B] font-medium">
+                            <span className="capitalize text-[#0F4C4C] font-medium">
                               {enumLabel(enq.status, t)}
                             </span>
                           </div>
@@ -1455,8 +1455,8 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                 key={`${enq.id}_p_${i}`}
                                 className={`p-2 rounded-lg border ${
                                   m.senderRole === 'client'
-                                    ? 'bg-[#0B0C0E] border-white/[0.08] text-[#D1D5DB]'
-                                    : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-200'
+                                    ? 'bg-[#FAF8F4] border-[#14171A]/[0.08] text-[#424950]'
+                                    : 'bg-emerald-500/10 border-emerald-500/25 text-[#157F56]'
                                 }`}
                               >
                                 <span className="text-[10px] uppercase font-semibold block">
@@ -1476,7 +1476,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                   setReplyDraftByEnq({ ...replyDraftByEnq, [enq.id]: e.target.value })
                                 }
                                 placeholder={t('Ваш ответ клиенту...', 'Reply to guest...')}
-                                className="flex-1 px-2.5 py-1.5 bg-[#0B0C0E] border border-white/[0.1] rounded text-[#F4F4F0]"
+                                className="flex-1 px-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded text-[#14171A]"
                               />
                               {onAppendEnquiryMessage && (
                                 <AttachToCaseButton
@@ -1512,7 +1512,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                     setReplyingEnqId(null);
                                   }
                                 }}
-                                className="px-3 py-1.5 bg-[#E5B84B] text-[#0B0C0E] font-semibold rounded cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                                className="px-3 py-1.5 bg-[#0F4C4C] text-white font-semibold rounded cursor-pointer disabled:opacity-50 whitespace-nowrap"
                               >
                                 {t('Ответить', 'Send')}
                               </button>
@@ -1538,13 +1538,13 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
             className="space-y-6"
           >
             {!isAdmin ? (
-              <div className="bg-[#141619] border border-amber-500/30 p-6 rounded-xl flex items-start gap-3 text-xs text-amber-200">
-                <ShieldAlert className="w-5 h-5 text-[#E5B84B] shrink-0 mt-0.5" />
+              <div className="bg-white border border-amber-500/30 p-6 rounded-xl flex items-start gap-3 text-xs text-amber-200">
+                <ShieldAlert className="w-5 h-5 text-[#0F4C4C] shrink-0 mt-0.5" />
                 <div className="space-y-1">
-                  <span className="font-semibold text-sm text-[#F4F4F0] block">
+                  <span className="font-semibold text-sm text-[#14171A] block">
                     Admin Authorization Required for Global Moderation
                   </span>
-                  <p className="text-[#9CA3AF]">
+                  <p className="text-[#5E666E]">
                     Your current listings are visible under their respective sections while awaiting Admin review. Sign in with the platform administrator account to approve third-party listings and moderate platform inquiries.
                   </p>
                 </div>
@@ -1552,16 +1552,16 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* ADMIN DIRECT PUBLIC SETUP CENTER */}
-                <div className="lg:col-span-3 bg-[#141619] border border-[#E5B84B]/25 p-6 rounded-xl space-y-4">
+                <div className="lg:col-span-3 bg-white border border-[#0F4C4C]/25 p-6 rounded-xl space-y-4">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                     <div>
-                      <span className="text-[11px] font-semibold uppercase tracking-wider text-[#E5B84B]">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-[#0F4C4C]">
                         Admin Public Publishing Hub · {destinationName}
                       </span>
-                      <h3 className="text-card text-[#F4F4F0] mt-0.5">
+                      <h3 className="text-card text-[#14171A] mt-0.5">
                         Publish Properties, Services &amp; Experiences Live
                       </h3>
-                      <p className="text-xs text-[#9CA3AF] mt-0.5">
+                      <p className="text-xs text-[#5E666E] mt-0.5">
                         Listings created by Admin publish immediately to the public marketplace. Enquiries route to {ADMIN_CONTACT_EMAIL} &amp; WhatsApp {ADMIN_WHATSAPP_DISPLAY}.
                       </p>
                     </div>
@@ -1574,16 +1574,16 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                           setEditingComplex(null);
                           setStudioOpen(true);
                         }}
-                        className="p-4 bg-[#101215] hover:bg-[#191C22] border border-white/[0.1] hover:border-[#E5B84B]/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
+                        className="p-4 bg-[#F5F2EC] hover:bg-[#E9E4DA] border border-[#14171A]/[0.1] hover:border-[#0F4C4C]/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
                       >
-                        <div className="w-9 h-9 rounded-lg bg-[#E5B84B]/15 text-[#E5B84B] flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-lg bg-[#0F4C4C]/15 text-[#0F4C4C] flex items-center justify-center shrink-0">
                           <Building2 className="w-4 h-4" />
                         </div>
                         <div>
-                          <span className="font-semibold text-sm text-[#F4F4F0] block">
+                          <span className="font-semibold text-sm text-[#14171A] block">
                             + Publish Property
                           </span>
-                          <span className="text-[#9CA3AF] block mt-0.5">
+                          <span className="text-[#5E666E] block mt-0.5">
                             Unified Rental &amp; Sale Studio with unique Property ID &amp; rate cards
                           </span>
                         </div>
@@ -1596,16 +1596,16 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                           setServiceFormMsg(null);
                           setServiceModalOpen(true);
                         }}
-                        className="p-4 bg-[#101215] hover:bg-[#191C22] border border-white/[0.1] hover:border-[#E5B84B]/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
+                        className="p-4 bg-[#F5F2EC] hover:bg-[#E9E4DA] border border-[#14171A]/[0.1] hover:border-[#0F4C4C]/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
                       >
-                        <div className="w-9 h-9 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-lg bg-emerald-500/15 text-[#157F56] flex items-center justify-center shrink-0">
                           <Briefcase className="w-4 h-4" />
                         </div>
                         <div>
-                          <span className="font-semibold text-sm text-[#F4F4F0] block">
+                          <span className="font-semibold text-sm text-[#14171A] block">
                             + Publish Service
                           </span>
-                          <span className="text-[#9CA3AF] block mt-0.5">
+                          <span className="text-[#5E666E] block mt-0.5">
                             Fast-Track, Transfers, Visa, Legal, Cleaning &amp; Villa Care
                           </span>
                         </div>
@@ -1618,16 +1618,16 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                           setExpFormMsg(null);
                           setExpModalOpen(true);
                         }}
-                        className="p-4 bg-[#101215] hover:bg-[#191C22] border border-white/[0.1] hover:border-[#E5B84B]/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
+                        className="p-4 bg-[#F5F2EC] hover:bg-[#E9E4DA] border border-[#14171A]/[0.1] hover:border-[#0F4C4C]/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
                       >
-                        <div className="w-9 h-9 rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-lg bg-sky-500/15 text-[#1D5FA8] flex items-center justify-center shrink-0">
                           <Sparkles className="w-4 h-4" />
                         </div>
                         <div>
-                          <span className="font-semibold text-sm text-[#F4F4F0] block">
+                          <span className="font-semibold text-sm text-[#14171A] block">
                             + Publish Experience
                           </span>
-                          <span className="text-[#9CA3AF] block mt-0.5">
+                          <span className="text-[#5E666E] block mt-0.5">
                             Yacht charters, Sea programs, Chefs, Golf &amp; VIP shows
                           </span>
                         </div>
@@ -1636,18 +1636,18 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                   </div>
                 </div>
 
-                <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-2">
+                <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 lg:col-span-2">
                   <div>
-                    <h3 className="text-card text-[#F4F4F0]">
+                    <h3 className="text-card text-[#14171A]">
                       Pending Partner Listing Applications ({pendingTotal})
                     </h3>
-                    <p className="text-xs text-[#9CA3AF] mt-0.5">
+                    <p className="text-xs text-[#5E666E] mt-0.5">
                       Review submissions from property owners, agencies, and service partners before public publication.
                     </p>
                   </div>
 
                   {pendingTotal === 0 ? (
-                    <div className="p-8 border border-dashed border-white/[0.12] rounded-lg text-center text-[#9CA3AF] text-xs">
+                    <div className="p-8 border border-dashed border-[#14171A]/[0.12] rounded-lg text-center text-[#5E666E] text-xs">
                       Moderation queue is clear. All submitted listings have been reviewed.
                     </div>
                   ) : (
@@ -1655,11 +1655,11 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                       {pendingStays.map((s) => (
                         <div
                           key={s.id}
-                          className="p-4 border border-white/[0.08] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#101215]"
+                          className="p-4 border border-[#14171A]/[0.08] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F5F2EC]"
                         >
                           <div>
-                            <span className="font-medium text-sm text-[#F4F4F0] block">{s.title}</span>
-                            <span className="text-xs text-[#9CA3AF]">
+                            <span className="font-medium text-sm text-[#14171A] block">{s.title}</span>
+                            <span className="text-xs text-[#5E666E]">
                               Residence ({s.type}) · {s.area} · ${s.pricePerMonth}/mo
                             </span>
                           </div>
@@ -1667,14 +1667,14 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                             <button
                               type="button"
                               onClick={() => onModerateListing('stays', s.id, 'approved')}
-                              className="px-3 py-1.5 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md text-xs cursor-pointer"
                             >
                               Approve
                             </button>
                             <button
                               type="button"
                               onClick={() => onModerateListing('stays', s.id, 'rejected')}
-                              className="px-3 py-1.5 border border-rose-500/40 text-rose-400 hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 border border-rose-500/40 text-[#C53030] hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
                             >
                               Reject
                             </button>
@@ -1685,11 +1685,11 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                       {pendingProviders.map((p) => (
                         <div
                           key={p.id}
-                          className="p-4 border border-white/[0.08] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#101215]"
+                          className="p-4 border border-[#14171A]/[0.08] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F5F2EC]"
                         >
                           <div>
-                            <span className="font-medium text-sm text-[#F4F4F0] block">{p.name}</span>
-                            <span className="text-xs text-[#9CA3AF] capitalize">
+                            <span className="font-medium text-sm text-[#14171A] block">{p.name}</span>
+                            <span className="text-xs text-[#5E666E] capitalize">
                               Service Provider · {enumLabel(p.category, t)} · {p.priceRate}
                             </span>
                           </div>
@@ -1697,14 +1697,14 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                             <button
                               type="button"
                               onClick={() => onModerateListing('serviceProviders', p.id, 'approved')}
-                              className="px-3 py-1.5 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md text-xs cursor-pointer"
                             >
                               Verify &amp; Publish
                             </button>
                             <button
                               type="button"
                               onClick={() => onModerateListing('serviceProviders', p.id, 'rejected')}
-                              className="px-3 py-1.5 border border-rose-500/40 text-rose-400 hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 border border-rose-500/40 text-[#C53030] hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
                             >
                               Reject
                             </button>
@@ -1715,11 +1715,11 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                       {pendingProperties.map((prop) => (
                         <div
                           key={prop.id}
-                          className="p-4 border border-white/[0.08] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#101215]"
+                          className="p-4 border border-[#14171A]/[0.08] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F5F2EC]"
                         >
                           <div>
-                            <span className="font-medium text-sm text-[#F4F4F0] block">{prop.title}</span>
-                            <span className="text-xs text-[#9CA3AF]">
+                            <span className="font-medium text-sm text-[#14171A] block">{prop.title}</span>
+                            <span className="text-xs text-[#5E666E]">
                               Investment Asset · {prop.area} · ${prop.purchasePrice.toLocaleString()}
                             </span>
                           </div>
@@ -1727,14 +1727,14 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                             <button
                               type="button"
                               onClick={() => onModerateListing('investmentProperties', prop.id, 'approved')}
-                              className="px-3 py-1.5 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md text-xs cursor-pointer"
                             >
                               Approve
                             </button>
                             <button
                               type="button"
                               onClick={() => onModerateListing('investmentProperties', prop.id, 'rejected')}
-                              className="px-3 py-1.5 border border-rose-500/40 text-rose-400 hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 border border-rose-500/40 text-[#C53030] hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
                             >
                               Reject
                             </button>
@@ -1745,11 +1745,11 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                       {pendingCharters.map((ch) => (
                         <div
                           key={ch.id}
-                          className="p-4 border border-white/[0.08] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#101215]"
+                          className="p-4 border border-[#14171A]/[0.08] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F5F2EC]"
                         >
                           <div>
-                            <span className="font-medium text-sm text-[#F4F4F0] block">{ch.title}</span>
-                            <span className="text-xs text-[#9CA3AF] capitalize">
+                            <span className="font-medium text-sm text-[#14171A] block">{ch.title}</span>
+                            <span className="text-xs text-[#5E666E] capitalize">
                               {ch.category === 'yacht' ? 'Private Yacht' : 'Luxury Vehicle'} · {ch.area} · ${ch.pricePerDay.toLocaleString()}/day
                             </span>
                           </div>
@@ -1757,14 +1757,14 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                             <button
                               type="button"
                               onClick={() => onModerateListing('charters', ch.id, 'approved')}
-                              className="px-3 py-1.5 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md text-xs cursor-pointer"
                             >
                               Approve
                             </button>
                             <button
                               type="button"
                               onClick={() => onModerateListing('charters', ch.id, 'rejected')}
-                              className="px-3 py-1.5 border border-rose-500/40 text-rose-400 hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 border border-rose-500/40 text-[#C53030] hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
                             >
                               Reject
                             </button>
@@ -1775,18 +1775,18 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                       {pendingComplexes.map((prop) => (
                         <div
                           key={prop.id}
-                          className="p-4 border border-white/[0.08] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#101215]"
+                          className="p-4 border border-[#14171A]/[0.08] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F5F2EC]"
                         >
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[#0B0C0E] border border-white/[0.1] text-[#E5B84B]">
+                              <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[#FAF8F4] border border-[#14171A]/[0.1] text-[#0F4C4C]">
                                 ID: {getPropertyDisplayCode(prop)}
                               </span>
-                              <span className="font-medium text-sm text-[#F4F4F0]">
+                              <span className="font-medium text-sm text-[#14171A]">
                                 {prop.title}
                               </span>
                             </div>
-                            <span className="text-xs text-[#9CA3AF] capitalize block mt-1">
+                            <span className="text-xs text-[#5E666E] capitalize block mt-1">
                               Partner Application ({prop.propertyClass}) · {prop.area} · {prop.dealModes.join(', ')}
                             </span>
                           </div>
@@ -1794,14 +1794,14 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                             <button
                               type="button"
                               onClick={() => onModerateListing('properties', prop.id, 'approved')}
-                              className="px-3 py-1.5 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md text-xs cursor-pointer"
                             >
                               Approve &amp; Publish
                             </button>
                             <button
                               type="button"
                               onClick={() => onModerateListing('properties', prop.id, 'rejected')}
-                              className="px-3 py-1.5 border border-rose-500/40 text-rose-400 hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 border border-rose-500/40 text-[#C53030] hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
                             >
                               Reject
                             </button>
@@ -1812,11 +1812,11 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                       {pendingOfferings.map((off) => (
                         <div
                           key={off.id}
-                          className="p-4 border border-white/[0.08] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#101215]"
+                          className="p-4 border border-[#14171A]/[0.08] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F5F2EC]"
                         >
                           <div>
-                            <span className="font-medium text-sm text-[#F4F4F0] block">{off.title}</span>
-                            <span className="text-xs text-[#9CA3AF]">
+                            <span className="font-medium text-sm text-[#14171A] block">{off.title}</span>
+                            <span className="text-xs text-[#5E666E]">
                               Catalog Offering · {off.subcategory} · ${off.priceAmount.toLocaleString()}
                             </span>
                           </div>
@@ -1824,14 +1824,14 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                             <button
                               type="button"
                               onClick={() => onModerateListing('catalogOfferings', off.id, 'approved')}
-                              className="px-3 py-1.5 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md text-xs cursor-pointer"
                             >
                               Approve
                             </button>
                             <button
                               type="button"
                               onClick={() => onModerateListing('catalogOfferings', off.id, 'rejected')}
-                              className="px-3 py-1.5 border border-rose-500/40 text-rose-400 hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 border border-rose-500/40 text-[#C53030] hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
                             >
                               Reject
                             </button>
@@ -1843,38 +1843,38 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                 </div>
 
                 {/* Catalog Summary KPI */}
-                <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 text-xs">
-                  <h3 className="text-card text-[#F4F4F0]">
+                <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 text-xs">
+                  <h3 className="text-card text-[#14171A]">
                     Platform Inventory KPIs
                   </h3>
                   <div className="space-y-3">
-                    <div className="flex justify-between border-b border-white/[0.06] pb-2.5">
-                      <span className="text-[#9CA3AF]">{t('Опубликованные объекты', 'Published residences')}</span>
-                      <span className="text-[#F4F4F0] font-mono font-semibold tabular-nums">
+                    <div className="flex justify-between border-b border-[#14171A]/[0.06] pb-2.5">
+                      <span className="text-[#5E666E]">{t('Опубликованные объекты', 'Published residences')}</span>
+                      <span className="text-[#14171A] font-mono font-semibold tabular-nums">
                         {stays.filter((s) => s.approvalStatus === 'approved').length}
                       </span>
                     </div>
-                    <div className="flex justify-between border-b border-white/[0.06] pb-2.5">
-                      <span className="text-[#9CA3AF]">{t('Одобренные яхты и авто', 'Approved yachts & cars')}</span>
-                      <span className="text-[#F4F4F0] font-mono font-semibold tabular-nums">
+                    <div className="flex justify-between border-b border-[#14171A]/[0.06] pb-2.5">
+                      <span className="text-[#5E666E]">{t('Одобренные яхты и авто', 'Approved yachts & cars')}</span>
+                      <span className="text-[#14171A] font-mono font-semibold tabular-nums">
                         {charters.filter((c) => c.approvalStatus === 'approved').length}
                       </span>
                     </div>
-                    <div className="flex justify-between border-b border-white/[0.06] pb-2.5">
-                      <span className="text-[#9CA3AF]">{t('Проверенные партнёры', 'Verified partners')}</span>
-                      <span className="text-[#F4F4F0] font-mono font-semibold tabular-nums">
+                    <div className="flex justify-between border-b border-[#14171A]/[0.06] pb-2.5">
+                      <span className="text-[#5E666E]">{t('Проверенные партнёры', 'Verified partners')}</span>
+                      <span className="text-[#14171A] font-mono font-semibold tabular-nums">
                         {providers.filter((p) => p.approvalStatus === 'approved').length}
                       </span>
                     </div>
-                    <div className="flex justify-between border-b border-white/[0.06] pb-2.5">
-                      <span className="text-[#9CA3AF]">{t('Инвестиционные объекты', 'Investment assets')}</span>
-                      <span className="text-[#F4F4F0] font-mono font-semibold tabular-nums">
+                    <div className="flex justify-between border-b border-[#14171A]/[0.06] pb-2.5">
+                      <span className="text-[#5E666E]">{t('Инвестиционные объекты', 'Investment assets')}</span>
+                      <span className="text-[#14171A] font-mono font-semibold tabular-nums">
                         {properties.filter((p) => p.approvalStatus === 'approved').length}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-[#9CA3AF]">{t('Открытые запросы', 'Open inquiries')}</span>
-                      <span className="text-[#E5B84B] font-mono font-semibold tabular-nums">
+                      <span className="text-[#5E666E]">{t('Открытые запросы', 'Open inquiries')}</span>
+                      <span className="text-[#0F4C4C] font-mono font-semibold tabular-nums">
                         {inquiries.filter((i) => i.status !== 'closed').length}
                       </span>
                     </div>
@@ -1882,19 +1882,19 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                 </div>
 
                 {/* Incoming Investment Inquiries Queue */}
-                <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
+                <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
                   <div>
-                    <h3 className="text-card text-[#F4F4F0] flex items-center gap-2">
-                      <Building2 className="w-4 h-4 text-[#E5B84B]" />
+                    <h3 className="text-card text-[#14171A] flex items-center gap-2">
+                      <Building2 className="w-4 h-4 text-[#0F4C4C]" />
                       <span>{t('Запросы на инвестиционное бронирование', 'Investment Reservation Inquiries')}</span>
                     </h3>
-                    <p className="text-xs text-[#9CA3AF] mt-0.5">
+                    <p className="text-xs text-[#5E666E] mt-0.5">
                       Review acquisition inquiries submitted through the ROI Yield Simulator.
                     </p>
                   </div>
 
                   {inquiries.length === 0 ? (
-                    <p className="text-xs text-[#9CA3AF] py-6 text-center border border-dashed border-white/[0.1] rounded-lg">
+                    <p className="text-xs text-[#5E666E] py-6 text-center border border-dashed border-[#14171A]/[0.1] rounded-lg">
                       No investment reservation inquiries logged yet.
                     </p>
                   ) : (
@@ -1902,31 +1902,31 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                       {inquiries.map((inq) => (
                         <div
                           key={inq.id}
-                          className="p-4 border border-white/[0.08] rounded-lg bg-[#101215] space-y-2.5 text-xs"
+                          className="p-4 border border-[#14171A]/[0.08] rounded-lg bg-[#F5F2EC] space-y-2.5 text-xs"
                         >
                           <div className="flex justify-between items-start gap-2">
                             <div>
-                              <span className="font-semibold text-sm text-[#F4F4F0] block">
+                              <span className="font-semibold text-sm text-[#14171A] block">
                                 {inq.propertyTitle}
                               </span>
-                              <span className="text-[#9CA3AF]">
+                              <span className="text-[#5E666E]">
                                 {inq.clientName} · {inq.clientEmail}
                               </span>
                             </div>
-                            <span className="capitalize px-2 py-0.5 rounded bg-[#E5B84B]/15 text-[#E5B84B] font-medium">
+                            <span className="capitalize px-2 py-0.5 rounded bg-[#0F4C4C]/15 text-[#0F4C4C] font-medium">
                               {enumLabel(inq.status, t)}
                             </span>
                           </div>
-                          <div className="font-mono text-[#D1D5DB] tabular-nums">
+                          <div className="font-mono text-[#424950] tabular-nums">
                             Budget: ${inq.customBudget.toLocaleString()} · Target Yield: {inq.projectedNetYield}% ({inq.occupancyProjection}% occ @ ${inq.adrProjection}/nt)
                           </div>
-                          {inq.notes && <p className="text-[#9CA3AF] italic">"{inq.notes}"</p>}
+                          {inq.notes && <p className="text-[#5E666E] italic">"{inq.notes}"</p>}
                           <div className="flex flex-wrap gap-2 pt-1">
                             {inq.status === 'new' && (
                               <button
                                 type="button"
                                 onClick={() => onUpdateInquiryStatus(inq.id, 'in_review')}
-                                className="px-3 py-1 bg-[#23272F] hover:bg-[#2E3440] text-[#F4F4F0] rounded text-xs cursor-pointer"
+                                className="px-3 py-1 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#14171A] rounded text-xs cursor-pointer"
                               >
                                 Move to Review
                               </button>
@@ -1935,7 +1935,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                               <button
                                 type="button"
                                 onClick={() => onUpdateInquiryStatus(inq.id, 'reserved', inq.propertyId)}
-                                className="px-3 py-1 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded text-xs cursor-pointer"
+                                className="px-3 py-1 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded text-xs cursor-pointer"
                               >
                                 Reserve Unit
                               </button>
@@ -1944,7 +1944,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                               <button
                                 type="button"
                                 onClick={() => onUpdateInquiryStatus(inq.id, 'closed')}
-                                className="px-3 py-1 border border-white/[0.12] text-[#9CA3AF] hover:text-[#F4F4F0] rounded text-xs cursor-pointer"
+                                className="px-3 py-1 border border-[#14171A]/[0.12] text-[#5E666E] hover:text-[#14171A] rounded text-xs cursor-pointer"
                               >
                                 Close
                               </button>
@@ -1957,10 +1957,10 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                 </div>
 
                 {/* Cross-User KYC Identity Verification Queue (Admin) */}
-                <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
+                <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
                   <div>
-                    <h3 className="text-card text-[#F4F4F0] flex items-center gap-2">
-                      <ShieldCheck className="w-4 h-4 text-[#E5B84B]" />
+                    <h3 className="text-card text-[#14171A] flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-[#0F4C4C]" />
                       <span>
                         {t(
                           `Очередь проверки KYC и документов (${pendingKycUsers.length})`,
@@ -1968,7 +1968,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                         )}
                       </span>
                     </h3>
-                    <p className="text-xs text-[#9CA3AF] mt-0.5">
+                    <p className="text-xs text-[#5E666E] mt-0.5">
                       {t(
                         'Проверяйте паспорта, визы и выписки пользователей перед заселением или подключением статуса резидента/собственника.',
                         'Verify submitted passports, visas, and proof-of-funds across member accounts.'
@@ -1977,7 +1977,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                   </div>
 
                   {pendingKycUsers.length === 0 ? (
-                    <p className="text-xs text-[#9CA3AF] py-6 text-center border border-dashed border-white/[0.1] rounded-lg">
+                    <p className="text-xs text-[#5E666E] py-6 text-center border border-dashed border-[#14171A]/[0.1] rounded-lg">
                       {t('Нет документов, ожидающих KYC-проверки.', 'No user KYC documents awaiting verification.')}
                     </p>
                   ) : (
@@ -1985,27 +1985,27 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                       {pendingKycUsers.map((item) => (
                         <div
                           key={item.uid}
-                          className="p-4 border border-white/[0.08] rounded-xl bg-[#101215] space-y-3"
+                          className="p-4 border border-[#14171A]/[0.08] rounded-xl bg-[#F5F2EC] space-y-3"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div>
-                              <span className="font-semibold text-sm text-[#F4F4F0] block">
+                              <span className="font-semibold text-sm text-[#14171A] block">
                                 {item.name}
                               </span>
-                              <span className="text-[#9CA3AF]">
+                              <span className="text-[#5E666E]">
                                 {item.email} · {item.nationality}
                               </span>
-                              <span className="text-[11px] font-mono text-[#D1D5DB] block mt-0.5">
+                              <span className="text-[11px] font-mono text-[#424950] block mt-0.5">
                                 Roles: {item.activeRoles.join(' / ')}
                               </span>
                             </div>
                             <span
                               className={`capitalize px-2 py-0.5 rounded font-semibold shrink-0 ${
                                 item.kycStatus === 'verified'
-                                  ? 'bg-emerald-500/15 text-emerald-400'
+                                  ? 'bg-emerald-500/15 text-[#157F56]'
                                   : item.kycStatus === 'pending'
-                                    ? 'bg-amber-500/15 text-amber-300'
-                                    : 'bg-white/10 text-[#9CA3AF]'
+                                    ? 'bg-amber-500/15 text-[#A57A22]'
+                                    : 'bg-[#14171A]/10 text-[#5E666E]'
                               }`}
                             >
                               {item.kycStatus}
@@ -2021,14 +2021,14 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                 return (
                                   <div
                                     key={docItem.id}
-                                    className="p-2.5 rounded-lg bg-[#0B0C0E] border border-white/[0.06] space-y-2"
+                                    className="p-2.5 rounded-lg bg-[#FAF8F4] border border-[#14171A]/[0.06] space-y-2"
                                   >
                                     <div className="flex items-center justify-between gap-2">
                                       <div className="min-w-0">
-                                        <span className="font-medium text-[#F4F4F0] block truncate">
+                                        <span className="font-medium text-[#14171A] block truncate">
                                           {docItem.type.replace(/_/g, ' ')}: {docItem.name}
                                         </span>
-                                        <span className="text-[11px] text-[#9CA3AF] font-mono">
+                                        <span className="text-[11px] text-[#5E666E] font-mono">
                                           {docItem.fileSize || 'PDF'} · {docItem.uploadedAt || 'Submitted'}
                                           {docItem.notes ? ` · ${docItem.notes}` : ''}
                                         </span>
@@ -2050,8 +2050,8 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                       <span
                                         className={`capitalize font-semibold shrink-0 ${
                                           docItem.status === 'verified'
-                                            ? 'text-emerald-400'
-                                            : 'text-[#E5B84B]'
+                                            ? 'text-[#157F56]'
+                                            : 'text-[#0F4C4C]'
                                         }`}
                                       >
                                         {enumLabel(docItem.status, t)}
@@ -2059,7 +2059,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                     </div>
 
                                     {docItem.status === 'uploaded' && (onApproveKycDoc || onRejectKycDoc) && (
-                                      <div className="space-y-1.5 pt-1 border-t border-white/[0.06]">
+                                      <div className="space-y-1.5 pt-1 border-t border-[#14171A]/[0.06]">
                                         <input
                                           type="text"
                                           value={kycRejectNotesByDoc[docKey] || ''}
@@ -2073,7 +2073,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                             'Причина доработки (если отклонить)...',
                                             'Revision note (if requesting re-upload)...'
                                           )}
-                                          className="w-full px-2.5 py-1 bg-[#141619] border border-white/[0.1] rounded text-[#F4F4F0]"
+                                          className="w-full px-2.5 py-1 bg-white border border-[#14171A]/[0.1] rounded text-[#14171A]"
                                         />
                                         <div className="flex gap-2">
                                           {onApproveKycDoc && (
@@ -2088,7 +2088,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                                   setBusyKycDocKey(null);
                                                 }
                                               }}
-                                              className="px-3 py-1 bg-emerald-500 hover:bg-emerald-400 text-[#0B0C0E] font-semibold rounded cursor-pointer disabled:opacity-50"
+                                              className="px-3 py-1 bg-emerald-500 hover:bg-emerald-400 text-white font-semibold rounded cursor-pointer disabled:opacity-50"
                                             >
                                               {isBusy ? t('Проверка...', 'Verifying...') : t('Подтвердить KYC', 'Verify Document')}
                                             </button>
@@ -2110,7 +2110,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                                   setBusyKycDocKey(null);
                                                 }
                                               }}
-                                              className="px-3 py-1 border border-rose-500/40 text-rose-300 hover:bg-rose-500/10 rounded cursor-pointer disabled:opacity-50"
+                                              className="px-3 py-1 border border-rose-500/40 text-[#C53030] hover:bg-rose-500/10 rounded cursor-pointer disabled:opacity-50"
                                             >
                                               {t('На доработку', 'Request Revision')}
                                             </button>
@@ -2129,23 +2129,23 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                 </div>
 
                 {/* Customer Enquiries & 2-Way Concierge Inbox */}
-                <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
+                <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
-                      <h3 className="text-card text-[#F4F4F0] flex items-center gap-2">
-                        <MessageSquare className="w-4 h-4 text-[#E5B84B]" />
+                      <h3 className="text-card text-[#14171A] flex items-center gap-2">
+                        <MessageSquare className="w-4 h-4 text-[#0F4C4C]" />
                         <span>
                           Customer Enquiries &amp; 2-Way Concierge Threads ({enquiries.length})
                         </span>
                       </h3>
-                      <p className="text-xs text-[#9CA3AF] mt-0.5">
+                      <p className="text-xs text-[#5E666E] mt-0.5">
                         Direct enquiries, life-situation requests &amp; booking questions routed to {ADMIN_CONTACT_EMAIL} &amp; WhatsApp {ADMIN_WHATSAPP_DISPLAY}.
                       </p>
                     </div>
                   </div>
 
                   {enquiries.length === 0 ? (
-                    <p className="text-xs text-[#9CA3AF] py-6 text-center border border-dashed border-white/[0.1] rounded-lg">
+                    <p className="text-xs text-[#5E666E] py-6 text-center border border-dashed border-[#14171A]/[0.1] rounded-lg">
                       No customer enquiries received yet.
                     </p>
                   ) : (
@@ -2176,30 +2176,30 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                         return (
                           <div
                             key={enq.id}
-                            className="p-4 border border-white/[0.08] rounded-xl bg-[#101215] space-y-2.5"
+                            className="p-4 border border-[#14171A]/[0.08] rounded-xl bg-[#F5F2EC] space-y-2.5"
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div className="space-y-0.5 min-w-0">
                                 <div className="flex flex-wrap items-center gap-1.5">
-                                  <span className="text-[11px] px-1.5 py-0.5 rounded bg-[#E5B84B]/15 text-[#E5B84B] capitalize font-medium">
+                                  <span className="text-[11px] px-1.5 py-0.5 rounded bg-[#0F4C4C]/15 text-[#0F4C4C] capitalize font-medium">
                                     {enumLabel(enq.enquiryType, t)}
                                   </span>
                                   {enq.situationCategory && (
-                                    <span className="text-[11px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 capitalize">
+                                    <span className="text-[11px] px-1.5 py-0.5 rounded bg-sky-500/15 text-[#1D5FA8] capitalize">
                                       {enq.situationCategory.replace(/_/g, ' ')}
                                       {enq.urgency ? ` · ${enumLabel(enq.urgency, t)}` : ''}
                                     </span>
                                   )}
                                   {enq.propertyCode && (
-                                    <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[#0B0C0E] border border-white/[0.1] text-[#F4F4F0]">
+                                    <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[#FAF8F4] border border-[#14171A]/[0.1] text-[#14171A]">
                                       ID: {enq.propertyCode}
                                     </span>
                                   )}
                                 </div>
-                                <span className="font-semibold text-sm text-[#F4F4F0] block truncate">
+                                <span className="font-semibold text-sm text-[#14171A] block truncate">
                                   {enq.subjectTitle}
                                 </span>
-                                <span className="text-[#9CA3AF] block">
+                                <span className="text-[#5E666E] block">
                                   {enq.clientName} · {enq.clientEmail}
                                   {enq.clientPhone ? ` · ${enq.clientPhone}` : ''}
                                 </span>
@@ -2207,10 +2207,10 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                               <span
                                 className={`capitalize px-2 py-0.5 rounded font-medium shrink-0 ${
                                   enq.status === 'replied'
-                                    ? 'bg-emerald-500/15 text-emerald-400'
+                                    ? 'bg-emerald-500/15 text-[#157F56]'
                                     : enq.status === 'closed'
-                                      ? 'bg-white/10 text-[#9CA3AF]'
-                                      : 'bg-amber-500/15 text-amber-300'
+                                      ? 'bg-[#14171A]/10 text-[#5E666E]'
+                                      : 'bg-amber-500/15 text-[#A57A22]'
                                 }`}
                               >
                                 {enumLabel(enq.status, t)}
@@ -2218,7 +2218,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                             </div>
 
                             {(enq.unitName || enq.checkInDate || enq.relatedBookingId) && (
-                              <div className="text-[11px] font-mono text-[#D1D5DB] bg-[#0B0C0E] px-2.5 py-1.5 rounded border border-white/[0.06]">
+                              <div className="text-[11px] font-mono text-[#424950] bg-[#FAF8F4] px-2.5 py-1.5 rounded border border-[#14171A]/[0.06]">
                                 {enq.unitName ? `Unit: ${enq.unitName}` : ''}
                                 {enq.checkInDate
                                   ? `${enq.unitName ? ' · ' : ''}Dates: ${enq.checkInDate}${enq.checkOutDate ? ` → ${enq.checkOutDate}` : ''}`
@@ -2234,8 +2234,8 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                   key={`${enq.id}_ad_${idx}`}
                                   className={`p-2 rounded-lg border ${
                                     msg.senderRole === 'client'
-                                      ? 'bg-[#0B0C0E] border-white/[0.08] text-[#D1D5DB]'
-                                      : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-200'
+                                      ? 'bg-[#FAF8F4] border-[#14171A]/[0.08] text-[#424950]'
+                                      : 'bg-emerald-500/10 border-emerald-500/25 text-[#157F56]'
                                   }`}
                                 >
                                   <div className="flex justify-between gap-2 text-[10px] uppercase font-semibold">
@@ -2249,7 +2249,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                             </div>
 
                             {(onAppendEnquiryMessage || onReplyEnquiry) && enq.status !== 'closed' && (
-                              <div className="space-y-2 pt-2 border-t border-white/[0.06]">
+                              <div className="space-y-2 pt-2 border-t border-[#14171A]/[0.06]">
                                 <input
                                   type="text"
                                   placeholder={t('Ответ, который клиент увидит в личном кабинете...', 'Type reply visible in client My Hub...')}
@@ -2260,7 +2260,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                       [enq.id]: e.target.value,
                                     })
                                   }
-                                  className="w-full px-2.5 py-1.5 bg-[#0B0C0E] border border-white/[0.1] rounded text-[#F4F4F0]"
+                                  className="w-full px-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded text-[#14171A]"
                                 />
                                 <div className="flex flex-wrap items-center gap-2">
                                   {onAppendEnquiryMessage && (
@@ -2298,7 +2298,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                         setReplyingEnqId(null);
                                       }
                                     }}
-                                    className="px-3 py-1.5 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded inline-flex items-center gap-1 cursor-pointer"
+                                    className="px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded inline-flex items-center gap-1 cursor-pointer"
                                   >
                                     <Send className="w-3 h-3" />
                                     <span>{t('Отправить ответ', 'Send Reply')}</span>
@@ -2326,7 +2326,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                         setReplyingEnqId(null);
                                       }
                                     }}
-                                    className="px-2.5 py-1.5 border border-white/[0.12] text-[#9CA3AF] hover:text-[#F4F4F0] rounded cursor-pointer"
+                                    className="px-2.5 py-1.5 border border-[#14171A]/[0.12] text-[#5E666E] hover:text-[#14171A] rounded cursor-pointer"
                                   >
                                     Close
                                   </button>
@@ -2335,9 +2335,9 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                       href={`mailto:${enq.clientEmail}?subject=${encodeURIComponent(`Re: ${enq.subjectTitle}`)}`}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="px-2.5 py-1.5 bg-[#23272F] text-[#F4F4F0] rounded inline-flex items-center gap-1"
+                                      className="px-2.5 py-1.5 bg-[#F2EFE9] text-[#14171A] rounded inline-flex items-center gap-1"
                                     >
-                                      <Mail className="w-3 h-3 text-[#E5B84B]" />
+                                      <Mail className="w-3 h-3 text-[#0F4C4C]" />
                                       <span>Email</span>
                                     </a>
                                   )}
@@ -2346,7 +2346,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                       href={`https://wa.me/${cleanPhone}`}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="px-2.5 py-1.5 bg-emerald-600/20 text-emerald-300 rounded inline-flex items-center gap-1"
+                                      className="px-2.5 py-1.5 bg-emerald-600/20 text-[#157F56] rounded inline-flex items-center gap-1"
                                     >
                                       <MessageCircle className="w-3 h-3" />
                                       <span>WhatsApp</span>
@@ -2364,13 +2364,13 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
 
                 {/* Admin Direct Property & Rate Studio */}
                 {onCreateComplex && (
-                  <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
+                  <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
-                        <h3 className="text-card text-[#F4F4F0]">
+                        <h3 className="text-card text-[#14171A]">
                           Unified Property Catalog — Rentals &amp; Sales ({propertyComplexes.length})
                         </h3>
-                        <p className="text-xs text-[#9CA3AF] mt-0.5">
+                        <p className="text-xs text-[#5E666E] mt-0.5">
                           Single real estate data model with unique Property IDs, seasonal rates, and sale/rental unit plans.
                         </p>
                       </div>
@@ -2380,7 +2380,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                           setEditingComplex(null);
                           setStudioOpen(true);
                         }}
-                        className="px-4 py-2 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold text-xs rounded-lg inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                        className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-lg inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>{t('Добавить объект', 'Add Property Listing')}</span>
@@ -2390,16 +2390,16 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                       {propertyComplexes.map((prop) => (
                         <div
                           key={prop.id}
-                          className="p-4 bg-[#101215] border border-white/[0.08] rounded-xl flex items-center justify-between gap-3"
+                          className="p-4 bg-[#F5F2EC] border border-[#14171A]/[0.08] rounded-xl flex items-center justify-between gap-3"
                         >
                           <div className="min-w-0">
-                            <span className="font-mono text-[11px] text-[#E5B84B] block">
+                            <span className="font-mono text-[11px] text-[#0F4C4C] block">
                               ID: {getPropertyDisplayCode(prop)} · {prop.approvalStatus}
                             </span>
-                            <span className="font-semibold text-sm text-[#F4F4F0] block truncate">
+                            <span className="font-semibold text-sm text-[#14171A] block truncate">
                               {prop.title}
                             </span>
-                            <span className="text-[#9CA3AF] font-mono tabular-nums block">
+                            <span className="text-[#5E666E] font-mono tabular-nums block">
                               {prop.area}
                               {prop.minPricePerNight > 0 ? ` · $${prop.minPricePerNight}/nt` : ''}
                               {prop.minSalePrice > 0 ? ` · $${prop.minSalePrice.toLocaleString()}` : ''}
@@ -2411,7 +2411,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                               setEditingComplex(prop);
                               setStudioOpen(true);
                             }}
-                            className="px-3 py-1.5 bg-[#23272F] hover:bg-[#E5B84B] text-[#F4F4F0] hover:text-[#0B0C0E] font-semibold rounded-lg shrink-0 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                            className="px-3 py-1.5 bg-[#F2EFE9] hover:bg-[#0F4C4C] text-[#14171A] hover:text-white font-semibold rounded-lg shrink-0 inline-flex items-center gap-1 cursor-pointer transition-colors"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                             <span>{t('Изменить', 'Edit')}</span>
@@ -2434,13 +2434,13 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.16 }}
-            className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-5"
+            className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-5"
           >
             <div>
-              <h3 className="text-card text-[#F4F4F0]">
+              <h3 className="text-card text-[#14171A]">
                 Expat &amp; Investor Pipeline
               </h3>
-              <p className="text-xs text-[#9CA3AF] mt-0.5">
+              <p className="text-xs text-[#5E666E] mt-0.5">
                 Live CRM lead records synced to client sign-ups, bookings, and investment inquiries.
               </p>
             </div>
@@ -2456,29 +2456,29 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                 return (
                   <div
                     key={col.stage}
-                    className="p-4 rounded-lg border border-white/[0.08] bg-[#101215] flex flex-col gap-3 min-h-[240px]"
+                    className="p-4 rounded-lg border border-[#14171A]/[0.08] bg-[#F5F2EC] flex flex-col gap-3 min-h-[240px]"
                   >
-                    <div className="flex justify-between items-center border-b border-white/[0.06] pb-2 text-xs">
-                      <span className="font-medium text-[#F4F4F0]">{col.title}</span>
-                      <span className="font-mono text-[#9CA3AF] tabular-nums">{stageLeads.length}</span>
+                    <div className="flex justify-between items-center border-b border-[#14171A]/[0.06] pb-2 text-xs">
+                      <span className="font-medium text-[#14171A]">{col.title}</span>
+                      <span className="font-mono text-[#5E666E] tabular-nums">{stageLeads.length}</span>
                     </div>
 
                     <div className="space-y-2.5 flex-1">
                       {stageLeads.map((lead) => (
                         <div
                           key={lead.id}
-                          className="bg-[#141619] p-3.5 rounded-lg border border-white/[0.06] text-xs space-y-2"
+                          className="bg-white p-3.5 rounded-lg border border-[#14171A]/[0.06] text-xs space-y-2"
                         >
                           <div className="flex justify-between items-center gap-2">
-                            <span className="font-medium text-[#F4F4F0] truncate">{lead.name}</span>
-                            <span className="text-[#E5B84B] shrink-0">{lead.nationality}</span>
+                            <span className="font-medium text-[#14171A] truncate">{lead.name}</span>
+                            <span className="text-[#0F4C4C] shrink-0">{lead.nationality}</span>
                           </div>
-                          <span className="text-[#9CA3AF] block truncate">{lead.email}</span>
-                          <div className="flex justify-between items-center pt-1.5 border-t border-white/[0.05] text-[11px]">
-                            <span className="text-[#9CA3AF] capitalize">
+                          <span className="text-[#5E666E] block truncate">{lead.email}</span>
+                          <div className="flex justify-between items-center pt-1.5 border-t border-[#14171A]/[0.05] text-[11px]">
+                            <span className="text-[#5E666E] capitalize">
                               {lead.lifecycleStage.replace(/_/g, ' ')}
                             </span>
-                            <span className="font-mono font-semibold text-[#F4F4F0] tabular-nums">
+                            <span className="font-mono font-semibold text-[#14171A] tabular-nums">
                               ${lead.dealSize.toLocaleString()}
                             </span>
                           </div>
@@ -2486,7 +2486,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                             <button
                               type="button"
                               onClick={() => onUpdateLeadStage(lead.id, col.next!)}
-                              className="w-full py-1.5 bg-[#23272F] hover:bg-[#2E3440] text-[#F4F4F0] rounded text-[11px] font-medium inline-flex items-center justify-center gap-1 cursor-pointer"
+                              className="w-full py-1.5 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#14171A] rounded text-[11px] font-medium inline-flex items-center justify-center gap-1 cursor-pointer"
                             >
                               <span>{t('Следующий этап', 'Advance Stage')}</span>
                               <ArrowRight className="w-3 h-3" />
@@ -2513,51 +2513,51 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
             className="space-y-6"
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-[#141619] p-5 border border-white/[0.08] rounded-xl">
-                <span className="text-xs text-[#9CA3AF] block">{t('Общий оборот (GMV)', 'Total GMV')}</span>
-                <span className="text-2xl font-display font-bold text-[#F4F4F0] font-mono tabular-nums mt-1 block">
+              <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
+                <span className="text-xs text-[#5E666E] block">{t('Общий оборот (GMV)', 'Total GMV')}</span>
+                <span className="text-2xl font-display font-bold text-[#14171A] font-mono tabular-nums mt-1 block">
                   {formatPrice(totalGmv)}
                 </span>
-                <p className="text-xs text-[#9CA3AF] mt-1">{t('Аренда, сервисы и бронирования', 'Rentals, services & reservations')}</p>
+                <p className="text-xs text-[#5E666E] mt-1">{t('Аренда, сервисы и бронирования', 'Rentals, services & reservations')}</p>
               </div>
 
-              <div className="bg-[#141619] p-5 border border-white/[0.08] rounded-xl">
-                <span className="text-xs text-[#9CA3AF] block">{t('Комиссия платформы', 'Platform commission')}</span>
-                <span className="text-2xl font-display font-bold text-[#E5B84B] font-mono tabular-nums mt-1 block">
+              <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
+                <span className="text-xs text-[#5E666E] block">{t('Комиссия платформы', 'Platform commission')}</span>
+                <span className="text-2xl font-display font-bold text-[#0F4C4C] font-mono tabular-nums mt-1 block">
                   {formatPrice(totalCommission)}
                 </span>
-                <p className="text-xs text-[#9CA3AF] mt-1">{t('Средняя ставка 10–15%', 'Blended 10–15% take rate')}</p>
+                <p className="text-xs text-[#5E666E] mt-1">{t('Средняя ставка 10–15%', 'Blended 10–15% take rate')}</p>
               </div>
 
-              <div className="bg-[#141619] p-5 border border-white/[0.08] rounded-xl">
-                <span className="text-xs text-[#9CA3AF] block">{t('Выплаты партнёрам', 'Partner payouts')}</span>
-                <span className="text-2xl font-display font-bold text-[#F4F4F0] font-mono tabular-nums mt-1 block">
+              <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
+                <span className="text-xs text-[#5E666E] block">{t('Выплаты партнёрам', 'Partner payouts')}</span>
+                <span className="text-2xl font-display font-bold text-[#14171A] font-mono tabular-nums mt-1 block">
                   {formatPrice(totalPayout)}
                 </span>
-                <p className="text-xs text-[#9CA3AF] mt-1">{t('Начислено верифицированным партнёрам', 'Disbursed to vetted partners')}</p>
+                <p className="text-xs text-[#5E666E] mt-1">{t('Начислено верифицированным партнёрам', 'Disbursed to vetted partners')}</p>
               </div>
 
-              <div className="bg-[#141619] p-5 border border-white/[0.08] rounded-xl">
-                <span className="text-xs text-[#9CA3AF] block">{t('Средства на защите', 'Protected funds held')}</span>
-                <span className="text-2xl font-display font-bold text-[#F4F4F0] font-mono tabular-nums mt-1 block">
+              <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
+                <span className="text-xs text-[#5E666E] block">{t('Средства на защите', 'Protected funds held')}</span>
+                <span className="text-2xl font-display font-bold text-[#14171A] font-mono tabular-nums mt-1 block">
                   {formatPrice(escrowHolding)}
                 </span>
-                <p className="text-xs text-[#9CA3AF] mt-1">{t('До подтверждения заселения / сдачи', 'Pending client completion sign-off')}</p>
+                <p className="text-xs text-[#5E666E] mt-1">{t('До подтверждения заселения / сдачи', 'Pending client completion sign-off')}</p>
               </div>
             </div>
 
-            <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4">
+            <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4">
               <div>
-                <h3 className="text-card text-[#F4F4F0]">
+                <h3 className="text-card text-[#14171A]">
                   {t('Счета и реестр сплит-выплат', 'Invoices & Split-Payment Ledger')}
                 </h3>
-                <p className="text-xs text-[#9CA3AF] mt-0.5">
+                <p className="text-xs text-[#5E666E] mt-0.5">
                   {t('Контроль транзакций, комиссий и выгрузка квитанций.', 'Audit transacted funds and download tax invoice receipts.')}
                 </p>
               </div>
 
               {invoices.length === 0 ? (
-                <p className="text-xs text-[#9CA3AF] py-8 text-center border border-dashed border-white/[0.1] rounded-lg">
+                <p className="text-xs text-[#5E666E] py-8 text-center border border-dashed border-[#14171A]/[0.1] rounded-lg">
                   {t(
                     'Счетов пока нет. После оформления брони или услуги здесь появится запись реестра.',
                     'No invoices generated yet. Book a residence or service order to create a ledger entry.'
@@ -2565,9 +2565,9 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                 </p>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs text-[#D1D5DB]">
+                  <table className="w-full text-left text-xs text-[#424950]">
                     <thead>
-                      <tr className="border-b border-white/[0.08] text-[#9CA3AF]">
+                      <tr className="border-b border-[#14171A]/[0.08] text-[#5E666E]">
                         <th className="py-3 pr-4 font-medium">{t('Счёт / чек', 'Invoice / Receipt')}</th>
                         <th className="py-3 pr-4 font-medium">{t('Клиент', 'Client')}</th>
                         <th className="py-3 pr-4 font-medium text-right">{t('Сумма', 'Gross')}</th>
@@ -2578,50 +2578,50 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                         <th className="py-3 text-right font-medium">{t('Действия', 'Actions')}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/[0.05]">
+                    <tbody className="divide-y divide-[#14171A]/[0.05]">
                       {invoices.map((inv) => {
                         const canManageInv =
                           Boolean(onReleaseOrRefundInvoice) &&
                           (isAdmin || inv.payeeId === currentUid || inv.userId === currentUid);
                         return (
-                          <tr key={inv.id} className="hover:bg-white/[0.02] transition-colors">
-                            <td className="py-3.5 pr-4 font-mono text-[#F4F4F0] tabular-nums">
+                          <tr key={inv.id} className="hover:bg-[#14171A]/[0.02] transition-colors">
+                            <td className="py-3.5 pr-4 font-mono text-[#14171A] tabular-nums">
                               <span className="block">{inv.id}</span>
                               {inv.receiptNumber && (
-                                <span className="text-[10px] text-[#9CA3AF] block">{inv.receiptNumber}</span>
+                                <span className="text-[10px] text-[#5E666E] block">{inv.receiptNumber}</span>
                               )}
                             </td>
-                            <td className="py-3.5 pr-4 font-medium text-[#F4F4F0]">{inv.clientName}</td>
-                            <td className="py-3.5 pr-4 font-mono text-[#F4F4F0] text-right tabular-nums">
+                            <td className="py-3.5 pr-4 font-medium text-[#14171A]">{inv.clientName}</td>
+                            <td className="py-3.5 pr-4 font-mono text-[#14171A] text-right tabular-nums">
                               {formatPrice(inv.amount)}
                             </td>
-                            <td className="py-3.5 pr-4 font-mono text-[#E5B84B] text-right tabular-nums">
+                            <td className="py-3.5 pr-4 font-mono text-[#0F4C4C] text-right tabular-nums">
                               {formatPrice(inv.platformCommission)}
                             </td>
-                            <td className="py-3.5 pr-4 font-mono text-[#9CA3AF] text-right tabular-nums">
+                            <td className="py-3.5 pr-4 font-mono text-[#5E666E] text-right tabular-nums">
                               {formatPrice(inv.providerPayout)}
                             </td>
                             <td className="py-3.5 pr-4 capitalize">
                               <span
                                 className={`font-medium block ${
                                   inv.status === 'paid'
-                                    ? 'text-emerald-400'
+                                    ? 'text-[#157F56]'
                                     : inv.status === 'escrow'
-                                      ? 'text-[#E5B84B]'
+                                      ? 'text-[#0F4C4C]'
                                       : inv.status === 'refunded'
-                                        ? 'text-sky-400'
-                                        : 'text-rose-400'
+                                        ? 'text-[#1D5FA8]'
+                                        : 'text-[#C53030]'
                                 }`}
                               >
                                 {enumLabel(inv.status, t)}
                               </span>
                               {inv.paymentMethod && (
-                                <span className="text-[10px] text-[#9CA3AF] font-mono">
+                                <span className="text-[10px] text-[#5E666E] font-mono">
                                   {enumLabel(inv.paymentMethod, t)}
                                 </span>
                               )}
                             </td>
-                            <td className="py-3.5 pr-4 capitalize text-[#9CA3AF]">{enumLabel(inv.billingType, t)}</td>
+                            <td className="py-3.5 pr-4 capitalize text-[#5E666E]">{enumLabel(inv.billingType, t)}</td>
                             <td className="py-3.5 text-right">
                               <div className="inline-flex items-center justify-end gap-1.5">
                                 {canManageInv && inv.status === 'escrow' && (
@@ -2639,7 +2639,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                         setBusyInvoiceId(null);
                                       }
                                     }}
-                                    className="px-2 py-1 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-[11px] font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
+                                    className="px-2 py-1 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[#157F56] text-[11px] font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
                                   >
                                     {t('Выплатить', 'Release')}
                                   </button>
@@ -2659,7 +2659,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                         setBusyInvoiceId(null);
                                       }
                                     }}
-                                    className="px-2 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-[11px] font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
+                                    className="px-2 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-[#C53030] text-[11px] font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
                                   >
                                     {t('Возврат', 'Refund')}
                                   </button>
@@ -2667,7 +2667,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                 <button
                                   type="button"
                                   onClick={() => handleDownloadInvoice(inv)}
-                                  className="p-2 border border-white/[0.1] hover:border-white/25 hover:bg-white/[0.04] text-[#F4F4F0] rounded-md transition-colors cursor-pointer"
+                                  className="p-2 border border-[#14171A]/[0.1] hover:border-[#14171A]/25 hover:bg-[#14171A]/[0.04] text-[#14171A] rounded-md transition-colors cursor-pointer"
                                   title={t('Скачать налоговый счёт-квитанцию', 'Download tax invoice receipt')}
                                   aria-label={`Download invoice ${inv.id}`}
                                 >
@@ -2696,14 +2696,14 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
             transition={{ duration: 0.16 }}
             className="grid grid-cols-1 lg:grid-cols-12 gap-6"
           >
-            <div className="lg:col-span-7 bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4">
+            <div className="lg:col-span-7 bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-card text-[#F4F4F0] flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4 text-rose-400" />
+                  <h3 className="text-card text-[#14171A] flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 text-[#C53030]" />
                     <span>Live 24/7 Emergency SOS Queue ({emergencyRequests.length})</span>
                   </h3>
-                  <p className="text-xs text-[#9CA3AF] mt-0.5">
+                  <p className="text-xs text-[#5E666E] mt-0.5">
                     {isAdmin
                       ? 'Assign Phuket medical, legal, engineering, or airport specialists immediately.'
                       : 'Showing your submitted SOS requests and assigned duty specialist.'}
@@ -2712,7 +2712,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
               </div>
 
               {emergencyRequests.length === 0 ? (
-                <div className="p-8 border border-dashed border-white/[0.12] rounded-lg text-center text-xs text-[#9CA3AF]">
+                <div className="p-8 border border-dashed border-[#14171A]/[0.12] rounded-lg text-center text-xs text-[#5E666E]">
                   No active SOS incidents. Emergency tickets from the header SOS button route here instantly.
                 </div>
               ) : (
@@ -2727,40 +2727,40 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                     return (
                       <div
                         key={sos.id}
-                        className="p-4 border border-white/[0.08] rounded-lg bg-[#101215] space-y-3 text-xs"
+                        className="p-4 border border-[#14171A]/[0.08] rounded-lg bg-[#F5F2EC] space-y-3 text-xs"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
-                            <span className="font-semibold text-sm text-[#F4F4F0] block">
+                            <span className="font-semibold text-sm text-[#14171A] block">
                               {sos.clientName} · {enumLabel(sos.category, t).toUpperCase()}
                             </span>
-                            <span className="text-[#9CA3AF] font-mono">
+                            <span className="text-[#5E666E] font-mono">
                               {sos.contactPhone} · {sos.locationText} · SLA {sos.slaTargetMinutes}m
                             </span>
                           </div>
                           <span
                             className={`px-2 py-0.5 rounded font-medium capitalize ${
                               sos.status === 'resolved'
-                                ? 'bg-emerald-500/15 text-emerald-400'
+                                ? 'bg-emerald-500/15 text-[#157F56]'
                                 : sos.status === 'new'
-                                  ? 'bg-rose-500/15 text-rose-300'
-                                  : 'bg-[#E5B84B]/15 text-[#E5B84B]'
+                                  ? 'bg-rose-500/15 text-[#C53030]'
+                                  : 'bg-[#0F4C4C]/15 text-[#0F4C4C]'
                             }`}
                           >
                             {enumLabel(sos.status, t)}
                           </span>
                         </div>
 
-                        <p className="text-[#D1D5DB] leading-relaxed">{sos.description}</p>
+                        <p className="text-[#424950] leading-relaxed">{sos.description}</p>
 
                         {sos.assignedStaffName && (
-                          <p className="text-emerald-400">
+                          <p className="text-[#157F56]">
                             Assigned Specialist: {sos.assignedStaffName}
                           </p>
                         )}
 
                         {isAdmin && onDispatchEmergency && sos.status !== 'resolved' && sos.status !== 'cancelled' && (
-                          <div className="pt-2 border-t border-white/[0.06] space-y-2">
+                          <div className="pt-2 border-t border-[#14171A]/[0.06] space-y-2">
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                               <select
                                 value={selectedStaffId}
@@ -2770,7 +2770,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                     [sos.id]: e.target.value,
                                   })
                                 }
-                                className="px-2.5 py-1.5 bg-[#0B0C0E] border border-white/[0.1] rounded text-[#F4F4F0]"
+                                className="px-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded text-[#14171A]"
                               >
                                 {staffRoster.map((st) => (
                                   <option key={st.id} value={st.id}>
@@ -2788,7 +2788,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                     [sos.id]: e.target.value,
                                   })
                                 }
-                                className="px-2.5 py-1.5 bg-[#0B0C0E] border border-white/[0.1] rounded text-[#F4F4F0]"
+                                className="px-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded text-[#14171A]"
                               />
                             </div>
                             <div className="flex flex-wrap gap-2">
@@ -2808,7 +2808,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                     setDispatchingSosId(null);
                                   }
                                 }}
-                                className="px-3 py-1.5 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded cursor-pointer"
+                                className="px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded cursor-pointer"
                               >
                                 Assign &amp; Dispatch
                               </button>
@@ -2828,7 +2828,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                     setDispatchingSosId(null);
                                   }
                                 }}
-                                className="px-3 py-1.5 bg-[#23272F] hover:bg-[#2E3440] text-[#F4F4F0] rounded cursor-pointer"
+                                className="px-3 py-1.5 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#14171A] rounded cursor-pointer"
                               >
                                 Mark On-Site
                               </button>
@@ -2848,7 +2848,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                     setDispatchingSosId(null);
                                   }
                                 }}
-                                className="px-3 py-1.5 border border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10 rounded cursor-pointer"
+                                className="px-3 py-1.5 border border-emerald-500/40 text-[#157F56] hover:bg-emerald-500/10 rounded cursor-pointer"
                               >
                                 Mark Resolved
                               </button>
@@ -2863,13 +2863,13 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
             </div>
 
             {/* 40+ Phuket Team Shift Roster */}
-            <div className="lg:col-span-5 bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4">
+            <div className="lg:col-span-5 bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4">
               <div>
-                <h3 className="text-card text-[#F4F4F0] flex items-center gap-2">
-                  <Users className="w-4 h-4 text-[#E5B84B]" />
+                <h3 className="text-card text-[#14171A] flex items-center gap-2">
+                  <Users className="w-4 h-4 text-[#0F4C4C]" />
                   <span>{t('40+ руководителей команд на острове', '40+ On-Island Team Leads')}</span>
                 </h3>
-                <p className="text-xs text-[#9CA3AF] mt-0.5">
+                <p className="text-xs text-[#5E666E] mt-0.5">
                   Department leads covering Phuket medical, legal, engineering, housekeeping &amp; HKT airport desks.
                 </p>
               </div>
@@ -2878,26 +2878,26 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                 {staffRoster.map((st) => (
                   <div
                     key={st.id}
-                    className="p-3.5 border border-white/[0.08] rounded-lg bg-[#101215] text-xs space-y-2"
+                    className="p-3.5 border border-[#14171A]/[0.08] rounded-lg bg-[#F5F2EC] text-xs space-y-2"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <span className="font-semibold text-[#F4F4F0] block">{st.name}</span>
-                        <span className="text-[#9CA3AF] block">{st.roleTitle}</span>
+                        <span className="font-semibold text-[#14171A] block">{st.name}</span>
+                        <span className="text-[#5E666E] block">{st.roleTitle}</span>
                       </div>
                       <span
                         className={`px-2 py-0.5 rounded font-medium capitalize shrink-0 ${
                           st.shiftStatus === 'on_duty'
-                            ? 'bg-emerald-500/15 text-emerald-400'
+                            ? 'bg-emerald-500/15 text-[#157F56]'
                             : st.shiftStatus === 'busy'
-                              ? 'bg-[#E5B84B]/15 text-[#E5B84B]'
-                              : 'bg-white/10 text-[#9CA3AF]'
+                              ? 'bg-[#0F4C4C]/15 text-[#0F4C4C]'
+                              : 'bg-[#14171A]/10 text-[#5E666E]'
                         }`}
                       >
                         {st.shiftStatus.replace('_', ' ')}
                       </span>
                     </div>
-                    <div className="text-[11px] text-[#9CA3AF] flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-[11px] text-[#5E666E] flex flex-wrap items-center justify-between gap-2">
                       <span>{st.areaCoverage}</span>
                       <span className="font-mono">SLA {st.responseSlaMinutes}m</span>
                     </div>
@@ -2910,8 +2910,8 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                             onClick={() => void onUpdateStaffShift(st.id, status)}
                             className={`px-2 py-1 rounded text-[11px] capitalize cursor-pointer ${
                               st.shiftStatus === status
-                                ? 'bg-[#E5B84B] text-[#0B0C0E] font-semibold'
-                                : 'bg-[#141619] text-[#9CA3AF] hover:text-[#F4F4F0]'
+                                ? 'bg-[#0F4C4C] text-white font-semibold'
+                                : 'bg-white text-[#5E666E] hover:text-[#14171A]'
                             }`}
                           >
                             {status.replace('_', ' ')}
@@ -2936,13 +2936,13 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
             transition={{ duration: 0.16 }}
             className="grid grid-cols-1 lg:grid-cols-12 gap-6"
           >
-            <div className="lg:col-span-7 bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4">
+            <div className="lg:col-span-7 bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4">
               <div>
-                <h3 className="text-card text-[#F4F4F0] flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-[#E5B84B]" />
+                <h3 className="text-card text-[#14171A] flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-[#0F4C4C]" />
                   <span>Registered Catalog Verticals ({catalogVerticals.length})</span>
                 </h3>
-                <p className="text-xs text-[#9CA3AF] mt-0.5">
+                <p className="text-xs text-[#5E666E] mt-0.5">
                   Every active vertical automatically drives tabs, filters, and submission schemas across Experiences and Services.
                 </p>
               </div>
@@ -2953,14 +2953,14 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                   return (
                     <div
                       key={v.id}
-                      className="p-4 border border-white/[0.08] rounded-lg bg-[#101215] text-xs space-y-2"
+                      className="p-4 border border-[#14171A]/[0.08] rounded-lg bg-[#F5F2EC] text-xs space-y-2"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <span className="font-semibold text-sm text-[#F4F4F0] block">
+                          <span className="font-semibold text-sm text-[#14171A] block">
                             {v.title}
                           </span>
-                          <span className="text-[#9CA3AF] capitalize">
+                          <span className="text-[#5E666E] capitalize">
                             Group: {v.group} · Commission: {Math.round(v.commissionRate * 100)}% · SLA: {v.slaMinutes}m · {count} listings
                           </span>
                         </div>
@@ -2970,16 +2970,16 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                             onClick={() => void onUpsertVertical({ ...v, isActive: !v.isActive })}
                             className={`px-3 py-1 rounded font-semibold cursor-pointer ${
                               v.isActive
-                                ? 'bg-emerald-500/15 text-emerald-400'
-                                : 'bg-white/10 text-[#9CA3AF]'
+                                ? 'bg-emerald-500/15 text-[#157F56]'
+                                : 'bg-[#14171A]/10 text-[#5E666E]'
                             }`}
                           >
                             {v.isActive ? 'Active' : 'Paused'}
                           </button>
                         )}
                       </div>
-                      <p className="text-[#9CA3AF]">{v.description}</p>
-                      <div className="text-[11px] text-[#E5B84B]">
+                      <p className="text-[#5E666E]">{v.description}</p>
+                      <div className="text-[11px] text-[#0F4C4C]">
                         Tracks: {v.subcategories.join(' · ')}
                       </div>
                     </div>
@@ -2988,12 +2988,12 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
               </div>
             </div>
 
-            <div className="lg:col-span-5 bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 text-xs">
-              <h3 className="text-card text-[#F4F4F0]">
+            <div className="lg:col-span-5 bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 text-xs">
+              <h3 className="text-card text-[#14171A]">
                 Launch New Catalog Vertical
               </h3>
               {!isAdmin ? (
-                <p className="text-[#9CA3AF]">
+                <p className="text-[#5E666E]">
                   Sign in with an Admin account to create or modify platform verticals.
                 </p>
               ) : (
@@ -3061,25 +3061,25 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                   className="space-y-3"
                 >
                   <div>
-                    <label className="text-[#9CA3AF] block mb-1">{t('Название вертикали *', 'Vertical Title *')}</label>
+                    <label className="text-[#5E666E] block mb-1">{t('Название вертикали *', 'Vertical Title *')}</label>
                     <input
                       type="text"
                       required
                       placeholder={t('напр. Чартеры вертолётов и бизнес-джетов', 'e.g. Helicopter & Private Jet Charters')}
                       value={newVert.title}
                       onChange={(e) => setNewVert({ ...newVert, title: e.target.value })}
-                      className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">{t('Целевой раздел', 'Group Target')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Целевой раздел', 'Group Target')}</label>
                       <select
                         value={newVert.group}
                         onChange={(e) =>
                           setNewVert({ ...newVert, group: e.target.value as VerticalGroup })
                         }
-                        className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       >
                         <option value="experiences">{t('Раздел «Впечатления»', 'Experiences Tab')}</option>
                         <option value="services">{t('Раздел «Сервисы»', 'Services Tab')}</option>
@@ -3088,7 +3088,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                       </select>
                     </div>
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">{t('Комиссия (%)', 'Take-Rate (%)')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Комиссия (%)', 'Take-Rate (%)')}</label>
                       <input
                         type="number"
                         min={0}
@@ -3100,12 +3100,12 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                             commissionRatePct: Number(e.target.value),
                           })
                         }
-                        className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="text-[#9CA3AF] block mb-1">
+                    <label className="text-[#5E666E] block mb-1">
                       Subcategories (comma-separated)
                     </label>
                     <input
@@ -3115,12 +3115,12 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                       onChange={(e) =>
                         setNewVert({ ...newVert, subcategoriesCsv: e.target.value })
                       }
-                      className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">{t('Название поля', 'Custom Field Label')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Название поля', 'Custom Field Label')}</label>
                       <input
                         type="text"
                         placeholder={t('Модель воздушного судна', 'Aircraft Model')}
@@ -3128,11 +3128,11 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                         onChange={(e) =>
                           setNewVert({ ...newVert, attributeLabel: e.target.value })
                         }
-                        className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       />
                     </div>
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">{t('Ключ поля', 'Field Key')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Ключ поля', 'Field Key')}</label>
                       <input
                         type="text"
                         placeholder="aircraftModel"
@@ -3140,24 +3140,24 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                         onChange={(e) =>
                           setNewVert({ ...newVert, attributeKey: e.target.value })
                         }
-                        className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="text-[#9CA3AF] block mb-1">{t('Описание', 'Description')}</label>
+                    <label className="text-[#5E666E] block mb-1">{t('Описание', 'Description')}</label>
                     <textarea
                       rows={2}
                       value={newVert.description}
                       onChange={(e) => setNewVert({ ...newVert, description: e.target.value })}
                       placeholder={t('Опишите состав услуги, SLA и правила для партнёров...', 'Explain scope, SLA, and partner rules...')}
-                      className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={savingVert}
-                    className="w-full py-2.5 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded-md cursor-pointer"
+                    className="w-full py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md cursor-pointer"
                   >
                     {savingVert ? 'Publishing Vertical...' : 'Create & Activate Vertical'}
                   </button>
@@ -3249,24 +3249,24 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
               initial={{ scale: 0.97, y: 10 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
-              className="bg-[#141619] border border-white/[0.12] rounded-xl max-w-md w-full overflow-hidden text-xs"
+              className="bg-white border border-[#14171A]/[0.12] rounded-xl max-w-md w-full overflow-hidden text-xs"
             >
-              <div className="px-6 py-4 border-b border-white/[0.08] flex items-center justify-between">
-                <span className="font-display font-semibold text-sm text-[#F4F4F0]">
+              <div className="px-6 py-4 border-b border-[#14171A]/[0.08] flex items-center justify-between">
+                <span className="font-display font-semibold text-sm text-[#14171A]">
                   {isAdmin ? `Publish Service (${destinationName})` : `Apply to List Service (${destinationName})`}
                 </span>
                 <button
                   type="button"
                   onClick={() => setServiceModalOpen(false)}
-                  className="text-[#9CA3AF] hover:text-[#F4F4F0] cursor-pointer"
+                  className="text-[#5E666E] hover:text-[#14171A] cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
               {serviceFormMsg ? (
                 <div className="p-8 text-center space-y-2">
-                  <CheckCircle className="w-8 h-8 text-emerald-400 mx-auto" />
-                  <p className="text-sm font-semibold text-[#F4F4F0]">{serviceFormMsg}</p>
+                  <CheckCircle className="w-8 h-8 text-[#157F56] mx-auto" />
+                  <p className="text-sm font-semibold text-[#14171A]">{serviceFormMsg}</p>
                 </div>
               ) : (
                 <form
@@ -3304,19 +3304,19 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                   className="p-6 space-y-3.5"
                 >
                   <div>
-                    <label className="text-[#9CA3AF] block mb-1">{t('Название услуги / исполнителя *', 'Service / Provider Name *')}</label>
+                    <label className="text-[#5E666E] block mb-1">{t('Название услуги / исполнителя *', 'Service / Provider Name *')}</label>
                     <input
                       type="text"
                       required
                       value={serviceForm.name}
                       onChange={(e) => setServiceForm({ ...serviceForm, name: e.target.value })}
                       placeholder={t('напр. VIP-встреча в аэропорту Пхукета', 'e.g. Phuket VIP Airport Meet & Greet')}
-                      className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">{t('Категория', 'Category')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Категория', 'Category')}</label>
                       <select
                         value={serviceForm.category}
                         onChange={(e) =>
@@ -3325,7 +3325,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                             category: e.target.value as ServiceProvider['category'],
                           })
                         }
-                        className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       >
                         {registries?.taxonomies?.serviceCategories &&
                         registries.taxonomies.serviceCategories.length > 0 ? (
@@ -3352,7 +3352,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                       </select>
                     </div>
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">{t('Цена ($ USD)', 'Price ($ USD)')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Цена ($ USD)', 'Price ($ USD)')}</label>
                       <input
                         type="number"
                         min={10}
@@ -3366,33 +3366,33 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                             priceRate: `$${amt} / Package`,
                           });
                         }}
-                        className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="text-[#9CA3AF] block mb-1">{t('Состав и результат услуги *', 'Scope & Deliverables *')}</label>
+                    <label className="text-[#5E666E] block mb-1">{t('Состав и результат услуги *', 'Scope & Deliverables *')}</label>
                     <textarea
                       rows={3}
                       required
                       value={serviceForm.description}
                       onChange={(e) => setServiceForm({ ...serviceForm, description: e.target.value })}
                       placeholder={t('Что входит, время реакции, языки...', 'Included services, response time, languages...')}
-                      className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                     />
                   </div>
                   <div className="flex justify-end gap-2 pt-1">
                     <button
                       type="button"
                       onClick={() => setServiceModalOpen(false)}
-                      className="px-4 py-2 border border-white/[0.12] rounded-md text-[#F4F4F0] cursor-pointer"
+                      className="px-4 py-2 border border-[#14171A]/[0.12] rounded-md text-[#14171A] cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={savingService}
-                      className="px-4 py-2 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded-md cursor-pointer"
+                      className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md cursor-pointer"
                     >
                       {savingService ? 'Saving...' : isAdmin ? 'Publish Live' : 'Submit Application'}
                     </button>
@@ -3417,24 +3417,24 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
               initial={{ scale: 0.97, y: 10 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
-              className="bg-[#141619] border border-white/[0.12] rounded-xl max-w-md w-full overflow-hidden text-xs"
+              className="bg-white border border-[#14171A]/[0.12] rounded-xl max-w-md w-full overflow-hidden text-xs"
             >
-              <div className="px-6 py-4 border-b border-white/[0.08] flex items-center justify-between">
-                <span className="font-display font-semibold text-sm text-[#F4F4F0]">
+              <div className="px-6 py-4 border-b border-[#14171A]/[0.08] flex items-center justify-between">
+                <span className="font-display font-semibold text-sm text-[#14171A]">
                   {isAdmin ? `Publish Experience (${destinationName})` : `Apply to List Experience (${destinationName})`}
                 </span>
                 <button
                   type="button"
                   onClick={() => setExpModalOpen(false)}
-                  className="text-[#9CA3AF] hover:text-[#F4F4F0] cursor-pointer"
+                  className="text-[#5E666E] hover:text-[#14171A] cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
               {expFormMsg ? (
                 <div className="p-8 text-center space-y-2">
-                  <CheckCircle className="w-8 h-8 text-emerald-400 mx-auto" />
-                  <p className="text-sm font-semibold text-[#F4F4F0]">{expFormMsg}</p>
+                  <CheckCircle className="w-8 h-8 text-[#157F56] mx-auto" />
+                  <p className="text-sm font-semibold text-[#14171A]">{expFormMsg}</p>
                 </div>
               ) : (
                 <form
@@ -3483,19 +3483,19 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                   className="p-6 space-y-3.5"
                 >
                   <div>
-                    <label className="text-[#9CA3AF] block mb-1">{t('Название впечатления *', 'Experience Title *')}</label>
+                    <label className="text-[#5E666E] block mb-1">{t('Название впечатления *', 'Experience Title *')}</label>
                     <input
                       type="text"
                       required
                       value={expForm.title}
                       onChange={(e) => setExpForm({ ...expForm, title: e.target.value })}
                       placeholder={t('напр. Частный катамаран 55 футов на острова Рача', 'e.g. 55ft Private Catamaran to Racha Islands')}
-                      className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">{t('Вертикаль', 'Vertical')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Вертикаль', 'Vertical')}</label>
                       <select
                         value={expForm.verticalId}
                         onChange={(e) => {
@@ -3506,7 +3506,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                             subcategory: v?.subcategories?.[0] || 'Featured',
                           });
                         }}
-                        className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       >
                         {catalogVerticals.length > 0 ? (
                           catalogVerticals.map((v) => (
@@ -3520,19 +3520,19 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                       </select>
                     </div>
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">{t('Район / марина', 'Area / Marina')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Район / марина', 'Area / Marina')}</label>
                       <input
                         type="text"
                         required
                         value={expForm.area}
                         onChange={(e) => setExpForm({ ...expForm, area: e.target.value })}
-                        className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       />
                     </div>
                   </div>
                   <div className="grid grid-cols-3 gap-3">
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">{t('Цена ($ USD)', 'Price ($ USD)')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Цена ($ USD)', 'Price ($ USD)')}</label>
                       <input
                         type="number"
                         min={10}
@@ -3541,20 +3541,20 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                         onChange={(e) =>
                           setExpForm({ ...expForm, priceAmount: Number(e.target.value) })
                         }
-                        className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                       />
                     </div>
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">{t('Длительность', 'Duration')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Длительность', 'Duration')}</label>
                       <input
                         type="text"
                         value={expForm.durationLabel}
                         onChange={(e) => setExpForm({ ...expForm, durationLabel: e.target.value })}
-                        className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       />
                     </div>
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">{t('Макс. гостей', 'Max Guests')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Макс. гостей', 'Max Guests')}</label>
                       <input
                         type="number"
                         min={1}
@@ -3563,33 +3563,33 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                         onChange={(e) =>
                           setExpForm({ ...expForm, capacity: Number(e.target.value) })
                         }
-                        className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="text-[#9CA3AF] block mb-1">{t('Маршрут и что включено *', 'Itinerary & Inclusions *')}</label>
+                    <label className="text-[#5E666E] block mb-1">{t('Маршрут и что включено *', 'Itinerary & Inclusions *')}</label>
                     <textarea
                       rows={3}
                       required
                       value={expForm.description}
                       onChange={(e) => setExpForm({ ...expForm, description: e.target.value })}
                       placeholder={t('Что включено: капитан/экипаж, трансферы, еда и напитки...', 'What is included, captain/crew, transfers, food & drinks...')}
-                      className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                     />
                   </div>
                   <div className="flex justify-end gap-2 pt-1">
                     <button
                       type="button"
                       onClick={() => setExpModalOpen(false)}
-                      className="px-4 py-2 border border-white/[0.12] rounded-md text-[#F4F4F0] cursor-pointer"
+                      className="px-4 py-2 border border-[#14171A]/[0.12] rounded-md text-[#14171A] cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={savingExp}
-                      className="px-4 py-2 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded-md cursor-pointer"
+                      className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md cursor-pointer"
                     >
                       {savingExp ? 'Saving...' : isAdmin ? 'Publish Live' : 'Submit Application'}
                     </button>

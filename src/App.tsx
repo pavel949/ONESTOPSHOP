@@ -2976,7 +2976,7 @@ function AppContent() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16 }}
-                  className="bg-[#0F1216] text-[#F4F4F0] rounded-3xl p-5 md:p-8 border border-[#14171A]/[0.08] shadow-[0_12px_36px_rgba(20,23,26,0.08)]"
+                  className="bg-white text-[#14171A] rounded-3xl p-5 md:p-8 border border-[#14171A]/[0.08] shadow-[0_12px_36px_rgba(20,23,26,0.08)]"
                 >
                   <DestinationConfigLayer
                     destinations={destinations}

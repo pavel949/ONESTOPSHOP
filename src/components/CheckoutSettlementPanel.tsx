@@ -278,18 +278,18 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
     <div
       className={`rounded-xl border p-3.5 space-y-3 text-xs ${
         isDark
-          ? 'bg-[#0B0C0E] border-white/[0.1] text-[#F4F4F0]'
+          ? 'bg-[#FAF8F4] border-[#14171A]/[0.1] text-[#14171A]'
           : 'bg-[#FAF8F4] border-[#14171A]/[0.1] text-[#14171A]'
       }`}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="font-semibold flex items-center gap-1.5">
-          <ShieldCheck className={`w-4 h-4 ${isDark ? 'text-emerald-400' : 'text-[#157F56]'}`} />
+          <ShieldCheck className={`w-4 h-4 ${isDark ? 'text-[#157F56]' : 'text-[#157F56]'}`} />
           <span>{t('Способ оплаты и эскроу-расчёт', 'Online Checkout & Escrow Rail')}</span>
         </span>
         <span
           className={`font-mono font-bold tabular-nums ${
-            isDark ? 'text-[#E5B84B]' : 'text-[#0F4C4C]'
+            isDark ? 'text-[#0F4C4C]' : 'text-[#0F4C4C]'
           }`}
         >
           {formatPrice(netUsd)} {currency}
@@ -309,10 +309,10 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
               className={`p-2 rounded-lg border text-left transition-all cursor-pointer ${
                 active
                   ? isDark
-                    ? 'border-[#E5B84B] bg-[#E5B84B]/15 text-[#F4F4F0]'
+                    ? 'border-[#0F4C4C] bg-[#0F4C4C]/15 text-[#14171A]'
                     : 'border-[#0F4C4C] bg-[#0F4C4C] text-white'
                   : isDark
-                    ? 'border-white/[0.08] bg-[#141619] text-[#D1D5DB] hover:border-white/25'
+                    ? 'border-[#14171A]/[0.08] bg-white text-[#424950] hover:border-[#14171A]/25'
                     : 'border-[#14171A]/[0.12] bg-white text-[#14171A] hover:border-[#0F4C4C]/40'
               }`}
             >
@@ -324,10 +324,10 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
                 className={`text-[10px] block truncate mt-0.5 ${
                   active
                     ? isDark
-                      ? 'text-[#E5B84B]'
+                      ? 'text-[#0F4C4C]'
                       : 'text-white/80'
                     : isDark
-                      ? 'text-[#9CA3AF]'
+                      ? 'text-[#5E666E]'
                       : 'text-[#5E666E]'
                 }`}
               >
@@ -343,7 +343,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
         <div
           className={`p-3 rounded-lg border flex items-center gap-3 ${
             isDark
-              ? 'bg-[#141619] border-white/[0.1]'
+              ? 'bg-white border-[#14171A]/[0.1]'
               : 'bg-white border-[#14171A]/[0.12]'
           }`}
         >
@@ -360,11 +360,11 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
             <span className="font-semibold block">
               {t('Оплата по Thai PromptPay QR', 'Scan Thai PromptPay QR')}
             </span>
-            <p className={`font-mono text-[11px] tabular-nums ${isDark ? 'text-[#E5B84B]' : 'text-[#0F4C4C]'}`}>
+            <p className={`font-mono text-[11px] tabular-nums ${isDark ? 'text-[#0F4C4C]' : 'text-[#0F4C4C]'}`}>
               ฿{thbAmount.toLocaleString()} THB · ≈ {formatPrice(netUsd)} {currency}
             </p>
             <div className="flex items-center gap-2">
-              <span className={`text-[10px] font-mono ${isDark ? 'text-[#9CA3AF]' : 'text-[#5E666E]'}`}>
+              <span className={`text-[10px] font-mono ${isDark ? 'text-[#5E666E]' : 'text-[#5E666E]'}`}>
                 ID: 065-424-3332
               </span>
               <button
@@ -375,7 +375,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
                   setTimeout(() => setCopiedId(false), 1800);
                 }}
                 className={`text-[10px] inline-flex items-center gap-0.5 underline cursor-pointer ${
-                  isDark ? 'text-[#E5B84B]' : 'text-[#0F4C4C]'
+                  isDark ? 'text-[#0F4C4C]' : 'text-[#0F4C4C]'
                 }`}
               >
                 {copiedId ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
@@ -391,7 +391,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
         <div
           className={`p-2.5 rounded-lg border text-[11px] space-y-0.5 font-mono ${
             isDark
-              ? 'bg-[#141619] border-white/[0.1] text-[#D1D5DB]'
+              ? 'bg-white border-[#14171A]/[0.1] text-[#424950]'
               : 'bg-white border-[#14171A]/[0.12] text-[#424950]'
           }`}
         >
@@ -409,7 +409,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
             <div className="relative flex-1">
               <Tag
                 className={`w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 ${
-                  isDark ? 'text-[#9CA3AF]' : 'text-[#8A929A]'
+                  isDark ? 'text-[#5E666E]' : 'text-[#8A929A]'
                 }`}
               />
               <input
@@ -419,7 +419,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
                 placeholder={t('Промокод (напр. PHUKET12)', 'Promo code (e.g. PHUKET12)')}
                 className={`w-full pl-8 pr-2.5 py-1.5 rounded-lg border font-mono text-xs outline-none ${
                   isDark
-                    ? 'bg-[#141619] border-white/[0.12] text-[#F4F4F0] focus:border-[#E5B84B]'
+                    ? 'bg-white border-[#14171A]/[0.12] text-[#14171A] focus:border-[#0F4C4C]'
                     : 'bg-white border-[#14171A]/[0.14] text-[#14171A] focus:border-[#0F4C4C]'
                 }`}
               />
@@ -434,7 +434,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
                 }}
                 className={`px-2.5 py-1.5 rounded-lg border text-xs inline-flex items-center gap-1 cursor-pointer ${
                   isDark
-                    ? 'border-white/[0.15] text-[#9CA3AF] hover:text-white'
+                    ? 'border-[#14171A]/[0.15] text-[#5E666E] hover:text-white'
                     : 'border-[#14171A]/[0.14] text-[#5E666E] hover:text-[#14171A]'
                 }`}
               >
@@ -447,7 +447,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
                 onClick={handleApplyPromo}
                 className={`px-3 py-1.5 rounded-lg font-semibold text-xs cursor-pointer whitespace-nowrap ${
                   isDark
-                    ? 'bg-[#23272F] hover:bg-[#2E3440] text-[#E5B84B]'
+                    ? 'bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#0F4C4C]'
                     : 'bg-white hover:bg-[#F2EFE9] border border-[#14171A]/[0.14] text-[#0F4C4C]'
                 }`}
               >
@@ -467,7 +467,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
         </div>
       )}
 
-      <p className={`text-[11px] leading-relaxed ${isDark ? 'text-[#9CA3AF]' : 'text-[#5E666E]'}`}>
+      <p className={`text-[11px] leading-relaxed ${isDark ? 'text-[#5E666E]' : 'text-[#5E666E]'}`}>
         {paymentMethod === 'manager_invoice'
           ? t(
               'Сформируется счёт со статусом ожидания — вы сможете оплатить его картой или QR в любое время в «Моём хабе».',

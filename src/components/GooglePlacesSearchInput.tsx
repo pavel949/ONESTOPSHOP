@@ -362,7 +362,7 @@ function GooglePlacesSearchInputInner({
         {leadingIcon !== 'none' && (
           <MapPin
             className={`w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none ${
-              isDark ? 'text-[#E5B84B]' : 'text-[#0F4C4C]'
+              isDark ? 'text-[#0F4C4C]' : 'text-[#0F4C4C]'
             }`}
             strokeWidth={1.75}
           />
@@ -392,7 +392,7 @@ function GooglePlacesSearchInputInner({
               enableGps || enableMiniMap ? 'pr-20' : 'pr-8'
             } py-2 rounded-xl border text-xs outline-none transition-colors ${
               isDark
-                ? 'bg-[#0B0C0E] border-white/[0.12] focus:border-[#E5B84B] text-[#F4F4F0] placeholder-[#6B7280]'
+                ? 'bg-[#FAF8F4] border-[#14171A]/[0.12] focus:border-[#0F4C4C] text-[#14171A] placeholder-[#8A929A]'
                 : 'bg-[#FAF8F4] border-[#14171A]/[0.12] focus:border-[#0F4C4C] text-[#14171A] placeholder-[#8A929A]'
             }`
           }
@@ -408,7 +408,7 @@ function GooglePlacesSearchInputInner({
               }}
               aria-label={t('Очистить', 'Clear')}
               className={`p-1 rounded cursor-pointer ${
-                isDark ? 'text-[#9CA3AF] hover:text-white' : 'text-[#8A929A] hover:text-[#14171A]'
+                isDark ? 'text-[#5E666E] hover:text-white' : 'text-[#8A929A] hover:text-[#14171A]'
               }`}
             >
               <X className="w-3.5 h-3.5" />
@@ -422,7 +422,7 @@ function GooglePlacesSearchInputInner({
               title={t('Моя геопозиция (GPS)', 'Use my GPS location')}
               className={`p-1 rounded cursor-pointer transition-colors ${
                 isDark
-                  ? 'text-[#E5B84B] hover:bg-white/[0.08]'
+                  ? 'text-[#0F4C4C] hover:bg-[#14171A]/[0.08]'
                   : 'text-[#0F4C4C] hover:bg-[#0F4C4C]/10'
               }`}
             >
@@ -438,7 +438,7 @@ function GooglePlacesSearchInputInner({
                 showMiniMap
                   ? 'bg-[#0F4C4C] text-white'
                   : isDark
-                    ? 'text-[#9CA3AF] hover:text-[#E5B84B]'
+                    ? 'text-[#5E666E] hover:text-[#0F4C4C]'
                     : 'text-[#5E666E] hover:text-[#0F4C4C]'
               }`}
             >
@@ -453,14 +453,14 @@ function GooglePlacesSearchInputInner({
         <div
           className={`absolute left-0 right-0 top-full mt-1.5 z-50 rounded-2xl border shadow-[0_18px_42px_rgba(20,23,26,0.18)] overflow-hidden max-h-72 overflow-y-auto ${
             isDark
-              ? 'bg-[#141619] border-white/[0.14] text-[#F4F4F0]'
+              ? 'bg-white border-[#14171A]/[0.14] text-[#14171A]'
               : 'bg-white border-[#14171A]/[0.12] text-[#14171A]'
           }`}
         >
           {loading && (
             <div
               className={`px-3.5 py-2 text-[11px] font-mono ${
-                isDark ? 'text-[#E5B84B]' : 'text-[#0F4C4C]'
+                isDark ? 'text-[#0F4C4C]' : 'text-[#0F4C4C]'
               }`}
             >
               {t('Поиск в Google Maps...', 'Searching Google Maps...')}
@@ -498,13 +498,13 @@ function GooglePlacesSearchInputInner({
                 onClick={() => void handleSelectSuggestion(sug)}
                 className={`w-full px-3.5 py-2.5 text-left flex items-start gap-2.5 border-b last:border-b-0 cursor-pointer transition-colors ${
                   isDark
-                    ? 'border-white/[0.06] hover:bg-white/[0.06]'
+                    ? 'border-[#14171A]/[0.06] hover:bg-[#14171A]/[0.06]'
                     : 'border-[#14171A]/[0.06] hover:bg-[#FAF8F4]'
                 }`}
               >
                 <MapPin
                   className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${
-                    isDark ? 'text-[#E5B84B]' : 'text-[#0F4C4C]'
+                    isDark ? 'text-[#0F4C4C]' : 'text-[#0F4C4C]'
                   }`}
                 />
                 <div className="min-w-0">
@@ -514,7 +514,7 @@ function GooglePlacesSearchInputInner({
                   {pred.secondaryText?.text && (
                     <div
                       className={`text-[11px] truncate ${
-                        isDark ? 'text-[#9CA3AF]' : 'text-[#5E666E]'
+                        isDark ? 'text-[#5E666E]' : 'text-[#5E666E]'
                       }`}
                     >
                       {pred.secondaryText.text}
@@ -528,12 +528,12 @@ function GooglePlacesSearchInputInner({
           {quickAreas.length > 0 && (
             <div
               className={`px-3.5 py-2 border-t ${
-                isDark ? 'border-white/[0.06] bg-[#0B0C0E]/60' : 'border-[#14171A]/[0.06] bg-[#FAF8F4]/70'
+                isDark ? 'border-[#14171A]/[0.06] bg-[#FAF8F4]/60' : 'border-[#14171A]/[0.06] bg-[#FAF8F4]/70'
               }`}
             >
               <div
                 className={`text-[10px] font-semibold uppercase tracking-wider mb-1.5 ${
-                  isDark ? 'text-[#9CA3AF]' : 'text-[#7C848D]'
+                  isDark ? 'text-[#5E666E]' : 'text-[#5E666E]'
                 }`}
               >
                 {t('Ключевые районы и зоны', 'Popular districts & areas')}
@@ -547,7 +547,7 @@ function GooglePlacesSearchInputInner({
                     onClick={() => handleSelectQuickArea(areaName)}
                     className={`px-2 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors ${
                       isDark
-                        ? 'bg-[#141619] border-white/[0.1] text-[#D1D5DB] hover:border-[#E5B84B] hover:text-[#E5B84B]'
+                        ? 'bg-white border-[#14171A]/[0.1] text-[#424950] hover:border-[#0F4C4C] hover:text-[#0F4C4C]'
                         : 'bg-white border-[#14171A]/[0.1] text-[#14171A] hover:border-[#0F4C4C] hover:text-[#0F4C4C]'
                     }`}
                   >
@@ -606,7 +606,7 @@ function GooglePlacesSearchInputInner({
               </div>
             </AdvancedMarker>
           </GoogleMap>
-          <div className="pointer-events-none absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-white/90 text-[10px] font-mono text-[#14171A] border border-[#14171A]/10">
+          <div className="pointer-events-none absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-[#14171A]/90 text-[10px] font-mono text-[#14171A] border border-[#14171A]/10">
             {fallbackCoords.lat.toFixed(4)}, {fallbackCoords.lng.toFixed(4)}
           </div>
         </div>

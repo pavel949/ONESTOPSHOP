@@ -1079,7 +1079,7 @@ export default function RealEstateHub({
     return (
       <section
         aria-label={t('Профиль жилого проекта', 'Residential Project Profile')}
-        className="bg-[#0F1216] text-[#F4F4F0] rounded-3xl p-5 md:p-7 border border-[#14171A]/[0.08] shadow-[0_8px_30px_rgba(20,23,26,0.08)]"
+        className="bg-white text-[#14171A] rounded-3xl p-5 md:p-7 border border-[#14171A]/[0.08] shadow-[0_8px_30px_rgba(20,23,26,0.08)]"
       >
         <ProjectProfilePage
           project={selectedFullProject}
