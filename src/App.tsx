@@ -192,6 +192,8 @@ import {
   localizeDestinationCountry,
 } from './i18n';
 import { useCurrency } from './currency';
+import NotificationInbox from './components/NotificationInbox';
+import { subscribeUserOps, type AppNotification } from './services/realtime';
 import SettlementBanner from './components/SettlementBanner';
 import { loadLedgerMode } from './services/ledgerClient';
 
@@ -449,6 +451,24 @@ function AppContent() {
   }, []);
 
   const isAuthenticated = Boolean(firebaseUser && firebaseUser.emailVerified);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const liveUid = isAuthenticated ? firebaseUser!.uid : null;
+
+  // Live updates: statuses, replies and payments appear without a reload.
+  useEffect(() => {
+    if (!liveUid) {
+      setNotifications([]);
+      return;
+    }
+    return subscribeUserOps(liveUid, isAdmin, {
+      bookings: setBookings,
+      invoices: setInvoices,
+      serviceTickets: setServiceTickets,
+      enquiries: setEnquiries,
+      emergencyRequests: setEmergencyRequests,
+      notifications: setNotifications,
+    });
+  }, [liveUid, isAdmin]);
 
   const loadWorkspaceData = useCallback(
     async (user: User | null, destId: string) => {
@@ -2107,6 +2127,14 @@ function AppContent() {
                   </span>
                 )}
               </button>
+
+              {liveUid && (
+                <NotificationInbox
+                  uid={liveUid}
+                  notifications={notifications}
+                  onOpen={() => setActiveTab('crm-profile')}
+                />
+              )}
 
               <div ref={accountMenuRef} className="relative shrink-0">
                 <button

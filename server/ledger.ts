@@ -343,6 +343,74 @@ export function registerLedgerRoutes(app: Express): void {
   });
 }
 
+/** Writes one in-app notification; deterministic ids make retries idempotent. */
+async function notify(uid: string | undefined, id: string, note: Record<string, unknown>): Promise<void> {
+  if (!adminDb || !uid) return;
+  await adminDb.collection('users').doc(uid).collection('notifications').doc(id).set(
+    { id, read: false, createdAt: FieldValue.serverTimestamp(), ...note },
+    { merge: true }
+  );
+}
+
+/**
+ * Tells owners about new bookings and both sides of a case about new messages.
+ * Only reacts to changes after startup, so a restart never replays old events.
+ */
+function startNotifier(): void {
+  if (!adminDb) return;
+  const since = new Date();
+  adminDb.collection('bookings').where('createdAt', '>=', since).onSnapshot(
+    (snap) => {
+      for (const ch of snap.docChanges()) {
+        if (ch.type !== 'added') continue;
+        const b = ch.doc.data() as { stayOwnerId?: string; userId?: string; stayTitle?: string; title?: string };
+        if (!b.stayOwnerId || b.stayOwnerId === b.userId) continue;
+        const name = b.stayTitle || b.title || '';
+        notify(b.stayOwnerId, `bk_${ch.doc.id}`, {
+          kind: 'booking_new', referenceId: ch.doc.id,
+          titleRu: 'Новое бронирование', titleEn: 'New booking',
+          bodyRu: name, bodyEn: name,
+        }).catch(() => undefined);
+      }
+    },
+    (err) => console.warn('[ledger] booking notifier stopped:', err.message)
+  );
+  const seenCounts = new Map<string, number>();
+  adminDb.collection('enquiries').where('updatedAt', '>=', since).onSnapshot(
+    (snap) => {
+      for (const ch of snap.docChanges()) {
+        if (ch.type === 'removed') continue;
+        const e = ch.doc.data() as {
+          userId?: string; targetOwnerId?: string; subjectTitle?: string;
+          messages?: Array<{ senderRole?: string; text?: string }>;
+        };
+        const count = e.messages?.length || 0;
+        const prev = seenCounts.get(ch.doc.id);
+        seenCounts.set(ch.doc.id, count);
+        const subject = e.subjectTitle || '';
+        if (prev === undefined && count <= 1) {
+          notify(e.targetOwnerId, `enq_${ch.doc.id}`, {
+            kind: 'enquiry_new', referenceId: ch.doc.id,
+            titleRu: 'Новая заявка', titleEn: 'New request', bodyRu: subject, bodyEn: subject,
+          }).catch(() => undefined);
+          continue;
+        }
+        if (prev !== undefined && count <= prev) continue;
+        const last = e.messages?.[count - 1] as { senderRole?: string; text?: string; sentAtText?: string } | undefined;
+        // A case first seen after startup: only a message sent today is news, not a status edit.
+        if (prev === undefined && last?.sentAtText !== new Date().toISOString().slice(0, 10)) continue;
+        const recipient = last?.senderRole === 'client' ? e.targetOwnerId : e.userId;
+        notify(recipient, `msg_${ch.doc.id}_${count}`, {
+          kind: 'enquiry_message', referenceId: ch.doc.id,
+          titleRu: `Новое сообщение: ${subject}`, titleEn: `New message: ${subject}`,
+          bodyRu: (last?.text || '').slice(0, 140), bodyEn: (last?.text || '').slice(0, 140),
+        }).catch(() => undefined);
+      }
+    },
+    (err) => console.warn('[ledger] enquiry notifier stopped:', err.message)
+  );
+}
+
 export async function startLedger(): Promise<void> {
   if (!initLedger()) {
     console.warn(`[ledger] client mode: ${initError}. Payments are not server-enforced.`);
@@ -357,5 +425,6 @@ export async function startLedger(): Promise<void> {
   } catch (err) {
     console.error('[ledger] could not publish ledger flag:', (err as Error).message);
   }
+  startNotifier();
   setInterval(() => sweepExpiredHolds().catch((e) => console.warn('[ledger] sweep failed', e.message)), 5 * 60_000);
 }
