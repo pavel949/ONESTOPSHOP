@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import {
   RotateCw,
@@ -170,7 +170,7 @@ import ExperiencesAndCatalog from './components/ExperiencesAndCatalog';
 import EmergencySosModal from './components/EmergencySosModal';
 import RelocationHub from './components/RelocationHub';
 import ServicesMarketplace, { ServicesFilterKey } from './components/ServicesMarketplace';
-import LifeSituationsHub, { LIFE_SITUATION_CATEGORIES } from './components/LifeSituationsHub';
+import LifeSituationsHub, { LIFE_SITUATION_CATEGORIES, LIFE_SITUATIONS_CATALOG } from './components/LifeSituationsHub';
 import InvestmentRealEstate from './components/InvestmentRealEstate';
 import Consoles from './components/Consoles';
 import CrmProfileHub from './components/CrmProfileHub';
@@ -195,6 +195,7 @@ import {
 import { useCurrency } from './currency';
 import NotificationInbox from './components/NotificationInbox';
 import { subscribeUserOps, type AppNotification } from './services/realtime';
+import type { SearchSources } from './utils/federatedSearch';
 import SettlementBanner from './components/SettlementBanner';
 import { loadLedgerMode } from './services/ledgerClient';
 
@@ -1485,6 +1486,44 @@ function AppContent() {
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
 
+  const searchSources = useMemo<SearchSources>(
+    () => ({
+      complexes: propertyComplexes,
+      stays,
+      offerings: catalogOfferings,
+      charters,
+      providers: serviceProviders,
+      investments: investmentProperties,
+      situations: LIFE_SITUATIONS_CATALOG,
+    }),
+    [propertyComplexes, stays, catalogOfferings, charters, serviceProviders, investmentProperties]
+  );
+
+  /** One router for every search entry point: hero tabs, "see all" and result clicks. */
+  const routeHeroSearch = (payload: HeroSearchPayload) => {
+    const stamp = { query: payload.query, timestamp: payload.timestamp };
+    if (payload.marketMode === 'buy') {
+      setInvestmentSection('new_builds');
+      setHeroBuySearch(stamp);
+      setActiveTab('investments');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (payload.marketMode === 'experiences') {
+      setExperienceVerticalFilter('all');
+      setHeroExpSearch(stamp);
+      setActiveTab('experiences');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (payload.marketMode === 'services') {
+      setServiceCategoryFilter('All');
+      setHeroServiceSearch(stamp);
+      setActiveTab('services');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      setRealEstateView('listings');
+      setRealEstateDealIntent('all');
+      setHeroSearchRequest({ ...payload, marketMode: 'rent' });
+    }
+  };
+
   const handleUpdatePartnerAccount = async (params: {
     partnerId: string;
     status: PartnerAccount['status'];
@@ -2609,35 +2648,51 @@ function AppContent() {
                         onNavigateAction={handleNavigateQuickAction}
                         onOpenQuiz={() => setShowQuiz(true)}
                         onOpenSos={() => setShowSosModal(true)}
-                        onHeroSearch={(payload) => {
-                          if (payload.marketMode === 'buy') {
-                            setInvestmentSection('new_builds');
-                            setHeroBuySearch({
-                              query: payload.query,
-                              timestamp: payload.timestamp,
-                            });
-                            setActiveTab('investments');
+                        onHeroSearch={routeHeroSearch}
+                        searchSources={searchSources}
+                        onSeeAllInGroup={(group, query) => {
+                          if (group === 'situations') {
+                            setActiveTab('situations');
                             window.scrollTo({ top: 0, behavior: 'smooth' });
-                          } else if (payload.marketMode === 'experiences') {
-                            setExperienceVerticalFilter('all');
-                            setHeroExpSearch({
-                              query: payload.query,
-                              timestamp: payload.timestamp,
-                            });
-                            setActiveTab('experiences');
+                            return;
+                          }
+                          const mode = group === 'rentals' ? 'rent' : group;
+                          routeHeroSearch({
+                            query,
+                            checkInDate: '',
+                            checkOutDate: '',
+                            guests: 2,
+                            marketMode: mode,
+                            timestamp: Date.now(),
+                          });
+                          if (mode === 'rent') {
+                            document.getElementById('marketplace-catalog')?.scrollIntoView({ behavior: 'smooth' });
+                          }
+                        }}
+                        onOpenSearchHit={(hit, query) => {
+                          if (hit.group === 'rentals' && propertyComplexes.some((c) => c.id === hit.id)) {
+                            setActiveTab('stays');
+                            setRealEstateView('projects');
+                            setActiveProjectId(hit.id);
                             window.scrollTo({ top: 0, behavior: 'smooth' });
-                          } else if (payload.marketMode === 'services') {
-                            setServiceCategoryFilter('All');
-                            setHeroServiceSearch({
-                              query: payload.query,
-                              timestamp: payload.timestamp,
-                            });
-                            setActiveTab('services');
+                            return;
+                          }
+                          if (hit.group === 'situations') {
+                            setActiveTab('situations');
                             window.scrollTo({ top: 0, behavior: 'smooth' });
-                          } else {
-                            setRealEstateView('listings');
-                            setRealEstateDealIntent('all');
-                            setHeroSearchRequest(payload);
+                            return;
+                          }
+                          const mode = hit.group === 'rentals' ? 'rent' : hit.group;
+                          routeHeroSearch({
+                            query: hit.title || query,
+                            checkInDate: '',
+                            checkOutDate: '',
+                            guests: 2,
+                            marketMode: mode,
+                            timestamp: Date.now(),
+                          });
+                          if (mode === 'rent') {
+                            document.getElementById('marketplace-catalog')?.scrollIntoView({ behavior: 'smooth' });
                           }
                         }}
                       />

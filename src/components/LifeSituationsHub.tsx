@@ -139,7 +139,7 @@ interface LifeSituationItem {
   };
 }
 
-const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
+export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
   // 1. Семья и дети
   {
     id: 'sit_school_admission',

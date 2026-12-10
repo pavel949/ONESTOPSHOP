@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Search,
   MapPin,
@@ -16,6 +16,8 @@ import { PlatformRole, DestinationConfig } from '../types';
 import { useLanguage, localizeDestinationName, localizeDestinationCountry } from '../i18n';
 import { DESTINATION_HERO_MEDIA } from '../assets/media';
 import GooglePlacesSearchInput from './GooglePlacesSearchInput';
+import FederatedResults from './FederatedResults';
+import { federatedSearch, type MarketGroup, type SearchHit, type SearchSources } from '../utils/federatedSearch';
 
 export type QuickActionTarget = {
   tab: 'stays' | 'experiences' | 'services' | 'relocation' | 'investments' | 'consoles';
@@ -28,7 +30,7 @@ export interface HeroSearchPayload {
   checkInDate: string;
   checkOutDate: string;
   guests: number;
-  marketMode: 'rent' | 'buy' | 'experiences' | 'services';
+  marketMode: 'all' | 'rent' | 'buy' | 'experiences' | 'services';
   timestamp: number;
 }
 
@@ -43,6 +45,10 @@ interface FirstScreenConciergeProps {
   onOpenQuiz: () => void;
   onOpenSos: () => void;
   onHeroSearch?: (payload: HeroSearchPayload) => void;
+  /** Catalogue to search across all marketplaces as the user types. */
+  searchSources?: SearchSources;
+  onOpenSearchHit?: (hit: SearchHit, query: string) => void;
+  onSeeAllInGroup?: (group: MarketGroup, query: string) => void;
 }
 
 function getDefaultIsoOffset(daysAhead: number): string {
@@ -58,6 +64,9 @@ export default function FirstScreenConcierge({
   onOpenQuiz,
   onOpenSos,
   onHeroSearch,
+  searchSources,
+  onOpenSearchHit,
+  onSeeAllInGroup,
 }: FirstScreenConciergeProps) {
   const { lang, t } = useLanguage();
   const destId = activeDestination?.id || 'phuket';
@@ -73,7 +82,14 @@ export default function FirstScreenConcierge({
   const [checkInDate, setCheckInDate] = useState(() => getDefaultIsoOffset(14));
   const [checkOutDate, setCheckOutDate] = useState(() => getDefaultIsoOffset(21));
   const [guests, setGuests] = useState(2);
-  const [marketMode, setMarketMode] = useState<'rent' | 'buy' | 'experiences' | 'services'>('rent');
+  const [marketMode, setMarketMode] = useState<'all' | 'rent' | 'buy' | 'experiences' | 'services'>('all');
+  const federated = useMemo(
+    () =>
+      searchSources
+        ? federatedSearch(query, searchSources, { destinationId: destId, isRu: lang === 'ru' })
+        : null,
+    [query, searchSources, destId, lang]
+  );
 
   const resolvedStaffLabel =
     staffCountLabel || t('40+ специалистов на месте', '40+ specialists on site');
@@ -82,6 +98,16 @@ export default function FirstScreenConcierge({
 
   const handleSubmitSearch = (e: React.FormEvent) => {
     e.preventDefault();
+    if (marketMode === 'all' && federated && onSeeAllInGroup) {
+      // Enter in "Everything" opens the marketplace with the most matches.
+      const best = (Object.keys(federated.totals) as MarketGroup[]).reduce((a, b) =>
+        federated.totals[b] > federated.totals[a] ? b : a
+      );
+      if (federated.totals[best] > 0) {
+        onSeeAllInGroup(best, query.trim());
+        return;
+      }
+    }
     onHeroSearch?.({
       query: query.trim(),
       checkInDate,
@@ -226,6 +252,7 @@ export default function FirstScreenConcierge({
             <div className="flex flex-wrap items-center justify-between gap-2 px-2 pt-0.5">
               <div className="inline-flex flex-wrap items-center gap-1">
                 {[
+                  { id: 'all' as const, label: t('Везде', 'Everything') },
                   { id: 'rent' as const, label: t('Аренда жилья', 'Rent Homes') },
                   { id: 'buy' as const, label: t('Покупка и ROI', 'Buy & ROI') },
                   { id: 'experiences' as const, label: t('Яхты и туры', 'Experiences') },
@@ -377,6 +404,15 @@ export default function FirstScreenConcierge({
               </div>
             </div>
           </form>
+          {marketMode === 'all' && federated && (
+            <FederatedResults
+              query={query}
+              groups={federated.groups}
+              totals={federated.totals}
+              onOpenHit={(hit) => onOpenSearchHit?.(hit, query)}
+              onSeeAll={(group) => onSeeAllInGroup?.(group, query)}
+            />
+          )}
         </div>
       </div>
 
