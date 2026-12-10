@@ -76,6 +76,8 @@ import {
   buildSeedCatalogOfferings,
   buildSeedStaffRoster,
 } from '../data/seedCatalog';
+import { ledgerEnforced, payWithStripe, settleWithLedger } from './ledgerClient';
+import { inventoryResourceId, nightsFor, releaseInventoryLocks, stageInventoryLocks } from './inventory';
 
 export function sanitizeId(raw: string): string {
   const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
@@ -662,7 +664,8 @@ export async function createStayBooking(params: {
   const providerPayout = parseFloat((totalAmount - commission).toFixed(2));
   const today = new Date().toISOString().split('T')[0];
   const dueDate = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
-  const isDeferred = paymentMethod === 'manager_invoice';
+  // With the server ledger enforced, the browser only reserves; the server settles escrow.
+  const isDeferred = paymentMethod === 'manager_invoice' || ledgerEnforced();
   const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
 
   try {
@@ -748,7 +751,15 @@ export async function createStayBooking(params: {
       updatedAt: serverTimestamp(),
     });
 
+    await stageInventoryLocks({
+      batch,
+      base: inventoryResourceId(stay.id),
+      nights: nightsFor(checkInDate || today, durationMonths, 'months'),
+      bookingId,
+      userId: uid,
+    });
     await batch.commit();
+    await settleWithLedger(paymentReference);
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `bookings/${bookingId}`);
   }
@@ -796,7 +807,8 @@ export async function createCharterBooking(params: {
   const commission = parseFloat((totalAmount * 0.15).toFixed(2));
   const providerPayout = parseFloat((totalAmount - commission).toFixed(2));
   const today = new Date().toISOString().split('T')[0];
-  const isDeferred = paymentMethod === 'manager_invoice';
+  // With the server ledger enforced, the browser only reserves; the server settles escrow.
+  const isDeferred = paymentMethod === 'manager_invoice' || ledgerEnforced();
   const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
 
   try {
@@ -863,7 +875,15 @@ export async function createCharterBooking(params: {
       updatedAt: serverTimestamp(),
     });
 
+    await stageInventoryLocks({
+      batch,
+      base: inventoryResourceId(charter.id),
+      nights: nightsFor(startDate, days, 'days'),
+      bookingId,
+      userId: uid,
+    });
     await batch.commit();
+    await settleWithLedger(paymentReference);
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `bookings/${bookingId}`);
   }
@@ -916,7 +936,8 @@ export async function createServiceOrder(params: {
   const commission = resolved.platformCommissionAmount;
   const providerPayout = resolved.providerPayoutAmount;
   const today = new Date().toISOString().split('T')[0];
-  const isDeferred = paymentMethod === 'manager_invoice';
+  // With the server ledger enforced, the browser only reserves; the server settles escrow.
+  const isDeferred = paymentMethod === 'manager_invoice' || ledgerEnforced();
   const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
 
   try {
@@ -980,6 +1001,7 @@ export async function createServiceOrder(params: {
     }
 
     await batch.commit();
+    await settleWithLedger(paymentReference);
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `serviceTickets/${ticketId}`);
   }
@@ -1063,6 +1085,13 @@ export async function settleUnpaidInvoice(params: {
 }): Promise<void> {
   const { invoice, paymentMethod, paymentReference, receiptNumber, actingUid } = params;
   if (invoice.status !== 'unpaid') return;
+  if (ledgerEnforced()) {
+    // The original reservation session carries the server-held quote for this invoice.
+    const sessionId = invoice.paymentReference || paymentReference;
+    const result = await settleWithLedger(sessionId);
+    if (result.state === 'awaiting_payment') await payWithStripe(sessionId);
+    return;
+  }
   try {
     const batch = writeBatch(db);
     batch.update(doc(db, 'invoices', invoice.id), {
@@ -1106,7 +1135,9 @@ export async function cancelBookingAndProcessRefund(params: {
     if (
       invoice &&
       (invoice.status === 'unpaid' || invoice.status === 'escrow') &&
-      (isAdmin || invoice.userId === actingUid || invoice.payeeId === actingUid)
+      (isAdmin || invoice.userId === actingUid || invoice.payeeId === actingUid) &&
+      // Under the server ledger a client cannot refund escrow to itself; ops refunds it.
+      (!ledgerEnforced() || isAdmin || invoice.status === 'unpaid' || invoice.payeeId === actingUid)
     ) {
       const wasEscrowed = invoice.status === 'escrow';
       batch.update(doc(db, 'invoices', invoice.id), {
@@ -1125,6 +1156,7 @@ export async function cancelBookingAndProcessRefund(params: {
     }
 
     await batch.commit();
+    await releaseInventoryLocks(booking.id);
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `bookings/${booking.id}`);
   }
@@ -2495,7 +2527,8 @@ export async function bookPropertyUnitRental(params: {
     complex.partnerConfirmationSlaHours ||
     commissionsRegistry?.defaultPartnerSlaHours ||
     4;
-  const isDeferred = paymentMethod === 'manager_invoice';
+  // With the server ledger enforced, the browser only reserves; the server settles escrow.
+  const isDeferred = paymentMethod === 'manager_invoice' || ledgerEnforced();
   const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
   const initialStatus =
     isDeferred || calendarOwnership !== 'platform_owned' ? 'pending' : 'escrow';
@@ -2578,7 +2611,17 @@ export async function bookPropertyUnitRental(params: {
       updatedAt: serverTimestamp(),
     });
 
+    const bookedUnit = (complex.unitSummaries || []).find((u) => u.name === unitName);
+    await stageInventoryLocks({
+      batch,
+      base: inventoryResourceId(complex.id, unitName),
+      capacity: Math.max(1, bookedUnit?.availableCount || 1),
+      nights: nightsFor(checkInDate || today, safeCount, durationUnit),
+      bookingId,
+      userId: uid,
+    });
     await batch.commit();
+    await settleWithLedger(paymentReference);
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `bookings/${bookingId}`);
   }
@@ -2813,7 +2856,8 @@ export async function bookCatalogOffering(params: {
     4;
   const today = new Date().toISOString().split('T')[0];
   const invoiceId = sanitizeId(`inv_${Date.now()}`);
-  const isDeferred = paymentMethod === 'manager_invoice';
+  // With the server ledger enforced, the browser only reserves; the server settles escrow.
+  const isDeferred = paymentMethod === 'manager_invoice' || ledgerEnforced();
   const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
 
   try {
@@ -2924,6 +2968,7 @@ export async function bookCatalogOffering(params: {
     });
 
     await batch.commit();
+    await settleWithLedger(paymentReference);
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `catalogOfferings/book/${offering.id}`);
   }

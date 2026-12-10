@@ -1,0 +1,132 @@
+import {
+  collection,
+  deleteDoc,
+  doc,
+  documentId,
+  endAt,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  serverTimestamp,
+  startAt,
+  where,
+  WriteBatch,
+} from 'firebase/firestore';
+import { db } from '../firebase';
+
+/**
+ * Anti-overbooking ledger. Every booked night is a create-only document
+ * `inventoryLocks/{resourceId}__{YYYY-MM-DD}`; Firestore rules forbid overwriting, so two
+ * reservations of the same night cannot both commit. Resources with several identical units
+ * (availableCount > 1) use one lock series per physical unit: `{base}_u1`, `{base}_u2`, …
+ */
+export const MAX_LOCKED_NIGHTS = 480;
+
+export class InventoryUnavailableError extends Error {
+  constructor(public readonly unavailableDates: string[]) {
+    super(`Dates no longer available: ${unavailableDates.slice(0, 3).join(', ')}`);
+    this.name = 'InventoryUnavailableError';
+  }
+}
+
+function safeKey(raw: string): string {
+  return raw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80);
+}
+
+export function inventoryResourceId(listingId: string, unitName?: string): string {
+  return unitName ? `${safeKey(listingId)}_${safeKey(unitName).slice(0, 30)}` : safeKey(listingId);
+}
+
+function unitSeries(base: string, capacity: number): string[] {
+  return capacity <= 1 ? [base] : Array.from({ length: Math.min(capacity, 20) }, (_, i) => `${base}_u${i + 1}`);
+}
+
+/** Nights covered by a stay: [checkIn, checkIn + duration). Months are expanded to calendar days. */
+export function nightsFor(checkInDate: string, count: number, unit: 'days' | 'months'): string[] {
+  const start = new Date(`${checkInDate}T00:00:00Z`);
+  if (Number.isNaN(start.getTime())) return [];
+  const end = new Date(start);
+  if (unit === 'months') end.setUTCMonth(end.getUTCMonth() + count);
+  else end.setUTCDate(end.getUTCDate() + count);
+  const nights: string[] = [];
+  for (const d = new Date(start); d < end && nights.length < MAX_LOCKED_NIGHTS; d.setUTCDate(d.getUTCDate() + 1)) {
+    nights.push(d.toISOString().slice(0, 10));
+  }
+  return nights;
+}
+
+async function lockedNights(resourceId: string, from: string): Promise<Set<string>> {
+  const snap = await getDocs(
+    query(
+      collection(db, 'inventoryLocks'),
+      orderBy(documentId()),
+      startAt(`${resourceId}__${from}`),
+      endAt(`${resourceId}__9999`),
+      limit(800)
+    )
+  );
+  return new Set(snap.docs.map((d) => d.id.slice(resourceId.length + 2)));
+}
+
+/** Nights on which every physical unit of the resource is taken — for calendars. */
+export async function fetchFullyBookedNights(base: string, capacity = 1): Promise<Set<string>> {
+  const today = new Date().toISOString().slice(0, 10);
+  const series = unitSeries(base, capacity);
+  const sets = await Promise.all(series.map((r) => lockedNights(r, today).catch(() => new Set<string>())));
+  const full = new Set<string>();
+  sets[0]?.forEach((night) => {
+    if (sets.every((s) => s.has(night))) full.add(night);
+  });
+  return full;
+}
+
+/**
+ * Picks a free physical unit for every night and stages the lock writes in `batch`.
+ * Throws InventoryUnavailableError when any night is fully booked.
+ */
+export async function stageInventoryLocks(params: {
+  batch: WriteBatch;
+  base: string;
+  capacity?: number;
+  nights: string[];
+  bookingId: string;
+  userId: string;
+}): Promise<void> {
+  const { batch, base, nights, bookingId, userId } = params;
+  if (nights.length === 0) return;
+  const series = unitSeries(base, params.capacity ?? 1);
+  const taken = await Promise.all(series.map((r) => lockedNights(r, nights[0])));
+  const unavailable: string[] = [];
+  for (const night of nights) {
+    const idx = taken.findIndex((set) => !set.has(night));
+    if (idx === -1) {
+      unavailable.push(night);
+      continue;
+    }
+    const resourceId = series[idx];
+    batch.set(doc(db, 'inventoryLocks', `${resourceId}__${night}`), {
+      resourceId,
+      slot: night,
+      bookingId,
+      userId,
+      createdAt: serverTimestamp(),
+    });
+  }
+  if (unavailable.length) throw new InventoryUnavailableError(unavailable);
+}
+
+/** Frees the nights of a cancelled booking. Best effort: the server sweeper also cleans up. */
+export async function releaseInventoryLocks(bookingId: string): Promise<void> {
+  try {
+    const snap = await getDocs(query(collection(db, 'inventoryLocks'), where('bookingId', '==', bookingId), limit(500)));
+    await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
+  } catch (err) {
+    console.warn('Inventory release deferred to server sweeper', err);
+  }
+}
+
+export function isPermissionConflict(err: unknown): boolean {
+  const msg = String((err as Error)?.message || err);
+  return msg.includes('permission') || msg.includes('PERMISSION_DENIED');
+}

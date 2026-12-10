@@ -1,3 +1,4 @@
+import { authHeaders } from '../services/ledgerClient';
 import React, { useMemo, useState } from 'react';
 import {
   CreditCard,
@@ -60,7 +61,7 @@ export async function verifyAndConfirmPayment(params: {
 }): Promise<VerifiedCheckoutResult> {
   const sessionRes = await fetch('/api/payments/session', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify({
       amountUsd: Math.max(1, Math.round(params.grossAmountUsd)),
       paymentMethod: params.paymentMethod,

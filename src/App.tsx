@@ -192,6 +192,8 @@ import {
   localizeDestinationCountry,
 } from './i18n';
 import { useCurrency } from './currency';
+import SettlementBanner from './components/SettlementBanner';
+import { loadLedgerMode } from './services/ledgerClient';
 
 type AppTab =
   | 'stays'
@@ -375,6 +377,10 @@ function AppContent() {
     query: string;
     timestamp: number;
   } | null>(null);
+
+  useEffect(() => {
+    loadLedgerMode();
+  }, []);
 
   useEffect(() => {
     if (!accountMenuOpen) return;
@@ -3031,6 +3037,8 @@ function AppContent() {
             )}
           </div>
         </main>
+
+        <SettlementBanner onOpenHub={() => setActiveTab('crm-profile')} />
 
         {/* PHASE 3: CROSS-VERTICAL TRIP BUNDLE DRAWER */}
         <TripBundleDrawer
