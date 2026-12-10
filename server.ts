@@ -14,13 +14,30 @@ import {
   getDocs as liteGetDocs,
 } from 'firebase/firestore/lite';
 import firebaseConfig from './firebase-applet-config.json';
+import { getAuth as getAdminAuth } from 'firebase-admin/auth';
+import { getApps as getAdminApps } from 'firebase-admin/app';
+import { initLedger, ledgerActive, recordPaymentSession, registerLedgerRoutes, registerStripeWebhook, startLedger } from './server/ledger';
 
 dotenv.config();
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
+initLedger();
+registerStripeWebhook(app);
 app.use(express.json({ limit: '512kb' }));
+registerLedgerRoutes(app);
+
+async function optionalUid(req: express.Request): Promise<string | null> {
+  const header = req.headers.authorization || '';
+  if (!ledgerActive() || !header.startsWith('Bearer ')) return null;
+  try {
+    const app = getAdminApps().find((a) => a.name === 'ledger');
+    return app ? (await getAdminAuth(app).verifyIdToken(header.slice(7))).uid : null;
+  } catch {
+    return null;
+  }
+}
 
 const ALLOWED_PAYMENT_METHODS = new Set([
   'card',
@@ -173,6 +190,13 @@ function getGeminiClient(): GoogleGenAI | null {
 }
 
 // Phase 2 Checkout Session & Multi-Rail Payment Intent
+// Public, non-secret runtime config for the browser. The Maps key must be a
+// browser key restricted by HTTP referrer in Google Cloud Console.
+app.get('/api/public-config', (_req, res) => {
+  res.set('Cache-Control', 'public, max-age=300');
+  res.json({ mapsApiKey: process.env.GOOGLE_MAPS_API_KEY || '' });
+});
+
 app.post('/api/payments/session', async (req, res) => {
   const {
     amountUsd,
@@ -220,55 +244,28 @@ app.post('/api/payments/session', async (req, res) => {
     issuedAt,
   });
 
-  let checkoutUrl: string | undefined;
-  let gatewayMode: 'stripe_live' | 'escrow_verified' = 'escrow_verified';
-
-  const stripeKey = process.env.STRIPE_SECRET_KEY;
-  if (
-    stripeKey &&
-    stripeKey.startsWith('sk_') &&
-    (method === 'card' || method === 'apple_pay')
-  ) {
-    try {
-      const origin = process.env.APP_URL || `http://localhost:${PORT}`;
-      const formBody = new URLSearchParams({
-        mode: 'payment',
-        success_url: `${origin}/?checkout=success&session_id=${sessionId}`,
-        cancel_url: `${origin}/?checkout=cancelled`,
-        'line_items[0][price_data][currency]': 'usd',
-        'line_items[0][price_data][product_data][name]': String(itemTitle || 'One-Stop Abroad Reservation').slice(0, 120),
-        'line_items[0][price_data][unit_amount]': String(netAmountUsd * 100),
-        'line_items[0][quantity]': '1',
-      });
-      if (customerEmail && typeof customerEmail === 'string') {
-        formBody.set('customer_email', customerEmail.slice(0, 140));
-      }
-      const stripeRes = await fetch('https://api.stripe.com/v1/checkout/sessions', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${stripeKey}`,
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: formBody.toString(),
-      });
-      if (stripeRes.ok) {
-        const stripeJson = (await stripeRes.json()) as { url?: string };
-        if (stripeJson.url) {
-          checkoutUrl = stripeJson.url;
-          gatewayMode = 'stripe_live';
-        }
-      }
-    } catch (err) {
-      console.warn('Stripe checkout session fallback:', err);
-    }
+  const uid = await optionalUid(req);
+  if (ledgerActive() && !uid) {
+    return res.status(401).json({ error: 'Sign-in required to start a payment' });
+  }
+  if (ledgerActive()) {
+    await recordPaymentSession({
+      sessionId,
+      uid,
+      grossAmountUsd: grossUsd,
+      netAmountUsd,
+      discountPct: appliedDiscountPct,
+      promoCode: appliedDiscountPct > 0 ? normalizedPromo : undefined,
+      paymentMethod: method,
+      itemTitle: String(itemTitle || 'Reservation').slice(0, 120),
+    });
   }
 
   return res.json({
     sessionId,
     issuedAt,
     intentToken,
-    gatewayMode,
-    checkoutUrl,
+    settlement: ledgerActive() ? 'server' : 'client',
     paymentMethod: method,
     referenceType: String(referenceType || 'booking').slice(0, 32),
     grossAmountUsd: grossUsd,
@@ -343,10 +340,12 @@ app.post('/api/payments/confirm', (req, res) => {
   return res.json({
     verified: true,
     paymentMethod: method,
-    paymentReference,
     receiptNumber,
     netAmountUsd: amount,
-    invoiceStatus: method === 'manager_invoice' ? 'unpaid' : 'escrow',
+    // With the server ledger active the receipt only proves the quote; escrow is set by /api/ledger/settle.
+    paymentReference: ledgerActive() ? cleanSessionId : paymentReference,
+    settlement: ledgerActive() ? 'server' : 'client',
+    invoiceStatus: ledgerActive() || method === 'manager_invoice' ? 'unpaid' : 'escrow',
     confirmedAt: new Date().toISOString(),
   });
 });
@@ -558,6 +557,7 @@ async function startServer() {
     });
   }
 
+  await startLedger();
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server is running at http://localhost:${PORT}`);
   });

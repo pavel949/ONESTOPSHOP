@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import {
   RotateCw,
@@ -34,6 +34,7 @@ import {
   fetchInvestmentProperties,
   fetchCharters,
   fetchOperationalRecords,
+  type ListingAssignment,
   createStayBooking,
   createCharterBooking,
   createServiceOrder,
@@ -169,13 +170,13 @@ import ExperiencesAndCatalog from './components/ExperiencesAndCatalog';
 import EmergencySosModal from './components/EmergencySosModal';
 import RelocationHub from './components/RelocationHub';
 import ServicesMarketplace, { ServicesFilterKey } from './components/ServicesMarketplace';
-import LifeSituationsHub, { LIFE_SITUATION_CATEGORIES } from './components/LifeSituationsHub';
+import LifeSituationsHub, { LIFE_SITUATION_CATEGORIES, LIFE_SITUATIONS_CATALOG } from './components/LifeSituationsHub';
 import InvestmentRealEstate from './components/InvestmentRealEstate';
 import Consoles from './components/Consoles';
 import CrmProfileHub from './components/CrmProfileHub';
 import DestinationConfigLayer from './components/DestinationConfigLayer';
 import GeoKnowledgeSection from './components/GeoKnowledgeSection';
-import CurrencyConverterWidget from './components/CurrencyConverterWidget';
+import { HeaderCurrencySelect } from './components/CurrencyConverterWidget';
 import BecomePartnerPortal from './components/BecomePartnerPortal';
 import TripBundleDrawer from './components/TripBundleDrawer';
 import { PromoSpotlightBand } from './components/MarketplaceTrustAndPromos';
@@ -192,8 +193,15 @@ import {
   localizeDestinationCountry,
 } from './i18n';
 import { useCurrency } from './currency';
+import NotificationInbox from './components/NotificationInbox';
+import { subscribeUserOps, type AppNotification } from './services/realtime';
+import type { SearchSources } from './utils/federatedSearch';
+import MarketplaceGrid from './components/MarketplaceGrid';
+import SettlementBanner from './components/SettlementBanner';
+import { loadLedgerMode } from './services/ledgerClient';
 
 type AppTab =
+  | 'home'
   | 'stays'
   | 'experiences'
   | 'relocation'
@@ -206,6 +214,7 @@ type AppTab =
   | 'destination-config';
 
 const VALID_TABS: AppTab[] = [
+  'home',
   'stays',
   'experiences',
   'relocation',
@@ -233,7 +242,7 @@ function getInitialUrlParams() {
   if (typeof window === 'undefined') {
     return {
       dest: 'phuket',
-      tab: 'stays' as AppTab,
+      tab: 'home' as AppTab,
       role: 'tourist' as PlatformRole,
       svc: 'All' as ServicesFilterKey,
       sit: 'all' as LifeSituationCategoryId | 'all',
@@ -262,7 +271,12 @@ function getInitialUrlParams() {
   const rawInv = params.get('inv');
   return {
     dest: rawDest,
-    tab: normalizedTab && VALID_TABS.includes(normalizedTab) ? normalizedTab : ('stays' as AppTab),
+    tab:
+      normalizedTab && VALID_TABS.includes(normalizedTab)
+        ? normalizedTab
+        : rawProject
+          ? ('stays' as AppTab)
+          : ('home' as AppTab),
     role: rawRole && VALID_ROLES.includes(rawRole) ? rawRole : ('tourist' as PlatformRole),
     svc: rawSvc || ('All' as ServicesFilterKey),
     sit: validSit,
@@ -335,6 +349,8 @@ function AppContent() {
 
   const [activeRole, setActiveRole] = useState<PlatformRole>(initialParams.role);
   const [activeTab, setActiveTab] = useState<AppTab>(initialParams.tab);
+  const lastPageKeyRef = useRef<string | null>(null);
+  const restoringHistoryRef = useRef(false);
   const [realEstateView, setRealEstateView] = useState<'listings' | 'projects'>(initialParams.view);
   const [realEstateDealIntent, setRealEstateDealIntent] = useState<
     'all' | 'rent_short' | 'rent_long' | 'buy' | null
@@ -346,6 +362,20 @@ function AppContent() {
     'new_builds' | 'resale' | 'developers'
   >(initialParams.inv);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(initialParams.project);
+
+  // Back/Forward: restore the page the URL describes.
+  useEffect(() => {
+    const onPop = () => {
+      const next = getInitialUrlParams();
+      restoringHistoryRef.current = true;
+      setActiveTab(next.tab);
+      setActiveProjectId(next.project);
+      setRealEstateView(next.view);
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
   const [serviceCategoryFilter, setServiceCategoryFilter] = useState<ServicesFilterKey>(
     initialParams.svc
   );
@@ -375,6 +405,10 @@ function AppContent() {
     query: string;
     timestamp: number;
   } | null>(null);
+
+  useEffect(() => {
+    loadLedgerMode();
+  }, []);
 
   useEffect(() => {
     if (!accountMenuOpen) return;
@@ -443,6 +477,26 @@ function AppContent() {
   }, []);
 
   const isAuthenticated = Boolean(firebaseUser && firebaseUser.emailVerified);
+  const canPublish =
+    isAdmin || Boolean(profile?.activeRoles?.some((r) => r === 'owner' || r === 'provider'));
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const liveUid = isAuthenticated ? firebaseUser!.uid : null;
+
+  // Live updates: statuses, replies and payments appear without a reload.
+  useEffect(() => {
+    if (!liveUid) {
+      setNotifications([]);
+      return;
+    }
+    return subscribeUserOps(liveUid, isAdmin, {
+      bookings: setBookings,
+      invoices: setInvoices,
+      serviceTickets: setServiceTickets,
+      enquiries: setEnquiries,
+      emergencyRequests: setEmergencyRequests,
+      notifications: setNotifications,
+    });
+  }, [liveUid, isAdmin]);
 
   const loadWorkspaceData = useCallback(
     async (user: User | null, destId: string) => {
@@ -1341,6 +1395,7 @@ function AppContent() {
     enquiryId: string;
     text: string;
     nextStatus?: CustomerEnquiry['status'];
+    attachments?: Array<{ name: string; url: string }>;
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified || !profile) return;
     const targetEnq = enquiries.find((e) => e.id === params.enquiryId);
@@ -1355,8 +1410,9 @@ function AppContent() {
       senderName: profile.name || firebaseUser.displayName || 'Member',
       text: params.text,
       nextStatus: params.nextStatus,
+      attachments: params.attachments,
     });
-    await loadWorkspaceData(firebaseUser, activeDestinationId);
+    // The live enquiry subscription delivers the new message; no full reload needed.
   };
 
   const handleCreateReview = async (params: {
@@ -1388,10 +1444,11 @@ function AppContent() {
     docType: string,
     fileName: string,
     fileSize: string,
-    notes?: string
+    notes?: string,
+    file?: { storagePath: string; downloadUrl: string; contentType: string }
   ) => {
     if (!firebaseUser || !firebaseUser.emailVerified) return;
-    await uploadKycDoc(firebaseUser.uid, docType, fileName, fileSize, notes);
+    await uploadKycDoc(firebaseUser.uid, docType, fileName, fileSize, notes, file);
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
 
@@ -1455,12 +1512,75 @@ function AppContent() {
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
 
+  const searchSources = useMemo<SearchSources>(
+    () => ({
+      complexes: propertyComplexes,
+      stays,
+      offerings: catalogOfferings,
+      charters,
+      providers: serviceProviders,
+      investments: investmentProperties,
+      situations: LIFE_SITUATIONS_CATALOG,
+    }),
+    [propertyComplexes, stays, catalogOfferings, charters, serviceProviders, investmentProperties]
+  );
+
+  const marketplaceStats = useMemo(() => {
+    const here = (d?: string) => !d || d === activeDestinationId;
+    const min = (vals: number[]) => {
+      const v = vals.filter((n) => n > 0);
+      return v.length ? Math.min(...v) : undefined;
+    };
+    const cx = propertyComplexes.filter((r) => here(r.destinationId));
+    const st = stays.filter((r) => here(r.destinationId));
+    const of = catalogOfferings.filter((r) => here(r.destinationId));
+    const ch = charters.filter((r) => here(r.destinationId));
+    const sp = serviceProviders.filter((r) => here(r.destinationId));
+    const inv = investmentProperties.filter((r) => here(r.destinationId));
+    return {
+      stays: { count: cx.length + st.length, fromUsd: min([...cx.map((c) => c.minPricePerNight), ...st.map((x) => x.pricePerNight)]), unit: 'night' as const },
+      experiences: { count: of.length + ch.length, fromUsd: min([...of.map((o) => o.priceAmount), ...ch.map((c) => c.pricePerDay)]), unit: 'item' as const },
+      services: { count: sp.length, fromUsd: min(sp.map((x) => x.priceAmount)), unit: 'item' as const },
+      situations: { count: LIFE_SITUATIONS_CATALOG.length },
+      investments: { count: inv.length, fromUsd: min(inv.map((i) => i.purchasePrice)), unit: 'total' as const },
+    };
+  }, [propertyComplexes, stays, catalogOfferings, charters, serviceProviders, investmentProperties, activeDestinationId]);
+
+  /** One router for every search entry point: hero tabs, "see all" and result clicks. */
+  const routeHeroSearch = (payload: HeroSearchPayload) => {
+    const stamp = { query: payload.query, timestamp: payload.timestamp };
+    if (payload.marketMode === 'buy') {
+      setInvestmentSection('new_builds');
+      setHeroBuySearch(stamp);
+      setActiveTab('investments');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (payload.marketMode === 'experiences') {
+      setExperienceVerticalFilter('all');
+      setHeroExpSearch(stamp);
+      setActiveTab('experiences');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (payload.marketMode === 'services') {
+      setServiceCategoryFilter('All');
+      setHeroServiceSearch(stamp);
+      setActiveTab('services');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      setRealEstateView('listings');
+      setRealEstateDealIntent('all');
+      setActiveProjectId(null);
+      setHeroSearchRequest({ ...payload, marketMode: 'rent' });
+      setActiveTab('stays');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const handleUpdatePartnerAccount = async (params: {
     partnerId: string;
     status: PartnerAccount['status'];
     verificationTier: PartnerAccount['verificationTier'];
     commissionOverridePct?: number | null;
     adminNotes?: string;
+    assignListings?: ListingAssignment[];
   }) => {
     if (!firebaseUser || !isAdmin) return;
     await updatePartnerAccountAdmin(params);
@@ -1604,9 +1724,19 @@ function AppContent() {
       params.delete('inv');
     }
     const nextUrl = `${window.location.pathname}?${params.toString()}`;
-    window.history.replaceState({}, '', nextUrl);
+    // A new page (tab or project) gets its own history entry so Back works;
+    // filter tweaks only replace the current one.
+    const pageKey = `${activeTab}|${activeProjectId || ''}`;
+    if (lastPageKeyRef.current && lastPageKeyRef.current !== pageKey && !restoringHistoryRef.current) {
+      window.history.pushState({ pageKey }, '', nextUrl);
+    } else {
+      window.history.replaceState({ pageKey }, '', nextUrl);
+    }
+    lastPageKeyRef.current = pageKey;
+    restoringHistoryRef.current = false;
 
     const tabTitles: Record<AppTab, string> = {
+      home: `${activeDestinationName}: Stays, Experiences, Services & Expat Support | One-Stop Abroad`,
       stays: `${activeDestinationName} Hotels, Resorts, Villas, Condos & New Builds | One-Stop Abroad`,
       experiences: `${activeDestinationName} Sea Programs, Yachts, Catamarans & Shows | One-Stop Abroad`,
       services: `${activeDestinationName} Cleaning, Repairs, Fast-Track & 40+ Phuket Crew | One-Stop Abroad`,
@@ -1719,9 +1849,10 @@ function AppContent() {
             <button
               type="button"
               onClick={() => {
-                setActiveTab('stays');
+                setActiveTab('home');
                 setActiveProjectId(null);
                 setOpenNavMenu(null);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               className="font-display font-extrabold text-lg tracking-tight text-[#14171A] hover:text-[#0F4C4C] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
@@ -2102,6 +2233,18 @@ function AppContent() {
                 )}
               </button>
 
+              <span className="hidden sm:inline-flex">
+                <HeaderCurrencySelect />
+              </span>
+
+              {liveUid && (
+                <NotificationInbox
+                  uid={liveUid}
+                  notifications={notifications}
+                  onOpen={() => setActiveTab('crm-profile')}
+                />
+              )}
+
               <div ref={accountMenuRef} className="relative shrink-0">
                 <button
                   type="button"
@@ -2372,12 +2515,6 @@ function AppContent() {
                         </div>
                       </div>
 
-                      <div className="space-y-1.5">
-                        <span className="text-[11px] font-semibold text-[#5E666E] block">
-                          {t('Валюта отображения', 'Display currency')}
-                        </span>
-                        <CurrencyConverterWidget compact />
-                      </div>
 
                       {hasOperatorOrPartnerAccess && (
                         <div className="space-y-1.5">
@@ -2542,17 +2679,15 @@ function AppContent() {
           {/* Active View */}
           <div className="min-h-[540px] space-y-12">
             <AnimatePresence mode="wait">
-              {activeTab === 'stays' && (
+              {activeTab === 'home' && (
                 <motion.div
-                  key="stays_tab"
+                  key="home_tab"
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16 }}
                   className="space-y-10"
                 >
-                  {!activeProjectId && (
-                    <>
                       <FirstScreenConcierge
                         activeRole={activeRole}
                         activeDestination={activeDestination}
@@ -2570,36 +2705,61 @@ function AppContent() {
                         onNavigateAction={handleNavigateQuickAction}
                         onOpenQuiz={() => setShowQuiz(true)}
                         onOpenSos={() => setShowSosModal(true)}
-                        onHeroSearch={(payload) => {
-                          if (payload.marketMode === 'buy') {
-                            setInvestmentSection('new_builds');
-                            setHeroBuySearch({
-                              query: payload.query,
-                              timestamp: payload.timestamp,
-                            });
-                            setActiveTab('investments');
+                        onHeroSearch={routeHeroSearch}
+                        searchSources={searchSources}
+                        onSeeAllInGroup={(group, query) => {
+                          if (group === 'situations') {
+                            setActiveTab('situations');
                             window.scrollTo({ top: 0, behavior: 'smooth' });
-                          } else if (payload.marketMode === 'experiences') {
-                            setExperienceVerticalFilter('all');
-                            setHeroExpSearch({
-                              query: payload.query,
-                              timestamp: payload.timestamp,
-                            });
-                            setActiveTab('experiences');
-                            window.scrollTo({ top: 0, behavior: 'smooth' });
-                          } else if (payload.marketMode === 'services') {
-                            setServiceCategoryFilter('All');
-                            setHeroServiceSearch({
-                              query: payload.query,
-                              timestamp: payload.timestamp,
-                            });
-                            setActiveTab('services');
-                            window.scrollTo({ top: 0, behavior: 'smooth' });
-                          } else {
-                            setRealEstateView('listings');
-                            setRealEstateDealIntent('all');
-                            setHeroSearchRequest(payload);
+                            return;
                           }
+                          const mode = group === 'rentals' ? 'rent' : group;
+                          routeHeroSearch({
+                            query,
+                            checkInDate: '',
+                            checkOutDate: '',
+                            guests: 2,
+                            marketMode: mode,
+                            timestamp: Date.now(),
+                          });
+                        }}
+                        onOpenSearchHit={(hit, query) => {
+                          if (hit.group === 'rentals' && propertyComplexes.some((c) => c.id === hit.id)) {
+                            setActiveTab('stays');
+                            setRealEstateView('projects');
+                            setActiveProjectId(hit.id);
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                            return;
+                          }
+                          if (hit.group === 'situations') {
+                            setActiveTab('situations');
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                            return;
+                          }
+                          const mode = hit.group === 'rentals' ? 'rent' : hit.group;
+                          routeHeroSearch({
+                            query: hit.title || query,
+                            checkInDate: '',
+                            checkOutDate: '',
+                            guests: 2,
+                            marketMode: mode,
+                            timestamp: Date.now(),
+                          });
+                        }}
+                      />
+
+                      <MarketplaceGrid
+                        stats={marketplaceStats}
+                        staffLabel={
+                          activeDestinationId === 'phuket'
+                            ? t('40+ специалистов на месте', '40+ specialists on site')
+                            : t('Команда на месте', 'Local team on site')
+                        }
+                        onOpenSos={() => setShowSosModal(true)}
+                        onOpen={(tab) => {
+                          setActiveTab(tab);
+                          setActiveProjectId(null);
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
                       />
 
@@ -2610,9 +2770,18 @@ function AppContent() {
                         )}
                         onSelectPromo={handleSelectPromo}
                       />
-                    </>
-                  )}
+                                    </motion.div>
+              )}
 
+              {activeTab === 'stays' && (
+                <motion.div
+                  key="stays_tab"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.16 }}
+                  className="space-y-10"
+                >
                   <div id="marketplace-catalog">
                     <RealEstateHub
                       complexes={propertyComplexes}
@@ -2623,6 +2792,7 @@ function AppContent() {
                       destinationName={activeDestinationName}
                       isAuthenticated={isAuthenticated}
                       isAdmin={isAdmin}
+                      canPublish={canPublish}
                       profile={profile}
                       savedIds={savedPropertyIds}
                       onToggleSave={handleToggleSaveProperty}
@@ -2671,6 +2841,7 @@ function AppContent() {
                     initialVerticalId={experienceVerticalFilter}
                     isAuthenticated={isAuthenticated}
                     isAdmin={isAdmin}
+                      canPublish={canPublish}
                     onRequireAuth={handleSignIn}
                     onBookOffering={handleBookOffering}
                     onCreateOffering={handleCreateOffering}
@@ -2739,6 +2910,7 @@ function AppContent() {
                     initialCategory={serviceCategoryFilter}
                     isAuthenticated={isAuthenticated}
                     isAdmin={isAdmin}
+                      canPublish={canPublish}
                     onRequireAuth={handleSignIn}
                     onBookService={handleBookService}
                     onBookOffering={handleBookOffering}
@@ -2811,6 +2983,7 @@ function AppContent() {
                     taxonomies={registries.taxonomies}
                     isAuthenticated={isAuthenticated}
                     isAdmin={isAdmin}
+                      canPublish={canPublish}
                     onRequireAuth={handleSignIn}
                     onOpenProjectProfile={(pid) => {
                       setActiveTab('stays');
@@ -2937,7 +3110,7 @@ function AppContent() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16 }}
-                  className="bg-[#0F1216] text-[#F4F4F0] rounded-3xl p-5 md:p-8 border border-[#14171A]/[0.08] shadow-[0_12px_36px_rgba(20,23,26,0.08)]"
+                  className="bg-white text-[#14171A] rounded-3xl p-5 md:p-8 border border-[#14171A]/[0.08] shadow-[0_12px_36px_rgba(20,23,26,0.08)]"
                 >
                   <DestinationConfigLayer
                     destinations={destinations}
@@ -3021,7 +3194,8 @@ function AppContent() {
               )}
             </AnimatePresence>
 
-            {(activeTab === 'stays' ||
+            {(activeTab === 'home' ||
+              activeTab === 'stays' ||
               activeTab === 'experiences' ||
               activeTab === 'relocation' ||
               activeTab === 'services' ||
@@ -3031,6 +3205,8 @@ function AppContent() {
             )}
           </div>
         </main>
+
+        <SettlementBanner onOpenHub={() => setActiveTab('crm-profile')} />
 
         {/* PHASE 3: CROSS-VERTICAL TRIP BUNDLE DRAWER */}
         <TripBundleDrawer
@@ -3102,7 +3278,7 @@ function AppContent() {
               <ul className="space-y-2">
                 {[
                   {
-                    label: t('Аренда вилл и комплексов', 'Stays, Villas & Projects'),
+                    label: t('Аренда', 'Stays'),
                     onClick: () => {
                       setActiveTab('stays');
                       setActiveProjectId(null);
@@ -3110,28 +3286,28 @@ function AppContent() {
                     },
                   },
                   {
-                    label: t('Впечатления и яхты', 'Experiences & Yachts'),
+                    label: t('Впечатления', 'Experiences'),
                     onClick: () => {
                       setActiveTab('experiences');
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     },
                   },
                   {
-                    label: t('Сервисы, быт и аренда авто', 'Services, Home Care & Cars'),
+                    label: t('Сервисы', 'Services'),
                     onClick: () => {
                       setActiveTab('services');
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     },
                   },
                   {
-                    label: t('Особые ситуации и визы', 'Expat Life & Visas'),
+                    label: t('Особые ситуации', 'Expat Life'),
                     onClick: () => {
                       setActiveTab('situations');
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     },
                   },
                   {
-                    label: t('Покупка, новостройки и ROI', 'New Builds, Resale & ROI'),
+                    label: t('Покупка и ROI', 'Buy & ROI'),
                     onClick: () => {
                       setActiveTab('investments');
                       window.scrollTo({ top: 0, behavior: 'smooth' });

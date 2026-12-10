@@ -35,6 +35,13 @@ service cloud.firestore {
       );
     }
 
+    // Server settlement ledger: once the server holds Firebase admin credentials it publishes
+    // appMeta/ledger.serverEnforced = true, and only the server may move money into escrow.
+    function ledgerEnforced() {
+      return exists(/databases/$(database)/documents/appMeta/ledger)
+        && get(/databases/$(database)/documents/appMeta/ledger).data.serverEnforced == true;
+    }
+
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -257,7 +264,10 @@ service cloud.firestore {
 
     function isValidKycDocument(data) {
       return data.keys().hasAll(['id', 'userId', 'name', 'type', 'status', 'uploadedAt', 'fileSize', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'userId', 'name', 'type', 'status', 'uploadedAt', 'fileSize', 'notes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'name', 'type', 'status', 'uploadedAt', 'fileSize', 'notes', 'storagePath', 'downloadUrl', 'contentType', 'createdAt', 'updatedAt'])
+        && (!('storagePath' in data) || (data.storagePath is string && data.storagePath.matches('users/' + data.userId + '/kyc/.+') && data.storagePath.size() <= 300))
+        && (!('downloadUrl' in data) || (data.downloadUrl is string && data.downloadUrl.matches('https://firebasestorage[.]googleapis[.]com/.+') && data.downloadUrl.size() <= 1000))
+        && (!('contentType' in data) || (data.contentType is string && data.contentType.size() <= 80))
         && isValidId(data.id)
         && isValidId(data.userId)
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
@@ -425,7 +435,7 @@ service cloud.firestore {
           'referenceId', 'dateCreated', 'dueDate',
           'appliedCommissionPct', 'commissionSource', 'verticalKey', 'partnerId',
           'paymentMethod', 'paymentReference', 'receiptNumber', 'promoCode', 'discountAmount',
-          'paidAtText', 'refundedAtText',
+          'paidAtText', 'refundedAtText', 'settledVia', 'reviewRequired',
           'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
@@ -880,8 +890,10 @@ service cloud.firestore {
           'id', 'destinationId', 'placement', 'targetType', 'targetId', 'targetTitle',
           'title', 'subtitle', 'badgeLabel', 'discountPct', 'promoCode', 'ctaLabel',
           'imageUrl', 'priority', 'startDate', 'endDate', 'isActive',
-          'createdAt', 'updatedAt'
+          'titleRu', 'subtitleRu', 'createdAt', 'updatedAt'
         ])
+        && (!('titleRu' in data) || (data.titleRu is string && data.titleRu.size() <= 200))
+        && (!('subtitleRu' in data) || (data.subtitleRu is string && data.subtitleRu.size() <= 500))
         && isValidId(data.id)
         && isValidId(data.destinationId)
         && data.placement in ['hero_spotlight', 'featured_pin', 'special_deal']
@@ -959,7 +971,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser() && isValidId(stayId) && isValidStay(incoming())
         && incoming().id == existing().id
-        && incoming().ownerId == existing().ownerId
+        && (incoming().ownerId == existing().ownerId || isAdmin())
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
@@ -986,7 +998,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser() && isValidId(providerId) && isValidServiceProvider(incoming())
         && incoming().id == existing().id
-        && incoming().ownerId == existing().ownerId
+        && (incoming().ownerId == existing().ownerId || isAdmin())
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
@@ -1013,7 +1025,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser() && isValidId(propertyId) && isValidInvestmentProperty(incoming())
         && incoming().id == existing().id
-        && incoming().ownerId == existing().ownerId
+        && (incoming().ownerId == existing().ownerId || isAdmin())
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
@@ -1040,7 +1052,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser() && isValidId(charterId) && isValidCharter(incoming())
         && incoming().id == existing().id
-        && incoming().ownerId == existing().ownerId
+        && (incoming().ownerId == existing().ownerId || isAdmin())
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
@@ -1067,7 +1079,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser() && isValidId(propertyId) && isValidPropertyComplex(incoming())
         && incoming().id == existing().id
-        && incoming().ownerId == existing().ownerId
+        && (incoming().ownerId == existing().ownerId || isAdmin())
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
@@ -1144,7 +1156,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser() && isValidId(offeringId) && isValidCatalogOffering(incoming())
         && incoming().id == existing().id
-        && incoming().ownerId == existing().ownerId
+        && (incoming().ownerId == existing().ownerId || isAdmin())
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
@@ -1273,7 +1285,7 @@ service cloud.firestore {
             || (isOwner(userId)
                 && existing().status != 'verified'
                 && incoming().status == 'uploaded'
-                && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'type', 'status', 'uploadedAt', 'fileSize', 'notes', 'updatedAt']))
+                && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'type', 'status', 'uploadedAt', 'fileSize', 'notes', 'storagePath', 'downloadUrl', 'contentType', 'updatedAt']))
           );
         allow delete: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
       }
@@ -1305,7 +1317,7 @@ service cloud.firestore {
       allow create: if isVerifiedUser() && isValidId(bookingId) && isValidBooking(incoming())
         && incoming().id == bookingId
         && incoming().userId == request.auth.uid
-        && incoming().status in ['pending', 'escrow']
+        && (incoming().status == 'pending' || (incoming().status == 'escrow' && !ledgerEnforced()))
         && (
           exists(/databases/$(database)/documents/stays/$(incoming().stayId))
           || exists(/databases/$(database)/documents/charters/$(incoming().stayId))
@@ -1425,7 +1437,7 @@ service cloud.firestore {
       allow create: if isVerifiedUser() && isValidId(invoiceId) && isValidInvoice(incoming())
         && incoming().id == invoiceId
         && incoming().userId == request.auth.uid
-        && (incoming().status in ['unpaid', 'escrow'] || isAdmin())
+        && (incoming().status == 'unpaid' || (incoming().status == 'escrow' && !ledgerEnforced()) || isAdmin())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser() && isValidId(invoiceId) && isValidInvoice(incoming())
@@ -1438,9 +1450,11 @@ service cloud.firestore {
         && (
           isAdmin()
           || (!(existing().status in ['paid', 'refunded']) && (
-              (existing().status == 'unpaid' && incoming().status == 'escrow' && existing().userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentMethod', 'paymentReference', 'receiptNumber', 'updatedAt']))
+              (existing().status == 'unpaid' && incoming().status == 'escrow' && !ledgerEnforced() && existing().userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentMethod', 'paymentReference', 'receiptNumber', 'updatedAt']))
               || (existing().status == 'escrow' && incoming().status == 'paid' && (existing().userId == request.auth.uid || existing().payeeId == request.auth.uid) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paidAtText', 'updatedAt']))
-              || (existing().status in ['unpaid', 'escrow'] && incoming().status == 'refunded' && (existing().userId == request.auth.uid || existing().payeeId == request.auth.uid) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'refundedAtText', 'updatedAt']))
+              || (incoming().status == 'refunded'
+                  && ((existing().status == 'unpaid' && existing().userId == request.auth.uid)
+                      || (existing().status == 'escrow' && (existing().payeeId == request.auth.uid || (existing().userId == request.auth.uid && !ledgerEnforced())))) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'refundedAtText', 'updatedAt']))
           ))
         );
       allow delete: if isAdmin() && isValidId(invoiceId);
@@ -1579,6 +1593,35 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update, delete: if isAdmin() && isValidId(reviewId);
+    }
+
+    // 17. Anti-overbooking inventory ledger. One create-only document per resource and slot
+    //     (day "YYYY-MM-DD" or month "YYYY-MM"): a second booking of the same slot fails atomically.
+    match /inventoryLocks/{lockId} {
+      allow get, list: if true;
+      allow create: if isVerifiedUser() && isValidId(lockId)
+        && incoming().keys().hasOnly(['resourceId', 'slot', 'bookingId', 'userId', 'createdAt'])
+        && incoming().keys().hasAll(['resourceId', 'slot', 'bookingId', 'userId', 'createdAt'])
+        && isValidId(incoming().resourceId)
+        && isValidId(incoming().bookingId)
+        && incoming().userId == request.auth.uid
+        && incoming().slot is string && incoming().slot.matches('^[0-9]{4}-[0-9]{2}(-[0-9]{2})?$')
+        && lockId == incoming().resourceId + '__' + incoming().slot
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin()
+        || (isVerifiedUser() && existing().userId == request.auth.uid
+            && getAfter(/databases/$(database)/documents/bookings/$(existing().bookingId)).data.status == 'cancelled');
+    }
+
+    // 18. Per-user notification inbox (written by the server ledger; the user may only mark read).
+    match /users/{userId}/notifications/{noteId} {
+      allow get, list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow update: if isOwner(userId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read'])
+        && incoming().read is bool;
+      allow delete: if isOwner(userId) || isAdmin();
+      allow create: if isAdmin();
     }
   }
 }

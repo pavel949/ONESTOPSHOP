@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import MarketplacePageHeader from './MarketplacePageHeader';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Building2,
@@ -78,6 +79,7 @@ import {
   translateAmenity,
   AppLang,
 } from '../i18n';
+import { handoverLabel, promoBadge } from '../utils/enumLabels';
 import { useCurrency } from '../currency';
 import CurrencyConverterWidget, { InstantPriceConverter } from './CurrencyConverterWidget';
 import {
@@ -96,6 +98,8 @@ interface RealEstateHubProps {
   destinationName: string;
   isAuthenticated: boolean;
   isAdmin: boolean;
+  /** Admins and approved partners may add listings from the catalogue. */
+  canPublish?: boolean;
   profile: UnifiedUserProfile | null;
   savedIds?: string[];
   onToggleSave?: (propertyId: string) => void;
@@ -336,6 +340,7 @@ export default function RealEstateHub({
   destinationName,
   isAuthenticated,
   isAdmin,
+  canPublish = false,
   profile,
   savedIds = [],
   onToggleSave,
@@ -1079,7 +1084,7 @@ export default function RealEstateHub({
     return (
       <section
         aria-label={t('Профиль жилого проекта', 'Residential Project Profile')}
-        className="bg-[#0F1216] text-[#F4F4F0] rounded-3xl p-5 md:p-7 border border-[#14171A]/[0.08] shadow-[0_8px_30px_rgba(20,23,26,0.08)]"
+        className="bg-white text-[#14171A] rounded-3xl p-5 md:p-7 border border-[#14171A]/[0.08] shadow-[0_8px_30px_rgba(20,23,26,0.08)]"
       >
         <ProjectProfilePage
           project={selectedFullProject}
@@ -1145,10 +1150,69 @@ export default function RealEstateHub({
       className="space-y-6"
       aria-label={t('Каталог недвижимости', 'Real Estate Marketplace')}
     >
-      {/* Editorial Section Header + Listings / Projects Directory Switch */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-        <div className="space-y-2.5 max-w-2xl">
-          <div className="inline-flex bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1 rounded-xl">
+      <MarketplacePageHeader
+        eyebrow={<>{destinationName} · {t('Аренда и проживание', 'Stays & Homes')}</>}
+        title={<>{currentHubView === 'projects'
+              ? t(
+                  `Жилые комплексы, курорты и виллы: ${destinationName}`,
+                  `Residential Projects & Estates in ${destinationName}`
+                )
+              : t(
+                  `Проверенная недвижимость и виллы: ${destinationName}`,
+                  `Verified Homes, Resorts & Acquisitions in ${destinationName}`
+                )}</>}
+        description={<>{currentHubView === 'projects'
+              ? t(
+                  'Изучайте локацию на интерактивной карте, расстояния до пляжей и школ, видео-обзоры, планировки и бронируйте конкретные доступные юниты напрямую.',
+                  'Explore project locations on the interactive map, nearby distances, video walkthroughs, floorplans, and book individual available units directly.'
+                )
+              : t(
+                  'Посуточная и помесячная аренда, новостройки от застройщиков и вторичный рынок с личной проверкой и сопровождением команды на острове.',
+                  'Book verified short stays and monthly residences, or explore new builds and resale villas backed by our on-site local team.'
+                )}</>}
+        actions={<>{currentHubView === 'listings' && (
+            <div className="inline-flex flex-wrap bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1 rounded-xl">
+              {[
+                { id: 'all' as const, label: t('Все объекты', 'All') },
+                { id: 'rent_short' as const, label: t('Жильё для отпуска', 'Holiday Stays') },
+                { id: 'rent_long' as const, label: t('Долгосрочная аренда', 'Long-Term Lease') },
+                { id: 'buy' as const, label: t('Покупка', 'Buy') },
+              ].map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setMarketMode(m.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                    marketMode === m.id
+                      ? 'bg-[#0F4C4C] text-white font-semibold shadow-xs'
+                      : 'text-[#5E666E] hover:text-[#14171A]'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+{canPublish && (
+          <button
+            type="button"
+            onClick={() => {
+              if (!isAuthenticated) {
+                onRequireAuth();
+              } else {
+                setEditingComplex(null);
+                setStudioOpen(true);
+              }
+            }}
+            className="px-4 py-2 bg-white border border-[#14171A]/[0.14] hover:border-[#0F4C4C] text-[#14171A] hover:text-[#0F4C4C] rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shadow-xs"
+          >
+            <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
+            <span>{t('Разместить объект', 'List Property')}</span>
+          </button>
+          )}</>}
+      />
+      <div className="inline-flex bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1 rounded-xl">
             <button
               type="button"
               onClick={() => {
@@ -1185,73 +1249,6 @@ export default function RealEstateHub({
               </span>
             </button>
           </div>
-
-          <h2 className="text-section text-[#14171A]">
-            {currentHubView === 'projects'
-              ? t(
-                  `Жилые комплексы, курорты и виллы: ${destinationName}`,
-                  `Residential Projects & Estates in ${destinationName}`
-                )
-              : t(
-                  `Проверенная недвижимость и виллы: ${destinationName}`,
-                  `Verified Homes, Resorts & Acquisitions in ${destinationName}`
-                )}
-          </h2>
-          <p className="text-sm text-[#5E666E] leading-relaxed">
-            {currentHubView === 'projects'
-              ? t(
-                  'Изучайте локацию на интерактивной карте, расстояния до пляжей и школ, видео-обзоры, планировки и бронируйте конкретные доступные юниты напрямую.',
-                  'Explore project locations on the interactive map, nearby distances, video walkthroughs, floorplans, and book individual available units directly.'
-                )
-              : t(
-                  'Посуточная и помесячная аренда, новостройки от застройщиков и вторичный рынок с личной проверкой и сопровождением команды на острове.',
-                  'Book verified short stays and monthly residences, or explore new builds and resale villas backed by our on-site local team.'
-                )}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          {currentHubView === 'listings' && (
-            <div className="inline-flex flex-wrap bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1 rounded-xl">
-              {[
-                { id: 'all' as const, label: t('Все объекты', 'All') },
-                { id: 'rent_short' as const, label: t('Жильё для отпуска', 'Holiday Stays') },
-                { id: 'rent_long' as const, label: t('Долгосрочная аренда', 'Long-Term Lease') },
-                { id: 'buy' as const, label: t('Покупка', 'Buy') },
-              ].map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setMarketMode(m.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                    marketMode === m.id
-                      ? 'bg-[#0F4C4C] text-white font-semibold shadow-xs'
-                      : 'text-[#5E666E] hover:text-[#14171A]'
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={() => {
-              if (!isAuthenticated) {
-                onRequireAuth();
-              } else {
-                setEditingComplex(null);
-                setStudioOpen(true);
-              }
-            }}
-            className="px-4 py-2 bg-white border border-[#14171A]/[0.14] hover:border-[#0F4C4C] text-[#14171A] hover:text-[#0F4C4C] rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shadow-xs"
-          >
-            <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
-            <span>{t('Разместить объект', 'List Property')}</span>
-          </button>
-        </div>
-      </div>
 
       {currentHubView === 'projects' ? (
         <div className="bg-transparent">
@@ -1543,7 +1540,6 @@ export default function RealEstateHub({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <CurrencyConverterWidget compact />
           <div className="flex items-center gap-2">
             <ArrowUpDown className="w-3.5 h-3.5 text-[#0F4C4C]" strokeWidth={1.75} />
             <label htmlFor="re-sort-select" className="sr-only">
@@ -1623,11 +1619,11 @@ export default function RealEstateHub({
 
             // Single concise top-left tag (Zero-Pill Discipline: max 1 tag)
             const cornerTag = cardPromo
-              ? cardPromo.badgeLabel
+              ? promoBadge(cardPromo, t)
               : item.kind === 'complex' && (item.complex.featuredPriority || 0) > 0
                 ? t('Рекомендуем', 'Featured')
                 : item.completionQuarter
-                  ? t(`Сдача ${item.completionQuarter}`, `Handover ${item.completionQuarter}`)
+                  ? handoverLabel(item.completionQuarter, t)
                   : cardCalOwnership === 'platform_owned'
                     ? t('Мгновенная бронь', 'Instant Book')
                     : t(`Запрос · SLA ${cardSlaHours}ч`, `Verified · ${cardSlaHours}h SLA`);
@@ -2772,7 +2768,7 @@ export default function RealEstateHub({
                             return (
                               <div className="px-3 py-2 rounded-lg bg-[#C89B3C]/12 border border-[#A57A22]/30 text-[11px] text-[#8F6818] flex items-center justify-between gap-2">
                                 <span className="font-semibold truncate">
-                                  {modalPromo.badgeLabel}: {modalPromo.title}
+                                  {promoBadge(modalPromo, t)}: {(lang === "ru" && modalPromo.titleRu) || modalPromo.title}
                                 </span>
                                 {modalPromo.discountPct ? (
                                   <span className="font-mono font-bold shrink-0">
@@ -2888,7 +2884,7 @@ export default function RealEstateHub({
                             {activeComplex.completionQuarter && (
                               <div className="flex items-center justify-between text-[#14171A]">
                                 <span className="text-[#5E666E]">{t('Срок сдачи', 'Handover')}</span>
-                                <span className="font-mono">{activeComplex.completionQuarter}</span>
+                                <span className="font-mono">{handoverLabel(activeComplex.completionQuarter, t)}</span>
                               </div>
                             )}
                           </div>

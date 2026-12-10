@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import MarketplacePageHeader from './MarketplacePageHeader';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   AlertTriangle,
@@ -139,7 +140,7 @@ interface LifeSituationItem {
   };
 }
 
-const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
+export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
   // 1. Семья и дети
   {
     id: 'sit_school_admission',
@@ -776,40 +777,29 @@ export default function LifeSituationsHub({
 
   return (
     <section className="space-y-8 text-[#14171A]" aria-label="Особенные ситуации иностранца">
-      {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[#14171A]/[0.08] pb-6">
-        <div className="space-y-2 max-w-3xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#A57A22]">
-            {destinationName} ·{' '}
+      <MarketplacePageHeader
+        eyebrow={<>{destinationName} ·{' '}
             {t(
               'Маркетплейс жизненных ситуаций иностранца за рубежом',
               'Expat Life Situations Marketplace'
-            )}
-          </p>
-          <h1 className="text-page text-[#14171A]">
-            {activeCategoryMeta
+            )}</>}
+        title={<>{activeCategoryMeta
               ? lang === 'ru'
                 ? activeCategoryMeta.labelRu
                 : activeCategoryMeta.labelEn
               : t(
                   'Особенные ситуации иностранца — от семьи и праздников до экстренной помощи',
                   'Real-Life Situations Abroad — from Family & Celebrations to 24/7 Rescue'
-                )}
-          </h1>
-          <p className="text-sm text-[#5E666E] leading-relaxed">
-            {activeCategoryMeta
+                )}</>}
+        description={<>{activeCategoryMeta
               ? lang === 'ru'
                 ? activeCategoryMeta.subtitleRu
                 : activeCategoryMeta.subtitleEn
               : t(
                   'Не нужно искать десятки подрядчиков по чатам. Выберите вашу ситуацию — подберём готовое решение с командой на месте: школы и няни, дни рождения, ПМЖ и визы, споры по залогу, медицина и выезд SOS 24/7.',
                   'Stop searching random chats. Pick your real-life situation — our local team handles school admissions, nannies, villa birthdays, DTV/LTR relocation, deposit disputes, medical care, and 24/7 SOS.'
-                )}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <button
+                )}</>}
+        actions={<><button
             type="button"
             onClick={onOpenSos}
             className="px-4 py-2.5 bg-[#C53030] hover:bg-[#A62424] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
@@ -824,9 +814,8 @@ export default function LifeSituationsHub({
           >
             <Compass className="w-3.5 h-3.5 text-[#0F4C4C]" />
             <span>{t('Чек-лист переезда и AI-гид', 'Relocation Checklist & AI')}</span>
-          </button>
-        </div>
-      </div>
+          </button></>}
+      />
 
       {/* Category Tiles Grid (8 clear real-life scenarios) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

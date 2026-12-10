@@ -1,0 +1,37 @@
+rules_version = '2';
+
+// Files are written only under the uploader's own uid. Reviewers (admins,
+// partners on a case) open them through the tokenized download URL stored in
+// Firestore, so no rule here grants cross-user reads.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn(uid) {
+      return request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true;
+    }
+    function docOrImage() {
+      return request.resource.contentType.matches('application/pdf|image/(jpeg|png|webp|heic)');
+    }
+
+    match /users/{uid}/kyc/{scope}/{file} {
+      allow read, delete: if signedIn(uid);
+      allow create: if signedIn(uid) && request.resource.size < 15 * 1024 * 1024 && docOrImage();
+    }
+
+    match /users/{uid}/attachments/{scope}/{file} {
+      allow read, delete: if signedIn(uid);
+      allow create: if signedIn(uid) && request.resource.size < 15 * 1024 * 1024 && docOrImage();
+    }
+
+    // Listing photos are public by nature.
+    match /listings/{uid}/{scope}/{file} {
+      allow read: if true;
+      allow delete: if signedIn(uid);
+      allow create: if signedIn(uid) && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+    }
+
+    match /{everythingElse=**} {
+      allow read, write: if false;
+    }
+  }
+}

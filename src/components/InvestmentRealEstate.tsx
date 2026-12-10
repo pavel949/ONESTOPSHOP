@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import MarketplacePageHeader from './MarketplacePageHeader';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Landmark,
@@ -33,6 +34,7 @@ import {
 import PropertyMedia from './PropertyMedia';
 import { useCurrency } from '../currency';
 import { useLanguage } from '../i18n';
+import { handoverLabel } from '../utils/enumLabels';
 import CurrencyConverterWidget, { InstantPriceConverter } from './CurrencyConverterWidget';
 import AdminPropertyStudioModal, { StudioUnitDraft } from './AdminPropertyStudioModal';
 import { buildDeveloperDirectory } from '../data/seedCatalog';
@@ -52,6 +54,7 @@ interface InvestmentRealEstateProps {
   taxonomies?: CanonicalTaxonomiesRegistry;
   isAuthenticated: boolean;
   isAdmin: boolean;
+  canPublish?: boolean;
   onRequireAuth: () => void;
   onOpenProjectProfile?: (projectId: string) => void;
   onSubmitComplexPurchase: (params: {
@@ -109,6 +112,7 @@ export default function InvestmentRealEstate({
   taxonomies,
   isAuthenticated,
   isAdmin,
+  canPublish = false,
   onRequireAuth,
   onOpenProjectProfile,
   onSubmitComplexPurchase,
@@ -440,25 +444,14 @@ export default function InvestmentRealEstate({
 
   return (
     <div className="space-y-8">
-      {/* Header Offer Block */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[#14171A]/[0.08] pb-6">
-        <div className="space-y-1.5 max-w-2xl">
-          <p className="text-xs font-semibold text-[#A57A22]">
-            {destinationName} · {t('Новостройки, вторичный рынок и реестр застройщиков', 'New Builds, Resale & Vetted Developers')}
-          </p>
-          <h2 className="text-section text-[#14171A]">
-            {t('Инвестиции и покупка недвижимости', 'Real Estate Sales & Yield Investments')}
-          </h2>
-          <p className="text-sm text-[#5E666E] leading-relaxed">
-            {t(
+      <MarketplacePageHeader
+        eyebrow={<>{destinationName} · {t('Новостройки, вторичный рынок и реестр застройщиков', 'New Builds, Resale & Vetted Developers')}</>}
+        title={<>{t('Инвестиции и покупка недвижимости', 'Real Estate Sales & Yield Investments')}</>}
+        description={<>{t(
               `Единая база новостроек от застройщика, готового вторичного жилья с правом собственности и проверенных девелоперов в локации ${destinationName}. Моделируйте доходность, проверяйте EIA и квоты Freehold.`,
               `Unified portfolio of developer off-plan releases, title-ready resale properties, and vetted builders in ${destinationName}. Model net rental yields, verify EIA approvals, and inspect Freehold quotas.`
-            )}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-5 shrink-0">
-          <div className="text-left md:text-right">
+            )}</>}
+        actions={<><div className="text-left md:text-right">
             <span className="text-xs text-[#5E666E] block">
               {t('Проверенная доходность', 'Audited gross yield range')}
             </span>
@@ -466,7 +459,8 @@ export default function InvestmentRealEstate({
               7.8% – 11.4%
             </span>
           </div>
-          <div className="h-8 w-px bg-[#14171A]/[0.1]" />
+          {canPublish && <span className="h-8 w-px bg-[#14171A]/[0.1]" />}
+          {canPublish && (
           <button
             type="button"
             onClick={() => handleOpenStudio(null)}
@@ -479,8 +473,8 @@ export default function InvestmentRealEstate({
                 : t('Разместить объект', 'Apply to List Property')}
             </span>
           </button>
-        </div>
-      </div>
+          )}</>}
+      />
 
       {/* Structured Investments Section Switcher: New Builds / Resale / Developers */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -733,7 +727,6 @@ export default function InvestmentRealEstate({
                       `${filteredProperties.length} resale ${filteredProperties.length === 1 ? 'property' : 'properties'}`
                     )}
               </span>
-              <CurrencyConverterWidget compact tone="light" />
               <input
                 type="text"
                 value={searchIdOrTitle}
@@ -855,7 +848,7 @@ export default function InvestmentRealEstate({
                             {p.completionQuarter && (
                               <>
                                 <span aria-hidden="true">·</span>
-                                <span>{p.completionQuarter}</span>
+                                <span>{handoverLabel(p.completionQuarter, t)}</span>
                               </>
                             )}
                             <span aria-hidden="true">·</span>

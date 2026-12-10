@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import MarketplacePageHeader from './MarketplacePageHeader';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Calendar,
@@ -34,6 +35,7 @@ import {
   UnifiedUserProfile,
 } from '../types';
 import { useLanguage } from '../i18n';
+import GooglePlacesSearchInput from './GooglePlacesSearchInput';
 import { useCurrency } from '../currency';
 import { InstantPriceConverter } from './CurrencyConverterWidget';
 import PropertyMedia from './PropertyMedia';
@@ -78,6 +80,7 @@ interface ServicesMarketplaceProps {
   initialCategory?: ServicesFilterKey;
   isAuthenticated: boolean;
   isAdmin: boolean;
+  canPublish?: boolean;
   onRequireAuth: () => void;
   onBookService: (params: {
     provider: ServiceProvider;
@@ -189,6 +192,7 @@ export default function ServicesMarketplace({
   initialCategory = 'All',
   isAuthenticated,
   isAdmin,
+  canPublish = false,
   onRequireAuth,
   onBookService,
   onBookOffering,
@@ -223,6 +227,10 @@ export default function ServicesMarketplace({
   );
   const [carRentalDays, setCarRentalDays] = useState<number>(3);
   const [orderNotes, setOrderNotes] = useState('');
+  const [serviceAddress, setServiceAddress] = useState('');
+  const fullOrderNotes = [serviceAddress.trim() && `${t('Адрес', 'Address')}: ${serviceAddress.trim()}`, orderNotes.trim()]
+    .filter(Boolean)
+    .join(' · ');
   const [selectedBookingId, setSelectedBookingId] = useState<string>(preselectedBookingId || '');
   const [bookingForProvider, setBookingForProvider] = useState<ServiceProvider | null>(null);
   const [bookingForOffering, setBookingForOffering] = useState<CatalogOffering | null>(null);
@@ -558,7 +566,7 @@ export default function ServicesMarketplace({
           charter: bookingForCar,
           durationDays: days,
           startDate: targetDate,
-          notes: orderNotes,
+          notes: fullOrderNotes,
           relatedBookingId: linkedBooking,
           paymentMethod: payment.paymentMethod,
           paymentReference: payment.paymentReference,
@@ -597,7 +605,7 @@ export default function ServicesMarketplace({
           vertical: vert,
           quantity: 1,
           scheduledDate: targetDate,
-          notes: orderNotes,
+          notes: fullOrderNotes,
           relatedBookingId: linkedBooking,
           paymentMethod: payment.paymentMethod,
           paymentReference: payment.paymentReference,
@@ -634,7 +642,7 @@ export default function ServicesMarketplace({
       await onBookService({
         provider: bookingForProvider,
         dateScheduled: targetDate,
-        notes: orderNotes,
+        notes: fullOrderNotes,
         relatedBookingId: linkedBooking,
         paymentMethod: payment.paymentMethod,
         paymentReference: payment.paymentReference,
@@ -767,43 +775,33 @@ export default function ServicesMarketplace({
 
   return (
     <div className="space-y-8">
-      {/* Header Offer Block */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[#14171A]/[0.08] pb-6">
-        <div className="space-y-1.5 max-w-2xl">
-          <p className="text-xs font-semibold text-[#A57A22]">
-            {destinationName} · {t('40+ штатных специалистов и проверенные партнёры', '40+ Local Staff & Trusted Partner Network')}
-          </p>
-          <h2 className="text-section text-[#14171A]">
-            {activeGroupMeta
+      <MarketplacePageHeader
+        eyebrow={<>{destinationName} · {t('40+ штатных специалистов и проверенные партнёры', '40+ Local Staff & Trusted Partner Network')}</>}
+        title={<>{activeGroupMeta
               ? lang === 'ru'
                 ? activeGroupMeta.labelRu
                 : activeGroupMeta.labelEn
               : t(
                   'Дом и быт, аренда авто, юристы и услуги для бизнеса',
                   'Home Care, Car Rental, Legal & Tax, Business Services'
-                )}
-          </h2>
-          <p className="text-sm text-[#5E666E] leading-relaxed">
-            {activeGroupMeta
+                )}</>}
+        description={<>{activeGroupMeta
               ? lang === 'ru'
                 ? activeGroupMeta.subtitleRu
                 : activeGroupMeta.subtitleEn
               : t(
                   'Вызывайте нашу команду на острове для клининга, ремонта и дезинсекции, арендуйте застрахованные авто и трансферы, оформляйте визы, налоги и компании.',
                   'Dispatch our salaried island teams for deep cleaning and repairs, rent insured vehicles, or engage bilingual legal, tax, and company formation advisors.'
-                )}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 shrink-0 text-xs">
-          <button
+                )}</>}
+        actions={<><button
             type="button"
             onClick={() => handleOpenEnquiry(`${destinationName} Concierge Service`)}
-            className="px-4 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+            className="lg:hidden px-4 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
           >
             <Send className="w-3.5 h-3.5" />
             <span>{t('Отправить запрос на сервис', 'Send Service Enquiry')}</span>
           </button>
+          {canPublish && (
           <button
             type="button"
             onClick={handleOpenCreateModal}
@@ -812,8 +810,8 @@ export default function ServicesMarketplace({
             <Plus className="w-3.5 h-3.5" />
             <span>{isAdmin ? t('Добавить сервис', 'Add Service') : t('Стать партнёром', 'Register Partner')}</span>
           </button>
-        </div>
-      </div>
+          )}</>}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-8 space-y-4">
@@ -1430,7 +1428,7 @@ export default function ServicesMarketplace({
                   <div className="flex flex-col gap-2 pt-1">
                     <a
                       href={buildAdminWhatsAppUrl(
-                        `Booked Service: ${bookedItemTitle} on ${targetDate} (${destinationName}). Notes: ${orderNotes || 'none'}`
+                        `Booked Service: ${bookedItemTitle} on ${targetDate} (${destinationName}). Notes: ${fullOrderNotes || 'none'}`
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -1442,7 +1440,7 @@ export default function ServicesMarketplace({
                     <a
                       href={buildAdminMailtoUrl(
                         `Service Booking: ${bookedItemTitle} (${targetDate})`,
-                        `Service: ${bookedItemTitle}\nDate: ${targetDate}\nNotes: ${orderNotes || 'none'}`
+                        `Service: ${bookedItemTitle}\nDate: ${targetDate}\nNotes: ${fullOrderNotes || 'none'}`
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -1552,14 +1550,28 @@ export default function ServicesMarketplace({
 
                   <div>
                     <label className="text-xs font-medium text-[#5E666E] block mb-1">
-                      {t('Адрес виллы/кондо и комментарии', 'Villa / Condo address & details (optional)')}
+                      {t('Адрес оказания услуги', 'Service address')}
+                    </label>
+                    <GooglePlacesSearchInput
+                      destinationId={destinationId}
+                      value={serviceAddress}
+                      onChange={setServiceAddress}
+                      onSelectPlace={(place) => setServiceAddress(place.formattedAddress || place.name)}
+                      enableGps
+                      placeholder={t('Вилла, кондо или адрес — подскажем по Google Maps', 'Villa, condo or address — Google Maps suggestions')}
+                      inputClassName="w-full p-2.5 pl-9 border border-[#14171A]/[0.14] bg-[#FAF8F4] text-[#14171A] rounded-xl text-xs focus:outline-none focus:border-[#0F4C4C]"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium text-[#5E666E] block mb-1">
+                      {t('Комментарии (опционально)', 'Details (optional)')}
                     </label>
                     <input
                       type="text"
                       maxLength={500}
                       placeholder={t(
-                        'Например: Villa 8B Bangtao, номер рейса, пожелания...',
-                        'e.g. Villa 8B Bangtao, gate code, flight number...'
+                        'Код ворот, номер рейса, пожелания...',
+                        'Gate code, flight number, wishes...'
                       )}
                       value={orderNotes}
                       onChange={(e) => setOrderNotes(e.target.value)}

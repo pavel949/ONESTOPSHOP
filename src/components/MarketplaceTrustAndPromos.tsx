@@ -13,6 +13,7 @@ import {
   PlatformPromotion,
 } from '../types';
 import { useLanguage } from '../i18n';
+import { promoBadge } from '../utils/enumLabels';
 
 interface PromoSpotlightBandProps {
   promotions: PlatformPromotion[];
@@ -23,24 +24,35 @@ export const PromoSpotlightBand: React.FC<PromoSpotlightBandProps> = ({
   promotions,
   onSelectPromo,
 }) => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   if (!promotions || promotions.length === 0) return null;
 
   const hero =
     promotions.find((p) => p.placement === 'hero_spotlight') || promotions[0];
+  const isRu = lang === 'ru';
+  const badge = promoBadge(hero, t);
+  const title = (isRu && hero.titleRu) || hero.title;
+  const cta =
+    hero.targetType === 'experience'
+      ? t('Смотреть программы', 'View experiences')
+      : hero.targetType === 'service'
+        ? t('Смотреть сервисы', 'View services')
+        : hero.targetType === 'destination'
+          ? t('Открыть предложение', 'View offer')
+          : t('Смотреть объекты', 'View homes');
 
   return (
     <section
       aria-label={t('Спецпредложение платформы', 'Featured platform offer')}
-      className="bg-white border border-[#C89B3C]/35 rounded-2xl px-4 py-3 md:px-5 shadow-[0_2px_10px_rgba(20,23,26,0.03)] flex flex-col md:flex-row md:items-center justify-between gap-3"
+      className="bg-white border border-[#0F4C4C]/35 rounded-2xl px-4 py-3 md:px-5 shadow-[0_2px_10px_rgba(20,23,26,0.03)] flex flex-col md:flex-row md:items-center justify-between gap-3"
     >
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0 text-xs">
         <span className="font-semibold text-[#A57A22] shrink-0">
-          {hero.badgeLabel}
+          {badge}
         </span>
         <span className="text-[#14171A]/20" aria-hidden="true">·</span>
         <span className="font-display font-bold text-[#14171A] truncate">
-          {hero.title}
+          {title}
         </span>
         {hero.promoCode && (
           <>
@@ -57,7 +69,7 @@ export const PromoSpotlightBand: React.FC<PromoSpotlightBandProps> = ({
         onClick={() => onSelectPromo(hero)}
         className="px-3.5 py-2 bg-[#FAF8F4] hover:bg-[#0F4C4C] text-[#0F4C4C] hover:text-white border border-[#0F4C4C]/25 text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
       >
-        <span>{hero.ctaLabel || t('Открыть предложение', 'Inspect Offer')}</span>
+        <span>{cta}</span>
         <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
       </button>
     </section>
@@ -89,17 +101,17 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
     return (
       <div
         className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] ${
-          isDark ? 'text-[#9CA3AF]' : 'text-[#5E666E]'
+          isDark ? 'text-[#5E666E]' : 'text-[#5E666E]'
         }`}
       >
         <span
           className={`inline-flex items-center gap-1 font-medium ${
             isOwned
               ? isDark
-                ? 'text-emerald-400'
+                ? 'text-[#157F56]'
                 : 'text-[#157F56]'
               : isDark
-                ? 'text-[#E5B84B]'
+                ? 'text-[#0F4C4C]'
                 : 'text-[#A57A22]'
           }`}
         >
@@ -110,7 +122,7 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
           )}
           <span>
             {isOwned
-              ? t('Instant Book · Свой календарь', 'Instant Book · Owned Calendar')
+              ? t('Мгновенная бронь · Свой календарь', 'Instant Book · Owned Calendar')
               : t(`Запрос · SLA ${slaHours}ч`, `Verified Request · ${slaHours}h SLA`)}
           </span>
         </span>
@@ -119,11 +131,11 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
         </span>
         <span
           className={`inline-flex items-center gap-1 ${
-            isDark ? 'text-[#D1D5DB]' : 'text-[#14171A]'
+            isDark ? 'text-[#424950]' : 'text-[#14171A]'
           }`}
         >
           <ShieldCheck
-            className={`w-3.5 h-3.5 shrink-0 ${isDark ? 'text-emerald-400' : 'text-[#0F4C4C]'}`}
+            className={`w-3.5 h-3.5 shrink-0 ${isDark ? 'text-[#157F56]' : 'text-[#0F4C4C]'}`}
             strokeWidth={1.6}
           />
           <span>{t('Эскроу-защита', 'Escrow Protected')}</span>
@@ -136,10 +148,10 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
     <div
       className={`rounded-xl p-3.5 space-y-2 text-xs border ${
         isDark
-          ? 'bg-[#0B0C0E] border-white/[0.08]'
+          ? 'bg-[#FAF8F4] border-[#14171A]/[0.08]'
           : isOwned
             ? 'bg-[#ECF7F2] border-[#157F56]/20'
-            : 'bg-[#FDF6E9] border-[#C89B3C]/30'
+            : 'bg-[#FDF6E9] border-[#0F4C4C]/30'
       }`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -148,10 +160,10 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
             className={`inline-flex items-center gap-1.5 font-semibold ${
               isOwned
                 ? isDark
-                  ? 'text-emerald-400'
+                  ? 'text-[#157F56]'
                   : 'text-[#157F56]'
                 : isDark
-                  ? 'text-[#E5B84B]'
+                  ? 'text-[#0F4C4C]'
                   : 'text-[#9A6B17]'
             }`}
           >
@@ -174,11 +186,11 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
           </div>
           <div
             className={`flex items-center gap-1.5 text-[11px] ${
-              isDark ? 'text-[#D1D5DB]' : 'text-[#14171A]'
+              isDark ? 'text-[#424950]' : 'text-[#14171A]'
             }`}
           >
             <ShieldCheck
-              className={`w-3.5 h-3.5 shrink-0 ${isDark ? 'text-emerald-400' : 'text-[#0F4C4C]'}`}
+              className={`w-3.5 h-3.5 shrink-0 ${isDark ? 'text-[#157F56]' : 'text-[#0F4C4C]'}`}
               strokeWidth={1.75}
             />
             <span>
@@ -194,7 +206,7 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
           type="button"
           onClick={() => setExpanded((prev) => !prev)}
           className={`p-1 cursor-pointer shrink-0 ${
-            isDark ? 'text-[#9CA3AF] hover:text-[#F4F4F0]' : 'text-[#5E666E] hover:text-[#14171A]'
+            isDark ? 'text-[#5E666E] hover:text-[#14171A]' : 'text-[#5E666E] hover:text-[#14171A]'
           }`}
           aria-label={t('Показать условия защиты', 'Toggle protection details')}
         >
@@ -210,7 +222,7 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
         <div
           className={`pt-2 border-t space-y-1.5 text-[11px] leading-relaxed ${
             isDark
-              ? 'border-white/[0.06] text-[#9CA3AF]'
+              ? 'border-[#14171A]/[0.06] text-[#5E666E]'
               : 'border-[#14171A]/[0.08] text-[#4A525A]'
           }`}
         >

@@ -53,6 +53,8 @@ import {
   getPropertyDisplayCode,
 } from '../utils/contactRouting';
 import { useLanguage } from '../i18n';
+import GooglePlacesSearchInput from './GooglePlacesSearchInput';
+import PhotoUploadButton from './PhotoUploadButton';
 import GoogleMapsLocationPicker, { ImportedGooglePlaceDetails } from './GoogleMapsLocationPicker';
 import CanonicalCalendar from './CanonicalCalendar';
 import { enumLabel } from '../utils/enumLabels';
@@ -1218,15 +1220,15 @@ export default function AdminPropertyStudioModal({
         initial={{ scale: 0.97, y: 12 }}
         animate={{ scale: 1, y: 0 }}
         exit={{ scale: 0.97, y: 12 }}
-        className="bg-[#141619] border border-white/[0.12] rounded-2xl max-w-5xl w-full overflow-hidden my-4 shadow-2xl"
+        className="bg-white border border-[#14171A]/[0.12] rounded-2xl max-w-5xl w-full overflow-hidden my-4 shadow-2xl"
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b border-white/[0.08] flex items-center justify-between gap-4">
+        <div className="px-6 py-4 border-b border-[#14171A]/[0.08] flex items-center justify-between gap-4">
           <div>
-            <span className="text-[11px] font-medium text-[#E5B84B] block">
+            <span className="text-[11px] font-medium text-[#0F4C4C] block">
               {destinationName} · {t('Студия недвижимости (Аренда и Продажа)', 'Real Estate Listing Studio · Rentals & Sales')}
             </span>
-            <h3 className="text-card text-[#F4F4F0]">
+            <h3 className="text-card text-[#14171A]">
               {isEditMode
                 ? `${t('Редактирование:', 'Edit Listing:')} ${initialComplex?.title}`
                 : t('Создать объект, портфель юнитов или резорт', 'Publish Standalone Home, Project Units, or Full Resort')}
@@ -1236,7 +1238,7 @@ export default function AdminPropertyStudioModal({
             type="button"
             onClick={onClose}
             aria-label={t('Закрыть студию объекта', 'Close property studio')}
-            className="p-1.5 text-[#9CA3AF] hover:text-[#F4F4F0] rounded-lg hover:bg-white/[0.06] cursor-pointer"
+            className="p-1.5 text-[#5E666E] hover:text-[#14171A] rounded-lg hover:bg-[#14171A]/[0.06] cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -1244,7 +1246,7 @@ export default function AdminPropertyStudioModal({
 
         {/* Jumpable 5-Tab Bar */}
         {!savedMessage && (
-          <div className="px-6 py-3 bg-[#101215] border-b border-white/[0.08] flex flex-wrap gap-2">
+          <div className="px-6 py-3 bg-[#F5F2EC] border-b border-[#14171A]/[0.08] flex flex-wrap gap-2">
             {stepsMeta.map((item) => {
               const Icon = item.icon;
               const active = step === item.id;
@@ -1255,8 +1257,8 @@ export default function AdminPropertyStudioModal({
                   onClick={() => setStep(item.id)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#E5B84B] text-[#0B0C0E] font-semibold'
-                      : 'text-[#9CA3AF] hover:text-[#F4F4F0] bg-[#141619] border border-white/[0.08]'
+                      ? 'bg-[#0F4C4C] text-white font-semibold'
+                      : 'text-[#5E666E] hover:text-[#14171A] bg-white border border-[#14171A]/[0.08]'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -1269,11 +1271,11 @@ export default function AdminPropertyStudioModal({
 
         {savedMessage ? (
           <div className="p-12 text-center space-y-3">
-            <CheckCircle className="w-11 h-11 text-emerald-400 mx-auto" />
-            <h4 className="text-subhead text-[#F4F4F0]">
+            <CheckCircle className="w-11 h-11 text-[#157F56] mx-auto" />
+            <h4 className="text-subhead text-[#14171A]">
               {t('Объект сохранён', 'Listing Saved')}
             </h4>
-            <p className="text-sm text-[#9CA3AF] max-w-md mx-auto">{savedMessage}</p>
+            <p className="text-sm text-[#5E666E] max-w-md mx-auto">{savedMessage}</p>
           </div>
         ) : (
           <form onSubmit={handleSave} noValidate className="p-6 space-y-5 text-xs max-h-[76vh] overflow-y-auto">
@@ -1281,8 +1283,8 @@ export default function AdminPropertyStudioModal({
             <div
               className={`rounded-xl px-4 py-2.5 border flex flex-wrap items-center justify-between gap-2 ${
                 isAdmin
-                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
-                  : 'bg-[#E5B84B]/10 border-[#E5B84B]/30 text-[#F4F4F0]'
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-[#157F56]'
+                  : 'bg-[#0F4C4C]/10 border-[#0F4C4C]/30 text-[#14171A]'
               }`}
             >
               <span>
@@ -1296,11 +1298,11 @@ export default function AdminPropertyStudioModal({
                       'Partner Listing Application: Submitted with your unique Property ID for Admin review.'
                     )}
               </span>
-              <span className="font-mono font-bold text-[#E5B84B]">ID: {propertyCode}</span>
+              <span className="font-mono font-bold text-[#0F4C4C]">ID: {propertyCode}</span>
             </div>
 
             {formError && (
-              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/35 text-rose-200 font-medium">
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/35 text-[#C53030] font-medium">
                 {formError}
               </div>
             )}
@@ -1312,7 +1314,7 @@ export default function AdminPropertyStudioModal({
               <div className="space-y-5">
                 {/* 4 Listing Scope Cards */}
                 <div className="space-y-2">
-                  <label className="text-[#F4F4F0] font-semibold block">
+                  <label className="text-[#14171A] font-semibold block">
                     {t('Что именно вы размещаете?', 'What are you listing?')}
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
@@ -1351,16 +1353,16 @@ export default function AdminPropertyStudioModal({
                           onClick={() => handleSelectScope(sc.id)}
                           className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                             active
-                              ? 'border-[#E5B84B] bg-[#E5B84B]/12 text-[#F4F4F0]'
-                              : 'border-white/[0.08] bg-[#0B0C0E] text-[#9CA3AF] hover:border-white/25'
+                              ? 'border-[#0F4C4C] bg-[#0F4C4C]/12 text-[#14171A]'
+                              : 'border-[#14171A]/[0.08] bg-[#FAF8F4] text-[#5E666E] hover:border-[#14171A]/25'
                           }`}
                         >
                           <div className="flex items-center justify-between mb-1.5">
-                            <Icon className={`w-4 h-4 ${active ? 'text-[#E5B84B]' : 'text-[#9CA3AF]'}`} />
-                            {active && <Check className="w-3.5 h-3.5 text-[#E5B84B]" />}
+                            <Icon className={`w-4 h-4 ${active ? 'text-[#0F4C4C]' : 'text-[#5E666E]'}`} />
+                            {active && <Check className="w-3.5 h-3.5 text-[#0F4C4C]" />}
                           </div>
-                          <div className="font-semibold text-xs text-[#F4F4F0]">{sc.title}</div>
-                          <div className="text-[11px] text-[#9CA3AF] mt-0.5 leading-snug">{sc.desc}</div>
+                          <div className="font-semibold text-xs text-[#14171A]">{sc.title}</div>
+                          <div className="text-[11px] text-[#5E666E] mt-0.5 leading-snug">{sc.desc}</div>
                         </button>
                       );
                     })}
@@ -1387,7 +1389,7 @@ export default function AdminPropertyStudioModal({
                 {/* Core Identity Fields */}
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
                   <div className="sm:col-span-5">
-                    <label className="text-[#9CA3AF] block mb-1.5">
+                    <label className="text-[#5E666E] block mb-1.5">
                       {isStandalone
                         ? t('Название виллы / дома *', 'Property Title *')
                         : t('Название комплекса / проекта *', 'Complex / Project Title *')}
@@ -1402,11 +1404,11 @@ export default function AdminPropertyStudioModal({
                       }
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-[#0B0C0E] border border-white/[0.12] rounded-lg text-[#F4F4F0] focus:border-[#E5B84B] outline-none"
+                      className="w-full px-3.5 py-2.5 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A] focus:border-[#0F4C4C] outline-none"
                     />
                   </div>
                   <div className="sm:col-span-4">
-                    <label className="text-[#9CA3AF] block mb-1.5">
+                    <label className="text-[#5E666E] block mb-1.5">
                       {t('Уникальный ID объекта *', 'Unique Property ID *')}
                     </label>
                     <div className="flex gap-1.5">
@@ -1416,13 +1418,13 @@ export default function AdminPropertyStudioModal({
                         maxLength={32}
                         value={propertyCode}
                         onChange={(e) => setPropertyCode(e.target.value.toUpperCase())}
-                        className="w-full px-3 py-2.5 bg-[#0B0C0E] border border-white/[0.12] rounded-lg font-mono text-[#E5B84B] focus:border-[#E5B84B] outline-none"
+                        className="w-full px-3 py-2.5 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg font-mono text-[#0F4C4C] focus:border-[#0F4C4C] outline-none"
                       />
                       {!isEditMode && (
                         <button
                           type="button"
                           onClick={() => setPropertyCode(generateUniquePropertyCode(destinationId))}
-                          className="px-2.5 py-2 bg-[#23272F] hover:bg-[#2E3440] text-[#F4F4F0] rounded-lg whitespace-nowrap cursor-pointer"
+                          className="px-2.5 py-2 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#14171A] rounded-lg whitespace-nowrap cursor-pointer"
                         >
                           {t('Новый', 'New ID')}
                         </button>
@@ -1430,13 +1432,13 @@ export default function AdminPropertyStudioModal({
                     </div>
                   </div>
                   <div className="sm:col-span-3">
-                    <label className="text-[#9CA3AF] block mb-1.5">
+                    <label className="text-[#5E666E] block mb-1.5">
                       {t('Класс объекта', 'Property Class')}
                     </label>
                     <select
                       value={propertyClass}
                       onChange={(e) => setPropertyClass(e.target.value as PropertyClass)}
-                      className="w-full px-3.5 py-2.5 bg-[#0B0C0E] border border-white/[0.12] rounded-lg text-[#F4F4F0]"
+                      className="w-full px-3.5 py-2.5 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A]"
                     >
                       {taxonomies?.propertyClasses && taxonomies.propertyClasses.length > 0 ? (
                         taxonomies.propertyClasses.map((cls) => (
@@ -1461,24 +1463,25 @@ export default function AdminPropertyStudioModal({
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
-                    <label className="text-[#9CA3AF] block mb-1.5">{t('Район *', 'Neighborhood *')}</label>
-                    <input
-                      type="text"
+                    <label className="text-[#5E666E] block mb-1.5">{t('Район *', 'Neighborhood *')}</label>
+                    <GooglePlacesSearchInput
+                      destinationId={destinationId}
                       required
                       value={area}
-                      onChange={(e) => setArea(e.target.value)}
+                      onChange={setArea}
+                      onSelectPlace={(place) => setArea(place.area || place.name)}
                       placeholder={t('Банг Тао, Камала, Равай...', 'Bangtao, Kamala, Rawai...')}
-                      className="w-full px-3.5 py-2.5 bg-[#0B0C0E] border border-white/[0.12] rounded-lg text-[#F4F4F0]"
+                      inputClassName="w-full px-3.5 py-2.5 pl-9 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A]"
                     />
                   </div>
                   <div>
-                    <label className="text-[#9CA3AF] block mb-1.5">
+                    <label className="text-[#5E666E] block mb-1.5">
                       {t('Форма владения', 'Ownership Title')}
                     </label>
                     <select
                       value={ownershipType}
                       onChange={(e) => setOwnershipType(e.target.value as OwnershipType)}
-                      className="w-full px-3.5 py-2.5 bg-[#0B0C0E] border border-white/[0.12] rounded-lg text-[#F4F4F0]"
+                      className="w-full px-3.5 py-2.5 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A]"
                     >
                       <option value="freehold">{t('Иностранный фрихолд', 'Foreign Freehold')}</option>
                       <option value="leasehold">{t('Зарегистрированный лизхолд', 'Registered Leasehold')}</option>
@@ -1487,7 +1490,7 @@ export default function AdminPropertyStudioModal({
                     </select>
                   </div>
                   <div>
-                    <label className="text-[#9CA3AF] block mb-1.5">
+                    <label className="text-[#5E666E] block mb-1.5">
                       {t('Застройщик / Управляющий бренд', 'Developer / Brand')}
                     </label>
                     <input
@@ -1495,14 +1498,14 @@ export default function AdminPropertyStudioModal({
                       placeholder={t('напр. Banyan Tree / Botanica', 'e.g. Banyan Tree / Botanica')}
                       value={developerOrBrand}
                       onChange={(e) => setDeveloperOrBrand(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-[#0B0C0E] border border-white/[0.12] rounded-lg text-[#F4F4F0]"
+                      className="w-full px-3.5 py-2.5 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A]"
                     />
                   </div>
                 </div>
 
                 {/* Deal Modes */}
-                <div className="bg-[#0B0C0E] border border-white/[0.08] p-4 rounded-xl space-y-2.5">
-                  <span className="text-[#F4F4F0] font-semibold block">
+                <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] p-4 rounded-xl space-y-2.5">
+                  <span className="text-[#14171A] font-semibold block">
                     {t('Режимы публикации (выберите все доступные)', 'Listing Modes (Select all available)')}
                   </span>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -1520,8 +1523,8 @@ export default function AdminPropertyStudioModal({
                           onClick={() => toggleDealMode(mode.id)}
                           className={`px-3 py-2.5 rounded-lg border text-left font-medium transition-colors cursor-pointer ${
                             active
-                              ? 'border-[#E5B84B] bg-[#E5B84B]/15 text-[#F4F4F0]'
-                              : 'border-white/[0.08] text-[#9CA3AF] hover:border-white/20'
+                              ? 'border-[#0F4C4C] bg-[#0F4C4C]/15 text-[#14171A]'
+                              : 'border-[#14171A]/[0.08] text-[#5E666E] hover:border-[#14171A]/20'
                           }`}
                         >
                           {mode.label}
@@ -1530,20 +1533,20 @@ export default function AdminPropertyStudioModal({
                     })}
                   </div>
                   {dealModes.includes('buy_new') && (
-                    <div className="pt-3 mt-2 border-t border-white/[0.08] space-y-3">
+                    <div className="pt-3 mt-2 border-t border-[#14171A]/[0.08] space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[#E5B84B] font-semibold">
+                        <span className="text-[#0F4C4C] font-semibold">
                           {t(
                             'Спецификация новостройки (Off-Plan / New Development)',
                             'New Development & Off-Plan Specification'
                           )}
                         </span>
-                        <label className="inline-flex items-center gap-1.5 text-[11px] text-[#F4F4F0] cursor-pointer">
+                        <label className="inline-flex items-center gap-1.5 text-[11px] text-[#14171A] cursor-pointer">
                           <input
                             type="checkbox"
                             checked={showUnitReady}
                             onChange={(e) => setShowUnitReady(e.target.checked)}
-                            className="accent-[#E5B84B]"
+                            className="accent-[#0F4C4C]"
                           />
                           <span>{t('Шоу-рум открыт для просмотра', 'Show Unit Ready for Tour')}</span>
                         </label>
@@ -1551,7 +1554,7 @@ export default function AdminPropertyStudioModal({
 
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                         <div>
-                          <label className="text-[#9CA3AF] block mb-1">
+                          <label className="text-[#5E666E] block mb-1">
                             {t('Срок сдачи', 'Handover Quarter')}
                           </label>
                           <input
@@ -1559,11 +1562,11 @@ export default function AdminPropertyStudioModal({
                             placeholder="e.g. Q4 2026"
                             value={completionQuarter}
                             onChange={(e) => setCompletionQuarter(e.target.value)}
-                            className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                            className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                           />
                         </div>
                         <div>
-                          <label className="text-[#9CA3AF] block mb-1">
+                          <label className="text-[#5E666E] block mb-1">
                             {t('Этап строительства', 'Construction Stage')}
                           </label>
                           <select
@@ -1571,7 +1574,7 @@ export default function AdminPropertyStudioModal({
                             onChange={(e) =>
                               setConstructionStage(e.target.value as ConstructionStage)
                             }
-                            className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                            className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                           >
                             <option value="presale">{t('Пресейл (Pre-Sale)', 'Pre-Sale Launch')}</option>
                             <option value="foundation">{t('Фундамент / Котлован', 'Foundation Works')}</option>
@@ -1581,13 +1584,13 @@ export default function AdminPropertyStudioModal({
                           </select>
                         </div>
                         <div>
-                          <label className="text-[#9CA3AF] block mb-1">
+                          <label className="text-[#5E666E] block mb-1">
                             {t('Статус EIA / Разрешения', 'EIA / Permit Status')}
                           </label>
                           <select
                             value={eiaStatus}
                             onChange={(e) => setEiaStatus(e.target.value as EiaApprovalStatus)}
-                            className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                            className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                           >
                             <option value="approved">{t('EIA / PBG одобрен', 'EIA Approved')}</option>
                             <option value="pending">{t('На согласовании', 'EIA Pending')}</option>
@@ -1595,7 +1598,7 @@ export default function AdminPropertyStudioModal({
                           </select>
                         </div>
                         <div>
-                          <label className="text-[#9CA3AF] block mb-1">
+                          <label className="text-[#5E666E] block mb-1">
                             {t('Квота Freehold (%)', 'Foreign Freehold Quota %')}
                           </label>
                           <input
@@ -1604,14 +1607,14 @@ export default function AdminPropertyStudioModal({
                             max={100}
                             value={foreignFreeholdQuotaPct}
                             onChange={(e) => setForeignFreeholdQuotaPct(Number(e.target.value))}
-                            className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                            className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                           />
                         </div>
                       </div>
 
                       <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                         <div>
-                          <label className="text-[#9CA3AF] block mb-1">
+                          <label className="text-[#5E666E] block mb-1">
                             {t('Первый взнос (%)', 'Down Payment (%)')}
                           </label>
                           <input
@@ -1620,11 +1623,11 @@ export default function AdminPropertyStudioModal({
                             max={100}
                             value={downPaymentPct}
                             onChange={(e) => setDownPaymentPct(Number(e.target.value))}
-                            className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                            className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                           />
                         </div>
                         <div>
-                          <label className="text-[#9CA3AF] block mb-1">
+                          <label className="text-[#5E666E] block mb-1">
                             {t('Рост цены к сдаче (%)', 'Appreciation (%)')}
                           </label>
                           <input
@@ -1633,11 +1636,11 @@ export default function AdminPropertyStudioModal({
                             max={100}
                             value={expectedAppreciationPct}
                             onChange={(e) => setExpectedAppreciationPct(Number(e.target.value))}
-                            className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-emerald-300"
+                            className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#157F56]"
                           />
                         </div>
                         <div>
-                          <label className="text-[#9CA3AF] block mb-1">
+                          <label className="text-[#5E666E] block mb-1">
                             {t('Sinking Fund (฿/м²)', 'Sinking Fund (THB/m²)')}
                           </label>
                           <input
@@ -1645,11 +1648,11 @@ export default function AdminPropertyStudioModal({
                             min={0}
                             value={sinkingFundThbPerSqm}
                             onChange={(e) => setSinkingFundThbPerSqm(Number(e.target.value))}
-                            className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                            className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                           />
                         </div>
                         <div>
-                          <label className="text-[#9CA3AF] block mb-1">
+                          <label className="text-[#5E666E] block mb-1">
                             {t('CAM / мес ($/м²)', 'CAM Fee ($/m²/mo)')}
                           </label>
                           <input
@@ -1658,11 +1661,11 @@ export default function AdminPropertyStudioModal({
                             min={0}
                             value={camFeeUsdPerSqmMonth}
                             onChange={(e) => setCamFeeUsdPerSqmMonth(Number(e.target.value))}
-                            className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                            className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                           />
                         </div>
                         <div>
-                          <label className="text-[#9CA3AF] block mb-1">
+                          <label className="text-[#5E666E] block mb-1">
                             {t('Лотов в продаже', 'Units Left')}
                           </label>
                           <input
@@ -1670,13 +1673,13 @@ export default function AdminPropertyStudioModal({
                             min={0}
                             value={offPlanUnitsLeft}
                             onChange={(e) => setOffPlanUnitsLeft(Number(e.target.value))}
-                            className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                            className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                           />
                         </div>
                       </div>
 
                       <div>
-                        <label className="text-[#9CA3AF] block mb-1">
+                        <label className="text-[#5E666E] block mb-1">
                           {t('Программа гарантированной аренды / пул', 'Rental Guarantee / Pool Terms')}
                         </label>
                         <input
@@ -1684,13 +1687,13 @@ export default function AdminPropertyStudioModal({
                           placeholder={t('напр. 7% чистых годовых (3 года) или пул 70/30', 'e.g. 7% net p.a. (3 years) or 70/30 managed pool')}
                           value={rentalGuaranteeText}
                           onChange={(e) => setRentalGuaranteeText(e.target.value)}
-                          className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                          className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                         />
                       </div>
 
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="text-[#9CA3AF] font-medium">
+                          <span className="text-[#5E666E] font-medium">
                             {t('График рассрочки по этапам (Payment Plan)', 'Construction Payment Milestones')}
                           </span>
                           <button
@@ -1702,7 +1705,7 @@ export default function AdminPropertyStudioModal({
                                   : [...prev, { stage: 'Milestone', pct: 10, dueTiming: 'On progress' }]
                               )
                             }
-                            className="px-2 py-1 rounded bg-[#23272F] text-[#E5B84B] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                            className="px-2 py-1 rounded bg-[#F2EFE9] text-[#0F4C4C] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
                           >
                             <Plus className="w-3 h-3" /> {t('Этап', 'Add step')}
                           </button>
@@ -1721,7 +1724,7 @@ export default function AdminPropertyStudioModal({
                                   )
                                 }
                                 placeholder={t('Название этапа', 'Stage title')}
-                                className="col-span-5 px-2.5 py-1.5 bg-[#141619] border border-white/[0.1] rounded text-[#F4F4F0]"
+                                className="col-span-5 px-2.5 py-1.5 bg-white border border-[#14171A]/[0.1] rounded text-[#14171A]"
                               />
                               <input
                                 type="number"
@@ -1735,7 +1738,7 @@ export default function AdminPropertyStudioModal({
                                     )
                                   )
                                 }
-                                className="col-span-2 px-2 py-1.5 bg-[#141619] border border-white/[0.1] rounded font-mono text-[#E5B84B]"
+                                className="col-span-2 px-2 py-1.5 bg-white border border-[#14171A]/[0.1] rounded font-mono text-[#0F4C4C]"
                               />
                               <input
                                 type="text"
@@ -1748,7 +1751,7 @@ export default function AdminPropertyStudioModal({
                                   )
                                 }
                                 placeholder={t('Срок оплаты', 'Due timing')}
-                                className="col-span-4 px-2.5 py-1.5 bg-[#141619] border border-white/[0.1] rounded text-[#F4F4F0]"
+                                className="col-span-4 px-2.5 py-1.5 bg-white border border-[#14171A]/[0.1] rounded text-[#14171A]"
                               />
                               <button
                                 type="button"
@@ -1757,7 +1760,7 @@ export default function AdminPropertyStudioModal({
                                     prev.length > 1 ? prev.filter((_, idx) => idx !== sIdx) : prev
                                   )
                                 }
-                                className="col-span-1 text-[#9CA3AF] hover:text-rose-400 flex justify-center cursor-pointer"
+                                className="col-span-1 text-[#5E666E] hover:text-[#C53030] flex justify-center cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -1770,19 +1773,19 @@ export default function AdminPropertyStudioModal({
                 </div>
 
                 <div>
-                  <label className="text-[#9CA3AF] block mb-1.5">
+                  <label className="text-[#5E666E] block mb-1.5">
                     {t('Ключевые преимущества (через ·)', 'Guest Highlights (separated by ·)')}
                   </label>
                   <input
                     type="text"
                     value={highlightsInput}
                     onChange={(e) => setHighlightsInput(e.target.value)}
-                    className="w-full px-3.5 py-2 bg-[#0B0C0E] border border-white/[0.12] rounded-lg text-[#F4F4F0]"
+                    className="w-full px-3.5 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A]"
                   />
                 </div>
 
                 <div>
-                  <label className="text-[#9CA3AF] block mb-1.5">
+                  <label className="text-[#5E666E] block mb-1.5">
                     {t('Описание объекта *', 'Editorial Description *')}
                   </label>
                   <textarea
@@ -1794,7 +1797,7 @@ export default function AdminPropertyStudioModal({
                       'Опишите архитектуру, инфраструктуру комплекса, тишину локации и сервис...',
                       'Describe architecture, complex facilities, neighborhood walkability, and team service...'
                     )}
-                    className="w-full px-3.5 py-2.5 bg-[#0B0C0E] border border-white/[0.12] rounded-lg text-[#F4F4F0]"
+                    className="w-full px-3.5 py-2.5 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A]"
                   />
                 </div>
               </div>
@@ -1806,14 +1809,14 @@ export default function AdminPropertyStudioModal({
             {step === 'project_details' && (
               <div className="space-y-5">
                 {/* Security, Gated Territory & Access Policy */}
-                <div className="bg-[#0B0C0E] border border-white/[0.1] p-4 rounded-xl space-y-4">
+                <div className="bg-[#FAF8F4] border border-[#14171A]/[0.1] p-4 rounded-xl space-y-4">
                   <div>
-                    <span className="text-[#F4F4F0] font-semibold block">
+                    <span className="text-[#14171A] font-semibold block">
                       {isStandalone
                         ? t('Безопасность территории и доступ гостей', 'Property Territory, Security & Access')
                         : t('Территория проекта, охрана и доступ визиторов', 'Project Territory, Gated Access & Visitor Policy')}
                     </span>
-                    <span className="text-[11px] text-[#9CA3AF]">
+                    <span className="text-[11px] text-[#5E666E]">
                       {t(
                         'Эти параметры отображаются на уровне проекта отдельно от характеристик конкретных квартир/вилл.',
                         'Displayed at the project/complex level separately from individual unit details.'
@@ -1850,14 +1853,14 @@ export default function AdminPropertyStudioModal({
                         onClick={() => tog.set(!tog.val)}
                         className={`px-3 py-2.5 rounded-lg border text-left font-medium transition-colors cursor-pointer flex items-center justify-between gap-2 ${
                           tog.val
-                            ? 'border-emerald-500/50 bg-emerald-500/12 text-emerald-200'
-                            : 'border-white/[0.08] bg-[#141619] text-[#9CA3AF]'
+                            ? 'border-emerald-500/50 bg-emerald-500/12 text-[#157F56]'
+                            : 'border-[#14171A]/[0.08] bg-white text-[#5E666E]'
                         }`}
                       >
                         <span className="leading-snug">{tog.label}</span>
                         <span
                           className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${
-                            tog.val ? 'bg-emerald-500 text-[#0B0C0E]' : 'bg-white/10'
+                            tog.val ? 'bg-emerald-500 text-white' : 'bg-[#14171A]/10'
                           }`}
                         >
                           {tog.val && <Check className="w-3 h-3" />}
@@ -1868,7 +1871,7 @@ export default function AdminPropertyStudioModal({
 
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
                     <div className="sm:col-span-6">
-                      <label className="text-[#9CA3AF] block mb-1">
+                      <label className="text-[#5E666E] block mb-1">
                         {t('Правила доступа визиторов и гостей', 'Visitor Access Policy')}
                       </label>
                       <input
@@ -1876,25 +1879,25 @@ export default function AdminPropertyStudioModal({
                         value={visitorAccessPolicy}
                         onChange={(e) => setVisitorAccessPolicy(e.target.value)}
                         placeholder={t('Регистрация по ID на въезде · Гости до 22:00', 'ID registration at gate · Day visitors welcome until 22:00')}
-                        className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                        className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       />
                     </div>
                     <div className="sm:col-span-3">
-                      <label className="text-[#9CA3AF] block mb-1">{t('Окно заезда', 'Check-in Window')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Окно заезда', 'Check-in Window')}</label>
                       <input
                         type="text"
                         value={checkInWindow}
                         onChange={(e) => setCheckInWindow(e.target.value)}
-                        className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                        className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                       />
                     </div>
                     <div className="sm:col-span-3">
-                      <label className="text-[#9CA3AF] block mb-1">{t('Время выезда', 'Check-out Time')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Время выезда', 'Check-out Time')}</label>
                       <input
                         type="text"
                         value={checkOutTime}
                         onChange={(e) => setCheckOutTime(e.target.value)}
-                        className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                        className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                       />
                     </div>
                   </div>
@@ -1903,76 +1906,76 @@ export default function AdminPropertyStudioModal({
                     {!isStandalone && (
                       <>
                         <div>
-                          <label className="text-[#9CA3AF] block mb-1">{t('Всего юнитов', 'Total Units')}</label>
+                          <label className="text-[#5E666E] block mb-1">{t('Всего юнитов', 'Total Units')}</label>
                           <input
                             type="number"
                             min={1}
                             value={totalUnitsSpec}
                             onChange={(e) => setTotalUnitsSpec(Number(e.target.value))}
-                            className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                            className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                           />
                         </div>
                         <div>
-                          <label className="text-[#9CA3AF] block mb-1">{t('Корпусов', 'Buildings')}</label>
+                          <label className="text-[#5E666E] block mb-1">{t('Корпусов', 'Buildings')}</label>
                           <input
                             type="number"
                             min={1}
                             value={buildingsSpec}
                             onChange={(e) => setBuildingsSpec(Number(e.target.value))}
-                            className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                            className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                           />
                         </div>
                       </>
                     )}
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">{t('Этажей', 'Floors')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Этажей', 'Floors')}</label>
                       <input
                         type="number"
                         min={1}
                         value={floorsSpec}
                         onChange={(e) => setFloorsSpec(Number(e.target.value))}
-                        className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                        className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                       />
                     </div>
                     <div className={isStandalone ? 'col-span-2' : ''}>
-                      <label className="text-[#9CA3AF] block mb-1">{t('Парковка', 'Parking')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Парковка', 'Parking')}</label>
                       <input
                         type="text"
                         value={parkingType}
                         onChange={(e) => setParkingType(e.target.value)}
-                        className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                        className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       />
                     </div>
                     <div className={isStandalone ? 'col-span-2' : ''}>
-                      <label className="text-[#9CA3AF] block mb-1">{t('Животные', 'Pet Policy')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Животные', 'Pet Policy')}</label>
                       <input
                         type="text"
                         value={petPolicySpec}
                         onChange={(e) => setPetPolicySpec(e.target.value)}
-                        className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                        className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       />
                     </div>
                   </div>
                   {shuttleToggle && (
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">{t('Детали шаттла', 'Shuttle Schedule & Route')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Детали шаттла', 'Shuttle Schedule & Route')}</label>
                       <input
                         type="text"
                         value={shuttleSpec}
                         onChange={(e) => setShuttleSpec(e.target.value)}
-                        className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                        className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       />
                     </div>
                   )}
                 </div>
 
                 {/* Guest / Resident Project Amenities */}
-                <div className="bg-[#0B0C0E] border border-white/[0.1] p-4 rounded-xl space-y-3">
+                <div className="bg-[#FAF8F4] border border-[#14171A]/[0.1] p-4 rounded-xl space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-[#F4F4F0] font-semibold">
+                    <span className="text-[#14171A] font-semibold">
                       {t('Инфраструктура комплекса для проживающих (Guests / Residents)', 'Complex Amenities Available to Guests / Residents')}
                     </span>
-                    <span className="text-[11px] font-mono text-[#E5B84B]">{guestAmenities.length}</span>
+                    <span className="text-[11px] font-mono text-[#0F4C4C]">{guestAmenities.length}</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {Array.from(
@@ -1990,8 +1993,8 @@ export default function AdminPropertyStudioModal({
                           onClick={() => toggleListItem(guestAmenities, setGuestAmenities, item)}
                           className={`px-2.5 py-1.5 rounded-lg border text-[11px] transition-colors cursor-pointer ${
                             active
-                              ? 'border-[#E5B84B] bg-[#E5B84B]/15 text-[#F4F4F0] font-medium'
-                              : 'border-white/[0.08] bg-[#141619] text-[#9CA3AF] hover:border-white/25'
+                              ? 'border-[#0F4C4C] bg-[#0F4C4C]/15 text-[#14171A] font-medium'
+                              : 'border-[#14171A]/[0.08] bg-white text-[#5E666E] hover:border-[#14171A]/25'
                           }`}
                         >
                           {item}
@@ -2005,7 +2008,7 @@ export default function AdminPropertyStudioModal({
                       value={customGuestAmenity}
                       onChange={(e) => setCustomGuestAmenity(e.target.value)}
                       placeholder={t('Добавить свою инфраструктуру комплекса...', 'Add custom complex amenity...')}
-                      className="flex-1 px-3 py-1.5 bg-[#141619] border border-white/[0.1] rounded-lg text-[#F4F4F0]"
+                      className="flex-1 px-3 py-1.5 bg-white border border-[#14171A]/[0.1] rounded-lg text-[#14171A]"
                     />
                     <button
                       type="button"
@@ -2016,7 +2019,7 @@ export default function AdminPropertyStudioModal({
                         }
                         setCustomGuestAmenity('');
                       }}
-                      className="px-3 py-1.5 bg-[#23272F] hover:bg-[#2E3440] text-[#E5B84B] font-semibold rounded-lg cursor-pointer"
+                      className="px-3 py-1.5 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#0F4C4C] font-semibold rounded-lg cursor-pointer"
                     >
                       + {t('Добавить', 'Add')}
                     </button>
@@ -2024,20 +2027,20 @@ export default function AdminPropertyStudioModal({
                 </div>
 
                 {/* Visitor-Accessible Amenities */}
-                <div className="bg-[#0B0C0E] border border-white/[0.1] p-4 rounded-xl space-y-3">
+                <div className="bg-[#FAF8F4] border border-[#14171A]/[0.1] p-4 rounded-xl space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
-                      <span className="text-[#F4F4F0] font-semibold block">
+                      <span className="text-[#14171A] font-semibold block">
                         {t('Инфраструктура, доступная визиторам (Visitors)', 'Amenities Accessible to Day Visitors')}
                       </span>
-                      <span className="text-[11px] text-[#9CA3AF]">
+                      <span className="text-[11px] text-[#5E666E]">
                         {t(
                           'Что могут посещать гости жильцов и приглашённые специалисты (ресторан, лобби, парковка).',
                           'Facilities open to invited visitors (lobby, on-site restaurant, visitor parking, day-pass spaces).'
                         )}
                       </span>
                     </div>
-                    <span className="text-[11px] font-mono text-sky-300">{visitorAmenities.length}</span>
+                    <span className="text-[11px] font-mono text-[#1D5FA8]">{visitorAmenities.length}</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {Array.from(new Set([...VISITOR_PROJECT_AMENITIES, ...visitorAmenities])).map((item) => {
@@ -2049,8 +2052,8 @@ export default function AdminPropertyStudioModal({
                           onClick={() => toggleListItem(visitorAmenities, setVisitorAmenities, item)}
                           className={`px-2.5 py-1.5 rounded-lg border text-[11px] transition-colors cursor-pointer ${
                             active
-                              ? 'border-sky-400 bg-sky-500/15 text-sky-100 font-medium'
-                              : 'border-white/[0.08] bg-[#141619] text-[#9CA3AF] hover:border-white/25'
+                              ? 'border-sky-400 bg-sky-500/15 text-[#1D5FA8] font-medium'
+                              : 'border-[#14171A]/[0.08] bg-white text-[#5E666E] hover:border-[#14171A]/25'
                           }`}
                         >
                           {item}
@@ -2064,7 +2067,7 @@ export default function AdminPropertyStudioModal({
                       value={customVisitorAmenity}
                       onChange={(e) => setCustomVisitorAmenity(e.target.value)}
                       placeholder={t('Добавить зону для визиторов...', 'Add custom visitor facility...')}
-                      className="flex-1 px-3 py-1.5 bg-[#141619] border border-white/[0.1] rounded-lg text-[#F4F4F0]"
+                      className="flex-1 px-3 py-1.5 bg-white border border-[#14171A]/[0.1] rounded-lg text-[#14171A]"
                     />
                     <button
                       type="button"
@@ -2075,7 +2078,7 @@ export default function AdminPropertyStudioModal({
                         }
                         setCustomVisitorAmenity('');
                       }}
-                      className="px-3 py-1.5 bg-[#23272F] hover:bg-[#2E3440] text-sky-300 font-semibold rounded-lg cursor-pointer"
+                      className="px-3 py-1.5 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#1D5FA8] font-semibold rounded-lg cursor-pointer"
                     >
                       + {t('Добавить', 'Add')}
                     </button>
@@ -2084,9 +2087,9 @@ export default function AdminPropertyStudioModal({
 
                 {/* Nearby Distances + House Rules */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <div className="bg-[#0B0C0E] border border-white/[0.08] p-4 rounded-xl space-y-2.5">
+                  <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] p-4 rounded-xl space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-[#F4F4F0] font-semibold">
+                      <span className="text-[#14171A] font-semibold">
                         {t('Расстояния до ключевых точек', 'Nearby Distances')}
                       </span>
                       <button
@@ -2101,7 +2104,7 @@ export default function AdminPropertyStudioModal({
                                 ]
                           )
                         }
-                        className="px-2 py-1 rounded bg-[#23272F] text-[#E5B84B] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                        className="px-2 py-1 rounded bg-[#F2EFE9] text-[#0F4C4C] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Plus className="w-3 h-3" /> {t('Точка', 'Add')}
                       </button>
@@ -2117,7 +2120,7 @@ export default function AdminPropertyStudioModal({
                                 prev.map((d, i) => (i === dIdx ? { ...d, label: e.target.value } : d))
                               )
                             }
-                            className="col-span-5 px-2 py-1.5 bg-[#141619] border border-white/[0.1] rounded text-[#F4F4F0]"
+                            className="col-span-5 px-2 py-1.5 bg-white border border-[#14171A]/[0.1] rounded text-[#14171A]"
                           />
                           <select
                             value={dist.category}
@@ -2128,7 +2131,7 @@ export default function AdminPropertyStudioModal({
                                 )
                               )
                             }
-                            className="col-span-3 px-1.5 py-1.5 bg-[#141619] border border-white/[0.1] rounded text-[#F4F4F0]"
+                            className="col-span-3 px-1.5 py-1.5 bg-white border border-[#14171A]/[0.1] rounded text-[#14171A]"
                           >
                             <option value="beach">{t('Пляж', 'Beach')}</option>
                             <option value="airport">{t('Аэропорт', 'Airport')}</option>
@@ -2150,7 +2153,7 @@ export default function AdminPropertyStudioModal({
                               )
                             }
                             title={t('км', 'km')}
-                            className="col-span-2 px-1.5 py-1.5 bg-[#141619] border border-white/[0.1] rounded font-mono text-[#F4F4F0]"
+                            className="col-span-2 px-1.5 py-1.5 bg-white border border-[#14171A]/[0.1] rounded font-mono text-[#14171A]"
                           />
                           <input
                             type="number"
@@ -2164,12 +2167,12 @@ export default function AdminPropertyStudioModal({
                               )
                             }
                             title={t('мин', 'min')}
-                            className="col-span-1 px-1 py-1.5 bg-[#141619] border border-white/[0.1] rounded font-mono text-[#F4F4F0]"
+                            className="col-span-1 px-1 py-1.5 bg-white border border-[#14171A]/[0.1] rounded font-mono text-[#14171A]"
                           />
                           <button
                             type="button"
                             onClick={() => setDistances((prev) => prev.filter((_, i) => i !== dIdx))}
-                            className="col-span-1 text-rose-400 hover:text-rose-300 flex justify-center cursor-pointer"
+                            className="col-span-1 text-[#C53030] hover:text-[#C53030] flex justify-center cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -2178,15 +2181,15 @@ export default function AdminPropertyStudioModal({
                     </div>
                   </div>
 
-                  <div className="bg-[#0B0C0E] border border-white/[0.08] p-4 rounded-xl space-y-2">
-                    <span className="text-[#F4F4F0] font-semibold block">
+                  <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] p-4 rounded-xl space-y-2">
+                    <span className="text-[#14171A] font-semibold block">
                       {t('Правила проживания (по строке на правило)', 'House Rules (one per line)')}
                     </span>
                     <textarea
                       rows={6}
                       value={houseRulesText}
                       onChange={(e) => setHouseRulesText(e.target.value)}
-                      className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-lg text-[#F4F4F0]"
+                      className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-lg text-[#14171A]"
                     />
                   </div>
                 </div>
@@ -2200,12 +2203,12 @@ export default function AdminPropertyStudioModal({
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <span className="text-[#F4F4F0] font-semibold block">
+                    <span className="text-[#14171A] font-semibold block">
                       {isSingleUnitScope
                         ? t('Детали юнита / резиденции (уровень Airbnb)', 'Unit / Residence Details (Airbnb Parity)')
                         : t('Портфель юнитов / категорий номеров в проекте', 'Portfolio Units & Room Categories')}
                     </span>
-                    <span className="text-[11px] text-[#9CA3AF]">
+                    <span className="text-[11px] text-[#5E666E]">
                       {loadingUnits
                         ? t('Загрузка юнитов...', 'Loading saved units...')
                         : t(
@@ -2219,9 +2222,9 @@ export default function AdminPropertyStudioModal({
                       <button
                         type="button"
                         onClick={() => copySpecsToAllUnits(expandedUnitIdx)}
-                        className="px-3 py-1.5 rounded-lg bg-[#23272F] hover:bg-[#2E3440] text-[#D1D5DB] text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#424950] text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
                       >
-                        <Sparkles className="w-3.5 h-3.5 text-[#E5B84B]" />
+                        <Sparkles className="w-3.5 h-3.5 text-[#0F4C4C]" />
                         <span>{t('Применить оснащение ко всем', 'Copy Specs to All Units')}</span>
                       </button>
                     )}
@@ -2229,7 +2232,7 @@ export default function AdminPropertyStudioModal({
                       type="button"
                       onClick={addUnitRow}
                       disabled={units.length >= 20}
-                      className="px-3 py-1.5 rounded-lg bg-[#E5B84B] hover:bg-[#EFC866] disabled:opacity-40 text-[#0B0C0E] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg bg-[#0F4C4C] hover:bg-[#0B3A3A] disabled:opacity-40 text-white font-semibold inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>{t('Добавить юнит', 'Add Unit')}</span>
@@ -2245,8 +2248,8 @@ export default function AdminPropertyStudioModal({
                         key={unit.id || `draft_${idx}`}
                         className={`rounded-xl border transition-colors ${
                           isExpanded
-                            ? 'bg-[#0B0C0E] border-[#E5B84B]/50'
-                            : 'bg-[#0B0C0E]/70 border-white/[0.08]'
+                            ? 'bg-[#FAF8F4] border-[#0F4C4C]/50'
+                            : 'bg-[#FAF8F4]/70 border-[#14171A]/[0.08]'
                         }`}
                       >
                         {/* Unit Accordion Header */}
@@ -2257,15 +2260,15 @@ export default function AdminPropertyStudioModal({
                             className="flex items-center gap-2.5 text-left min-w-0 flex-1 cursor-pointer"
                           >
                             {isExpanded ? (
-                              <ChevronUp className="w-4 h-4 text-[#E5B84B] shrink-0" />
+                              <ChevronUp className="w-4 h-4 text-[#0F4C4C] shrink-0" />
                             ) : (
-                              <ChevronDown className="w-4 h-4 text-[#9CA3AF] shrink-0" />
+                              <ChevronDown className="w-4 h-4 text-[#5E666E] shrink-0" />
                             )}
-                            <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-[#141619] border border-white/[0.1] text-[#E5B84B]">
+                            <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-white border border-[#14171A]/[0.1] text-[#0F4C4C]">
                               {unit.unitCode || `U-${idx + 1}`}
                             </span>
-                            <span className="font-semibold text-[#F4F4F0] truncate">{unit.name}</span>
-                            <span className="text-[11px] text-[#9CA3AF] hidden sm:inline">
+                            <span className="font-semibold text-[#14171A] truncate">{unit.name}</span>
+                            <span className="text-[11px] text-[#5E666E] hidden sm:inline">
                               · {unit.bedrooms}BR / {unit.bathrooms}BA · {unit.maxGuests || 2} {t('гост.', 'guests')} ·{' '}
                               {unit.areaSqm} m² · ${unit.pricePerNight}/nt
                             </span>
@@ -2276,7 +2279,7 @@ export default function AdminPropertyStudioModal({
                               type="button"
                               onClick={() => duplicateUnitRow(idx)}
                               title={t('Дублировать юнит', 'Duplicate unit')}
-                              className="p-1.5 rounded bg-[#141619] hover:bg-[#23272F] text-[#9CA3AF] hover:text-[#F4F4F0] cursor-pointer"
+                              className="p-1.5 rounded bg-white hover:bg-[#F2EFE9] text-[#5E666E] hover:text-[#14171A] cursor-pointer"
                             >
                               <Copy className="w-3.5 h-3.5" />
                             </button>
@@ -2285,7 +2288,7 @@ export default function AdminPropertyStudioModal({
                                 type="button"
                                 onClick={() => removeUnitRow(idx)}
                                 title={t('Удалить юнит', 'Remove unit')}
-                                className="p-1.5 rounded bg-[#141619] hover:bg-rose-500/20 text-rose-400 cursor-pointer"
+                                className="p-1.5 rounded bg-white hover:bg-rose-500/20 text-[#C53030] cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -2295,65 +2298,65 @@ export default function AdminPropertyStudioModal({
 
                         {/* Unit Expanded Editor */}
                         {isExpanded && (
-                          <div className="px-4 pb-4 pt-2 border-t border-white/[0.06] space-y-4">
+                          <div className="px-4 pb-4 pt-2 border-t border-[#14171A]/[0.06] space-y-4">
                             {/* Row 1: Identity & Placement */}
                             <div className="grid grid-cols-2 sm:grid-cols-12 gap-2.5">
                               <div className="col-span-2 sm:col-span-4">
-                                <label className="text-[#9CA3AF] block mb-1">{t('Название юнита', 'Unit / Room Title')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Название юнита', 'Unit / Room Title')}</label>
                                 <input
                                   type="text"
                                   value={unit.name}
                                   onChange={(e) => updateUnitRow(idx, { name: e.target.value })}
-                                  className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                                  className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                                 />
                               </div>
                               <div className="sm:col-span-2">
-                                <label className="text-[#9CA3AF] block mb-1">{t('Код юнита', 'Unit Code')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Код юнита', 'Unit Code')}</label>
                                 <input
                                   type="text"
                                   value={unit.unitCode || ''}
                                   onChange={(e) => updateUnitRow(idx, { unitCode: e.target.value.toUpperCase() })}
                                   placeholder="B-304"
-                                  className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#E5B84B]"
+                                  className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#0F4C4C]"
                                 />
                               </div>
                               <div className="sm:col-span-2">
-                                <label className="text-[#9CA3AF] block mb-1">{t('Корпус / Зона', 'Building')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Корпус / Зона', 'Building')}</label>
                                 <input
                                   type="text"
                                   value={unit.building || ''}
                                   onChange={(e) => updateUnitRow(idx, { building: e.target.value })}
                                   placeholder={t('Корпус A', 'Bldg A')}
-                                  className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                                  className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                                 />
                               </div>
                               <div className="sm:col-span-1">
-                                <label className="text-[#9CA3AF] block mb-1">{t('Этаж', 'Floor')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Этаж', 'Floor')}</label>
                                 <input
                                   type="number"
                                   min={0}
                                   value={unit.floor ?? 1}
                                   onChange={(e) => updateUnitRow(idx, { floor: Number(e.target.value) })}
-                                  className="w-full px-2 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                                  className="w-full px-2 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                                 />
                               </div>
                               <div className="sm:col-span-2">
-                                <label className="text-[#9CA3AF] block mb-1">{t('Вид из окон', 'View')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Вид из окон', 'View')}</label>
                                 <input
                                   type="text"
                                   value={unit.viewType}
                                   onChange={(e) => updateUnitRow(idx, { viewType: e.target.value })}
-                                  className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                                  className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                                 />
                               </div>
                               <div className="sm:col-span-1">
-                                <label className="text-[#9CA3AF] block mb-1">{t('Кол-во', 'Qty')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Кол-во', 'Qty')}</label>
                                 <input
                                   type="number"
                                   min={0}
                                   value={unit.availableCount}
                                   onChange={(e) => updateUnitRow(idx, { availableCount: Number(e.target.value) })}
-                                  className="w-full px-2 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                                  className="w-full px-2 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                                 />
                               </div>
                             </div>
@@ -2361,37 +2364,37 @@ export default function AdminPropertyStudioModal({
                             {/* Row 2: Airbnb Space, Sleeping & Area */}
                             <div className="grid grid-cols-2 sm:grid-cols-12 gap-2.5">
                               <div className="sm:col-span-1">
-                                <label className="text-[#9CA3AF] block mb-1">{t('Спальни', 'Beds')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Спальни', 'Beds')}</label>
                                 <input
                                   type="number"
                                   min={0}
                                   value={unit.bedrooms}
                                   onChange={(e) => updateUnitRow(idx, { bedrooms: Number(e.target.value) })}
-                                  className="w-full px-2 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                                  className="w-full px-2 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                                 />
                               </div>
                               <div className="sm:col-span-1">
-                                <label className="text-[#9CA3AF] block mb-1">{t('Ванные', 'Baths')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Ванные', 'Baths')}</label>
                                 <input
                                   type="number"
                                   min={1}
                                   value={unit.bathrooms}
                                   onChange={(e) => updateUnitRow(idx, { bathrooms: Number(e.target.value) })}
-                                  className="w-full px-2 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                                  className="w-full px-2 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                                 />
                               </div>
                               <div className="sm:col-span-2">
-                                <label className="text-[#9CA3AF] block mb-1">{t('Макс. гостей', 'Max Guests')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Макс. гостей', 'Max Guests')}</label>
                                 <input
                                   type="number"
                                   min={1}
                                   value={unit.maxGuests ?? 2}
                                   onChange={(e) => updateUnitRow(idx, { maxGuests: Number(e.target.value) })}
-                                  className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                                  className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                                 />
                               </div>
                               <div className="col-span-2 sm:col-span-4">
-                                <label className="text-[#9CA3AF] block mb-1">
+                                <label className="text-[#5E666E] block mb-1">
                                   {t('Конфигурация кроватей', 'Bed Configuration')}
                                 </label>
                                 <input
@@ -2399,37 +2402,37 @@ export default function AdminPropertyStudioModal({
                                   value={unit.bedConfiguration || ''}
                                   onChange={(e) => updateUnitRow(idx, { bedConfiguration: e.target.value })}
                                   placeholder={t('1 King, 2 односпальные, 1 диван-кровать', '1 King, 2 Singles, 1 Sofa Bed')}
-                                  className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                                  className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                                 />
                               </div>
                               <div className="sm:col-span-2">
-                                <label className="text-[#9CA3AF] block mb-1">{t('Всего м²', 'Total m²')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Всего м²', 'Total m²')}</label>
                                 <input
                                   type="number"
                                   min={15}
                                   value={unit.areaSqm}
                                   onChange={(e) => updateUnitRow(idx, { areaSqm: Number(e.target.value) })}
-                                  className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                                  className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                                 />
                               </div>
                               <div className="sm:col-span-1">
-                                <label className="text-[#9CA3AF] block mb-1">{t('Внут.', 'In m²')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Внут.', 'In m²')}</label>
                                 <input
                                   type="number"
                                   min={0}
                                   value={unit.indoorSqm ?? Math.round(unit.areaSqm * 0.8)}
                                   onChange={(e) => updateUnitRow(idx, { indoorSqm: Number(e.target.value) })}
-                                  className="w-full px-1.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                                  className="w-full px-1.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                                 />
                               </div>
                               <div className="sm:col-span-1">
-                                <label className="text-[#9CA3AF] block mb-1">{t('Терр.', 'Out m²')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Терр.', 'Out m²')}</label>
                                 <input
                                   type="number"
                                   min={0}
                                   value={unit.outdoorSqm ?? Math.round(unit.areaSqm * 0.2)}
                                   onChange={(e) => updateUnitRow(idx, { outdoorSqm: Number(e.target.value) })}
-                                  className="w-full px-1.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                                  className="w-full px-1.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                                 />
                               </div>
                             </div>
@@ -2437,13 +2440,13 @@ export default function AdminPropertyStudioModal({
                             {/* Row 3: Check-in, Wi-Fi, Kitchen, Furnishing */}
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                               <div>
-                                <label className="text-[#9CA3AF] block mb-1">{t('Способ заселения', 'Check-in Method')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Способ заселения', 'Check-in Method')}</label>
                                 <select
                                   value={unit.checkInMethod || 'smart_lock'}
                                   onChange={(e) =>
                                     updateUnitRow(idx, { checkInMethod: e.target.value as UnitCheckInMethod })
                                   }
-                                  className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                                  className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                                 >
                                   <option value="smart_lock">{t('Умный замок (Smart Lock)', 'Smart Lock (Self Check-in)')}</option>
                                   <option value="keybox">{t('Сейф для ключей', 'Keybox / Lockbox')}</option>
@@ -2452,23 +2455,23 @@ export default function AdminPropertyStudioModal({
                                 </select>
                               </div>
                               <div>
-                                <label className="text-[#9CA3AF] block mb-1">{t('Wi-Fi (Мбит/с)', 'Wi-Fi Speed (Mbps)')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Wi-Fi (Мбит/с)', 'Wi-Fi Speed (Mbps)')}</label>
                                 <input
                                   type="number"
                                   min={10}
                                   value={unit.wifiMbps ?? 500}
                                   onChange={(e) => updateUnitRow(idx, { wifiMbps: Number(e.target.value) })}
-                                  className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                                  className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                                 />
                               </div>
                               <div>
-                                <label className="text-[#9CA3AF] block mb-1">{t('Кухня', 'Kitchen Type')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Кухня', 'Kitchen Type')}</label>
                                 <select
                                   value={unit.kitchenType || 'full_kitchen'}
                                   onChange={(e) =>
                                     updateUnitRow(idx, { kitchenType: e.target.value as UnitKitchenType })
                                   }
-                                  className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                                  className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                                 >
                                   <option value="full_kitchen">{t('Полноценная кухня', 'Full Kitchen')}</option>
                                   <option value="chef_kitchen">{t('Шеф-кухня с островом', 'Chef Kitchen')}</option>
@@ -2477,7 +2480,7 @@ export default function AdminPropertyStudioModal({
                                 </select>
                               </div>
                               <div>
-                                <label className="text-[#9CA3AF] block mb-1">{t('Меблировка', 'Furnishing')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Меблировка', 'Furnishing')}</label>
                                 <select
                                   value={unit.furnishing || 'fully_furnished'}
                                   onChange={(e) =>
@@ -2485,7 +2488,7 @@ export default function AdminPropertyStudioModal({
                                       furnishing: e.target.value as StudioUnitDraft['furnishing'],
                                     })
                                   }
-                                  className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                                  className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                                 >
                                   <option value="fully_furnished">{t('Полностью меблирован', 'Fully Furnished')}</option>
                                   <option value="designer_package">{t('Дизайнерский пакет', 'Designer Package')}</option>
@@ -2495,9 +2498,9 @@ export default function AdminPropertyStudioModal({
                             </div>
 
                             {/* Row 4: Per-Unit Pricing */}
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-3 rounded-lg bg-[#141619] border border-white/[0.06]">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-3 rounded-lg bg-white border border-[#14171A]/[0.06]">
                               <div>
-                                <label className="text-[#9CA3AF] block mb-1">
+                                <label className="text-[#5E666E] block mb-1">
                                   {t('Базовая ночь (USD)', 'Base Nightly (USD)')}
                                 </label>
                                 <input
@@ -2506,11 +2509,11 @@ export default function AdminPropertyStudioModal({
                                   disabled={!dealModes.includes('rent_short')}
                                   value={unit.pricePerNight}
                                   onChange={(e) => updateUnitRow(idx, { pricePerNight: Number(e.target.value) })}
-                                  className="w-full px-2.5 py-1.5 bg-[#0B0C0E] border border-white/[0.1] rounded font-mono text-[#E5B84B] disabled:opacity-40"
+                                  className="w-full px-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded font-mono text-[#0F4C4C] disabled:opacity-40"
                                 />
                               </div>
                               <div>
-                                <label className="text-[#9CA3AF] block mb-1">
+                                <label className="text-[#5E666E] block mb-1">
                                   {t('Аренда / мес (USD)', 'Monthly Lease (USD)')}
                                 </label>
                                 <input
@@ -2519,11 +2522,11 @@ export default function AdminPropertyStudioModal({
                                   disabled={!dealModes.includes('rent_long')}
                                   value={unit.pricePerMonth}
                                   onChange={(e) => updateUnitRow(idx, { pricePerMonth: Number(e.target.value) })}
-                                  className="w-full px-2.5 py-1.5 bg-[#0B0C0E] border border-white/[0.1] rounded font-mono text-[#F4F4F0] disabled:opacity-40"
+                                  className="w-full px-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded font-mono text-[#14171A] disabled:opacity-40"
                                 />
                               </div>
                               <div>
-                                <label className="text-[#9CA3AF] block mb-1">
+                                <label className="text-[#5E666E] block mb-1">
                                   {t('Цена продажи (USD)', 'Sale Price (USD)')}
                                 </label>
                                 <input
@@ -2532,14 +2535,14 @@ export default function AdminPropertyStudioModal({
                                   disabled={!dealModes.includes('buy_new') && !dealModes.includes('buy_resale')}
                                   value={unit.salePrice}
                                   onChange={(e) => updateUnitRow(idx, { salePrice: Number(e.target.value) })}
-                                  className="w-full px-2.5 py-1.5 bg-[#0B0C0E] border border-white/[0.1] rounded font-mono text-emerald-300 disabled:opacity-40"
+                                  className="w-full px-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded font-mono text-[#157F56] disabled:opacity-40"
                                 />
                               </div>
                             </div>
 
                             {/* Row 5: Unit-Specific Amenities & Safety */}
                             <div className="space-y-2">
-                              <span className="text-[11px] font-medium text-[#9CA3AF] block">
+                              <span className="text-[11px] font-medium text-[#5E666E] block">
                                 {t('Оснащение внутри этого юнита (Unit-Level Amenities)', 'Private Unit Amenities')}
                               </span>
                               <div className="flex flex-wrap gap-1.5">
@@ -2558,8 +2561,8 @@ export default function AdminPropertyStudioModal({
                                       onClick={() => toggleUnitChip(idx, 'unitAmenities', am)}
                                       className={`px-2 py-1 rounded-md border text-[11px] cursor-pointer ${
                                         active
-                                          ? 'border-[#E5B84B] bg-[#E5B84B]/15 text-[#F4F4F0]'
-                                          : 'border-white/[0.08] bg-[#141619] text-[#9CA3AF]'
+                                          ? 'border-[#0F4C4C] bg-[#0F4C4C]/15 text-[#14171A]'
+                                          : 'border-[#14171A]/[0.08] bg-white text-[#5E666E]'
                                       }`}
                                     >
                                       {am}
@@ -2570,7 +2573,7 @@ export default function AdminPropertyStudioModal({
                             </div>
 
                             <div className="space-y-2">
-                              <span className="text-[11px] font-medium text-[#9CA3AF] block">
+                              <span className="text-[11px] font-medium text-[#5E666E] block">
                                 {t('Безопасность в юните', 'Unit Safety Features')}
                               </span>
                               <div className="flex flex-wrap gap-1.5">
@@ -2584,7 +2587,7 @@ export default function AdminPropertyStudioModal({
                                       className={`px-2 py-1 rounded-md border text-[11px] cursor-pointer ${
                                         active
                                           ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-100'
-                                          : 'border-white/[0.08] bg-[#141619] text-[#9CA3AF]'
+                                          : 'border-[#14171A]/[0.08] bg-white text-[#5E666E]'
                                       }`}
                                     >
                                       {sf}
@@ -2595,13 +2598,13 @@ export default function AdminPropertyStudioModal({
                             </div>
 
                             {/* Row 6: Per-Unit Media (Floorplan, Video, Photos) */}
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-white/[0.06]">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-[#14171A]/[0.06]">
                               <div>
-                                <label className="text-[#9CA3AF] block mb-1">{t('Планировка юнита', 'Unit Floorplan')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Планировка юнита', 'Unit Floorplan')}</label>
                                 <select
                                   value={unit.floorplanImage || ''}
                                   onChange={(e) => updateUnitRow(idx, { floorplanImage: e.target.value })}
-                                  className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                                  className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                                 >
                                   <option value="">{t('Без планировки', 'None')}</option>
                                   {FLOORPLAN_PRESETS.map((fp) => (
@@ -2612,7 +2615,7 @@ export default function AdminPropertyStudioModal({
                                 </select>
                               </div>
                               <div>
-                                <label className="text-[#9CA3AF] block mb-1">
+                                <label className="text-[#5E666E] block mb-1">
                                   {t('Видео-обзор юнита (URL)', 'Unit Video Tour URL')}
                                 </label>
                                 <input
@@ -2620,11 +2623,11 @@ export default function AdminPropertyStudioModal({
                                   value={unit.videoUrl || ''}
                                   onChange={(e) => updateUnitRow(idx, { videoUrl: e.target.value })}
                                   placeholder="https://youtube.com/..."
-                                  className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                                  className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                                 />
                               </div>
                               <div>
-                                <label className="text-[#9CA3AF] block mb-1">
+                                <label className="text-[#5E666E] block mb-1">
                                   {t('Добавить фото юнита (URL)', 'Add Unit Photo URL')} ({unit.photos?.length || 0})
                                 </label>
                                 <div className="flex gap-1.5">
@@ -2635,7 +2638,7 @@ export default function AdminPropertyStudioModal({
                                       setUnitPhotoDrafts((prev) => ({ ...prev, [idx]: e.target.value }))
                                     }
                                     placeholder="https://..."
-                                    className="flex-1 px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                                    className="flex-1 px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                                   />
                                   <button
                                     type="button"
@@ -2647,10 +2650,22 @@ export default function AdminPropertyStudioModal({
                                       });
                                       setUnitPhotoDrafts((prev) => ({ ...prev, [idx]: '' }));
                                     }}
-                                    className="px-2.5 py-1.5 bg-[#23272F] text-[#E5B84B] rounded-md font-semibold cursor-pointer"
+                                    className="px-2.5 py-1.5 bg-[#F2EFE9] text-[#0F4C4C] rounded-md font-semibold cursor-pointer"
                                   >
                                     +
                                   </button>
+                                </div>
+                                <div className="mt-1.5">
+                                  <PhotoUploadButton
+                                    compact
+                                    scope={`${initialComplex?.id || 'new_listing'}_unit${idx}`}
+                                    remaining={10 - (unit.photos?.length || 0)}
+                                    onUploaded={(url) =>
+                                      setUnits((prev) =>
+                                        prev.map((u, i) => (i === idx ? { ...u, photos: [...(u.photos || []), url].slice(0, 10) } : u))
+                                      )
+                                    }
+                                  />
                                 </div>
                               </div>
                             </div>
@@ -2660,7 +2675,7 @@ export default function AdminPropertyStudioModal({
                                 {unit.photos.map((pUrl, pIdx) => (
                                   <div
                                     key={`${pUrl}_${pIdx}`}
-                                    className="relative w-16 h-12 rounded-md overflow-hidden border border-white/[0.15]"
+                                    className="relative w-16 h-12 rounded-md overflow-hidden border border-[#14171A]/[0.15]"
                                   >
                                     <img
                                       src={resolveListingImage(pUrl)}
@@ -2674,7 +2689,7 @@ export default function AdminPropertyStudioModal({
                                           photos: (unit.photos || []).filter((_, i) => i !== pIdx),
                                         })
                                       }
-                                      className="absolute top-0.5 right-0.5 p-0.5 rounded bg-black/75 text-rose-300 cursor-pointer"
+                                      className="absolute top-0.5 right-0.5 p-0.5 rounded bg-black/75 text-[#C53030] cursor-pointer"
                                     >
                                       <X className="w-2.5 h-2.5" />
                                     </button>
@@ -2697,143 +2712,143 @@ export default function AdminPropertyStudioModal({
             {step === 'rates_calendar' && (
               <div className="space-y-5">
                 {/* Base, Weekend & Seasonal Rates */}
-                <div className="bg-[#0B0C0E] border border-white/[0.1] p-4 rounded-xl space-y-3">
-                  <span className="text-[#F4F4F0] font-semibold block">
+                <div className="bg-[#FAF8F4] border border-[#14171A]/[0.1] p-4 rounded-xl space-y-3">
+                  <span className="text-[#14171A] font-semibold block">
                     {t('Базовый, выходной и сезонные тарифы (USD / ночь)', 'Base, Weekend & Seasonal Nightly Rates (USD)')}
                   </span>
                   <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">{t('Базовая ночь', 'Base Nightly')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Базовая ночь', 'Base Nightly')}</label>
                       <input
                         type="number"
                         min={10}
                         value={baseNightlyRate}
                         onChange={(e) => setBaseNightlyRate(Number(e.target.value))}
-                        className="w-full px-3 py-2 bg-[#141619] border border-[#E5B84B]/40 rounded-md font-mono text-[#E5B84B]"
+                        className="w-full px-3 py-2 bg-white border border-[#0F4C4C]/40 rounded-md font-mono text-[#0F4C4C]"
                       />
                     </div>
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">{t('Выходные (Пт–Сб)', 'Weekend (Fri–Sat)')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Выходные (Пт–Сб)', 'Weekend (Fri–Sat)')}</label>
                       <input
                         type="number"
                         min={0}
                         value={weekendNightlyRate}
                         onChange={(e) => setWeekendNightlyRate(Number(e.target.value))}
-                        className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                        className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                       />
                     </div>
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">{t('Пик (Дек–Фев)', 'Peak (Dec–Feb)')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Пик (Дек–Фев)', 'Peak (Dec–Feb)')}</label>
                       <input
                         type="number"
                         min={0}
                         value={peakNightlyRate}
                         onChange={(e) => setPeakNightlyRate(Number(e.target.value))}
-                        className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                        className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                       />
                     </div>
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">{t('Высокий (Мар–Апр, Ноя)', 'High (Mar–Apr, Nov)')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Высокий (Мар–Апр, Ноя)', 'High (Mar–Apr, Nov)')}</label>
                       <input
                         type="number"
                         min={0}
                         value={highNightlyRate}
                         onChange={(e) => setHighNightlyRate(Number(e.target.value))}
-                        className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                        className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                       />
                     </div>
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">{t('Зелёный (Май–Окт)', 'Green (May–Oct)')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Зелёный (Май–Окт)', 'Green (May–Oct)')}</label>
                       <input
                         type="number"
                         min={0}
                         value={greenNightlyRate}
                         onChange={(e) => setGreenNightlyRate(Number(e.target.value))}
-                        className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                        className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                       />
                     </div>
                   </div>
                 </div>
 
                 {/* Airbnb Length-of-Stay & Promotional Discounts */}
-                <div className="bg-[#0B0C0E] border border-white/[0.1] p-4 rounded-xl space-y-3">
-                  <span className="text-[#F4F4F0] font-semibold block">
+                <div className="bg-[#FAF8F4] border border-[#14171A]/[0.1] p-4 rounded-xl space-y-3">
+                  <span className="text-[#14171A] font-semibold block">
                     {t('Скидки (длительность, раннее бронирование и горящие даты)', 'Airbnb Discounts (LOS, Early-Bird & Last-Minute)')}
                   </span>
                   <div className="grid grid-cols-2 sm:grid-cols-7 gap-2.5">
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">{t('7+ ночей %', 'Weekly 7+n %')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('7+ ночей %', 'Weekly 7+n %')}</label>
                       <input
                         type="number"
                         min={0}
                         max={60}
                         value={weeklyDiscountPct}
                         onChange={(e) => setWeeklyDiscountPct(Number(e.target.value))}
-                        className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                        className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                       />
                     </div>
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">{t('28+ ночей %', 'Monthly 28+n %')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('28+ ночей %', 'Monthly 28+n %')}</label>
                       <input
                         type="number"
                         min={0}
                         max={70}
                         value={monthlyDiscountPct}
                         onChange={(e) => setMonthlyDiscountPct(Number(e.target.value))}
-                        className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                        className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                       />
                     </div>
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">{t('90+ ночей %', 'Quarterly 90+n %')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('90+ ночей %', 'Quarterly 90+n %')}</label>
                       <input
                         type="number"
                         min={0}
                         max={75}
                         value={quarterlyDiscountPct}
                         onChange={(e) => setQuarterlyDiscountPct(Number(e.target.value))}
-                        className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                        className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                       />
                     </div>
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">{t('Early-Bird %', 'Early-Bird %')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Early-Bird %', 'Early-Bird %')}</label>
                       <input
                         type="number"
                         min={0}
                         max={50}
                         value={earlyBirdDiscountPct}
                         onChange={(e) => setEarlyBirdDiscountPct(Number(e.target.value))}
-                        className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-emerald-300"
+                        className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#157F56]"
                       />
                     </div>
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">{t('За N+ дн.', 'Days Ahead')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('За N+ дн.', 'Days Ahead')}</label>
                       <input
                         type="number"
                         min={7}
                         value={earlyBirdDaysAhead}
                         onChange={(e) => setEarlyBirdDaysAhead(Number(e.target.value))}
-                        className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                        className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                       />
                     </div>
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">{t('Last-Min %', 'Last-Min %')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Last-Min %', 'Last-Min %')}</label>
                       <input
                         type="number"
                         min={0}
                         max={50}
                         value={lastMinuteDiscountPct}
                         onChange={(e) => setLastMinuteDiscountPct(Number(e.target.value))}
-                        className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-sky-300"
+                        className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#1D5FA8]"
                       />
                     </div>
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">{t('В пред. N дн.', 'Within Days')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('В пред. N дн.', 'Within Days')}</label>
                       <input
                         type="number"
                         min={1}
                         value={lastMinuteWithinDays}
                         onChange={(e) => setLastMinuteWithinDays(Number(e.target.value))}
-                        className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                        className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                       />
                     </div>
                   </div>
@@ -2841,43 +2856,43 @@ export default function AdminPropertyStudioModal({
 
                 {/* Fees, Extra Guests, Utilities & Availability Rules */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <div className="bg-[#0B0C0E] border border-white/[0.1] p-4 rounded-xl space-y-3">
-                    <span className="text-[#F4F4F0] font-semibold block">
+                  <div className="bg-[#FAF8F4] border border-[#14171A]/[0.1] p-4 rounded-xl space-y-3">
+                    <span className="text-[#14171A] font-semibold block">
                       {t('Сборы, доп. гости и коммунальные платежи', 'Fees, Extra Guests & Utilities')}
                     </span>
                     <div className="grid grid-cols-2 gap-2.5">
                       <div>
-                        <label className="text-[#9CA3AF] block mb-1">{t('Уборка (USD)', 'Cleaning Fee (USD)')}</label>
+                        <label className="text-[#5E666E] block mb-1">{t('Уборка (USD)', 'Cleaning Fee (USD)')}</label>
                         <input
                           type="number"
                           min={0}
                           value={cleaningFee}
                           onChange={(e) => setCleaningFee(Number(e.target.value))}
-                          className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                          className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                         />
                       </div>
                       <div>
-                        <label className="text-[#9CA3AF] block mb-1">{t('Депозит (USD)', 'Security Deposit (USD)')}</label>
+                        <label className="text-[#5E666E] block mb-1">{t('Депозит (USD)', 'Security Deposit (USD)')}</label>
                         <input
                           type="number"
                           min={0}
                           value={securityDeposit}
                           onChange={(e) => setSecurityDeposit(Number(e.target.value))}
-                          className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                          className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                         />
                       </div>
                       <div>
-                        <label className="text-[#9CA3AF] block mb-1">{t('Гостей в тарифе', 'Included Guests')}</label>
+                        <label className="text-[#5E666E] block mb-1">{t('Гостей в тарифе', 'Included Guests')}</label>
                         <input
                           type="number"
                           min={1}
                           value={includedGuests}
                           onChange={(e) => setIncludedGuests(Number(e.target.value))}
-                          className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                          className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                         />
                       </div>
                       <div>
-                        <label className="text-[#9CA3AF] block mb-1">
+                        <label className="text-[#5E666E] block mb-1">
                           {t('Доп. гость / ночь (USD)', 'Extra Guest / nt (USD)')}
                         </label>
                         <input
@@ -2885,11 +2900,11 @@ export default function AdminPropertyStudioModal({
                           min={0}
                           value={extraGuestFeePerNight}
                           onChange={(e) => setExtraGuestFeePerNight(Number(e.target.value))}
-                          className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                          className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                         />
                       </div>
                       <div className="col-span-2">
-                        <label className="text-[#9CA3AF] block mb-1">{t('Коммунальные услуги', 'Utility Billing Mode')}</label>
+                        <label className="text-[#5E666E] block mb-1">{t('Коммунальные услуги', 'Utility Billing Mode')}</label>
                         <select
                           value={utilityBillingMode}
                           onChange={(e) =>
@@ -2897,7 +2912,7 @@ export default function AdminPropertyStudioModal({
                               e.target.value as 'included' | 'metered_electricity' | 'metered_all'
                             )
                           }
-                          className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                          className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                         >
                           <option value="included">{t('Всё включено в тариф', 'All Utilities Included')}</option>
                           <option value="metered_electricity">
@@ -2911,34 +2926,34 @@ export default function AdminPropertyStudioModal({
                     </div>
                   </div>
 
-                  <div className="bg-[#0B0C0E] border border-white/[0.1] p-4 rounded-xl space-y-3">
-                    <span className="text-[#F4F4F0] font-semibold block">
+                  <div className="bg-[#FAF8F4] border border-[#14171A]/[0.1] p-4 rounded-xl space-y-3">
+                    <span className="text-[#14171A] font-semibold block">
                       {t('Правила бронирования и отмены', 'Booking Rules & Cancellation')}
                     </span>
                     <div className="grid grid-cols-2 gap-2.5">
                       <div>
-                        <label className="text-[#9CA3AF] block mb-1">{t('Мин. ночей', 'Min Nights')}</label>
+                        <label className="text-[#5E666E] block mb-1">{t('Мин. ночей', 'Min Nights')}</label>
                         <input
                           type="number"
                           min={1}
                           value={minNights}
                           onChange={(e) => setMinNights(Number(e.target.value))}
-                          className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                          className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                         />
                       </div>
                       <div>
-                        <label className="text-[#9CA3AF] block mb-1">{t('Макс. ночей', 'Max Nights')}</label>
+                        <label className="text-[#5E666E] block mb-1">{t('Макс. ночей', 'Max Nights')}</label>
                         <input
                           type="number"
                           min={1}
                           max={365}
                           value={maxNights}
                           onChange={(e) => setMaxNights(Number(e.target.value))}
-                          className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                          className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                         />
                       </div>
                       <div>
-                        <label className="text-[#9CA3AF] block mb-1">
+                        <label className="text-[#5E666E] block mb-1">
                           {t('Заблаговременность (дн.)', 'Advance Notice (days)')}
                         </label>
                         <input
@@ -2947,11 +2962,11 @@ export default function AdminPropertyStudioModal({
                           max={30}
                           value={advanceNoticeDays}
                           onChange={(e) => setAdvanceNoticeDays(Number(e.target.value))}
-                          className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                          className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                         />
                       </div>
                       <div>
-                        <label className="text-[#9CA3AF] block mb-1">
+                        <label className="text-[#5E666E] block mb-1">
                           {t('Буфер уборки (дн.)', 'Prep Buffer (days)')}
                         </label>
                         <input
@@ -2960,11 +2975,11 @@ export default function AdminPropertyStudioModal({
                           max={3}
                           value={prepBufferDays}
                           onChange={(e) => setPrepBufferDays(Number(e.target.value))}
-                          className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                          className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                         />
                       </div>
                       <div>
-                        <label className="text-[#9CA3AF] block mb-1">{t('Политика отмены', 'Cancellation')}</label>
+                        <label className="text-[#5E666E] block mb-1">{t('Политика отмены', 'Cancellation')}</label>
                         <select
                           value={cancellationPolicy}
                           onChange={(e) =>
@@ -2972,7 +2987,7 @@ export default function AdminPropertyStudioModal({
                               e.target.value as 'flexible' | 'moderate' | 'strict' | 'non_refundable'
                             )
                           }
-                          className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                          className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                         >
                           <option value="flexible">{t('Гибкая (24ч)', 'Flexible (24h)')}</option>
                           <option value="moderate">{t('Умеренная (5 дн.)', 'Moderate (5 days)')}</option>
@@ -2990,12 +3005,12 @@ export default function AdminPropertyStudioModal({
                           }}
                           className={`w-full px-3 py-2 rounded-md border font-semibold cursor-pointer ${
                             instantBook
-                              ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200'
-                              : 'border-white/[0.1] bg-[#141619] text-[#9CA3AF]'
+                              ? 'border-emerald-500/50 bg-emerald-500/15 text-[#157F56]'
+                              : 'border-[#14171A]/[0.1] bg-white text-[#5E666E]'
                           }`}
                         >
                           {instantBook
-                            ? t('Instant Book: ВКЛ', 'Instant Book: ON')
+                            ? t('Мгновенная бронь: ВКЛ', 'Instant Book: ON')
                             : t('По запросу', 'Request to Book')}
                         </button>
                       </div>
@@ -3004,22 +3019,22 @@ export default function AdminPropertyStudioModal({
                 </div>
 
                 {/* Hybrid Calendar Ownership, Commission Override & Featured Pin */}
-                <div className="bg-[#0B0C0E] border border-[#E5B84B]/25 p-4 rounded-xl space-y-3 text-xs">
+                <div className="bg-[#FAF8F4] border border-[#0F4C4C]/25 p-4 rounded-xl space-y-3 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-[#E5B84B]">
+                    <span className="font-semibold text-[#0F4C4C]">
                       {t(
                         'Управление календарём, комиссия и продвижение',
                         'Calendar Ownership, Commission Override & Merchandising'
                       )}
                     </span>
-                    <span className="text-[11px] text-[#9CA3AF]">
+                    <span className="text-[11px] text-[#5E666E]">
                       {t('Защита эскроу активна всегда', 'Escrow Protection always active')}
                     </span>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">
+                      <label className="text-[#5E666E] block mb-1">
                         {t('Режим владения календарём', 'Calendar Ownership Mode')}
                       </label>
                       <select
@@ -3029,7 +3044,7 @@ export default function AdminPropertyStudioModal({
                           setCalendarOwnership(mode);
                           setInstantBook(mode === 'platform_owned');
                         }}
-                        className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                        className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       >
                         <option value="platform_owned">
                           {t(
@@ -3048,7 +3063,7 @@ export default function AdminPropertyStudioModal({
 
                     {calendarOwnership === 'partner_external' && (
                       <div>
-                        <label className="text-[#9CA3AF] block mb-1">
+                        <label className="text-[#5E666E] block mb-1">
                           {t('SLA подтверждения партнёром (часов)', 'Partner Confirmation SLA (hours)')}
                         </label>
                         <input
@@ -3057,7 +3072,7 @@ export default function AdminPropertyStudioModal({
                           max={72}
                           value={partnerConfirmationSlaHours}
                           onChange={(e) => setPartnerConfirmationSlaHours(Number(e.target.value))}
-                          className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                          className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                         />
                       </div>
                     )}
@@ -3065,7 +3080,7 @@ export default function AdminPropertyStudioModal({
                     {isAdmin && (
                       <>
                         <div>
-                          <label className="text-[#9CA3AF] block mb-1">
+                          <label className="text-[#5E666E] block mb-1">
                             {t(
                               'Индивидуальная комиссия объекта % (пусто = по тарифу партнёра/вертикали)',
                               'Listing Commission Override % (blank = inherit partner/vertical)'
@@ -3079,11 +3094,11 @@ export default function AdminPropertyStudioModal({
                             placeholder="e.g. 12"
                             value={commissionOverridePct}
                             onChange={(e) => setCommissionOverridePct(e.target.value)}
-                            className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#E5B84B]"
+                            className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#0F4C4C]"
                           />
                         </div>
                         <div>
-                          <label className="text-[#9CA3AF] block mb-1">
+                          <label className="text-[#5E666E] block mb-1">
                             {t(
                               'Приоритет в каталоге (0–999, выше = в топе)',
                               'Featured Pin Priority (0–999, higher pins first)'
@@ -3095,7 +3110,7 @@ export default function AdminPropertyStudioModal({
                             max={999}
                             value={featuredPriority}
                             onChange={(e) => setFeaturedPriority(Number(e.target.value))}
-                            className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                            className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                           />
                         </div>
                       </>
@@ -3105,9 +3120,9 @@ export default function AdminPropertyStudioModal({
 
                 {/* Sale / Investment Metrics when Buy Mode is enabled */}
                 {(dealModes.includes('buy_new') || dealModes.includes('buy_resale')) && (
-                  <div className="bg-[#0B0C0E] border border-white/[0.08] p-4 rounded-xl grid grid-cols-2 gap-3">
+                  <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] p-4 rounded-xl grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">
+                      <label className="text-[#5E666E] block mb-1">
                         {t('Прогноз чистой доходности (% годовых)', 'Projected Net Yield (% / yr)')}
                       </label>
                       <input
@@ -3117,11 +3132,11 @@ export default function AdminPropertyStudioModal({
                         max={40}
                         value={projectedYield}
                         onChange={(e) => setProjectedYield(Number(e.target.value))}
-                        className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-emerald-300"
+                        className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#157F56]"
                       />
                     </div>
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">
+                      <label className="text-[#5E666E] block mb-1">
                         {t('Прогноз загрузки (%)', 'Projected Occupancy (%)')}
                       </label>
                       <input
@@ -3130,19 +3145,19 @@ export default function AdminPropertyStudioModal({
                         max={100}
                         value={occupancyRate}
                         onChange={(e) => setOccupancyRate(Number(e.target.value))}
-                        className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                        className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
                       />
                     </div>
                   </div>
                 )}
 
                 {initialComplex?.id && (
-                  <div className="p-3.5 rounded-xl bg-[#0B0C0E] border border-white/[0.1] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                  <div className="p-3.5 rounded-xl bg-[#FAF8F4] border border-[#14171A]/[0.1] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                     <div className="min-w-0">
-                      <span className="font-semibold text-[#F4F4F0] block">
+                      <span className="font-semibold text-[#14171A] block">
                         {t('Экспорт календаря iCal (.ics) для Airbnb / Booking.com', 'Live RFC 5545 iCal (.ics) Sync Feed')}
                       </span>
-                      <span className="font-mono text-[11px] text-[#9CA3AF] truncate block">
+                      <span className="font-mono text-[11px] text-[#5E666E] truncate block">
                         {`/api/ical/${initialComplex.id}.ics`}
                       </span>
                     </div>
@@ -3153,7 +3168,7 @@ export default function AdminPropertyStudioModal({
                           const feedUrl = `${window.location.origin}/api/ical/${initialComplex.id}.ics?title=${encodeURIComponent(initialComplex.title)}`;
                           navigator.clipboard?.writeText(feedUrl);
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-[#141619] hover:bg-[#1E2228] border border-white/[0.14] text-[#E5B84B] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg bg-white hover:bg-[#F2EFE9] border border-[#14171A]/[0.14] text-[#0F4C4C] font-semibold inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Copy className="w-3.5 h-3.5" />
                         <span>{t('Копировать URL', 'Copy Feed URL')}</span>
@@ -3161,7 +3176,7 @@ export default function AdminPropertyStudioModal({
                       <a
                         href={`/api/ical/${initialComplex.id}.ics?title=${encodeURIComponent(initialComplex.title)}`}
                         download={`${initialComplex.id}.ics`}
-                        className="px-3 py-1.5 rounded-lg bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold"
+                        className="px-3 py-1.5 rounded-lg bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold"
                       >
                         {t('Скачать .ics', 'Download .ics')}
                       </a>
@@ -3192,13 +3207,13 @@ export default function AdminPropertyStudioModal({
             {step === 'media' && (
               <div className="space-y-5">
                 {/* Active Photo Gallery with Cover Selector */}
-                <div className="bg-[#0B0C0E] border border-white/[0.1] p-4 rounded-xl space-y-3">
+                <div className="bg-[#FAF8F4] border border-[#14171A]/[0.1] p-4 rounded-xl space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
-                      <span className="text-[#F4F4F0] font-semibold block">
+                      <span className="text-[#14171A] font-semibold block">
                         {t('Активная фотогалерея объекта', 'Active Property Gallery')} ({galleryImages.length}/16)
                       </span>
-                      <span className="text-[11px] text-[#9CA3AF]">
+                      <span className="text-[11px] text-[#5E666E]">
                         {t(
                           'Первое фото используется как обложка карточки. Нажмите ★ чтобы сделать фото главным.',
                           'First photo is the listing cover. Click ★ on any photo to make it the cover.'
@@ -3212,7 +3227,7 @@ export default function AdminPropertyStudioModal({
                       <div
                         key={`${imgId}_${idx}`}
                         className={`relative aspect-[16/10] rounded-lg overflow-hidden border ${
-                          idx === 0 ? 'border-[#E5B84B] ring-1 ring-[#E5B84B]' : 'border-white/[0.12]'
+                          idx === 0 ? 'border-[#0F4C4C] ring-1 ring-[#0F4C4C]' : 'border-[#14171A]/[0.12]'
                         }`}
                       >
                         <img
@@ -3221,7 +3236,7 @@ export default function AdminPropertyStudioModal({
                           className="w-full h-full object-cover"
                         />
                         {idx === 0 && (
-                          <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-[#E5B84B] text-[#0B0C0E] text-[10px] font-bold">
+                          <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-[#0F4C4C] text-white text-[10px] font-bold">
                             {t('Обложка', 'Cover')}
                           </span>
                         )}
@@ -3231,7 +3246,7 @@ export default function AdminPropertyStudioModal({
                               type="button"
                               onClick={() => setAsCoverPhoto(idx)}
                               title={t('Сделать обложкой', 'Set as cover')}
-                              className="p-1 rounded bg-black/75 text-[#E5B84B] hover:bg-black cursor-pointer"
+                              className="p-1 rounded bg-black/75 text-[#0F4C4C] hover:bg-black cursor-pointer"
                             >
                               <Star className="w-3 h-3" />
                             </button>
@@ -3240,7 +3255,7 @@ export default function AdminPropertyStudioModal({
                             <button
                               type="button"
                               onClick={() => setGalleryImages((prev) => prev.filter((_, i) => i !== idx))}
-                              className="p-1 rounded bg-black/75 text-rose-300 hover:bg-black cursor-pointer"
+                              className="p-1 rounded bg-black/75 text-[#C53030] hover:bg-black cursor-pointer"
                             >
                               <Trash2 className="w-3 h-3" />
                             </button>
@@ -3250,10 +3265,18 @@ export default function AdminPropertyStudioModal({
                     ))}
                   </div>
 
+                  <div className="pt-2">
+                    <PhotoUploadButton
+                      scope={initialComplex?.id || 'new_listing'}
+                      remaining={16 - galleryImages.length}
+                      onUploaded={(url) => setGalleryImages((prev) => [...prev, url].slice(0, 16))}
+                    />
+                  </div>
+
                   {/* Single URL + Bulk URLs Paste */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-white/[0.06]">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#14171A]/[0.06]">
                     <div className="space-y-1.5">
-                      <label className="text-[11px] text-[#9CA3AF] block">
+                      <label className="text-[11px] text-[#5E666E] block">
                         {t('Добавить одно фото (HTTPS URL)', 'Add Single Photo (HTTPS URL)')}
                       </label>
                       <div className="flex gap-1.5">
@@ -3262,12 +3285,12 @@ export default function AdminPropertyStudioModal({
                           value={customPhotoUrl}
                           onChange={(e) => setCustomPhotoUrl(e.target.value)}
                           placeholder="https://images.unsplash.com/..."
-                          className="flex-1 px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-lg text-[#F4F4F0]"
+                          className="flex-1 px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-lg text-[#14171A]"
                         />
                         <button
                           type="button"
                           onClick={addCustomPhoto}
-                          className="px-3 py-2 bg-[#23272F] hover:bg-[#2E3440] text-[#E5B84B] font-semibold rounded-lg cursor-pointer"
+                          className="px-3 py-2 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#0F4C4C] font-semibold rounded-lg cursor-pointer"
                         >
                           {t('Добавить', 'Add')}
                         </button>
@@ -3275,7 +3298,7 @@ export default function AdminPropertyStudioModal({
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-[11px] text-[#9CA3AF] block">
+                      <label className="text-[11px] text-[#5E666E] block">
                         {t('Массовый импорт фото (вставьте ссылки по одной в строке)', 'Bulk Import Photo URLs (one HTTPS URL per line)')}
                       </label>
                       <div className="flex gap-1.5">
@@ -3284,12 +3307,12 @@ export default function AdminPropertyStudioModal({
                           value={bulkUrlsText}
                           onChange={(e) => setBulkUrlsText(e.target.value)}
                           placeholder={'https://...\nhttps://...'}
-                          className="flex-1 px-3 py-1.5 bg-[#141619] border border-white/[0.1] rounded-lg text-[#F4F4F0]"
+                          className="flex-1 px-3 py-1.5 bg-white border border-[#14171A]/[0.1] rounded-lg text-[#14171A]"
                         />
                         <button
                           type="button"
                           onClick={importBulkPhotos}
-                          className="px-3 py-2 bg-[#E5B84B] text-[#0B0C0E] font-semibold rounded-lg cursor-pointer self-stretch"
+                          className="px-3 py-2 bg-[#0F4C4C] text-white font-semibold rounded-lg cursor-pointer self-stretch"
                         >
                           {t('Импорт', 'Import')}
                         </button>
@@ -3299,8 +3322,8 @@ export default function AdminPropertyStudioModal({
                 </div>
 
                 {/* Curated Photo Presets */}
-                <div className="bg-[#0B0C0E] border border-white/[0.08] p-4 rounded-xl space-y-2.5">
-                  <span className="text-[#F4F4F0] font-semibold block">
+                <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] p-4 rounded-xl space-y-2.5">
+                  <span className="text-[#14171A] font-semibold block">
                     {t('Библиотека архитектурных фото (нажмите для выбора)', 'Curated Architectural Library (click to toggle)')}
                   </span>
                   <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
@@ -3313,12 +3336,12 @@ export default function AdminPropertyStudioModal({
                           onClick={() => togglePresetPhoto(preset.id)}
                           className={`relative aspect-[16/10] rounded-lg overflow-hidden border transition-all cursor-pointer ${
                             active
-                              ? 'border-[#E5B84B] ring-2 ring-[#E5B84B]/60'
-                              : 'border-white/[0.1] opacity-70 hover:opacity-100'
+                              ? 'border-[#0F4C4C] ring-2 ring-[#0F4C4C]/60'
+                              : 'border-[#14171A]/[0.1] opacity-70 hover:opacity-100'
                           }`}
                         >
                           <img src={preset.src} alt={preset.label} className="w-full h-full object-cover" />
-                          <span className="absolute inset-x-0 bottom-0 px-1.5 py-0.5 bg-black/75 text-[9px] text-[#F4F4F0] truncate">
+                          <span className="absolute inset-x-0 bottom-0 px-1.5 py-0.5 bg-black/75 text-[9px] text-[#14171A] truncate">
                             {preset.label}
                           </span>
                         </button>
@@ -3328,10 +3351,10 @@ export default function AdminPropertyStudioModal({
                 </div>
 
                 {/* Video Walkthroughs */}
-                <div className="bg-[#0B0C0E] border border-white/[0.08] p-4 rounded-xl space-y-3">
+                <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] p-4 rounded-xl space-y-3">
                   <div className="flex items-center gap-2">
-                    <Video className="w-4 h-4 text-[#E5B84B]" />
-                    <span className="text-[#F4F4F0] font-semibold">
+                    <Video className="w-4 h-4 text-[#0F4C4C]" />
+                    <span className="text-[#14171A] font-semibold">
                       {t('Видео-туры (обзор, дрон, район)', 'Video Walkthroughs (Walkthrough / Drone / Area)')}
                     </span>
                   </div>
@@ -3341,21 +3364,21 @@ export default function AdminPropertyStudioModal({
                       value={newVideoTitle}
                       onChange={(e) => setNewVideoTitle(e.target.value)}
                       placeholder={t('Название видео', 'Video title')}
-                      className="sm:col-span-4 px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-lg text-[#F4F4F0]"
+                      className="sm:col-span-4 px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-lg text-[#14171A]"
                     />
                     <input
                       type="url"
                       value={newVideoUrl}
                       onChange={(e) => setNewVideoUrl(e.target.value)}
                       placeholder="https://youtube.com/watch?v=..."
-                      className="sm:col-span-4 px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-lg text-[#F4F4F0]"
+                      className="sm:col-span-4 px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-lg text-[#14171A]"
                     />
                     <select
                       value={newVideoType}
                       onChange={(e) =>
                         setNewVideoType(e.target.value as 'walkthrough' | 'drone' | 'neighborhood')
                       }
-                      className="sm:col-span-2 px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-lg text-[#F4F4F0]"
+                      className="sm:col-span-2 px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-lg text-[#14171A]"
                     >
                       <option value="walkthrough">{t('Обзор', 'Walkthrough')}</option>
                       <option value="drone">{t('Дрон', 'Drone')}</option>
@@ -3378,7 +3401,7 @@ export default function AdminPropertyStudioModal({
                         setNewVideoTitle('');
                         setNewVideoUrl('');
                       }}
-                      className="sm:col-span-2 px-3 py-2 bg-[#23272F] hover:bg-[#2E3440] text-[#E5B84B] font-semibold rounded-lg cursor-pointer"
+                      className="sm:col-span-2 px-3 py-2 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#0F4C4C] font-semibold rounded-lg cursor-pointer"
                     >
                       + {t('Видео', 'Add')}
                     </button>
@@ -3389,17 +3412,17 @@ export default function AdminPropertyStudioModal({
                       {videoTours.map((v) => (
                         <div
                           key={v.id}
-                          className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#141619] border border-white/[0.06]"
+                          className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white border border-[#14171A]/[0.06]"
                         >
                           <div className="min-w-0">
-                            <span className="font-medium text-[#F4F4F0]">{v.title}</span>
-                            <span className="ml-2 text-[10px] font-mono uppercase text-[#E5B84B]">{v.type}</span>
-                            <div className="text-[10px] text-[#9CA3AF] truncate">{v.url}</div>
+                            <span className="font-medium text-[#14171A]">{v.title}</span>
+                            <span className="ml-2 text-[10px] font-mono uppercase text-[#0F4C4C]">{v.type}</span>
+                            <div className="text-[10px] text-[#5E666E] truncate">{v.url}</div>
                           </div>
                           <button
                             type="button"
                             onClick={() => setVideoTours((prev) => prev.filter((item) => item.id !== v.id))}
-                            className="text-rose-400 hover:text-rose-300 cursor-pointer shrink-0"
+                            className="text-[#C53030] hover:text-[#C53030] cursor-pointer shrink-0"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -3412,13 +3435,13 @@ export default function AdminPropertyStudioModal({
             )}
 
             {/* Footer Navigation & Save */}
-            <div className="pt-4 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+            <div className="pt-4 border-t border-[#14171A]/[0.08] flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 {stepIndex > 0 && (
                   <button
                     type="button"
                     onClick={() => setStep(stepsMeta[stepIndex - 1].id)}
-                    className="px-4 py-2 rounded-lg bg-[#23272F] hover:bg-[#2E3440] text-[#F4F4F0] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                    className="px-4 py-2 rounded-lg bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#14171A] font-medium inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>{t('Назад', 'Back')}</span>
@@ -3431,7 +3454,7 @@ export default function AdminPropertyStudioModal({
                   <button
                     type="button"
                     onClick={() => setStep(stepsMeta[stepIndex + 1].id)}
-                    className="px-4 py-2 rounded-lg bg-[#23272F] hover:bg-[#2E3440] text-[#F4F4F0] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                    className="px-4 py-2 rounded-lg bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#14171A] font-medium inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <span>{t('Далее', 'Next Step')}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -3441,7 +3464,7 @@ export default function AdminPropertyStudioModal({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 rounded-lg bg-[#E5B84B] hover:bg-[#EFC866] disabled:opacity-50 text-[#0B0C0E] font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-lg"
+                  className="px-5 py-2.5 rounded-lg bg-[#0F4C4C] hover:bg-[#0B3A3A] disabled:opacity-50 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-lg"
                 >
                   <CheckCircle className="w-4 h-4" />
                   <span>

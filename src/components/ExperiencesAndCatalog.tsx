@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import MarketplacePageHeader from './MarketplacePageHeader';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Anchor,
@@ -30,6 +31,7 @@ import {
 import PropertyMedia from './PropertyMedia';
 import { useCurrency } from '../currency';
 import { useLanguage } from '../i18n';
+import GooglePlacesSearchInput from './GooglePlacesSearchInput';
 import CurrencyConverterWidget, { InstantPriceConverter } from './CurrencyConverterWidget';
 import {
   CheckoutSettlementPanel,
@@ -57,6 +59,7 @@ interface ExperiencesAndCatalogProps {
   destinationName: string;
   isAuthenticated: boolean;
   isAdmin: boolean;
+  canPublish?: boolean;
   onRequireAuth: () => void;
   onBookOffering: (params: {
     offering: CatalogOffering;
@@ -176,6 +179,7 @@ export default function ExperiencesAndCatalog({
   destinationName,
   isAuthenticated,
   isAdmin,
+  canPublish = false,
   onRequireAuth,
   onBookOffering,
   onCreateOffering,
@@ -231,6 +235,10 @@ export default function ExperiencesAndCatalog({
     new Date(Date.now() + 2 * 86400000).toISOString().split('T')[0]
   );
   const [notes, setNotes] = useState('');
+  const [pickupAddress, setPickupAddress] = useState('');
+  const fullNotes = [pickupAddress.trim() && `${t('Адрес', 'Address')}: ${pickupAddress.trim()}`, notes.trim()]
+    .filter(Boolean)
+    .join(' · ');
   const [selectedBookingId, setSelectedBookingId] = useState<string>(preselectedBookingId || '');
   const [submittingBook, setSubmittingBook] = useState(false);
   const [bookSuccess, setBookSuccess] = useState(false);
@@ -407,7 +415,7 @@ export default function ExperiencesAndCatalog({
         vertical: vert,
         quantity,
         scheduledDate,
-        notes,
+        notes: fullNotes,
         relatedBookingId: selectedBookingId || undefined,
         paymentMethod: payment.paymentMethod,
         paymentReference: payment.paymentReference,
@@ -500,7 +508,7 @@ export default function ExperiencesAndCatalog({
         charter: bookingCharter,
         durationDays: charterDays,
         startDate: scheduledDate,
-        notes,
+        notes: fullNotes,
         relatedBookingId: selectedBookingId || undefined,
         paymentMethod: payment.paymentMethod,
         paymentReference: payment.paymentReference,
@@ -564,27 +572,17 @@ export default function ExperiencesAndCatalog({
 
   return (
     <section className="space-y-8 text-[#14171A]" aria-label={t('Подборка впечатлений и чартеров', 'Curated Experiences and Charters')}>
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[#14171A]/[0.08] pb-6">
-        <div className="space-y-1.5 max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#A57A22]">
-            {destinationName} · {t('Впечатления и морской флот', 'Experiences & Yacht Fleet')}
-          </p>
-          <h1 className="text-page text-[#14171A]">
-            {t(
+      <MarketplacePageHeader
+        eyebrow={<>{destinationName} · {t('Впечатления и морской флот', 'Experiences & Yacht Fleet')}</>}
+        title={<>{t(
               'Морские программы, яхты, шоу, гастрономия и велнес',
               'Sea Programs, Yachts, Shows, Culinary & Wellness'
-            )}
-          </h1>
-          <p className="text-sm text-[#5E666E] leading-relaxed">
-            {t(
+            )}</>}
+        description={<>{t(
               'Приватные катамараны и моторные яхты, VIP-билеты на шоу, шеф-повара на виллу, гольф и спа — с прямой координацией нашей команды на месте.',
               'Reserve private catamarans, flybridge yachts, Royal Box show tickets, in-villa chefs, golf, and spa rituals—coordinated directly by our local island team.'
-            )}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3 shrink-0">
+            )}</>}
+        actions={<>{canPublish && (
           <button
             type="button"
             onClick={() => {
@@ -606,8 +604,8 @@ export default function ExperiencesAndCatalog({
             <Plus className="w-3.5 h-3.5" />
             <span>{t('Добавить программу / яхту', 'Add Experience / Yacht')}</span>
           </button>
-        </div>
-      </div>
+          )}</>}
+      />
 
       {/* Dynamic Vertical Track Switcher & Rich Filter Bar */}
       <div className="space-y-3">
@@ -648,7 +646,6 @@ export default function ExperiencesAndCatalog({
           </div>
 
           <div className="flex flex-wrap items-center gap-3 px-2">
-            <CurrencyConverterWidget compact />
             <label className="inline-flex items-center gap-2 py-1.5 text-xs text-[#5E666E] cursor-pointer whitespace-nowrap font-medium">
               <input
                 type="checkbox"
@@ -958,7 +955,6 @@ export default function ExperiencesAndCatalog({
                 )}
               </span>
             </div>
-            <CurrencyConverterWidget compact />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -1074,7 +1070,7 @@ export default function ExperiencesAndCatalog({
                   <div className="flex flex-col gap-2 pt-1">
                     <a
                       href={buildAdminWhatsAppUrl(
-                        `Experience: ${bookingOffering.title} (${scheduledDate}, qty: ${quantity}). ${notes || ''}`
+                        `Experience: ${bookingOffering.title} (${scheduledDate}, qty: ${quantity}). ${fullNotes}`
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -1270,15 +1266,29 @@ export default function ExperiencesAndCatalog({
                       )}
                       <div>
                         <label className="text-[#5E666E] font-medium block mb-1">
-                          {t('Адрес отеля/виллы и пожелания', 'Pickup hotel/villa & preferences')}
+                          {t('Откуда забрать (отель, вилла, адрес)', 'Pickup hotel, villa or address')}
+                        </label>
+                        <GooglePlacesSearchInput
+                          destinationId={destinationId}
+                          value={pickupAddress}
+                          onChange={setPickupAddress}
+                          onSelectPlace={(place) => setPickupAddress(place.formattedAddress || place.name)}
+                          enableGps
+                          placeholder={t('Начните вводить адрес или название отеля', 'Start typing an address or hotel')}
+                          inputClassName="w-full px-3 py-2 pl-9 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] placeholder:text-[#7C848D] focus:border-[#0F4C4C] outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[#5E666E] font-medium block mb-1">
+                          {t('Пожелания', 'Preferences')}
                         </label>
                         <input
                           type="text"
                           value={notes}
                           onChange={(e) => setNotes(e.target.value)}
                           placeholder={t(
-                            'Адрес виллы, пожелания по питанию, детские кресла...',
-                            'Villa address, dietary preferences, child seats...'
+                            'Питание, детские кресла, время...',
+                            'Dietary needs, child seats, timing...'
                           )}
                           className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] placeholder:text-[#7C848D] focus:border-[#0F4C4C] outline-none"
                         />
@@ -1589,12 +1599,13 @@ export default function ExperiencesAndCatalog({
                       <label className="text-[#5E666E] font-medium block mb-1">
                         {t('Район / Марина', 'Area / Marina')}
                       </label>
-                      <input
-                        type="text"
+                      <GooglePlacesSearchInput
+                        destinationId={destinationId}
                         required
                         value={newOff.area}
-                        onChange={(e) => setNewOff({ ...newOff, area: e.target.value })}
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] focus:border-[#0F4C4C] outline-none"
+                        onChange={(v) => setNewOff({ ...newOff, area: v })}
+                        onSelectPlace={(place) => setNewOff({ ...newOff, area: place.area || place.name })}
+                        inputClassName="w-full px-3 py-2 pl-9 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] focus:border-[#0F4C4C] outline-none"
                       />
                     </div>
                     <div>

@@ -52,6 +52,8 @@ import PropertyMedia from './PropertyMedia';
 import { CheckoutSettlementPanel, verifyAndConfirmPayment } from './CheckoutSettlementPanel';
 import { useCurrency } from '../currency';
 import { useLanguage } from '../i18n';
+import { AttachToCaseButton, MessageAttachments } from './CaseAttachments';
+import { formatSize, uploadFile as uploadToStorage, validateUpload } from '../services/uploads';
 import { InstantPriceConverter } from './CurrencyConverterWidget';
 import {
   ADMIN_CONTACT_EMAIL,
@@ -99,12 +101,19 @@ interface CrmProfileHubProps {
   }) => Promise<void>;
   onUpdatePreferences?: (preferences: UserPreferences) => Promise<void>;
   onToggleRole: (role: PlatformRole) => Promise<void>;
-  onUploadKycDoc: (docType: string, fileName: string, fileSize: string, notes?: string) => Promise<void>;
+  onUploadKycDoc: (
+    docType: string,
+    fileName: string,
+    fileSize: string,
+    notes?: string,
+    file?: { storagePath: string; downloadUrl: string; contentType: string }
+  ) => Promise<void>;
   onApproveKycDoc: (targetUid: string, docId: string) => Promise<void>;
   onAppendEnquiryMessage?: (params: {
     enquiryId: string;
     text: string;
     nextStatus?: CustomerEnquiry['status'];
+    attachments?: Array<{ name: string; url: string }>;
   }) => Promise<void>;
   onCreateReview?: (params: {
     targetType: ReviewRecord['targetType'];
@@ -196,7 +205,7 @@ export default function CrmProfileHub({
   onCancelBooking,
 }: CrmProfileHubProps) {
   const { currency, formatPrice, setCurrency } = useCurrency();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [hubTab, setHubTab] = useState<'trips' | 'enquiries' | 'saved' | 'documents'>('trips');
   const [isEditing, setIsEditing] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
@@ -220,7 +229,10 @@ export default function CrmProfileHub({
 
   const [uploadDocType, setUploadDocType] = useState<string>('passport');
   const [uploadFileName, setUploadFileName] = useState<string>('');
-  const [uploadFileSize, setUploadFileSize] = useState<string>('1.4 MB');
+  const [uploadFileSize, setUploadFileSize] = useState<string>('');
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadDocNotes, setUploadDocNotes] = useState<string>('');
   const [isUploading, setIsUploading] = useState(false);
   const [docFeedback, setDocFeedback] = useState<string | null>(null);
@@ -332,21 +344,22 @@ export default function CrmProfileHub({
 
   const handleUploadDocument = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!uploadFileName.trim()) return;
+    if (!uploadFile) return;
     setDocFeedback(null);
+    setUploadError(null);
     setIsUploading(true);
     try {
-      const cleanName = uploadFileName.trim();
-      const hasExt = /\.(pdf|jpg|jpeg|png)$/i.test(cleanName);
-      const normalized = hasExt ? cleanName : `${cleanName}.pdf`;
+      const stored = await uploadToStorage('kyc', uploadDocType, uploadFile, setUploadProgress);
       await onUploadKycDoc(
         uploadDocType,
-        normalized,
-        uploadFileSize || '1.4 MB',
-        uploadDocNotes.trim() || undefined
+        (uploadFileName.trim() || stored.name).slice(0, 160),
+        stored.sizeLabel,
+        uploadDocNotes.trim() || undefined,
+        { storagePath: stored.storagePath, downloadUrl: stored.downloadUrl, contentType: stored.contentType }
       );
+      setUploadFile(null);
       setUploadFileName('');
-      setUploadFileSize('1.4 MB');
+      setUploadFileSize('');
       setUploadDocNotes('');
       setDocFeedback(
         t(
@@ -354,8 +367,15 @@ export default function CrmProfileHub({
           'Document saved to your wallet and queued for KYC review.'
         )
       );
+    } catch (err) {
+      setUploadError(
+        err instanceof Error && err.message
+          ? err.message
+          : t('Не удалось загрузить файл. Попробуйте ещё раз.', 'Upload failed. Please try again.')
+      );
     } finally {
       setIsUploading(false);
+      setUploadProgress(null);
     }
   };
 
@@ -1605,6 +1625,7 @@ export default function CrmProfileHub({
                               )}
                             </div>
                             <p className="mt-0.5 leading-relaxed text-[#424950]">{msg.text}</p>
+                            <MessageAttachments items={msg.attachments} />
                           </div>
                         ))}
                       </div>
@@ -1623,6 +1644,10 @@ export default function CrmProfileHub({
                               }
                               placeholder={t('Уточнить детали или ответить консьержу...', 'Add a follow-up message...')}
                               className="flex-1 px-3 py-1.5 bg-white border border-[#14171A]/[0.14] rounded-lg text-[#14171A] outline-none focus:border-[#0F4C4C]"
+                            />
+                            <AttachToCaseButton
+                              enquiryId={enq.id}
+                              onSend={(text, attachments) => onAppendEnquiryMessage({ enquiryId: enq.id, text, attachments })}
                             />
                             <button
                               type="button"
@@ -2567,6 +2592,16 @@ export default function CrmProfileHub({
                     </div>
 
                     <div className="flex items-center gap-3">
+                      {doc.downloadUrl && (
+                        <a
+                          href={doc.downloadUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[#0F4C4C] font-semibold hover:underline"
+                        >
+                          {t('Открыть файл', 'Open file')}
+                        </a>
+                      )}
                       {doc.status === 'missing' && (
                         <span className={doc.notes ? 'text-[#C53030] font-semibold' : 'text-[#5E666E]'}>
                           {doc.notes ? t('Требует обновления', 'Needs Revision') : t('Не загружен', 'Optional / Pending')}
@@ -2627,9 +2662,15 @@ export default function CrmProfileHub({
                       onChange={(e) => {
                         const file = e.target.files?.[0];
                         if (!file) return;
+                        const problem = validateUpload('kyc', file, lang === 'ru');
+                        setUploadError(problem);
+                        if (problem) {
+                          setUploadFile(null);
+                          return;
+                        }
+                        setUploadFile(file);
                         setUploadFileName(file.name);
-                        const kb = Math.round(file.size / 1024);
-                        setUploadFileSize(kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${Math.max(1, kb)} KB`);
+                        setUploadFileSize(formatSize(file.size));
                       }}
                       className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.14] p-1.5 text-xs rounded-lg file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-[#0F4C4C]/10 file:text-[#0F4C4C] file:font-semibold"
                     />
@@ -2641,7 +2682,6 @@ export default function CrmProfileHub({
                     <label className="text-[#5E666E] block mb-1">{t('Название файла', 'File Name')}</label>
                     <input
                       type="text"
-                      required
                       placeholder={t('напр. Passport_2026.pdf', 'e.g. Passport_2026.pdf')}
                       value={uploadFileName}
                       onChange={(e) => setUploadFileName(e.target.value)}
@@ -2663,6 +2703,7 @@ export default function CrmProfileHub({
                 {docFeedback && (
                   <p className="text-[#157F56] font-medium text-xs">{docFeedback}</p>
                 )}
+                {uploadError && <p className="text-[#B4442C] font-medium text-xs">{uploadError}</p>}
 
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] text-[#5E666E] font-mono tabular-nums">
@@ -2670,11 +2711,13 @@ export default function CrmProfileHub({
                   </span>
                   <button
                     type="submit"
-                    disabled={isUploading || !uploadFileName.trim()}
+                    disabled={isUploading || !uploadFile}
                     className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white text-xs font-semibold rounded-xl inline-flex items-center gap-2 cursor-pointer disabled:opacity-40 transition-colors"
                   >
                     <UploadCloud className="w-3.5 h-3.5" />
-                    <span>{isUploading ? t('Сохраняем...', 'Saving...') : t('Сохранить в сейф', 'Save to Wallet')}</span>
+                    <span>{isUploading
+                        ? `${t('Загружаем', 'Uploading')}${uploadProgress !== null ? ` ${uploadProgress}%` : '...'}`
+                        : t('Сохранить в сейф', 'Save to Wallet')}</span>
                   </button>
                 </div>
               </form>

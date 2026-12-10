@@ -1,0 +1,185 @@
+/**
+ * Firestore rules invariants for money states and inventory.
+ * Run: npm run test:rules   (starts the Firestore emulator via firebase-tools)
+ */
+import { readFileSync } from 'node:fs';
+import { after, before, beforeEach, describe, it } from 'node:test';
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+  type RulesTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import { deleteDoc, doc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
+
+let env: RulesTestEnvironment;
+
+const guest = () => env.authenticatedContext('guestA', { email: 'a@example.com', email_verified: true }).firestore();
+const other = () => env.authenticatedContext('guestB', { email: 'b@example.com', email_verified: true }).firestore();
+
+function booking(status: string, id = 'bk_1') {
+  return {
+    id,
+    userId: 'guestA',
+    stayId: 'stay_1',
+    stayTitle: 'Villa',
+    stayOwnerId: 'owner_1',
+    destinationId: 'phuket',
+    clientName: 'Guest',
+    clientEmail: 'a@example.com',
+    durationMonths: 1,
+    monthlyRate: 1000,
+    totalAmount: 1000,
+    status,
+    checkInDate: '2027-01-01',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+}
+
+function invoice(status: string, id = 'inv_1') {
+  return {
+    id,
+    userId: 'guestA',
+    payeeId: 'owner_1',
+    clientName: 'Guest',
+    destinationId: 'phuket',
+    amount: 1000,
+    platformCommission: 150,
+    providerPayout: 850,
+    status,
+    billingType: 'rental',
+    referenceId: 'bk_1',
+    dateCreated: '2027-01-01',
+    dueDate: '2027-01-08',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+}
+
+function lock(night: string, bookingId = 'bk_1', userId = 'guestA') {
+  return { resourceId: 'stay_1', slot: night, bookingId, userId, createdAt: serverTimestamp() };
+}
+
+async function setLedger(enforced: boolean) {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'appMeta', 'ledger'), { serverEnforced: enforced });
+  });
+}
+
+before(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-onestop',
+    firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 },
+  });
+});
+
+after(async () => env?.cleanup());
+
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'stays', 'stay_1'), { id: 'stay_1', pricePerMonth: 1000 });
+  });
+});
+
+describe('server ledger strict mode', () => {
+  it('client mode: guest may create an escrow booking (legacy behaviour)', async () => {
+    await assertSucceeds(setDoc(doc(guest(), 'bookings', 'bk_1'), booking('escrow')));
+  });
+
+  it('strict mode: guest cannot self-declare escrow on a booking', async () => {
+    await setLedger(true);
+    await assertFails(setDoc(doc(guest(), 'bookings', 'bk_1'), booking('escrow')));
+    await assertSucceeds(setDoc(doc(guest(), 'bookings', 'bk_1'), booking('pending')));
+  });
+
+  it('strict mode: guest cannot create an escrow invoice or flip unpaid -> escrow', async () => {
+    await setLedger(true);
+    await assertFails(setDoc(doc(guest(), 'invoices', 'inv_1'), invoice('escrow')));
+    await assertSucceeds(setDoc(doc(guest(), 'invoices', 'inv_1'), invoice('unpaid')));
+    await assertFails(
+      updateDoc(doc(guest(), 'invoices', 'inv_1'), { status: 'escrow', paymentReference: 'chk_x', updatedAt: serverTimestamp() })
+    );
+  });
+
+  it('strict mode: guest cannot refund escrow to themselves', async () => {
+    await setLedger(true);
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'invoices', 'inv_1'), { ...invoice('escrow'), createdAt: new Date(), updatedAt: new Date() });
+    });
+    await assertFails(
+      updateDoc(doc(guest(), 'invoices', 'inv_1'), { status: 'refunded', refundedAtText: '2027-01-02', updatedAt: serverTimestamp() })
+    );
+  });
+});
+
+describe('inventory locks (anti-overbooking)', () => {
+  it('first booking of a night succeeds, a second one fails atomically', async () => {
+    const mine = guest();
+    const first = writeBatch(mine);
+    first.set(doc(mine, 'bookings', 'bk_1'), booking('pending'));
+    first.set(doc(mine, 'inventoryLocks', 'stay_1__2027-01-01'), lock('2027-01-01'));
+    await assertSucceeds(first.commit());
+
+    const db = other();
+    const second = writeBatch(db);
+    second.set(doc(db, 'bookings', 'bk_2'), { ...booking('pending', 'bk_2'), userId: 'guestB' });
+    second.set(doc(db, 'inventoryLocks', 'stay_1__2027-01-01'), lock('2027-01-01', 'bk_2', 'guestB'));
+    await assertFails(second.commit());
+  });
+
+  it('lock id must match resource and slot, and belong to the caller', async () => {
+    await assertFails(setDoc(doc(guest(), 'inventoryLocks', 'stay_1__2027-01-02'), lock('2027-01-03')));
+    await assertFails(setDoc(doc(guest(), 'inventoryLocks', 'stay_1__2027-01-01'), lock('2027-01-01', 'bk_1', 'guestB')));
+  });
+
+  it('owner can release locks only after the booking is cancelled', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'bookings', 'bk_1'), { ...booking('pending'), createdAt: new Date(), updatedAt: new Date() });
+      await setDoc(doc(ctx.firestore(), 'inventoryLocks', 'stay_1__2027-01-01'), { ...lock('2027-01-01'), createdAt: new Date() });
+    });
+    await assertFails(deleteDoc(doc(guest(), 'inventoryLocks', 'stay_1__2027-01-01')));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), 'bookings', 'bk_1'), { status: 'cancelled' });
+    });
+    await assertSucceeds(deleteDoc(doc(guest(), 'inventoryLocks', 'stay_1__2027-01-01')));
+  });
+});
+
+describe('notifications inbox', () => {
+  it('owner may only mark read; others cannot read', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'users', 'guestA', 'notifications', 'n1'), { id: 'n1', read: false, titleEn: 'x' });
+    });
+    await assertSucceeds(updateDoc(doc(guest(), 'users', 'guestA', 'notifications', 'n1'), { read: true }));
+    await assertFails(updateDoc(doc(guest(), 'users', 'guestA', 'notifications', 'n1'), { titleEn: 'hacked' }));
+    await assertFails(setDoc(doc(guest(), 'users', 'guestA', 'notifications', 'n2'), { id: 'n2', read: false }));
+    await assertFails(updateDoc(doc(other(), 'users', 'guestA', 'notifications', 'n1'), { read: true }));
+  });
+});
+
+describe('partner listing assignment', () => {
+  const provider = {
+    id: 'sp_1', destinationId: 'phuket', name: 'Visa Desk', category: 'visa', rating: 4.8,
+    priceRate: 'per case', priceAmount: 120, verifiedBadge: true, description: 'Visa help',
+    ownerId: 'adminUid', approvalStatus: 'approved',
+  };
+  const admin = () => env.authenticatedContext('adminUid', { email: 'ops@example.com', email_verified: true }).firestore();
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'admins', 'adminUid'), { uid: 'adminUid' });
+      await setDoc(doc(db, 'serviceProviders', 'sp_1'), { ...provider, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    });
+  });
+
+  it('admin can hand a listing to a partner', async () => {
+    await assertSucceeds(updateDoc(doc(admin(), 'serviceProviders', 'sp_1'), { ownerId: 'guestA', updatedAt: serverTimestamp() }));
+  });
+
+  it('a non-admin cannot take ownership', async () => {
+    await assertFails(updateDoc(doc(guest(), 'serviceProviders', 'sp_1'), { ownerId: 'guestA', updatedAt: serverTimestamp() }));
+  });
+});

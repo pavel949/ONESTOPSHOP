@@ -31,6 +31,7 @@ import ProjectInteractiveMap from './ProjectInteractiveMap';
 import GooglePlacesSearchInput from './GooglePlacesSearchInput';
 import { InstantPriceConverter } from './CurrencyConverterWidget';
 import { AppLang, matchesBilingualQuery, useLanguage } from '../i18n';
+import { handoverLabel } from '../utils/enumLabels';
 import { useCurrency } from '../currency';
 import { getPropertyDisplayCode } from '../utils/contactRouting';
 
@@ -330,7 +331,7 @@ export default function ProjectsDirectoryView({
                 <p className="text-[11px] text-[#5E666E] mt-0.5 truncate">
                   {proj.developerOrBrand}
                   {proj.projectSpecs?.yearBuilt || proj.completionQuarter
-                    ? ` · ${proj.projectSpecs?.yearBuilt || proj.completionQuarter}`
+                    ? ` · ${proj.projectSpecs?.yearBuilt || handoverLabel(proj.completionQuarter || '', t)}`
                     : ''}
                 </p>
               )}

@@ -236,28 +236,28 @@ export default function OnboardingQuiz({
   return (
     <div
       id="onboarding-wizard"
-      className="bg-[#141619] border border-white/[0.12] rounded-xl shadow-2xl overflow-hidden max-w-2xl mx-auto text-[#F4F4F0]"
+      className="bg-white border border-[#14171A]/[0.12] rounded-xl shadow-2xl overflow-hidden max-w-2xl mx-auto text-[#14171A]"
     >
       {/* HEADER */}
-      <div className="bg-[#101215] border-b border-white/[0.08] px-6 py-4 flex items-center justify-between">
+      <div className="bg-[#F5F2EC] border-b border-[#14171A]/[0.08] px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <Compass className="w-5 h-5 text-[#E5B84B]" />
+          <Compass className="w-5 h-5 text-[#0F4C4C]" />
           <div>
-            <span className="font-display font-semibold text-sm text-[#F4F4F0] block">
+            <span className="font-display font-semibold text-sm text-[#14171A] block">
               Relocation &amp; Stay Planner
             </span>
-            <span className="text-xs text-[#9CA3AF]">{t('Настройте свой кабинет', 'Personalize your workspace')}</span>
+            <span className="text-xs text-[#5E666E]">{t('Настройте свой кабинет', 'Personalize your workspace')}</span>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 text-xs text-[#9CA3AF]">
+        <div className="flex items-center gap-3 text-xs text-[#5E666E]">
           <span className="font-mono tabular-nums">Step {step} / 4</span>
           <div className="flex gap-1">
             {[1, 2, 3, 4].map((s) => (
               <div
                 key={s}
                 className={`h-1 rounded-full transition-all ${
-                  s === step ? 'bg-[#E5B84B] w-7' : s < step ? 'bg-white/40 w-4' : 'bg-white/10 w-4'
+                  s === step ? 'bg-[#0F4C4C] w-7' : s < step ? 'bg-[#14171A]/40 w-4' : 'bg-[#14171A]/10 w-4'
                 }`}
               />
             ))}
@@ -268,7 +268,7 @@ export default function OnboardingQuiz({
       {/* BODY */}
       <div className="p-6 md:p-8 min-h-[380px] flex flex-col justify-between">
         {formError && (
-          <div className="mb-4 p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
+          <div className="mb-4 p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[#C53030] text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{formError}</span>
           </div>
@@ -284,16 +284,16 @@ export default function OnboardingQuiz({
               className="space-y-5"
             >
               <div>
-                <h3 className="text-card text-[#F4F4F0]">
+                <h3 className="text-card text-[#14171A]">
                   Choose your destination &amp; primary goal
                 </h3>
-                <p className="text-sm text-[#9CA3AF] mt-1">
+                <p className="text-sm text-[#5E666E] mt-1">
                   We will tailor residence inventory, compliance steps, and partner services.
                 </p>
               </div>
 
-              <div className="bg-[#0B0C0E] p-4 rounded-lg border border-white/[0.06] space-y-2">
-                <label className="text-xs text-[#9CA3AF] block">{t('Направление', 'Destination hub')}</label>
+              <div className="bg-[#FAF8F4] p-4 rounded-lg border border-[#14171A]/[0.06] space-y-2">
+                <label className="text-xs text-[#5E666E] block">{t('Направление', 'Destination hub')}</label>
                 <div className="grid grid-cols-3 gap-2">
                   {destinations.map((dest) => (
                     <button
@@ -302,8 +302,8 @@ export default function OnboardingQuiz({
                       onClick={() => onDestinationSelect(dest.id)}
                       className={`py-2 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
                         activeDestinationId === dest.id
-                          ? 'bg-[#23272F] text-[#F4F4F0] border-white/25'
-                          : 'bg-[#141619] text-[#9CA3AF] border-white/[0.08] hover:text-[#F4F4F0]'
+                          ? 'bg-[#F2EFE9] text-[#14171A] border-[#14171A]/25'
+                          : 'bg-white text-[#5E666E] border-[#14171A]/[0.08] hover:text-[#14171A]'
                       }`}
                     >
                       {dest.name}
@@ -348,20 +348,20 @@ export default function OnboardingQuiz({
                       onClick={() => setRole(item.id)}
                       className={`p-3.5 text-left rounded-lg border transition-colors flex items-start gap-3 cursor-pointer ${
                         active
-                          ? 'border-[#E5B84B] bg-[#E5B84B]/10 text-[#F4F4F0]'
-                          : 'border-white/[0.08] hover:border-white/20 bg-[#0B0C0E] text-[#9CA3AF]'
+                          ? 'border-[#0F4C4C] bg-[#0F4C4C]/10 text-[#14171A]'
+                          : 'border-[#14171A]/[0.08] hover:border-[#14171A]/20 bg-[#FAF8F4] text-[#5E666E]'
                       }`}
                     >
                       <div
                         className={`p-2 rounded-md shrink-0 ${
-                          active ? 'bg-[#E5B84B] text-[#0B0C0E]' : 'bg-[#141619] text-[#9CA3AF]'
+                          active ? 'bg-[#0F4C4C] text-white' : 'bg-white text-[#5E666E]'
                         }`}
                       >
                         <Icon className="w-4 h-4" />
                       </div>
                       <div>
-                        <h4 className="text-subhead text-[#F4F4F0]">{item.title}</h4>
-                        <p className="text-xs text-[#9CA3AF] mt-0.5 leading-snug">{item.desc}</p>
+                        <h4 className="text-subhead text-[#14171A]">{item.title}</h4>
+                        <p className="text-xs text-[#5E666E] mt-0.5 leading-snug">{item.desc}</p>
                       </div>
                     </button>
                   );
@@ -380,54 +380,54 @@ export default function OnboardingQuiz({
               className="space-y-5"
             >
               <div>
-                <h3 className="text-card text-[#F4F4F0]">
+                <h3 className="text-card text-[#14171A]">
                   Client profile details
                 </h3>
-                <p className="text-sm text-[#9CA3AF] mt-1">
+                <p className="text-sm text-[#5E666E] mt-1">
                   Saved to your personal abroad hub for visa checklists and stays in {getDestinationName()}.
                 </p>
               </div>
 
-              <div className="bg-[#0B0C0E] p-5 rounded-lg border border-white/[0.06] space-y-4">
+              <div className="bg-[#FAF8F4] p-5 rounded-lg border border-[#14171A]/[0.06] space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-[#9CA3AF] block text-xs mb-1">{t('Полное имя (как в паспорте)', 'Full legal name')}</label>
+                    <label className="text-[#5E666E] block text-xs mb-1">{t('Полное имя (как в паспорте)', 'Full legal name')}</label>
                     <input
                       type="text"
                       required
                       placeholder={t('Ваше полное имя', 'Your full name')}
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className="w-full bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-2.5 text-sm focus:border-[#E5B84B] outline-none rounded-md"
+                      className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.1] p-2.5 text-sm focus:border-[#0F4C4C] outline-none rounded-md"
                     />
                   </div>
                   <div>
-                    <label className="text-[#9CA3AF] block text-xs mb-1">{t('Гражданство', 'Nationality')}</label>
+                    <label className="text-[#5E666E] block text-xs mb-1">{t('Гражданство', 'Nationality')}</label>
                     <input
                       type="text"
                       required
                       placeholder={t('напр. Россия', 'e.g. United Kingdom')}
                       value={nationality}
                       onChange={(e) => setNationality(e.target.value)}
-                      className="w-full bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-2.5 text-sm focus:border-[#E5B84B] outline-none rounded-md"
+                      className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.1] p-2.5 text-sm focus:border-[#0F4C4C] outline-none rounded-md"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="text-[#9CA3AF] block text-xs mb-1">{t('Email', 'Email address')}</label>
+                  <label className="text-[#5E666E] block text-xs mb-1">{t('Email', 'Email address')}</label>
                   <input
                     type="email"
                     required
                     placeholder="you@domain.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-2.5 text-sm focus:border-[#E5B84B] outline-none rounded-md"
+                    className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.1] p-2.5 text-sm focus:border-[#0F4C4C] outline-none rounded-md"
                   />
                 </div>
 
-                <div className="bg-[#141619] p-3.5 rounded-md border border-white/[0.06] text-xs text-[#9CA3AF] flex gap-2.5 items-start">
-                  <Info className="w-4 h-4 text-[#E5B84B] shrink-0 mt-0.5" />
+                <div className="bg-white p-3.5 rounded-md border border-[#14171A]/[0.06] text-xs text-[#5E666E] flex gap-2.5 items-start">
+                  <Info className="w-4 h-4 text-[#0F4C4C] shrink-0 mt-0.5" />
                   <p className="leading-relaxed">
                     {isAuthenticated
                       ? 'Saving this plan updates your tailored checklist and stay preferences.'
@@ -448,10 +448,10 @@ export default function OnboardingQuiz({
               className="space-y-5"
             >
               <div>
-                <h3 className="text-card text-[#F4F4F0]">
+                <h3 className="text-card text-[#14171A]">
                   Household, budget &amp; priority services
                 </h3>
-                <p className="text-sm text-[#9CA3AF] mt-1">
+                <p className="text-sm text-[#5E666E] mt-1">
                   Helps configure your monthly stay budget and recommended local partners.
                 </p>
               </div>
@@ -469,8 +469,8 @@ export default function OnboardingQuiz({
                       onClick={() => setCompanions(item.id)}
                       className={`py-2.5 px-2 rounded-md border text-xs font-medium text-center transition-colors cursor-pointer ${
                         companions === item.id
-                          ? 'bg-[#E5B84B] text-[#0B0C0E] border-[#E5B84B] font-semibold'
-                          : 'bg-[#0B0C0E] text-[#9CA3AF] border-white/[0.08] hover:text-[#F4F4F0]'
+                          ? 'bg-[#0F4C4C] text-white border-[#0F4C4C] font-semibold'
+                          : 'bg-[#FAF8F4] text-[#5E666E] border-[#14171A]/[0.08] hover:text-[#14171A]'
                       }`}
                     >
                       {item.label}
@@ -478,9 +478,9 @@ export default function OnboardingQuiz({
                   ))}
                 </div>
 
-                <div className="bg-[#0B0C0E] p-4 rounded-lg border border-white/[0.06] text-center space-y-2">
-                  <span className="text-xs text-[#9CA3AF] block">{t('Месячный бюджет на жильё', 'Monthly accommodation budget')}</span>
-                  <span className="text-2xl font-display font-bold text-[#E5B84B] font-mono tabular-nums block">
+                <div className="bg-[#FAF8F4] p-4 rounded-lg border border-[#14171A]/[0.06] text-center space-y-2">
+                  <span className="text-xs text-[#5E666E] block">{t('Месячный бюджет на жильё', 'Monthly accommodation budget')}</span>
+                  <span className="text-2xl font-display font-bold text-[#0F4C4C] font-mono tabular-nums block">
                     ${budgetRange.toLocaleString()} USD
                   </span>
                   <input
@@ -490,9 +490,9 @@ export default function OnboardingQuiz({
                     step={250}
                     value={budgetRange}
                     onChange={(e) => setBudgetRange(Number(e.target.value))}
-                    className="w-full accent-[#E5B84B] h-1.5 bg-[#141619] cursor-pointer"
+                    className="w-full accent-[#0F4C4C] h-1.5 bg-white cursor-pointer"
                   />
-                  <div className="flex justify-between text-[11px] font-mono text-[#9CA3AF] tabular-nums px-1">
+                  <div className="flex justify-between text-[11px] font-mono text-[#5E666E] tabular-nums px-1">
                     <span>$800</span>
                     <span>$7,500</span>
                     <span>$15,000+</span>
@@ -500,7 +500,7 @@ export default function OnboardingQuiz({
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs text-[#9CA3AF] block">{t('Приоритетные услуги', 'Priority services to coordinate')}</label>
+                  <label className="text-xs text-[#5E666E] block">{t('Приоритетные услуги', 'Priority services to coordinate')}</label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {[
                       { id: 'visa', label: 'DTV / Immigration Visa Filing' },
@@ -516,14 +516,14 @@ export default function OnboardingQuiz({
                           onClick={() => handleServiceToggle(serv.id)}
                           className={`p-3 text-left rounded-md border text-xs transition-colors flex items-center justify-between cursor-pointer ${
                             isSelected
-                              ? 'bg-[#E5B84B]/10 border-[#E5B84B] text-[#F4F4F0]'
-                              : 'bg-[#0B0C0E] border-white/[0.08] text-[#9CA3AF] hover:text-[#F4F4F0]'
+                              ? 'bg-[#0F4C4C]/10 border-[#0F4C4C] text-[#14171A]'
+                              : 'bg-[#FAF8F4] border-[#14171A]/[0.08] text-[#5E666E] hover:text-[#14171A]'
                           }`}
                         >
                           <span>{serv.label}</span>
                           <CheckCircle
                             className={`w-4 h-4 shrink-0 ${
-                              isSelected ? 'text-[#E5B84B]' : 'text-white/15'
+                              isSelected ? 'text-[#0F4C4C]' : 'text-[#14171A]/15'
                             }`}
                           />
                         </button>
@@ -545,22 +545,22 @@ export default function OnboardingQuiz({
               className="space-y-4 text-left"
             >
               <div>
-                <span className="text-xs font-medium text-emerald-400 block mb-1">
+                <span className="text-xs font-medium text-[#157F56] block mb-1">
                   Tailored plan saved to your hub
                 </span>
-                <h3 className="text-card text-[#F4F4F0]">{tourData.title}</h3>
-                <p className="text-sm text-[#9CA3AF] mt-1">{tourData.tagline}</p>
+                <h3 className="text-card text-[#14171A]">{tourData.title}</h3>
+                <p className="text-sm text-[#5E666E] mt-1">{tourData.tagline}</p>
               </div>
 
-              <div className="space-y-3 bg-[#0B0C0E] p-4 rounded-lg border border-white/[0.06]">
+              <div className="space-y-3 bg-[#FAF8F4] p-4 rounded-lg border border-[#14171A]/[0.06]">
                 {tourData.points.map((pt, idx) => (
                   <div key={idx} className="flex gap-3 text-xs">
-                    <div className="w-5 h-5 rounded-md bg-[#141619] border border-[#E5B84B]/30 text-[#E5B84B] font-mono text-[11px] font-semibold flex items-center justify-center shrink-0">
+                    <div className="w-5 h-5 rounded-md bg-white border border-[#0F4C4C]/30 text-[#0F4C4C] font-mono text-[11px] font-semibold flex items-center justify-center shrink-0">
                       {idx + 1}
                     </div>
                     <div>
-                      <h4 className="text-subhead text-[#F4F4F0]">{pt.title}</h4>
-                      <p className="text-[#9CA3AF] mt-0.5 leading-relaxed">{pt.text}</p>
+                      <h4 className="text-subhead text-[#14171A]">{pt.title}</h4>
+                      <p className="text-[#5E666E] mt-0.5 leading-relaxed">{pt.text}</p>
                     </div>
                   </div>
                 ))}
@@ -570,12 +570,12 @@ export default function OnboardingQuiz({
         </AnimatePresence>
 
         {/* FOOTER ACTIONS */}
-        <div className="flex justify-between items-center mt-8 pt-4 border-t border-white/[0.08]">
+        <div className="flex justify-between items-center mt-8 pt-4 border-t border-[#14171A]/[0.08]">
           {step < 4 ? (
             <button
               type="button"
               onClick={handleBack}
-              className="px-4 py-2 hover:bg-white/[0.04] text-[#9CA3AF] hover:text-[#F4F4F0] text-xs font-medium rounded-md transition-colors cursor-pointer inline-flex items-center gap-1.5"
+              className="px-4 py-2 hover:bg-[#14171A]/[0.04] text-[#5E666E] hover:text-[#14171A] text-xs font-medium rounded-md transition-colors cursor-pointer inline-flex items-center gap-1.5"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>{step === 1 ? 'Cancel' : 'Back'}</span>
@@ -588,7 +588,7 @@ export default function OnboardingQuiz({
             type="button"
             onClick={handleNext}
             disabled={isSubmitting}
-            className="px-5 py-2.5 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold text-xs rounded-md transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-5 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-md transition-colors inline-flex items-center gap-1.5 cursor-pointer"
           >
             <span>
               {isSubmitting
