@@ -169,6 +169,7 @@ export default function RelocationHub({
           visaType,
           destinationName,
           userContext,
+          lang,
         }),
       });
 
@@ -195,7 +196,7 @@ export default function RelocationHub({
           id: `ai_${Date.now()}`,
           sender: 'ai',
           text: t(
-            'Сервис консультаций временно недоступен. Попробуйте чуть позже или обратитесь к визовым юристам в разделе «Сервисы».',
+            'Консультант сейчас недоступен. Попробуйте чуть позже или напишите визовым юристам в разделе «Сервисы».',
             'Unable to reach the relocation advisory service right now. Please try again.'
           ),
         },
@@ -215,18 +216,18 @@ export default function RelocationHub({
             {destinationName} · {t('Визы, документы и переезд на ПМЖ', 'Visas, Documents & Relocation')}
           </p>
           <h2 className="text-section text-[#14171A]">
-            {t('План релокации и иммиграционный гид', 'Relocation Blueprint & Advisor')}
+            {t('План переезда', 'Relocation Blueprint & Advisor')}
           </h2>
           <p className="text-sm text-[#5E666E] leading-relaxed">
             {t(
-              'Ведите персональный чек-лист переезда в своём аккаунте и проверяйте актуальные правила по визам, TM30, банкам и школам.',
+              'Ваш план переезда по шагам и актуальные правила по визам, TM30, банкам и школам.',
               'Track immigration milestones saved to your account and ask destination-specific questions.'
             )}
           </p>
         </div>
         <div className="text-left md:text-right">
           <span className="text-xs text-[#5E666E] block">
-            {t('Прогресс чек-листа', 'Checklist progress')}
+            {t('Прогресс', 'Checklist progress')}
           </span>
           <span className="font-display font-bold text-xl text-[#0F4C4C] tabular-nums">
             {completedCount} / {tasks.length} {t('выполнено', 'completed')}
@@ -252,7 +253,7 @@ export default function RelocationHub({
                 </h3>
                 <p className="text-xs text-[#5E666E] mt-0.5">
                   {t(
-                    'Адаптирует чек-лист виз, банковских шагов и бытовых документов под ваш статус.',
+                    'От цели зависят шаги по визе, банку и документам.',
                     'Tailors immigration checklists, banking prerequisites, and local guidance.'
                   )}
                 </p>
@@ -332,7 +333,7 @@ export default function RelocationHub({
                       disabled={addingTask}
                       className="px-4 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-lg cursor-pointer"
                     >
-                      {addingTask ? t('Сохраняем...', 'Saving...') : t('Сохранить', 'Save')}
+                      {addingTask ? t('Сохраняем…', 'Saving...') : t('Сохранить', 'Save')}
                     </button>
                   </div>
                 </form>
@@ -406,7 +407,7 @@ export default function RelocationHub({
                 </span>
                 <p className="text-[#5E666E] leading-relaxed">
                   {t(
-                    'Закажите сопровождение проверенных визовых юристов и адвокатов по недвижимости с защитой оплаты в разделе «Сервисы».',
+                    'В разделе «Сервисы» можно заказать сопровождение визового юриста или юриста по недвижимости. Оплата защищена.',
                     'Book vetted visa agents and real-estate attorneys directly inside Services with Payment Protection.'
                   )}
                 </p>
@@ -499,7 +500,7 @@ export default function RelocationHub({
                 </div>
                 <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] px-4 py-3 rounded-2xl text-xs text-[#5E666E]">
                   {t(
-                    'Проверяем актуальные визовые и локальные требования...',
+                    'Сверяемся с актуальными правилами…',
                     'Checking immigration rules and local sources...'
                   )}
                 </div>
@@ -526,7 +527,7 @@ export default function RelocationHub({
             <input
               type="text"
               placeholder={t(
-                `Спросите про визы в ${destinationName}, школы, банки или TM30...`,
+                `Спросите про визы, школы, банки или TM30`,
                 `Ask about ${destinationName} visas, schools, or TM30 filing...`
               )}
               value={chatInput}

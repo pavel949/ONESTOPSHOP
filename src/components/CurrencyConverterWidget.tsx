@@ -135,7 +135,7 @@ export const CurrencyConverterWidget: React.FC<CurrencyConverterWidgetProps> = (
       {showRateHint && typeof usdReferenceAmount === 'number' && currency !== 'USD' && (
         <div className={`text-[11px] ${isDark ? 'text-[#5E666E]' : 'text-[#5E666E]'}`}>
           {t(
-            `Ориентир по каноническому курсу · база ${formatPrice(usdReferenceAmount, 'USD')}`,
+            `Ориентировочно, по курсу платформы · ${formatPrice(usdReferenceAmount, 'USD')}`,
             `Indicative canonical FX · settlement baseline ${formatPrice(usdReferenceAmount, 'USD')}`
           )}
         </div>
@@ -275,7 +275,7 @@ export const InstantPriceConverter: React.FC<InstantPriceConverterProps> = ({
                 isDark ? 'text-[#5E666E]' : 'text-[#5E666E]'
               }`}
             >
-              {t('Мгновенный конвертер', 'Instant converter')}
+              {t('Конвертер', 'Instant converter')}
             </span>
             <span
               className={`text-[10px] font-mono ${isDark ? 'text-[#5E666E]' : 'text-[#5E666E]'}`}

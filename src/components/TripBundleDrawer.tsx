@@ -197,7 +197,7 @@ export default function TripBundleDrawer({
       setErrorMsg(
         err instanceof Error
           ? err.message
-          : t('Не удалось завершить пакетное бронирование.', 'Bundle checkout failed.')
+          : t('Не удалось оформить маршрут. Попробуйте ещё раз.', 'Bundle checkout failed.')
       );
     } finally {
       setSubmitting(false);
@@ -233,7 +233,7 @@ export default function TripBundleDrawer({
             exit={{ x: '100%' }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
-            aria-label={t('Консьерж-пакет поездки', 'Concierge Trip Bundle')}
+            aria-label={t('Ваш маршрут', 'Concierge Trip Bundle')}
             className="w-full max-w-lg bg-[#FAF8F4] text-[#14171A] h-full shadow-2xl border-l border-[#14171A]/[0.1] flex flex-col"
           >
             {/* Header */}
@@ -244,11 +244,11 @@ export default function TripBundleDrawer({
                 </div>
                 <div>
                   <h2 className="text-panel text-[#14171A]">
-                    {t('Единый маршрут поездки', 'One-Stop Trip Bundle')}
+                    {t('Маршрут поездки', 'One-Stop Trip Bundle')}
                   </h2>
                   <p className="text-[11px] text-[#5E666E]">
                     {t(
-                      'Жильё, трансфер и впечатления одним эскроу-платежом',
+                      'Жильё, трансфер и впечатления одной защищённой оплатой',
                       'Combine stays, yacht charters & arrival care in one escrow checkout'
                     )}
                   </p>
@@ -272,8 +272,8 @@ export default function TripBundleDrawer({
                   <div className="space-y-1">
                     <h3 className="text-card text-[#14171A]">
                       {receiptInfo.invoiceStatus === 'unpaid'
-                        ? t('Единый счёт сформирован', 'Unified Bundle Invoice Ready')
-                        : t('Пакет подтверждён с эскроу-защитой', 'Trip Bundle Confirmed in Escrow')}
+                        ? t('Счёт готов', 'Unified Bundle Invoice Ready')
+                        : t('Маршрут подтверждён, оплата защищена', 'Trip Bundle Confirmed in Escrow')}
                     </h3>
                     <p className="text-[#5E666E]">
                       {t(
@@ -295,7 +295,7 @@ export default function TripBundleDrawer({
                       }}
                       className="px-4 py-2.5 rounded-xl bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold cursor-pointer"
                     >
-                      {t('Открыть «Мой хаб»', 'Open My Abroad Hub')}
+                      {t('Открыть личный кабинет', 'Open My Abroad Hub')}
                     </button>
                     <button
                       type="button"
@@ -317,7 +317,7 @@ export default function TripBundleDrawer({
                   </h3>
                   <p className="text-[#5E666E] leading-relaxed">
                     {t(
-                      'Добавьте виллу, трансфер из аэропорта или морскую прогулку из любых разделов платформы. При сочетании 2+ категорий действует автоматическая привилегия −5%.',
+                      'Добавьте виллу, трансфер или морскую прогулку из любого раздела. Если в маршруте услуги из двух разделов и больше, скидка 5% применится сама.',
                       'Add a villa, airport chauffeur, or private yacht from any marketplace. Combining 2+ categories unlocks an automatic 5% Multi-Vertical Privilege.'
                     )}
                   </p>
@@ -341,11 +341,11 @@ export default function TripBundleDrawer({
                       <span className="leading-snug">
                         {bundleDiscountPct > 0
                           ? t(
-                              `Мульти-пакет активен (${distinctPillarsCount} категории): автоматическая скидка −5% на весь заказ!`,
+                              `В маршруте услуги из нескольких разделов — скидка 5% на весь заказ уже учтена.`,
                               `Multi-Vertical Bundle (${distinctPillarsCount} pillars): Automatic 5% Privilege unlocked!`
                             )
                           : t(
-                              'Добавьте ещё 1 услугу из другого раздела (напр. авто или яхту), чтобы получить −5% на весь маршрут.',
+                              'Добавьте услугу из другого раздела, например авто или яхту, — и получите скидку 5% на весь маршрут.',
                               'Add 1 item from another category (e.g. Stay + Transfer or Yacht) to unlock 5% off everything.'
                             )}
                       </span>
@@ -412,7 +412,7 @@ export default function TripBundleDrawer({
                       <div className="flex justify-between text-[#157F56] font-semibold">
                         <span>
                           {t(
-                            `Привилегия пакета / промо (−${combinedDiscountPct}%)`,
+                            `Скидка (−${combinedDiscountPct}%)`,
                             `Bundle / Promo Privilege (−${combinedDiscountPct}%)`
                           )}
                         </span>
@@ -423,7 +423,7 @@ export default function TripBundleDrawer({
                     )}
                     <div className="pt-2 border-t border-[#14171A]/[0.08] flex justify-between items-baseline">
                       <span className="font-display font-bold text-sm text-[#14171A]">
-                        {t('Итого к оплате в эскроу', 'Unified Escrow Total')}
+                        {t('Итого к оплате', 'Unified Escrow Total')}
                       </span>
                       <span className="font-mono font-bold text-lg text-[#0F4C4C] tabular-nums">
                         {formatPrice(netPayableUsd)} {currency}
@@ -477,10 +477,10 @@ export default function TripBundleDrawer({
                   )}
                   <span>
                     {submitting
-                      ? t('Оформляем маршрут...', 'Confirming Bundle...')
+                      ? t('Оформляем…', 'Confirming Bundle...')
                       : paymentMethod === 'manager_invoice'
                         ? t(`Выставить счёт (${formatPrice(netPayableUsd)})`, `Create Unified Invoice (${formatPrice(netPayableUsd)})`)
-                        : t(`Оплатить в эскроу (${formatPrice(netPayableUsd)})`, `Pay Bundle via Escrow (${formatPrice(netPayableUsd)})`)}
+                        : t(`Оплатить ${formatPrice(netPayableUsd)}`, `Pay Bundle via Escrow (${formatPrice(netPayableUsd)})`)}
                   </span>
                 </button>
               </div>

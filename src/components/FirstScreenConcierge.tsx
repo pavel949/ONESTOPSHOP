@@ -158,18 +158,18 @@ export default function FirstScreenConcierge({
                 ·
               </span>
               <span className="text-white/75 hidden sm:inline">
-                {t('Эскроу-защита и поддержка 24/7', 'Escrow Protection & 24/7 Concierge')}
+                {t('Защищённая оплата и поддержка 24/7', 'Escrow Protection & 24/7 Concierge')}
               </span>
             </div>
 
             <h1 className="text-display text-white">
               {lang === 'ru' ? (
                 <>
-                  Ваш дом, сервис и{' '}
+                  Жильё, сервис и{' '}
                   <em className="font-editorial italic font-semibold text-[#E9C978]">
                     спокойствие
                   </em>{' '}
-                  за рубежом — со своей командой на месте
+                  за рубежом — с нашей командой на месте
                 </>
               ) : (
                 <>
@@ -184,7 +184,7 @@ export default function FirstScreenConcierge({
 
             <p className="text-sm sm:text-base text-white/85 max-w-2xl leading-relaxed">
               {t(
-                'Проверенные виллы и комплексы, аренда авто, яхты, юристы и поддержка 24/7 в одной управляемой экосистеме.',
+                'Проверенные виллы, аренда авто, яхты, юристы и поддержка 24/7. Всё в одном месте, с одной командой.',
                 'Verified villas, residential complexes, chauffeur & car rentals, private yachts, and 24/7 local assistance in one unified ecosystem.'
               )}
             </p>
@@ -225,7 +225,7 @@ export default function FirstScreenConcierge({
                 onClick={onOpenQuiz}
                 className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-[#A57A22] hover:text-[#0F4C4C] transition-colors cursor-pointer whitespace-nowrap"
               >
-                <span>{t('Подобрать всё за 1 минуту', '1-Min Relocation Match')}</span>
+                <span>{t('Подобрать за минуту', '1-Min Relocation Match')}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -240,7 +240,7 @@ export default function FirstScreenConcierge({
                       htmlFor="hero-search-query"
                       className="text-[11px] font-semibold text-[#5E666E] block"
                     >
-                      {t('Локация, район или место (Google Maps)', 'District, hotel, or address (Google Maps)')}
+                      {t('Район, адрес или место', 'District, hotel, or address (Google Maps)')}
                     </label>
                     {destinations.length > 1 && onDestinationSelect && (
                       <select

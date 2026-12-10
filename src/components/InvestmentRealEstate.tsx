@@ -292,6 +292,7 @@ export default function InvestmentRealEstate({
           customBudget: customPrice,
           occupancyProjection: occupancyProj,
           adrProjection: adrProj,
+          lang,
         }),
       });
       const data = await res.json();
@@ -428,7 +429,7 @@ export default function InvestmentRealEstate({
   const eiaLabel = (eia?: EiaApprovalStatus) => {
     switch (eia) {
       case 'approved':
-        return t('EIA Одобрен', 'EIA Approved');
+        return t('EIA одобрен', 'EIA Approved');
       case 'pending':
         return t('Ожидание EIA', 'EIA Pending');
       default:
@@ -437,18 +438,18 @@ export default function InvestmentRealEstate({
   };
 
   const tierLabel = (tier: DeveloperProfile['verifiedTier']) => {
-    if (tier === 'tier_1_public') return t('Tier-1 Застройщик', 'Tier-1 Developer');
+    if (tier === 'tier_1_public') return t('Крупный застройщик', 'Tier-1 Developer');
     if (tier === 'hospitality_group') return t('Отельная группа 5★', '5★ Hospitality Group');
-    return t('Проверенный девелопер', 'Verified Boutique Builder');
+    return t('Проверенный застройщик', 'Verified Boutique Builder');
   };
 
   return (
     <div className="space-y-8">
       <MarketplacePageHeader
-        eyebrow={<>{destinationName} · {t('Новостройки, вторичный рынок и реестр застройщиков', 'New Builds, Resale & Vetted Developers')}</>}
+        eyebrow={<>{destinationName} · {t('Новостройки, готовое жильё и застройщики', 'New Builds, Resale & Vetted Developers')}</>}
         title={<>{t('Инвестиции и покупка недвижимости', 'Real Estate Sales & Yield Investments')}</>}
         description={<>{t(
-              `Единая база новостроек от застройщика, готового вторичного жилья с правом собственности и проверенных девелоперов в локации ${destinationName}. Моделируйте доходность, проверяйте EIA и квоты Freehold.`,
+              `Новостройки, готовое жильё и проверенные застройщики в локации ${destinationName}. Здесь можно рассчитать доходность и проверить разрешение EIA и квоту Freehold.`,
               `Unified portfolio of developer off-plan releases, title-ready resale properties, and vetted builders in ${destinationName}. Model net rental yields, verify EIA approvals, and inspect Freehold quotas.`
             )}</>}
         actions={<><div className="text-left md:text-right">
@@ -575,7 +576,7 @@ export default function InvestmentRealEstate({
 
                     <div className="text-right shrink-0">
                       <span className="text-[11px] text-[#5E666E] block">
-                        {t('Сред. доходность', 'Avg Yield')}
+                        {t('Средняя доходность', 'Avg Yield')}
                       </span>
                       <span className="font-mono font-bold text-base text-[#157F56]">
                         +{entry.avgYield}%
@@ -604,7 +605,7 @@ export default function InvestmentRealEstate({
                     </div>
                     <div>
                       <span className="text-[11px] text-[#5E666E] block">
-                        {t('Юнитов', 'Delivered')}
+                        {t('Квартир', 'Delivered')}
                       </span>
                       <span className="font-mono font-bold text-[#14171A]">
                         {dev.totalUnitsDelivered}
@@ -689,7 +690,7 @@ export default function InvestmentRealEstate({
                   <span className="text-xs text-[#5E666E]">
                     {entry.minEntryPrice > 0
                       ? t(`Вход от ${formatPrice(entry.minEntryPrice)}`, `Entry from ${formatPrice(entry.minEntryPrice)}`)
-                      : t('Проверенный девелопер локации', 'Verified destination developer')}
+                      : t('Проверенный застройщик', 'Verified destination developer')}
                   </span>
                   {entry.projects.length > 0 && (
                     <button
@@ -732,7 +733,7 @@ export default function InvestmentRealEstate({
                 value={searchIdOrTitle}
                 onChange={(e) => setSearchIdOrTitle(e.target.value)}
                 placeholder={t(
-                  'Поиск по ID, названию или застройщику...',
+                  'Номер, название или застройщик',
                   'Search by Property ID, name, developer...'
                 )}
                 className="px-3 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-xs text-[#14171A] placeholder-[#8A929A] focus:outline-none focus:border-[#0F4C4C] min-w-[220px]"
@@ -760,7 +761,7 @@ export default function InvestmentRealEstate({
             <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-10 text-center space-y-3">
               <p className="text-sm font-semibold text-[#14171A]">
                 {t(
-                  'По выбранным фильтрам объекты не найдены.',
+                  'По этим фильтрам ничего не нашлось. Попробуйте их ослабить.',
                   'No properties match your current filters.'
                 )}
               </p>
@@ -818,7 +819,7 @@ export default function InvestmentRealEstate({
                             <>
                               <span aria-hidden="true">·</span>
                               <span className="text-[#157F56] font-medium">
-                                {t('Аренда + Продажа', 'Rent & Sale')}
+                                {t('Аренда и продажа', 'Rent & Sale')}
                               </span>
                             </>
                           )}
@@ -884,7 +885,7 @@ export default function InvestmentRealEstate({
                               <div className="space-y-1">
                                 <div className="flex justify-between text-[#5E666E]">
                                   <span>
-                                    {t('Квота Foreign Freehold', 'Foreign Freehold Quota')}
+                                    {t('Квота Freehold для иностранцев', 'Foreign Freehold Quota')}
                                   </span>
                                   <span className="font-mono font-semibold text-[#14171A]">
                                     {devSpecs.foreignFreeholdQuotaPct}%
@@ -942,7 +943,7 @@ export default function InvestmentRealEstate({
                           <span className="text-[#5E666E] text-[11px] block mb-0.5">
                             {devSpecs?.offPlanUnitsLeft
                               ? t('Осталось', 'Left')
-                              : t('Юнитов', 'Units')}
+                              : t('Квартир', 'Units')}
                           </span>
                           <span className="font-mono font-bold text-[#14171A] tabular-nums">
                             {devSpecs?.offPlanUnitsLeft ?? Math.max(1, p.unitSummaries.length)}
@@ -1030,7 +1031,7 @@ export default function InvestmentRealEstate({
                 {selectedComplex.unitSummaries.length > 0 && (
                   <div className="space-y-1.5">
                     <label className="text-xs font-medium text-[#5E666E] block">
-                      {t('Планировка / юнит', 'Unit / Floorplan')}
+                      {t('Планировка', 'Unit / Floorplan')}
                     </label>
                     <select
                       value={selectedUnitIdx}
@@ -1060,7 +1061,7 @@ export default function InvestmentRealEstate({
                     </h4>
                     <p className="text-xs text-[#5E666E] mt-0.5">
                       {t(
-                        'Настройте бюджет покупки, загрузку и среднюю суточную ставку (ADR).',
+                        'Укажите бюджет, загрузку и среднюю цену за сутки — расчёт обновится сразу.',
                         'Adjust capital allocation, seasonal occupancy, and average daily rate.'
                       )}
                     </p>
@@ -1114,7 +1115,7 @@ export default function InvestmentRealEstate({
                 <div className="space-y-2">
                   <div className="flex justify-between text-xs">
                     <span className="text-[#5E666E]">
-                      {t('Средняя ставка в сутки (ADR)', 'Average daily rate (ADR)')}
+                      {t('Средняя цена за сутки (ADR)', 'Average daily rate (ADR)')}
                     </span>
                     <span className="font-mono font-semibold text-[#14171A] tabular-nums">
                       {formatPrice(adrProj)} / {t('ночь', 'night')}
@@ -1221,8 +1222,8 @@ export default function InvestmentRealEstate({
                   <Cpu className={`w-4 h-4 text-[#0F4C4C] ${aiLoading ? 'animate-spin' : ''}`} />
                   <span>
                     {aiLoading
-                      ? t('Формируем аналитический отчёт...', 'Compiling due diligence...')
-                      : t('Сформировать AI-отчёт по объекту', 'Generate AI Due-Diligence Memo')}
+                      ? t('Готовим отчёт…', 'Compiling due diligence...')
+                      : t('Получить AI-разбор объекта', 'Generate AI Due-Diligence Memo')}
                   </span>
                 </button>
               </div>
@@ -1233,14 +1234,14 @@ export default function InvestmentRealEstate({
                   <div className="flex-1 flex flex-col items-center justify-center p-8 space-y-3 text-center">
                     <Cpu className="w-8 h-8 text-[#0F4C4C] animate-spin" />
                     <h5 className="font-display font-semibold text-[#14171A] text-sm">
-                      {t('Готовим финансовый разбор...', 'Drafting scenario due diligence...')}
+                      {t('Готовим разбор…', 'Drafting scenario due diligence...')}
                     </h5>
                   </div>
                 ) : aiReport ? (
                   <div className="space-y-3">
                     <div className="flex items-center gap-2 text-xs font-semibold text-[#0F4C4C]">
                       <FileText className="w-4 h-4" />
-                      <span>{t('Инвестиционный меморандум', 'Turnkey Due-Diligence Report')}</span>
+                      <span>{t('Разбор объекта', 'Turnkey Due-Diligence Report')}</span>
                     </div>
                     <div className="bg-white border border-[#14171A]/[0.08] p-4 rounded-xl max-h-[30vh] overflow-y-auto text-sm leading-relaxed text-[#424950]">
                       <div className="whitespace-pre-wrap">{aiReport}</div>
@@ -1250,11 +1251,11 @@ export default function InvestmentRealEstate({
                   <div className="p-5 border border-dashed border-[#14171A]/[0.14] rounded-xl bg-white text-center space-y-2">
                     <Cpu className="w-7 h-7 text-[#8A929A] mx-auto" />
                     <span className="font-display font-semibold text-sm text-[#14171A] block">
-                      {t('Сценарий готов к отправке', 'Investment Scenario Ready')}
+                      {t('Расчёт готов', 'Investment Scenario Ready')}
                     </span>
                     <p className="text-xs text-[#5E666E] leading-relaxed">
                       {t(
-                        'Оформите заявку на покупку / просмотр или задайте вопрос брокеру напрямую.',
+                        'Оставьте заявку на просмотр или покупку — или задайте вопрос брокеру.',
                         'Submit a formal reservation inquiry or ask our property advisor a question below.'
                       )}
                     </p>
@@ -1308,11 +1309,11 @@ export default function InvestmentRealEstate({
                         <span>
                           {inquirySuccess === 'reserve'
                             ? t(
-                                `Заявка по объекту ${selectedCode} сохранена. Ответ и детали квоты придут от ${ADMIN_CONTACT_EMAIL}.`,
+                                `Заявка по объекту ${selectedCode} сохранена. Брокер ответит и расскажет про квоту в личном кабинете.`,
                                 `Reservation inquiry for ${selectedCode} saved. Our advisor (${ADMIN_CONTACT_EMAIL}) will reach out with title & quota details.`
                               )
                             : t(
-                                `Вопрос по объекту ${selectedCode} отправлен и отображается в «Моём хабе».`,
+                                `Вопрос по объекту ${selectedCode} отправлен. Ответ появится в личном кабинете.`,
                                 `Question for ${selectedCode} sent and tracked in your My Hub dashboard.`
                               )}
                         </span>
@@ -1343,14 +1344,14 @@ export default function InvestmentRealEstate({
                       <div className="flex items-center gap-2 text-xs font-semibold text-[#157F56]">
                         <ShieldCheck className="w-4 h-4" />
                         <span>
-                          {t('Бронирование / запрос условий сделки', 'Submit Acquisition Reservation')}
+                          {t('Условия сделки', 'Submit Acquisition Reservation')}
                         </span>
                       </div>
                       <input
                         type="text"
                         maxLength={500}
                         placeholder={t(
-                          'Уточните: квота Freehold, график рассрочки, дата просмотра...',
+                          'Квота Freehold, график рассрочки, удобная дата просмотра',
                           'Structure preference (e.g. Freehold quota check, viewing date, payment plan)...'
                         )}
                         value={inquiryNotes}
@@ -1364,10 +1365,10 @@ export default function InvestmentRealEstate({
                         className="w-full py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer disabled:opacity-60"
                       >
                         {inquirySaving
-                          ? t('Сохраняем заявку...', 'Saving inquiry...')
+                          ? t('Сохраняем…', 'Saving inquiry...')
                           : isAuthenticated
                             ? t('Отправить заявку на покупку', 'Submit Reservation Inquiry')
-                            : t('Войти через Google для отправки', 'Sign in with Google to Reserve')}
+                            : t('Войти через Google и отправить', 'Sign in with Google to Reserve')}
                       </button>
                     </div>
                   ) : (
@@ -1377,7 +1378,7 @@ export default function InvestmentRealEstate({
                         required
                         maxLength={1500}
                         placeholder={t(
-                          'Спросите про квоту Freehold, налоги при сделке, гарантию доходности или онлайн-показ...',
+                          'Квота Freehold, налоги при сделке, гарантия доходности, онлайн-показ',
                           'Ask about Freehold quota, closing taxes, rental pool terms, or a live video tour...'
                         )}
                         value={questionText}
@@ -1390,7 +1391,7 @@ export default function InvestmentRealEstate({
                         className="w-full py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer disabled:opacity-60"
                       >
                         {inquirySaving
-                          ? t('Отправляем...', 'Sending...')
+                          ? t('Отправляем…', 'Sending...')
                           : isAuthenticated
                             ? t('Отправить вопрос брокеру', 'Send Question to Advisor')
                             : t('Войти через Google', 'Sign in with Google')}
@@ -1400,7 +1401,7 @@ export default function InvestmentRealEstate({
 
                   {/* Always-available direct contact handoff */}
                   <div className="pt-2 border-t border-[#14171A]/[0.08] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5E666E]">
-                    <span>{t('Прямая связь с брокером:', 'Direct advisor line:')}</span>
+                    <span>{t('Связаться с брокером:', 'Direct advisor line:')}</span>
                     <div className="flex items-center gap-3">
                       <a
                         href={directWhatsappUrl}

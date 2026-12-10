@@ -1906,7 +1906,7 @@ export default function AdminPropertyStudioModal({
                     {!isStandalone && (
                       <>
                         <div>
-                          <label className="text-[#5E666E] block mb-1">{t('Всего юнитов', 'Total Units')}</label>
+                          <label className="text-[#5E666E] block mb-1">{t('Всего квартир', 'Total Units')}</label>
                           <input
                             type="number"
                             min={1}
@@ -2350,7 +2350,7 @@ export default function AdminPropertyStudioModal({
                                 />
                               </div>
                               <div className="sm:col-span-1">
-                                <label className="text-[#5E666E] block mb-1">{t('Кол-во', 'Qty')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Количество', 'Qty')}</label>
                                 <input
                                   type="number"
                                   min={0}

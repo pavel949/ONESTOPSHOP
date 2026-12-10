@@ -122,8 +122,8 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
           )}
           <span>
             {isOwned
-              ? t('Мгновенная бронь · Свой календарь', 'Instant Book · Owned Calendar')
-              : t(`Запрос · SLA ${slaHours}ч`, `Verified Request · ${slaHours}h SLA`)}
+              ? t('Мгновенная бронь', 'Instant Book · Owned Calendar')
+              : t(`Подтверждение до ${slaHours} ч`, `Verified Request · ${slaHours}h SLA`)}
           </span>
         </span>
         <span className={isDark ? 'text-white/20' : 'text-[#14171A]/20'} aria-hidden="true">
@@ -138,7 +138,7 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
             className={`w-3.5 h-3.5 shrink-0 ${isDark ? 'text-[#157F56]' : 'text-[#0F4C4C]'}`}
             strokeWidth={1.6}
           />
-          <span>{t('Эскроу-защита', 'Escrow Protected')}</span>
+          <span>{t('Защищённая оплата', 'Escrow Protected')}</span>
         </span>
       </div>
     );
@@ -175,11 +175,11 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
             <span>
               {isOwned
                 ? t(
-                    'Мгновенная бронь · Живой календарь платформы',
+                    'Мгновенная бронь: календарь обновляется в реальном времени',
                     'Instant Book · Live Platform Calendar'
                   )
                 : t(
-                    `Проверенный запрос · Подтверждение партнёра до ${slaHours} ч`,
+                    `Бронь по запросу: владелец подтвердит в течение ${slaHours} ч`,
                     `Verified Request · Partner Confirmation within ${slaHours}h`
                   )}
             </span>
@@ -195,7 +195,7 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
             />
             <span>
               {t(
-                'Защита One-Stop Abroad: Эскроу · Лучшие условия · Гарантия замены объекта',
+                'Защита One-Stop Abroad: безопасная оплата и замена объекта, если что-то пойдёт не так',
                 'One-Stop Protection: Escrow Hold · Best-Terms Parity · Verified Backup Guarantee'
               )}
             </span>
@@ -233,7 +233,7 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
                   commissionsRegistry.escrowHoldPolicyEn
                 )
               : t(
-                  'Платформа удерживает платёж в эскроу до заселения. Если календарь партнёра не подтверждает выбранные даты в срок SLA, консьерж гарантирует равнозначную или лучшую замену либо 100% возврат.',
+                  'Мы храним оплату на защищённом счёте до вашего заселения. Если владелец не подтвердит даты вовремя, консьерж предложит равноценный вариант или вернёт деньги полностью.',
                   'Your deposit is safeguarded in platform escrow until check-in. If an external partner calendar does not confirm within the SLA window, our concierge guarantees an equal-or-better verified replacement or full refund.'
                 )}
           </p>

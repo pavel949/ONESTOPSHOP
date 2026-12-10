@@ -271,13 +271,13 @@ export default function CanonicalCalendar({
           <div>
             <span className={`font-semibold block ${isLight ? 'text-[#14171A]' : 'text-[#14171A]'}`}>
               {mode === 'host'
-                ? t('Канонический календарь цен и занятости', 'Canonical Platform Calendar')
+                ? t('Календарь цен и занятости', 'Canonical Platform Calendar')
                 : t('Календарь доступности и цен', 'Live Availability & Nightly Rates')}
             </span>
             <span className={`text-[11px] ${isLight ? 'text-[#5E666E]' : 'text-[#5E666E]'}`}>
               {mode === 'host'
                 ? t(
-                    'Нажмите 1 дату или диапазон, чтобы задать спеццену или закрыть даты. Брони гостей синхронизированы автоматически.',
+                    'Выберите день или период, чтобы задать особую цену или закрыть даты. Брони гостей появляются здесь сами.',
                     'Click a date or range to set custom rates or block dates. Live bookings sync automatically.'
                   )
                 : t(
@@ -299,7 +299,7 @@ export default function CanonicalCalendar({
                   : 'px-2.5 py-1.5 bg-white border border-[#14171A]/[0.12] rounded-lg text-[11px] text-[#14171A]'
               }
             >
-              <option value="all">{t('Все юниты (весь объект)', 'All Units (Property-wide)')}</option>
+              <option value="all">{t('Весь объект', 'All Units (Property-wide)')}</option>
               {unitOptions.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.label}
@@ -370,7 +370,7 @@ export default function CanonicalCalendar({
                 : 'w-2.5 h-2.5 rounded-sm bg-[#0F4C4C]/25 border border-[#0F4C4C]'
             }
           />
-          {t('Спеццена / Выходные', 'Custom / Weekend')}
+          {t('Особая цена / выходные', 'Custom / Weekend')}
         </span>
         <span className="inline-flex items-center gap-1">
           <span
@@ -390,7 +390,7 @@ export default function CanonicalCalendar({
                 : 'w-2.5 h-2.5 rounded-sm bg-rose-500/20 border border-rose-400/60'
             }
           />
-          {t('Закрыто хостом', 'Blocked')}
+          {t('Закрыто владельцем', 'Blocked')}
         </span>
       </div>
 
@@ -575,7 +575,7 @@ export default function CanonicalCalendar({
               maxLength={40}
               value={overrideLabel}
               onChange={(e) => setOverrideLabel(e.target.value)}
-              placeholder={t('Метка (Новый год, Ремонт...)', 'Label (New Year, Owner stay...)')}
+              placeholder={t('Подпись (Новый год, ремонт…)', 'Label (New Year, Owner stay...)')}
               className={
                 isLight
                   ? 'sm:col-span-4 px-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-lg text-[#14171A]'

@@ -32,7 +32,7 @@ export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSection
           condoRule?.legalMechanism || 'Freehold Title Deed'
         }), а виллы с землёй оформляются через регистрируемый долгосрочный лизхолд (${
           villaRule?.legalMechanism || '30-year registered leasehold'
-        }). При долгосрочной аренде мы оформляем регистрацию адреса TM30 и защищаем депозит в эскроу.`,
+        }). При долгосрочной аренде мы оформляем регистрацию TM30, а депозит хранится на защищённом счёте.`,
         `Condominiums allow ${
           condoRule?.quotaPercent ?? 49
         }% foreign freehold ownership (${
@@ -44,17 +44,17 @@ export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSection
     },
     {
       q: t(
-        `Как заказать VIP-встречу в аэропорту, трансфер и аренду авто или яхты (${name})?`,
+        `Как заказать встречу в аэропорту, трансфер, авто или яхту (${name})?`,
         `What arrival fast-track, transfer, and mobility options are available upon landing in ${name}?`
       ),
       a: t(
-        'Вы можете заранее оформить VIP Fast-Track без очереди на границе (от $85–$95), частный трансфер на Toyota Alphard или Mercedes V-Class (от $40–$65), доставку авто к вилле и чартер яхты или катамарана с лицензированным экипажем.',
+        'Заранее можно заказать Fast Track — паспортный контроль без очереди (от $85–95), трансфер на Toyota Alphard или Mercedes V-Class (от $40–65), авто с доставкой к вилле и яхту или катамаран с лицензированным экипажем.',
         'Visitors can book airport VIP fast-track immigration escort (from $85–$95), private Alphard/V-Class airport transfers (from $40–$65), insured luxury SUVs delivered to their villa, and licensed crewed yacht charters from local marinas.'
       ),
     },
     {
       q: t(
-        `Какие визы и бытовые услуги поддерживаются на платформе (${name})?`,
+        `С какими визами и бытовыми вопросами мы помогаем (${name})?`,
         `Which visa pathways and everyday household services are supported in ${name}?`
       ),
       a: t(
@@ -86,14 +86,14 @@ export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSection
 
   return (
     <section
-      aria-label={t(`Справочник по проживанию и законам: ${name}`, `${name} Local Living & Legal Guide`)}
+      aria-label={t(`Жизнь и законы: ${name}`, `${name} Local Living & Legal Guide`)}
       className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-6 md:p-8 space-y-6 shadow-[0_2px_16px_rgba(20,23,26,0.04)]"
     >
       <div className="border-b border-[#14171A]/[0.08] pb-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <p className="text-xs font-semibold text-[#0F4C4C]">
             {name}, {country} ·{' '}
-            {t('Памятка по проживанию и праву', 'Local Living & Legal Reference')}
+            {t('Коротко о главном', 'Local Living & Legal Reference')}
           </p>
           <h2 className="text-section text-[#14171A] mt-1">
             {t(
@@ -104,7 +104,7 @@ export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSection
         </div>
         <span className="text-xs text-[#5E666E] shrink-0">
           {destination?.localizationKeys?.taxLabel || t('Местный налог', 'Local VAT')} ·{' '}
-          {t('Эскроу-защита оплаты', 'Payment Protected')}
+          {t('Защищённая оплата', 'Payment Protected')}
         </span>
       </div>
 

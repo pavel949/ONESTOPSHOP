@@ -267,7 +267,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
     const pct = resolvePromoDiscountPct(cleaned, promotions);
     if (pct <= 0) {
       setPromoError(
-        t('Промокод не найден (попробуйте PHUKET12 или YACHT10)', 'Code not active (try PHUKET12 or YACHT10)')
+        t('Такого промокода нет. Проверьте, нет ли опечатки.', 'Code not active (try PHUKET12 or YACHT10)')
       );
       return;
     }
@@ -285,7 +285,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
       <div className="flex items-center justify-between gap-2">
         <span className="font-semibold flex items-center gap-1.5">
           <ShieldCheck className={`w-4 h-4 ${isDark ? 'text-[#157F56]' : 'text-[#157F56]'}`} />
-          <span>{t('Способ оплаты и эскроу-расчёт', 'Online Checkout & Escrow Rail')}</span>
+          <span>{t('Способ оплаты', 'Online Checkout & Escrow Rail')}</span>
         </span>
         <span
           className={`font-mono font-bold tabular-nums ${
@@ -470,11 +470,11 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
       <p className={`text-[11px] leading-relaxed ${isDark ? 'text-[#5E666E]' : 'text-[#5E666E]'}`}>
         {paymentMethod === 'manager_invoice'
           ? t(
-              'Сформируется счёт со статусом ожидания — вы сможете оплатить его картой или QR в любое время в «Моём хабе».',
+              'Мы выставим счёт, а оплатить его картой или по QR можно позже в личном кабинете.',
               'Generates a deferred invoice — settle anytime via Card or PromptPay QR from My Abroad Hub.'
             )
           : t(
-              'Средства защищены в эскроу One-Stop Abroad до заселения или подтверждения выполнения услуги.',
+              'Деньги хранятся на защищённом счёте One-Stop Abroad, пока вы не заселитесь или не подтвердите, что услуга оказана.',
               'Funds remain safeguarded in One-Stop Abroad Escrow until check-in or job completion sign-off.'
             )}
       </p>

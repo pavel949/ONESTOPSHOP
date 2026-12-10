@@ -487,7 +487,7 @@ export default function ProjectProfilePage({
     if (effectiveBookingMode === 'rent_short' && bookingCalculation.violatesAdvanceNotice) {
       setSubmitError(
         t(
-          `Требуется бронирование минимум за ${bookingCalculation.advanceNoticeDays} дн. до заезда.`,
+          `Бронировать нужно минимум за ${bookingCalculation.advanceNoticeDays} дн. до заезда.`,
           `Requires at least ${bookingCalculation.advanceNoticeDays} day(s) advance notice.`
         )
       );
@@ -516,7 +516,7 @@ export default function ProjectProfilePage({
         });
         setSubmitSuccess(
           t(
-            `Заявка на просмотр и покупку юнита ${unitLabel} отправлена! Наш эксперт на острове свяжется с вами в течение 15 минут.`,
+            `Заявка на просмотр квартиры ${unitLabel} отправлена. Наш специалист свяжется с вами в течение 15 минут.`,
             `Acquisition & viewing inquiry for ${unitLabel} submitted! Our on-island advisor will follow up shortly.`
           )
         );
@@ -550,11 +550,11 @@ export default function ProjectProfilePage({
         setSubmitSuccess(
           payment.invoiceStatus === 'unpaid'
             ? t(
-                `Юнит ${unitLabel} забронирован на ${durationNights} ноч. (заезд ${checkInDate}). Счёт ${payment.receiptNumber} ожидает оплаты в «Моём хабе».`,
+                `Квартира ${unitLabel} забронирована на ${durationNights} ноч., заезд ${checkInDate}. Счёт ${payment.receiptNumber} ждёт оплаты в личном кабинете.`,
                 `Unit ${unitLabel} reserved for ${durationNights} nights (check-in ${checkInDate}). Invoice ${payment.receiptNumber} ready to pay in My Hub.`
               )
             : t(
-                `Юнит ${unitLabel} забронирован на ${durationNights} ноч. с эскроу-защитой (квитанция ${payment.receiptNumber})! Детали и TM30 доступны в «Моём хабе».`,
+                `Квартира ${unitLabel} забронирована на ${durationNights} ноч., оплата защищена (квитанция ${payment.receiptNumber}). Детали и TM30 — в личном кабинете.`,
                 `Unit ${unitLabel} reserved for ${durationNights} nights with Escrow Protection (Receipt ${payment.receiptNumber}). Manage check-in in My Hub.`
               )
         );
@@ -587,11 +587,11 @@ export default function ProjectProfilePage({
         setSubmitSuccess(
           payment.invoiceStatus === 'unpaid'
             ? t(
-                `Юнит ${unitLabel} забронирован на ${durationMonths} мес. Счёт ${payment.receiptNumber} сформирован и доступен для оплаты в «Моём хабе».`,
+                `Квартира ${unitLabel} забронирована на ${durationMonths} мес. Счёт ${payment.receiptNumber} ждёт оплаты в личном кабинете.`,
                 `Unit ${unitLabel} reserved for ${durationMonths} months! Settle invoice ${payment.receiptNumber} anytime in My Hub.`
               )
             : t(
-                `Юнит ${unitLabel} забронирован на ${durationMonths} мес. (квитанция ${payment.receiptNumber})! Договор аренды, встреча и TM30 доступны в «Моём хабе».`,
+                `Квартира ${unitLabel} забронирована на ${durationMonths} мес. (квитанция ${payment.receiptNumber}). Договор, встреча и TM30 — в личном кабинете.`,
                 `Unit ${unitLabel} reserved for ${durationMonths} months (Receipt ${payment.receiptNumber})! Access lease agreement, arrival pickup & TM30 in My Hub.`
               )
         );
@@ -611,7 +611,7 @@ export default function ProjectProfilePage({
     e.preventDefault();
     setSubmitError(null);
     if (!questionMessage.trim()) {
-      setSubmitError(t('Пожалуйста, напишите ваш вопрос.', 'Please enter your question.'));
+      setSubmitError(t('Напишите ваш вопрос.', 'Please enter your question.'));
       return;
     }
     if (!isAuthenticated) {
@@ -637,7 +637,7 @@ export default function ProjectProfilePage({
       });
       setSubmitSuccess(
         t(
-          `Ваш вопрос по проекту ${projectCode} отправлен координатору (${ADMIN_CONTACT_EMAIL}). Ответ появится в «Моём хабе», либо напишите нам в WhatsApp ${ADMIN_WHATSAPP_DISPLAY}.`,
+          `Вопрос по проекту ${projectCode} отправлен координатору. Ответ появится в личном кабинете, а если удобнее, напишите в WhatsApp ${ADMIN_WHATSAPP_DISPLAY}.`,
           `Your question regarding ${projectCode} has been sent to ${ADMIN_CONTACT_EMAIL}. Track replies in My Hub or connect on WhatsApp ${ADMIN_WHATSAPP_DISPLAY}.`
         )
       );
@@ -737,14 +737,14 @@ export default function ProjectProfilePage({
               <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-[#0F4C4C]">
                 <Layers className="w-3.5 h-3.5" />
                 {t(
-                  `${totalAvailableUnits} доступных юнитов на платформе`,
+                  `Свободных квартир: ${totalAvailableUnits}`,
                   `${totalAvailableUnits} available units on platform`
                 )}
               </span>
               {project.managedByTeam && (
                 <span className="inline-flex items-center gap-1.5 text-[#157F56]">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  {t('Команда 40+ на острове · TM30 и 24/7 поддержка', '40+ Local Team · TM30 & 24/7 Care')}
+                  {t('Наша команда на месте · TM30 и поддержка 24/7', '40+ Local Team · TM30 & 24/7 Care')}
                 </span>
               )}
             </div>
@@ -756,7 +756,7 @@ export default function ProjectProfilePage({
               className="px-5 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl inline-flex items-center gap-2 transition-colors"
             >
               <KeyRound className="w-4 h-4" />
-              <span>{t('Выбрать и забронировать юнит', 'Select & Book a Unit')}</span>
+              <span>{t('Выбрать квартиру', 'Select & Book a Unit')}</span>
             </a>
           </div>
         </div>
@@ -792,7 +792,7 @@ export default function ProjectProfilePage({
               >
                 <Video className="w-3.5 h-3.5" />
                 <span>
-                  {t(`Видео-обзоры (${videos.length})`, `Video Walkthroughs (${videos.length})`)}
+                  {t(`Видеообзоры (${videos.length})`, `Video Walkthroughs (${videos.length})`)}
                 </span>
               </button>
             )}
@@ -871,7 +871,7 @@ export default function ProjectProfilePage({
 
             <div className="lg:col-span-4 space-y-2.5">
               <h3 className="text-eyebrow text-[#5E666E]">
-                {t('Видео-туры комплекса', 'Project Video Chapters')}
+                {t('Видео о комплексе', 'Project Video Chapters')}
               </h3>
               <div className="space-y-2">
                 {videos.map((v, idx) => {
@@ -902,7 +902,7 @@ export default function ProjectProfilePage({
                             ? t('Аэросъёмка', 'Drone View')
                             : v.type === 'neighborhood'
                               ? t('Район вокруг', 'Neighborhood')
-                              : t('Видео-проходка', 'Walkthrough')}{' '}
+                              : t('Прогулка по комплексу', 'Walkthrough')}{' '}
                           · {v.duration}
                         </div>
                         <div className="text-xs font-medium text-[#14171A] line-clamp-2 mt-0.5">
@@ -963,7 +963,7 @@ export default function ProjectProfilePage({
             </div>
             <div className="bg-[#FAF8F4] border border-[#14171A]/[0.06] rounded-xl p-3">
               <span className="text-[11px] text-[#5E666E] block">
-                {t('Всего юнитов', 'Total Residences')}
+                {t('Всего квартир', 'Total Residences')}
               </span>
               <span className="font-mono font-semibold text-[#14171A] mt-0.5 block tabular-nums">
                 {project.projectSpecs?.totalUnits || '—'} · {project.projectSpecs?.buildings || 1}{' '}
@@ -1009,7 +1009,7 @@ export default function ProjectProfilePage({
             </h2>
             <p className="text-xs text-[#5E666E] mt-1">
               {t(
-                'Нажмите на любую карточку расстояния, чтобы увидеть точную точку на карте относительно комплекса.',
+                'Нажмите на карточку — место появится на карте.',
                 'Click any distance card to highlight and focus that landmark on the interactive map.'
               )}
             </p>
@@ -1091,7 +1091,7 @@ export default function ProjectProfilePage({
         <section className="space-y-4 pt-6 border-t border-[#14171A]/[0.08]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-panel text-[#14171A]">
-              {t('Инфраструктура проекта, охрана и доступ визиторов', 'Project-Level Facilities, Security & Visitor Access')}
+              {t('Инфраструктура, охрана и доступ для гостей', 'Project-Level Facilities, Security & Visitor Access')}
             </h2>
             {project.googleMapsUri && (
               <a
@@ -1131,7 +1131,7 @@ export default function ProjectProfilePage({
 
               <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-5 space-y-2">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-[#157F56] block">
-                  {t('Для проживающих (Guests / Residents)', 'For Guests & Residents')}
+                  {t('Для жильцов и гостей', 'For Guests & Residents')}
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {(project.projectDetails.guestAmenities || []).map((am) => (
@@ -1147,7 +1147,7 @@ export default function ProjectProfilePage({
 
               <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-5 space-y-2">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-[#1D5FA8] block">
-                  {t('Открыто для визиторов (Visitors)', 'Accessible to Day Visitors')}
+                  {t('Открыто для посетителей', 'Accessible to Day Visitors')}
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {(project.projectDetails.visitorAmenities || []).map((va) => (
@@ -1196,11 +1196,11 @@ export default function ProjectProfilePage({
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
             <h2 className="text-section text-[#14171A]">
-              {t('Доступные юниты для аренды и бронирования', 'Available Units in This Project')}
+              {t('Свободные квартиры', 'Available Units in This Project')}
             </h2>
             <p className="text-xs text-[#5E666E] mt-1">
               {t(
-                'Сравните этажи, планировки и виды, посмотрите поэтажный план и оформите мгновенную бронь выбранного юнита.',
+                'Сравните этажи, планировки и виды из окна — и забронируйте подходящую квартиру.',
                 'Compare floors, floorplans, and views — inspect any unit gallery and reserve it instantly.'
               )}
             </p>
@@ -1297,7 +1297,7 @@ export default function ProjectProfilePage({
           <div className="flex items-center gap-2.5">
             {loadingUnits && (
               <span className="text-[11px] text-[#5E666E]">
-                {t('Обновляем наличие...', 'Refreshing inventory...')}
+                {t('Проверяем наличие…', 'Refreshing inventory...')}
               </span>
             )}
             <select
@@ -1307,7 +1307,7 @@ export default function ProjectProfilePage({
               }
               className="px-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-lg text-[11px] text-[#14171A]"
             >
-              <option value="price_asc">{t('Сначала доступнее', 'Price: Low to High')}</option>
+              <option value="price_asc">{t('Сначала дешевле', 'Price: Low to High')}</option>
               <option value="area_desc">{t('Сначала просторнее (м²)', 'Largest Area (m²)')}</option>
               <option value="floor_desc">{t('Сначала выше этаж', 'Highest Floor')}</option>
             </select>
@@ -1322,7 +1322,7 @@ export default function ProjectProfilePage({
               <div className="bg-white border border-dashed border-[#14171A]/[0.1] rounded-2xl p-8 text-center space-y-2">
                 <p className="text-sm text-[#14171A]">
                   {t(
-                    'Нет юнитов по выбранным фильтрам.',
+                    'По этим фильтрам свободных квартир нет.',
                     'No units match your current unit filters.'
                   )}
                 </p>
@@ -1334,7 +1334,7 @@ export default function ProjectProfilePage({
                   }}
                   className="text-xs text-[#0F4C4C] hover:underline cursor-pointer"
                 >
-                  {t('Показать все юниты проекта', 'Show all units in this project')}
+                  {t('Показать все квартиры', 'Show all units in this project')}
                 </button>
               </div>
             ) : (
@@ -1510,7 +1510,7 @@ export default function ProjectProfilePage({
                           >
                             {isSelected
                               ? t('Выбран', 'Selected')
-                              : t('Выбрать юнит', 'Select Unit')}
+                              : t('Выбрать', 'Select Unit')}
                           </button>
                         </div>
                       </div>
@@ -1529,7 +1529,7 @@ export default function ProjectProfilePage({
                 <h3 className="text-card text-[#14171A]">
                   {effectiveBookingMode === 'buy'
                     ? t('Заявка на покупку принята', 'Acquisition Inquiry Sent')
-                    : t('Юнит успешно забронирован', 'Unit Reservation Confirmed')}
+                    : t('Квартира забронирована', 'Unit Reservation Confirmed')}
                 </h3>
                 <p className="text-xs text-[#5E666E] leading-relaxed">{submitSuccess}</p>
                 <div className="flex flex-wrap justify-center gap-2.5 pt-2">
@@ -1539,7 +1539,7 @@ export default function ProjectProfilePage({
                       onClick={onGoToMyHub}
                       className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-xl cursor-pointer"
                     >
-                      {t('Открыть «Мой хаб»', 'Open in My Hub')}
+                      {t('Открыть личный кабинет', 'Open in My Hub')}
                     </button>
                   )}
                   <button
@@ -1547,7 +1547,7 @@ export default function ProjectProfilePage({
                     onClick={() => setSubmitSuccess(null)}
                     className="px-4 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] text-[#14171A] rounded-xl cursor-pointer"
                   >
-                    {t('Забронировать ещё юнит', 'Book Another Unit')}
+                    {t('Забронировать ещё одну', 'Book Another Unit')}
                   </button>
                 </div>
                 <div className="flex flex-wrap justify-center gap-2 pt-2 border-t border-[#14171A]/[0.08]">
@@ -1617,8 +1617,8 @@ export default function ProjectProfilePage({
                     <span className="text-[11px] font-mono uppercase tracking-wider text-[#0F4C4C]">
                       {projectCode} ·{' '}
                       {selectedUnit.unitCode
-                        ? t(`Юнит ${selectedUnit.unitCode}`, `Unit ${selectedUnit.unitCode}`)
-                        : t('Выбранный юнит', 'Selected Unit')}
+                        ? t(`Квартира ${selectedUnit.unitCode}`, `Unit ${selectedUnit.unitCode}`)
+                        : t('Выбранная квартира', 'Selected Unit')}
                     </span>
                     {project.rateCard?.instantBook && effectiveBookingMode !== 'buy' && (
                       <span className="inline-flex items-center gap-1 text-[11px] text-[#157F56] font-medium">
@@ -1653,7 +1653,7 @@ export default function ProjectProfilePage({
                     </div>
                     <div>
                       <label className="text-[11px] text-[#5E666E] block mb-1">
-                        {t('Вопрос по юниту или условиям', 'Question about this unit or terms')} *
+                        {t('Вопрос о квартире или условиях', 'Question about this unit or terms')} *
                       </label>
                       <textarea
                         required
@@ -1678,7 +1678,7 @@ export default function ProjectProfilePage({
                       className="w-full py-3 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-bold rounded-xl cursor-pointer disabled:opacity-50"
                     >
                       {submitting
-                        ? t('Отправляем...', 'Sending...')
+                        ? t('Отправляем…', 'Sending...')
                         : !isAuthenticated
                           ? t('Войти через Google и задать вопрос', 'Sign In to Ask Question')
                           : t('Отправить вопрос координатору', 'Send Question')}
@@ -1984,7 +1984,7 @@ export default function ProjectProfilePage({
                     value={bookingNotes}
                     onChange={(e) => setBookingNotes(e.target.value)}
                     placeholder={t(
-                      'Пожелания по этажу, времени прилёта или просмотру...',
+                      'Пожелания по этажу, времени прилёта или просмотру',
                       'Arrival time, lease preferences, or private viewing notes...'
                     )}
                     className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-xl text-[#14171A] placeholder-[#9CA3AF]/60 outline-none focus:border-[#0F4C4C]"
@@ -2022,19 +2022,19 @@ export default function ProjectProfilePage({
                   className="w-full py-3 bg-[#0F4C4C] hover:bg-[#0B3A3A] disabled:opacity-50 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer"
                 >
                   {submitting
-                    ? t('Проверяем платёж и бронь...', 'Verifying Payment & Booking...')
+                    ? t('Проверяем оплату и бронь…', 'Verifying Payment & Booking...')
                     : !isAuthenticated
                       ? t('Войти через Google и забронировать', 'Sign In to Reserve Unit')
                       : effectiveBookingMode === 'buy'
                         ? t('Запросить просмотр и расчёт покупки', 'Request Viewing & Purchase Terms')
                         : paymentMethod === 'manager_invoice'
                           ? t('Оформить бронь по счёту', 'Reserve & Issue Deferred Invoice')
-                          : t('Оплатить и забронировать юнит', 'Pay & Reserve Unit with Escrow')}
+                          : t('Оплатить и забронировать', 'Pay & Reserve Unit with Escrow')}
                 </button>
 
                 <p className="text-[11px] text-[#5E666E] text-center">
                   {t(
-                    'Эскроу-защита средств · Онлайн-оплата и QR · Русскоговорящая команда 24/7',
+                    'Защищённая оплата · Карта или QR · Команда на связи 24/7',
                     'Escrow Payment Protection · Online Card & Thai QR · 24/7 On-Island Support'
                   )}
                 </p>
@@ -2149,7 +2149,7 @@ export default function ProjectProfilePage({
                           : 'text-[#5E666E] hover:text-[#14171A]'
                       }`}
                     >
-                      {t('Планировка (Floorplan)', 'Architectural Floorplan')}
+                      {t('Планировка', 'Architectural Floorplan')}
                     </button>
                     <button
                       type="button"
@@ -2160,7 +2160,7 @@ export default function ProjectProfilePage({
                           : 'text-[#5E666E] hover:text-[#14171A]'
                       }`}
                     >
-                      {t('Фотографии юнита', 'Unit Photos')}
+                      {t('Фотографии', 'Unit Photos')}
                     </button>
                   </div>
 
@@ -2260,7 +2260,7 @@ export default function ProjectProfilePage({
                     }}
                     className="px-5 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-bold text-xs rounded-xl cursor-pointer shrink-0"
                   >
-                    {t('Выбрать этот юнит для бронирования', 'Select This Unit to Book')}
+                    {t('Выбрать эту квартиру', 'Select This Unit to Book')}
                   </button>
                 </div>
               </div>

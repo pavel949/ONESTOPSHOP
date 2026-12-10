@@ -26,6 +26,14 @@ interface Props {
 }
 
 /** The five marketplaces as one front door, in the same order as the header nav. */
+
+function ruPlural(n: number, one: string, few: string, many: string): string {
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return one;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+  return many;
+}
+
 export default function MarketplaceGrid({ stats, onOpen, onOpenSos, staffLabel }: Props) {
   const { t } = useLanguage();
   const { formatPrice } = useCurrency();
@@ -46,19 +54,19 @@ export default function MarketplaceGrid({ stats, onOpen, onOpenSos, staffLabel }
     {
       id: 'services',
       title: t('Сервисы', 'Services'),
-      text: t('Клининг, трансферы, авто, юристы и визы', 'Cleaning, transfers, cars, lawyers and visas'),
+      text: t('Уборка, трансферы, авто, юристы и визы', 'Cleaning, transfers, cars, lawyers and visas'),
       image: charterCarSuv,
     },
     {
       id: 'situations',
       title: t('Особые ситуации', 'Expat life'),
-      text: t('Школа, врач, праздник, переезд — решаем под ключ', 'School, doctor, celebration, move — handled end to end'),
+      text: t('Школа, врач, праздник, переезд — возьмём на себя', 'School, doctor, celebration, move — handled end to end'),
       image: experienceWellnessCulinary,
     },
     {
       id: 'investments',
       title: t('Покупка и ROI', 'Buy & ROI'),
-      text: t('Новостройки и вторичка с проверкой и доходностью', 'New builds and resale, vetted, with yield data'),
+      text: t('Новостройки и готовое жильё с проверкой и расчётом доходности', 'New builds and resale, vetted, with yield data'),
       image: stayLagunaCondo,
     },
   ];
@@ -81,7 +89,7 @@ export default function MarketplaceGrid({ stats, onOpen, onOpenSos, staffLabel }
           </span>
           <span className="inline-flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-[#0F4C4C]" strokeWidth={1.75} />
-            {t('Оплата через эскроу', 'Escrow-protected payments')}
+            {t('Защищённая оплата', 'Escrow-protected payments')}
           </span>
           <button
             type="button"
@@ -113,7 +121,7 @@ export default function MarketplaceGrid({ stats, onOpen, onOpenSos, staffLabel }
                 />
                 {s.count > 0 && (
                   <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-white/95 text-[11px] font-semibold text-[#14171A] tabular-nums">
-                    {t(`${s.count} предложений`, `${s.count} offers`)}
+                    {t(`${s.count} ${ruPlural(s.count, 'предложение', 'предложения', 'предложений')}`, `${s.count} ${s.count === 1 ? 'offer' : 'offers'}`)}
                   </span>
                 )}
               </div>

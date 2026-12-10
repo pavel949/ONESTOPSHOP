@@ -82,7 +82,7 @@ export function humanizeFirestoreError(error: unknown, operationType?: Operation
   const raw = error instanceof Error ? error.message : String(error);
   if (name === 'InventoryUnavailableError') {
     return ru
-      ? 'Эти даты уже заняты. Выберите другие даты или другой юнит.'
+      ? 'Эти даты уже заняты. Выберите другие дни или другой вариант.'
       : 'These dates are no longer available. Please choose other dates or another unit.';
   }
   if (/permission|PERMISSION_DENIED/i.test(raw)) {
@@ -95,7 +95,7 @@ export function humanizeFirestoreError(error: unknown, operationType?: Operation
         : 'You do not have permission for this action.';
   }
   if (/offline|unavailable|network/i.test(raw)) {
-    return ru ? 'Нет соединения. Проверьте интернет и повторите.' : 'You appear to be offline. Check your connection and retry.';
+    return ru ? 'Нет соединения с интернетом. Проверьте связь и попробуйте ещё раз.' : 'You appear to be offline. Check your connection and retry.';
   }
   return ru ? 'Что-то пошло не так. Попробуйте ещё раз.' : 'Something went wrong. Please try again.';
 }

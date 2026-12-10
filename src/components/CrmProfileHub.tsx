@@ -266,7 +266,7 @@ export default function CrmProfileHub({
     if (!editForm.name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editForm.email.trim())) {
       setProfileFeedback({
         type: 'err',
-        text: t('Проверьте имя и корректность email.', 'Please enter a valid name and email address.'),
+        text: t('Проверьте имя и адрес почты.', 'Please enter a valid name and email address.'),
       });
       return;
     }
@@ -314,7 +314,7 @@ export default function CrmProfileHub({
       console.error(err);
       setPrefsFeedback({
         type: 'err',
-        text: t('Ошибка сохранения предпочтений. Повторите попытку.', 'Failed to save preferences. Please retry.'),
+        text: t('Не удалось сохранить предпочтения. Попробуйте ещё раз.', 'Failed to save preferences. Please retry.'),
       });
     } finally {
       setSavingPrefs(false);
@@ -363,7 +363,7 @@ export default function CrmProfileHub({
       setUploadDocNotes('');
       setDocFeedback(
         t(
-          'Документ сохранён в сейф и передан на KYC-проверку.',
+          'Документ сохранён и отправлен на проверку.',
           'Document saved to your wallet and queued for KYC review.'
         )
       );
@@ -451,13 +451,13 @@ export default function CrmProfileHub({
   };
 
   const humanizeStatus = (status: string) => {
-    if (status === 'pending') return t('Ожидает подтверждения SLA', 'Pending SLA Confirmation');
-    if (status === 'escrow') return t('Оплачено · Эскроу-защита', 'Paid · Escrow Protected');
-    if (status === 'active') return t('Заселение / Активно', 'Checked In · Active');
+    if (status === 'pending') return t('Ждёт подтверждения', 'Pending SLA Confirmation');
+    if (status === 'escrow') return t('Оплачено · оплата защищена', 'Paid · Escrow Protected');
+    if (status === 'active') return t('Проживание', 'Checked In · Active');
     if (status === 'cancelled') return t('Отменено', 'Cancelled');
     if (status === 'assigned') return t('Специалист назначен', 'Specialist Assigned');
     if (status === 'in_progress') return t('В работе', 'In Progress');
-    if (status === 'in_review') return t('На проверке у эксперта', 'Advisor Reviewing');
+    if (status === 'in_review') return t('На проверке у специалиста', 'Advisor Reviewing');
     if (status === 'dispatched') return t('Команда в пути', 'Team En Route');
     if (status === 'on_site') return t('Специалист на месте', 'Specialist On Site');
     if (status === 'completed') return t('Завершено', 'Completed');
@@ -487,14 +487,14 @@ export default function CrmProfileHub({
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[#14171A]/[0.08] pb-6">
         <div>
           <p className="text-xs font-semibold text-[#A57A22]">
-            {destinationName} · {t('Единый профиль и идентификация · Команда 40+ на острове', 'Unified Identity & Member Center · 40+ Local Specialists')}
+            {destinationName} · {t('Ваш профиль и документы', 'Unified Identity & Member Center · 40+ Local Specialists')}
           </p>
           <h2 className="text-section text-[#14171A] mt-1">
-            {t('Мой хаб', 'My Abroad Hub')}
+            {t('Личный кабинет', 'My Abroad Hub')}
           </h2>
           <p className="text-sm text-[#5E666E] mt-1.5 max-w-2xl leading-relaxed">
             {t(
-              'Единый аккаунт с переключением ролей, KYC-сейфом, онлайн-оплатой счетов, эскроу-защитой и чек-листом прилёта.',
+              'Брони, счета, документы и план прилёта — всё в одном месте.',
               'Unified account with multi-role switching, KYC document wallet, online invoice checkout, escrow protection, and arrival concierge tracking.'
             )}
           </p>
@@ -533,7 +533,7 @@ export default function CrmProfileHub({
               className="px-3.5 py-2 bg-[#C53030] hover:bg-[#A62424] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
             >
               <AlertTriangle className="w-3.5 h-3.5" />
-              <span>{t('24/7 SOS помощь', '24/7 SOS Help')}</span>
+              <span>{t('Помощь 24/7', '24/7 SOS Help')}</span>
             </button>
           )}
         </div>
@@ -553,7 +553,7 @@ export default function CrmProfileHub({
               }`}
             />
             <div>
-              <span className="text-[#5E666E] block">{t('Статус KYC и паспорта', 'KYC Identity Status')}</span>
+              <span className="text-[#5E666E] block">{t('Проверка документов', 'KYC Identity Status')}</span>
               <span
                 className={`font-semibold ${
                   profile.kycStatus === 'verified'
@@ -564,10 +564,10 @@ export default function CrmProfileHub({
                 }`}
               >
                 {profile.kycStatus === 'verified'
-                  ? t('Верифицирован', 'Verified')
+                  ? t('Профиль подтверждён', 'Verified')
                   : profile.kycStatus === 'pending'
                     ? t('Документы на проверке', 'Documents In Review')
-                    : t('Базовый профиль (загрузите паспорт)', 'Standard (Upload Passport)')}
+                    : t('Загрузите паспорт, чтобы пройти проверку', 'Standard (Upload Passport)')}
               </span>
             </div>
           </div>
@@ -575,9 +575,9 @@ export default function CrmProfileHub({
           <span className="hidden sm:inline text-[#14171A]/15">|</span>
 
           <div>
-            <span className="text-[#5E666E] block">{t('Фаза 2 · Эскроу и расчёты', 'Phase 2 · Online Escrow')}</span>
+            <span className="text-[#5E666E] block">{t('Оплата', 'Phase 2 · Online Escrow')}</span>
             <span className="text-[#14171A] font-medium">
-              {t('Карта, Apple Pay, Thai PromptPay QR · Эскроу-защита и возврат', 'Card, Apple Pay, Thai PromptPay QR · Escrow protection & refunds')}
+              {t('Карта, Apple Pay или PromptPay QR. Деньги защищены, возврат — если что-то пойдёт не так', 'Card, Apple Pay, Thai PromptPay QR · Escrow protection & refunds')}
             </span>
           </div>
         </div>
@@ -605,7 +605,7 @@ export default function CrmProfileHub({
             onClick={() => setHubTab('documents')}
             className="px-2.5 py-1.5 text-[#0F4C4C] font-semibold hover:underline cursor-pointer whitespace-nowrap"
           >
-            {t('+ Настроить роли и KYC', '+ Manage Roles & KYC')}
+            {t('+ Роли и документы', '+ Manage Roles & KYC')}
           </button>
         </div>
       </div>
@@ -619,7 +619,7 @@ export default function CrmProfileHub({
               {unpaidInvoicesCount > 0 && (
                 <p className="font-semibold text-[#14171A]">
                   {t(
-                    `У вас ${unpaidInvoicesCount} неоплаченный(х) счёт(а). Оплатите онлайн картой или PromptPay QR ниже для фиксации эскроу-гарантии.`,
+                    `Неоплаченных счетов: ${unpaidInvoicesCount}. Оплатить можно ниже — картой или по PromptPay QR. Бронь сохранится за вами.`,
                     `You have ${unpaidInvoicesCount} unpaid invoice(s). Settle via Card or Thai PromptPay QR below to lock escrow protection.`
                   )}
                 </p>
@@ -627,7 +627,7 @@ export default function CrmProfileHub({
               {!passportReady && (
                 <p className="text-[#5E666E]">
                   {t(
-                    'Загрузите скан загранпаспорта в KYC-сейф — это ускорит регистрацию TM30 и оформление долгосрочного договора.',
+                    'Загрузите скан загранпаспорта — так мы быстрее оформим регистрацию TM30 и долгосрочный договор.',
                     'Upload your passport copy in the Document Wallet to fast-track TM30 visa registration and check-in.'
                   )}
                 </p>
@@ -673,7 +673,7 @@ export default function CrmProfileHub({
           {
             id: 'documents' as const,
             label: t(
-              'Профиль, предпочтения, виза и документы',
+              'Профиль и документы',
               'Profile, Preferences, Visa & Documents'
             ),
           },
@@ -706,7 +706,7 @@ export default function CrmProfileHub({
                   </h3>
                   <p className="text-xs text-[#5E666E] mt-0.5">
                     {t(
-                      'Добавляйте трансфер из аэропорта, клининг или локальную помощь прямо к бронированию.',
+                      'К брони можно сразу добавить трансфер из аэропорта, уборку или другую помощь на месте.',
                       'Add airport transfer, housekeeping, or local help directly to any reservation.'
                     )}
                   </p>
@@ -845,7 +845,7 @@ export default function CrmProfileHub({
                         {isPropertyStay && bk.status !== 'cancelled' && bk.status !== 'completed' && (
                           <div className="p-2.5 rounded-lg bg-white border border-[#14171A]/[0.08] space-y-1.5">
                             <span className="text-[11px] font-semibold text-[#14171A] block">
-                              {t('Маршрутная карта прилёта и заселения', 'Arrival Concierge Readiness')}
+                              {t('План прилёта и заселения', 'Arrival Concierge Readiness')}
                             </span>
                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
                               <div className="flex items-center gap-1.5">
@@ -869,7 +869,7 @@ export default function CrmProfileHub({
                                 <span className={hasCleaningBooked ? 'text-[#157F56] font-medium' : 'text-[#5E666E]'}>
                                   {hasCleaningBooked
                                     ? t('Клининг заказан', 'Cleaning Booked')
-                                    : t('Подготовка по запросу', 'Prep Optional')}
+                                    : t('Уборка не заказана', 'Prep Optional')}
                                 </span>
                               </div>
                               <div className="flex items-center gap-1.5">
@@ -881,7 +881,7 @@ export default function CrmProfileHub({
                                 <span className={passportReady ? 'text-[#157F56] font-medium' : 'text-[#A57A22]'}>
                                   {passportReady
                                     ? t('Паспорт для TM30 готов', 'TM30 Passport Ready')
-                                    : t('Нужен паспорт (KYC)', 'Need Passport (KYC)')}
+                                    : t('Нужен паспорт', 'Need Passport (KYC)')}
                                 </span>
                               </div>
                             </div>
@@ -932,7 +932,7 @@ export default function CrmProfileHub({
                                     setBookingActionMsg({
                                       type: 'ok',
                                       text: t(
-                                        `Счёт оплачен в эскроу (${res.receiptNumber}).`,
+                                        `Счёт оплачен (${res.receiptNumber}). Деньги на защищённом счёте.`,
                                         `Invoice paid into Escrow (${res.receiptNumber}).`
                                       ),
                                     });
@@ -942,7 +942,7 @@ export default function CrmProfileHub({
                                       text:
                                         err instanceof Error
                                           ? err.message
-                                          : t('Ошибка оплаты счёта.', 'Invoice payment failed.'),
+                                          : t('Не удалось оплатить счёт. Попробуйте ещё раз.', 'Invoice payment failed.'),
                                     });
                                   } finally {
                                     setSettlingInvoiceId(null);
@@ -951,7 +951,7 @@ export default function CrmProfileHub({
                                 className="px-3.5 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-lg cursor-pointer disabled:opacity-50"
                               >
                                 {settlingInvoiceId === linkedInv.id
-                                  ? t('Оплачиваем...', 'Settling...')
+                                  ? t('Оплачиваем…', 'Settling...')
                                   : t('Подтвердить оплату', 'Confirm Online Payment')}
                               </button>
                             </div>
@@ -963,7 +963,7 @@ export default function CrmProfileHub({
                             <span className="font-semibold text-[#C53030] block">
                               {linkedInv?.status === 'escrow'
                                 ? t(
-                                    'Отменить бронирование и вернуть средства из эскроу?',
+                                    'Отменить бронирование и вернуть деньги?',
                                     'Cancel reservation & refund escrowed amount?'
                                   )
                                 : t('Подтвердить отмену бронирования?', 'Confirm booking cancellation?')}
@@ -972,7 +972,7 @@ export default function CrmProfileHub({
                               type="text"
                               value={cancelReason}
                               onChange={(e) => setCancelReason(e.target.value)}
-                              placeholder={t('Причина отмены (опционально)...', 'Cancellation reason (optional)...')}
+                              placeholder={t('Причина отмены (по желанию)', 'Cancellation reason (optional)...')}
                               className="w-full p-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-lg text-[#14171A]"
                             />
                             <div className="flex justify-end gap-2">
@@ -1000,7 +1000,7 @@ export default function CrmProfileHub({
                                     setBookingActionMsg({
                                       type: 'ok',
                                       text: t(
-                                        'Бронирование отменено, статус возврата обновлён в реестре.',
+                                        'Бронирование отменено. Статус возврата виден в списке броней.',
                                         'Booking cancelled and refund ledger entry recorded.'
                                       ),
                                     });
@@ -1019,7 +1019,7 @@ export default function CrmProfileHub({
                                 className="px-3 py-1 bg-[#C53030] hover:bg-[#A62424] text-white font-semibold rounded-lg cursor-pointer disabled:opacity-50"
                               >
                                 {submittingCancelId === bk.id
-                                  ? t('Отменяем...', 'Cancelling...')
+                                  ? t('Отменяем…', 'Cancelling...')
                                   : t('Да, отменить и вернуть', 'Confirm Cancel & Refund')}
                               </button>
                             </div>
@@ -1030,7 +1030,7 @@ export default function CrmProfileHub({
                           <div className="p-2.5 rounded-lg bg-[#ECF7F2] border border-[#157F56]/25 text-[#14171A]">
                             <span className="font-semibold text-[#157F56] inline-flex items-center gap-1">
                               <Star className="w-3 h-3 fill-[#C89B3C] text-[#C89B3C]" />
-                              {existingRev.rating}/5 · {t('Ваш проверенный отзыв', 'Your Verified Review')}
+                              {existingRev.rating}/5 · {t('Ваш отзыв', 'Your Verified Review')}
                             </span>
                             <p className="mt-0.5 text-[#424950]">{existingRev.comment}</p>
                           </div>
@@ -1091,7 +1091,7 @@ export default function CrmProfileHub({
                               minLength={3}
                               value={reviewComment}
                               onChange={(e) => setReviewComment(e.target.value)}
-                              placeholder={t('Поделитесь впечатлением (мин. 3 символа)...', 'Share honest feedback (min 3 chars)...')}
+                              placeholder={t('Расскажите, как всё прошло', 'Share honest feedback (min 3 chars)...')}
                               className="w-full p-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A]"
                             />
                             <div className="flex justify-end gap-2">
@@ -1107,7 +1107,7 @@ export default function CrmProfileHub({
                                 disabled={submittingReview || reviewComment.trim().length < 3}
                                 className="px-3 py-1 bg-[#0F4C4C] text-white font-semibold rounded-lg cursor-pointer disabled:opacity-50"
                               >
-                                {submittingReview ? t('Публикуем...', 'Submitting...') : t('Опубликовать отзыв', 'Submit Review')}
+                                {submittingReview ? t('Публикуем…', 'Submitting...') : t('Опубликовать отзыв', 'Submit Review')}
                               </button>
                             </div>
                           </form>
@@ -1194,7 +1194,7 @@ export default function CrmProfileHub({
                               onClick={onOpenSos}
                               className="px-3 py-1.5 bg-[#FDECEC] hover:bg-[#FADADA] text-[#C53030] font-medium rounded-lg cursor-pointer transition-colors whitespace-nowrap"
                             >
-                              {t('24/7 помощь на месте', '24/7 Local Support')}
+                              {t('Помощь на месте 24/7', '24/7 Local Support')}
                             </button>
                           )}
                         </div>
@@ -1212,7 +1212,7 @@ export default function CrmProfileHub({
                   <h3 className="text-card text-[#14171A] flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 text-[#C53030]" />
                     <span>
-                      {t(`Активные SOS-обращения (${activeSos.length})`, `Active Assistance Requests (${activeSos.length})`)}
+                      {t(`Экстренные обращения (${activeSos.length})`, `Active Assistance Requests (${activeSos.length})`)}
                     </span>
                   </h3>
                   {onOpenSos && (
@@ -1261,7 +1261,7 @@ export default function CrmProfileHub({
                   </h3>
                   <p className="text-xs text-[#5E666E] mt-0.5">
                     {t(
-                      'Бытовые услуги, VIP Fast-Track, юристы и трансферы с защитой оплаты.',
+                      'Бытовые услуги, Fast Track, юристы и трансферы. Оплата защищена.',
                       'Home care, fast-track, legal & airport transfers with Payment Protection.'
                     )}
                   </p>
@@ -1280,7 +1280,7 @@ export default function CrmProfileHub({
                   <Wrench className="w-6 h-6 text-[#8A929A] mx-auto" />
                   <p className="text-[#5E666E]">
                     {t(
-                      'Пока нет запланированных заявок на сервисы или трансферы.',
+                      'Заказанных услуг и трансферов пока нет.',
                       'No home care, transfer, or specialist requests scheduled yet.'
                     )}
                   </p>
@@ -1397,7 +1397,7 @@ export default function CrmProfileHub({
                                 disabled={submittingReview || reviewComment.trim().length < 3}
                                 className="px-3 py-1 bg-[#0F4C4C] text-white font-semibold rounded-lg cursor-pointer disabled:opacity-50"
                               >
-                                {submittingReview ? t('Сохраняем...', 'Saving...') : t('Отправить', 'Submit')}
+                                {submittingReview ? t('Сохраняем…', 'Saving...') : t('Отправить', 'Submit')}
                               </button>
                             </div>
                           </form>
@@ -1460,14 +1460,14 @@ export default function CrmProfileHub({
                   <MessageSquare className="w-4 h-4 text-[#0F4C4C]" />
                   <span>
                     {t(
-                      `Мои вопросы по жилью и запросы на сервисы (${myEnquiries.length})`,
+                      `Мои вопросы и заявки (${myEnquiries.length})`,
                       `My Property Questions & Service Enquiries (${myEnquiries.length})`
                     )}
                   </span>
                 </h3>
                 <p className="text-xs text-[#5E666E] mt-0.5">
                   {t(
-                    `Все обращения обрабатываются командой консьержа (${ADMIN_CONTACT_EMAIL} · WA ${ADMIN_WHATSAPP_DISPLAY}).`,
+                    `На все вопросы отвечает консьерж. Если удобнее, пишите в WhatsApp ${ADMIN_WHATSAPP_DISPLAY}.`,
                     `All enquiries are handled by our concierge team (${ADMIN_CONTACT_EMAIL} · WA ${ADMIN_WHATSAPP_DISPLAY}).`
                   )}
                 </p>
@@ -1642,7 +1642,7 @@ export default function CrmProfileHub({
                                   [enq.id]: e.target.value,
                                 })
                               }
-                              placeholder={t('Уточнить детали или ответить консьержу...', 'Add a follow-up message...')}
+                              placeholder={t('Ответить консьержу', 'Add a follow-up message...')}
                               className="flex-1 px-3 py-1.5 bg-white border border-[#14171A]/[0.14] rounded-lg text-[#14171A] outline-none focus:border-[#0F4C4C]"
                             />
                             <AttachToCaseButton
@@ -1681,7 +1681,7 @@ export default function CrmProfileHub({
                                 try {
                                   await onAppendEnquiryMessage({
                                     enquiryId: enq.id,
-                                    text: t('Вопрос решён клиентом.', 'Marked resolved by client.'),
+                                    text: t('Вопрос решён.', 'Marked resolved by client.'),
                                     nextStatus: 'closed',
                                   });
                                 } finally {
@@ -1715,7 +1715,7 @@ export default function CrmProfileHub({
                 </h3>
                 <p className="text-xs text-[#5E666E]">
                   {t(
-                    'Сравнивайте отобранные виллы, апартаменты и курорты в одном списке.',
+                    'Сохранённые виллы, квартиры и курорты — удобно сравнивать.',
                     'Compare shortlisted villas, condos, and resorts side by side.'
                   )}
                 </p>
@@ -1735,7 +1735,7 @@ export default function CrmProfileHub({
                 <Heart className="w-7 h-7 text-[#8A929A] mx-auto" />
                 <p className="text-[#5E666E]">
                   {t(
-                    'Нажмите на сердечко на любой карточке виллы или ЖК, чтобы сохранить её в избранное.',
+                    'Нажмите на сердечко на карточке, чтобы сохранить объект.',
                     'Tap the heart icon on any residence or villa to save it to your shortlist.'
                   )}
                 </p>
@@ -1809,7 +1809,7 @@ export default function CrmProfileHub({
                         }
                         className="w-full py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white text-xs font-semibold rounded-xl cursor-pointer transition-colors"
                       >
-                        {t('Открыть проект и юниты', 'Open Project & Units')}
+                        {t('Открыть проект', 'Open Project & Units')}
                       </button>
                     </div>
                   </div>
@@ -1917,7 +1917,7 @@ export default function CrmProfileHub({
                     </div>
                     <p className="font-mono text-[#5E666E] tabular-nums">
                       {t('Бюджет', 'Budget')} {formatPrice(inq.customBudget)} · {inq.projectedNetYield}%{' '}
-                      {t('прогноз чистой доходн.', 'projected net yield')}
+                      {t('прогноз чистой доходности', 'projected net yield')}
                     </p>
                     {inq.notes && <p className="text-[#5E666E] italic">{inq.notes}</p>}
                   </div>
@@ -2088,7 +2088,7 @@ export default function CrmProfileHub({
                         disabled={savingProfile}
                         className="flex-1 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white text-xs font-semibold rounded-lg cursor-pointer"
                       >
-                        {savingProfile ? t('Сохраняем...', 'Saving...') : t('Сохранить', 'Save Changes')}
+                        {savingProfile ? t('Сохраняем…', 'Saving...') : t('Сохранить', 'Save Changes')}
                       </button>
                       <button
                         type="button"
@@ -2157,7 +2157,7 @@ export default function CrmProfileHub({
                 <div>
                   <h3 className="text-subhead text-[#14171A] flex items-center gap-2">
                     <Briefcase className="w-4 h-4 text-[#0F4C4C]" />
-                    <span>{t('Режимы доступа и партнёрства', 'Stay & Partner Modes')}</span>
+                    <span>{t('Роли', 'Stay & Partner Modes')}</span>
                   </h3>
                   <p className="text-xs text-[#5E666E] mt-0.5">
                     {t(
@@ -2183,11 +2183,11 @@ export default function CrmProfileHub({
                   {
                     id: 'investor' as PlatformRole,
                     label: t('Инвестор / Покупатель', 'Property Buyer'),
-                    desc: t('Новостройки, вторичка и расчёт доходности', 'New builds, resale titles & rental yield tools'),
+                    desc: t('Новостройки, готовое жильё и расчёт доходности', 'New builds, resale titles & rental yield tools'),
                   },
                   {
                     id: 'owner' as PlatformRole,
-                    label: t('Собственник / Хост', 'Property Host / Owner'),
+                    label: t('Собственник', 'Property Host / Owner'),
                     desc: t('Размещение вилл, сезонные тарифы и заявки', 'List villas, seasonal rates & track bookings'),
                   },
                   {
@@ -2270,7 +2270,7 @@ export default function CrmProfileHub({
                     </h4>
                     <p className="text-xs text-[#5E666E] mt-0.5">
                       {t(
-                        'Сохраните валюту, бюджет, любимые районы и удобный канал связи для быстрого подбора.',
+                        'Укажите валюту, бюджет, любимые районы и удобный способ связи — так подбор будет точнее.',
                         'Save your currency, budget, preferred districts, lifestyle needs, and contact channel.'
                       )}
                     </p>
@@ -2358,7 +2358,7 @@ export default function CrmProfileHub({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="text-[#5E666E] block mb-1">
-                      {t('Мин. спален', 'Min. Bedrooms')}
+                      {t('Спален, от', 'Min. Bedrooms')}
                     </label>
                     <input
                       type="number"
@@ -2474,7 +2474,7 @@ export default function CrmProfileHub({
                     className="px-5 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60 transition-colors"
                   >
                     {savingPrefs
-                      ? t('Сохраняем...', 'Saving...')
+                      ? t('Сохраняем…', 'Saving...')
                       : t('Сохранить предпочтения', 'Save Preferences')}
                   </button>
                 </div>
@@ -2488,7 +2488,7 @@ export default function CrmProfileHub({
                   <h4 className="text-subhead text-[#14171A] flex items-center gap-2">
                     <Compass className="w-4 h-4 text-[#0F4C4C]" />
                     <span>
-                      {t(`${destinationName}: чек-лист визы и прилёта`, `${destinationName} Relocation & Visa Checklist`)}
+                      {t(`${destinationName}: виза и прилёт по шагам`, `${destinationName} Relocation & Visa Checklist`)}
                     </span>
                   </h4>
                   <p className="text-xs text-[#5E666E] mt-0.5 tabular-nums">
@@ -2503,7 +2503,7 @@ export default function CrmProfileHub({
                   onClick={() => onNavigateAction?.({ tab: 'relocation' })}
                   className="text-xs font-semibold text-[#0F4C4C] hover:underline cursor-pointer"
                 >
-                  {t('Гид по релокации', 'Full Relocation Guide')}
+                  {t('Гид по переезду', 'Full Relocation Guide')}
                 </button>
               </div>
 
@@ -2553,11 +2553,11 @@ export default function CrmProfileHub({
                 <div>
                   <h4 className="text-subhead text-[#14171A] flex items-center gap-2">
                     <User className="w-4 h-4 text-[#0F4C4C]" />
-                    <span>{t('Сейф документов для поездки и ВНЖ', 'Travel & Residence Document Wallet')}</span>
+                    <span>{t('Документы для поездки и ВНЖ', 'Travel & Residence Document Wallet')}</span>
                   </h4>
                   <p className="text-xs text-[#5E666E] mt-0.5">
                     {t(
-                      'Храните скан паспорта, визы и договоров под рукой для регистрации TM30 и передачи ключей.',
+                      'Сканы паспорта, визы и договоров — под рукой для регистрации TM30 и заселения.',
                       'Keep your passport, visa copy, lease, or proof of funds ready for TM30 registration and property handovers.'
                     )}
                   </p>
@@ -2575,7 +2575,7 @@ export default function CrmProfileHub({
                       <div>
                         <span className="font-semibold text-[#14171A] block">
                           {doc.type === 'passport' && t('Копия загранпаспорта', 'International Passport Copy')}
-                          {doc.type === 'proof_of_funds' && t('Подтверждение средств / выписка', 'Proof of Funds / Bank Letter')}
+                          {doc.type === 'proof_of_funds' && t('Выписка о средствах', 'Proof of Funds / Bank Letter')}
                           {doc.type === 'contract' && t('Договор аренды или купли-продажи', 'Lease or Purchase Agreement')}
                           {!['passport', 'proof_of_funds', 'contract'].includes(doc.type) &&
                             `${t('Документ', 'Document')}: ${doc.type.replace('_', ' ')}`}
@@ -2623,7 +2623,7 @@ export default function CrmProfileHub({
                           onClick={() => handleApproveDocument(doc.id)}
                           className="px-2.5 py-1 bg-[#157F56] hover:bg-[#116847] text-white font-semibold text-xs rounded-lg cursor-pointer"
                         >
-                          {approvingDocId === doc.id ? t('Проверяем...', 'Verifying...') : t('Подтвердить', 'Verify')}
+                          {approvingDocId === doc.id ? t('Проверяем…', 'Verifying...') : t('Подтвердить', 'Verify')}
                         </button>
                       )}
                     </div>
@@ -2636,7 +2636,7 @@ export default function CrmProfileHub({
                 className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4 text-xs space-y-3"
               >
                 <span className="font-semibold text-[#14171A] block">
-                  {t('Добавить документ в KYC-сейф', 'Upload KYC / Residence Document')}
+                  {t('Добавить документ', 'Upload KYC / Residence Document')}
                 </span>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -2689,7 +2689,7 @@ export default function CrmProfileHub({
                     />
                   </div>
                   <div>
-                    <label className="text-[#5E666E] block mb-1">{t('Комментарий к документу (опционально)', 'Note / Expiry Date (optional)')}</label>
+                    <label className="text-[#5E666E] block mb-1">{t('Комментарий (по желанию)', 'Note / Expiry Date (optional)')}</label>
                     <input
                       type="text"
                       placeholder={t('Напр. действителен до 2032', 'e.g. Valid until 2032')}
@@ -2717,7 +2717,7 @@ export default function CrmProfileHub({
                     <UploadCloud className="w-3.5 h-3.5" />
                     <span>{isUploading
                         ? `${t('Загружаем', 'Uploading')}${uploadProgress !== null ? ` ${uploadProgress}%` : '...'}`
-                        : t('Сохранить в сейф', 'Save to Wallet')}</span>
+                        : t('Сохранить документ', 'Save to Wallet')}</span>
                   </button>
                 </div>
               </form>

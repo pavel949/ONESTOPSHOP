@@ -52,7 +52,7 @@ function getProjectClassLabel(cls: PropertyClass, lang: AppLang): string {
     hotel: { ru: 'Отель', en: 'Hotel' },
     resort: { ru: 'Курортный комплекс', en: 'Resort' },
     condo: { ru: 'Кондоминиум', en: 'Condo' },
-    villa: { ru: 'Вилловый посёлок', en: 'Villa Estate' },
+    villa: { ru: 'Посёлок вилл', en: 'Villa Estate' },
     serviced_apartment: { ru: 'Апарт-резиденция', en: 'Serviced Residence' },
     townhouse: { ru: 'Таунхаусы', en: 'Townhouse' },
     land: { ru: 'Участки', en: 'Land' },
@@ -253,7 +253,7 @@ export default function ProjectsDirectoryView({
             <div className="absolute top-3 right-3 flex items-center gap-1.5">
               {proj.videoTours && proj.videoTours.length > 0 && (
                 <span
-                  title={t('Есть видео-обзор проекта', 'Includes video walkthrough')}
+                  title={t('Есть видеообзор', 'Includes video walkthrough')}
                   className="px-2 py-1 rounded-lg bg-white/92 border border-white/60 text-[11px] font-semibold text-[#0F4C4C] inline-flex items-center gap-1 shadow-xs"
                 >
                   <Video className="w-3 h-3" />
@@ -300,7 +300,7 @@ export default function ProjectsDirectoryView({
                 <Layers className="w-3.5 h-3.5 text-[#E5B84B]" />
                 <span className="font-mono tabular-nums">
                   {t(
-                    `${availableCount} юнитов свободно (${proj.unitSummaries.length} план.)`,
+                    `Свободно: ${availableCount} · планировок: ${proj.unitSummaries.length}`,
                     `${availableCount} units available (${proj.unitSummaries.length} plans)`
                   )}
                 </span>
@@ -353,7 +353,7 @@ export default function ProjectsDirectoryView({
                 <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-[#424950] min-w-0">
                   <Building2 className="w-3.5 h-3.5 text-[#A57A22] shrink-0" />
                   <span className="font-mono tabular-nums truncate">
-                    {proj.projectSpecs?.totalUnits || 40} {t('юнитов', 'units')}
+                    {proj.projectSpecs?.totalUnits || 40} {t('квартир', 'units')}
                   </span>
                 </div>
               )}
@@ -408,7 +408,7 @@ export default function ProjectsDirectoryView({
             }}
             className="px-3 py-1.5 rounded-xl bg-[#0F4C4C]/10 hover:bg-[#0F4C4C] text-[#0F4C4C] hover:text-white border border-[#0F4C4C]/25 text-xs font-semibold inline-flex items-center gap-1 transition-colors shrink-0 cursor-pointer"
           >
-            <span>{t('Проект и юниты', 'Explore Units')}</span>
+            <span>{t('Проект и квартиры', 'Explore Units')}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -432,7 +432,7 @@ export default function ProjectsDirectoryView({
               leadingIcon="search"
               tone="light"
               placeholder={t(
-                'ЖК, район, адрес или ID (OSA-PKT...)',
+                'ЖК, район, адрес или номер (OSA-PKT…)',
                 'Project, district, address, or ID...'
               )}
               inputClassName="w-full pl-8 pr-8 py-2.5 bg-[#FAF8F4] border border-[#14171A]/[0.12] focus:border-[#0F4C4C] rounded-xl text-xs text-[#14171A] placeholder-[#8A929A] outline-none"
@@ -465,7 +465,7 @@ export default function ProjectsDirectoryView({
               <option value="all">{t('Все типы комплексов', 'All project types')}</option>
               <option value="condo">{t('Кондоминиумы', 'Condominiums')}</option>
               <option value="resort">{t('Курортные комплексы', 'Resorts')}</option>
-              <option value="villa">{t('Вилловые посёлки', 'Villa Estates')}</option>
+              <option value="villa">{t('Посёлки вилл', 'Villa Estates')}</option>
               <option value="hotel">{t('Отели и резиденции', 'Hotels')}</option>
               <option value="serviced_apartment">{t('Апарт-комплексы', 'Serviced Suites')}</option>
             </select>
@@ -482,7 +482,7 @@ export default function ProjectsDirectoryView({
               <option value="rent_long">{t('Долгосрочная аренда', 'Monthly Lease')}</option>
               <option value="rent_short">{t('Посуточная аренда', 'Short Stay')}</option>
               <option value="buy_new">{t('Покупка: новостройки', 'Buy: New Build')}</option>
-              <option value="buy_resale">{t('Покупка: вторичка', 'Buy: Resale')}</option>
+              <option value="buy_resale">{t('Покупка: готовое жильё', 'Buy: Resale')}</option>
             </select>
           </div>
 
@@ -510,7 +510,7 @@ export default function ProjectsDirectoryView({
             <div className="inline-flex items-center bg-[#F2EFE9] border border-[#14171A]/[0.08] rounded-xl p-0.5">
               {(
                 [
-                  { id: 'any', label: t('Любые юниты', 'All BR') },
+                  { id: 'any', label: t('Любая планировка', 'All BR') },
                   { id: 0, label: t('Студия', 'Studio') },
                   { id: 1, label: '1BR' },
                   { id: 2, label: '2BR' },
@@ -568,7 +568,7 @@ export default function ProjectsDirectoryView({
               }`}
             >
               <Film className="w-3.5 h-3.5" />
-              <span>{t('С видео-обзором', 'Video Tour')}</span>
+              <span>{t('С видеообзором', 'Video Tour')}</span>
             </button>
 
             {hasActiveFilters && (
@@ -594,7 +594,7 @@ export default function ProjectsDirectoryView({
                 }`}
               >
                 <MapIcon className="w-3.5 h-3.5" />
-                <span>{t('Карта + Список', 'Map & List')}</span>
+                <span>{t('Карта и список', 'Map & List')}</span>
               </button>
               <button
                 type="button"
@@ -625,14 +625,14 @@ export default function ProjectsDirectoryView({
           <span>·</span>
           <span className="font-mono tabular-nums">
             {t(
-              `${totalUnitsAcrossFiltered} доступных юнитов для аренды и покупки`,
+              `Свободных квартир для аренды и покупки: ${totalUnitsAcrossFiltered}`,
               `${totalUnitsAcrossFiltered} available units ready to inspect & book`
             )}
           </span>
         </div>
         <span className="text-[11px] text-[#5E666E]">
           {t(
-            'Откройте любой проект для просмотра карты расстояний, видео-туров, планировок и бронирования конкретного юнита',
+            'Откройте проект, чтобы посмотреть карту, видео, планировки и забронировать квартиру',
             'Open any project to explore distances, video tours, floorplans, and book an individual unit'
           )}
         </span>
@@ -644,7 +644,7 @@ export default function ProjectsDirectoryView({
           <Building2 className="w-8 h-8 text-[#8A929A] mx-auto" />
           <p className="text-sm font-medium text-[#14171A]">
             {t(
-              `Нет жилых комплексов, подходящих под выбранные параметры в ${destinationName}.`,
+              `В локации ${destinationName} нет комплексов с такими параметрами. Попробуйте ослабить фильтры.`,
               `No residential projects match your current filters in ${destinationName}.`
             )}
           </p>
@@ -677,7 +677,7 @@ export default function ProjectsDirectoryView({
             <p className="text-[11px] text-[#5E666E] flex items-center justify-between px-1">
               <span>
                 {t(
-                  'Нажмите на метку проекта на карте, чтобы увидеть краткую карточку и перейти к юнитам.',
+                  'Нажмите на метку на карте, чтобы увидеть проект и свободные квартиры.',
                   'Click any project marker to preview rates, distance to beach, and open available units.'
                 )}
               </span>

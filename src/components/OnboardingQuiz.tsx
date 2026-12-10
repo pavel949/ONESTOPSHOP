@@ -154,57 +154,57 @@ export default function OnboardingQuiz({
       case 'tourist':
         return {
           title: t('Маршрут для краткосрочного отдыха готов', 'Short-Stay Explore Path Ready'),
-          tagline: t('Проверенные виллы у моря, fast-track в аэропорту и гибкая аренда.', 'Vetted coastal villas, airport fast-track, and flexible leases.'),
+          tagline: t('Проверенные виллы у моря, быстрый проход в аэропорту и гибкие сроки аренды.', 'Vetted coastal villas, airport fast-track, and flexible leases.'),
           points: [
             {
               title: t('Отобранные объекты', 'Curated Residences'),
-              text: t('Прямой доступ к проверенным виллам у пляжа и сервисным апартаментам с прозрачными месячными ценами.', 'Direct access to vetted beachfront villas and serviced apartments with transparent monthly rates.'),
+              text: t('Виллы у пляжа и апартаменты с сервисом, которые мы проверили сами. Цены за месяц — без скрытых доплат.', 'Direct access to vetted beachfront villas and serviced apartments with transparent monthly rates.'),
             },
             {
-              title: t('VIP-встреча по прилёте', 'VIP Arrival Logistics'),
-              text: t('Fast-track паспортного контроля и трансфер с личным водителем с момента прилёта.', 'Schedule fast-track immigration and private chauffeur transfers from arrival.'),
+              title: t('Встреча в аэропорту', 'VIP Arrival Logistics'),
+              text: t('Паспортный контроль без очереди и водитель, который ждёт вас у выхода.', 'Schedule fast-track immigration and private chauffeur transfers from arrival.'),
             },
             {
               title: t('Защита платежей', 'Payment Protection'),
-              text: t('Все бронирования защищены проверенным договором и поддержкой на месте 24/7.', 'All bookings are covered by verified lease protection and 24/7 local support.'),
+              text: t('Каждая бронь оформлена договором, а наша команда на месте на связи круглосуточно.', 'All bookings are covered by verified lease protection and 24/7 local support.'),
             },
           ],
         };
       case 'investor':
         return {
           title: t('Маршрут инвестора готов', 'Property Investor Path Ready'),
-          tagline: t('Моделирование доходности, проверка иностранной квоты и управление под ключ.', 'Yield modeling, foreign-quota verification, and turnkey management.'),
+          tagline: t('Расчёт доходности, проверка квоты для иностранцев и управление объектом после покупки.', 'Yield modeling, foreign-quota verification, and turnkey management.'),
           points: [
             {
               title: t('Калькулятор сценариев доходности', 'Scenario Yield Calculator'),
-              text: t('Проверьте загрузку и цены за ночь на реальных показателях района.', 'Stress-test occupancy rates and daily pricing against realistic neighborhood benchmarks.'),
+              text: t('Загрузка и цены за ночь по реальным данным района.', 'Stress-test occupancy rates and daily pricing against realistic neighborhood benchmarks.'),
             },
             {
               title: t('Юридическая проверка', 'Legal Due Diligence'),
-              text: t('Проверка иностранной квоты фрихолд и 30-летнего лизхолда с проверенными юристами.', 'Verify foreign freehold quotas and 30-year registered leasehold structures with vetted counsel.'),
+              text: t('Юристы проверят квоту Freehold и условия лизхолда на 30 лет.', 'Verify foreign freehold quotas and 30-year registered leasehold structures with vetted counsel.'),
             },
             {
-              title: t('Управление под ключ', 'Turnkey Management'),
-              text: t('После сделки — сразу управление объектом по фиксированной ставке 15%.', 'Transition directly into a 15% flat-rate property management setup post-closing.'),
+              title: t('Управление объектом', 'Turnkey Management'),
+              text: t('После сделки возьмём объект в управление за фиксированные 15%.', 'Transition directly into a 15% flat-rate property management setup post-closing.'),
             },
           ],
         };
       case 'owner':
         return {
           title: t('Кабинет владельца готов', 'Property Owner Portal Ready'),
-          tagline: t('Отслеживайте загрузку, синхронизируйте каналы бронирования и вызывайте мастеров.', 'Track occupancy, sync booking channels, and dispatch repairs.'),
+          tagline: t('Загрузка, календари площадок и вызов мастеров — в одном кабинете.', 'Track occupancy, sync booking channels, and dispatch repairs.'),
           points: [
             {
-              title: t('Синхронизация каналов', 'Channel Synchronization'),
-              text: t('Управляйте доступностью в Airbnb, Booking.com и Expedia из одного кабинета.', 'Manage availability across Airbnb, Booking.com, and Expedia from one workspace.'),
+              title: t('Календари площадок', 'Channel Synchronization'),
+              text: t('Свободные даты для Airbnb, Booking.com и Expedia — из одного кабинета.', 'Manage availability across Airbnb, Booking.com, and Expedia from one workspace.'),
             },
             {
               title: t('Вызов мастеров', 'Maintenance Dispatch'),
-              text: t('Заявки на уборку и ремонт проверенным местным подрядчикам.', 'Log cleaning and repair work orders with vetted local contractors.'),
+              text: t('Уборка и ремонт силами проверенных местных мастеров.', 'Log cleaning and repair work orders with vetted local contractors.'),
             },
             {
               title: t('Прозрачные выплаты', 'Transparent Payouts'),
-              text: t('Ежемесячные отчёты о доходе и комиссиях в финансовой консоли.', 'Review monthly revenue and commission statements in the Finance Console.'),
+              text: t('Каждый месяц — отчёт о доходе и комиссиях.', 'Review monthly revenue and commission statements in the Finance Console.'),
             },
           ],
         };
@@ -212,7 +212,7 @@ export default function OnboardingQuiz({
       default:
         return {
           title: t('Маршрут переезда готов', 'Resident Relocation Path Ready'),
-          tagline: t('Визовые чек-листы, международные школы, банки и регистрация TM30.', 'Visa checklists, international schools, banking, and TM30 compliance.'),
+          tagline: t('Визы по шагам, международные школы, банки и регистрация TM30.', 'Visa checklists, international schools, banking, and TM30 compliance.'),
           points: [
             {
               title: t('Визы и иммиграция', 'Visa & Immigration Track'),
@@ -220,11 +220,11 @@ export default function OnboardingQuiz({
             },
             {
               title: t('Школа и банк', 'School & Banking Prep'),
-              text: t('Организуем визиты в школы и документы для открытия местного счёта.', 'Coordinate admissions tours and documentation for local bank accounts.'),
+              text: t('Договоримся о визитах в школы и подготовим документы для банка.', 'Coordinate admissions tours and documentation for local bank accounts.'),
             },
             {
               title: t('Проверенные местные юристы', 'Protected Local Counsel'),
-              text: t('Бронируйте проверенных юристов и визовых специалистов — оплата после результата.', 'Book vetted legal and visa specialists with payment released on completion.'),
+              text: t('Проверенные юристы и визовые специалисты. Оплата — после результата.', 'Book vetted legal and visa specialists with payment released on completion.'),
             },
           ],
         };
@@ -317,26 +317,26 @@ export default function OnboardingQuiz({
                   {
                     id: 'expat' as PlatformRole,
                     icon: Briefcase,
-                    title: t('Резидент-экспат', 'Resident Expat'),
+                    title: t('Живу здесь', 'Resident Expat'),
                     desc: t('Визы, местный банк, долгосрочная аренда и школы.', 'Visa filings, local banking, long leases & schooling.'),
                   },
                   {
                     id: 'investor' as PlatformRole,
                     icon: Coins,
                     title: t('Инвестор', 'Property Investor'),
-                    desc: t('Доходность, кондо во фрихолд и юридическая проверка.', 'Yield modeling, freehold condos & due diligence.'),
+                    desc: t('Доходность, квартиры во Freehold и юридическая проверка.', 'Yield modeling, freehold condos & due diligence.'),
                   },
                   {
                     id: 'tourist' as PlatformRole,
                     icon: Sparkles,
-                    title: t('Краткосрочный гость', 'Short-Stay Visitor'),
+                    title: t('Приезжаю на отдых', 'Short-Stay Visitor'),
                     desc: t('Проверенные виллы у пляжа и трансферы.', 'Vetted beachfront villas & arrival transfers.'),
                   },
                   {
                     id: 'owner' as PlatformRole,
                     icon: Building,
                     title: t('Владелец недвижимости', 'Property Owner'),
-                    desc: t('Загрузка, ремонт и ежемесячные выплаты.', 'Occupancy sync, repairs & monthly payouts.'),
+                    desc: t('Загрузка, ремонт и выплаты каждый месяц.', 'Occupancy sync, repairs & monthly payouts.'),
                   },
                 ].map((item) => {
                   const Icon = item.icon;
