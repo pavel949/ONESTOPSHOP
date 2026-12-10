@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { fetchFullyBookedNights, inventoryResourceId } from '../services/inventory';
 import {
   ChevronLeft,
   ChevronRight,
@@ -115,6 +116,20 @@ export default function CanonicalCalendar({
     [bookings, propertyId, unitName, rateCard?.prepBufferDays, unitInventoryCount]
   );
 
+  // Other guests' bookings are private, but their locked nights are public: show them as taken.
+  const [lockedNights, setLockedNights] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    if (mode !== 'guest' || !propertyId) return;
+    let alive = true;
+    const base = inventoryResourceId(propertyId, unitName && unitName !== 'default' ? unitName : undefined);
+    fetchFullyBookedNights(base, Math.max(1, unitInventoryCount))
+      .then((set) => alive && setLockedNights(set))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [mode, propertyId, unitName, unitInventoryCount]);
+
   const cells = useMemo(() => buildMonthGrid(viewYear, viewMonth), [viewYear, viewMonth]);
 
   const goPrevMonth = () => {
@@ -135,6 +150,18 @@ export default function CanonicalCalendar({
     }
   };
 
+  const rangeCrossesTaken = (start: string, end: string): boolean => {
+    const d = new Date(Number(start.slice(0, 4)), Number(start.slice(5, 7)) - 1, Number(start.slice(8, 10)));
+    for (let i = 0; i < 400; i++) {
+      const iso = toIsoDate(d);
+      if (iso >= end) return false;
+      const info = getCanonicalDayInfo(iso, { baseNightlyRate, rateCard, unitId, bookedMap, lockedNights, unitInventoryCount });
+      if (info.status !== 'available') return true;
+      d.setDate(d.getDate() + 1);
+    }
+    return false;
+  };
+
   const handleDayClick = (iso: string, status: 'available' | 'booked' | 'blocked') => {
     if (mode === 'guest') {
       if (iso < todayIso || status !== 'available') return;
@@ -144,6 +171,12 @@ export default function CanonicalCalendar({
       } else {
         const start = iso < rangeStart ? iso : rangeStart;
         const end = iso < rangeStart ? rangeStart : iso;
+        if (start !== end && rangeCrossesTaken(start, end)) {
+          // A range may not jump over someone else's nights: restart from the clicked day.
+          setRangeStart(iso);
+          setRangeEnd(null);
+          return;
+        }
         if (start === end) {
           // Clicking same day selects 1 night (check-out = next day)
           const nextDay = new Date(
@@ -386,6 +419,7 @@ export default function CanonicalCalendar({
             rateCard,
             unitId: effectiveUnitId,
             bookedMap,
+            lockedNights,
             unitInventoryCount,
           });
           const dayNum = Number(iso.slice(8, 10));

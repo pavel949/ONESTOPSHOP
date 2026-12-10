@@ -185,6 +185,8 @@ export function getCanonicalDayInfo(
     unitId?: string;
     bookedMap?: Map<string, BookingRecord[]>;
     unitInventoryCount?: number;
+    /** Nights fully taken across all guests, from the inventory lock ledger. */
+    lockedNights?: Set<string>;
   }
 ): CanonicalDayInfo {
   const {
@@ -193,6 +195,7 @@ export function getCanonicalDayInfo(
     unitId,
     bookedMap,
     unitInventoryCount = 1,
+    lockedNights,
   } = params;
 
   const season = getSeasonForIso(iso);
@@ -282,6 +285,7 @@ export function getCanonicalDayInfo(
       status = 'booked';
     }
   }
+  if (lockedNights?.has(iso)) status = 'booked';
 
   return {
     iso,
