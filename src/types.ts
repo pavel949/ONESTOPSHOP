@@ -949,6 +949,9 @@ export interface PlatformPromotion {
   targetTitle: string;
   title: string;
   subtitle: string;
+  /** Russian copy; English fields are the fallback. */
+  titleRu?: string;
+  subtitleRu?: string;
   badgeLabel: string;
   discountPct?: number;
   promoCode?: string;

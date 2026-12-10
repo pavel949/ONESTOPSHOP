@@ -109,3 +109,26 @@ export function enumLabel(value: string | null | undefined, t: Translate): strin
   const human = value.replace(/[_-]+/g, ' ').trim();
   return human.charAt(0).toUpperCase() + human.slice(1);
 }
+
+type T = (ru: string, en: string) => string;
+
+/** "Completed 2022" / "Q4 2026" → a phrase in the reader's language. */
+export function handoverLabel(quarter: string, t: T): string {
+  const done = quarter.match(/^\s*completed\s*(.*)$/i);
+  if (done) return t(`Сдан ${done[1]}`.trim(), `Completed ${done[1]}`.trim());
+  return t(`Сдача ${quarter}`, `Handover ${quarter}`);
+}
+
+/** Promo badge from structured fields, so it never depends on one language's copy. */
+export function promoBadge(
+  promo: { placement: string; discountPct?: number },
+  t: T
+): string {
+  const label =
+    promo.placement === 'special_deal'
+      ? t('Акция', 'Special deal')
+      : promo.placement === 'featured_pin'
+        ? t('Выбор платформы', 'Editor’s pick')
+        : t('Спецпредложение', 'Featured offer');
+  return promo.discountPct ? `${label} · −${promo.discountPct}%` : label;
+}

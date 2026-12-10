@@ -890,8 +890,10 @@ service cloud.firestore {
           'id', 'destinationId', 'placement', 'targetType', 'targetId', 'targetTitle',
           'title', 'subtitle', 'badgeLabel', 'discountPct', 'promoCode', 'ctaLabel',
           'imageUrl', 'priority', 'startDate', 'endDate', 'isActive',
-          'createdAt', 'updatedAt'
+          'titleRu', 'subtitleRu', 'createdAt', 'updatedAt'
         ])
+        && (!('titleRu' in data) || (data.titleRu is string && data.titleRu.size() <= 200))
+        && (!('subtitleRu' in data) || (data.subtitleRu is string && data.subtitleRu.size() <= 500))
         && isValidId(data.id)
         && isValidId(data.destinationId)
         && data.placement in ['hero_spotlight', 'featured_pin', 'special_deal']

@@ -682,7 +682,6 @@ export default function ProjectProfilePage({
           </button>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <CurrencyConverterWidget compact tone="light" />
             {canEdit && onEditProject && (
               <button
                 type="button"

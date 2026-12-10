@@ -176,7 +176,7 @@ import Consoles from './components/Consoles';
 import CrmProfileHub from './components/CrmProfileHub';
 import DestinationConfigLayer from './components/DestinationConfigLayer';
 import GeoKnowledgeSection from './components/GeoKnowledgeSection';
-import CurrencyConverterWidget from './components/CurrencyConverterWidget';
+import { HeaderCurrencySelect } from './components/CurrencyConverterWidget';
 import BecomePartnerPortal from './components/BecomePartnerPortal';
 import TripBundleDrawer from './components/TripBundleDrawer';
 import { PromoSpotlightBand } from './components/MarketplaceTrustAndPromos';
@@ -477,6 +477,8 @@ function AppContent() {
   }, []);
 
   const isAuthenticated = Boolean(firebaseUser && firebaseUser.emailVerified);
+  const canPublish =
+    isAdmin || Boolean(profile?.activeRoles?.some((r) => r === 'owner' || r === 'provider'));
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const liveUid = isAuthenticated ? firebaseUser!.uid : null;
 
@@ -2231,6 +2233,10 @@ function AppContent() {
                 )}
               </button>
 
+              <span className="hidden sm:inline-flex">
+                <HeaderCurrencySelect />
+              </span>
+
               {liveUid && (
                 <NotificationInbox
                   uid={liveUid}
@@ -2509,12 +2515,6 @@ function AppContent() {
                         </div>
                       </div>
 
-                      <div className="space-y-1.5">
-                        <span className="text-[11px] font-semibold text-[#5E666E] block">
-                          {t('Валюта отображения', 'Display currency')}
-                        </span>
-                        <CurrencyConverterWidget compact />
-                      </div>
 
                       {hasOperatorOrPartnerAccess && (
                         <div className="space-y-1.5">
@@ -2792,6 +2792,7 @@ function AppContent() {
                       destinationName={activeDestinationName}
                       isAuthenticated={isAuthenticated}
                       isAdmin={isAdmin}
+                      canPublish={canPublish}
                       profile={profile}
                       savedIds={savedPropertyIds}
                       onToggleSave={handleToggleSaveProperty}
@@ -2840,6 +2841,7 @@ function AppContent() {
                     initialVerticalId={experienceVerticalFilter}
                     isAuthenticated={isAuthenticated}
                     isAdmin={isAdmin}
+                      canPublish={canPublish}
                     onRequireAuth={handleSignIn}
                     onBookOffering={handleBookOffering}
                     onCreateOffering={handleCreateOffering}
@@ -2908,6 +2910,7 @@ function AppContent() {
                     initialCategory={serviceCategoryFilter}
                     isAuthenticated={isAuthenticated}
                     isAdmin={isAdmin}
+                      canPublish={canPublish}
                     onRequireAuth={handleSignIn}
                     onBookService={handleBookService}
                     onBookOffering={handleBookOffering}
@@ -2980,6 +2983,7 @@ function AppContent() {
                     taxonomies={registries.taxonomies}
                     isAuthenticated={isAuthenticated}
                     isAdmin={isAdmin}
+                      canPublish={canPublish}
                     onRequireAuth={handleSignIn}
                     onOpenProjectProfile={(pid) => {
                       setActiveTab('stays');

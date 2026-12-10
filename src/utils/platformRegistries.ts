@@ -123,6 +123,8 @@ export function buildSeedPromotions(): PlatformPromotion[] {
       targetId: 'prop_phuket_laguna_residences',
       targetTitle: 'Laguna Lakelands Residences',
       title: 'Direct Developer Terms & 12% Early-Season Villa Privilege',
+      titleRu: 'Прямые условия застройщика и −12% на раннее бронирование вилл',
+      subtitleRu: 'Резиденции в Бангтао под управлением платформы: мгновенная бронь по календарю, fast-track в аэропорту и полная эскроу-защита.',
       subtitle:
         'Platform-managed Bang Tao residences with instant canonical calendar booking, airport fast-track, and full escrow protection.',
       badgeLabel: 'Hero Spotlight · -12%',
@@ -142,6 +144,8 @@ export function buildSeedPromotions(): PlatformPromotion[] {
       targetId: 'off_phuket_catamaran_racha',
       targetTitle: 'Private 52ft Catamaran — Racha & Coral Islands',
       title: 'Complimentary Sunset Champagne & Transfer',
+      titleRu: 'Шампанское на закате и трансфер в подарок',
+      subtitleRu: 'Бронируйте любой дневной чартер яхты на Пхукете со скидкой 10% для участников платформы.',
       subtitle: 'Book any full-day Phuket yacht charter with 10% platform member privilege.',
       badgeLabel: 'Member Deal · -10%',
       discountPct: 10,
@@ -160,6 +164,8 @@ export function buildSeedPromotions(): PlatformPromotion[] {
       targetId: 'prop_bali_canggu_sanctuary',
       targetTitle: 'Canggu & Uluwatu Managed Villa Collection',
       title: 'Zero-Agency-Fee Winter Stays + Protected Escrow',
+      titleRu: 'Зимние виллы без агентской комиссии и с эскроу-защитой',
+      subtitleRu: 'Проверенные виллы с бассейном на Бали: мгновенное подтверждение или ответ партнёра за 4 часа и гарантированная замена.',
       subtitle:
         'Hand-verified Bali pool villas with instant confirmation or 4-hour partner SLA and guaranteed backup replacement.',
       badgeLabel: 'Bali Spotlight · -10%',

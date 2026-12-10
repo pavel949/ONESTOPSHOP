@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { EmergencyRequest, EmergencyCategory, StaffMember } from '../types';
 import { useLanguage, AppLang } from '../i18n';
+import GooglePlacesSearchInput from './GooglePlacesSearchInput';
 import { ADMIN_WHATSAPP_DISPLAY, buildAdminWhatsAppUrl } from '../utils/contactRouting';
 import { enumLabel } from '../utils/enumLabels';
 
@@ -345,13 +346,15 @@ export default function EmergencySosModal({
                         <MapPin className="w-3.5 h-3.5" />{' '}
                         {t('Точный адрес / Название виллы *', 'Exact Location / Villa *')}
                       </label>
-                      <input
-                        type="text"
+                      <GooglePlacesSearchInput
+                        destinationId={destinationId}
                         required
-                        placeholder={t('Напр.: Бангтао Вилла 4B / Аэропорт HKT', 'e.g. Bangtao Villa 4B / HKT Gate 2')}
+                        enableGps
+                        placeholder={t('Адрес, вилла или «моё местоположение»', 'Address, villa or “use my location”')}
                         value={locationText}
-                        onChange={(e) => setLocationText(e.target.value)}
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
+                        onChange={setLocationText}
+                        onSelectPlace={(place) => setLocationText(place.formattedAddress || place.name)}
+                        inputClassName="w-full px-3 py-2 pl-9 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       />
                     </div>
                   </div>

@@ -351,7 +351,7 @@ export default function BecomePartnerPortal({
                 <div className="text-[#5E666E]">
                   {enumLabel(acc.track, t)} · {acc.destinationId} ·{' '}
                   {acc.calendarPreference === 'platform_owned'
-                    ? t('Календарь платформы (Instant Book)', 'Platform Calendar (Instant Book)')
+                    ? t('Календарь платформы (мгновенная бронь)', 'Platform Calendar (Instant Book)')
                     : t('Внешний календарь (SLA)', 'Partner Calendar (SLA)')}
                 </div>
                 <div className="flex items-center justify-between pt-2 border-t border-[#14171A]/[0.08] font-mono tabular-nums">
@@ -604,7 +604,7 @@ export default function BecomePartnerPortal({
               >
                 <div className="flex items-center gap-2 font-semibold text-[#14171A]">
                   <CalendarCheck2 className="w-4 h-4 text-[#157F56]" />
-                  <span>{t('Календарь платформы · Instant Book', 'Platform-Owned Calendar · Instant Book')}</span>
+                  <span>{t('Календарь платформы · мгновенная бронь', 'Platform-Owned Calendar · Instant Book')}</span>
                 </div>
                 <p className="text-[11px] text-[#5E666E]">
                   {t(

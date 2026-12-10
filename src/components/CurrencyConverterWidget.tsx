@@ -154,6 +154,8 @@ interface InstantPriceConverterProps {
   align?: 'left' | 'right';
   compact?: boolean;
   tone?: 'light' | 'dark';
+  /** Per-price currency menu. Off by default: the header picker sets the currency app-wide. */
+  interactive?: boolean;
 }
 
 export const InstantPriceConverter: React.FC<InstantPriceConverterProps> = ({
@@ -166,6 +168,7 @@ export const InstantPriceConverter: React.FC<InstantPriceConverterProps> = ({
   align = 'left',
   compact = false,
   tone = 'light',
+  interactive = false,
 }) => {
   const { currency, availableCurrencies, setCurrency, formatPrice, getAllConversions } =
     useCurrency();
@@ -218,7 +221,7 @@ export const InstantPriceConverter: React.FC<InstantPriceConverterProps> = ({
             {suffix}
           </span>
         )}
-        <button
+        {interactive && <button
           type="button"
           onClick={(e) => {
             e.stopPropagation();
@@ -239,7 +242,7 @@ export const InstantPriceConverter: React.FC<InstantPriceConverterProps> = ({
             className={`w-2.5 h-2.5 transition-transform ${open ? 'rotate-180' : ''}`}
             strokeWidth={1.75}
           />
-        </button>
+        </button>}
       </div>
 
       {typeof secondaryUsdAmount === 'number' && secondaryUsdAmount > 0 && (
@@ -347,3 +350,26 @@ export const InstantPriceConverter: React.FC<InstantPriceConverterProps> = ({
 };
 
 export default CurrencyConverterWidget;
+
+/** The one app-wide currency control (header). */
+export const HeaderCurrencySelect: React.FC = () => {
+  const { currency, availableCurrencies, setCurrency } = useCurrency();
+  const { t } = useLanguage();
+  return (
+    <label className="relative shrink-0">
+      <span className="sr-only">{t('Валюта', 'Currency')}</span>
+      <select
+        value={currency}
+        onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+        className="h-9 pl-3 pr-7 bg-white border border-[#14171A]/[0.12] hover:border-[#0F4C4C]/40 rounded-full text-xs font-mono font-semibold text-[#14171A] appearance-none cursor-pointer outline-none"
+      >
+        {availableCurrencies.map((c) => (
+          <option key={c.code} value={c.code}>
+            {c.code}
+          </option>
+        ))}
+      </select>
+      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-[#5E666E]" />
+    </label>
+  );
+};

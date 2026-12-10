@@ -78,6 +78,7 @@ import {
   translateAmenity,
   AppLang,
 } from '../i18n';
+import { handoverLabel, promoBadge } from '../utils/enumLabels';
 import { useCurrency } from '../currency';
 import CurrencyConverterWidget, { InstantPriceConverter } from './CurrencyConverterWidget';
 import {
@@ -96,6 +97,8 @@ interface RealEstateHubProps {
   destinationName: string;
   isAuthenticated: boolean;
   isAdmin: boolean;
+  /** Admins and approved partners may add listings from the catalogue. */
+  canPublish?: boolean;
   profile: UnifiedUserProfile | null;
   savedIds?: string[];
   onToggleSave?: (propertyId: string) => void;
@@ -336,6 +339,7 @@ export default function RealEstateHub({
   destinationName,
   isAuthenticated,
   isAdmin,
+  canPublish = false,
   profile,
   savedIds = [],
   onToggleSave,
@@ -1235,6 +1239,7 @@ export default function RealEstateHub({
             </div>
           )}
 
+{canPublish && (
           <button
             type="button"
             onClick={() => {
@@ -1250,6 +1255,7 @@ export default function RealEstateHub({
             <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
             <span>{t('Разместить объект', 'List Property')}</span>
           </button>
+          )}
         </div>
       </div>
 
@@ -1543,7 +1549,6 @@ export default function RealEstateHub({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <CurrencyConverterWidget compact />
           <div className="flex items-center gap-2">
             <ArrowUpDown className="w-3.5 h-3.5 text-[#0F4C4C]" strokeWidth={1.75} />
             <label htmlFor="re-sort-select" className="sr-only">
@@ -1623,11 +1628,11 @@ export default function RealEstateHub({
 
             // Single concise top-left tag (Zero-Pill Discipline: max 1 tag)
             const cornerTag = cardPromo
-              ? cardPromo.badgeLabel
+              ? promoBadge(cardPromo, t)
               : item.kind === 'complex' && (item.complex.featuredPriority || 0) > 0
                 ? t('Рекомендуем', 'Featured')
                 : item.completionQuarter
-                  ? t(`Сдача ${item.completionQuarter}`, `Handover ${item.completionQuarter}`)
+                  ? handoverLabel(item.completionQuarter, t)
                   : cardCalOwnership === 'platform_owned'
                     ? t('Мгновенная бронь', 'Instant Book')
                     : t(`Запрос · SLA ${cardSlaHours}ч`, `Verified · ${cardSlaHours}h SLA`);
@@ -2772,7 +2777,7 @@ export default function RealEstateHub({
                             return (
                               <div className="px-3 py-2 rounded-lg bg-[#C89B3C]/12 border border-[#A57A22]/30 text-[11px] text-[#8F6818] flex items-center justify-between gap-2">
                                 <span className="font-semibold truncate">
-                                  {modalPromo.badgeLabel}: {modalPromo.title}
+                                  {promoBadge(modalPromo, t)}: {(lang === "ru" && modalPromo.titleRu) || modalPromo.title}
                                 </span>
                                 {modalPromo.discountPct ? (
                                   <span className="font-mono font-bold shrink-0">
@@ -2888,7 +2893,7 @@ export default function RealEstateHub({
                             {activeComplex.completionQuarter && (
                               <div className="flex items-center justify-between text-[#14171A]">
                                 <span className="text-[#5E666E]">{t('Срок сдачи', 'Handover')}</span>
-                                <span className="font-mono">{activeComplex.completionQuarter}</span>
+                                <span className="font-mono">{handoverLabel(activeComplex.completionQuarter, t)}</span>
                               </div>
                             )}
                           </div>

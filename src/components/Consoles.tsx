@@ -30,6 +30,7 @@ import {
   Copy,
 } from 'lucide-react';
 import { useLanguage } from '../i18n';
+import GooglePlacesSearchInput from './GooglePlacesSearchInput';
 import type { ListingAssignment } from '../services/firestoreService';
 import { AttachToCaseButton, MessageAttachments } from './CaseAttachments';
 import { useCurrency } from '../currency';
@@ -3521,12 +3522,13 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                     </div>
                     <div>
                       <label className="text-[#5E666E] block mb-1">{t('Район / марина', 'Area / Marina')}</label>
-                      <input
-                        type="text"
+                      <GooglePlacesSearchInput
+                        destinationId={activeDestinationId}
                         required
                         value={expForm.area}
-                        onChange={(e) => setExpForm({ ...expForm, area: e.target.value })}
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
+                        onChange={(v) => setExpForm({ ...expForm, area: v })}
+                        onSelectPlace={(place) => setExpForm({ ...expForm, area: place.area || place.name })}
+                        inputClassName="w-full px-3 py-2 pl-9 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       />
                     </div>
                   </div>

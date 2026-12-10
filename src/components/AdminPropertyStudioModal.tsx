@@ -53,6 +53,7 @@ import {
   getPropertyDisplayCode,
 } from '../utils/contactRouting';
 import { useLanguage } from '../i18n';
+import GooglePlacesSearchInput from './GooglePlacesSearchInput';
 import PhotoUploadButton from './PhotoUploadButton';
 import GoogleMapsLocationPicker, { ImportedGooglePlaceDetails } from './GoogleMapsLocationPicker';
 import CanonicalCalendar from './CanonicalCalendar';
@@ -1463,13 +1464,14 @@ export default function AdminPropertyStudioModal({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="text-[#5E666E] block mb-1.5">{t('Район *', 'Neighborhood *')}</label>
-                    <input
-                      type="text"
+                    <GooglePlacesSearchInput
+                      destinationId={destinationId}
                       required
                       value={area}
-                      onChange={(e) => setArea(e.target.value)}
+                      onChange={setArea}
+                      onSelectPlace={(place) => setArea(place.area || place.name)}
                       placeholder={t('Банг Тао, Камала, Равай...', 'Bangtao, Kamala, Rawai...')}
-                      className="w-full px-3.5 py-2.5 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A]"
+                      inputClassName="w-full px-3.5 py-2.5 pl-9 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A]"
                     />
                   </div>
                   <div>
@@ -3008,7 +3010,7 @@ export default function AdminPropertyStudioModal({
                           }`}
                         >
                           {instantBook
-                            ? t('Instant Book: ВКЛ', 'Instant Book: ON')
+                            ? t('Мгновенная бронь: ВКЛ', 'Instant Book: ON')
                             : t('По запросу', 'Request to Book')}
                         </button>
                       </div>

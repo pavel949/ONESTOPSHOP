@@ -13,6 +13,7 @@ import {
   PlatformPromotion,
 } from '../types';
 import { useLanguage } from '../i18n';
+import { promoBadge } from '../utils/enumLabels';
 
 interface PromoSpotlightBandProps {
   promotions: PlatformPromotion[];
@@ -23,11 +24,22 @@ export const PromoSpotlightBand: React.FC<PromoSpotlightBandProps> = ({
   promotions,
   onSelectPromo,
 }) => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   if (!promotions || promotions.length === 0) return null;
 
   const hero =
     promotions.find((p) => p.placement === 'hero_spotlight') || promotions[0];
+  const isRu = lang === 'ru';
+  const badge = promoBadge(hero, t);
+  const title = (isRu && hero.titleRu) || hero.title;
+  const cta =
+    hero.targetType === 'experience'
+      ? t('Смотреть программы', 'View experiences')
+      : hero.targetType === 'service'
+        ? t('Смотреть сервисы', 'View services')
+        : hero.targetType === 'destination'
+          ? t('Открыть предложение', 'View offer')
+          : t('Смотреть объекты', 'View homes');
 
   return (
     <section
@@ -36,11 +48,11 @@ export const PromoSpotlightBand: React.FC<PromoSpotlightBandProps> = ({
     >
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0 text-xs">
         <span className="font-semibold text-[#A57A22] shrink-0">
-          {hero.badgeLabel}
+          {badge}
         </span>
         <span className="text-[#14171A]/20" aria-hidden="true">·</span>
         <span className="font-display font-bold text-[#14171A] truncate">
-          {hero.title}
+          {title}
         </span>
         {hero.promoCode && (
           <>
@@ -57,7 +69,7 @@ export const PromoSpotlightBand: React.FC<PromoSpotlightBandProps> = ({
         onClick={() => onSelectPromo(hero)}
         className="px-3.5 py-2 bg-[#FAF8F4] hover:bg-[#0F4C4C] text-[#0F4C4C] hover:text-white border border-[#0F4C4C]/25 text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
       >
-        <span>{hero.ctaLabel || t('Открыть предложение', 'Inspect Offer')}</span>
+        <span>{cta}</span>
         <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
       </button>
     </section>
@@ -110,7 +122,7 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
           )}
           <span>
             {isOwned
-              ? t('Instant Book · Свой календарь', 'Instant Book · Owned Calendar')
+              ? t('Мгновенная бронь · Свой календарь', 'Instant Book · Owned Calendar')
               : t(`Запрос · SLA ${slaHours}ч`, `Verified Request · ${slaHours}h SLA`)}
           </span>
         </span>

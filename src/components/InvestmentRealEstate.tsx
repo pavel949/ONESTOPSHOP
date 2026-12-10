@@ -33,6 +33,7 @@ import {
 import PropertyMedia from './PropertyMedia';
 import { useCurrency } from '../currency';
 import { useLanguage } from '../i18n';
+import { handoverLabel } from '../utils/enumLabels';
 import CurrencyConverterWidget, { InstantPriceConverter } from './CurrencyConverterWidget';
 import AdminPropertyStudioModal, { StudioUnitDraft } from './AdminPropertyStudioModal';
 import { buildDeveloperDirectory } from '../data/seedCatalog';
@@ -52,6 +53,7 @@ interface InvestmentRealEstateProps {
   taxonomies?: CanonicalTaxonomiesRegistry;
   isAuthenticated: boolean;
   isAdmin: boolean;
+  canPublish?: boolean;
   onRequireAuth: () => void;
   onOpenProjectProfile?: (projectId: string) => void;
   onSubmitComplexPurchase: (params: {
@@ -109,6 +111,7 @@ export default function InvestmentRealEstate({
   taxonomies,
   isAuthenticated,
   isAdmin,
+  canPublish = false,
   onRequireAuth,
   onOpenProjectProfile,
   onSubmitComplexPurchase,
@@ -467,6 +470,7 @@ export default function InvestmentRealEstate({
             </span>
           </div>
           <div className="h-8 w-px bg-[#14171A]/[0.1]" />
+          {canPublish && (
           <button
             type="button"
             onClick={() => handleOpenStudio(null)}
@@ -479,6 +483,7 @@ export default function InvestmentRealEstate({
                 : t('Разместить объект', 'Apply to List Property')}
             </span>
           </button>
+          )}
         </div>
       </div>
 
@@ -733,7 +738,6 @@ export default function InvestmentRealEstate({
                       `${filteredProperties.length} resale ${filteredProperties.length === 1 ? 'property' : 'properties'}`
                     )}
               </span>
-              <CurrencyConverterWidget compact tone="light" />
               <input
                 type="text"
                 value={searchIdOrTitle}
@@ -855,7 +859,7 @@ export default function InvestmentRealEstate({
                             {p.completionQuarter && (
                               <>
                                 <span aria-hidden="true">·</span>
-                                <span>{p.completionQuarter}</span>
+                                <span>{handoverLabel(p.completionQuarter, t)}</span>
                               </>
                             )}
                             <span aria-hidden="true">·</span>
