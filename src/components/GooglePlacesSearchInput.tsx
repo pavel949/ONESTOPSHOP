@@ -17,7 +17,7 @@ import {
 import { ProjectCoordinates } from '../types';
 import { useLanguage } from '../i18n';
 
-const MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined) || '';
+import { useMapsApiKey } from '../services/mapsKey';
 
 export interface SelectedPlacePayload {
   name: string;
@@ -616,6 +616,7 @@ function GooglePlacesSearchInputInner({
 }
 
 export default function GooglePlacesSearchInput(props: GooglePlacesSearchInputProps) {
+  const MAPS_API_KEY = useMapsApiKey();
   const { lang } = useLanguage();
   const [mapsError, setMapsError] = useState(false);
 

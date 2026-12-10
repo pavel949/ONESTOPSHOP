@@ -20,7 +20,7 @@ import {
 import { DistanceCategory, ProjectCoordinates, ProjectDistanceItem } from '../types';
 import { useLanguage } from '../i18n';
 
-const MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined) || '';
+import { useMapsApiKey } from '../services/mapsKey';
 
 export interface ImportedGooglePlaceDetails {
   placeId: string;
@@ -626,6 +626,7 @@ export default function GoogleMapsLocationPicker({
   onImportPlace,
   onAutoFillDistances,
 }: GoogleMapsLocationPickerProps) {
+  const MAPS_API_KEY = useMapsApiKey();
   const { lang, t } = useLanguage();
   const [mapsError, setMapsError] = useState(false);
 

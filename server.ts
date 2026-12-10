@@ -190,6 +190,13 @@ function getGeminiClient(): GoogleGenAI | null {
 }
 
 // Phase 2 Checkout Session & Multi-Rail Payment Intent
+// Public, non-secret runtime config for the browser. The Maps key must be a
+// browser key restricted by HTTP referrer in Google Cloud Console.
+app.get('/api/public-config', (_req, res) => {
+  res.set('Cache-Control', 'public, max-age=300');
+  res.json({ mapsApiKey: process.env.GOOGLE_MAPS_API_KEY || '' });
+});
+
 app.post('/api/payments/session', async (req, res) => {
   const {
     amountUsd,

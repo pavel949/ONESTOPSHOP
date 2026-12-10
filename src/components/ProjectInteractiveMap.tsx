@@ -24,7 +24,7 @@ import { resolvePropertyGallery } from '../assets/media';
 import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
 
-const MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined) || '';
+import { useMapsApiKey } from '../services/mapsKey';
 
 interface ProjectInteractiveMapProps {
   mode: 'directory' | 'single';
@@ -170,6 +170,7 @@ export default function ProjectInteractiveMap({
   heightClassName = 'h-[460px]',
   tone = 'light',
 }: ProjectInteractiveMapProps) {
+  const MAPS_API_KEY = useMapsApiKey();
   const { lang, t } = useLanguage();
   const { formatPrice } = useCurrency();
   const [mapsError, setMapsError] = useState(false);
