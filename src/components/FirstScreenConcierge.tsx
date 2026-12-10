@@ -127,59 +127,6 @@ export default function FirstScreenConcierge({
   const districtPlaceholders =
     curatedDistricts.slice(0, 3).join(', ') || 'Bangtao, Layan, Laguna';
 
-  const ecosystemPillars: Array<{
-    icon: React.FC<{ className?: string; strokeWidth?: number }>;
-    title: string;
-    subtitle: string;
-    cta: string;
-    onClick: () => void;
-    tone?: 'default' | 'danger';
-  }> = [
-    {
-      icon: Building2,
-      title: resolvedStaffLabel,
-      subtitle: t(
-        'Эскроу-защита оплаты и проверенные календари с SLA до 4 ч',
-        'Escrow hold protection & verified calendars with 4h partner SLA'
-      ),
-      cta: t('Найти жильё', 'Browse Homes'),
-      onClick: () => {
-        const catalogEl = document.getElementById('marketplace-catalog');
-        if (catalogEl) catalogEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      },
-    },
-    {
-      icon: Compass,
-      title: t('Персональный план жизни', '1-Min Relocation Plan'),
-      subtitle: t(
-        'Виза, жильё, авто, школа и страховка под ваш сценарий за минуту',
-        'Match visa, home, car, school & healthcare to your stay length'
-      ),
-      cta: t('Пройти подбор', 'Start Match'),
-      onClick: onOpenQuiz,
-    },
-    {
-      icon: ShieldCheck,
-      title: t('Быт, трансферы и яхты', 'On-Island Care & Fleet'),
-      subtitle: t(
-        'Объединяйте жильё, авто и яхту в один маршрут со скидкой −5%',
-        'Bundle stay, transfer & yacht in one trip checkout for 5% off'
-      ),
-      cta: t('Смотреть сервисы', 'Explore Services'),
-      onClick: () => onNavigateAction({ tab: 'services' }),
-    },
-    {
-      icon: Headphones,
-      title: t('24/7 Медицина и SOS', '24/7 Emergency SOS'),
-      subtitle: t(
-        'Прямая связь с дежурным координатором, врачами и юристами на месте',
-        'Instant callback from medical, legal & villa crisis responders'
-      ),
-      cta: t('Открыть линию SOS', 'Emergency Line'),
-      onClick: onOpenSos,
-      tone: 'danger',
-    },
-  ];
 
   return (
     <section aria-label={t('Главный экран и поиск', 'Hero & Search')} className="space-y-4">
@@ -206,7 +153,7 @@ export default function FirstScreenConcierge({
               <span className="text-white/40" aria-hidden="true">
                 ·
               </span>
-              <span className="text-[#A57A22]">{resolvedStaffLabel}</span>
+              <span className="text-[#E9C978]">{resolvedStaffLabel}</span>
               <span className="text-white/40 hidden sm:inline" aria-hidden="true">
                 ·
               </span>
@@ -219,7 +166,7 @@ export default function FirstScreenConcierge({
               {lang === 'ru' ? (
                 <>
                   Ваш дом, сервис и{' '}
-                  <em className="font-editorial italic font-semibold text-[#A57A22]">
+                  <em className="font-editorial italic font-semibold text-[#E9C978]">
                     спокойствие
                   </em>{' '}
                   за рубежом — со своей командой на месте
@@ -227,7 +174,7 @@ export default function FirstScreenConcierge({
               ) : (
                 <>
                   Your home, local care, and{' '}
-                  <em className="font-editorial italic font-semibold text-[#A57A22]">
+                  <em className="font-editorial italic font-semibold text-[#E9C978]">
                     peace of mind
                   </em>{' '}
                   abroad — backed by our on-island team
@@ -416,56 +363,6 @@ export default function FirstScreenConcierge({
         </div>
       </div>
 
-      {/* UNIFIED 4-COLUMN PLATFORM GUARANTEE & QUICK ACTION BAND */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        {ecosystemPillars.map((pillar) => {
-          const Icon = pillar.icon;
-          const isDanger = pillar.tone === 'danger';
-          return (
-            <button
-              key={pillar.title}
-              type="button"
-              onClick={pillar.onClick}
-              className={`text-left rounded-2xl px-4 py-3.5 border transition-all cursor-pointer group flex flex-col justify-between gap-2.5 ${
-                isDanger
-                  ? 'bg-[#FFF5F5] border-[#C53030]/20 hover:border-[#C53030]/50'
-                  : 'bg-[#F2EFE9]/90 border-[#14171A]/[0.07] hover:bg-white hover:border-[#0F4C4C]/35 hover:shadow-xs'
-              }`}
-            >
-              <div className="flex items-start gap-3">
-                <div
-                  className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
-                    isDanger
-                      ? 'bg-white border-[#C53030]/20 text-[#C53030]'
-                      : 'bg-white border-[#14171A]/[0.07] text-[#0F4C4C]'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" strokeWidth={1.65} />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-[#14171A] leading-snug">
-                    {pillar.title}
-                  </div>
-                  <div className="text-[11px] text-[#5E666E] leading-snug mt-0.5 line-clamp-2">
-                    {pillar.subtitle}
-                  </div>
-                </div>
-              </div>
-              <div
-                className={`text-[11px] font-semibold inline-flex items-center gap-1 ${
-                  isDanger
-                    ? 'text-[#C53030]'
-                    : 'text-[#0F4C4C] group-hover:translate-x-0.5 transition-transform'
-                }`}
-              >
-                {isDanger && <AlertTriangle className="w-3 h-3" />}
-                <span>{pillar.cta}</span>
-                <ArrowRight className="w-3 h-3" />
-              </div>
-            </button>
-          );
-        })}
-      </div>
     </section>
   );
 }

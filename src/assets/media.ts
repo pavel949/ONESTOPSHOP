@@ -1,3 +1,4 @@
+export { heroPhuketVilla, resortHotelPhuket, experienceSeaCatamaran, charterCarSuv, stayLagunaCondo, experienceWellnessCulinary };
 import heroPhuketVilla from './images/hero_phuket_villa_1796782388258.jpg';
 import stayLagunaCondo from './images/stay_laguna_condo_1796782389166.jpg';
 import stayRawaiApartment from './images/stay_rawai_apartment_1796782390571.jpg';
