@@ -4,6 +4,16 @@ import crypto from 'crypto';
 import dotenv from 'dotenv';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI } from '@google/genai';
+import { initializeApp as initFirebaseApp } from 'firebase/app';
+import {
+  getFirestore as getFirestoreLite,
+  collection as liteCollection,
+  query as liteQuery,
+  where as liteWhere,
+  limit as liteLimit,
+  getDocs as liteGetDocs,
+} from 'firebase/firestore/lite';
+import firebaseConfig from './firebase-applet-config.json';
 
 dotenv.config();
 
@@ -28,12 +38,68 @@ const BUILTIN_PROMO_RATES: Record<string, number> = {
   RESIDENT8: 8,
 };
 
-function getPaymentSigningSecret(): string {
-  return (
-    process.env.PAYMENT_SIGNING_SECRET ||
-    process.env.APP_URL ||
-    'one-stop-abroad-phase2-signing-key'
-  );
+// Never derive the HMAC key from public values (APP_URL) or a constant baked into the repo.
+// Without PAYMENT_SIGNING_SECRET a random per-process key is used: intents stay verifiable
+// for this process only, and production refuses to sign at all.
+const EPHEMERAL_SIGNING_SECRET = crypto.randomBytes(32).toString('hex');
+function getPaymentSigningSecret(): string | null {
+  const configured = process.env.PAYMENT_SIGNING_SECRET;
+  if (configured && configured.length >= 32) return configured;
+  if (process.env.NODE_ENV === 'production') return null;
+  return EPHEMERAL_SIGNING_SECRET;
+}
+
+// Server-side promo resolution: the client may only name a code, never its percentage.
+const promoDb = getFirestoreLite(
+  initFirebaseApp(firebaseConfig, 'server-promo-reader'),
+  (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId
+);
+const promoCache = new Map<string, { pct: number; at: number }>();
+const BUNDLE_TOKEN = 'BUNDLE5';
+const BUNDLE_PCT = 5;
+const MAX_TOTAL_DISCOUNT_PCT = 40;
+
+async function resolveSinglePromoPct(code: string): Promise<number> {
+  if (!code) return 0;
+  if (BUILTIN_PROMO_RATES[code]) return BUILTIN_PROMO_RATES[code];
+  const cached = promoCache.get(code);
+  if (cached && Date.now() - cached.at < 60_000) return cached.pct;
+  let pct = 0;
+  try {
+    const snap = await liteGetDocs(
+      liteQuery(
+        liteCollection(promoDb, 'promotions'),
+        liteWhere('isActive', '==', true),
+        liteWhere('promoCode', '==', code),
+        liteLimit(5)
+      )
+    );
+    const today = new Date().toISOString().slice(0, 10);
+    snap.docs.forEach((d) => {
+      const data = d.data() as { discountPct?: number; startDate?: string; endDate?: string };
+      const inWindow =
+        (!data.startDate || data.startDate <= today) && (!data.endDate || data.endDate >= today);
+      if (inWindow && typeof data.discountPct === 'number') {
+        pct = Math.max(pct, Math.min(80, Math.max(0, data.discountPct)));
+      }
+    });
+  } catch (err) {
+    console.warn('Promo lookup failed; treating code as invalid:', (err as Error).message);
+  }
+  promoCache.set(code, { pct, at: Date.now() });
+  return pct;
+}
+
+/** Accepts "CODE", "BUNDLE5" or "BUNDLE5+CODE". Returns the validated total percentage. */
+async function resolvePromoDiscountPct(normalized: string): Promise<number> {
+  if (!normalized) return 0;
+  const tokens = normalized.split('+').filter(Boolean).slice(0, 2);
+  let total = 0;
+  for (const token of tokens) {
+    // TODO(stage-2): BUNDLE5 is still asserted by the client; move bundle pricing server-side.
+    total += token === BUNDLE_TOKEN ? BUNDLE_PCT : await resolveSinglePromoPct(token);
+  }
+  return Math.min(MAX_TOTAL_DISCOUNT_PCT, Math.round(total));
 }
 
 function signPaymentIntentPayload(payload: {
@@ -42,9 +108,11 @@ function signPaymentIntentPayload(payload: {
   paymentMethod: string;
   issuedAt: number;
 }): string {
+  const secret = getPaymentSigningSecret();
+  if (!secret) throw new Error('PAYMENT_SIGNING_SECRET is not configured');
   const data = `${payload.sessionId}|${payload.netAmountUsd}|${payload.paymentMethod}|${payload.issuedAt}`;
   return crypto
-    .createHmac('sha256', getPaymentSigningSecret())
+    .createHmac('sha256', secret)
     .update(data)
     .digest('hex');
 }
@@ -111,7 +179,6 @@ app.post('/api/payments/session', async (req, res) => {
     paymentMethod,
     itemTitle,
     promoCode,
-    promoDiscountPct,
     customerEmail,
     referenceType,
   } = req.body || {};
@@ -126,23 +193,17 @@ app.post('/api/payments/session', async (req, res) => {
     return res.status(400).json({ error: 'Unsupported paymentMethod' });
   }
 
+  if (!getPaymentSigningSecret()) {
+    return res.status(503).json({ error: 'Payments are not configured on this server' });
+  }
+
   const normalizedPromo = String(promoCode || '')
     .trim()
     .toUpperCase()
-    .replace(/[^A-Z0-9_-]/g, '')
-    .slice(0, 32);
+    .replace(/[^A-Z0-9_+-]/g, '')
+    .slice(0, 48);
 
-  let appliedDiscountPct = 0;
-  if (normalizedPromo && BUILTIN_PROMO_RATES[normalizedPromo]) {
-    appliedDiscountPct = BUILTIN_PROMO_RATES[normalizedPromo];
-  } else if (
-    normalizedPromo &&
-    typeof promoDiscountPct === 'number' &&
-    promoDiscountPct > 0 &&
-    promoDiscountPct <= 50
-  ) {
-    appliedDiscountPct = Math.round(promoDiscountPct);
-  }
+  const appliedDiscountPct = await resolvePromoDiscountPct(normalizedPromo);
 
   const discountUsd =
     appliedDiscountPct > 0
@@ -254,6 +315,9 @@ app.post('/api/payments/confirm', (req, res) => {
   }
 
   // Reject expired intents (> 1 hour)
+  if (!getPaymentSigningSecret()) {
+    return res.status(503).json({ error: 'Payments are not configured on this server' });
+  }
   if (Math.abs(Date.now() - ts) > 3600_000) {
     return res.status(400).json({ error: 'Payment session expired. Please refresh quote.' });
   }

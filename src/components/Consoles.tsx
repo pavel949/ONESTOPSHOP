@@ -66,6 +66,7 @@ import {
   PlatformRegistriesState,
   AdminKycReviewItem,
 } from '../types';
+import { enumLabel } from '../utils/enumLabels';
 
 interface ConsolesProps {
   stays: StayListing[];
@@ -423,10 +424,10 @@ export default function Consoles({
 Invoice ID: ${inv.id}
 Reference: ${inv.referenceId}
 Client: ${inv.clientName}
-Billing Type: ${inv.billingType.toUpperCase()}
+Billing Type: ${enumLabel(inv.billingType, t).toUpperCase()}
 Date Issued: ${inv.dateCreated}
 Due Date: ${inv.dueDate}
-Status: ${inv.status.toUpperCase()}
+Status: ${enumLabel(inv.status, t).toUpperCase()}
 
 -----------------------------------------
 Amount Due: $${inv.amount.toLocaleString()} USD
@@ -457,7 +458,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
         <div className="w-12 h-12 rounded-2xl bg-[#FAF8F4] border border-[#14171A]/[0.08] flex items-center justify-center mx-auto">
           <Lock className="w-6 h-6 text-[#0F4C4C]" strokeWidth={1.75} />
         </div>
-        <h2 className="font-display font-bold text-2xl text-[#14171A]">
+        <h2 className="text-section text-[#14171A]">
           {t(
             'Войдите для доступа к кабинету партнёра и операционной панели',
             'Sign in to access Operations & Partner Consoles'
@@ -551,7 +552,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
             </p>
           </div>
 
-          <nav className="space-y-5" aria-label="Operations navigation">
+          <nav className="space-y-5" aria-label={t('Навигация по операциям', 'Operations navigation')}>
             {sidebarGroups.map((group) => (
               <div key={group.title} className="space-y-1.5">
                 <p className="px-2.5 text-[10px] font-semibold uppercase tracking-wider text-[#6B7280]">
@@ -628,7 +629,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
             <p className="text-xs font-medium text-[#E5B84B]">
               {t('Портал партнёров и операций', 'Operations & Partner Portal')} {isAdmin ? t('· Доступ администратора', '· Admin Access') : ''}
             </p>
-            <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-[#F4F4F0]">
+            <h2 className="text-section text-[#F4F4F0]">
               {consoleView === 'owner' && t('Кабинет владельца и доходности', 'Owner & Yield Portal')}
               {consoleView === 'provider' && t('Кабинет сервисного партнёра', 'Service Partner Workspace')}
               {consoleView === 'dispatch' && t('Диспетчер 24/7 SOS и дежурная команда', '24/7 Emergency Dispatch & 40+ Team')}
@@ -740,9 +741,9 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
             <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-2">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <h3 className="font-display font-semibold text-base text-[#F4F4F0] flex items-center gap-2">
+                  <h3 className="text-card text-[#F4F4F0] flex items-center gap-2">
                     <Wrench className="w-4 h-4 text-[#E5B84B]" />
-                    <span>Maintenance Work Orders</span>
+                    <span>{t('Заявки на обслуживание', 'Maintenance Work Orders')}</span>
                   </h3>
                   <p className="text-xs text-[#9CA3AF] mt-0.5">
                     Logged directly for your properties.
@@ -767,7 +768,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
               <form onSubmit={handleAddWorkOrder} className="flex flex-wrap sm:flex-nowrap gap-2">
                 <input
                   type="text"
-                  placeholder="Describe maintenance task..."
+                  placeholder={t('Опишите задачу по обслуживанию...', 'Describe maintenance task...')}
                   value={newWoText}
                   onChange={(e) => setNewWoText(e.target.value)}
                   className="flex-1 min-w-[200px] px-3.5 py-2 border border-white/[0.1] bg-[#0B0C0E] text-[#F4F4F0] rounded-md text-sm focus:outline-none focus:border-[#E5B84B]"
@@ -777,9 +778,9 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                   onChange={(e) => setNewWoPriority(e.target.value as WorkOrder['priority'])}
                   className="px-3 py-2 border border-white/[0.1] bg-[#0B0C0E] text-[#F4F4F0] rounded-md text-xs"
                 >
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
+                  <option value="low">{t('Низкий', 'Low')}</option>
+                  <option value="medium">{t('Средний', 'Medium')}</option>
+                  <option value="high">{t('Высокий', 'High')}</option>
                 </select>
                 <button
                   type="submit"
@@ -830,7 +831,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
             {/* OTA Channel Sync */}
             <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4">
               <div>
-                <h3 className="font-display font-semibold text-base text-[#F4F4F0]">OTA Channel Sync</h3>
+                <h3 className="text-card text-[#F4F4F0]">{t('Синхронизация OTA-каналов', 'OTA Channel Sync')}</h3>
                 <p className="text-xs text-[#9CA3AF] mt-0.5">
                   {primaryStay
                     ? `Active sync settings for ${primaryStay.title}.`
@@ -840,9 +841,9 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
 
               <div className="space-y-3 pt-1">
                 {[
-                  { id: 'airbnb' as const, label: 'Airbnb Partner Sync', active: otaSync.airbnb },
-                  { id: 'booking' as const, label: 'Booking.com Channel', active: otaSync.booking },
-                  { id: 'expedia' as const, label: 'Expedia Luxury', active: otaSync.expedia },
+                  { id: 'airbnb' as const, label: t('Синхронизация Airbnb', 'Airbnb Partner Sync'), active: otaSync.airbnb },
+                  { id: 'booking' as const, label: t('Канал Booking.com', 'Booking.com Channel'), active: otaSync.booking },
+                  { id: 'expedia' as const, label: t('Expedia Luxury', 'Expedia Luxury'), active: otaSync.expedia },
                 ].map((ota) => (
                   <div
                     key={ota.id}
@@ -904,7 +905,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
               <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h3 className="font-display font-semibold text-base text-[#F4F4F0]">
+                    <h3 className="text-card text-[#F4F4F0]">
                       {isAdmin
                         ? 'Property Portfolio & Seasonal Rate Cards'
                         : 'My Property Applications & Active Listings'}
@@ -988,7 +989,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
             {/* Incoming Property Bookings (with Partner Calendar SLA Confirmation) */}
             <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
               <div>
-                <h3 className="font-display font-semibold text-base text-[#F4F4F0]">
+                <h3 className="text-card text-[#F4F4F0]">
                   {t('Входящие заявки и бронирования', 'Incoming Lease & Stay Applications')}
                 </h3>
                 <p className="text-xs text-[#9CA3AF] mt-0.5">
@@ -1118,7 +1119,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
             {enquiries.filter((e) => currentUid && e.targetOwnerId === currentUid).length > 0 && (
               <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
                 <div>
-                  <h3 className="font-display font-semibold text-base text-[#F4F4F0] flex items-center gap-2">
+                  <h3 className="text-card text-[#F4F4F0] flex items-center gap-2">
                     <MessageSquare className="w-4 h-4 text-[#E5B84B]" />
                     <span>{t('Вопросы клиентов по вашим объектам', 'Direct Guest Questions for Your Listings')}</span>
                   </h3>
@@ -1169,7 +1170,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                               </span>
                             </div>
                             <span className="capitalize px-2 py-0.5 rounded bg-[#E5B84B]/15 text-[#E5B84B] font-medium">
-                              {enq.status}
+                              {enumLabel(enq.status, t)}
                             </span>
                           </div>
                           <div className="space-y-1.5 max-h-40 overflow-y-auto">
@@ -1245,7 +1246,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
           >
             <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-2">
               <div>
-                <h3 className="font-display font-semibold text-base text-[#F4F4F0]">
+                <h3 className="text-card text-[#F4F4F0]">
                   {t('Заказы на услуги и расчёты', 'Service Orders & Payout Tickets')}
                 </h3>
                 <p className="text-xs text-[#9CA3AF] mt-0.5">
@@ -1271,7 +1272,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                         <div className="flex items-center gap-2 text-xs">
                           <span className="font-semibold text-[#F4F4F0] text-sm">{ticket.providerName}</span>
                           <span className="text-[#9CA3AF]">·</span>
-                          <span className="capitalize text-[#E5B84B]">{ticket.category}</span>
+                          <span className="capitalize text-[#E5B84B]">{enumLabel(ticket.category, t)}</span>
                         </div>
                         <p className="text-xs text-[#9CA3AF] font-mono tabular-nums">
                           {t('Клиент', 'Client')}: {ticket.clientName} · {t('Дата', 'Scheduled')} {ticket.dateScheduled} ·{' '}
@@ -1304,7 +1305,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
 
             <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-5 text-xs">
               <div>
-                <h3 className="font-display font-semibold text-base text-[#F4F4F0]">
+                <h3 className="text-card text-[#F4F4F0]">
                   {t('Публикация новых предложений', 'Partner Listing Applications')}
                 </h3>
                 <p className="text-[#9CA3AF] mt-1 leading-relaxed">
@@ -1357,7 +1358,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
               </div>
 
               <div className="space-y-3 pt-3 border-t border-white/[0.08]">
-                <h4 className="font-display font-semibold text-sm text-[#F4F4F0]">
+                <h4 className="text-subhead text-[#F4F4F0]">
                   {t('Показатели SLA по сервисам', 'Service SLAs')}
                 </h4>
                 <div className="flex justify-between border-b border-white/[0.06] pb-2.5">
@@ -1382,7 +1383,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
             {currentUid && enquiries.filter((e) => e.targetOwnerId === currentUid).length > 0 && (
               <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
                 <div>
-                  <h3 className="font-display font-semibold text-base text-[#F4F4F0]">
+                  <h3 className="text-card text-[#F4F4F0]">
                     {t('Вопросы гостей по вашим сервисам и турам', 'Guest Questions on Your Services & Experiences')}
                   </h3>
                   <p className="text-xs text-[#9CA3AF] mt-0.5">
@@ -1432,7 +1433,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                               </span>
                             </div>
                             <span className="capitalize text-[#E5B84B] font-medium">
-                              {enq.status}
+                              {enumLabel(enq.status, t)}
                             </span>
                           </div>
                           <div className="space-y-1.5 max-h-40 overflow-y-auto">
@@ -1535,7 +1536,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                       <span className="text-[11px] font-semibold uppercase tracking-wider text-[#E5B84B]">
                         Admin Public Publishing Hub · {destinationName}
                       </span>
-                      <h3 className="font-display font-semibold text-lg text-[#F4F4F0] mt-0.5">
+                      <h3 className="text-card text-[#F4F4F0] mt-0.5">
                         Publish Properties, Services &amp; Experiences Live
                       </h3>
                       <p className="text-xs text-[#9CA3AF] mt-0.5">
@@ -1615,7 +1616,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
 
                 <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-2">
                   <div>
-                    <h3 className="font-display font-semibold text-base text-[#F4F4F0]">
+                    <h3 className="text-card text-[#F4F4F0]">
                       Pending Partner Listing Applications ({pendingTotal})
                     </h3>
                     <p className="text-xs text-[#9CA3AF] mt-0.5">
@@ -1667,7 +1668,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                           <div>
                             <span className="font-medium text-sm text-[#F4F4F0] block">{p.name}</span>
                             <span className="text-xs text-[#9CA3AF] capitalize">
-                              Service Provider · {p.category} · {p.priceRate}
+                              Service Provider · {enumLabel(p.category, t)} · {p.priceRate}
                             </span>
                           </div>
                           <div className="flex gap-2">
@@ -1821,36 +1822,36 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
 
                 {/* Catalog Summary KPI */}
                 <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 text-xs">
-                  <h3 className="font-display font-semibold text-base text-[#F4F4F0]">
+                  <h3 className="text-card text-[#F4F4F0]">
                     Platform Inventory KPIs
                   </h3>
                   <div className="space-y-3">
                     <div className="flex justify-between border-b border-white/[0.06] pb-2.5">
-                      <span className="text-[#9CA3AF]">Published residences</span>
+                      <span className="text-[#9CA3AF]">{t('Опубликованные объекты', 'Published residences')}</span>
                       <span className="text-[#F4F4F0] font-mono font-semibold tabular-nums">
                         {stays.filter((s) => s.approvalStatus === 'approved').length}
                       </span>
                     </div>
                     <div className="flex justify-between border-b border-white/[0.06] pb-2.5">
-                      <span className="text-[#9CA3AF]">Approved yachts &amp; cars</span>
+                      <span className="text-[#9CA3AF]">{t('Одобренные яхты и авто', 'Approved yachts & cars')}</span>
                       <span className="text-[#F4F4F0] font-mono font-semibold tabular-nums">
                         {charters.filter((c) => c.approvalStatus === 'approved').length}
                       </span>
                     </div>
                     <div className="flex justify-between border-b border-white/[0.06] pb-2.5">
-                      <span className="text-[#9CA3AF]">Verified partners</span>
+                      <span className="text-[#9CA3AF]">{t('Проверенные партнёры', 'Verified partners')}</span>
                       <span className="text-[#F4F4F0] font-mono font-semibold tabular-nums">
                         {providers.filter((p) => p.approvalStatus === 'approved').length}
                       </span>
                     </div>
                     <div className="flex justify-between border-b border-white/[0.06] pb-2.5">
-                      <span className="text-[#9CA3AF]">Investment assets</span>
+                      <span className="text-[#9CA3AF]">{t('Инвестиционные объекты', 'Investment assets')}</span>
                       <span className="text-[#F4F4F0] font-mono font-semibold tabular-nums">
                         {properties.filter((p) => p.approvalStatus === 'approved').length}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-[#9CA3AF]">Open inquiries</span>
+                      <span className="text-[#9CA3AF]">{t('Открытые запросы', 'Open inquiries')}</span>
                       <span className="text-[#E5B84B] font-mono font-semibold tabular-nums">
                         {inquiries.filter((i) => i.status !== 'closed').length}
                       </span>
@@ -1861,9 +1862,9 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                 {/* Incoming Investment Inquiries Queue */}
                 <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
                   <div>
-                    <h3 className="font-display font-semibold text-base text-[#F4F4F0] flex items-center gap-2">
+                    <h3 className="text-card text-[#F4F4F0] flex items-center gap-2">
                       <Building2 className="w-4 h-4 text-[#E5B84B]" />
-                      <span>Investment Reservation Inquiries</span>
+                      <span>{t('Запросы на инвестиционное бронирование', 'Investment Reservation Inquiries')}</span>
                     </h3>
                     <p className="text-xs text-[#9CA3AF] mt-0.5">
                       Review acquisition inquiries submitted through the ROI Yield Simulator.
@@ -1891,7 +1892,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                               </span>
                             </div>
                             <span className="capitalize px-2 py-0.5 rounded bg-[#E5B84B]/15 text-[#E5B84B] font-medium">
-                              {inq.status.replace('_', ' ')}
+                              {enumLabel(inq.status, t)}
                             </span>
                           </div>
                           <div className="font-mono text-[#D1D5DB] tabular-nums">
@@ -1936,7 +1937,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                 {/* Cross-User KYC Identity Verification Queue (Admin) */}
                 <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
                   <div>
-                    <h3 className="font-display font-semibold text-base text-[#F4F4F0] flex items-center gap-2">
+                    <h3 className="text-card text-[#F4F4F0] flex items-center gap-2">
                       <ShieldCheck className="w-4 h-4 text-[#E5B84B]" />
                       <span>
                         {t(
@@ -2017,7 +2018,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                             : 'text-[#E5B84B]'
                                         }`}
                                       >
-                                        {docItem.status}
+                                        {enumLabel(docItem.status, t)}
                                       </span>
                                     </div>
 
@@ -2095,7 +2096,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                 <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
-                      <h3 className="font-display font-semibold text-base text-[#F4F4F0] flex items-center gap-2">
+                      <h3 className="text-card text-[#F4F4F0] flex items-center gap-2">
                         <MessageSquare className="w-4 h-4 text-[#E5B84B]" />
                         <span>
                           Customer Enquiries &amp; 2-Way Concierge Threads ({enquiries.length})
@@ -2145,12 +2146,12 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                               <div className="space-y-0.5 min-w-0">
                                 <div className="flex flex-wrap items-center gap-1.5">
                                   <span className="text-[11px] px-1.5 py-0.5 rounded bg-[#E5B84B]/15 text-[#E5B84B] capitalize font-medium">
-                                    {enq.enquiryType.replace(/_/g, ' ')}
+                                    {enumLabel(enq.enquiryType, t)}
                                   </span>
                                   {enq.situationCategory && (
                                     <span className="text-[11px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 capitalize">
                                       {enq.situationCategory.replace(/_/g, ' ')}
-                                      {enq.urgency ? ` · ${enq.urgency}` : ''}
+                                      {enq.urgency ? ` · ${enumLabel(enq.urgency, t)}` : ''}
                                     </span>
                                   )}
                                   {enq.propertyCode && (
@@ -2176,7 +2177,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                       : 'bg-amber-500/15 text-amber-300'
                                 }`}
                               >
-                                {enq.status}
+                                {enumLabel(enq.status, t)}
                               </span>
                             </div>
 
@@ -2214,7 +2215,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                               <div className="space-y-2 pt-2 border-t border-white/[0.06]">
                                 <input
                                   type="text"
-                                  placeholder="Type reply visible in client My Hub..."
+                                  placeholder={t('Ответ, который клиент увидит в личном кабинете...', 'Type reply visible in client My Hub...')}
                                   value={replyDraftByEnq[enq.id] ?? ''}
                                   onChange={(e) =>
                                     setReplyDraftByEnq({
@@ -2255,7 +2256,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                     className="px-3 py-1.5 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded inline-flex items-center gap-1 cursor-pointer"
                                   >
                                     <Send className="w-3 h-3" />
-                                    <span>Send Reply</span>
+                                    <span>{t('Отправить ответ', 'Send Reply')}</span>
                                   </button>
                                   <button
                                     type="button"
@@ -2321,7 +2322,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                   <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
-                        <h3 className="font-display font-semibold text-base text-[#F4F4F0]">
+                        <h3 className="text-card text-[#F4F4F0]">
                           Unified Property Catalog — Rentals &amp; Sales ({propertyComplexes.length})
                         </h3>
                         <p className="text-xs text-[#9CA3AF] mt-0.5">
@@ -2337,7 +2338,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                         className="px-4 py-2 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold text-xs rounded-lg inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                       >
                         <Plus className="w-3.5 h-3.5" />
-                        <span>Add Property Listing</span>
+                        <span>{t('Добавить объект', 'Add Property Listing')}</span>
                       </button>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
@@ -2368,7 +2369,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                             className="px-3 py-1.5 bg-[#23272F] hover:bg-[#E5B84B] text-[#F4F4F0] hover:text-[#0B0C0E] font-semibold rounded-lg shrink-0 inline-flex items-center gap-1 cursor-pointer transition-colors"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
-                            <span>Edit</span>
+                            <span>{t('Изменить', 'Edit')}</span>
                           </button>
                         </div>
                       ))}
@@ -2391,7 +2392,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
             className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-5"
           >
             <div>
-              <h3 className="font-display font-semibold text-base text-[#F4F4F0]">
+              <h3 className="text-card text-[#F4F4F0]">
                 Expat &amp; Investor Pipeline
               </h3>
               <p className="text-xs text-[#9CA3AF] mt-0.5">
@@ -2401,10 +2402,10 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
 
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               {[
-                { stage: 'lead' as const, next: 'contacted' as const, title: 'New Leads' },
-                { stage: 'contacted' as const, next: 'negotiation' as const, title: 'Qualified' },
-                { stage: 'negotiation' as const, next: 'closed' as const, title: 'In Filing' },
-                { stage: 'closed' as const, next: null, title: 'Active Client' },
+                { stage: 'lead' as const, next: 'contacted' as const, title: t('Новые лиды', 'New Leads') },
+                { stage: 'contacted' as const, next: 'negotiation' as const, title: t('Квалифицированы', 'Qualified') },
+                { stage: 'negotiation' as const, next: 'closed' as const, title: t('Оформление', 'In Filing') },
+                { stage: 'closed' as const, next: null, title: t('Активный клиент', 'Active Client') },
               ].map((col) => {
                 const stageLeads = leads.filter((l) => l.pipelineStage === col.stage);
                 return (
@@ -2442,7 +2443,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                               onClick={() => onUpdateLeadStage(lead.id, col.next!)}
                               className="w-full py-1.5 bg-[#23272F] hover:bg-[#2E3440] text-[#F4F4F0] rounded text-[11px] font-medium inline-flex items-center justify-center gap-1 cursor-pointer"
                             >
-                              <span>Advance Stage</span>
+                              <span>{t('Следующий этап', 'Advance Stage')}</span>
                               <ArrowRight className="w-3 h-3" />
                             </button>
                           )}
@@ -2502,7 +2503,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
 
             <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4">
               <div>
-                <h3 className="font-display font-semibold text-base text-[#F4F4F0]">
+                <h3 className="text-card text-[#F4F4F0]">
                   {t('Счета и реестр сплит-выплат', 'Invoices & Split-Payment Ledger')}
                 </h3>
                 <p className="text-xs text-[#9CA3AF] mt-0.5">
@@ -2567,15 +2568,15 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                         : 'text-rose-400'
                                 }`}
                               >
-                                {inv.status}
+                                {enumLabel(inv.status, t)}
                               </span>
                               {inv.paymentMethod && (
                                 <span className="text-[10px] text-[#9CA3AF] font-mono">
-                                  {inv.paymentMethod.replace('_', ' ')}
+                                  {enumLabel(inv.paymentMethod, t)}
                                 </span>
                               )}
                             </td>
-                            <td className="py-3.5 pr-4 capitalize text-[#9CA3AF]">{inv.billingType}</td>
+                            <td className="py-3.5 pr-4 capitalize text-[#9CA3AF]">{enumLabel(inv.billingType, t)}</td>
                             <td className="py-3.5 text-right">
                               <div className="inline-flex items-center justify-end gap-1.5">
                                 {canManageInv && inv.status === 'escrow' && (
@@ -2622,7 +2623,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                   type="button"
                                   onClick={() => handleDownloadInvoice(inv)}
                                   className="p-2 border border-white/[0.1] hover:border-white/25 hover:bg-white/[0.04] text-[#F4F4F0] rounded-md transition-colors cursor-pointer"
-                                  title="Download tax invoice receipt"
+                                  title={t('Скачать налоговый счёт-квитанцию', 'Download tax invoice receipt')}
                                   aria-label={`Download invoice ${inv.id}`}
                                 >
                                   <Download className="w-3.5 h-3.5" />
@@ -2653,7 +2654,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
             <div className="lg:col-span-7 bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="font-display font-semibold text-base text-[#F4F4F0] flex items-center gap-2">
+                  <h3 className="text-card text-[#F4F4F0] flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 text-rose-400" />
                     <span>Live 24/7 Emergency SOS Queue ({emergencyRequests.length})</span>
                   </h3>
@@ -2686,7 +2687,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
                             <span className="font-semibold text-sm text-[#F4F4F0] block">
-                              {sos.clientName} · {sos.category.replace('_', ' ').toUpperCase()}
+                              {sos.clientName} · {enumLabel(sos.category, t).toUpperCase()}
                             </span>
                             <span className="text-[#9CA3AF] font-mono">
                               {sos.contactPhone} · {sos.locationText} · SLA {sos.slaTargetMinutes}m
@@ -2701,7 +2702,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                   : 'bg-[#E5B84B]/15 text-[#E5B84B]'
                             }`}
                           >
-                            {sos.status.replace('_', ' ')}
+                            {enumLabel(sos.status, t)}
                           </span>
                         </div>
 
@@ -2734,7 +2735,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                               </select>
                               <input
                                 type="text"
-                                placeholder="Dispatch note (ambulance ETA, lawyer en route)..."
+                                placeholder={t('Комментарий диспетчера (время прибытия скорой, юрист в пути)...', 'Dispatch note (ambulance ETA, lawyer en route)...')}
                                 value={dispatchNotesBySos[sos.id] ?? sos.dispatchNotes ?? ''}
                                 onChange={(e) =>
                                   setDispatchNotesBySos({
@@ -2819,9 +2820,9 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
             {/* 40+ Phuket Team Shift Roster */}
             <div className="lg:col-span-5 bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4">
               <div>
-                <h3 className="font-display font-semibold text-base text-[#F4F4F0] flex items-center gap-2">
+                <h3 className="text-card text-[#F4F4F0] flex items-center gap-2">
                   <Users className="w-4 h-4 text-[#E5B84B]" />
-                  <span>40+ On-Island Team Leads</span>
+                  <span>{t('40+ руководителей команд на острове', '40+ On-Island Team Leads')}</span>
                 </h3>
                 <p className="text-xs text-[#9CA3AF] mt-0.5">
                   Department leads covering Phuket medical, legal, engineering, housekeeping &amp; HKT airport desks.
@@ -2892,7 +2893,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
           >
             <div className="lg:col-span-7 bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4">
               <div>
-                <h3 className="font-display font-semibold text-base text-[#F4F4F0] flex items-center gap-2">
+                <h3 className="text-card text-[#F4F4F0] flex items-center gap-2">
                   <Layers className="w-4 h-4 text-[#E5B84B]" />
                   <span>Registered Catalog Verticals ({catalogVerticals.length})</span>
                 </h3>
@@ -2943,7 +2944,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
             </div>
 
             <div className="lg:col-span-5 bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 text-xs">
-              <h3 className="font-display font-semibold text-base text-[#F4F4F0]">
+              <h3 className="text-card text-[#F4F4F0]">
                 Launch New Catalog Vertical
               </h3>
               {!isAdmin ? (
@@ -3015,11 +3016,11 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                   className="space-y-3"
                 >
                   <div>
-                    <label className="text-[#9CA3AF] block mb-1">Vertical Title *</label>
+                    <label className="text-[#9CA3AF] block mb-1">{t('Название вертикали *', 'Vertical Title *')}</label>
                     <input
                       type="text"
                       required
-                      placeholder="e.g. Helicopter & Private Jet Charters"
+                      placeholder={t('напр. Чартеры вертолётов и бизнес-джетов', 'e.g. Helicopter & Private Jet Charters')}
                       value={newVert.title}
                       onChange={(e) => setNewVert({ ...newVert, title: e.target.value })}
                       className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
@@ -3027,7 +3028,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">Group Target</label>
+                      <label className="text-[#9CA3AF] block mb-1">{t('Целевой раздел', 'Group Target')}</label>
                       <select
                         value={newVert.group}
                         onChange={(e) =>
@@ -3035,14 +3036,14 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                         }
                         className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
                       >
-                        <option value="experiences">Experiences Tab</option>
-                        <option value="services">Services Tab</option>
-                        <option value="mobility">Mobility / Fleet</option>
-                        <option value="custom">Custom Track</option>
+                        <option value="experiences">{t('Раздел «Впечатления»', 'Experiences Tab')}</option>
+                        <option value="services">{t('Раздел «Сервисы»', 'Services Tab')}</option>
+                        <option value="mobility">{t('Транспорт / автопарк', 'Mobility / Fleet')}</option>
+                        <option value="custom">{t('Свой раздел', 'Custom Track')}</option>
                       </select>
                     </div>
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">Take-Rate (%)</label>
+                      <label className="text-[#9CA3AF] block mb-1">{t('Комиссия (%)', 'Take-Rate (%)')}</label>
                       <input
                         type="number"
                         min={0}
@@ -3064,7 +3065,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                     </label>
                     <input
                       type="text"
-                      placeholder="Island Hopping, Airport Transfers, Custom Routes"
+                      placeholder={t('Острова, трансферы из аэропорта, свои маршруты', 'Island Hopping, Airport Transfers, Custom Routes')}
                       value={newVert.subcategoriesCsv}
                       onChange={(e) =>
                         setNewVert({ ...newVert, subcategoriesCsv: e.target.value })
@@ -3074,10 +3075,10 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">Custom Field Label</label>
+                      <label className="text-[#9CA3AF] block mb-1">{t('Название поля', 'Custom Field Label')}</label>
                       <input
                         type="text"
-                        placeholder="Aircraft Model"
+                        placeholder={t('Модель воздушного судна', 'Aircraft Model')}
                         value={newVert.attributeLabel}
                         onChange={(e) =>
                           setNewVert({ ...newVert, attributeLabel: e.target.value })
@@ -3086,7 +3087,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                       />
                     </div>
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">Field Key</label>
+                      <label className="text-[#9CA3AF] block mb-1">{t('Ключ поля', 'Field Key')}</label>
                       <input
                         type="text"
                         placeholder="aircraftModel"
@@ -3099,12 +3100,12 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                     </div>
                   </div>
                   <div>
-                    <label className="text-[#9CA3AF] block mb-1">Description</label>
+                    <label className="text-[#9CA3AF] block mb-1">{t('Описание', 'Description')}</label>
                     <textarea
                       rows={2}
                       value={newVert.description}
                       onChange={(e) => setNewVert({ ...newVert, description: e.target.value })}
-                      placeholder="Explain scope, SLA, and partner rules..."
+                      placeholder={t('Опишите состав услуги, SLA и правила для партнёров...', 'Explain scope, SLA, and partner rules...')}
                       className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
                     />
                   </div>
@@ -3258,19 +3259,19 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                   className="p-6 space-y-3.5"
                 >
                   <div>
-                    <label className="text-[#9CA3AF] block mb-1">Service / Provider Name *</label>
+                    <label className="text-[#9CA3AF] block mb-1">{t('Название услуги / исполнителя *', 'Service / Provider Name *')}</label>
                     <input
                       type="text"
                       required
                       value={serviceForm.name}
                       onChange={(e) => setServiceForm({ ...serviceForm, name: e.target.value })}
-                      placeholder="e.g. Phuket VIP Airport Meet & Greet"
+                      placeholder={t('напр. VIP-встреча в аэропорту Пхукета', 'e.g. Phuket VIP Airport Meet & Greet')}
                       className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">Category</label>
+                      <label className="text-[#9CA3AF] block mb-1">{t('Категория', 'Category')}</label>
                       <select
                         value={serviceForm.category}
                         onChange={(e) =>
@@ -3291,22 +3292,22 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                         ) : (
                           <>
                             <option value="fast_track">VIP Fast-Track</option>
-                            <option value="transfer">Airport Transfer</option>
-                            <option value="cleaning">Cleaning &amp; Maintenance</option>
-                            <option value="household">Household &amp; Chef</option>
-                            <option value="visa">Visa &amp; Immigration</option>
-                            <option value="legal">Legal Counsel</option>
-                            <option value="tax">Tax &amp; Accounting</option>
-                            <option value="business">Business Setup &amp; BOI</option>
-                            <option value="auto_rental">Car Rental Fleet</option>
-                            <option value="driver">Private Driver</option>
-                            <option value="tutor">Language Tutor</option>
+                            <option value="transfer">{t('Трансфер из аэропорта', 'Airport Transfer')}</option>
+                            <option value="cleaning">{t('Уборка и обслуживание', 'Cleaning & Maintenance')}</option>
+                            <option value="household">{t('Хозяйство и повар', 'Household & Chef')}</option>
+                            <option value="visa">{t('Визы и иммиграция', 'Visa & Immigration')}</option>
+                            <option value="legal">{t('Юридическая помощь', 'Legal Counsel')}</option>
+                            <option value="tax">{t('Налоги и бухгалтерия', 'Tax & Accounting')}</option>
+                            <option value="business">{t('Открытие бизнеса и BOI', 'Business Setup & BOI')}</option>
+                            <option value="auto_rental">{t('Прокат автомобилей', 'Car Rental Fleet')}</option>
+                            <option value="driver">{t('Личный водитель', 'Private Driver')}</option>
+                            <option value="tutor">{t('Репетитор по языку', 'Language Tutor')}</option>
                           </>
                         )}
                       </select>
                     </div>
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">Price ($ USD)</label>
+                      <label className="text-[#9CA3AF] block mb-1">{t('Цена ($ USD)', 'Price ($ USD)')}</label>
                       <input
                         type="number"
                         min={10}
@@ -3325,13 +3326,13 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                     </div>
                   </div>
                   <div>
-                    <label className="text-[#9CA3AF] block mb-1">Scope &amp; Deliverables *</label>
+                    <label className="text-[#9CA3AF] block mb-1">{t('Состав и результат услуги *', 'Scope & Deliverables *')}</label>
                     <textarea
                       rows={3}
                       required
                       value={serviceForm.description}
                       onChange={(e) => setServiceForm({ ...serviceForm, description: e.target.value })}
-                      placeholder="Included services, response time, languages..."
+                      placeholder={t('Что входит, время реакции, языки...', 'Included services, response time, languages...')}
                       className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
                     />
                   </div>
@@ -3437,19 +3438,19 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                   className="p-6 space-y-3.5"
                 >
                   <div>
-                    <label className="text-[#9CA3AF] block mb-1">Experience Title *</label>
+                    <label className="text-[#9CA3AF] block mb-1">{t('Название впечатления *', 'Experience Title *')}</label>
                     <input
                       type="text"
                       required
                       value={expForm.title}
                       onChange={(e) => setExpForm({ ...expForm, title: e.target.value })}
-                      placeholder="e.g. 55ft Private Catamaran to Racha Islands"
+                      placeholder={t('напр. Частный катамаран 55 футов на острова Рача', 'e.g. 55ft Private Catamaran to Racha Islands')}
                       className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">Vertical</label>
+                      <label className="text-[#9CA3AF] block mb-1">{t('Вертикаль', 'Vertical')}</label>
                       <select
                         value={expForm.verticalId}
                         onChange={(e) => {
@@ -3469,12 +3470,12 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                             </option>
                           ))
                         ) : (
-                          <option value="sea_programs">Sea Programs &amp; Yachts</option>
+                          <option value="sea_programs">{t('Морские программы и яхты', 'Sea Programs & Yachts')}</option>
                         )}
                       </select>
                     </div>
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">Area / Marina</label>
+                      <label className="text-[#9CA3AF] block mb-1">{t('Район / марина', 'Area / Marina')}</label>
                       <input
                         type="text"
                         required
@@ -3486,7 +3487,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                   </div>
                   <div className="grid grid-cols-3 gap-3">
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">Price ($ USD)</label>
+                      <label className="text-[#9CA3AF] block mb-1">{t('Цена ($ USD)', 'Price ($ USD)')}</label>
                       <input
                         type="number"
                         min={10}
@@ -3499,7 +3500,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                       />
                     </div>
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">Duration</label>
+                      <label className="text-[#9CA3AF] block mb-1">{t('Длительность', 'Duration')}</label>
                       <input
                         type="text"
                         value={expForm.durationLabel}
@@ -3508,7 +3509,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                       />
                     </div>
                     <div>
-                      <label className="text-[#9CA3AF] block mb-1">Max Guests</label>
+                      <label className="text-[#9CA3AF] block mb-1">{t('Макс. гостей', 'Max Guests')}</label>
                       <input
                         type="number"
                         min={1}
@@ -3522,13 +3523,13 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                     </div>
                   </div>
                   <div>
-                    <label className="text-[#9CA3AF] block mb-1">Itinerary &amp; Inclusions *</label>
+                    <label className="text-[#9CA3AF] block mb-1">{t('Маршрут и что включено *', 'Itinerary & Inclusions *')}</label>
                     <textarea
                       rows={3}
                       required
                       value={expForm.description}
                       onChange={(e) => setExpForm({ ...expForm, description: e.target.value })}
-                      placeholder="What is included, captain/crew, transfers, food & drinks..."
+                      placeholder={t('Что включено: капитан/экипаж, трансферы, еда и напитки...', 'What is included, captain/crew, transfers, food & drinks...')}
                       className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
                     />
                   </div>

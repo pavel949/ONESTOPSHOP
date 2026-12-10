@@ -1,11 +1,11 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   CatalogOffering,
-  CharterItem,
+  CharterListing,
   PaymentMethodId,
   PropertyComplex,
   ServiceProvider,
-  StayItem,
+  StayListing,
 } from './types';
 
 export type TripBundlePillar = 'stays' | 'experiences' | 'services';
@@ -13,7 +13,7 @@ export type TripBundlePillar = 'stays' | 'experiences' | 'services';
 export type TripBundlePayload =
   | {
       kind: 'stay';
-      stay: StayItem;
+      stay: StayListing;
       durationMonths: number;
       checkInDate: string;
       notes?: string;
@@ -40,7 +40,7 @@ export type TripBundlePayload =
     }
   | {
       kind: 'charter';
-      charter: CharterItem;
+      charter: CharterListing;
       bookingDate: string;
       durationDays: number;
       notes?: string;
@@ -71,7 +71,7 @@ export interface TripBundleItem {
 
 export interface TripBundleDispatchHandlers {
   onBookStay: (params: {
-    stay: StayItem;
+    stay: StayListing;
     durationMonths: number;
     checkInDate: string;
     notes?: string;
@@ -112,7 +112,7 @@ export interface TripBundleDispatchHandlers {
     receiptNumber?: string;
   }) => Promise<void>;
   onBookCharter: (params: {
-    charter: CharterItem;
+    charter: CharterListing;
     bookingDate: string;
     durationDays: number;
     notes?: string;

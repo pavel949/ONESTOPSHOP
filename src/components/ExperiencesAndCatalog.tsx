@@ -45,6 +45,7 @@ import {
 } from '../utils/contactRouting';
 
 interface ExperiencesAndCatalogProps {
+  externalSearchQuery?: { query: string; timestamp: number } | null;
   verticals: CatalogVertical[];
   offerings: CatalogOffering[];
   charters: CharterListing[];
@@ -182,6 +183,7 @@ export default function ExperiencesAndCatalog({
   onCreateEnquiry,
   initialVerticalId = 'all',
   bookingLoading,
+  externalSearchQuery,
 }: ExperiencesAndCatalogProps) {
   const { currency, formatPrice } = useCurrency();
   const { lang, t } = useLanguage();
@@ -205,6 +207,11 @@ export default function ExperiencesAndCatalog({
   const [selectedSubcategory, setSelectedSubcategory] = useState<string>('All');
   const [includeFleet, setIncludeFleet] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    if (!externalSearchQuery) return;
+    setSearchQuery(externalSearchQuery.query || '');
+  }, [externalSearchQuery]);
   const [capacityFilter, setCapacityFilter] = useState<'all' | '1-2' | '3-6' | '7-12' | '12+'>('all');
   const [pricingScopeFilter, setPricingScopeFilter] = useState<'all' | 'private_group' | 'per_guest'>('all');
   const [durationFilter, setDurationFilter] = useState<'all' | 'short' | 'half_day' | 'full_day'>('all');
@@ -556,14 +563,14 @@ export default function ExperiencesAndCatalog({
   };
 
   return (
-    <section className="space-y-8 text-[#14171A]" aria-label="Curated Experiences and Charters">
+    <section className="space-y-8 text-[#14171A]" aria-label={t('Подборка впечатлений и чартеров', 'Curated Experiences and Charters')}>
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[#14171A]/[0.08] pb-6">
         <div className="space-y-1.5 max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#A57A22]">
             {destinationName} · {t('Впечатления и морской флот', 'Experiences & Yacht Fleet')}
           </p>
-          <h1 className="font-display font-bold text-3xl md:text-4xl tracking-tight text-[#14171A]">
+          <h1 className="text-page text-[#14171A]">
             {t(
               'Морские программы, яхты, шоу, гастрономия и велнес',
               'Sea Programs, Yachts, Shows, Culinary & Wellness'
@@ -847,7 +854,7 @@ export default function ExperiencesAndCatalog({
                         </>
                       )}
                     </div>
-                    <h3 className="font-display font-semibold text-base text-[#14171A] leading-snug group-hover:text-[#0F4C4C] transition-colors">
+                    <h3 className="text-card text-[#14171A] group-hover:text-[#0F4C4C] transition-colors">
                       {off.title}
                     </h3>
                     <p className="text-xs text-[#5E666E] leading-relaxed line-clamp-2">
@@ -938,7 +945,7 @@ export default function ExperiencesAndCatalog({
         <div className="space-y-4 pt-4">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#14171A]/[0.08] pb-3">
             <div>
-              <h2 className="font-display font-semibold text-lg text-[#14171A]">
+              <h2 className="text-panel text-[#14171A]">
                 {t(
                   `Частный флот яхт: ${destinationName}`,
                   `Private Yacht Fleet in ${destinationName}`
@@ -983,7 +990,7 @@ export default function ExperiencesAndCatalog({
                         {ch.capacity} {t('гост.', 'pax')}
                       </span>
                     </div>
-                    <h3 className="font-display font-semibold text-base text-[#14171A] group-hover:text-[#0F4C4C] transition-colors">
+                    <h3 className="text-card text-[#14171A] group-hover:text-[#0F4C4C] transition-colors">
                       {ch.title}
                     </h3>
                     <p className="text-xs text-[#5E666E] line-clamp-2">{ch.specs}</p>
@@ -1039,7 +1046,7 @@ export default function ExperiencesAndCatalog({
               className="bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-md w-full overflow-hidden p-6 space-y-4 text-xs shadow-2xl"
             >
               <div className="flex items-center justify-between border-b border-[#14171A]/[0.08] pb-3">
-                <h3 className="font-display font-semibold text-base text-[#14171A]">
+                <h3 className="text-card text-[#14171A]">
                   {bookingOffering.title}
                 </h3>
                 <button
@@ -1332,7 +1339,7 @@ export default function ExperiencesAndCatalog({
               className="bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-md w-full overflow-hidden p-6 space-y-4 text-xs shadow-2xl"
             >
               <div className="flex items-center justify-between border-b border-[#14171A]/[0.08] pb-3">
-                <h3 className="font-display font-semibold text-base text-[#14171A]">
+                <h3 className="text-card text-[#14171A]">
                   {bookingCharter.title}
                 </h3>
                 <button

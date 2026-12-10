@@ -60,6 +60,7 @@ import {
   buildAdminWhatsAppUrl,
   getPropertyDisplayCode,
 } from '../utils/contactRouting';
+import { enumLabel } from '../utils/enumLabels';
 
 interface QuickNavTarget {
   tab: 'stays' | 'experiences' | 'services' | 'relocation' | 'investments' | 'consoles';
@@ -413,7 +414,7 @@ export default function CrmProfileHub({
       `Guest: ${bk.clientName} (${bk.clientEmail})`,
       `Property / Asset: ${bk.stayTitle}`,
       `Check-In: ${bk.checkInDate} (${bk.durationMonths} ${bk.durationUnit === 'days' ? 'nights/days' : 'months'})`,
-      `Booking Status: ${bk.status.toUpperCase()}`,
+      `Booking Status: ${enumLabel(bk.status, t).toUpperCase()}`,
       `Invoice Status: ${(inv?.status || 'escrow').toUpperCase()}`,
       '---------------------------------------------',
       `Total Charged: $${bk.totalAmount.toLocaleString()} USD`,
@@ -468,7 +469,7 @@ export default function CrmProfileHub({
           <p className="text-xs font-semibold text-[#A57A22]">
             {destinationName} · {t('Единый профиль и идентификация · Команда 40+ на острове', 'Unified Identity & Member Center · 40+ Local Specialists')}
           </p>
-          <h2 className="font-display font-bold text-3xl tracking-tight text-[#14171A] mt-1">
+          <h2 className="text-section text-[#14171A] mt-1">
             {t('Мой хаб', 'My Abroad Hub')}
           </h2>
           <p className="text-sm text-[#5E666E] mt-1.5 max-w-2xl leading-relaxed">
@@ -680,7 +681,7 @@ export default function CrmProfileHub({
             <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-6 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="font-display font-semibold text-base text-[#14171A]">
+                  <h3 className="text-card text-[#14171A]">
                     {t(`Моё жильё и чартеры (${myBookings.length})`, `Your Stays & Charters (${myBookings.length})`)}
                   </h3>
                   <p className="text-xs text-[#5E666E] mt-0.5">
@@ -814,7 +815,7 @@ export default function CrmProfileHub({
                                         : 'text-[#A57A22]'
                                 }`}
                               >
-                                {t('Счёт:', 'Invoice:')} {linkedInv.status}
+                                {t('Счёт:', 'Invoice:')} {enumLabel(linkedInv.status, t)}
                               </span>
                             )}
                           </div>
@@ -1188,7 +1189,7 @@ export default function CrmProfileHub({
             {activeSos.length > 0 && (
               <div className="bg-white border border-[#C53030]/30 rounded-2xl p-6 space-y-3 shadow-xs">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-display font-semibold text-base text-[#14171A] flex items-center gap-2">
+                  <h3 className="text-card text-[#14171A] flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 text-[#C53030]" />
                     <span>
                       {t(`Активные SOS-обращения (${activeSos.length})`, `Active Assistance Requests (${activeSos.length})`)}
@@ -1212,7 +1213,7 @@ export default function CrmProfileHub({
                     >
                       <div>
                         <span className="font-semibold text-[#14171A] capitalize block">
-                          {req.category.replace('_', ' ')} · {req.locationText}
+                          {enumLabel(req.category, t)} · {req.locationText}
                         </span>
                         <span className="text-[#5E666E]">
                           {req.assignedStaffName
@@ -1235,7 +1236,7 @@ export default function CrmProfileHub({
             <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-6 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="font-display font-semibold text-base text-[#14171A]">
+                  <h3 className="text-card text-[#14171A]">
                     {t(`Заказанные сервисы (${myTickets.length})`, `Scheduled Services (${myTickets.length})`)}
                   </h3>
                   <p className="text-xs text-[#5E666E] mt-0.5">
@@ -1280,7 +1281,7 @@ export default function CrmProfileHub({
                               {tk.providerName}
                             </span>
                             <span className="text-[#5E666E] capitalize">
-                              {tk.category.replace('_', ' ')} ·{' '}
+                              {enumLabel(tk.category, t)} ·{' '}
                               <span className="font-mono tabular-nums">{tk.dateScheduled}</span>
                             </span>
                             {tk.relatedBookingId && (
@@ -1435,7 +1436,7 @@ export default function CrmProfileHub({
           <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-6 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 className="font-display font-semibold text-base text-[#14171A] flex items-center gap-2">
+                <h3 className="text-card text-[#14171A] flex items-center gap-2">
                   <MessageSquare className="w-4 h-4 text-[#0F4C4C]" />
                   <span>
                     {t(
@@ -1532,7 +1533,7 @@ export default function CrmProfileHub({
                         <div>
                           <div className="flex flex-wrap items-center gap-1.5 mb-1 text-[11px]">
                             <span className="text-[#A57A22] capitalize font-semibold">
-                              {enq.enquiryType.replace(/_/g, ' ')}
+                              {enumLabel(enq.enquiryType, t)}
                             </span>
                             {enq.situationCategory && (
                               <>
@@ -1564,7 +1565,7 @@ export default function CrmProfileHub({
                                 : 'text-[#A57A22]'
                           }`}
                         >
-                          {enq.status}
+                          {enumLabel(enq.status, t)}
                         </span>
                       </div>
 
@@ -1684,7 +1685,7 @@ export default function CrmProfileHub({
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="font-display font-semibold text-lg text-[#14171A]">
+                <h3 className="text-card text-[#14171A]">
                   {t(`Избранные объекты (${savedTotal})`, `Saved Wishlist Homes (${savedTotal})`)}
                 </h3>
                 <p className="text-xs text-[#5E666E]">
@@ -1751,7 +1752,7 @@ export default function CrmProfileHub({
                             {getPropertyDisplayCode(prop)}
                           </span>
                         </div>
-                        <h4 className="font-display font-semibold text-base text-[#14171A]">
+                        <h4 className="text-subhead text-[#14171A]">
                           {prop.title}
                         </h4>
                         <InstantPriceConverter
@@ -1818,7 +1819,7 @@ export default function CrmProfileHub({
                         <span className="text-xs text-[#5E666E]">
                           {st.area} · {st.type.replace('_', ' ')}
                         </span>
-                        <h4 className="font-display font-semibold text-base text-[#14171A]">
+                        <h4 className="text-subhead text-[#14171A]">
                           {st.title}
                         </h4>
                         <InstantPriceConverter
@@ -1850,7 +1851,7 @@ export default function CrmProfileHub({
           {/* Active Property Acquisition Inquiries */}
           <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-6 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
             <div className="flex items-center justify-between">
-              <h3 className="font-display font-semibold text-base text-[#14171A] flex items-center gap-2">
+              <h3 className="text-card text-[#14171A] flex items-center gap-2">
                 <Building2 className="w-4 h-4 text-[#0F4C4C]" />
                 <span>
                   {t(
@@ -1919,7 +1920,7 @@ export default function CrmProfileHub({
                       .join('') || 'U'}
                   </div>
                   <div>
-                    <h3 className="font-display font-semibold text-lg text-[#14171A] flex items-center gap-2">
+                    <h3 className="text-card text-[#14171A] flex items-center gap-2">
                       <span>{profile.name}</span>
                       {profile.kycStatus === 'verified' && (
                         <ShieldCheck className="w-4 h-4 text-[#157F56]" />
@@ -2081,7 +2082,7 @@ export default function CrmProfileHub({
             {partnerAccounts.length > 0 && (
               <div className="bg-white border border-[#C89B3C]/35 p-5 rounded-2xl space-y-3 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
                 <div className="flex items-center justify-between border-b border-[#14171A]/[0.06] pb-2.5">
-                  <h3 className="font-display font-semibold text-sm text-[#14171A] flex items-center gap-2">
+                  <h3 className="text-subhead text-[#14171A] flex items-center gap-2">
                     <Award className="w-4 h-4 text-[#A57A22]" />
                     <span>{t('Мои партнёрские заявки', 'Partner Account Status')}</span>
                   </h3>
@@ -2102,7 +2103,7 @@ export default function CrmProfileHub({
                       <div>
                         <span className="font-semibold text-[#14171A] block">{pa.companyName}</span>
                         <span className="text-[11px] text-[#5E666E]">
-                          {pa.verificationTier.replace(/_/g, ' ')}
+                          {enumLabel(pa.verificationTier, t)}
                           {typeof pa.commissionOverridePct === 'number'
                             ? ` · ${pa.commissionOverridePct}% ${t('комиссия', 'commission')}`
                             : ''}
@@ -2117,7 +2118,7 @@ export default function CrmProfileHub({
                               : 'text-[#A57A22]'
                         }`}
                       >
-                        {pa.status}
+                        {enumLabel(pa.status, t)}
                       </span>
                     </div>
                   ))}
@@ -2129,7 +2130,7 @@ export default function CrmProfileHub({
             <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-2xl space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
               <div className="flex justify-between items-start border-b border-[#14171A]/[0.06] pb-3">
                 <div>
-                  <h3 className="font-display font-semibold text-sm text-[#14171A] flex items-center gap-2">
+                  <h3 className="text-subhead text-[#14171A] flex items-center gap-2">
                     <Briefcase className="w-4 h-4 text-[#0F4C4C]" />
                     <span>{t('Режимы доступа и партнёрства', 'Stay & Partner Modes')}</span>
                   </h3>
@@ -2236,7 +2237,7 @@ export default function CrmProfileHub({
               >
                 <div className="flex items-start justify-between gap-3 border-b border-[#14171A]/[0.06] pb-3">
                   <div>
-                    <h4 className="font-display font-semibold text-base text-[#14171A] flex items-center gap-2">
+                    <h4 className="text-subhead text-[#14171A] flex items-center gap-2">
                       <SlidersHorizontal className="w-4 h-4 text-[#0F4C4C]" />
                       <span>
                         {t('Личные предпочтения и подбор жилья', 'Personal Stay & Lifestyle Preferences')}
@@ -2459,7 +2460,7 @@ export default function CrmProfileHub({
             <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-2xl space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="font-display font-semibold text-base text-[#14171A] flex items-center gap-2">
+                  <h4 className="text-subhead text-[#14171A] flex items-center gap-2">
                     <Compass className="w-4 h-4 text-[#0F4C4C]" />
                     <span>
                       {t(`${destinationName}: чек-лист визы и прилёта`, `${destinationName} Relocation & Visa Checklist`)}
@@ -2525,7 +2526,7 @@ export default function CrmProfileHub({
             <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-2xl space-y-5 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
               <div className="flex justify-between items-start border-b border-[#14171A]/[0.06] pb-3">
                 <div>
-                  <h4 className="font-display font-semibold text-base text-[#14171A] flex items-center gap-2">
+                  <h4 className="text-subhead text-[#14171A] flex items-center gap-2">
                     <User className="w-4 h-4 text-[#0F4C4C]" />
                     <span>{t('Сейф документов для поездки и ВНЖ', 'Travel & Residence Document Wallet')}</span>
                   </h4>
@@ -2641,7 +2642,7 @@ export default function CrmProfileHub({
                     <input
                       type="text"
                       required
-                      placeholder="e.g. Passport_2026.pdf"
+                      placeholder={t('напр. Passport_2026.pdf', 'e.g. Passport_2026.pdf')}
                       value={uploadFileName}
                       onChange={(e) => setUploadFileName(e.target.value)}
                       className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.14] p-2 text-xs focus:border-[#0F4C4C] outline-none rounded-lg font-mono"

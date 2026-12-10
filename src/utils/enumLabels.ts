@@ -1,0 +1,111 @@
+/**
+ * Single source of truth for rendering stored enum values (statuses, categories, tracks…)
+ * to people. Never render a raw enum like `in_progress` in the UI — call enumLabel().
+ */
+type Translate = (ru: string, en: string) => string;
+
+const LABELS: Record<string, [ru: string, en: string]> = {
+  // Lifecycle statuses (bookings, tickets, invoices, enquiries, SOS, partners, KYC)
+  pending: ['Ожидает', 'Pending'],
+  escrow: ['В эскроу', 'In escrow'],
+  active: ['Активно', 'Active'],
+  completed: ['Завершено', 'Completed'],
+  cancelled: ['Отменено', 'Cancelled'],
+  assigned: ['Назначено', 'Assigned'],
+  in_progress: ['В работе', 'In progress'],
+  unpaid: ['Не оплачено', 'Unpaid'],
+  paid: ['Оплачено', 'Paid'],
+  refunded: ['Возврат', 'Refunded'],
+  new: ['Новое', 'New'],
+  replied: ['Есть ответ', 'Replied'],
+  scheduled: ['Запланировано', 'Scheduled'],
+  closed: ['Закрыто', 'Closed'],
+  in_review: ['На рассмотрении', 'In review'],
+  reserved: ['Забронировано', 'Reserved'],
+  available: ['Доступно', 'Available'],
+  sold: ['Продано', 'Sold'],
+  dispatched: ['Команда выехала', 'Dispatched'],
+  on_site: ['На месте', 'On site'],
+  resolved: ['Решено', 'Resolved'],
+  approved: ['Одобрено', 'Approved'],
+  rejected: ['Отклонено', 'Rejected'],
+  suspended: ['Приостановлено', 'Suspended'],
+  missing: ['Не загружен', 'Missing'],
+  uploaded: ['Загружен', 'Uploaded'],
+  verified: ['Проверен', 'Verified'],
+  // Partner tiers & tracks
+  pending_review: ['На проверке', 'Pending review'],
+  verified_partner: ['Проверенный партнёр', 'Verified partner'],
+  exclusive_managed: ['Эксклюзивное управление', 'Exclusive managed'],
+  property_owner: ['Владелец недвижимости', 'Property owner'],
+  service_provider: ['Поставщик услуг', 'Service provider'],
+  experience_operator: ['Оператор впечатлений', 'Experience operator'],
+  // Urgency
+  urgent: ['Срочно', 'Urgent'],
+  planned: ['Планово', 'Planned'],
+  relocation: ['Переезд', 'Relocation'],
+  critical: ['Критично', 'Critical'],
+  high: ['Высокая', 'High'],
+  standard: ['Обычная', 'Standard'],
+  // Enquiry types
+  property_question: ['Вопрос по объекту', 'Property question'],
+  booking_inquiry: ['Запрос на бронь', 'Booking inquiry'],
+  rental_booking: ['Аренда', 'Rental booking'],
+  purchase_inquiry: ['Покупка', 'Purchase inquiry'],
+  service_enquiry: ['Запрос услуги', 'Service enquiry'],
+  experience_enquiry: ['Запрос впечатления', 'Experience enquiry'],
+  life_situation: ['Жизненная ситуация', 'Life situation'],
+  partner_application: ['Заявка партнёра', 'Partner application'],
+  // Billing & payment
+  rental: ['Аренда', 'Rental'],
+  service: ['Услуга', 'Service'],
+  subscription: ['Подписка', 'Subscription'],
+  investment: ['Инвестиция', 'Investment'],
+  card: ['Карта', 'Card'],
+  promptpay_qr: ['PromptPay QR', 'PromptPay QR'],
+  apple_pay: ['Apple / Google Pay', 'Apple / Google Pay'],
+  bank_wire: ['Банковский перевод', 'Bank wire'],
+  manager_invoice: ['Счёт от менеджера', 'Manager invoice'],
+  // Service categories
+  legal: ['Юристы', 'Legal'],
+  tax: ['Налоги', 'Tax'],
+  visa: ['Визы', 'Visa'],
+  cleaning: ['Уборка', 'Cleaning'],
+  driver: ['Водитель', 'Driver'],
+  tutor: ['Репетитор', 'Tutor'],
+  fast_track: ['Fast-Track', 'Fast-Track'],
+  transfer: ['Трансфер', 'Transfer'],
+  household: ['Хозяйство', 'Household'],
+  business: ['Бизнес', 'Business'],
+  auto_rental: ['Прокат авто', 'Car rental'],
+  developer: ['Застройщик', 'Developer'],
+  // Distance / landmark categories
+  beach: ['Пляж', 'Beach'],
+  airport: ['Аэропорт', 'Airport'],
+  school: ['Школа', 'School'],
+  shopping: ['Шопинг', 'Shopping'],
+  hospital: ['Больница', 'Hospital'],
+  dining: ['Рестораны', 'Dining'],
+  // Emergency categories
+  medical: ['Медицина', 'Medical'],
+  property_emergency: ['Авария в доме', 'Property emergency'],
+  airport_crisis: ['Проблема в аэропорту', 'Airport crisis'],
+  general_sos: ['SOS', 'General SOS'],
+  // Relocation task categories
+  housing: ['Жильё', 'Housing'],
+  schools: ['Школы', 'Schools'],
+  banking: ['Банк', 'Banking'],
+  healthcare: ['Медицина', 'Healthcare'],
+  arrival: ['Прилёт', 'Arrival'],
+  yacht: ['Яхта', 'Yacht'],
+  car: ['Автомобиль', 'Car'],
+};
+
+export function enumLabel(value: string | null | undefined, t: Translate): string {
+  if (!value) return '—';
+  const hit = LABELS[value];
+  if (hit) return t(hit[0], hit[1]);
+  // Unknown values (custom verticals etc.): humanize instead of leaking snake_case.
+  const human = value.replace(/[_-]+/g, ' ').trim();
+  return human.charAt(0).toUpperCase() + human.slice(1);
+}

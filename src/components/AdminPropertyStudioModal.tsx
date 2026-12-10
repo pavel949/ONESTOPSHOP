@@ -55,6 +55,7 @@ import {
 import { useLanguage } from '../i18n';
 import GoogleMapsLocationPicker, { ImportedGooglePlaceDetails } from './GoogleMapsLocationPicker';
 import CanonicalCalendar from './CanonicalCalendar';
+import { enumLabel } from '../utils/enumLabels';
 
 export interface StudioUnitDraft {
   id?: string;
@@ -1225,7 +1226,7 @@ export default function AdminPropertyStudioModal({
             <span className="text-[11px] font-medium text-[#E5B84B] block">
               {destinationName} · {t('Студия недвижимости (Аренда и Продажа)', 'Real Estate Listing Studio · Rentals & Sales')}
             </span>
-            <h3 className="font-display font-bold text-lg text-[#F4F4F0]">
+            <h3 className="text-card text-[#F4F4F0]">
               {isEditMode
                 ? `${t('Редактирование:', 'Edit Listing:')} ${initialComplex?.title}`
                 : t('Создать объект, портфель юнитов или резорт', 'Publish Standalone Home, Project Units, or Full Resort')}
@@ -1234,7 +1235,7 @@ export default function AdminPropertyStudioModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close property studio"
+            aria-label={t('Закрыть студию объекта', 'Close property studio')}
             className="p-1.5 text-[#9CA3AF] hover:text-[#F4F4F0] rounded-lg hover:bg-white/[0.06] cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -1269,7 +1270,7 @@ export default function AdminPropertyStudioModal({
         {savedMessage ? (
           <div className="p-12 text-center space-y-3">
             <CheckCircle className="w-11 h-11 text-emerald-400 mx-auto" />
-            <h4 className="font-display font-bold text-lg text-[#F4F4F0]">
+            <h4 className="text-subhead text-[#F4F4F0]">
               {t('Объект сохранён', 'Listing Saved')}
             </h4>
             <p className="text-sm text-[#9CA3AF] max-w-md mx-auto">{savedMessage}</p>
@@ -1466,7 +1467,7 @@ export default function AdminPropertyStudioModal({
                       required
                       value={area}
                       onChange={(e) => setArea(e.target.value)}
-                      placeholder="Bangtao, Kamala, Rawai..."
+                      placeholder={t('Банг Тао, Камала, Равай...', 'Bangtao, Kamala, Rawai...')}
                       className="w-full px-3.5 py-2.5 bg-[#0B0C0E] border border-white/[0.12] rounded-lg text-[#F4F4F0]"
                     />
                   </div>
@@ -1479,10 +1480,10 @@ export default function AdminPropertyStudioModal({
                       onChange={(e) => setOwnershipType(e.target.value as OwnershipType)}
                       className="w-full px-3.5 py-2.5 bg-[#0B0C0E] border border-white/[0.12] rounded-lg text-[#F4F4F0]"
                     >
-                      <option value="freehold">Foreign Freehold</option>
-                      <option value="leasehold">Registered Leasehold</option>
-                      <option value="mixed_quota">Freehold + Leasehold Quota</option>
-                      <option value="hotel_managed">Hotel-Managed Pool</option>
+                      <option value="freehold">{t('Иностранный фрихолд', 'Foreign Freehold')}</option>
+                      <option value="leasehold">{t('Зарегистрированный лизхолд', 'Registered Leasehold')}</option>
+                      <option value="mixed_quota">{t('Фрихолд + лизхолд квота', 'Freehold + Leasehold Quota')}</option>
+                      <option value="hotel_managed">{t('Гостиничный пул управления', 'Hotel-Managed Pool')}</option>
                     </select>
                   </div>
                   <div>
@@ -1491,7 +1492,7 @@ export default function AdminPropertyStudioModal({
                     </label>
                     <input
                       type="text"
-                      placeholder="e.g. Banyan Tree / Botanica"
+                      placeholder={t('напр. Banyan Tree / Botanica', 'e.g. Banyan Tree / Botanica')}
                       value={developerOrBrand}
                       onChange={(e) => setDeveloperOrBrand(e.target.value)}
                       className="w-full px-3.5 py-2.5 bg-[#0B0C0E] border border-white/[0.12] rounded-lg text-[#F4F4F0]"
@@ -1680,7 +1681,7 @@ export default function AdminPropertyStudioModal({
                         </label>
                         <input
                           type="text"
-                          placeholder="e.g. 7% net p.a. (3 years) or 70/30 managed pool"
+                          placeholder={t('напр. 7% чистых годовых (3 года) или пул 70/30', 'e.g. 7% net p.a. (3 years) or 70/30 managed pool')}
                           value={rentalGuaranteeText}
                           onChange={(e) => setRentalGuaranteeText(e.target.value)}
                           className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
@@ -1719,7 +1720,7 @@ export default function AdminPropertyStudioModal({
                                     )
                                   )
                                 }
-                                placeholder="Stage title"
+                                placeholder={t('Название этапа', 'Stage title')}
                                 className="col-span-5 px-2.5 py-1.5 bg-[#141619] border border-white/[0.1] rounded text-[#F4F4F0]"
                               />
                               <input
@@ -1746,7 +1747,7 @@ export default function AdminPropertyStudioModal({
                                     )
                                   )
                                 }
-                                placeholder="Due timing"
+                                placeholder={t('Срок оплаты', 'Due timing')}
                                 className="col-span-4 px-2.5 py-1.5 bg-[#141619] border border-white/[0.1] rounded text-[#F4F4F0]"
                               />
                               <button
@@ -1874,7 +1875,7 @@ export default function AdminPropertyStudioModal({
                         type="text"
                         value={visitorAccessPolicy}
                         onChange={(e) => setVisitorAccessPolicy(e.target.value)}
-                        placeholder="ID registration at gate · Day visitors welcome until 22:00"
+                        placeholder={t('Регистрация по ID на въезде · Гости до 22:00', 'ID registration at gate · Day visitors welcome until 22:00')}
                         className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
                       />
                     </div>
@@ -2129,12 +2130,12 @@ export default function AdminPropertyStudioModal({
                             }
                             className="col-span-3 px-1.5 py-1.5 bg-[#141619] border border-white/[0.1] rounded text-[#F4F4F0]"
                           >
-                            <option value="beach">Beach</option>
-                            <option value="airport">Airport</option>
-                            <option value="school">School</option>
-                            <option value="shopping">Shopping</option>
-                            <option value="hospital">Hospital</option>
-                            <option value="dining">Dining</option>
+                            <option value="beach">{t('Пляж', 'Beach')}</option>
+                            <option value="airport">{t('Аэропорт', 'Airport')}</option>
+                            <option value="school">{t('Школа', 'School')}</option>
+                            <option value="shopping">{t('Шопинг', 'Shopping')}</option>
+                            <option value="hospital">{t('Больница', 'Hospital')}</option>
+                            <option value="dining">{t('Рестораны', 'Dining')}</option>
                           </select>
                           <input
                             type="number"
@@ -2148,7 +2149,7 @@ export default function AdminPropertyStudioModal({
                                 )
                               )
                             }
-                            title="km"
+                            title={t('км', 'km')}
                             className="col-span-2 px-1.5 py-1.5 bg-[#141619] border border-white/[0.1] rounded font-mono text-[#F4F4F0]"
                           />
                           <input
@@ -2162,7 +2163,7 @@ export default function AdminPropertyStudioModal({
                                 )
                               )
                             }
-                            title="min"
+                            title={t('мин', 'min')}
                             className="col-span-1 px-1 py-1.5 bg-[#141619] border border-white/[0.1] rounded font-mono text-[#F4F4F0]"
                           />
                           <button
@@ -2322,7 +2323,7 @@ export default function AdminPropertyStudioModal({
                                   type="text"
                                   value={unit.building || ''}
                                   onChange={(e) => updateUnitRow(idx, { building: e.target.value })}
-                                  placeholder="Bldg A"
+                                  placeholder={t('Корпус A', 'Bldg A')}
                                   className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
                                 />
                               </div>
@@ -2397,7 +2398,7 @@ export default function AdminPropertyStudioModal({
                                   type="text"
                                   value={unit.bedConfiguration || ''}
                                   onChange={(e) => updateUnitRow(idx, { bedConfiguration: e.target.value })}
-                                  placeholder="1 King, 2 Singles, 1 Sofa Bed"
+                                  placeholder={t('1 King, 2 односпальные, 1 диван-кровать', '1 King, 2 Singles, 1 Sofa Bed')}
                                   className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
                                 />
                               </div>
@@ -2663,7 +2664,7 @@ export default function AdminPropertyStudioModal({
                                   >
                                     <img
                                       src={resolveListingImage(pUrl)}
-                                      alt="Unit"
+                                      alt={t('Юнит', 'Unit')}
                                       className="w-full h-full object-cover"
                                     />
                                     <button
@@ -3356,9 +3357,9 @@ export default function AdminPropertyStudioModal({
                       }
                       className="sm:col-span-2 px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-lg text-[#F4F4F0]"
                     >
-                      <option value="walkthrough">Walkthrough</option>
-                      <option value="drone">Drone</option>
-                      <option value="neighborhood">Area</option>
+                      <option value="walkthrough">{t('Обзор', 'Walkthrough')}</option>
+                      <option value="drone">{t('Дрон', 'Drone')}</option>
+                      <option value="neighborhood">{t('Район', 'Area')}</option>
                     </select>
                     <button
                       type="button"

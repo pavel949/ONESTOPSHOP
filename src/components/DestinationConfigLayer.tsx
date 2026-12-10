@@ -24,6 +24,7 @@ import {
   CanonicalCommissionsRegistry,
 } from '../types';
 import CanonicalRegistriesManager from './CanonicalRegistriesManager';
+import { useLanguage } from '../i18n';
 
 interface DestinationConfigLayerProps {
   destinations: DestinationConfig[];
@@ -51,6 +52,7 @@ export default function DestinationConfigLayer({
   onSaveTaxonomies,
   onSaveCommissions,
 }: DestinationConfigLayerProps) {
+  const { t } = useLanguage();
   const [layerMode, setLayerMode] = useState<'geography' | 'registries'>('geography');
   const [selectedDestId, setSelectedDestId] = useState<string>(activeDestinationId);
   const [isCreatingNew, setIsCreatingNew] = useState(false);
@@ -362,8 +364,8 @@ export default function DestinationConfigLayer({
       {/* Header & Hub Selector */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-white/[0.08] pb-6">
         <div className="space-y-1.5">
-          <p className="text-xs font-medium text-[#E5B84B]">Canonical Platform Registries &amp; Territory Rules</p>
-          <h2 className="font-display font-bold text-3xl tracking-tight text-[#F4F4F0]">
+          <p className="text-xs font-medium text-[#E5B84B]">{t('Канонические реестры платформы и правила территорий', 'Canonical Platform Registries & Territory Rules')}</p>
+          <h2 className="text-section text-[#F4F4F0]">
             {layerMode === 'geography' ? 'Territory Rules & Compliance' : 'Canonical Master Registries'}
           </h2>
           <p className="text-sm text-[#A1A6B0]">
@@ -424,7 +426,7 @@ export default function DestinationConfigLayer({
                   className="px-4 py-2 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] text-xs font-semibold inline-flex items-center gap-1.5 rounded-md transition-colors cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Add Territory</span>
+                  <span>{t('Добавить территорию', 'Add Territory')}</span>
                 </button>
               )}
             </div>
@@ -475,7 +477,7 @@ export default function DestinationConfigLayer({
           >
             <div className="border-b border-white/[0.08] pb-4 flex justify-between items-center">
               <div>
-                <h3 className="font-display font-semibold text-base text-[#F4F4F0]">
+                <h3 className="text-card text-[#F4F4F0]">
                   {isCreatingNew ? 'New Territory Draft' : `${currentDest?.name || 'Territory'} Parameters`}
                 </h3>
                 <p className="text-xs text-[#9CA3AF] mt-0.5">
@@ -483,7 +485,7 @@ export default function DestinationConfigLayer({
                 </p>
               </div>
               {activeDestinationId === currentDest?.id && !isCreatingNew && (
-                <span className="text-xs font-medium text-[#E5B84B]">Active hub</span>
+                <span className="text-xs font-medium text-[#E5B84B]">{t('Активный хаб', 'Active hub')}</span>
               )}
             </div>
 
@@ -512,29 +514,29 @@ export default function DestinationConfigLayer({
             {isCreatingNew ? (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-[#0B0C0E] p-4 rounded-lg border border-white/[0.06]">
                 <div>
-                  <label className="text-[#9CA3AF] block text-xs mb-1">Territory ID</label>
+                  <label className="text-[#9CA3AF] block text-xs mb-1">{t('ID территории', 'Territory ID')}</label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. koh-samui"
+                    placeholder={t('напр. koh-samui', 'e.g. koh-samui')}
                     value={newDestId}
                     onChange={(e) => setNewDestId(e.target.value.toLowerCase())}
                     className="w-full bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-2 text-xs focus:border-[#E5B84B] outline-none rounded-md font-mono"
                   />
                 </div>
                 <div>
-                  <label className="text-[#9CA3AF] block text-xs mb-1">Display name</label>
+                  <label className="text-[#9CA3AF] block text-xs mb-1">{t('Отображаемое название', 'Display name')}</label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Koh Samui"
+                    placeholder={t('напр. Самуи', 'e.g. Koh Samui')}
                     value={newDestName}
                     onChange={(e) => setNewDestName(e.target.value)}
                     className="w-full bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-2 text-xs focus:border-[#E5B84B] outline-none rounded-md"
                   />
                 </div>
                 <div>
-                  <label className="text-[#9CA3AF] block text-xs mb-1">Country</label>
+                  <label className="text-[#9CA3AF] block text-xs mb-1">{t('Страна', 'Country')}</label>
                   <input
                     type="text"
                     required
@@ -547,7 +549,7 @@ export default function DestinationConfigLayer({
             ) : (
               <div className="bg-[#0B0C0E] p-4 rounded-lg border border-white/[0.06] text-xs flex justify-between items-center">
                 <div>
-                  <span className="text-[#9CA3AF] block">Registry key</span>
+                  <span className="text-[#9CA3AF] block">{t('Ключ реестра', 'Registry key')}</span>
                   <span className="font-medium text-[#F4F4F0] mt-0.5 block">
                     {currentDest?.name} ({currentDest?.id}) · {currentDest?.country}
                   </span>
@@ -559,7 +561,7 @@ export default function DestinationConfigLayer({
             <div className="space-y-4">
               <div className="flex gap-2 items-center text-[#F4F4F0] border-b border-white/[0.06] pb-2">
                 <Scale className="w-4 h-4 text-[#E5B84B]" />
-                <h4 className="font-display font-semibold text-sm">01. Immigration &amp; Visa Streams</h4>
+                <h4 className="text-subhead">{t('01. Иммиграция и визовые программы', '01. Immigration & Visa Streams')}</h4>
               </div>
 
               <div className="space-y-3">
@@ -583,21 +585,21 @@ export default function DestinationConfigLayer({
 
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                       <div>
-                        <span className="text-[#9CA3AF] block">Duration</span>
+                        <span className="text-[#9CA3AF] block">{t('Длительность', 'Duration')}</span>
                         <span className="font-medium text-[#F4F4F0]">{rule.duration}</span>
                       </div>
                       <div>
-                        <span className="text-[#9CA3AF] block">Filing fee</span>
+                        <span className="text-[#9CA3AF] block">{t('Сбор за подачу', 'Filing fee')}</span>
                         <span className="font-mono font-medium text-[#F4F4F0] tabular-nums">
                           ${rule.costUsd} USD
                         </span>
                       </div>
                       <div>
-                        <span className="text-[#9CA3AF] block">Renewal</span>
+                        <span className="text-[#9CA3AF] block">{t('Продление', 'Renewal')}</span>
                         <span className="font-medium text-[#F4F4F0]">{rule.renewalTerms}</span>
                       </div>
                       <div>
-                        <span className="text-[#9CA3AF] block">Best for</span>
+                        <span className="text-[#9CA3AF] block">{t('Подходит для', 'Best for')}</span>
                         <span className="font-medium text-[#F4F4F0]">{rule.popularFor}</span>
                       </div>
                     </div>
@@ -606,25 +608,25 @@ export default function DestinationConfigLayer({
 
                 {isAdmin && (
                   <div className="bg-[#0B0C0E] p-4 rounded-lg border border-white/[0.06] text-xs space-y-3">
-                    <span className="font-medium text-[#9CA3AF] block">Add visa definition</span>
+                    <span className="font-medium text-[#9CA3AF] block">{t('Добавить визу', 'Add visa definition')}</span>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       <input
                         type="text"
-                        placeholder="Visa label (e.g. Non-O Retiree)"
+                        placeholder={t('Название визы (напр. Non-O пенсионная)', 'Visa label (e.g. Non-O Retiree)')}
                         value={newVisa.label}
                         onChange={(e) => setNewVisa({ ...newVisa, label: e.target.value })}
                         className="bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-2 text-xs focus:border-[#E5B84B] outline-none rounded-md"
                       />
                       <input
                         type="text"
-                        placeholder="Duration (e.g. 1 Year)"
+                        placeholder={t('Срок (напр. 1 год)', 'Duration (e.g. 1 Year)')}
                         value={newVisa.duration}
                         onChange={(e) => setNewVisa({ ...newVisa, duration: e.target.value })}
                         className="bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-2 text-xs focus:border-[#E5B84B] outline-none rounded-md"
                       />
                       <input
                         type="text"
-                        placeholder="Key requirement"
+                        placeholder={t('Ключевое требование', 'Key requirement')}
                         value={newVisa.requirementText}
                         onChange={(e) => setNewVisa({ ...newVisa, requirementText: e.target.value })}
                         className="bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-2 text-xs focus:border-[#E5B84B] outline-none rounded-md"
@@ -649,7 +651,7 @@ export default function DestinationConfigLayer({
             <div className="space-y-4">
               <div className="flex gap-2 items-center text-[#F4F4F0] border-b border-white/[0.06] pb-2">
                 <Building className="w-4 h-4 text-[#E5B84B]" />
-                <h4 className="font-display font-semibold text-sm">02. Property Acquisition Rules</h4>
+                <h4 className="text-subhead">{t('02. Правила покупки недвижимости', '02. Property Acquisition Rules')}</h4>
               </div>
 
               <div className="space-y-3">
@@ -660,7 +662,7 @@ export default function DestinationConfigLayer({
                   >
                     <div className="capitalize font-medium text-[#E5B84B]">{rule.assetType}</div>
                     <div>
-                      <span className="text-[#9CA3AF] block mb-1">Foreign quota (%)</span>
+                      <span className="text-[#9CA3AF] block mb-1">{t('Иностранная квота (%)', 'Foreign quota (%)')}</span>
                       <input
                         type="number"
                         disabled={!isAdmin}
@@ -674,7 +676,7 @@ export default function DestinationConfigLayer({
                       />
                     </div>
                     <div>
-                      <span className="text-[#9CA3AF] block mb-1">Max lease (yrs)</span>
+                      <span className="text-[#9CA3AF] block mb-1">{t('Макс. аренда (лет)', 'Max lease (yrs)')}</span>
                       <input
                         type="number"
                         disabled={!isAdmin}
@@ -688,7 +690,7 @@ export default function DestinationConfigLayer({
                       />
                     </div>
                     <div>
-                      <span className="text-[#9CA3AF] block mb-1">Legal mechanism</span>
+                      <span className="text-[#9CA3AF] block mb-1">{t('Юридический механизм', 'Legal mechanism')}</span>
                       <input
                         type="text"
                         disabled={!isAdmin}
@@ -710,25 +712,25 @@ export default function DestinationConfigLayer({
             <div className="space-y-4">
               <div className="flex gap-2 items-center text-[#F4F4F0] border-b border-white/[0.06] pb-2">
                 <MapPin className="w-4 h-4 text-[#E5B84B]" />
-                <h4 className="font-display font-semibold text-sm">03. Neighborhoods &amp; Landmarks</h4>
+                <h4 className="text-subhead">{t('03. Районы и ориентиры', '03. Neighborhoods & Landmarks')}</h4>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="bg-[#0B0C0E] p-4 rounded-lg border border-white/[0.06] space-y-3">
-                  <span className="text-xs font-medium text-[#9CA3AF] block">Neighborhood districts</span>
+                  <span className="text-xs font-medium text-[#9CA3AF] block">{t('Районы', 'Neighborhood districts')}</span>
 
                   {isAdmin && (
                     <div className="space-y-2 text-xs">
                       <input
                         type="text"
-                        placeholder="District name"
+                        placeholder={t('Название района', 'District name')}
                         value={newNeighbourhood.name}
                         onChange={(e) => setNewNeighbourhood({ ...newNeighbourhood, name: e.target.value })}
                         className="w-full bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-2 rounded-md text-xs focus:border-[#E5B84B] outline-none"
                       />
                       <input
                         type="text"
-                        placeholder="Short vibe summary"
+                        placeholder={t('Краткое описание атмосферы', 'Short vibe summary')}
                         value={newNeighbourhood.description}
                         onChange={(e) =>
                           setNewNeighbourhood({ ...newNeighbourhood, description: e.target.value })
@@ -738,7 +740,7 @@ export default function DestinationConfigLayer({
                       <div className="grid grid-cols-2 gap-2">
                         <input
                           type="number"
-                          placeholder="Avg $/mo"
+                          placeholder={t('Средн. $/мес', 'Avg $/mo')}
                           value={newNeighbourhood.averagePricePerMonth}
                           onChange={(e) =>
                             setNewNeighbourhood({
@@ -787,13 +789,13 @@ export default function DestinationConfigLayer({
                 </div>
 
                 <div className="bg-[#0B0C0E] p-4 rounded-lg border border-white/[0.06] space-y-3">
-                  <span className="text-xs font-medium text-[#9CA3AF] block">Points of interest</span>
+                  <span className="text-xs font-medium text-[#9CA3AF] block">{t('Точки интереса', 'Points of interest')}</span>
 
                   {isAdmin && (
                     <div className="flex gap-2">
                       <input
                         type="text"
-                        placeholder="e.g. British International School"
+                        placeholder={t('напр. British International School', 'e.g. British International School')}
                         value={tempPoi}
                         onChange={(e) => setTempPoi(e.target.value)}
                         className="flex-1 bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-2 text-xs focus:border-[#E5B84B] outline-none rounded-md"
@@ -867,15 +869,15 @@ export default function DestinationConfigLayer({
         <div className="lg:col-span-4 space-y-6">
           <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4">
             <div>
-              <h4 className="font-display font-semibold text-sm text-[#F4F4F0]">04. Payment Methods</h4>
-              <p className="text-xs text-[#9CA3AF] mt-0.5">Local settlement rails for leases and escrow.</p>
+              <h4 className="text-subhead text-[#F4F4F0]">{t('04. Способы оплаты', '04. Payment Methods')}</h4>
+              <p className="text-xs text-[#9CA3AF] mt-0.5">{t('Локальные платёжные каналы для аренды и эскроу.', 'Local settlement rails for leases and escrow.')}</p>
             </div>
 
             {isAdmin && (
               <div className="bg-[#0B0C0E] p-3.5 rounded-lg border border-white/[0.06] space-y-2 text-xs">
                 <input
                   type="text"
-                  placeholder="Payment method name"
+                  placeholder={t('Название способа оплаты', 'Payment method name')}
                   value={newPayment.name}
                   onChange={(e) => setNewPayment({ ...newPayment, name: e.target.value })}
                   className="w-full bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-2 rounded-md"
@@ -883,7 +885,7 @@ export default function DestinationConfigLayer({
                 <div className="grid grid-cols-2 gap-2">
                   <input
                     type="text"
-                    placeholder="Settlement (e.g. Instant)"
+                    placeholder={t('Зачисление (напр. мгновенно)', 'Settlement (e.g. Instant)')}
                     value={newPayment.settlementTime}
                     onChange={(e) => setNewPayment({ ...newPayment, settlementTime: e.target.value })}
                     className="bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-2 rounded-md"
@@ -925,15 +927,15 @@ export default function DestinationConfigLayer({
 
           <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4">
             <div>
-              <h4 className="font-display font-semibold text-sm text-[#F4F4F0]">05. Supported Languages</h4>
-              <p className="text-xs text-[#9CA3AF] mt-0.5">Contract and concierge localization options.</p>
+              <h4 className="text-subhead text-[#F4F4F0]">{t('05. Поддерживаемые языки', '05. Supported Languages')}</h4>
+              <p className="text-xs text-[#9CA3AF] mt-0.5">{t('Языки договоров и консьерж-поддержки.', 'Contract and concierge localization options.')}</p>
             </div>
 
             {isAdmin && (
               <div className="flex gap-2">
                 <input
                   type="text"
-                  placeholder="e.g. Chinese"
+                  placeholder={t('напр. Китайский', 'e.g. Chinese')}
                   value={tempLang}
                   onChange={(e) => setTempLang(e.target.value)}
                   className="flex-1 bg-[#0B0C0E] text-[#F4F4F0] border border-white/[0.1] p-2 text-xs focus:border-[#E5B84B] outline-none rounded-md"

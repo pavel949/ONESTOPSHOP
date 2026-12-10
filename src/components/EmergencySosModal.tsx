@@ -13,6 +13,7 @@ import {
 import { EmergencyRequest, EmergencyCategory, StaffMember } from '../types';
 import { useLanguage, AppLang } from '../i18n';
 import { ADMIN_WHATSAPP_DISPLAY, buildAdminWhatsAppUrl } from '../utils/contactRouting';
+import { enumLabel } from '../utils/enumLabels';
 
 interface EmergencySosModalProps {
   isOpen: boolean;
@@ -153,7 +154,7 @@ export default function EmergencySosModal({
               <div className="flex items-center gap-2.5">
                 <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0" />
                 <div>
-                  <h2 className="font-display font-bold text-base text-[#F4F4F0]">
+                  <h2 className="text-panel text-[#F4F4F0]">
                     {t(
                       `Экстренная линия 24/7 · ${destinationName}`,
                       `24/7 Emergency Support Line · ${destinationName}`
@@ -194,7 +195,7 @@ export default function EmergencySosModal({
                           {getCategoryLabel(req.category, lang)}
                         </span>
                         <span className="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 font-medium capitalize">
-                          {req.status.replace('_', ' ')}
+                          {enumLabel(req.status, t)}
                         </span>
                       </div>
                       <p className="text-[#9CA3AF]">{req.description}</p>
@@ -248,7 +249,7 @@ export default function EmergencySosModal({
               {!isAuthenticated ? (
                 <div className="p-6 rounded-lg border border-white/[0.1] bg-[#0B0C0E] text-center space-y-3">
                   <ShieldCheck className="w-8 h-8 text-[#E5B84B] mx-auto" />
-                  <h3 className="font-display font-semibold text-sm text-[#F4F4F0]">
+                  <h3 className="text-subhead text-[#F4F4F0]">
                     {t(
                       'Войдите через Google для вызова помощи 24/7',
                       'Sign in with Google for Instant 24/7 Dispatch'

@@ -37,13 +37,15 @@ export default class ErrorBoundary extends React.Component<
 
   render() {
     if (this.state.hasError) {
+      // Class component: cannot use the language hook, so read the persisted choice directly.
+      const isRu = (typeof window === 'undefined' ? 'ru' : window.localStorage.getItem('osa_lang') || 'ru') !== 'en';
       return (
         <div className="min-h-screen bg-[#0B0C0E] text-[#F4F4F0] flex items-center justify-center p-6">
           <div className="max-w-md w-full bg-[#141619] border border-white/[0.12] rounded-xl p-6 space-y-4">
             <div className="flex items-center gap-3 text-amber-400">
               <AlertTriangle className="w-5 h-5 shrink-0" />
-              <h2 className="font-display font-semibold text-base">
-                Temporary Connection Issue
+              <h2 className="text-panel">
+                {isRu ? 'Временная проблема с подключением' : 'Temporary Connection Issue'}
               </h2>
             </div>
             <p className="text-sm text-[#A1A6B0] leading-relaxed break-words">
@@ -55,7 +57,7 @@ export default class ErrorBoundary extends React.Component<
               className="px-4 py-2 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] text-xs font-semibold rounded-md inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <RotateCw className="w-3.5 h-3.5" />
-              <span>Reload Application</span>
+              <span>{isRu ? 'Перезагрузить приложение' : 'Reload Application'}</span>
             </button>
           </div>
         </div>

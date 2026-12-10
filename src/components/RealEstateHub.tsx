@@ -1186,7 +1186,7 @@ export default function RealEstateHub({
             </button>
           </div>
 
-          <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-[#14171A]">
+          <h2 className="text-section text-[#14171A]">
             {currentHubView === 'projects'
               ? t(
                   `Жилые комплексы, курорты и виллы: ${destinationName}`,
@@ -1780,7 +1780,7 @@ export default function RealEstateHub({
                     </div>
 
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-display font-bold text-base text-[#14171A] leading-snug line-clamp-1 group-hover:text-[#0F4C4C] transition-colors">
+                      <h3 className="text-card text-[#14171A] line-clamp-1 group-hover:text-[#0F4C4C] transition-colors">
                         {item.title}
                       </h3>
                       <span className="text-[10px] font-mono text-[#8A929A] shrink-0">
@@ -1891,7 +1891,7 @@ export default function RealEstateHub({
               {/* Modal Top Bar */}
               <div className="px-6 py-4 bg-[#FAF8F4] border-b border-[#14171A]/[0.08] flex items-center justify-between gap-4">
                 <div>
-                  <h2 className="font-display font-bold text-lg sm:text-xl text-[#14171A]">
+                  <h2 className="text-panel text-[#14171A]">
                     {pdpTitle}
                   </h2>
                   <p className="text-xs text-[#5E666E] mt-0.5 flex flex-wrap items-center gap-2">
@@ -1963,7 +1963,7 @@ export default function RealEstateHub({
               {actionSuccess ? (
                 <div className="p-10 sm:p-14 text-center space-y-4">
                   <CheckCircle className="w-12 h-12 text-[#157F56] mx-auto" />
-                  <h4 className="font-display font-bold text-xl text-[#14171A]">
+                  <h4 className="text-subhead text-[#14171A]">
                     {modalActionMode === 'buy'
                       ? t('Заявка на просмотр и покупку отправлена', 'Acquisition Inquiry Confirmed')
                       : t('Заявка на бронирование подтверждена', 'Booking Request Confirmed')}
@@ -2107,7 +2107,7 @@ export default function RealEstateHub({
                       {activeComplex && unitOptions.length > 0 && (
                         <div className="space-y-3 pt-2 border-t border-[#14171A]/[0.08]">
                           <div className="flex items-center justify-between">
-                            <h3 className="font-display font-semibold text-base text-[#14171A]">
+                            <h3 className="text-card text-[#14171A]">
                               {t('Выберите планировку или тип юнита', 'Choose Your Suite or Floor Plan')}
                             </h3>
                             {loadingUnits && (
@@ -2151,7 +2151,7 @@ export default function RealEstateHub({
                       {/* Seasonal Rate Schedule Strip */}
                       {activeComplex?.rateCard && (
                         <div className="space-y-2.5 pt-2 border-t border-[#14171A]/[0.08]">
-                          <h3 className="font-display font-semibold text-base text-[#14171A]">
+                          <h3 className="text-card text-[#14171A]">
                             {t(
                               'Сезонные тарифы и скидки за длительность',
                               'Seasonal Nightly Rates & Stay Discounts'
@@ -2227,7 +2227,7 @@ export default function RealEstateHub({
                       {activeComplex?.projectDetails && (
                         <div className="space-y-3 pt-2 border-t border-[#14171A]/[0.08]">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <h3 className="font-display font-semibold text-base text-[#14171A]">
+                            <h3 className="text-card text-[#14171A]">
                               {t('Уровень проекта: доступ, охрана и зоны визиторов', 'Project-Level Access, Security & Visitor Policy')}
                             </h3>
                             {activeComplex.googleMapsUri && (
@@ -2301,7 +2301,7 @@ export default function RealEstateHub({
                           selectedUnit.wifiMbps ||
                           (selectedUnit.unitAmenities && selectedUnit.unitAmenities.length > 0)) && (
                           <div className="space-y-2.5 pt-2 border-t border-[#14171A]/[0.08]">
-                            <h3 className="font-display font-semibold text-base text-[#14171A]">
+                            <h3 className="text-card text-[#14171A]">
                               {t('Детали выбранного юнита', 'Selected Unit Specifications')} · {selectedUnit.name}
                             </h3>
                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
@@ -2343,7 +2343,7 @@ export default function RealEstateHub({
 
                       {/* Amenities 2-Column Grid */}
                       <div className="space-y-3 pt-2 border-t border-[#14171A]/[0.08]">
-                        <h3 className="font-display font-semibold text-base text-[#14171A]">
+                        <h3 className="text-card text-[#14171A]">
                           {t('Удобства и инфраструктура для гостей', 'What This Place Offers (Guests)')}
                         </h3>
                         <div className="grid grid-cols-2 gap-3">
@@ -2374,7 +2374,7 @@ export default function RealEstateHub({
 
                       {/* House Rules & Cancellation */}
                       <div className="space-y-2 pt-2 border-t border-[#14171A]/[0.08]">
-                        <h3 className="font-display font-semibold text-base text-[#14171A]">
+                        <h3 className="text-card text-[#14171A]">
                           {t('Правила проживания и условия', 'House Rules & Flexibility')}
                         </h3>
                         <ul className="space-y-1.5 text-[#5E666E]">
@@ -2405,7 +2405,7 @@ export default function RealEstateHub({
                         if (propReviews.length === 0) return null;
                         return (
                           <div className="space-y-2.5 pt-2 border-t border-[#14171A]/[0.08]">
-                            <h3 className="font-display font-semibold text-base text-[#14171A]">
+                            <h3 className="text-card text-[#14171A]">
                               {t(
                                 `Отзывы проверенных гостей (${propReviews.length})`,
                                 `Verified Guest Reviews (${propReviews.length})`
@@ -2472,7 +2472,7 @@ export default function RealEstateHub({
                       {widgetIntent === 'question' && activeComplex ? (
                         <form onSubmit={handleSubmitPropertyQuestion} className="space-y-3.5">
                           <div>
-                            <h3 className="font-display font-bold text-base text-[#14171A]">
+                            <h3 className="text-card text-[#14171A]">
                               {t('Спросить об этом объекте', 'Ask About This Property')}
                             </h3>
                             <p className="text-[#5E666E] mt-0.5">

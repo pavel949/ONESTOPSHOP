@@ -786,7 +786,7 @@ export default function LifeSituationsHub({
               'Expat Life Situations Marketplace'
             )}
           </p>
-          <h1 className="font-display font-bold text-3xl md:text-4xl tracking-tight text-[#14171A]">
+          <h1 className="text-page text-[#14171A]">
             {activeCategoryMeta
               ? lang === 'ru'
                 ? activeCategoryMeta.labelRu
@@ -965,7 +965,7 @@ export default function LifeSituationsHub({
                     </span>
                   </div>
 
-                  <h3 className="font-display font-bold text-lg text-[#14171A] leading-snug">
+                  <h3 className="text-card text-[#14171A]">
                     {t(sit.titleRu, sit.titleEn)}
                   </h3>
 
@@ -1046,7 +1046,7 @@ export default function LifeSituationsHub({
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div className="space-y-1">
-            <h3 className="font-display font-bold text-base text-[#14171A]">
+            <h3 className="text-card text-[#14171A]">
               {t(
                 `Не нашли нужную ситуацию в ${destinationName}?`,
                 `Need help with a unique situation in ${destinationName}?`

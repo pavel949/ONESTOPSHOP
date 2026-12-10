@@ -74,6 +74,7 @@ import {
 } from './CheckoutSettlementPanel';
 import { AppLang, translateAmenity, useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
+import { enumLabel } from '../utils/enumLabels';
 
 interface ProjectProfilePageProps {
   project: PropertyComplex;
@@ -725,7 +726,7 @@ export default function ProjectProfilePage({
               </span>
             </div>
 
-            <h1 className="font-display font-bold text-2xl sm:text-4xl tracking-tight text-[#F4F4F0]">
+            <h1 className="text-page text-[#F4F4F0]">
               {project.title}
             </h1>
 
@@ -870,7 +871,7 @@ export default function ProjectProfilePage({
             </div>
 
             <div className="lg:col-span-4 space-y-2.5">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">
+              <h3 className="text-eyebrow text-[#9CA3AF]">
                 {t('Видео-туры комплекса', 'Project Video Chapters')}
               </h3>
               <div className="space-y-2">
@@ -922,7 +923,7 @@ export default function ProjectProfilePage({
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-7 space-y-5">
           <div>
-            <h2 className="font-display font-bold text-xl text-[#F4F4F0]">
+            <h2 className="text-panel text-[#F4F4F0]">
               {t('О проекте и стандартах проживания', 'About This Project & Living Standards')}
             </h2>
             <p className="text-sm text-[#D1D5DB] leading-relaxed mt-2">
@@ -932,7 +933,7 @@ export default function ProjectProfilePage({
 
           {project.highlights && project.highlights.length > 0 && (
             <div className="bg-[#141619] border border-white/[0.08] rounded-2xl p-5 space-y-2.5">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#E5B84B]">
+              <h3 className="text-eyebrow text-[#E5B84B]">
                 {t('Ключевые преимущества', 'Project Highlights')}
               </h3>
               <ul className="space-y-2 text-xs text-[#F4F4F0]">
@@ -949,7 +950,7 @@ export default function ProjectProfilePage({
 
         {/* Architectural Specs Grid */}
         <div className="lg:col-span-5 bg-[#141619] border border-white/[0.08] rounded-2xl p-5 space-y-4">
-          <h3 className="font-display font-semibold text-base text-[#F4F4F0]">
+          <h3 className="text-card text-[#F4F4F0]">
             {t('Паспорт комплекса', 'Project Specifications')}
           </h3>
           <div className="grid grid-cols-2 gap-3 text-xs">
@@ -1004,7 +1005,7 @@ export default function ProjectProfilePage({
       <section className="space-y-4 pt-6 border-t border-white/[0.08]">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
-            <h2 className="font-display font-bold text-xl text-[#F4F4F0]">
+            <h2 className="text-panel text-[#F4F4F0]">
               {t('Расположение и расстояния до инфраструктуры', 'Location & Nearby Distances')}
             </h2>
             <p className="text-xs text-[#9CA3AF] mt-1">
@@ -1090,7 +1091,7 @@ export default function ProjectProfilePage({
       {(project.projectDetails || (project.facilityGroups && project.facilityGroups.length > 0)) && (
         <section className="space-y-4 pt-6 border-t border-white/[0.08]">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display font-bold text-xl text-[#F4F4F0]">
+            <h2 className="text-panel text-[#F4F4F0]">
               {t('Инфраструктура проекта, охрана и доступ визиторов', 'Project-Level Facilities, Security & Visitor Access')}
             </h2>
             {project.googleMapsUri && (
@@ -1170,8 +1171,8 @@ export default function ProjectProfilePage({
                   key={group.category}
                   className="bg-[#141619] border border-white/[0.08] rounded-2xl p-5 space-y-3"
                 >
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#E5B84B]">
-                    {group.category}
+                  <h3 className="text-eyebrow text-[#E5B84B]">
+                    {enumLabel(group.category, t)}
                   </h3>
                   <ul className="space-y-2 text-xs text-[#D1D5DB]">
                     {group.items.map((item) => (
@@ -1195,7 +1196,7 @@ export default function ProjectProfilePage({
       >
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <h2 className="font-display font-bold text-2xl text-[#F4F4F0]">
+            <h2 className="text-section text-[#F4F4F0]">
               {t('Доступные юниты для аренды и бронирования', 'Available Units in This Project')}
             </h2>
             <p className="text-xs text-[#9CA3AF] mt-1">
@@ -1405,7 +1406,7 @@ export default function ProjectProfilePage({
                           </span>
                         </div>
 
-                        <h3 className="font-display font-bold text-base text-[#F4F4F0] leading-snug">
+                        <h3 className="text-card text-[#F4F4F0]">
                           {unit.name}
                         </h3>
 
@@ -1526,7 +1527,7 @@ export default function ProjectProfilePage({
             {submitSuccess ? (
               <div className="py-8 text-center space-y-4">
                 <CheckCircle className="w-11 h-11 text-emerald-400 mx-auto" />
-                <h3 className="font-display font-bold text-lg text-[#F4F4F0]">
+                <h3 className="text-card text-[#F4F4F0]">
                   {effectiveBookingMode === 'buy'
                     ? t('Заявка на покупку принята', 'Acquisition Inquiry Sent')
                     : t('Юнит успешно забронирован', 'Unit Reservation Confirmed')}
@@ -1627,7 +1628,7 @@ export default function ProjectProfilePage({
                       </span>
                     )}
                   </div>
-                  <h3 className="font-display font-bold text-base text-[#F4F4F0]">
+                  <h3 className="text-card text-[#F4F4F0]">
                     {selectedUnit.name}
                   </h3>
                   <p className="text-[11px] text-[#9CA3AF]">
@@ -2123,7 +2124,7 @@ export default function ProjectProfilePage({
                     {inspectingUnit.unitCode} · {inspectingUnit.building} ·{' '}
                     {t(`Этаж ${inspectingUnit.floor ?? 1}`, `Floor ${inspectingUnit.floor ?? 1}`)}
                   </span>
-                  <h3 className="font-display font-bold text-lg text-[#F4F4F0]">
+                  <h3 className="text-card text-[#F4F4F0]">
                     {inspectingUnit.name}
                   </h3>
                 </div>

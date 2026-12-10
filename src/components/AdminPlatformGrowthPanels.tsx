@@ -28,6 +28,7 @@ import {
 import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
 import { buildWhatsAppUrl } from '../utils/contactRouting';
+import { enumLabel } from '../utils/enumLabels';
 
 interface AdminPlatformGrowthPanelsProps {
   mode: 'partners' | 'promos' | 'commissions';
@@ -117,7 +118,7 @@ export default function AdminPlatformGrowthPanels({
       return catalogOfferings.map((o) => ({ id: o.id, title: `${o.title} (${o.area})` }));
     }
     if (promoDraft.targetType === 'service') {
-      return serviceProviders.map((s) => ({ id: s.id, title: `${s.name} (${s.category})` }));
+      return serviceProviders.map((s) => ({ id: s.id, title: `${s.name} (${enumLabel(s.category, t)})` }));
     }
     return destinations.map((d) => ({ id: d.id, title: `${d.name}, ${d.country}` }));
   }, [promoDraft.targetType, propertyComplexes, catalogOfferings, serviceProviders, destinations]);
@@ -194,7 +195,7 @@ export default function AdminPlatformGrowthPanels({
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h3 className="font-display font-semibold text-lg text-[#F4F4F0] flex items-center gap-2">
+            <h3 className="text-card text-[#F4F4F0] flex items-center gap-2">
               <Users className="w-4 h-4 text-[#E5B84B]" />
               <span>{t('Partner CRM и одобрение заявок', 'Partner CRM & Tiered Approvals')}</span>
             </h3>
@@ -262,7 +263,7 @@ export default function AdminPlatformGrowthPanels({
                         </span>
                         <span className="text-white/25">·</span>
                         <span className="text-xs font-mono text-[#E5B84B] uppercase">
-                          {acc.track.replace('_', ' ')}
+                          {enumLabel(acc.track, t)}
                         </span>
                         <span className="text-white/25">·</span>
                         <span
@@ -274,7 +275,7 @@ export default function AdminPlatformGrowthPanels({
                                 : 'text-rose-400'
                           }`}
                         >
-                          {acc.status}
+                          {enumLabel(acc.status, t)}
                         </span>
                       </div>
                       <div className="text-xs text-[#9CA3AF]">
@@ -319,9 +320,9 @@ export default function AdminPlatformGrowthPanels({
                         }
                         className="w-full bg-[#141619] border border-white/[0.1] rounded-md px-2.5 py-2 text-[#F4F4F0]"
                       >
-                        <option value="pending_review">Pending Review</option>
-                        <option value="verified_partner">Verified Partner</option>
-                        <option value="exclusive_managed">Exclusive Managed</option>
+                        <option value="pending_review">{t('На проверке', 'Pending Review')}</option>
+                        <option value="verified_partner">{t('Проверенный партнёр', 'Verified Partner')}</option>
+                        <option value="exclusive_managed">{t('Эксклюзивное управление', 'Exclusive Managed')}</option>
                       </select>
                     </label>
 
@@ -399,7 +400,7 @@ export default function AdminPlatformGrowthPanels({
     return (
       <div className="space-y-6">
         <div>
-          <h3 className="font-display font-semibold text-lg text-[#F4F4F0] flex items-center gap-2">
+          <h3 className="text-card text-[#F4F4F0] flex items-center gap-2">
             <Megaphone className="w-4 h-4 text-[#E5B84B]" />
             <span>{t('Менеджер промо-кампаний и витрины', 'Admin Promo & Merchandising Manager')}</span>
           </h3>
@@ -431,9 +432,9 @@ export default function AdminPlatformGrowthPanels({
                 }
                 className="w-full bg-[#141619] border border-white/[0.1] rounded-md px-2.5 py-2 text-[#F4F4F0]"
               >
-                <option value="hero_spotlight">Hero Spotlight Banner</option>
-                <option value="featured_pin">Featured Pinned Badge</option>
-                <option value="special_deal">Promotional Deal / Offer</option>
+                <option value="hero_spotlight">{t('Баннер на главной', 'Hero Spotlight Banner')}</option>
+                <option value="featured_pin">{t('Закреплённый бейдж', 'Featured Pinned Badge')}</option>
+                <option value="special_deal">{t('Акция / спецпредложение', 'Promotional Deal / Offer')}</option>
               </select>
             </label>
 
@@ -466,10 +467,10 @@ export default function AdminPlatformGrowthPanels({
                 }
                 className="w-full bg-[#141619] border border-white/[0.1] rounded-md px-2.5 py-2 text-[#F4F4F0]"
               >
-                <option value="property">Property / Project</option>
-                <option value="experience">Experience / Charter</option>
-                <option value="service">Local Service</option>
-                <option value="destination">Destination Campaign</option>
+                <option value="property">{t('Объект / проект', 'Property / Project')}</option>
+                <option value="experience">{t('Впечатление / чартер', 'Experience / Charter')}</option>
+                <option value="service">{t('Локальная услуга', 'Local Service')}</option>
+                <option value="destination">{t('Кампания по направлению', 'Destination Campaign')}</option>
               </select>
             </label>
 
@@ -614,7 +615,7 @@ export default function AdminPlatformGrowthPanels({
                   type="button"
                   onClick={() => onDeletePromotion(promo.id)}
                   className="p-1.5 rounded-md border border-white/[0.1] text-[#9CA3AF] hover:text-rose-400 cursor-pointer"
-                  aria-label="Delete promotion"
+                  aria-label={t('Удалить акцию', 'Delete promotion')}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -639,7 +640,7 @@ export default function AdminPlatformGrowthPanels({
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="font-display font-semibold text-lg text-[#F4F4F0] flex items-center gap-2">
+        <h3 className="text-card text-[#F4F4F0] flex items-center gap-2">
           <Wallet className="w-4 h-4 text-[#E5B84B]" />
           <span>
             {t(
@@ -738,7 +739,7 @@ export default function AdminPlatformGrowthPanels({
                       {b.calendarOwnership === 'partner_external'
                         ? `Partner Calendar (SLA ${slaHours}h)`
                         : 'Owned Calendar'}{' '}
-                      · Status: <span className="uppercase font-mono text-[#F4F4F0]">{b.status}</span>
+                      · Status: <span className="uppercase font-mono text-[#F4F4F0]">{enumLabel(b.status, t)}</span>
                     </div>
                   </div>
 
@@ -847,7 +848,7 @@ export default function AdminPlatformGrowthPanels({
                                 : 'text-[#9CA3AF]'
                           }
                         >
-                          {inv.status}
+                          {enumLabel(inv.status, t)}
                         </span>
                       </td>
                     </tr>

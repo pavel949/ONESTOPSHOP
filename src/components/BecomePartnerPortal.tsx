@@ -27,6 +27,7 @@ import {
   buildMailtoUrl,
   buildWhatsAppUrl,
 } from '../utils/contactRouting';
+import { enumLabel } from '../utils/enumLabels';
 
 interface BecomePartnerPortalProps {
   destinations: DestinationConfig[];
@@ -253,7 +254,7 @@ export default function BecomePartnerPortal({
           <p className="text-xs font-semibold text-[#A57A22] uppercase tracking-[0.14em]">
             {t('Партнёрская экосистема One-Stop Abroad', 'One-Stop Abroad Supply Ecosystem')}
           </p>
-          <h1 className="font-display font-bold text-3xl md:text-4xl tracking-tight text-[#14171A]">
+          <h1 className="text-page text-[#14171A]">
             {t(
               'Станьте партнёром платформы — привлекайте международных клиентов с гарантией доверия',
               'Become a Partner — reach international visitors under one trusted marketplace'
@@ -305,7 +306,7 @@ export default function BecomePartnerPortal({
         <div className="bg-white border border-[#C89B3C]/35 rounded-2xl p-5 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="font-display font-semibold text-base text-[#14171A]">
+              <h2 className="text-panel text-[#14171A]">
                 {t('Ваши партнёрские аккаунты и заявки', 'Your Partner Applications & Accounts')}
               </h2>
               <p className="text-xs text-[#5E666E]">
@@ -344,18 +345,18 @@ export default function BecomePartnerPortal({
                           : 'text-[#A57A22]'
                     }`}
                   >
-                    {acc.status}
+                    {enumLabel(acc.status, t)}
                   </span>
                 </div>
                 <div className="text-[#5E666E]">
-                  {acc.track.replace('_', ' ')} · {acc.destinationId} ·{' '}
+                  {enumLabel(acc.track, t)} · {acc.destinationId} ·{' '}
                   {acc.calendarPreference === 'platform_owned'
                     ? t('Календарь платформы (Instant Book)', 'Platform Calendar (Instant Book)')
                     : t('Внешний календарь (SLA)', 'Partner Calendar (SLA)')}
                 </div>
                 <div className="flex items-center justify-between pt-2 border-t border-[#14171A]/[0.08] font-mono tabular-nums">
                   <span className="text-[#5E666E]">
-                    {t('Уровень', 'Tier')}: {acc.verificationTier.replace('_', ' ')}
+                    {t('Уровень', 'Tier')}: {enumLabel(acc.verificationTier, t)}
                   </span>
                   <span className="text-[#A57A22] font-semibold">
                     {typeof acc.commissionOverridePct === 'number'
@@ -404,7 +405,7 @@ export default function BecomePartnerPortal({
                   </span>
                 </div>
                 <div>
-                  <h3 className="font-display font-semibold text-lg text-[#14171A]">
+                  <h3 className="text-card text-[#14171A]">
                     {track.title}
                   </h3>
                   <p className="text-xs text-[#5E666E] mt-1">{track.subtitle}</p>
@@ -435,7 +436,7 @@ export default function BecomePartnerPortal({
         >
           <div className="border-b border-[#14171A]/[0.08] pb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-display font-semibold text-lg text-[#14171A]">
+              <h2 className="text-panel text-[#14171A]">
                 {t('Анкета подключения партнёра', 'Partner Onboarding Application')}
               </h2>
               <p className="text-xs text-[#5E666E] mt-0.5">
@@ -690,7 +691,7 @@ export default function BecomePartnerPortal({
         {/* Right Column: Commercial Terms & Guest Protection Preview */}
         <div className="lg:col-span-4 space-y-5">
           <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-5 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
-            <h3 className="font-display font-semibold text-sm text-[#14171A]">
+            <h3 className="text-subhead text-[#14171A]">
               {t('Каноническая сетка комиссий', 'Canonical Commission Schedule')}
             </h3>
             <div className="space-y-2 text-xs">
