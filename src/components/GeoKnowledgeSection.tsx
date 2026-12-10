@@ -95,7 +95,7 @@ export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSection
             {name}, {country} ·{' '}
             {t('Памятка по проживанию и праву', 'Local Living & Legal Reference')}
           </p>
-          <h2 className="font-display font-bold text-2xl text-[#14171A] mt-1">
+          <h2 className="text-section text-[#14171A] mt-1">
             {t(
               `Важные факты о праве, визах и жизни: ${name}`,
               `Essential Legal, Mobility & Living Facts for Foreigners in ${name}`
@@ -114,7 +114,7 @@ export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSection
             key={idx}
             className="bg-[#FAF8F4] border border-[#14171A]/[0.06] rounded-xl p-5 space-y-2"
           >
-            <h3 className="font-display font-semibold text-sm text-[#14171A] leading-snug">
+            <h3 className="text-subhead text-[#14171A]">
               {item.q}
             </h3>
             <p className="text-xs text-[#5E666E] leading-relaxed">{item.a}</p>

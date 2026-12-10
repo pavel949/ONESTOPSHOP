@@ -285,7 +285,7 @@ export default function CanonicalCalendar({
             <button
               type="button"
               onClick={goPrevMonth}
-              aria-label="Previous month"
+              aria-label={t('Предыдущий месяц', 'Previous month')}
               className={
                 isLight
                   ? 'p-1.5 text-[#5E666E] hover:text-[#14171A] cursor-pointer'
@@ -304,7 +304,7 @@ export default function CanonicalCalendar({
             <button
               type="button"
               onClick={goNextMonth}
-              aria-label="Next month"
+              aria-label={t('Следующий месяц', 'Next month')}
               className={
                 isLight
                   ? 'p-1.5 text-[#5E666E] hover:text-[#14171A] cursor-pointer'
@@ -528,7 +528,7 @@ export default function CanonicalCalendar({
                 min={10}
                 value={customRateInput}
                 onChange={(e) => setCustomRateInput(e.target.value)}
-                placeholder="USD / night"
+                placeholder={t('USD / ночь', 'USD / night')}
                 className={
                   isLight
                     ? 'w-full pl-7 pr-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-lg font-mono text-[#14171A]'

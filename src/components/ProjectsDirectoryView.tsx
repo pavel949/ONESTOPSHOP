@@ -323,7 +323,7 @@ export default function ProjectsDirectoryView({
             </div>
 
             <div>
-              <h3 className="font-display font-bold text-base text-[#14171A] leading-snug group-hover:text-[#0F4C4C] transition-colors line-clamp-1">
+              <h3 className="text-card text-[#14171A] group-hover:text-[#0F4C4C] transition-colors line-clamp-1">
                 {proj.title}
               </h3>
               {proj.developerOrBrand && (

@@ -196,7 +196,7 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
           className={`p-1 cursor-pointer shrink-0 ${
             isDark ? 'text-[#9CA3AF] hover:text-[#F4F4F0]' : 'text-[#5E666E] hover:text-[#14171A]'
           }`}
-          aria-label="Toggle protection details"
+          aria-label={t('Показать условия защиты', 'Toggle protection details')}
         >
           {expanded ? (
             <ChevronUp className="w-4 h-4" strokeWidth={1.75} />

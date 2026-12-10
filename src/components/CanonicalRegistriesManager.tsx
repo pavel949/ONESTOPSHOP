@@ -257,7 +257,7 @@ export default function CanonicalRegistriesManager({
         <div className="space-y-5">
           <div className="bg-[#141619] border border-white/[0.08] rounded-xl overflow-hidden">
             <div className="p-5 border-b border-white/[0.08]">
-              <h3 className="font-display font-semibold text-base">
+              <h3 className="text-card">
                 {t('Канонические валюты и обменные курсы (база = 1 USD)', 'Canonical Currencies & Exchange Rates (Base = 1 USD)')}
               </h3>
               <p className="text-xs text-[#9CA3AF] mt-0.5">
@@ -397,7 +397,7 @@ export default function CanonicalRegistriesManager({
             {isAdmin && (
               <div className="p-4 bg-[#0B0C0E] border-t border-white/[0.06] grid grid-cols-2 md:grid-cols-6 gap-2.5 items-end text-xs">
                 <label className="space-y-1">
-                  <span className="text-[#9CA3AF] block">ISO Code</span>
+                  <span className="text-[#9CA3AF] block">{t('Код ISO', 'ISO Code')}</span>
                   <input
                     type="text"
                     placeholder="AED / GBP / IDR"
@@ -417,7 +417,7 @@ export default function CanonicalRegistriesManager({
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[#9CA3AF] block">Name (EN)</span>
+                  <span className="text-[#9CA3AF] block">{t('Название (EN)', 'Name (EN)')}</span>
                   <input
                     type="text"
                     placeholder="UAE Dirham"
@@ -437,7 +437,7 @@ export default function CanonicalRegistriesManager({
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[#9CA3AF] block">Per 1 USD</span>
+                  <span className="text-[#9CA3AF] block">{t('За 1 USD', 'Per 1 USD')}</span>
                   <input
                     type="number"
                     step="0.01"
@@ -466,7 +466,7 @@ export default function CanonicalRegistriesManager({
           {/* Property Classes */}
           <div className="bg-[#141619] border border-white/[0.08] rounded-xl p-5 space-y-4">
             <div>
-              <h3 className="font-display font-semibold text-sm">
+              <h3 className="text-subhead">
                 {t('Классы недвижимости', 'Canonical Property Classes')}
               </h3>
               <p className="text-xs text-[#9CA3AF]">
@@ -506,14 +506,14 @@ export default function CanonicalRegistriesManager({
               <div className="grid grid-cols-3 gap-2 text-xs">
                 <input
                   type="text"
-                  placeholder="slug (e.g. penthouse)"
+                  placeholder={t('slug (напр. penthouse)', 'slug (e.g. penthouse)')}
                   value={newPropClass.id}
                   onChange={(e) => setNewPropClass({ ...newPropClass, id: e.target.value })}
                   className="bg-[#0B0C0E] border border-white/[0.1] rounded px-2 py-1.5 font-mono"
                 />
                 <input
                   type="text"
-                  placeholder="English label"
+                  placeholder={t('Название на английском', 'English label')}
                   value={newPropClass.labelEn}
                   onChange={(e) => setNewPropClass({ ...newPropClass, labelEn: e.target.value })}
                   className="bg-[#0B0C0E] border border-white/[0.1] rounded px-2 py-1.5"
@@ -547,7 +547,7 @@ export default function CanonicalRegistriesManager({
           {/* Service Categories */}
           <div className="bg-[#141619] border border-white/[0.08] rounded-xl p-5 space-y-4">
             <div>
-              <h3 className="font-display font-semibold text-sm">
+              <h3 className="text-subhead">
                 {t('Категории локальных сервисов', 'Canonical Service Categories')}
               </h3>
               <p className="text-xs text-[#9CA3AF]">
@@ -589,14 +589,14 @@ export default function CanonicalRegistriesManager({
               <div className="grid grid-cols-3 gap-2 text-xs">
                 <input
                   type="text"
-                  placeholder="slug (e.g. wellness)"
+                  placeholder={t('slug (напр. wellness)', 'slug (e.g. wellness)')}
                   value={newSvcCat.id}
                   onChange={(e) => setNewSvcCat({ ...newSvcCat, id: e.target.value })}
                   className="bg-[#0B0C0E] border border-white/[0.1] rounded px-2 py-1.5 font-mono"
                 />
                 <input
                   type="text"
-                  placeholder="English label"
+                  placeholder={t('Название на английском', 'English label')}
                   value={newSvcCat.labelEn}
                   onChange={(e) => setNewSvcCat({ ...newSvcCat, labelEn: e.target.value })}
                   className="bg-[#0B0C0E] border border-white/[0.1] rounded px-2 py-1.5"
@@ -629,7 +629,7 @@ export default function CanonicalRegistriesManager({
 
           {/* Project Amenities */}
           <div className="bg-[#141619] border border-white/[0.08] rounded-xl p-5 space-y-4">
-            <h3 className="font-display font-semibold text-sm">
+            <h3 className="text-subhead">
               {t('Удобства уровня проекта / комплекса', 'Project-Level Canonical Amenities')}
             </h3>
             {isAdmin && (
@@ -686,7 +686,7 @@ export default function CanonicalRegistriesManager({
 
           {/* Unit Amenities */}
           <div className="bg-[#141619] border border-white/[0.08] rounded-xl p-5 space-y-4">
-            <h3 className="font-display font-semibold text-sm">
+            <h3 className="text-subhead">
               {t('Удобства уровня юнита / виллы', 'Unit-Level Canonical Amenities')}
             </h3>
             {isAdmin && (
@@ -748,7 +748,7 @@ export default function CanonicalRegistriesManager({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-7 bg-[#141619] border border-white/[0.08] rounded-xl p-5 space-y-4">
             <div>
-              <h3 className="font-display font-semibold text-base">
+              <h3 className="text-card">
                 {t('Базовые комиссии по вертикалям (%)', 'Default Commission Rates by Vertical (%)')}
               </h3>
               <p className="text-xs text-[#9CA3AF] mt-0.5">
@@ -798,7 +798,7 @@ export default function CanonicalRegistriesManager({
           <div className="lg:col-span-5 bg-[#141619] border border-white/[0.08] rounded-xl p-5 space-y-4">
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              <h3 className="font-display font-semibold text-base">
+              <h3 className="text-card">
                 {t('SLA внешнего календаря и защита гостей', 'External Calendar SLA & Guest Protection')}
               </h3>
             </div>
@@ -846,7 +846,7 @@ export default function CanonicalRegistriesManager({
             </div>
 
             <label className="space-y-1 text-xs block">
-              <span className="text-[#9CA3AF] block">Protection Policy (EN)</span>
+              <span className="text-[#9CA3AF] block">{t('Политика защиты (EN)', 'Protection Policy (EN)')}</span>
               <textarea
                 rows={3}
                 disabled={!isAdmin}

@@ -243,7 +243,7 @@ export default function TripBundleDrawer({
                   <Layers className="w-4 h-4" />
                 </div>
                 <div>
-                  <h2 className="font-display font-bold text-base text-[#14171A]">
+                  <h2 className="text-panel text-[#14171A]">
                     {t('Единый маршрут поездки', 'One-Stop Trip Bundle')}
                   </h2>
                   <p className="text-[11px] text-[#5E666E]">
@@ -270,7 +270,7 @@ export default function TripBundleDrawer({
                 <div className="bg-white border border-[#157F56]/30 rounded-2xl p-6 text-center space-y-4">
                   <CheckCircle2 className="w-10 h-10 text-[#157F56] mx-auto" />
                   <div className="space-y-1">
-                    <h3 className="font-display font-bold text-lg text-[#14171A]">
+                    <h3 className="text-card text-[#14171A]">
                       {receiptInfo.invoiceStatus === 'unpaid'
                         ? t('Единый счёт сформирован', 'Unified Bundle Invoice Ready')
                         : t('Пакет подтверждён с эскроу-защитой', 'Trip Bundle Confirmed in Escrow')}
@@ -312,7 +312,7 @@ export default function TripBundleDrawer({
               ) : items.length === 0 ? (
                 <div className="bg-white border border-dashed border-[#14171A]/[0.16] rounded-2xl p-8 text-center space-y-3">
                   <Sparkles className="w-8 h-8 text-[#C89B3C] mx-auto" />
-                  <h3 className="font-display font-bold text-base text-[#14171A]">
+                  <h3 className="text-card text-[#14171A]">
                     {t('Маршрут пока пуст', 'Your concierge bag is empty')}
                   </h3>
                   <p className="text-[#5E666E] leading-relaxed">

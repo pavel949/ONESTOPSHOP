@@ -13,6 +13,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { PlatformRole, VisaType } from '../types';
+import { useLanguage } from '../i18n';
 
 interface OnboardingQuizProps {
   destinations: Array<{ id: string; name: string }>;
@@ -52,6 +53,7 @@ export default function OnboardingQuiz({
   onQuizComplete,
   onClose,
 }: OnboardingQuizProps) {
+  const { t } = useLanguage();
   const [step, setStep] = useState(1);
 
   const [role, setRole] = useState<PlatformRole>('expat');
@@ -151,78 +153,78 @@ export default function OnboardingQuiz({
     switch (role) {
       case 'tourist':
         return {
-          title: 'Short-Stay Explore Path Ready',
-          tagline: 'Vetted coastal villas, airport fast-track, and flexible leases.',
+          title: t('Маршрут для краткосрочного отдыха готов', 'Short-Stay Explore Path Ready'),
+          tagline: t('Проверенные виллы у моря, fast-track в аэропорту и гибкая аренда.', 'Vetted coastal villas, airport fast-track, and flexible leases.'),
           points: [
             {
-              title: 'Curated Residences',
-              text: 'Direct access to vetted beachfront villas and serviced apartments with transparent monthly rates.',
+              title: t('Отобранные объекты', 'Curated Residences'),
+              text: t('Прямой доступ к проверенным виллам у пляжа и сервисным апартаментам с прозрачными месячными ценами.', 'Direct access to vetted beachfront villas and serviced apartments with transparent monthly rates.'),
             },
             {
-              title: 'VIP Arrival Logistics',
-              text: 'Schedule fast-track immigration and private chauffeur transfers from arrival.',
+              title: t('VIP-встреча по прилёте', 'VIP Arrival Logistics'),
+              text: t('Fast-track паспортного контроля и трансфер с личным водителем с момента прилёта.', 'Schedule fast-track immigration and private chauffeur transfers from arrival.'),
             },
             {
-              title: 'Payment Protection',
-              text: 'All bookings are covered by verified lease protection and 24/7 local support.',
+              title: t('Защита платежей', 'Payment Protection'),
+              text: t('Все бронирования защищены проверенным договором и поддержкой на месте 24/7.', 'All bookings are covered by verified lease protection and 24/7 local support.'),
             },
           ],
         };
       case 'investor':
         return {
-          title: 'Property Investor Path Ready',
-          tagline: 'Yield modeling, foreign-quota verification, and turnkey management.',
+          title: t('Маршрут инвестора готов', 'Property Investor Path Ready'),
+          tagline: t('Моделирование доходности, проверка иностранной квоты и управление под ключ.', 'Yield modeling, foreign-quota verification, and turnkey management.'),
           points: [
             {
-              title: 'Scenario Yield Calculator',
-              text: 'Stress-test occupancy rates and daily pricing against realistic neighborhood benchmarks.',
+              title: t('Калькулятор сценариев доходности', 'Scenario Yield Calculator'),
+              text: t('Проверьте загрузку и цены за ночь на реальных показателях района.', 'Stress-test occupancy rates and daily pricing against realistic neighborhood benchmarks.'),
             },
             {
-              title: 'Legal Due Diligence',
-              text: 'Verify foreign freehold quotas and 30-year registered leasehold structures with vetted counsel.',
+              title: t('Юридическая проверка', 'Legal Due Diligence'),
+              text: t('Проверка иностранной квоты фрихолд и 30-летнего лизхолда с проверенными юристами.', 'Verify foreign freehold quotas and 30-year registered leasehold structures with vetted counsel.'),
             },
             {
-              title: 'Turnkey Management',
-              text: 'Transition directly into a 15% flat-rate property management setup post-closing.',
+              title: t('Управление под ключ', 'Turnkey Management'),
+              text: t('После сделки — сразу управление объектом по фиксированной ставке 15%.', 'Transition directly into a 15% flat-rate property management setup post-closing.'),
             },
           ],
         };
       case 'owner':
         return {
-          title: 'Property Owner Portal Ready',
-          tagline: 'Track occupancy, sync booking channels, and dispatch repairs.',
+          title: t('Кабинет владельца готов', 'Property Owner Portal Ready'),
+          tagline: t('Отслеживайте загрузку, синхронизируйте каналы бронирования и вызывайте мастеров.', 'Track occupancy, sync booking channels, and dispatch repairs.'),
           points: [
             {
-              title: 'Channel Synchronization',
-              text: 'Manage availability across Airbnb, Booking.com, and Expedia from one workspace.',
+              title: t('Синхронизация каналов', 'Channel Synchronization'),
+              text: t('Управляйте доступностью в Airbnb, Booking.com и Expedia из одного кабинета.', 'Manage availability across Airbnb, Booking.com, and Expedia from one workspace.'),
             },
             {
-              title: 'Maintenance Dispatch',
-              text: 'Log cleaning and repair work orders with vetted local contractors.',
+              title: t('Вызов мастеров', 'Maintenance Dispatch'),
+              text: t('Заявки на уборку и ремонт проверенным местным подрядчикам.', 'Log cleaning and repair work orders with vetted local contractors.'),
             },
             {
-              title: 'Transparent Payouts',
-              text: 'Review monthly revenue and commission statements in the Finance Console.',
+              title: t('Прозрачные выплаты', 'Transparent Payouts'),
+              text: t('Ежемесячные отчёты о доходе и комиссиях в финансовой консоли.', 'Review monthly revenue and commission statements in the Finance Console.'),
             },
           ],
         };
       case 'expat':
       default:
         return {
-          title: 'Resident Relocation Path Ready',
-          tagline: 'Visa checklists, international schools, banking, and TM30 compliance.',
+          title: t('Маршрут переезда готов', 'Resident Relocation Path Ready'),
+          tagline: t('Визовые чек-листы, международные школы, банки и регистрация TM30.', 'Visa checklists, international schools, banking, and TM30 compliance.'),
           points: [
             {
-              title: 'Visa & Immigration Track',
-              text: 'Step-by-step requirements for DTV, family, and retirement visas.',
+              title: t('Визы и иммиграция', 'Visa & Immigration Track'),
+              text: t('Пошаговые требования для DTV, семейной и пенсионной визы.', 'Step-by-step requirements for DTV, family, and retirement visas.'),
             },
             {
-              title: 'School & Banking Prep',
-              text: 'Coordinate admissions tours and documentation for local bank accounts.',
+              title: t('Школа и банк', 'School & Banking Prep'),
+              text: t('Организуем визиты в школы и документы для открытия местного счёта.', 'Coordinate admissions tours and documentation for local bank accounts.'),
             },
             {
-              title: 'Protected Local Counsel',
-              text: 'Book vetted legal and visa specialists with payment released on completion.',
+              title: t('Проверенные местные юристы', 'Protected Local Counsel'),
+              text: t('Бронируйте проверенных юристов и визовых специалистов — оплата после результата.', 'Book vetted legal and visa specialists with payment released on completion.'),
             },
           ],
         };
@@ -244,7 +246,7 @@ export default function OnboardingQuiz({
             <span className="font-display font-semibold text-sm text-[#F4F4F0] block">
               Relocation &amp; Stay Planner
             </span>
-            <span className="text-xs text-[#9CA3AF]">Personalize your workspace</span>
+            <span className="text-xs text-[#9CA3AF]">{t('Настройте свой кабинет', 'Personalize your workspace')}</span>
           </div>
         </div>
 
@@ -282,7 +284,7 @@ export default function OnboardingQuiz({
               className="space-y-5"
             >
               <div>
-                <h3 className="text-xl font-display font-bold text-[#F4F4F0]">
+                <h3 className="text-card text-[#F4F4F0]">
                   Choose your destination &amp; primary goal
                 </h3>
                 <p className="text-sm text-[#9CA3AF] mt-1">
@@ -291,7 +293,7 @@ export default function OnboardingQuiz({
               </div>
 
               <div className="bg-[#0B0C0E] p-4 rounded-lg border border-white/[0.06] space-y-2">
-                <label className="text-xs text-[#9CA3AF] block">Destination hub</label>
+                <label className="text-xs text-[#9CA3AF] block">{t('Направление', 'Destination hub')}</label>
                 <div className="grid grid-cols-3 gap-2">
                   {destinations.map((dest) => (
                     <button
@@ -315,26 +317,26 @@ export default function OnboardingQuiz({
                   {
                     id: 'expat' as PlatformRole,
                     icon: Briefcase,
-                    title: 'Resident Expat',
-                    desc: 'Visa filings, local banking, long leases & schooling.',
+                    title: t('Резидент-экспат', 'Resident Expat'),
+                    desc: t('Визы, местный банк, долгосрочная аренда и школы.', 'Visa filings, local banking, long leases & schooling.'),
                   },
                   {
                     id: 'investor' as PlatformRole,
                     icon: Coins,
-                    title: 'Property Investor',
-                    desc: 'Yield modeling, freehold condos & due diligence.',
+                    title: t('Инвестор', 'Property Investor'),
+                    desc: t('Доходность, кондо во фрихолд и юридическая проверка.', 'Yield modeling, freehold condos & due diligence.'),
                   },
                   {
                     id: 'tourist' as PlatformRole,
                     icon: Sparkles,
-                    title: 'Short-Stay Visitor',
-                    desc: 'Vetted beachfront villas & arrival transfers.',
+                    title: t('Краткосрочный гость', 'Short-Stay Visitor'),
+                    desc: t('Проверенные виллы у пляжа и трансферы.', 'Vetted beachfront villas & arrival transfers.'),
                   },
                   {
                     id: 'owner' as PlatformRole,
                     icon: Building,
-                    title: 'Property Owner',
-                    desc: 'Occupancy sync, repairs & monthly payouts.',
+                    title: t('Владелец недвижимости', 'Property Owner'),
+                    desc: t('Загрузка, ремонт и ежемесячные выплаты.', 'Occupancy sync, repairs & monthly payouts.'),
                   },
                 ].map((item) => {
                   const Icon = item.icon;
@@ -358,7 +360,7 @@ export default function OnboardingQuiz({
                         <Icon className="w-4 h-4" />
                       </div>
                       <div>
-                        <h4 className="font-semibold text-sm text-[#F4F4F0]">{item.title}</h4>
+                        <h4 className="text-subhead text-[#F4F4F0]">{item.title}</h4>
                         <p className="text-xs text-[#9CA3AF] mt-0.5 leading-snug">{item.desc}</p>
                       </div>
                     </button>
@@ -378,7 +380,7 @@ export default function OnboardingQuiz({
               className="space-y-5"
             >
               <div>
-                <h3 className="text-xl font-display font-bold text-[#F4F4F0]">
+                <h3 className="text-card text-[#F4F4F0]">
                   Client profile details
                 </h3>
                 <p className="text-sm text-[#9CA3AF] mt-1">
@@ -389,22 +391,22 @@ export default function OnboardingQuiz({
               <div className="bg-[#0B0C0E] p-5 rounded-lg border border-white/[0.06] space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-[#9CA3AF] block text-xs mb-1">Full legal name</label>
+                    <label className="text-[#9CA3AF] block text-xs mb-1">{t('Полное имя (как в паспорте)', 'Full legal name')}</label>
                     <input
                       type="text"
                       required
-                      placeholder="Your full name"
+                      placeholder={t('Ваше полное имя', 'Your full name')}
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       className="w-full bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-2.5 text-sm focus:border-[#E5B84B] outline-none rounded-md"
                     />
                   </div>
                   <div>
-                    <label className="text-[#9CA3AF] block text-xs mb-1">Nationality</label>
+                    <label className="text-[#9CA3AF] block text-xs mb-1">{t('Гражданство', 'Nationality')}</label>
                     <input
                       type="text"
                       required
-                      placeholder="e.g. United Kingdom"
+                      placeholder={t('напр. Россия', 'e.g. United Kingdom')}
                       value={nationality}
                       onChange={(e) => setNationality(e.target.value)}
                       className="w-full bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-2.5 text-sm focus:border-[#E5B84B] outline-none rounded-md"
@@ -413,7 +415,7 @@ export default function OnboardingQuiz({
                 </div>
 
                 <div>
-                  <label className="text-[#9CA3AF] block text-xs mb-1">Email address</label>
+                  <label className="text-[#9CA3AF] block text-xs mb-1">{t('Email', 'Email address')}</label>
                   <input
                     type="email"
                     required
@@ -446,7 +448,7 @@ export default function OnboardingQuiz({
               className="space-y-5"
             >
               <div>
-                <h3 className="text-xl font-display font-bold text-[#F4F4F0]">
+                <h3 className="text-card text-[#F4F4F0]">
                   Household, budget &amp; priority services
                 </h3>
                 <p className="text-sm text-[#9CA3AF] mt-1">
@@ -458,8 +460,8 @@ export default function OnboardingQuiz({
                 <div className="grid grid-cols-3 gap-2">
                   {[
                     { id: 'solo' as const, label: 'Solo' },
-                    { id: 'couple' as const, label: 'Couple' },
-                    { id: 'family' as const, label: 'Family' },
+                    { id: 'couple' as const, label: t('Пара', 'Couple') },
+                    { id: 'family' as const, label: t('Семья', 'Family') },
                   ].map((item) => (
                     <button
                       key={item.id}
@@ -477,7 +479,7 @@ export default function OnboardingQuiz({
                 </div>
 
                 <div className="bg-[#0B0C0E] p-4 rounded-lg border border-white/[0.06] text-center space-y-2">
-                  <span className="text-xs text-[#9CA3AF] block">Monthly accommodation budget</span>
+                  <span className="text-xs text-[#9CA3AF] block">{t('Месячный бюджет на жильё', 'Monthly accommodation budget')}</span>
                   <span className="text-2xl font-display font-bold text-[#E5B84B] font-mono tabular-nums block">
                     ${budgetRange.toLocaleString()} USD
                   </span>
@@ -498,13 +500,13 @@ export default function OnboardingQuiz({
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs text-[#9CA3AF] block">Priority services to coordinate</label>
+                  <label className="text-xs text-[#9CA3AF] block">{t('Приоритетные услуги', 'Priority services to coordinate')}</label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {[
                       { id: 'visa', label: 'DTV / Immigration Visa Filing' },
-                      { id: 'banking', label: 'Local Bank Account Setup' },
-                      { id: 'escrow', label: 'Protected Lease & Deposit Check' },
-                      { id: 'schools', label: 'International School Tours' },
+                      { id: 'banking', label: t('Открытие местного счёта', 'Local Bank Account Setup') },
+                      { id: 'escrow', label: t('Проверка договора и депозита', 'Protected Lease & Deposit Check') },
+                      { id: 'schools', label: t('Визиты в международные школы', 'International School Tours') },
                     ].map((serv) => {
                       const isSelected = services.includes(serv.id);
                       return (
@@ -546,7 +548,7 @@ export default function OnboardingQuiz({
                 <span className="text-xs font-medium text-emerald-400 block mb-1">
                   Tailored plan saved to your hub
                 </span>
-                <h3 className="text-xl font-display font-bold text-[#F4F4F0]">{tourData.title}</h3>
+                <h3 className="text-card text-[#F4F4F0]">{tourData.title}</h3>
                 <p className="text-sm text-[#9CA3AF] mt-1">{tourData.tagline}</p>
               </div>
 
@@ -557,7 +559,7 @@ export default function OnboardingQuiz({
                       {idx + 1}
                     </div>
                     <div>
-                      <h4 className="font-semibold text-[#F4F4F0] text-sm">{pt.title}</h4>
+                      <h4 className="text-subhead text-[#F4F4F0]">{pt.title}</h4>
                       <p className="text-[#9CA3AF] mt-0.5 leading-relaxed">{pt.text}</p>
                     </div>
                   </div>

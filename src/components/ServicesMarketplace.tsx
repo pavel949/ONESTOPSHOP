@@ -54,6 +54,7 @@ import {
   buildAdminMailtoUrl,
   buildAdminWhatsAppUrl,
 } from '../utils/contactRouting';
+import { enumLabel } from '../utils/enumLabels';
 
 export type ServicesFilterKey =
   | 'All'
@@ -61,6 +62,7 @@ export type ServicesFilterKey =
   | ServiceProvider['category'];
 
 interface ServicesMarketplaceProps {
+  externalSearchQuery?: { query: string; timestamp: number } | null;
   providers: ServiceProvider[];
   catalogOfferings?: CatalogOffering[];
   catalogVerticals?: CatalogVertical[];
@@ -196,11 +198,17 @@ export default function ServicesMarketplace({
   onCreateEnquiry,
   profile,
   loading,
+  externalSearchQuery,
 }: ServicesMarketplaceProps) {
   const { lang, t } = useLanguage();
   const { formatPrice, currency } = useCurrency();
   const [selectedCategory, setSelectedCategory] = useState<ServicesFilterKey>(initialCategory);
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    if (!externalSearchQuery) return;
+    setSearchQuery(externalSearchQuery.query || '');
+  }, [externalSearchQuery]);
   const [teamFilter, setTeamFilter] = useState<'all' | 'inhouse' | 'partner'>('all');
   const [billingFilter, setBillingFilter] = useState<'all' | 'one_off' | 'monthly'>('all');
   const [areaFilter, setAreaFilter] = useState<string>('All');
@@ -399,7 +407,7 @@ export default function ServicesMarketplace({
 
     if (q) {
       const catMeta = canonicalServiceCategories.find((c) => c.id === prov.category);
-      const hay = `${prov.name} ${prov.description} ${prov.category} ${catMeta?.labelRu || ''} ${catMeta?.labelEn || ''}`.toLowerCase();
+      const hay = `${prov.name} ${prov.description} ${enumLabel(prov.category, t)} ${catMeta?.labelRu || ''} ${catMeta?.labelEn || ''}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -765,7 +773,7 @@ export default function ServicesMarketplace({
           <p className="text-xs font-semibold text-[#A57A22]">
             {destinationName} · {t('40+ штатных специалистов и проверенные партнёры', '40+ Local Staff & Trusted Partner Network')}
           </p>
-          <h2 className="font-display font-bold text-3xl tracking-tight text-[#14171A]">
+          <h2 className="text-section text-[#14171A]">
             {activeGroupMeta
               ? lang === 'ru'
                 ? activeGroupMeta.labelRu
@@ -1002,7 +1010,7 @@ export default function ServicesMarketplace({
                     )}
                   </div>
 
-                  <h3 className="font-display font-semibold text-[#14171A] text-lg group-hover:text-[#0F4C4C] transition-colors">
+                  <h3 className="text-card text-[#14171A] group-hover:text-[#0F4C4C] transition-colors">
                     {off.title}
                   </h3>
 
@@ -1076,7 +1084,7 @@ export default function ServicesMarketplace({
                             <Users className="w-3.5 h-3.5" /> {car.capacity} {t('мест', 'seats')}
                           </span>
                         </div>
-                        <h3 className="font-display font-bold text-base text-[#14171A] leading-snug">
+                        <h3 className="text-card text-[#14171A]">
                           {car.title}
                         </h3>
                         <p className="text-xs text-[#5E666E] line-clamp-2">{car.specs || car.description}</p>
@@ -1187,7 +1195,7 @@ export default function ServicesMarketplace({
                       )}
                     </div>
 
-                    <h3 className="font-display font-semibold text-[#14171A] text-lg group-hover:text-[#0F4C4C] transition-colors">
+                    <h3 className="text-card text-[#14171A] group-hover:text-[#0F4C4C] transition-colors">
                       {provider.name}
                     </h3>
 
@@ -1230,7 +1238,7 @@ export default function ServicesMarketplace({
               <span className="text-[11px] font-semibold text-[#A57A22] uppercase tracking-wider">
                 {t('Прямой консьерж-деск', 'Direct Concierge Desk')}
               </span>
-              <h3 className="font-display font-semibold text-base text-[#14171A] mt-0.5">
+              <h3 className="text-card text-[#14171A] mt-0.5">
                 {t('Нужен нестандартный сервис?', 'Need a Custom Service Quote?')}
               </h3>
               <p className="text-xs text-[#5E666E] mt-1 leading-relaxed">
@@ -1272,7 +1280,7 @@ export default function ServicesMarketplace({
 
           <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-2xl space-y-5 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
             <div>
-              <h3 className="font-display font-semibold text-base text-[#14171A]">
+              <h3 className="text-card text-[#14171A]">
                 {t('Мои заказы и защита оплаты', 'Scheduled Services & Protection')}
               </h3>
               <p className="text-xs text-[#5E666E] mt-1">
@@ -1320,7 +1328,7 @@ export default function ServicesMarketplace({
                             {ticket.providerName}
                           </span>
                           <span className="text-xs text-[#5E666E] capitalize">
-                            {ticket.category} ·{' '}
+                            {enumLabel(ticket.category, t)} ·{' '}
                             <span className="font-mono tabular-nums">{ticket.dateScheduled}</span>
                           </span>
                         </div>
@@ -1333,7 +1341,7 @@ export default function ServicesMarketplace({
                                 : 'text-[#0F4C4C]'
                           }`}
                         >
-                          {ticket.status.replace('_', ' ')}
+                          {enumLabel(ticket.status, t)}
                         </span>
                       </div>
 
@@ -1410,7 +1418,7 @@ export default function ServicesMarketplace({
                   <div className="w-12 h-12 rounded-xl bg-[#ECF7F2] border border-[#157F56]/30 text-[#157F56] flex items-center justify-center mx-auto">
                     <CheckCircle className="w-6 h-6" />
                   </div>
-                  <h4 className="font-display font-semibold text-[#14171A] text-lg">
+                  <h4 className="text-subhead text-[#14171A]">
                     {t('Сервис запланирован', 'Service Scheduled')}
                   </h4>
                   <p className="text-xs text-[#5E666E] leading-relaxed">
@@ -1460,7 +1468,7 @@ export default function ServicesMarketplace({
               ) : (
                 <div className="p-6 space-y-4 text-sm">
                   <div>
-                    <h4 className="font-display font-semibold text-[#14171A] text-base">
+                    <h4 className="text-subhead text-[#14171A]">
                       {bookedItemTitle}
                     </h4>
                     <p className="text-[#5E666E] mt-0.5 text-xs capitalize">
@@ -1889,7 +1897,7 @@ export default function ServicesMarketplace({
                       type="text"
                       required
                       maxLength={160}
-                      placeholder="e.g. Andaman Relocation Legal"
+                      placeholder={t('напр. Andaman Relocation Legal', 'e.g. Andaman Relocation Legal')}
                       value={newProv.name}
                       onChange={(e) => setNewProv({ ...newProv, name: e.target.value })}
                       className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none focus:border-[#0F4C4C]"

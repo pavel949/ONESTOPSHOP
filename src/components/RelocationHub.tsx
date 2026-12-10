@@ -214,7 +214,7 @@ export default function RelocationHub({
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#A57A22]">
             {destinationName} · {t('Визы, документы и переезд на ПМЖ', 'Visas, Documents & Relocation')}
           </p>
-          <h2 className="font-display font-bold text-3xl tracking-tight text-[#14171A]">
+          <h2 className="text-section text-[#14171A]">
             {t('План релокации и иммиграционный гид', 'Relocation Blueprint & Advisor')}
           </h2>
           <p className="text-sm text-[#5E666E] leading-relaxed">
@@ -247,7 +247,7 @@ export default function RelocationHub({
               </div>
 
               <div>
-                <h3 className="font-display font-semibold text-lg text-[#14171A]">
+                <h3 className="text-card text-[#14171A]">
                   {t('Выберите вашу цель переезда', 'Select your pathway')}
                 </h3>
                 <p className="text-xs text-[#5E666E] mt-0.5">
@@ -282,7 +282,7 @@ export default function RelocationHub({
 
             <div className="p-6 space-y-3">
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-semibold text-[#5E666E]">
+                <h4 className="text-eyebrow text-[#5E666E]">
                   {t('Ключевые этапы переезда', 'Recommended milestones')}
                 </h4>
                 <button
@@ -428,7 +428,7 @@ export default function RelocationHub({
         <div className="lg:col-span-7 bg-white rounded-2xl border border-[#14171A]/[0.08] shadow-[0_2px_14px_rgba(20,23,26,0.04)] flex flex-col min-h-[560px] max-h-[680px] overflow-hidden">
           <div className="bg-[#FAF8F4] px-6 py-4 border-b border-[#14171A]/[0.08] flex items-center justify-between gap-4">
             <div>
-              <h3 className="font-display font-semibold text-sm text-[#14171A]">
+              <h3 className="text-subhead text-[#14171A]">
                 {t(`Консультант по переезду: ${destinationName}`, `${destinationName} Relocation Advisor`)}
               </h3>
               <p className="text-xs text-[#5E666E] mt-0.5">

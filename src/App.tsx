@@ -1654,7 +1654,7 @@ function AppContent() {
     return (
       <div className="min-h-screen bg-[#FAF8F4] flex flex-col items-center justify-center p-6 text-center text-[#14171A]">
         <RotateCw className="w-7 h-7 text-[#0F4C4C] animate-spin mb-4" strokeWidth={1.75} />
-        <h2 className="text-base font-display font-bold tracking-tight">
+        <h2 className="text-panel">
           {t('Загружаем ваш консьерж-сервис', 'Preparing your concierge')}
         </h2>
         <p className="text-sm text-[#5E666E] mt-1">
@@ -1732,7 +1732,7 @@ function AppContent() {
             <nav
               ref={navMenuRef}
               className="hidden lg:flex items-center gap-5"
-              aria-label="Primary navigation"
+              aria-label={t('Основная навигация', 'Primary navigation')}
             >
               {primaryNavItems.map((item) => {
                 const isActive = activeTab === item.id;
@@ -2419,7 +2419,7 @@ function AppContent() {
           {/* Mobile compact nav row */}
           <nav
             className="flex lg:hidden items-center gap-5 px-6 pb-2.5 overflow-x-auto border-t border-[#14171A]/[0.06]"
-            aria-label="Mobile navigation"
+            aria-label={t('Мобильная навигация', 'Mobile navigation')}
           >
             {primaryNavItems.map((item) => {
               const isActive = activeTab === item.id;
@@ -2883,7 +2883,7 @@ function AppContent() {
                     />
                   ) : (
                     <div className="bg-white border border-[#14171A]/[0.08] shadow-[0_2px_14px_rgba(20,23,26,0.05)] rounded-2xl p-10 text-center space-y-4">
-                      <h2 className="font-display font-bold text-2xl text-[#14171A]">
+                      <h2 className="text-section text-[#14171A]">
                         {t('Войдите, чтобы открыть «Мой хаб»', 'Sign in to open My Abroad Hub')}
                       </h2>
                       <p className="text-sm text-[#5E666E] max-w-md mx-auto leading-relaxed">
@@ -3040,9 +3040,24 @@ function AppContent() {
           handlers={{
             onBookStay: handleBookStay,
             onBookComplexUnit: handleBookComplexUnit,
-            onBookOffering: handleBookOffering,
-            onBookCharter: handleBookCharter,
-            onBookService: handleBookService,
+            // Bundle payloads use cart-friendly field names; map them onto the canonical booking handlers.
+            onBookOffering: ({ bookingDate, participants, linkedBookingId, optionLabel, notes, optionPriceUsd: _optionPrice, ...rest }) =>
+              handleBookOffering({
+                ...rest,
+                quantity: participants,
+                scheduledDate: bookingDate,
+                relatedBookingId: linkedBookingId,
+                notes: [optionLabel, notes].filter(Boolean).join(' · ') || undefined,
+              }),
+            onBookCharter: ({ bookingDate, ...rest }) =>
+              handleBookCharter({ ...rest, startDate: bookingDate }),
+            onBookService: ({ serviceDate, address, linkedBookingId, packageLabel, notes, packageId: _pkgId, packagePriceUsd: _pkgPrice, ...rest }) =>
+              handleBookService({
+                ...rest,
+                dateScheduled: serviceDate,
+                relatedBookingId: linkedBookingId,
+                notes: [packageLabel, address, notes].filter(Boolean).join(' · ') || undefined,
+              }),
           }}
           onRequireAuth={handleSignIn}
           onGoToMyHub={() => setActiveTab('crm-profile')}
@@ -3207,7 +3222,7 @@ function AppContent() {
                   <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
                 </a>
                 <a
-                  href={buildAdminMailtoUrl(`One-Stop Abroad Concierge (${activeDestinationName})`)}
+                  href={buildAdminMailtoUrl(`One-Stop Abroad Concierge (${activeDestinationName})`, "")}
                   className="flex items-center gap-2 text-[#5E666E] hover:text-[#0F4C4C]"
                 >
                   <Mail className="w-3.5 h-3.5 text-[#0F4C4C]" />

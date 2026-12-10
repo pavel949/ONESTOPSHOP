@@ -446,7 +446,7 @@ export default function InvestmentRealEstate({
           <p className="text-xs font-semibold text-[#A57A22]">
             {destinationName} · {t('Новостройки, вторичный рынок и реестр застройщиков', 'New Builds, Resale & Vetted Developers')}
           </p>
-          <h2 className="font-display font-bold text-3xl tracking-tight text-[#14171A]">
+          <h2 className="text-section text-[#14171A]">
             {t('Инвестиции и покупка недвижимости', 'Real Estate Sales & Yield Investments')}
           </h2>
           <p className="text-sm text-[#5E666E] leading-relaxed">
@@ -576,7 +576,7 @@ export default function InvestmentRealEstate({
                         <span aria-hidden="true">·</span>
                         <span className="text-[#0F4C4C]">{dev.specialtyArea}</span>
                       </div>
-                      <h3 className="font-display font-bold text-xl text-[#14171A]">{dev.name}</h3>
+                      <h3 className="text-card text-[#14171A]">{dev.name}</h3>
                     </div>
 
                     <div className="text-right shrink-0">
@@ -837,7 +837,7 @@ export default function InvestmentRealEstate({
                           )}
                         </div>
 
-                        <h3 className="font-display font-bold text-[#14171A] text-base leading-snug group-hover:text-[#0F4C4C] transition-colors">
+                        <h3 className="text-card text-[#14171A] group-hover:text-[#0F4C4C] transition-colors">
                           {p.title}
                         </h3>
 
@@ -1062,7 +1062,7 @@ export default function InvestmentRealEstate({
 
                 <div className="space-y-3">
                   <div>
-                    <h4 className="font-display font-semibold text-[#14171A] text-sm">
+                    <h4 className="text-subhead text-[#14171A]">
                       {t('Параметры расчёта', 'Scenario Assumptions')}
                     </h4>
                     <p className="text-xs text-[#5E666E] mt-0.5">

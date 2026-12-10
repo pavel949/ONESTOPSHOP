@@ -347,7 +347,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
           }`}
         >
           <div className="bg-white p-1.5 rounded-md border border-[#14171A]/10 shrink-0">
-            <svg width="64" height="64" viewBox="0 0 21 21" aria-label="Thai PromptPay QR">
+            <svg width="64" height="64" viewBox="0 0 21 21" aria-label={t('QR-код Thai PromptPay', 'Thai PromptPay QR')}>
               {qrCells.map((row, y) =>
                 row.map((on, x) =>
                   on ? <rect key={`${x}_${y}`} x={x} y={y} width="1" height="1" fill="#14171A" /> : null

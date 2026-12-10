@@ -189,7 +189,7 @@ export default function FirstScreenConcierge({
               </span>
             </div>
 
-            <h1 className="font-display font-extrabold text-3xl sm:text-4xl lg:text-[46px] text-white leading-[1.1] tracking-[-0.025em]">
+            <h1 className="text-display text-white">
               {lang === 'ru' ? (
                 <>
                   Ваш дом, сервис и{' '}
