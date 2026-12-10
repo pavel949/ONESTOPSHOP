@@ -3278,7 +3278,7 @@ function AppContent() {
               <ul className="space-y-2">
                 {[
                   {
-                    label: t('Аренда вилл и комплексов', 'Stays, Villas & Projects'),
+                    label: t('Аренда', 'Stays'),
                     onClick: () => {
                       setActiveTab('stays');
                       setActiveProjectId(null);
@@ -3286,28 +3286,28 @@ function AppContent() {
                     },
                   },
                   {
-                    label: t('Впечатления и яхты', 'Experiences & Yachts'),
+                    label: t('Впечатления', 'Experiences'),
                     onClick: () => {
                       setActiveTab('experiences');
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     },
                   },
                   {
-                    label: t('Сервисы, быт и аренда авто', 'Services, Home Care & Cars'),
+                    label: t('Сервисы', 'Services'),
                     onClick: () => {
                       setActiveTab('services');
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     },
                   },
                   {
-                    label: t('Особые ситуации и визы', 'Expat Life & Visas'),
+                    label: t('Особые ситуации', 'Expat Life'),
                     onClick: () => {
                       setActiveTab('situations');
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     },
                   },
                   {
-                    label: t('Покупка, новостройки и ROI', 'New Builds, Resale & ROI'),
+                    label: t('Покупка и ROI', 'Buy & ROI'),
                     onClick: () => {
                       setActiveTab('investments');
                       window.scrollTo({ top: 0, behavior: 'smooth' });
