@@ -30,6 +30,7 @@ import {
   Copy,
 } from 'lucide-react';
 import { useLanguage } from '../i18n';
+import type { ListingAssignment } from '../services/firestoreService';
 import { AttachToCaseButton, MessageAttachments } from './CaseAttachments';
 import { useCurrency } from '../currency';
 import AdminPropertyStudioModal, { StudioUnitDraft } from './AdminPropertyStudioModal';
@@ -174,6 +175,7 @@ interface ConsolesProps {
     verificationTier: PartnerAccount['verificationTier'];
     commissionOverridePct?: number | null;
     adminNotes?: string;
+    assignListings?: ListingAssignment[];
   }) => Promise<void>;
   onUpsertPromotion?: (promo: Omit<PlatformPromotion, 'id'> & { id?: string }) => Promise<void>;
   onDeletePromotion?: (promoId: string) => Promise<void>;

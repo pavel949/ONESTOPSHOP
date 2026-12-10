@@ -26,6 +26,7 @@ import {
   ServiceProvider,
 } from '../types';
 import { useLanguage } from '../i18n';
+import type { ListingAssignment } from '../services/firestoreService';
 import { useCurrency } from '../currency';
 import { buildWhatsAppUrl } from '../utils/contactRouting';
 import { enumLabel } from '../utils/enumLabels';
@@ -48,6 +49,7 @@ interface AdminPlatformGrowthPanelsProps {
     verificationTier: PartnerAccount['verificationTier'];
     commissionOverridePct?: number | null;
     adminNotes?: string;
+    assignListings?: ListingAssignment[];
   }) => Promise<void>;
   onUpsertPromotion: (promo: Omit<PlatformPromotion, 'id'> & { id?: string }) => Promise<void>;
   onDeletePromotion: (promoId: string) => Promise<void>;
@@ -91,6 +93,18 @@ export default function AdminPlatformGrowthPanels({
     >
   >({});
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [assignByPartner, setAssignByPartner] = useState<Record<string, string[]>>({});
+
+  /** Listings a partner of this track can take over; key = `${collection}:${id}`. */
+  const listingsForTrack = (acc: PartnerAccount) => {
+    if (acc.track === 'property_owner') {
+      return propertyComplexes.map((p) => ({ key: `properties:${p.id}`, title: `${p.title} · ${p.area}`, ownerId: p.ownerId }));
+    }
+    if (acc.track === 'experience_operator') {
+      return catalogOfferings.map((o) => ({ key: `catalogOfferings:${o.id}`, title: `${o.title} · ${o.area}`, ownerId: o.ownerId }));
+    }
+    return serviceProviders.map((sp) => ({ key: `serviceProviders:${sp.id}`, title: sp.name, ownerId: sp.ownerId }));
+  };
 
   // Promo Creator state
   const [promoDraft, setPromoDraft] = useState({
@@ -147,7 +161,15 @@ export default function AdminPlatformGrowthPanels({
         commissionOverridePct:
           typeof parsedRate === 'number' && Number.isFinite(parsedRate) ? parsedRate : undefined,
         adminNotes: draft?.adminNotes ?? acc.adminNotes,
+        assignListings:
+          nextStatus === 'approved'
+            ? (assignByPartner[acc.id] || []).map((key) => {
+                const [collection, id] = key.split(':');
+                return { collection: collection as ListingAssignment['collection'], id };
+              })
+            : undefined,
       });
+      setAssignByPartner((prev) => ({ ...prev, [acc.id]: [] }));
     } finally {
       setBusyId(null);
     }
@@ -362,6 +384,38 @@ export default function AdminPlatformGrowthPanels({
                         className="w-full bg-[#141619] border border-white/[0.1] rounded-md px-2.5 py-2 text-[#F4F4F0]"
                       />
                     </label>
+
+                    <div className="space-y-1 sm:col-span-2">
+                      <span className="text-[#9CA3AF] block">
+                        {t('Передать объекты партнёру (заявки пойдут ему)', 'Assign listings (their requests route to this partner)')}
+                      </span>
+                      <div className="max-h-36 overflow-y-auto rounded-md border border-white/[0.1] divide-y divide-white/[0.06]">
+                        {listingsForTrack(acc).map((item) => {
+                          const owned = item.ownerId === acc.userId;
+                          const picked = (assignByPartner[acc.id] || []).includes(item.key);
+                          return (
+                            <label key={item.key} className="flex items-center gap-2 px-2.5 py-1.5 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                disabled={owned}
+                                checked={owned || picked}
+                                onChange={(e) =>
+                                  setAssignByPartner((prev) => {
+                                    const cur = prev[acc.id] || [];
+                                    return {
+                                      ...prev,
+                                      [acc.id]: e.target.checked ? [...cur, item.key] : cur.filter((k) => k !== item.key),
+                                    };
+                                  })
+                                }
+                              />
+                              <span className="truncate">{item.title}</span>
+                              {owned && <span className="ml-auto text-[11px] text-emerald-500">{t('Уже у партнёра', 'Assigned')}</span>}
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
 
                     <div className="flex items-center gap-2">
                       <button

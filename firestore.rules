@@ -969,7 +969,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser() && isValidId(stayId) && isValidStay(incoming())
         && incoming().id == existing().id
-        && incoming().ownerId == existing().ownerId
+        && (incoming().ownerId == existing().ownerId || isAdmin())
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
@@ -996,7 +996,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser() && isValidId(providerId) && isValidServiceProvider(incoming())
         && incoming().id == existing().id
-        && incoming().ownerId == existing().ownerId
+        && (incoming().ownerId == existing().ownerId || isAdmin())
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
@@ -1023,7 +1023,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser() && isValidId(propertyId) && isValidInvestmentProperty(incoming())
         && incoming().id == existing().id
-        && incoming().ownerId == existing().ownerId
+        && (incoming().ownerId == existing().ownerId || isAdmin())
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
@@ -1050,7 +1050,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser() && isValidId(charterId) && isValidCharter(incoming())
         && incoming().id == existing().id
-        && incoming().ownerId == existing().ownerId
+        && (incoming().ownerId == existing().ownerId || isAdmin())
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
@@ -1077,7 +1077,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser() && isValidId(propertyId) && isValidPropertyComplex(incoming())
         && incoming().id == existing().id
-        && incoming().ownerId == existing().ownerId
+        && (incoming().ownerId == existing().ownerId || isAdmin())
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
@@ -1154,7 +1154,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser() && isValidId(offeringId) && isValidCatalogOffering(incoming())
         && incoming().id == existing().id
-        && incoming().ownerId == existing().ownerId
+        && (incoming().ownerId == existing().ownerId || isAdmin())
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (

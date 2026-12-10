@@ -3471,12 +3471,19 @@ export async function submitPartnerApplication(params: {
   }
 }
 
+export interface ListingAssignment {
+  collection: 'properties' | 'catalogOfferings' | 'serviceProviders' | 'stays' | 'charters';
+  id: string;
+}
+
 export async function updatePartnerAccountAdmin(params: {
   partnerId: string;
   status: PartnerAccount['status'];
   verificationTier: PartnerAccount['verificationTier'];
   commissionOverridePct?: number | null;
   adminNotes?: string;
+  /** Listings handed to the partner on approval: enquiries and bookings then route to them. */
+  assignListings?: ListingAssignment[];
 }): Promise<void> {
   const cleanId = sanitizeId(params.partnerId);
   try {
@@ -3521,6 +3528,23 @@ export async function updatePartnerAccountAdmin(params: {
             updatedAt: serverTimestamp(),
           });
         }
+        for (const item of (params.assignListings || []).slice(0, 100)) {
+          batch.update(doc(db, item.collection, sanitizeId(item.id)), {
+            ownerId: targetUid,
+            updatedAt: serverTimestamp(),
+          });
+        }
+        const assigned = params.assignListings?.length || 0;
+        batch.set(doc(db, 'users', targetUid, 'notifications', `partner_${cleanId}_approved`), {
+          id: `partner_${cleanId}_approved`,
+          kind: 'partner_approved',
+          titleRu: 'Партнёрский кабинет активирован',
+          titleEn: 'Your partner account is active',
+          bodyRu: assigned ? `Вам передано объектов: ${assigned}. Заявки будут приходить в кабинет.` : 'Добавьте объекты, чтобы получать заявки.',
+          bodyEn: assigned ? `${assigned} listing(s) assigned to you. Requests will arrive in your cabinet.` : 'Add your listings to start receiving requests.',
+          read: false,
+          createdAt: serverTimestamp(),
+        });
       }
     }
 

@@ -34,6 +34,7 @@ import {
   fetchInvestmentProperties,
   fetchCharters,
   fetchOperationalRecords,
+  type ListingAssignment,
   createStayBooking,
   createCharterBooking,
   createServiceOrder,
@@ -1490,6 +1491,7 @@ function AppContent() {
     verificationTier: PartnerAccount['verificationTier'];
     commissionOverridePct?: number | null;
     adminNotes?: string;
+    assignListings?: ListingAssignment[];
   }) => {
     if (!firebaseUser || !isAdmin) return;
     await updatePartnerAccountAdmin(params);

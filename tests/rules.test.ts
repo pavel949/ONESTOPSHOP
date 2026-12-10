@@ -158,3 +158,28 @@ describe('notifications inbox', () => {
     await assertFails(updateDoc(doc(other(), 'users', 'guestA', 'notifications', 'n1'), { read: true }));
   });
 });
+
+describe('partner listing assignment', () => {
+  const provider = {
+    id: 'sp_1', destinationId: 'phuket', name: 'Visa Desk', category: 'visa', rating: 4.8,
+    priceRate: 'per case', priceAmount: 120, verifiedBadge: true, description: 'Visa help',
+    ownerId: 'adminUid', approvalStatus: 'approved',
+  };
+  const admin = () => env.authenticatedContext('adminUid', { email: 'ops@example.com', email_verified: true }).firestore();
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'admins', 'adminUid'), { uid: 'adminUid' });
+      await setDoc(doc(db, 'serviceProviders', 'sp_1'), { ...provider, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    });
+  });
+
+  it('admin can hand a listing to a partner', async () => {
+    await assertSucceeds(updateDoc(doc(admin(), 'serviceProviders', 'sp_1'), { ownerId: 'guestA', updatedAt: serverTimestamp() }));
+  });
+
+  it('a non-admin cannot take ownership', async () => {
+    await assertFails(updateDoc(doc(guest(), 'serviceProviders', 'sp_1'), { ownerId: 'guestA', updatedAt: serverTimestamp() }));
+  });
+});
