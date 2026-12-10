@@ -53,6 +53,7 @@ import {
   getPropertyDisplayCode,
 } from '../utils/contactRouting';
 import { useLanguage } from '../i18n';
+import PhotoUploadButton from './PhotoUploadButton';
 import GoogleMapsLocationPicker, { ImportedGooglePlaceDetails } from './GoogleMapsLocationPicker';
 import CanonicalCalendar from './CanonicalCalendar';
 import { enumLabel } from '../utils/enumLabels';
@@ -2652,6 +2653,18 @@ export default function AdminPropertyStudioModal({
                                     +
                                   </button>
                                 </div>
+                                <div className="mt-1.5">
+                                  <PhotoUploadButton
+                                    compact
+                                    scope={`${initialComplex?.id || 'new_listing'}_unit${idx}`}
+                                    remaining={10 - (unit.photos?.length || 0)}
+                                    onUploaded={(url) =>
+                                      setUnits((prev) =>
+                                        prev.map((u, i) => (i === idx ? { ...u, photos: [...(u.photos || []), url].slice(0, 10) } : u))
+                                      )
+                                    }
+                                  />
+                                </div>
                               </div>
                             </div>
 
@@ -3248,6 +3261,14 @@ export default function AdminPropertyStudioModal({
                         </div>
                       </div>
                     ))}
+                  </div>
+
+                  <div className="pt-2">
+                    <PhotoUploadButton
+                      scope={initialComplex?.id || 'new_listing'}
+                      remaining={16 - galleryImages.length}
+                      onUploaded={(url) => setGalleryImages((prev) => [...prev, url].slice(0, 16))}
+                    />
                   </div>
 
                   {/* Single URL + Bulk URLs Paste */}

@@ -264,7 +264,10 @@ service cloud.firestore {
 
     function isValidKycDocument(data) {
       return data.keys().hasAll(['id', 'userId', 'name', 'type', 'status', 'uploadedAt', 'fileSize', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'userId', 'name', 'type', 'status', 'uploadedAt', 'fileSize', 'notes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'name', 'type', 'status', 'uploadedAt', 'fileSize', 'notes', 'storagePath', 'downloadUrl', 'contentType', 'createdAt', 'updatedAt'])
+        && (!('storagePath' in data) || (data.storagePath is string && data.storagePath.matches('users/' + data.userId + '/kyc/.+') && data.storagePath.size() <= 300))
+        && (!('downloadUrl' in data) || (data.downloadUrl is string && data.downloadUrl.matches('https://firebasestorage[.]googleapis[.]com/.+') && data.downloadUrl.size() <= 1000))
+        && (!('contentType' in data) || (data.contentType is string && data.contentType.size() <= 80))
         && isValidId(data.id)
         && isValidId(data.userId)
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
@@ -1280,7 +1283,7 @@ service cloud.firestore {
             || (isOwner(userId)
                 && existing().status != 'verified'
                 && incoming().status == 'uploaded'
-                && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'type', 'status', 'uploadedAt', 'fileSize', 'notes', 'updatedAt']))
+                && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'type', 'status', 'uploadedAt', 'fileSize', 'notes', 'storagePath', 'downloadUrl', 'contentType', 'updatedAt']))
           );
         allow delete: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
       }

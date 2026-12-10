@@ -1367,6 +1367,7 @@ function AppContent() {
     enquiryId: string;
     text: string;
     nextStatus?: CustomerEnquiry['status'];
+    attachments?: Array<{ name: string; url: string }>;
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified || !profile) return;
     const targetEnq = enquiries.find((e) => e.id === params.enquiryId);
@@ -1381,8 +1382,9 @@ function AppContent() {
       senderName: profile.name || firebaseUser.displayName || 'Member',
       text: params.text,
       nextStatus: params.nextStatus,
+      attachments: params.attachments,
     });
-    await loadWorkspaceData(firebaseUser, activeDestinationId);
+    // The live enquiry subscription delivers the new message; no full reload needed.
   };
 
   const handleCreateReview = async (params: {
@@ -1414,10 +1416,11 @@ function AppContent() {
     docType: string,
     fileName: string,
     fileSize: string,
-    notes?: string
+    notes?: string,
+    file?: { storagePath: string; downloadUrl: string; contentType: string }
   ) => {
     if (!firebaseUser || !firebaseUser.emailVerified) return;
-    await uploadKycDoc(firebaseUser.uid, docType, fileName, fileSize, notes);
+    await uploadKycDoc(firebaseUser.uid, docType, fileName, fileSize, notes, file);
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
 

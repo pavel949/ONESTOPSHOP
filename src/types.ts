@@ -281,6 +281,9 @@ export interface KycDocument {
   uploadedAt?: string;
   fileSize?: string;
   notes?: string;
+  storagePath?: string;
+  downloadUrl?: string;
+  contentType?: string;
 }
 
 export interface UnifiedUserProfile {
@@ -821,6 +824,7 @@ export interface EnquiryMessage {
   senderName: string;
   text: string;
   sentAtText: string;
+  attachments?: Array<{ name: string; url: string }>;
 }
 
 export interface CustomerEnquiry {

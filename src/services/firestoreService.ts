@@ -1616,9 +1616,17 @@ export async function uploadKycDoc(
   docType: string,
   fileName: string,
   fileSize: string,
-  notes?: string
+  notes?: string,
+  file?: { storagePath: string; downloadUrl: string; contentType: string }
 ): Promise<void> {
   const cleanUid = sanitizeId(uid);
+  const fileFields = file
+    ? {
+        storagePath: clampStr(file.storagePath, 300),
+        downloadUrl: clampStr(file.downloadUrl, 1000),
+        contentType: clampStr(file.contentType, 80),
+      }
+    : {};
   const standardId =
     docType === 'passport' || docType === 'proof_of_funds' || docType === 'contract'
       ? `doc_${docType}`
@@ -1638,6 +1646,7 @@ export async function uploadKycDoc(
         uploadedAt: today,
         fileSize: clampStr(fileSize || '1.2 MB', 32),
         notes: clampStr(notes, 500),
+        ...fileFields,
         updatedAt: serverTimestamp(),
       });
     } else {
@@ -1650,6 +1659,7 @@ export async function uploadKycDoc(
         uploadedAt: today,
         fileSize: clampStr(fileSize || '1.2 MB', 32),
         notes: clampStr(notes, 500),
+        ...fileFields,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
@@ -3222,9 +3232,14 @@ export async function appendEnquiryMessage(params: {
   senderName: string;
   text: string;
   nextStatus?: CustomerEnquiry['status'];
+  attachments?: Array<{ name: string; url: string }>;
 }): Promise<void> {
   const cleanId = sanitizeId(params.enquiryId);
   const cleanText = clampStr(params.text, 1000);
+  const attachments = (params.attachments || [])
+    .filter((a) => /^https:\/\/firebasestorage\.googleapis\.com\//.test(a.url))
+    .slice(0, 5)
+    .map((a) => ({ name: clampStr(a.name, 160, 'file'), url: clampStr(a.url, 1000) }));
   if (!cleanText) return;
   const sentAtText = new Date().toISOString().split('T')[0];
 
@@ -3261,6 +3276,7 @@ export async function appendEnquiryMessage(params: {
         senderName: clampStr(params.senderName, 120, 'Member'),
         text: cleanText,
         sentAtText,
+        ...(attachments.length ? { attachments } : {}),
       },
     ].slice(-30);
 

@@ -10,7 +10,8 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "test:rules": "npx -y firebase-tools@14 emulators:exec --only firestore --project demo-onestop \"tsx --test tests/rules.test.ts\"",
-    "test:ledger": "npx -y firebase-tools@14 emulators:exec --only firestore,auth --project demo-onestop \"tsx --test tests/ledger.test.ts\""
+    "test:ledger": "npx -y firebase-tools@14 emulators:exec --only firestore,auth --project demo-onestop \"tsx --test tests/ledger.test.ts\"",
+    "test:storage": "npx -y firebase-tools@14 emulators:exec --only storage --project demo-onestop \"tsx --test tests/storage.test.ts\""
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

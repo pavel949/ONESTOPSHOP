@@ -30,6 +30,7 @@ import {
   Copy,
 } from 'lucide-react';
 import { useLanguage } from '../i18n';
+import { AttachToCaseButton, MessageAttachments } from './CaseAttachments';
 import { useCurrency } from '../currency';
 import AdminPropertyStudioModal, { StudioUnitDraft } from './AdminPropertyStudioModal';
 import AdminPlatformGrowthPanels from './AdminPlatformGrowthPanels';
@@ -188,6 +189,7 @@ interface ConsolesProps {
     enquiryId: string;
     text: string;
     nextStatus?: CustomerEnquiry['status'];
+    attachments?: Array<{ name: string; url: string }>;
   }) => Promise<void>;
   onReleaseOrRefundInvoice?: (params: {
     invoice: Invoice;
@@ -1187,6 +1189,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                   {m.senderName}
                                 </span>
                                 <p>{m.text}</p>
+                                <MessageAttachments items={m.attachments} />
                               </div>
                             ))}
                           </div>
@@ -1201,6 +1204,14 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                 placeholder={t('Ваш ответ гостю...', 'Reply to guest...')}
                                 className="flex-1 px-2.5 py-1.5 bg-[#0B0C0E] border border-white/[0.1] rounded text-[#F4F4F0]"
                               />
+                              {onAppendEnquiryMessage && (
+                                <AttachToCaseButton
+                                  enquiryId={enq.id}
+                                  onSend={(text, attachments) =>
+                                    onAppendEnquiryMessage({ enquiryId: enq.id, text, attachments, nextStatus: 'replied' })
+                                  }
+                                />
+                              )}
                               <button
                                 type="button"
                                 disabled={replyingEnqId === enq.id || !(replyDraftByEnq[enq.id] || '').trim()}
@@ -1450,6 +1461,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                   {m.senderName}
                                 </span>
                                 <p>{m.text}</p>
+                                <MessageAttachments items={m.attachments} />
                               </div>
                             ))}
                           </div>
@@ -1464,6 +1476,14 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                 placeholder={t('Ваш ответ клиенту...', 'Reply to guest...')}
                                 className="flex-1 px-2.5 py-1.5 bg-[#0B0C0E] border border-white/[0.1] rounded text-[#F4F4F0]"
                               />
+                              {onAppendEnquiryMessage && (
+                                <AttachToCaseButton
+                                  enquiryId={enq.id}
+                                  onSend={(text, attachments) =>
+                                    onAppendEnquiryMessage({ enquiryId: enq.id, text, attachments, nextStatus: 'replied' })
+                                  }
+                                />
+                              )}
                               <button
                                 type="button"
                                 disabled={replyingEnqId === enq.id || !(replyDraftByEnq[enq.id] || '').trim()}
@@ -2010,6 +2030,20 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                           {docItem.fileSize || 'PDF'} · {docItem.uploadedAt || 'Submitted'}
                                           {docItem.notes ? ` · ${docItem.notes}` : ''}
                                         </span>
+                                        {docItem.downloadUrl ? (
+                                          <a
+                                            href={docItem.downloadUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="block text-[11px] font-semibold text-[#0F4C4C] hover:underline mt-0.5"
+                                          >
+                                            {t('Открыть файл', 'Open file')}
+                                          </a>
+                                        ) : (
+                                          <span className="block text-[11px] text-[#B4442C] mt-0.5">
+                                            {t('Файл не приложен — запросите повторно', 'No file attached — ask to re-upload')}
+                                          </span>
+                                        )}
                                       </div>
                                       <span
                                         className={`capitalize font-semibold shrink-0 ${
@@ -2207,6 +2241,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                     {msg.sentAtText && <span className="font-mono opacity-75">{msg.sentAtText}</span>}
                                   </div>
                                   <p className="mt-0.5 leading-relaxed">{msg.text}</p>
+                                  <MessageAttachments items={msg.attachments} />
                                 </div>
                               ))}
                             </div>
@@ -2226,6 +2261,14 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                                   className="w-full px-2.5 py-1.5 bg-[#0B0C0E] border border-white/[0.1] rounded text-[#F4F4F0]"
                                 />
                                 <div className="flex flex-wrap items-center gap-2">
+                                  {onAppendEnquiryMessage && (
+                                    <AttachToCaseButton
+                                      enquiryId={enq.id}
+                                      onSend={(text, attachments) =>
+                                        onAppendEnquiryMessage({ enquiryId: enq.id, text, attachments, nextStatus: 'replied' })
+                                      }
+                                    />
+                                  )}
                                   <button
                                     type="button"
                                     disabled={replyingEnqId === enq.id}
