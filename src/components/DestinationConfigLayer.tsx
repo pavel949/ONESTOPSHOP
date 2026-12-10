@@ -1,0 +1,978 @@
+import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import {
+  Scale,
+  Plus,
+  Trash2,
+  Save,
+  AlertCircle,
+  CheckCircle,
+  MapPin,
+  Building,
+  Lock,
+} from 'lucide-react';
+import {
+  DestinationConfig,
+  DestinationVisaConfig,
+  PropertyOwnershipRule,
+  PaymentMethodConfig,
+  NeighborhoodConfig,
+  PartnerEcosystemConfig,
+  PlatformRegistriesState,
+  CanonicalCurrencyEntry,
+  CanonicalTaxonomiesRegistry,
+  CanonicalCommissionsRegistry,
+} from '../types';
+import CanonicalRegistriesManager from './CanonicalRegistriesManager';
+
+interface DestinationConfigLayerProps {
+  destinations: DestinationConfig[];
+  activeDestinationId: string;
+  isAdmin: boolean;
+  isAuthenticated: boolean;
+  onRequireAuth: () => void;
+  onDestinationSelect: (id: string) => void;
+  onSaveDestination: (config: DestinationConfig) => Promise<void>;
+  registries?: PlatformRegistriesState;
+  onSaveCurrencies?: (items: CanonicalCurrencyEntry[]) => Promise<void>;
+  onSaveTaxonomies?: (payload: CanonicalTaxonomiesRegistry) => Promise<void>;
+  onSaveCommissions?: (payload: CanonicalCommissionsRegistry) => Promise<void>;
+}
+
+export default function DestinationConfigLayer({
+  destinations,
+  activeDestinationId,
+  isAdmin,
+  isAuthenticated,
+  onRequireAuth,
+  onSaveDestination,
+  registries,
+  onSaveCurrencies,
+  onSaveTaxonomies,
+  onSaveCommissions,
+}: DestinationConfigLayerProps) {
+  const [layerMode, setLayerMode] = useState<'geography' | 'registries'>('geography');
+  const [selectedDestId, setSelectedDestId] = useState<string>(activeDestinationId);
+  const [isCreatingNew, setIsCreatingNew] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  const [newDestId, setNewDestId] = useState('');
+  const [newDestName, setNewDestName] = useState('');
+  const [newCountry, setNewCountry] = useState('Thailand');
+
+  const [visas, setVisas] = useState<DestinationVisaConfig[]>([]);
+  const [ownershipRules, setOwnershipRules] = useState<PropertyOwnershipRule[]>([]);
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethodConfig[]>([]);
+  const [neighborhoods, setNeighborhoods] = useState<NeighborhoodConfig[]>([]);
+  const [pointsOfInterest, setPointsOfInterest] = useState<string[]>([]);
+  const [languages, setLanguages] = useState<string[]>([]);
+  const [partners, setPartners] = useState<PartnerEcosystemConfig[]>([]);
+
+  const [tempPoi, setTempPoi] = useState('');
+  const [tempLang, setTempLang] = useState('');
+
+  const [newNeighbourhood, setNewNeighbourhood] = useState({
+    name: '',
+    description: '',
+    airportDistanceKm: 25,
+    vibe: 'Quiet/Premium',
+    averagePricePerMonth: 3000,
+  });
+
+  const [newVisa, setNewVisa] = useState({
+    type: 'nomad',
+    label: '',
+    duration: '180 days',
+    costUsd: 350,
+    renewalTerms: 'Extendable in-country',
+    popularFor: 'Remote Workers',
+    requirementText: '',
+  });
+
+  const [newPayment, setNewPayment] = useState({
+    name: '',
+    type: 'qr' as const,
+    provider: '',
+    settlementTime: 'Instant',
+    commissionRate: 0.01,
+    escrowSla: 'Released after work validation',
+  });
+
+  const currentDest = destinations.find((d) => d.id === selectedDestId) || destinations[0];
+
+  const syncEditStates = (dest: DestinationConfig) => {
+    setVisas(dest.visas || []);
+    setOwnershipRules(dest.ownershipRules || []);
+    setPaymentMethods(dest.paymentMethods || []);
+    setNeighborhoods(dest.neighborhoods || []);
+    setPointsOfInterest(dest.pointsOfInterest || []);
+    setLanguages(dest.languages || []);
+    setPartners(dest.partners || []);
+  };
+
+  React.useEffect(() => {
+    if (currentDest && !isCreatingNew) {
+      syncEditStates(currentDest);
+    }
+  }, [selectedDestId, destinations, isCreatingNew]);
+
+  const handleSelectToInspect = (id: string) => {
+    setSelectedDestId(id);
+    setIsCreatingNew(false);
+    setSaveStatus(null);
+  };
+
+  const handleStartCreate = () => {
+    if (!isAdmin) {
+      setSaveStatus({
+        type: 'error',
+        message: 'Only the Platform Administrator can create or modify territory policies.',
+      });
+      return;
+    }
+    setIsCreatingNew(true);
+    setSaveStatus(null);
+    setNewDestId('');
+    setNewDestName('');
+    setNewCountry('Thailand');
+
+    setVisas([
+      {
+        type: 'nomad',
+        label: 'Remote Worker Residency',
+        requirements: ['Remote income contract', 'Savings ledger'],
+        duration: '1 Year',
+        costUsd: 250,
+        renewalTerms: 'Annual review',
+        popularFor: 'Freelancers',
+      },
+    ]);
+    setOwnershipRules([
+      {
+        assetType: 'condo',
+        quotaPercent: 49,
+        leaseLimitYears: 30,
+        renewalsAllowed: true,
+        legalMechanism: 'Foreign Freehold Title Deed',
+      },
+      {
+        assetType: 'villa',
+        leaseLimitYears: 30,
+        renewalsAllowed: true,
+        legalMechanism: 'Registered Leasehold Deed',
+      },
+    ]);
+    setPaymentMethods([
+      {
+        id: 'bank_wire',
+        name: 'Standard Bank Wire',
+        type: 'bank_transfer',
+        provider: 'Local Central Bank',
+        settlementTime: '1-2 Days',
+        commissionRate: 0.01,
+        escrowSla: 'Released on SLA proof',
+      },
+    ]);
+    setNeighborhoods([
+      {
+        name: 'Sunrise Bay',
+        description: 'Scenic coast with luxury condominiums.',
+        airportDistanceKm: 15,
+        vibe: 'Quiet/Premium',
+        nearbySchools: ['International Academy'],
+        averagePricePerMonth: 2500,
+      },
+    ]);
+    setPointsOfInterest(['Local Central Hospital', 'Marina Club']);
+    setLanguages(['English']);
+    setPartners([
+      {
+        id: 'partner_legal_1',
+        name: 'Sovereign Law Chamber',
+        category: 'legal',
+        commissionRate: 0.12,
+        slaResponseMin: 20,
+      },
+    ]);
+  };
+
+  const handleSaveDestination = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaveStatus(null);
+
+    if (!isAdmin) {
+      setSaveStatus({
+        type: 'error',
+        message: 'Admin privileges required to save territory configuration changes.',
+      });
+      return;
+    }
+
+    const destinationId = isCreatingNew
+      ? newDestId.toLowerCase().trim().replace(/\s+/g, '-')
+      : selectedDestId;
+    const destinationName = isCreatingNew ? newDestName.trim() : currentDest?.name;
+
+    if (!destinationId || !destinationName) {
+      setSaveStatus({ type: 'error', message: 'Destination ID and display name are required.' });
+      return;
+    }
+
+    const payload: DestinationConfig = {
+      id: destinationId,
+      name: destinationName,
+      country: isCreatingNew ? newCountry : currentDest?.country || 'Thailand',
+      currencyCode: 'USD',
+      currencySymbol: '$',
+      flagUrl: '',
+      visas,
+      ownershipRules,
+      paymentMethods,
+      neighborhoods,
+      pointsOfInterest,
+      languages,
+      localizationKeys: currentDest?.localizationKeys || {
+        taxLabel: 'Local VAT (7%)',
+        taxRate: 0.07,
+        disclaimerText: 'Subject to local real estate ownership laws.',
+      },
+      partners:
+        partners.length > 0
+          ? partners
+          : [
+              {
+                id: `law_${destinationId}`,
+                name: 'Verified Legal Partners',
+                category: 'legal',
+                commissionRate: 0.1,
+                slaResponseMin: 30,
+              },
+            ],
+    };
+
+    setSaving(true);
+    try {
+      await onSaveDestination(payload);
+      setSaveStatus({ type: 'success', message: `Territory ${destinationName} updated successfully.` });
+      if (isCreatingNew) {
+        setIsCreatingNew(false);
+        setSelectedDestId(destinationId);
+      }
+    } catch (err) {
+      console.error(err);
+      setSaveStatus({
+        type: 'error',
+        message: 'Unable to save territory configuration. Please verify admin permissions.',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const addPoi = () => {
+    if (!tempPoi.trim()) return;
+    if (!pointsOfInterest.includes(tempPoi.trim())) {
+      setPointsOfInterest([...pointsOfInterest, tempPoi.trim()]);
+    }
+    setTempPoi('');
+  };
+
+  const addLang = () => {
+    if (!tempLang.trim()) return;
+    if (!languages.includes(tempLang.trim())) {
+      setLanguages([...languages, tempLang.trim()]);
+    }
+    setTempLang('');
+  };
+
+  const addNeighbourhoodItem = () => {
+    if (!newNeighbourhood.name.trim()) return;
+    setNeighborhoods([
+      ...neighborhoods,
+      {
+        name: newNeighbourhood.name.trim(),
+        description: newNeighbourhood.description,
+        airportDistanceKm: newNeighbourhood.airportDistanceKm,
+        vibe: newNeighbourhood.vibe,
+        nearbySchools: ['Local Admissions Academy'],
+        averagePricePerMonth: newNeighbourhood.averagePricePerMonth,
+      },
+    ]);
+    setNewNeighbourhood({
+      name: '',
+      description: '',
+      airportDistanceKm: 25,
+      vibe: 'Quiet/Premium',
+      averagePricePerMonth: 3000,
+    });
+  };
+
+  const addVisaItem = () => {
+    if (!newVisa.label.trim()) return;
+    setVisas([
+      ...visas,
+      {
+        type: newVisa.type,
+        label: newVisa.label.trim(),
+        requirements: newVisa.requirementText ? [newVisa.requirementText.trim()] : ['Official vetting'],
+        duration: newVisa.duration,
+        costUsd: newVisa.costUsd,
+        renewalTerms: newVisa.renewalTerms,
+        popularFor: newVisa.popularFor,
+      },
+    ]);
+    setNewVisa({
+      type: 'nomad',
+      label: '',
+      duration: '180 days',
+      costUsd: 350,
+      renewalTerms: 'Extendable in-country',
+      popularFor: 'Remote Workers',
+      requirementText: '',
+    });
+  };
+
+  const addPaymentItem = () => {
+    if (!newPayment.name.trim()) return;
+    setPaymentMethods([
+      ...paymentMethods,
+      {
+        id: newPayment.name.toLowerCase().trim().replace(/\s+/g, '_'),
+        name: newPayment.name.trim(),
+        type: newPayment.type,
+        provider: newPayment.provider || 'Local Gateway',
+        settlementTime: newPayment.settlementTime,
+        commissionRate: newPayment.commissionRate,
+        escrowSla: newPayment.escrowSla,
+      },
+    ]);
+    setNewPayment({
+      name: '',
+      type: 'qr',
+      provider: '',
+      settlementTime: 'Instant',
+      commissionRate: 0.01,
+      escrowSla: 'Released after work validation',
+    });
+  };
+
+  return (
+    <div id="destination-configurator" className="space-y-8 text-[#F4F4F0]">
+      {/* Header & Hub Selector */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-white/[0.08] pb-6">
+        <div className="space-y-1.5">
+          <p className="text-xs font-medium text-[#E5B84B]">Canonical Platform Registries &amp; Territory Rules</p>
+          <h2 className="font-display font-bold text-3xl tracking-tight text-[#F4F4F0]">
+            {layerMode === 'geography' ? 'Territory Rules & Compliance' : 'Canonical Master Registries'}
+          </h2>
+          <p className="text-sm text-[#A1A6B0]">
+            {layerMode === 'geography'
+              ? 'Configure local visa tracks, property ownership caps, districts, and payment rails per market.'
+              : 'Live-editable global currencies & FX rates, property/service taxonomies, amenities, and default platform commissions.'}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          {registries && onSaveCurrencies && onSaveTaxonomies && onSaveCommissions && (
+            <div className="inline-flex items-center gap-1 bg-[#141619] p-1 rounded-lg border border-white/[0.08]">
+              <button
+                type="button"
+                onClick={() => setLayerMode('geography')}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                  layerMode === 'geography'
+                    ? 'bg-[#23272F] text-[#F4F4F0]'
+                    : 'text-[#9CA3AF] hover:text-[#F4F4F0]'
+                }`}
+              >
+                Destinations &amp; Rules
+              </button>
+              <button
+                type="button"
+                onClick={() => setLayerMode('registries')}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                  layerMode === 'registries'
+                    ? 'bg-[#23272F] text-[#E5B84B]'
+                    : 'text-[#9CA3AF] hover:text-[#F4F4F0]'
+                }`}
+              >
+                Currencies, Taxonomies &amp; Commissions
+              </button>
+            </div>
+          )}
+
+          {layerMode === 'geography' && (
+            <div className="flex flex-wrap items-center gap-2">
+              {destinations.map((dest) => (
+                <button
+                  key={dest.id}
+                  type="button"
+                  onClick={() => handleSelectToInspect(dest.id)}
+                  className={`px-3.5 py-2 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
+                    selectedDestId === dest.id && !isCreatingNew
+                      ? 'bg-[#23272F] text-[#F4F4F0] border-white/25'
+                      : 'bg-[#141619] text-[#9CA3AF] border-white/[0.08] hover:text-[#F4F4F0]'
+                  }`}
+                >
+                  {dest.name}
+                </button>
+              ))}
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={handleStartCreate}
+                  className="px-4 py-2 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] text-xs font-semibold inline-flex items-center gap-1.5 rounded-md transition-colors cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Territory</span>
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {layerMode === 'registries' &&
+      registries &&
+      onSaveCurrencies &&
+      onSaveTaxonomies &&
+      onSaveCommissions ? (
+        <CanonicalRegistriesManager
+          registries={registries}
+          isAdmin={isAdmin}
+          onSaveCurrencies={onSaveCurrencies}
+          onSaveTaxonomies={onSaveTaxonomies}
+          onSaveCommissions={onSaveCommissions}
+        />
+      ) : (
+        <>
+      {!isAdmin && (
+        <div className="bg-[#141619] border border-white/[0.08] p-4 rounded-xl flex items-center justify-between gap-4 text-xs text-[#9CA3AF]">
+          <div className="flex items-center gap-2.5">
+            <Lock className="w-4 h-4 text-[#E5B84B] shrink-0" />
+            <span>
+              Viewing published territory rules in read-only mode. Creating or modifying global territory rules requires Platform Admin authorization.
+            </span>
+          </div>
+          {!isAuthenticated && (
+            <button
+              type="button"
+              onClick={onRequireAuth}
+              className="px-3 py-1.5 bg-[#E5B84B] text-[#0B0C0E] font-semibold rounded-md shrink-0 cursor-pointer"
+            >
+              Sign In
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* LEFT COLUMN */}
+        <div className="lg:col-span-8">
+          <form
+            onSubmit={handleSaveDestination}
+            className="space-y-6 bg-[#141619] border border-white/[0.08] p-6 rounded-xl"
+          >
+            <div className="border-b border-white/[0.08] pb-4 flex justify-between items-center">
+              <div>
+                <h3 className="font-display font-semibold text-base text-[#F4F4F0]">
+                  {isCreatingNew ? 'New Territory Draft' : `${currentDest?.name || 'Territory'} Parameters`}
+                </h3>
+                <p className="text-xs text-[#9CA3AF] mt-0.5">
+                  Local visa, ownership rules, and destination details.
+                </p>
+              </div>
+              {activeDestinationId === currentDest?.id && !isCreatingNew && (
+                <span className="text-xs font-medium text-[#E5B84B]">Active hub</span>
+              )}
+            </div>
+
+            <AnimatePresence>
+              {saveStatus && (
+                <motion.div
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  className={`p-3.5 rounded-lg border text-xs flex items-center gap-2 ${
+                    saveStatus.type === 'success'
+                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                      : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
+                  }`}
+                >
+                  {saveStatus.type === 'success' ? (
+                    <CheckCircle className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>{saveStatus.message}</span>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {isCreatingNew ? (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-[#0B0C0E] p-4 rounded-lg border border-white/[0.06]">
+                <div>
+                  <label className="text-[#9CA3AF] block text-xs mb-1">Territory ID</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. koh-samui"
+                    value={newDestId}
+                    onChange={(e) => setNewDestId(e.target.value.toLowerCase())}
+                    className="w-full bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-2 text-xs focus:border-[#E5B84B] outline-none rounded-md font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="text-[#9CA3AF] block text-xs mb-1">Display name</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Koh Samui"
+                    value={newDestName}
+                    onChange={(e) => setNewDestName(e.target.value)}
+                    className="w-full bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-2 text-xs focus:border-[#E5B84B] outline-none rounded-md"
+                  />
+                </div>
+                <div>
+                  <label className="text-[#9CA3AF] block text-xs mb-1">Country</label>
+                  <input
+                    type="text"
+                    required
+                    value={newCountry}
+                    onChange={(e) => setNewCountry(e.target.value)}
+                    className="w-full bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-2 text-xs focus:border-[#E5B84B] outline-none rounded-md"
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="bg-[#0B0C0E] p-4 rounded-lg border border-white/[0.06] text-xs flex justify-between items-center">
+                <div>
+                  <span className="text-[#9CA3AF] block">Registry key</span>
+                  <span className="font-medium text-[#F4F4F0] mt-0.5 block">
+                    {currentDest?.name} ({currentDest?.id}) · {currentDest?.country}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* 1. Visas */}
+            <div className="space-y-4">
+              <div className="flex gap-2 items-center text-[#F4F4F0] border-b border-white/[0.06] pb-2">
+                <Scale className="w-4 h-4 text-[#E5B84B]" />
+                <h4 className="font-display font-semibold text-sm">01. Immigration &amp; Visa Streams</h4>
+              </div>
+
+              <div className="space-y-3">
+                {visas.map((rule, idx) => (
+                  <div key={idx} className="bg-[#0B0C0E] p-4 rounded-lg border border-white/[0.06] text-xs space-y-2.5">
+                    <div className="flex justify-between items-center">
+                      <span className="font-medium text-[#E5B84B]">
+                        {rule.label} ({rule.type})
+                      </span>
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => setVisas(visas.filter((_, i) => i !== idx))}
+                          className="text-[#9CA3AF] hover:text-rose-400 transition-colors cursor-pointer"
+                          aria-label={`Remove ${rule.label}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                      <div>
+                        <span className="text-[#9CA3AF] block">Duration</span>
+                        <span className="font-medium text-[#F4F4F0]">{rule.duration}</span>
+                      </div>
+                      <div>
+                        <span className="text-[#9CA3AF] block">Filing fee</span>
+                        <span className="font-mono font-medium text-[#F4F4F0] tabular-nums">
+                          ${rule.costUsd} USD
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[#9CA3AF] block">Renewal</span>
+                        <span className="font-medium text-[#F4F4F0]">{rule.renewalTerms}</span>
+                      </div>
+                      <div>
+                        <span className="text-[#9CA3AF] block">Best for</span>
+                        <span className="font-medium text-[#F4F4F0]">{rule.popularFor}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+
+                {isAdmin && (
+                  <div className="bg-[#0B0C0E] p-4 rounded-lg border border-white/[0.06] text-xs space-y-3">
+                    <span className="font-medium text-[#9CA3AF] block">Add visa definition</span>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <input
+                        type="text"
+                        placeholder="Visa label (e.g. Non-O Retiree)"
+                        value={newVisa.label}
+                        onChange={(e) => setNewVisa({ ...newVisa, label: e.target.value })}
+                        className="bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-2 text-xs focus:border-[#E5B84B] outline-none rounded-md"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Duration (e.g. 1 Year)"
+                        value={newVisa.duration}
+                        onChange={(e) => setNewVisa({ ...newVisa, duration: e.target.value })}
+                        className="bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-2 text-xs focus:border-[#E5B84B] outline-none rounded-md"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Key requirement"
+                        value={newVisa.requirementText}
+                        onChange={(e) => setNewVisa({ ...newVisa, requirementText: e.target.value })}
+                        className="bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-2 text-xs focus:border-[#E5B84B] outline-none rounded-md"
+                      />
+                    </div>
+
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={addVisaItem}
+                        className="px-3.5 py-1.5 bg-[#23272F] hover:bg-[#2C313B] text-[#F4F4F0] font-medium text-xs rounded-md cursor-pointer transition-colors"
+                      >
+                        Add Visa Stream
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* 2. Ownership Rules */}
+            <div className="space-y-4">
+              <div className="flex gap-2 items-center text-[#F4F4F0] border-b border-white/[0.06] pb-2">
+                <Building className="w-4 h-4 text-[#E5B84B]" />
+                <h4 className="font-display font-semibold text-sm">02. Property Acquisition Rules</h4>
+              </div>
+
+              <div className="space-y-3">
+                {ownershipRules.map((rule, idx) => (
+                  <div
+                    key={idx}
+                    className="bg-[#0B0C0E] p-4 rounded-lg border border-white/[0.06] text-xs grid grid-cols-1 md:grid-cols-4 gap-4 items-center"
+                  >
+                    <div className="capitalize font-medium text-[#E5B84B]">{rule.assetType}</div>
+                    <div>
+                      <span className="text-[#9CA3AF] block mb-1">Foreign quota (%)</span>
+                      <input
+                        type="number"
+                        disabled={!isAdmin}
+                        value={rule.quotaPercent || 0}
+                        onChange={(e) => {
+                          const updated = [...ownershipRules];
+                          updated[idx] = { ...updated[idx], quotaPercent: Number(e.target.value) };
+                          setOwnershipRules(updated);
+                        }}
+                        className="w-full bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-1.5 rounded-md font-mono tabular-nums text-xs disabled:opacity-70"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-[#9CA3AF] block mb-1">Max lease (yrs)</span>
+                      <input
+                        type="number"
+                        disabled={!isAdmin}
+                        value={rule.leaseLimitYears}
+                        onChange={(e) => {
+                          const updated = [...ownershipRules];
+                          updated[idx] = { ...updated[idx], leaseLimitYears: Number(e.target.value) };
+                          setOwnershipRules(updated);
+                        }}
+                        className="w-full bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-1.5 rounded-md font-mono tabular-nums text-xs disabled:opacity-70"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-[#9CA3AF] block mb-1">Legal mechanism</span>
+                      <input
+                        type="text"
+                        disabled={!isAdmin}
+                        value={rule.legalMechanism}
+                        onChange={(e) => {
+                          const updated = [...ownershipRules];
+                          updated[idx] = { ...updated[idx], legalMechanism: e.target.value };
+                          setOwnershipRules(updated);
+                        }}
+                        className="w-full bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-1.5 rounded-md text-xs disabled:opacity-70"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* 3. Geography */}
+            <div className="space-y-4">
+              <div className="flex gap-2 items-center text-[#F4F4F0] border-b border-white/[0.06] pb-2">
+                <MapPin className="w-4 h-4 text-[#E5B84B]" />
+                <h4 className="font-display font-semibold text-sm">03. Neighborhoods &amp; Landmarks</h4>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="bg-[#0B0C0E] p-4 rounded-lg border border-white/[0.06] space-y-3">
+                  <span className="text-xs font-medium text-[#9CA3AF] block">Neighborhood districts</span>
+
+                  {isAdmin && (
+                    <div className="space-y-2 text-xs">
+                      <input
+                        type="text"
+                        placeholder="District name"
+                        value={newNeighbourhood.name}
+                        onChange={(e) => setNewNeighbourhood({ ...newNeighbourhood, name: e.target.value })}
+                        className="w-full bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-2 rounded-md text-xs focus:border-[#E5B84B] outline-none"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Short vibe summary"
+                        value={newNeighbourhood.description}
+                        onChange={(e) =>
+                          setNewNeighbourhood({ ...newNeighbourhood, description: e.target.value })
+                        }
+                        className="w-full bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-2 rounded-md text-xs focus:border-[#E5B84B] outline-none"
+                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          type="number"
+                          placeholder="Avg $/mo"
+                          value={newNeighbourhood.averagePricePerMonth}
+                          onChange={(e) =>
+                            setNewNeighbourhood({
+                              ...newNeighbourhood,
+                              averagePricePerMonth: Number(e.target.value),
+                            })
+                          }
+                          className="bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-2 rounded-md text-xs font-mono tabular-nums focus:border-[#E5B84B] outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={addNeighbourhoodItem}
+                          className="bg-[#23272F] hover:bg-[#2C313B] text-[#F4F4F0] text-xs font-medium rounded-md cursor-pointer transition-colors"
+                        >
+                          Add District
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="space-y-1.5 max-h-[140px] overflow-y-auto pt-1">
+                    {neighborhoods.map((n) => (
+                      <div
+                        key={n.name}
+                        className="flex items-center justify-between text-xs py-1 border-b border-white/[0.04] last:border-none"
+                      >
+                        <span className="text-[#F4F4F0]">
+                          {n.name} ·{' '}
+                          <span className="font-mono text-[#9CA3AF] tabular-nums">
+                            ${n.averagePricePerMonth}/mo
+                          </span>
+                        </span>
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => setNeighborhoods(neighborhoods.filter((item) => item.name !== n.name))}
+                            className="text-[#9CA3AF] hover:text-rose-400 cursor-pointer"
+                            aria-label={`Remove ${n.name}`}
+                          >
+                            ×
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="bg-[#0B0C0E] p-4 rounded-lg border border-white/[0.06] space-y-3">
+                  <span className="text-xs font-medium text-[#9CA3AF] block">Points of interest</span>
+
+                  {isAdmin && (
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        placeholder="e.g. British International School"
+                        value={tempPoi}
+                        onChange={(e) => setTempPoi(e.target.value)}
+                        className="flex-1 bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-2 text-xs focus:border-[#E5B84B] outline-none rounded-md"
+                      />
+                      <button
+                        type="button"
+                        onClick={addPoi}
+                        className="px-3 bg-[#23272F] hover:bg-[#2C313B] text-[#F4F4F0] text-xs font-medium rounded-md cursor-pointer transition-colors"
+                      >
+                        Add
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="space-y-1.5 max-h-[140px] overflow-y-auto pt-1">
+                    {pointsOfInterest.map((poi) => (
+                      <div
+                        key={poi}
+                        className="flex items-center justify-between text-xs py-1 border-b border-white/[0.04] last:border-none"
+                      >
+                        <span className="text-[#F4F4F0]">{poi}</span>
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => setPointsOfInterest(pointsOfInterest.filter((p) => p !== poi))}
+                            className="text-[#9CA3AF] hover:text-rose-400 cursor-pointer"
+                            aria-label={`Remove ${poi}`}
+                          >
+                            ×
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {isAdmin && (
+              <div className="pt-4 border-t border-white/[0.08] flex justify-end gap-3">
+                {isCreatingNew && destinations[0] && (
+                  <button
+                    type="button"
+                    onClick={() => handleSelectToInspect(destinations[0].id)}
+                    className="px-4 py-2 border border-white/[0.12] hover:border-white/25 text-[#F4F4F0] text-xs font-medium rounded-md cursor-pointer transition-colors"
+                  >
+                    Cancel Draft
+                  </button>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-5 py-2.5 bg-[#E5B84B] hover:bg-[#EFC866] disabled:opacity-50 text-[#0B0C0E] text-xs font-semibold rounded-md inline-flex items-center gap-2 cursor-pointer transition-colors"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>
+                    {saving
+                      ? 'Saving...'
+                      : isCreatingNew
+                      ? 'Register Territory'
+                      : 'Save Policy Changes'}
+                  </span>
+                </button>
+              </div>
+            )}
+          </form>
+        </div>
+
+        {/* RIGHT COLUMN */}
+        <div className="lg:col-span-4 space-y-6">
+          <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4">
+            <div>
+              <h4 className="font-display font-semibold text-sm text-[#F4F4F0]">04. Payment Methods</h4>
+              <p className="text-xs text-[#9CA3AF] mt-0.5">Local settlement rails for leases and escrow.</p>
+            </div>
+
+            {isAdmin && (
+              <div className="bg-[#0B0C0E] p-3.5 rounded-lg border border-white/[0.06] space-y-2 text-xs">
+                <input
+                  type="text"
+                  placeholder="Payment method name"
+                  value={newPayment.name}
+                  onChange={(e) => setNewPayment({ ...newPayment, name: e.target.value })}
+                  className="w-full bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-2 rounded-md"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    placeholder="Settlement (e.g. Instant)"
+                    value={newPayment.settlementTime}
+                    onChange={(e) => setNewPayment({ ...newPayment, settlementTime: e.target.value })}
+                    className="bg-[#141619] text-[#F4F4F0] border border-white/[0.1] p-2 rounded-md"
+                  />
+                  <button
+                    type="button"
+                    onClick={addPaymentItem}
+                    className="bg-[#23272F] hover:bg-[#2C313B] text-[#F4F4F0] text-xs font-medium rounded-md cursor-pointer transition-colors"
+                  >
+                    Add Gateway
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              {paymentMethods.map((method) => (
+                <div
+                  key={method.id}
+                  className="bg-[#0B0C0E] px-3 py-2 rounded-md border border-white/[0.06] flex items-center justify-between text-xs"
+                >
+                  <span className="text-[#F4F4F0]">
+                    {method.name} · <span className="text-[#9CA3AF]">{method.settlementTime}</span>
+                  </span>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethods(paymentMethods.filter((p) => p.id !== method.id))}
+                      className="text-[#9CA3AF] hover:text-rose-400 cursor-pointer"
+                      aria-label={`Remove ${method.name}`}
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4">
+            <div>
+              <h4 className="font-display font-semibold text-sm text-[#F4F4F0]">05. Supported Languages</h4>
+              <p className="text-xs text-[#9CA3AF] mt-0.5">Contract and concierge localization options.</p>
+            </div>
+
+            {isAdmin && (
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="e.g. Chinese"
+                  value={tempLang}
+                  onChange={(e) => setTempLang(e.target.value)}
+                  className="flex-1 bg-[#0B0C0E] text-[#F4F4F0] border border-white/[0.1] p-2 text-xs focus:border-[#E5B84B] outline-none rounded-md"
+                />
+                <button
+                  type="button"
+                  onClick={addLang}
+                  className="px-3 bg-[#23272F] hover:bg-[#2C313B] text-[#F4F4F0] text-xs font-medium rounded-md cursor-pointer transition-colors"
+                >
+                  Add
+                </button>
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              {languages.map((lang) => (
+                <div
+                  key={lang}
+                  className="bg-[#0B0C0E] px-3 py-2 rounded-md border border-white/[0.06] flex items-center justify-between text-xs"
+                >
+                  <span className="text-[#F4F4F0]">{lang}</span>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => setLanguages(languages.filter((l) => l !== lang))}
+                      className="text-[#9CA3AF] hover:text-rose-400 cursor-pointer"
+                      aria-label={`Remove ${lang}`}
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+        </>
+      )}
+    </div>
+  );
+}

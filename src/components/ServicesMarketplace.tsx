@@ -1,0 +1,2000 @@
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import {
+  Calendar,
+  Shield,
+  Clock,
+  CheckCircle,
+  FileCheck,
+  X,
+  ShieldCheck,
+  Plus,
+  MessageCircle,
+  Mail,
+  Send,
+  AlertCircle,
+  Car,
+  Users,
+  Search,
+  SlidersHorizontal,
+} from 'lucide-react';
+import {
+  BookingRecord,
+  CanonicalTaxonomiesRegistry,
+  CharterListing,
+  PaymentMethodId,
+  PlatformPromotion,
+  ReviewRecord,
+  ServiceGroupId,
+  ServiceProvider,
+  ServiceTicket,
+  CatalogOffering,
+  CatalogVertical,
+  EnquiryType,
+  UnifiedUserProfile,
+} from '../types';
+import { useLanguage } from '../i18n';
+import { useCurrency } from '../currency';
+import { InstantPriceConverter } from './CurrencyConverterWidget';
+import PropertyMedia from './PropertyMedia';
+import {
+  CheckoutSettlementPanel,
+  resolvePromoDiscountPct,
+  verifyAndConfirmPayment,
+} from './CheckoutSettlementPanel';
+import { findDateRangeOverlap } from '../utils/pricingCalendar';
+import {
+  DEFAULT_TAXONOMIES_REGISTRY,
+  SERVICE_GROUPS_META,
+  resolveServiceGroup,
+} from '../utils/platformRegistries';
+import {
+  ADMIN_CONTACT_EMAIL,
+  ADMIN_WHATSAPP_DISPLAY,
+  buildAdminMailtoUrl,
+  buildAdminWhatsAppUrl,
+} from '../utils/contactRouting';
+
+export type ServicesFilterKey =
+  | 'All'
+  | `group:${ServiceGroupId}`
+  | ServiceProvider['category'];
+
+interface ServicesMarketplaceProps {
+  providers: ServiceProvider[];
+  catalogOfferings?: CatalogOffering[];
+  catalogVerticals?: CatalogVertical[];
+  carCharters?: CharterListing[];
+  taxonomies?: CanonicalTaxonomiesRegistry;
+  tickets: ServiceTicket[];
+  userBookings?: BookingRecord[];
+  preselectedBookingId?: string | null;
+  reviews?: ReviewRecord[];
+  promotions?: PlatformPromotion[];
+  destinationId: string;
+  destinationName: string;
+  initialCategory?: ServicesFilterKey;
+  isAuthenticated: boolean;
+  isAdmin: boolean;
+  onRequireAuth: () => void;
+  onBookService: (params: {
+    provider: ServiceProvider;
+    dateScheduled: string;
+    notes?: string;
+    relatedBookingId?: string;
+    paymentMethod?: PaymentMethodId;
+    paymentReference?: string;
+    receiptNumber?: string;
+    promoCode?: string;
+    discountAmount?: number;
+  }) => Promise<void>;
+  onBookOffering?: (params: {
+    offering: CatalogOffering;
+    vertical?: CatalogVertical;
+    quantity: number;
+    scheduledDate: string;
+    notes?: string;
+    relatedBookingId?: string;
+    paymentMethod?: PaymentMethodId;
+    paymentReference?: string;
+    receiptNumber?: string;
+    promoCode?: string;
+    discountAmount?: number;
+  }) => Promise<void>;
+  onBookCharter?: (params: {
+    charter: CharterListing;
+    durationDays: number;
+    startDate: string;
+    notes?: string;
+    relatedBookingId?: string;
+    paymentMethod?: PaymentMethodId;
+    paymentReference?: string;
+    receiptNumber?: string;
+    promoCode?: string;
+    discountAmount?: number;
+  }) => Promise<void>;
+  onCompleteTicket: (ticket: ServiceTicket) => Promise<void>;
+  onCreateProvider: (input: {
+    destinationId: string;
+    name: string;
+    category: ServiceProvider['category'];
+    priceRate: string;
+    priceAmount: number;
+    description: string;
+  }) => Promise<void>;
+  onCreateEnquiry?: (params: {
+    enquiryType: EnquiryType;
+    subjectTitle: string;
+    serviceId?: string;
+    targetOwnerId?: string;
+    partnerId?: string;
+    relatedBookingId?: string;
+    clientName?: string;
+    clientEmail?: string;
+    clientPhone?: string;
+    checkInDate?: string;
+    message: string;
+  }) => Promise<void>;
+  profile?: UnifiedUserProfile | null;
+  loading: boolean;
+}
+
+const OFFERING_SUBCATEGORY_RU: Record<string, string> = {
+  'Deep Cleaning': 'Глубокий клининг вилл',
+  'Engineering & AC Repair': 'Инженерия, электрика и ремонт AC',
+  'Pest Control': 'Дезинсекция и защита от термитов',
+  'Pool & Garden': 'Бассейн и сад',
+  'Turnkey Care': 'Ежемесячный уход за домом',
+  'Airport Fast-Track': 'VIP Fast-Track в аэропорту',
+  'Executive Transfers': 'Трансферы с водителем',
+  'Visa & Legal Filing': 'Визы и юридическое сопровождение',
+  'Company Registration (Co. Ltd / PMA)': 'Регистрация компании (Co. Ltd / PMA)',
+  'BOI & Work Permits': 'BOI и рабочие визы (Work Permit)',
+  'Corporate Accounting & Tax': 'Бухгалтерия и налоговое резидентство',
+};
+
+const SEED_PROVIDER_DEDUP_MAP: Record<string, string> = {
+  prov_3: 'off_care_clean_phuket',
+  prov_fasttrack_phuket: 'off_concierge_fasttrack_phuket',
+  prov_transfer_phuket: 'off_concierge_transfer_phuket',
+  prov_business_phuket: 'off_biz_company_phuket',
+  prov_tax_phuket: 'off_biz_tax_phuket',
+  prov_business_bali: 'off_biz_pma_bali',
+};
+
+const PRICING_UNIT_RU: Record<string, string> = {
+  per_visit: 'за визит',
+  per_person: 'за гостя',
+  per_trip: 'за пакет',
+  per_day: 'в день',
+  per_hour: 'в час',
+  monthly: 'в мес.',
+};
+
+export default function ServicesMarketplace({
+  providers,
+  catalogOfferings = [],
+  catalogVerticals = [],
+  carCharters = [],
+  taxonomies,
+  tickets,
+  userBookings = [],
+  preselectedBookingId = null,
+  reviews = [],
+  promotions = [],
+  destinationId,
+  destinationName,
+  initialCategory = 'All',
+  isAuthenticated,
+  isAdmin,
+  onRequireAuth,
+  onBookService,
+  onBookOffering,
+  onBookCharter,
+  onCompleteTicket,
+  onCreateProvider,
+  onCreateEnquiry,
+  profile,
+  loading,
+}: ServicesMarketplaceProps) {
+  const { lang, t } = useLanguage();
+  const { formatPrice, currency } = useCurrency();
+  const [selectedCategory, setSelectedCategory] = useState<ServicesFilterKey>(initialCategory);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [teamFilter, setTeamFilter] = useState<'all' | 'inhouse' | 'partner'>('all');
+  const [billingFilter, setBillingFilter] = useState<'all' | 'one_off' | 'monthly'>('all');
+  const [areaFilter, setAreaFilter] = useState<string>('All');
+  const [carCapacityFilter, setCarCapacityFilter] = useState<'all' | 'up_to_5' | 'mpv_6_plus'>('all');
+
+  useEffect(() => {
+    setSelectedCategory(initialCategory);
+  }, [initialCategory]);
+
+  const [targetDate, setTargetDate] = useState(
+    new Date(Date.now() + 3 * 86400000).toISOString().split('T')[0]
+  );
+  const [carRentalDays, setCarRentalDays] = useState<number>(3);
+  const [orderNotes, setOrderNotes] = useState('');
+  const [selectedBookingId, setSelectedBookingId] = useState<string>(preselectedBookingId || '');
+  const [bookingForProvider, setBookingForProvider] = useState<ServiceProvider | null>(null);
+  const [bookingForOffering, setBookingForOffering] = useState<CatalogOffering | null>(null);
+  const [bookingForCar, setBookingForCar] = useState<CharterListing | null>(null);
+  const [successBookingId, setSuccessBookingId] = useState<string | null>(null);
+  const [bookingError, setBookingError] = useState<string | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>('card');
+  const [promoCode, setPromoCode] = useState('');
+  const [submittingPayment, setSubmittingPayment] = useState(false);
+
+  useEffect(() => {
+    if (preselectedBookingId) {
+      setSelectedBookingId(preselectedBookingId);
+    }
+  }, [preselectedBookingId]);
+
+  // Service Enquiry modal (routed to Firestore + pavel@ignatevestate.com & WA +66 65 4243332)
+  const [showEnquiryModal, setShowEnquiryModal] = useState(false);
+  const [enquiryTopic, setEnquiryTopic] = useState('');
+  const [enquiryServiceId, setEnquiryServiceId] = useState<string | undefined>(undefined);
+  const [enquiryTargetOwnerId, setEnquiryTargetOwnerId] = useState<string | undefined>(undefined);
+  const [enquiryPartnerId, setEnquiryPartnerId] = useState<string | undefined>(undefined);
+  const [enquiryName, setEnquiryName] = useState(profile?.name || '');
+  const [enquiryEmail, setEnquiryEmail] = useState(profile?.email || '');
+  const [enquiryPhone, setEnquiryPhone] = useState(profile?.phone || '');
+  const [enquiryDate, setEnquiryDate] = useState(
+    new Date(Date.now() + 2 * 86400000).toISOString().split('T')[0]
+  );
+  const [enquiryMessage, setEnquiryMessage] = useState('');
+  const [enquirySending, setEnquirySending] = useState(false);
+  const [enquirySent, setEnquirySent] = useState(false);
+  const [enquiryError, setEnquiryError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (profile) {
+      setEnquiryName((prev) => prev || profile.name || '');
+      setEnquiryEmail((prev) => prev || profile.email || '');
+      setEnquiryPhone((prev) => prev || profile.phone || '');
+    }
+  }, [profile]);
+
+  // Real partner registration modal
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [creatingProvider, setCreatingProvider] = useState(false);
+  const [createMsg, setCreateMsg] = useState<string | null>(null);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [newProv, setNewProv] = useState({
+    name: '',
+    category: 'fast_track' as ServiceProvider['category'],
+    priceAmount: 95,
+    priceRate: '$95 / Arrival',
+    description: '',
+  });
+
+  const canonicalServiceCategories =
+    taxonomies?.serviceCategories && taxonomies.serviceCategories.length > 0
+      ? taxonomies.serviceCategories
+      : DEFAULT_TAXONOMIES_REGISTRY.serviceCategories;
+
+  const activeGroupId: ServiceGroupId | null = selectedCategory.startsWith('group:')
+    ? (selectedCategory.replace('group:', '') as ServiceGroupId)
+    : selectedCategory === 'All'
+      ? null
+      : resolveServiceGroup(selectedCategory);
+
+  const activeGroupMeta = activeGroupId
+    ? SERVICE_GROUPS_META.find((g) => g.id === activeGroupId) || null
+    : null;
+
+  const serviceVerticalIds = new Set(
+    catalogVerticals.filter((v) => v.group === 'services' && v.isActive).map((v) => v.id)
+  );
+  const scopedOfferings = catalogOfferings.filter(
+    (o) =>
+      o.destinationId === destinationId &&
+      (serviceVerticalIds.size === 0
+        ? o.verticalId === 'property_care' ||
+          o.verticalId === 'arrival_concierge' ||
+          o.verticalId === 'business_services'
+        : serviceVerticalIds.has(o.verticalId))
+  );
+
+  const matchesOfferingFilter = (o: CatalogOffering) => {
+    if (selectedCategory === 'All') return true;
+    const sub = o.subcategory.toLowerCase();
+    if (selectedCategory.startsWith('group:')) {
+      const grpId = selectedCategory.replace('group:', '') as ServiceGroupId;
+      if (grpId === 'home_care') return o.verticalId === 'property_care';
+      if (grpId === 'auto_rental') {
+        return sub.includes('transfer') || sub.includes('fast-track');
+      }
+      if (grpId === 'legal_tax') {
+        return sub.includes('visa') || sub.includes('legal') || sub.includes('tax');
+      }
+      if (grpId === 'business') {
+        return (
+          o.verticalId === 'business_services' ||
+          sub.includes('company') ||
+          sub.includes('boi') ||
+          sub.includes('accounting')
+        );
+      }
+      return false;
+    }
+    if (selectedCategory === 'cleaning') {
+      return (
+        sub.includes('clean') ||
+        sub.includes('repair') ||
+        sub.includes('pest') ||
+        sub.includes('turnkey') ||
+        o.verticalId === 'property_care'
+      );
+    }
+    if (selectedCategory === 'fast_track') return sub.includes('fast-track');
+    if (selectedCategory === 'transfer') return sub.includes('transfer');
+    if (selectedCategory === 'household') return sub.includes('clean') || sub.includes('turnkey');
+    if (selectedCategory === 'visa' || selectedCategory === 'legal')
+      return sub.includes('visa') || sub.includes('legal');
+    if (selectedCategory === 'tax') return sub.includes('tax') || sub.includes('accounting');
+    if (selectedCategory === 'business') {
+      return (
+        o.verticalId === 'business_services' || sub.includes('company') || sub.includes('boi')
+      );
+    }
+    if (selectedCategory === 'auto_rental' || selectedCategory === 'driver') {
+      return sub.includes('transfer');
+    }
+    return false;
+  };
+
+  const q = searchQuery.trim().toLowerCase();
+
+  const areaOptions = Array.from(
+    new Set([
+      ...scopedOfferings.map((o) => o.area).filter(Boolean),
+      ...carCharters.filter((c) => c.destinationId === destinationId && c.category === 'car').map((c) => c.area).filter(Boolean),
+    ])
+  );
+  const effectiveAreaFilter = areaOptions.includes(areaFilter) ? areaFilter : 'All';
+
+  const offeringIdSet = new Set(scopedOfferings.map((o) => o.id));
+
+  const filteredOfferings = scopedOfferings.filter((o) => {
+    if (!matchesOfferingFilter(o)) return false;
+    if (teamFilter === 'inhouse' && !o.managedByInHouseTeam) return false;
+    if (teamFilter === 'partner' && o.managedByInHouseTeam) return false;
+    if (billingFilter === 'monthly' && o.pricingUnit !== 'monthly') return false;
+    if (billingFilter === 'one_off' && o.pricingUnit === 'monthly') return false;
+    if (effectiveAreaFilter !== 'All' && o.area !== effectiveAreaFilter) return false;
+    if (q) {
+      const hay = `${o.title} ${o.description} ${o.subcategory} ${o.area} ${o.highlights?.join(' ') || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const scopedProviders = providers.filter((prov) => {
+    if (prov.destinationId !== destinationId) return false;
+    // Deduplicate overlapping seed providers when richer CatalogOffering entry exists for the destination
+    const pairedOfferingId = SEED_PROVIDER_DEDUP_MAP[prov.id];
+    if (pairedOfferingId && offeringIdSet.has(pairedOfferingId)) {
+      return false;
+    }
+    return true;
+  });
+
+  const filteredProviders = scopedProviders.filter((prov) => {
+    if (teamFilter === 'inhouse') return false;
+    const isMonthlyProvider =
+      prov.priceRate.toLowerCase().includes('mo') || prov.priceRate.toLowerCase().includes('мес');
+    if (billingFilter === 'monthly' && !isMonthlyProvider) return false;
+    if (billingFilter === 'one_off' && isMonthlyProvider) return false;
+
+    if (selectedCategory !== 'All') {
+      if (selectedCategory.startsWith('group:')) {
+        const grp = SERVICE_GROUPS_META.find((g) => `group:${g.id}` === selectedCategory);
+        if (grp && !grp.categories.includes(prov.category)) return false;
+      } else if (prov.category !== selectedCategory) {
+        return false;
+      }
+    }
+
+    if (q) {
+      const catMeta = canonicalServiceCategories.find((c) => c.id === prov.category);
+      const hay = `${prov.name} ${prov.description} ${prov.category} ${catMeta?.labelRu || ''} ${catMeta?.labelEn || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const scopedCars = carCharters.filter((c) => {
+    if (c.destinationId !== destinationId || c.category !== 'car') return false;
+    if (billingFilter === 'monthly') return false;
+    if (effectiveAreaFilter !== 'All' && !c.area.toLowerCase().includes(effectiveAreaFilter.toLowerCase())) {
+      return false;
+    }
+    if (carCapacityFilter === 'up_to_5' && c.capacity > 5) return false;
+    if (carCapacityFilter === 'mpv_6_plus' && c.capacity < 6) return false;
+    if (q) {
+      const hay = `${c.title} ${c.specs} ${c.description} ${c.area}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const showCarsSection =
+    selectedCategory === 'All' ||
+    selectedCategory === 'group:auto_rental' ||
+    selectedCategory === 'auto_rental' ||
+    selectedCategory === 'driver';
+
+  const hasActiveFilters =
+    Boolean(q) ||
+    teamFilter !== 'all' ||
+    billingFilter !== 'all' ||
+    effectiveAreaFilter !== 'All' ||
+    carCapacityFilter !== 'all';
+
+  const resetFilters = () => {
+    setSearchQuery('');
+    setTeamFilter('all');
+    setBillingFilter('all');
+    setAreaFilter('All');
+    setCarCapacityFilter('all');
+  };
+
+  const handleOpenBooking = (provider: ServiceProvider) => {
+    if (!isAuthenticated) {
+      onRequireAuth();
+      return;
+    }
+    setBookingForOffering(null);
+    setBookingForCar(null);
+    setBookingForProvider(provider);
+    setOrderNotes('');
+    setBookingError(null);
+    setSuccessBookingId(null);
+  };
+
+  const handleOpenOfferingBooking = (offering: CatalogOffering) => {
+    if (!isAuthenticated) {
+      onRequireAuth();
+      return;
+    }
+    setBookingForProvider(null);
+    setBookingForCar(null);
+    setBookingForOffering(offering);
+    setOrderNotes('');
+    setBookingError(null);
+    setSuccessBookingId(null);
+  };
+
+  const handleOpenCarBooking = (car: CharterListing) => {
+    if (!isAuthenticated) {
+      onRequireAuth();
+      return;
+    }
+    setBookingForProvider(null);
+    setBookingForOffering(null);
+    setBookingForCar(car);
+    setCarRentalDays(3);
+    setOrderNotes('');
+    setBookingError(null);
+    setSuccessBookingId(null);
+  };
+
+  const handleOpenEnquiry = (
+    topic?: string,
+    serviceId?: string,
+    targetOwnerId?: string,
+    partnerId?: string
+  ) => {
+    setEnquiryTopic(topic || `${destinationName} Concierge Service`);
+    setEnquiryServiceId(serviceId);
+    setEnquiryTargetOwnerId(targetOwnerId);
+    setEnquiryPartnerId(partnerId);
+    setEnquiryMessage('');
+    setEnquiryError(null);
+    setEnquirySent(false);
+    setShowEnquiryModal(true);
+  };
+
+  const handleOpenCreateModal = () => {
+    if (!isAuthenticated) {
+      onRequireAuth();
+      return;
+    }
+    setCreateMsg(null);
+    setCreateError(null);
+    setShowCreateModal(true);
+  };
+
+  const handleConfirmBooking = async () => {
+    setBookingError(null);
+    if (!targetDate) {
+      setBookingError(t('Выберите дату оказания услуги.', 'Please select a preferred date.'));
+      return;
+    }
+    const linkedBooking = selectedBookingId || undefined;
+    const promoPct = resolvePromoDiscountPct(promoCode, promotions);
+
+    if (bookingForCar && onBookCharter) {
+      const days = Math.max(1, carRentalDays);
+      const overlap = findDateRangeOverlap({
+        bookings: userBookings,
+        targetId: bookingForCar.id,
+        startDate: targetDate,
+        daysOrNights: days,
+      });
+      if (overlap.hasConflict) {
+        const datesText = overlap.conflictingDates.slice(0, 3).join(', ');
+        setBookingError(
+          t(
+            `Выбранный транспорт уже занят на даты: ${datesText}. Выберите другие даты.`,
+            `This vehicle already has a confirmed booking on: ${datesText}. Please select open dates.`
+          )
+        );
+        return;
+      }
+      setSubmittingPayment(true);
+      try {
+        const gross = bookingForCar.pricePerDay * days;
+        const payment = await verifyAndConfirmPayment({
+          grossAmountUsd: gross,
+          paymentMethod,
+          itemTitle: bookingForCar.title,
+          promoCode,
+          promoDiscountPct: promoPct,
+          customerEmail: profile?.email,
+          referenceType: 'car_charter',
+        });
+        await onBookCharter({
+          charter: bookingForCar,
+          durationDays: days,
+          startDate: targetDate,
+          notes: orderNotes,
+          relatedBookingId: linkedBooking,
+          paymentMethod: payment.paymentMethod,
+          paymentReference: payment.paymentReference,
+          receiptNumber: payment.receiptNumber,
+          ...(payment.promoCode ? { promoCode: payment.promoCode } : {}),
+          ...(payment.discountUsd > 0 ? { discountAmount: payment.discountUsd } : {}),
+        });
+        setSuccessBookingId(bookingForCar.id);
+      } catch (err) {
+        console.error(err);
+        setBookingError(
+          err instanceof Error
+            ? err.message
+            : t('Не удалось забронировать авто. Повторите попытку.', 'Failed to reserve vehicle. Please try again.')
+        );
+      } finally {
+        setSubmittingPayment(false);
+      }
+      return;
+    }
+    if (bookingForOffering && onBookOffering) {
+      setSubmittingPayment(true);
+      try {
+        const vert = catalogVerticals.find((v) => v.id === bookingForOffering.verticalId);
+        const payment = await verifyAndConfirmPayment({
+          grossAmountUsd: bookingForOffering.priceAmount,
+          paymentMethod,
+          itemTitle: bookingForOffering.title,
+          promoCode,
+          promoDiscountPct: promoPct,
+          customerEmail: profile?.email,
+          referenceType: 'service_offering',
+        });
+        await onBookOffering({
+          offering: bookingForOffering,
+          vertical: vert,
+          quantity: 1,
+          scheduledDate: targetDate,
+          notes: orderNotes,
+          relatedBookingId: linkedBooking,
+          paymentMethod: payment.paymentMethod,
+          paymentReference: payment.paymentReference,
+          receiptNumber: payment.receiptNumber,
+          ...(payment.promoCode ? { promoCode: payment.promoCode } : {}),
+          ...(payment.discountUsd > 0 ? { discountAmount: payment.discountUsd } : {}),
+        });
+        setSuccessBookingId(bookingForOffering.id);
+      } catch (err) {
+        console.error(err);
+        setBookingError(
+          err instanceof Error
+            ? err.message
+            : t('Не удалось оформить заказ. Повторите попытку.', 'Failed to schedule service. Please try again.')
+        );
+      } finally {
+        setSubmittingPayment(false);
+      }
+      return;
+    }
+
+    if (!bookingForProvider) return;
+    setSubmittingPayment(true);
+    try {
+      const payment = await verifyAndConfirmPayment({
+        grossAmountUsd: bookingForProvider.priceAmount || 150,
+        paymentMethod,
+        itemTitle: bookingForProvider.name,
+        promoCode,
+        promoDiscountPct: promoPct,
+        customerEmail: profile?.email,
+        referenceType: 'service_order',
+      });
+      await onBookService({
+        provider: bookingForProvider,
+        dateScheduled: targetDate,
+        notes: orderNotes,
+        relatedBookingId: linkedBooking,
+        paymentMethod: payment.paymentMethod,
+        paymentReference: payment.paymentReference,
+        receiptNumber: payment.receiptNumber,
+        ...(payment.promoCode ? { promoCode: payment.promoCode } : {}),
+        ...(payment.discountUsd > 0 ? { discountAmount: payment.discountUsd } : {}),
+      });
+      setSuccessBookingId(bookingForProvider.id);
+    } catch (err) {
+      console.error(err);
+      setBookingError(
+        err instanceof Error
+          ? err.message
+          : t('Не удалось оформить заказ. Повторите попытку.', 'Failed to schedule service. Please try again.')
+      );
+    } finally {
+      setSubmittingPayment(false);
+    }
+  };
+
+  const handleSubmitEnquiry = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setEnquiryError(null);
+    if (!enquiryMessage.trim()) {
+      setEnquiryError(t('Опишите, какой сервис вам нужен.', 'Please describe the service you need.'));
+      return;
+    }
+    if (!isAuthenticated) {
+      onRequireAuth();
+      return;
+    }
+    if (!onCreateEnquiry) return;
+    setEnquirySending(true);
+    try {
+      await onCreateEnquiry({
+        enquiryType: 'service_enquiry',
+        subjectTitle: enquiryTopic.trim() || `${destinationName} Service Enquiry`,
+        serviceId: enquiryServiceId,
+        targetOwnerId: enquiryTargetOwnerId,
+        partnerId: enquiryPartnerId,
+        relatedBookingId: selectedBookingId || undefined,
+        clientName: enquiryName.trim() || profile?.name || 'Guest',
+        clientEmail: enquiryEmail.trim() || profile?.email || '',
+        clientPhone: enquiryPhone.trim() || profile?.phone || '',
+        checkInDate: enquiryDate,
+        message: enquiryMessage.trim(),
+      });
+      setEnquirySent(true);
+    } catch (err) {
+      console.error(err);
+      setEnquiryError(
+        t(
+          'Не удалось сохранить запрос. Вы можете сразу написать в WhatsApp или на email ниже.',
+          'Could not save enquiry. You can message us directly via WhatsApp or Email below.'
+        )
+      );
+    } finally {
+      setEnquirySending(false);
+    }
+  };
+
+  const handleSubmitProvider = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreateError(null);
+    if (!newProv.name.trim() || !newProv.description.trim()) {
+      setCreateError(t('Заполните название и описание услуги.', 'Please fill in service name and scope.'));
+      return;
+    }
+    setCreatingProvider(true);
+    try {
+      await onCreateProvider({
+        destinationId,
+        name: newProv.name.trim(),
+        category: newProv.category,
+        priceAmount: Number(newProv.priceAmount) || 100,
+        priceRate: newProv.priceRate.trim() || `$${newProv.priceAmount} / Session`,
+        description: newProv.description.trim(),
+      });
+      setCreateMsg(
+        isAdmin
+          ? t('Сервис опубликован в каталоге.', 'Service published live to the marketplace.')
+          : t('Заявка партнёра отправлена на проверку администратору.', 'Partner application submitted for Admin review.')
+      );
+      setNewProv({
+        name: '',
+        category: 'visa',
+        priceAmount: 250,
+        priceRate: '$250 / Package',
+        description: '',
+      });
+      setTimeout(() => {
+        setShowCreateModal(false);
+        setCreateMsg(null);
+      }, 1800);
+    } catch (err) {
+      console.error(err);
+      setCreateError(t('Не удалось сохранить сервис. Повторите попытку.', 'Could not save service. Please retry.'));
+    } finally {
+      setCreatingProvider(false);
+    }
+  };
+
+  const categoryLabels: Record<string, string> = Object.fromEntries(
+    canonicalServiceCategories.map((c) => [c.id, lang === 'ru' ? c.labelRu : c.labelEn])
+  );
+
+  const activeEnquiryWhatsappUrl = buildAdminWhatsAppUrl(
+    `Service Enquiry (${destinationName}): ${enquiryTopic || 'General Service'}\nDate: ${enquiryDate}\nClient: ${
+      enquiryName || profile?.name || 'Guest'
+    } (${enquiryPhone || enquiryEmail || 'no phone'})\nDetails: ${enquiryMessage || 'Please contact me about island services.'}`
+  );
+  const activeEnquiryMailtoUrl = buildAdminMailtoUrl(
+    `Service Enquiry — ${enquiryTopic || destinationName}`,
+    `Hello,\n\nService: ${enquiryTopic || 'General Service'}\nDestination: ${destinationName}\nPreferred Date: ${enquiryDate}\nClient: ${
+      enquiryName || profile?.name || 'Guest'
+    }\nEmail: ${enquiryEmail || profile?.email || ''}\nPhone/WhatsApp: ${
+      enquiryPhone || profile?.phone || ''
+    }\n\nMessage:\n${enquiryMessage || 'Please get in touch regarding your services.'}`
+  );
+
+  const bookedItemTitle = bookingForCar
+    ? bookingForCar.title
+    : bookingForOffering
+      ? bookingForOffering.title
+      : bookingForProvider?.name || 'Service';
+
+  const visibleCanonicalSubcategories = activeGroupMeta
+    ? canonicalServiceCategories.filter((c) => activeGroupMeta.categories.includes(c.id))
+    : canonicalServiceCategories;
+
+  return (
+    <div className="space-y-8">
+      {/* Header Offer Block */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[#14171A]/[0.08] pb-6">
+        <div className="space-y-1.5 max-w-2xl">
+          <p className="text-xs font-semibold text-[#A57A22]">
+            {destinationName} · {t('40+ штатных специалистов и проверенные партнёры', '40+ Local Staff & Trusted Partner Network')}
+          </p>
+          <h2 className="font-display font-bold text-3xl tracking-tight text-[#14171A]">
+            {activeGroupMeta
+              ? lang === 'ru'
+                ? activeGroupMeta.labelRu
+                : activeGroupMeta.labelEn
+              : t(
+                  'Дом и быт, аренда авто, юристы и услуги для бизнеса',
+                  'Home Care, Car Rental, Legal & Tax, Business Services'
+                )}
+          </h2>
+          <p className="text-sm text-[#5E666E] leading-relaxed">
+            {activeGroupMeta
+              ? lang === 'ru'
+                ? activeGroupMeta.subtitleRu
+                : activeGroupMeta.subtitleEn
+              : t(
+                  'Вызывайте нашу команду на острове для клининга, ремонта и дезинсекции, арендуйте застрахованные авто и трансферы, оформляйте визы, налоги и компании.',
+                  'Dispatch our salaried island teams for deep cleaning and repairs, rent insured vehicles, or engage bilingual legal, tax, and company formation advisors.'
+                )}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 shrink-0 text-xs">
+          <button
+            type="button"
+            onClick={() => handleOpenEnquiry(`${destinationName} Concierge Service`)}
+            className="px-4 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+          >
+            <Send className="w-3.5 h-3.5" />
+            <span>{t('Отправить запрос на сервис', 'Send Service Enquiry')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleOpenCreateModal}
+            className="px-4 py-2.5 bg-white border border-[#14171A]/[0.14] hover:border-[#0F4C4C] text-[#14171A] hover:text-[#0F4C4C] rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>{isAdmin ? t('Добавить сервис', 'Add Service') : t('Стать партнёром', 'Register Partner')}</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="lg:col-span-8 space-y-4">
+          {/* Primary 4 Service Catalog Groups */}
+          <div className="bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1 flex flex-wrap gap-1 rounded-xl">
+            <button
+              type="button"
+              onClick={() => setSelectedCategory('All')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                selectedCategory === 'All'
+                  ? 'bg-[#0F4C4C] text-white font-semibold shadow-xs'
+                  : 'text-[#5E666E] hover:text-[#14171A]'
+              }`}
+            >
+              {t('Все разделы', 'All Catalogs')}
+            </button>
+            {SERVICE_GROUPS_META.map((grp) => {
+              const isGroupActive = activeGroupId === grp.id;
+              return (
+                <button
+                  key={grp.id}
+                  type="button"
+                  onClick={() => setSelectedCategory(`group:${grp.id}`)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    isGroupActive
+                      ? 'bg-[#0F4C4C] text-white font-semibold shadow-xs'
+                      : 'text-[#5E666E] hover:text-[#14171A]'
+                  }`}
+                >
+                  {lang === 'ru' ? grp.labelRu : grp.labelEn}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Secondary Canonical Subcategory Ribbon */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {visibleCanonicalSubcategories.map((cat) => {
+              const isActive = selectedCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() =>
+                    setSelectedCategory(
+                      isActive && activeGroupId
+                        ? (`group:${activeGroupId}` as ServicesFilterKey)
+                        : (cat.id as ServiceProvider['category'])
+                    )
+                  }
+                  className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                    isActive
+                      ? 'border-[#0F4C4C] bg-[#0F4C4C]/10 text-[#0F4C4C] font-semibold'
+                      : 'bg-white border-[#14171A]/[0.1] text-[#5E666E] hover:border-[#0F4C4C]/40 hover:text-[#14171A]'
+                  }`}
+                >
+                  {lang === 'ru' ? cat.labelRu : cat.labelEn}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Search & Structured Service Filters Bar */}
+          <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-3.5 shadow-[0_2px_12px_rgba(20,23,26,0.03)] space-y-2.5 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <div className="relative sm:col-span-2">
+                <Search className="w-3.5 h-3.5 text-[#8A929A] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={t(
+                    'Поиск услуги: клининг, AC, виза DTV, налоги, компания, Alphard...',
+                    'Search services: cleaning, AC, DTV visa, tax, company, Alphard...'
+                  )}
+                  className="w-full pl-8 pr-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A] placeholder-[#8A929A] focus:outline-none focus:border-[#0F4C4C]"
+                />
+              </div>
+
+              <select
+                aria-label={t('Исполнитель', 'Execution team')}
+                value={teamFilter}
+                onChange={(e) => setTeamFilter(e.target.value as typeof teamFilter)}
+                className="px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A] focus:outline-none focus:border-[#0F4C4C] cursor-pointer"
+              >
+                <option value="all">{t('Любой исполнитель', 'All teams & partners')}</option>
+                <option value="inhouse">{t('Штатная команда 40+', 'Local 40+ Staff')}</option>
+                <option value="partner">{t('Проверенные партнёры', 'Verified Partners')}</option>
+              </select>
+
+              <select
+                aria-label={t('Формат оплаты', 'Billing format')}
+                value={billingFilter}
+                onChange={(e) => setBillingFilter(e.target.value as typeof billingFilter)}
+                className="px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A] focus:outline-none focus:border-[#0F4C4C] cursor-pointer"
+              >
+                <option value="all">{t('Разовые и пакеты', 'One-off & Retainers')}</option>
+                <option value="one_off">{t('Разовый визит / пакет', 'One-off / Project')}</option>
+                <option value="monthly">{t('Ежемесячное обслуживание', 'Monthly Retainer')}</option>
+              </select>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1 border-t border-[#14171A]/[0.06]">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1 text-[#5E666E] font-medium">
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-[#0F4C4C]" />
+                  <span>{t('Район:', 'District:')}</span>
+                </span>
+                <select
+                  aria-label={t('Район', 'District')}
+                  value={effectiveAreaFilter}
+                  onChange={(e) => setAreaFilter(e.target.value)}
+                  className="px-2.5 py-1 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A] cursor-pointer"
+                >
+                  <option value="All">{t('Весь регион', 'All Districts')}</option>
+                  {areaOptions.map((a) => (
+                    <option key={a} value={a}>
+                      {a}
+                    </option>
+                  ))}
+                </select>
+
+                {showCarsSection && (
+                  <select
+                    aria-label={t('Вместимость авто', 'Vehicle seats')}
+                    value={carCapacityFilter}
+                    onChange={(e) => setCarCapacityFilter(e.target.value as typeof carCapacityFilter)}
+                    className="px-2.5 py-1 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A] cursor-pointer"
+                  >
+                    <option value="all">{t('Любой класс авто', 'All Vehicles')}</option>
+                    <option value="up_to_5">{t('Седан / SUV (до 5 мест)', 'SUV / Sedan (≤5 seats)')}</option>
+                    <option value="mpv_6_plus">{t('Минивэн MPV (6+ мест)', 'Family MPV (6+ seats)')}</option>
+                  </select>
+                )}
+              </div>
+
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="text-xs font-semibold text-[#0F4C4C] hover:underline cursor-pointer"
+                >
+                  {t('Сбросить фильтры', 'Reset filters')}
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            {/* In-House 40+ Team & Vertical Property Care Offerings */}
+            {filteredOfferings.map((off) => {
+              const matchedVert = catalogVerticals.find((v) => v.id === off.verticalId);
+              const subLabel =
+                lang === 'ru' ? OFFERING_SUBCATEGORY_RU[off.subcategory] || off.subcategory : off.subcategory;
+              const unitSuffix =
+                lang === 'ru'
+                  ? `/ ${PRICING_UNIT_RU[off.pricingUnit] || off.pricingUnit}`
+                  : `/ ${off.pricingUnit.replace('per_', '')}`;
+
+              return (
+              <div
+                key={off.id}
+                className="bg-white border border-[#14171A]/[0.08] p-6 rounded-2xl hover:border-[#0F4C4C]/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] transition-colors flex flex-col md:flex-row justify-between gap-5 items-start md:items-center group"
+              >
+                <div className="space-y-2.5 max-w-xl">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#5E666E]">
+                    <span className="text-[#A57A22] font-semibold">{subLabel}</span>
+                    <span aria-hidden="true">·</span>
+                    <InstantPriceConverter
+                      usdAmount={off.priceAmount}
+                      suffix={unitSuffix}
+                      compact
+                      tone="light"
+                      priceClassName="font-mono font-bold tabular-nums text-[#14171A] text-xs"
+                    />
+                    <span aria-hidden="true">·</span>
+                    <span>{off.durationLabel}</span>
+                    {matchedVert && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-[#0F4C4C] font-semibold">
+                          {t(`Ответ за ${matchedVert.slaMinutes} мин`, `Reply in ${matchedVert.slaMinutes} min`)}
+                        </span>
+                      </>
+                    )}
+                    {off.managedByInHouseTeam && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1 font-medium text-[#157F56]">
+                          <ShieldCheck className="w-3.5 h-3.5" />
+                          <span>{t('Штатная команда 40+', 'Local 40+ Crew')}</span>
+                        </span>
+                      </>
+                    )}
+                  </div>
+
+                  <h3 className="font-display font-semibold text-[#14171A] text-lg group-hover:text-[#0F4C4C] transition-colors">
+                    {off.title}
+                  </h3>
+
+                  <p className="text-sm text-[#5E666E] leading-relaxed">{off.description}</p>
+
+                  {off.highlights && off.highlights.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-xs text-[#424950]">
+                      {off.highlights.slice(0, 3).map((hl) => (
+                        <span key={hl} className="inline-flex items-center gap-1.5">
+                          <CheckCircle className="w-3.5 h-3.5 text-[#157F56] shrink-0" />
+                          <span>{hl}</span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-row md:flex-col gap-2 self-stretch md:self-auto shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenOfferingBooking(off)}
+                    className="flex-1 px-5 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
+                  >
+                    {t('Заказать', 'Order Service')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEnquiry(off.title, off.id, off.ownerId, off.partnerId)}
+                    className="flex-1 px-4 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] hover:border-[#0F4C4C] text-[#14171A] hover:text-[#0F4C4C] font-medium text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
+                  >
+                    {t('Уточнить', 'Enquire')}
+                  </button>
+                </div>
+              </div>
+              );
+            })}
+
+            {showCarsSection && scopedCars.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-[#0F4C4C] inline-flex items-center gap-1.5">
+                    <Car className="w-4 h-4" />
+                    <span>
+                      {t('Парк авто для самостоятельной аренды и с водителем', 'Insured Car Fleet (Self-Drive & Chauffeur)')}
+                    </span>
+                  </span>
+                  <span className="text-[11px] font-mono text-[#5E666E]">
+                    {scopedCars.length} {t('авто', 'vehicles')}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {scopedCars.map((car) => (
+                    <div
+                      key={car.id}
+                      className="bg-white border border-[#14171A]/[0.08] rounded-2xl overflow-hidden hover:border-[#0F4C4C]/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] flex flex-col justify-between group"
+                    >
+                      <div className="aspect-[16/9] bg-[#F2EFE9] overflow-hidden">
+                        <PropertyMedia
+                          id={car.id}
+                          imageSrc={car.image}
+                          title={car.title}
+                          area={car.area}
+                          destinationId={destinationId}
+                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                        />
+                      </div>
+                      <div className="p-4 space-y-2.5">
+                        <div className="flex items-center justify-between text-xs text-[#5E666E]">
+                          <span className="text-[#A57A22] font-semibold">{car.area}</span>
+                          <span className="inline-flex items-center gap-1 font-mono">
+                            <Users className="w-3.5 h-3.5" /> {car.capacity} {t('мест', 'seats')}
+                          </span>
+                        </div>
+                        <h3 className="font-display font-bold text-base text-[#14171A] leading-snug">
+                          {car.title}
+                        </h3>
+                        <p className="text-xs text-[#5E666E] line-clamp-2">{car.specs || car.description}</p>
+                        <div className="flex items-center justify-between pt-2 border-t border-[#14171A]/[0.06]">
+                          <InstantPriceConverter
+                            usdAmount={car.pricePerDay}
+                            suffix={t('/ сут', '/ day')}
+                            compact
+                            tone="light"
+                            priceClassName="font-mono font-bold text-[#14171A] text-sm"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleOpenCarBooking(car)}
+                            className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl cursor-pointer transition-colors"
+                          >
+                            {t('Забронировать авто', 'Book Vehicle')}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {filteredProviders.length === 0 &&
+            filteredOfferings.length === 0 &&
+            !(showCarsSection && scopedCars.length > 0) ? (
+              <div className="bg-white border border-dashed border-[#14171A]/[0.15] rounded-2xl p-10 text-center space-y-3">
+                <p className="text-sm text-[#14171A] font-medium">
+                  {t(
+                    `По заданным фильтрам в ${destinationName} подходящие сервисы не найдены.`,
+                    `No verified providers matched these filters in ${destinationName}.`
+                  )}
+                </p>
+                <div className="flex flex-wrap justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedCategory('All');
+                      resetFilters();
+                    }}
+                    className="px-4 py-2 bg-[#F2EFE9] hover:bg-[#E7E2D8] text-[#14171A] text-xs font-medium rounded-xl cursor-pointer"
+                  >
+                    {t('Показать все сервисы', `Show All ${destinationName} Services`)}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEnquiry(`${destinationName} Custom Service Request`)}
+                    className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white text-xs font-semibold rounded-xl cursor-pointer"
+                  >
+                    {t('Запросить индивидуально', 'Send Custom Enquiry')}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              filteredProviders.map((provider) => {
+                const provReviews = reviews.filter((r) => r.targetId === provider.id);
+                const avgReview =
+                  provReviews.length > 0
+                    ? (provReviews.reduce((acc, r) => acc + r.rating, 0) / provReviews.length).toFixed(1)
+                    : String(provider.rating);
+                return (
+                <div
+                  key={provider.id}
+                  className="bg-white border border-[#14171A]/[0.08] p-6 rounded-2xl hover:border-[#0F4C4C]/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] transition-colors flex flex-col md:flex-row justify-between gap-5 items-start md:items-center group"
+                >
+                  <div className="space-y-2 max-w-xl">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#5E666E]">
+                      <span className="text-[#A57A22] font-semibold">
+                        {categoryLabels[provider.category] || provider.category}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <InstantPriceConverter
+                        usdAmount={provider.priceAmount}
+                        compact
+                        tone="light"
+                        priceClassName="font-mono font-bold tabular-nums text-[#14171A] text-xs"
+                      />
+                      <span aria-hidden="true">·</span>
+                      <span className="tabular-nums text-[#14171A] font-medium">
+                        <span className="text-[#C89B3C]">★</span> {avgReview}
+                        {provReviews.length > 0 ? ` (${provReviews.length})` : ''}
+                      </span>
+                      {provider.verifiedBadge && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="inline-flex items-center gap-1 font-medium text-[#157F56]">
+                            <ShieldCheck className="w-3.5 h-3.5" />
+                            <span>{t('Проверен · Защита заказа', 'Verified · Order Protection')}</span>
+                          </span>
+                        </>
+                      )}
+                      {provider.partnerConfirmationSlaHours && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="text-[#0F4C4C] font-medium">
+                            {t(`Ответ до ${provider.partnerConfirmationSlaHours} ч`, `Reply within ${provider.partnerConfirmationSlaHours}h`)}
+                          </span>
+                        </>
+                      )}
+                      {provider.approvalStatus !== 'approved' && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="text-[#A57A22] font-medium capitalize">{provider.approvalStatus}</span>
+                        </>
+                      )}
+                    </div>
+
+                    <h3 className="font-display font-semibold text-[#14171A] text-lg group-hover:text-[#0F4C4C] transition-colors">
+                      {provider.name}
+                    </h3>
+
+                    <p className="text-sm text-[#5E666E] leading-relaxed">{provider.description}</p>
+                    {provReviews[0] && (
+                      <p className="text-xs text-[#157F56] italic">
+                        «{provReviews[0].comment}» — {provReviews[0].authorName}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-row md:flex-col gap-2 self-stretch md:self-auto shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenBooking(provider)}
+                      className="flex-1 px-5 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
+                    >
+                      {t('Заказать', 'Order Service')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenEnquiry(provider.name, provider.id, provider.ownerId, provider.partnerId)}
+                      className="flex-1 px-4 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] hover:border-[#0F4C4C] text-[#14171A] hover:text-[#0F4C4C] font-medium text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
+                    >
+                      {t('Уточнить', 'Enquire')}
+                    </button>
+                  </div>
+                </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+
+        {/* RIGHT: Direct Concierge Routing & Active Tickets */}
+        <div className="lg:col-span-4 space-y-5">
+          {/* Direct Concierge Desk Card */}
+          <div className="bg-white border border-[#C89B3C]/35 p-5 rounded-2xl space-y-3.5 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
+            <div>
+              <span className="text-[11px] font-semibold text-[#A57A22] uppercase tracking-wider">
+                {t('Прямой консьерж-деск', 'Direct Concierge Desk')}
+              </span>
+              <h3 className="font-display font-semibold text-base text-[#14171A] mt-0.5">
+                {t('Нужен нестандартный сервис?', 'Need a Custom Service Quote?')}
+              </h3>
+              <p className="text-xs text-[#5E666E] mt-1 leading-relaxed">
+                {t(
+                  'Все заявки на сервисы сохраняются в вашем кабинете и дублируются напрямую менеджеру.',
+                  'All service enquiries are tracked in your dashboard and routed directly to our concierge lead.'
+                )}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleOpenEnquiry(`${destinationName} Concierge Request`)}
+              className="w-full py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span>{t('Оставить заявку на сервис', 'Submit Service Enquiry')}</span>
+            </button>
+            <div className="grid grid-cols-1 gap-2 pt-1 text-xs">
+              <a
+                href={buildAdminWhatsAppUrl(`Hello! I have a service enquiry in ${destinationName}.`)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full py-2 px-3 bg-[#ECF7F2] hover:bg-[#DCF0E7] border border-[#157F56]/30 text-[#157F56] rounded-xl font-medium inline-flex items-center justify-center gap-2 transition-colors"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
+              </a>
+              <a
+                href={buildAdminMailtoUrl(`Service Enquiry (${destinationName})`, `Hello,\n\nI would like to enquire about services in ${destinationName}.`)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full py-2 px-3 bg-[#FAF8F4] hover:bg-[#F2EFE9] border border-[#14171A]/[0.12] text-[#14171A] rounded-xl font-medium inline-flex items-center justify-center gap-2 transition-colors"
+              >
+                <Mail className="w-3.5 h-3.5 text-[#0F4C4C]" />
+                <span>{ADMIN_CONTACT_EMAIL}</span>
+              </a>
+            </div>
+          </div>
+
+          <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-2xl space-y-5 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
+            <div>
+              <h3 className="font-display font-semibold text-base text-[#14171A]">
+                {t('Мои заказы и защита оплаты', 'Scheduled Services & Protection')}
+              </h3>
+              <p className="text-xs text-[#5E666E] mt-1">
+                {isAuthenticated
+                  ? t(
+                      'Отслеживайте активные заявки и подтверждайте выполнение работ.',
+                      'Review your active requests and confirm job completion once work is delivered.'
+                    )
+                  : t(
+                      'Войдите через Google, чтобы просматривать и заказывать сервисы.',
+                      'Sign in with Google to view or book protected home and island services.'
+                    )}
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              {tickets.length === 0 ? (
+                <div className="text-center p-8 border border-dashed border-[#14171A]/[0.14] bg-[#FAF8F4]/70 rounded-xl text-[#5E666E]">
+                  <Clock className="w-7 h-7 mx-auto text-[#8A929A] mb-2" />
+                  <p className="text-xs font-medium text-[#14171A]">
+                    {t('Активных заказов пока нет', 'No active service orders')}
+                  </p>
+                  <p className="text-xs text-[#5E666E] mt-1">
+                    {t(
+                      'Выберите специалиста слева для бронирования с защитой оплаты.',
+                      'Book any specialist on the left to schedule with Payment Protection.'
+                    )}
+                  </p>
+                </div>
+              ) : (
+                tickets.map((ticket) => {
+                  const isCompleted = ticket.status === 'completed';
+                  return (
+                    <div
+                      key={ticket.id}
+                      className={`p-4 rounded-xl border text-left space-y-3 transition-colors ${
+                        isCompleted
+                          ? 'bg-[#F2EFE9]/60 border-[#14171A]/[0.06] text-[#5E666E]'
+                          : 'bg-[#FAF8F4] border-[#14171A]/[0.1] text-[#14171A]'
+                      }`}
+                    >
+                      <div className="flex justify-between items-start gap-2">
+                        <div className="min-w-0">
+                          <span className="font-medium text-sm block text-[#14171A] truncate">
+                            {ticket.providerName}
+                          </span>
+                          <span className="text-xs text-[#5E666E] capitalize">
+                            {ticket.category} ·{' '}
+                            <span className="font-mono tabular-nums">{ticket.dateScheduled}</span>
+                          </span>
+                        </div>
+                        <span
+                          className={`text-[11px] font-semibold whitespace-nowrap shrink-0 capitalize ${
+                            isCompleted
+                              ? 'text-[#157F56]'
+                              : ticket.status === 'in_progress'
+                                ? 'text-[#A57A22]'
+                                : 'text-[#0F4C4C]'
+                          }`}
+                        >
+                          {ticket.status.replace('_', ' ')}
+                        </span>
+                      </div>
+
+                      {ticket.notes && (
+                        <p className="text-xs text-[#5E666E] leading-snug">{ticket.notes}</p>
+                      )}
+
+                      <div className="flex justify-between items-center text-xs pt-2 border-t border-[#14171A]/[0.08]">
+                        <span className="text-[#5E666E]">{t('Сумма под защитой', 'Protected Total')}</span>
+                        <span className="text-[#14171A] font-mono font-semibold tabular-nums">
+                          {formatPrice(ticket.price)} {currency}
+                        </span>
+                      </div>
+
+                      {!isCompleted && (
+                        <button
+                          type="button"
+                          onClick={() => onCompleteTicket(ticket)}
+                          className="w-full py-2 px-3 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white rounded-xl font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <FileCheck className="w-3.5 h-3.5" />
+                          <span>{t('Подтвердить выполнение', 'Confirm Job Completed')}</span>
+                        </button>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Booking Dialog Modal */}
+      <AnimatePresence>
+        {(bookingForProvider || bookingForOffering || bookingForCar) && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            className="fixed inset-0 bg-[#14171A]/55 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+          >
+            <motion.div
+              initial={{ scale: 0.97, y: 10 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.97, y: 10 }}
+              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              className="bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-md w-full overflow-hidden shadow-2xl"
+            >
+              <div className="px-6 py-4 bg-[#FAF8F4] border-b border-[#14171A]/[0.08] flex items-center justify-between">
+                <span className="font-display font-semibold text-sm text-[#14171A]">
+                  {bookingForCar
+                    ? t('Бронирование авто с защитой', 'Reserve Insured Vehicle')
+                    : bookingForOffering
+                      ? t('Вызов штатной команды 40+', 'Dispatch 40+ Team / Care Order')
+                      : t('Заказ сервиса с защитой', 'Schedule Protected Service')}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBookingForProvider(null);
+                    setBookingForOffering(null);
+                    setBookingForCar(null);
+                  }}
+                  className="text-[#5E666E] hover:text-[#14171A] transition-colors cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {successBookingId ? (
+                <div className="p-7 text-center space-y-4">
+                  <div className="w-12 h-12 rounded-xl bg-[#ECF7F2] border border-[#157F56]/30 text-[#157F56] flex items-center justify-center mx-auto">
+                    <CheckCircle className="w-6 h-6" />
+                  </div>
+                  <h4 className="font-display font-semibold text-[#14171A] text-lg">
+                    {t('Сервис запланирован', 'Service Scheduled')}
+                  </h4>
+                  <p className="text-xs text-[#5E666E] leading-relaxed">
+                    {t(
+                      'Заказ подтверждён. Вы также можете сразу уточнить детали у менеджера в WhatsApp или по email.',
+                      'Your booking is confirmed and protected until completion. You can also share arrival or access details directly with our desk.'
+                    )}
+                  </p>
+                  <div className="flex flex-col gap-2 pt-1">
+                    <a
+                      href={buildAdminWhatsAppUrl(
+                        `Booked Service: ${bookedItemTitle} on ${targetDate} (${destinationName}). Notes: ${orderNotes || 'none'}`
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full py-2.5 px-3 bg-[#157F56] hover:bg-[#116846] text-white font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
+                    </a>
+                    <a
+                      href={buildAdminMailtoUrl(
+                        `Service Booking: ${bookedItemTitle} (${targetDate})`,
+                        `Service: ${bookedItemTitle}\nDate: ${targetDate}\nNotes: ${orderNotes || 'none'}`
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full py-2 px-3 bg-[#FAF8F4] hover:bg-[#F2EFE9] border border-[#14171A]/[0.14] text-[#14171A] font-medium rounded-xl text-xs inline-flex items-center justify-center gap-1.5"
+                    >
+                      <Mail className="w-3.5 h-3.5 text-[#0F4C4C]" />
+                      <span>{ADMIN_CONTACT_EMAIL}</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBookingForProvider(null);
+                        setBookingForOffering(null);
+                        setBookingForCar(null);
+                        setSuccessBookingId(null);
+                      }}
+                      className="w-full py-2 text-xs text-[#5E666E] hover:text-[#14171A] cursor-pointer"
+                    >
+                      {t('Готово', 'Done')}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-6 space-y-4 text-sm">
+                  <div>
+                    <h4 className="font-display font-semibold text-[#14171A] text-base">
+                      {bookedItemTitle}
+                    </h4>
+                    <p className="text-[#5E666E] mt-0.5 text-xs capitalize">
+                      {bookingForCar
+                        ? `${bookingForCar.area} · ${bookingForCar.specs}`
+                        : bookingForOffering
+                          ? `${bookingForOffering.subcategory} · ${bookingForOffering.durationLabel}`
+                          : `${bookingForProvider?.category} · ${bookingForProvider?.priceRate}`}
+                    </p>
+                    {bookingForOffering?.highlights && bookingForOffering.highlights.length > 0 && (
+                      <div className="mt-2.5 bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-3 space-y-1 text-xs text-[#424950]">
+                        <span className="text-[11px] font-semibold text-[#14171A] block mb-1">
+                          {t('Что входит в услугу', 'Included in service')}
+                        </span>
+                        {bookingForOffering.highlights.map((hl) => (
+                          <div key={hl} className="flex items-center gap-1.5">
+                            <CheckCircle className="w-3.5 h-3.5 text-[#157F56] shrink-0" />
+                            <span>{hl}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {bookingError && (
+                    <div className="p-2.5 rounded-lg bg-[#FDECEC] border border-[#C53030]/35 text-[#C53030] text-xs flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <span>{bookingError}</span>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-[#5E666E] flex items-center gap-1.5">
+                        <Calendar className="w-3.5 h-3.5 text-[#0F4C4C]" />
+                        <span>{t('Дата начала', 'Preferred date')}</span>
+                      </label>
+                      <input
+                        type="date"
+                        value={targetDate}
+                        onChange={(e) => setTargetDate(e.target.value)}
+                        className="w-full p-2.5 border border-[#14171A]/[0.14] bg-[#FAF8F4] text-[#14171A] rounded-xl text-sm font-mono tabular-nums focus:outline-none focus:border-[#0F4C4C] [color-scheme:light]"
+                      />
+                    </div>
+                    {bookingForCar && (
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-medium text-[#5E666E] block">
+                          {t('Количество дней', 'Rental days')}
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={60}
+                          value={carRentalDays}
+                          onChange={(e) => setCarRentalDays(Math.max(1, Number(e.target.value) || 1))}
+                          className="w-full p-2.5 border border-[#14171A]/[0.14] bg-[#FAF8F4] text-[#14171A] rounded-xl text-sm font-mono tabular-nums focus:outline-none focus:border-[#0F4C4C]"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {userBookings.length > 0 && (
+                    <div>
+                      <label className="text-xs font-medium text-[#5E666E] block mb-1">
+                        {t('Привязать к вашей брони жилья (опционально)', 'Link to your stay booking (optional)')}
+                      </label>
+                      <select
+                        value={selectedBookingId}
+                        onChange={(e) => setSelectedBookingId(e.target.value)}
+                        className="w-full p-2.5 border border-[#14171A]/[0.14] bg-[#FAF8F4] text-[#14171A] rounded-xl text-xs focus:outline-none focus:border-[#0F4C4C]"
+                      >
+                        <option value="">{t('Без привязки к брони', 'Standalone order')}</option>
+                        {userBookings.map((bk) => (
+                          <option key={bk.id} value={bk.id}>
+                            {bk.stayTitle} ({bk.checkInDate})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="text-xs font-medium text-[#5E666E] block mb-1">
+                      {t('Адрес виллы/кондо и комментарии', 'Villa / Condo address & details (optional)')}
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={500}
+                      placeholder={t(
+                        'Например: Villa 8B Bangtao, номер рейса, пожелания...',
+                        'e.g. Villa 8B Bangtao, gate code, flight number...'
+                      )}
+                      value={orderNotes}
+                      onChange={(e) => setOrderNotes(e.target.value)}
+                      className="w-full p-2.5 border border-[#14171A]/[0.14] bg-[#FAF8F4] text-[#14171A] rounded-xl text-xs focus:outline-none focus:border-[#0F4C4C]"
+                    />
+                  </div>
+
+                  <CheckoutSettlementPanel
+                    tone="light"
+                    grossAmountUsd={
+                      bookingForCar
+                        ? bookingForCar.pricePerDay * Math.max(1, carRentalDays)
+                        : bookingForOffering
+                          ? bookingForOffering.priceAmount
+                          : bookingForProvider?.priceAmount || 150
+                    }
+                    paymentMethod={paymentMethod}
+                    onChangePaymentMethod={setPaymentMethod}
+                    promoCode={promoCode}
+                    onPromoChange={(code) => setPromoCode(code)}
+                    promotions={promotions}
+                  />
+
+                  <div className="grid grid-cols-2 gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBookingForProvider(null);
+                        setBookingForOffering(null);
+                        setBookingForCar(null);
+                      }}
+                      className="px-4 py-2.5 border border-[#14171A]/[0.14] hover:bg-[#FAF8F4] rounded-xl text-xs font-medium text-[#14171A] cursor-pointer"
+                    >
+                      {t('Отмена', 'Cancel')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleConfirmBooking()}
+                      disabled={loading || submittingPayment}
+                      className="px-4 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl cursor-pointer disabled:opacity-60"
+                    >
+                      {loading || submittingPayment
+                        ? t('Проверяем оплату...', 'Processing Checkout...')
+                        : paymentMethod === 'manager_invoice'
+                          ? t('Оформить и выставить счёт', 'Confirm & Issue Invoice')
+                          : t('Оплатить в эскроу и заказать', 'Pay with Escrow & Order')}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Service Enquiry Modal -> pavel@ignatevestate.com & WA +66 65 4243332 */}
+      <AnimatePresence>
+        {showEnquiryModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-[#14171A]/55 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto"
+          >
+            <motion.div
+              initial={{ scale: 0.97, y: 10 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.97, y: 10 }}
+              className="bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-md w-full overflow-hidden my-6 shadow-2xl"
+            >
+              <div className="px-6 py-4 bg-[#FAF8F4] border-b border-[#14171A]/[0.08] flex items-center justify-between">
+                <span className="font-display font-semibold text-sm text-[#14171A]">
+                  {t('Запрос на сервис / консьерж', 'Service Enquiry')}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowEnquiryModal(false)}
+                  className="text-[#5E666E] hover:text-[#14171A] cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {enquirySent ? (
+                <div className="p-6 text-center space-y-4">
+                  <CheckCircle className="w-9 h-9 text-[#157F56] mx-auto" />
+                  <div className="space-y-1">
+                    <p className="font-display font-semibold text-base text-[#14171A]">
+                      {t('Запрос отправлен', 'Enquiry Submitted')}
+                    </p>
+                    <p className="text-xs text-[#5E666E] leading-relaxed">
+                      {t(
+                        `Запрос сохранён в вашем кабинете и направлен на ${ADMIN_CONTACT_EMAIL}. Для мгновенного ответа продублируйте в WhatsApp:`,
+                        `Your enquiry is tracked in My Hub and routed to ${ADMIN_CONTACT_EMAIL}. For instant response, continue in WhatsApp or Email:`
+                      )}
+                    </p>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <a
+                      href={activeEnquiryWhatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full py-2.5 px-3 bg-[#157F56] hover:bg-[#116846] text-white font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
+                    </a>
+                    <a
+                      href={activeEnquiryMailtoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full py-2.5 px-3 bg-[#FAF8F4] hover:bg-[#F2EFE9] border border-[#14171A]/[0.14] text-[#14171A] font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5"
+                    >
+                      <Mail className="w-3.5 h-3.5 text-[#0F4C4C]" />
+                      <span>{ADMIN_CONTACT_EMAIL}</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => setShowEnquiryModal(false)}
+                      className="w-full py-2 text-xs text-[#5E666E] hover:text-[#14171A] cursor-pointer"
+                    >
+                      {t('Закрыть', 'Close')}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmitEnquiry} className="p-6 space-y-3.5 text-xs">
+                  {enquiryError && (
+                    <div className="p-2.5 rounded-lg bg-[#FDECEC] border border-[#C53030]/35 text-[#C53030] flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <span>{enquiryError}</span>
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="text-[#5E666E] block mb-1">
+                      {t('Тема / услуга *', 'Service topic *')}
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={160}
+                      value={enquiryTopic}
+                      onChange={(e) => setEnquiryTopic(e.target.value)}
+                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none focus:border-[#0F4C4C]"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[#5E666E] block mb-1">
+                        {t('Ваше имя', 'Your name')}
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        maxLength={100}
+                        value={enquiryName}
+                        onChange={(e) => setEnquiryName(e.target.value)}
+                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none focus:border-[#0F4C4C]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[#5E666E] block mb-1">
+                        {t('Дата', 'Preferred date')}
+                      </label>
+                      <input
+                        type="date"
+                        value={enquiryDate}
+                        onChange={(e) => setEnquiryDate(e.target.value)}
+                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] font-mono [color-scheme:light]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[#5E666E] block mb-1">Email</label>
+                      <input
+                        type="email"
+                        required
+                        maxLength={160}
+                        value={enquiryEmail}
+                        onChange={(e) => setEnquiryEmail(e.target.value)}
+                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none focus:border-[#0F4C4C]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[#5E666E] block mb-1">
+                        {t('Телефон / WhatsApp', 'Phone / WhatsApp')}
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={40}
+                        placeholder="+66 ..."
+                        value={enquiryPhone}
+                        onChange={(e) => setEnquiryPhone(e.target.value)}
+                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] font-mono outline-none focus:border-[#0F4C4C]"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-[#5E666E] block mb-1">
+                      {t('Детали запроса *', 'Details & requirements *')}
+                    </label>
+                    <textarea
+                      required
+                      rows={3}
+                      maxLength={1800}
+                      placeholder={t(
+                        'Укажите район, количество гостей/комнат, номер рейса или особые пожелания...',
+                        'Specify area, number of guests/bedrooms, flight number, or special requests...'
+                      )}
+                      value={enquiryMessage}
+                      onChange={(e) => setEnquiryMessage(e.target.value)}
+                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none focus:border-[#0F4C4C]"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={enquirySending}
+                    className="w-full py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60"
+                  >
+                    {enquirySending
+                      ? t('Отправляем...', 'Sending...')
+                      : isAuthenticated
+                        ? t('Отправить запрос', 'Submit Service Enquiry')
+                        : t('Войти через Google для отправки', 'Sign in with Google to Submit')}
+                  </button>
+
+                  <div className="pt-2 border-t border-[#14171A]/[0.08] flex items-center justify-between text-[11px] text-[#5E666E]">
+                    <span>{t('Или сразу:', 'Or direct:')}</span>
+                    <div className="flex items-center gap-3">
+                      <a
+                        href={activeEnquiryWhatsappUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[#157F56] font-medium hover:underline inline-flex items-center gap-1"
+                      >
+                        <MessageCircle className="w-3 h-3" />
+                        <span>{ADMIN_WHATSAPP_DISPLAY}</span>
+                      </a>
+                      <a
+                        href={activeEnquiryMailtoUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[#0F4C4C] font-medium hover:underline inline-flex items-center gap-1"
+                      >
+                        <Mail className="w-3 h-3" />
+                        <span>{ADMIN_CONTACT_EMAIL}</span>
+                      </a>
+                    </div>
+                  </div>
+                </form>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Register Partner / Add Service Modal */}
+      <AnimatePresence>
+        {showCreateModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            className="fixed inset-0 bg-[#14171A]/55 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+          >
+            <motion.div
+              initial={{ scale: 0.97, y: 10 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.97, y: 10 }}
+              transition={{ duration: 0.16 }}
+              className="bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-md w-full overflow-hidden shadow-2xl"
+            >
+              <div className="px-6 py-4 bg-[#FAF8F4] border-b border-[#14171A]/[0.08] flex items-center justify-between">
+                <span className="font-display font-semibold text-sm text-[#14171A]">
+                  {isAdmin
+                    ? t(`Добавить сервис (${destinationName})`, `Publish Service in ${destinationName}`)
+                    : t(`Заявка партнёра (${destinationName})`, `Register Partner in ${destinationName}`)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowCreateModal(false)}
+                  className="text-[#5E666E] hover:text-[#14171A] cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {createMsg ? (
+                <div className="p-8 text-center space-y-3">
+                  <CheckCircle className="w-8 h-8 text-[#157F56] mx-auto" />
+                  <p className="font-display font-semibold text-base text-[#14171A]">
+                    {t('Сохранено', 'Partner Saved')}
+                  </p>
+                  <p className="text-xs text-[#5E666E]">{createMsg}</p>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmitProvider} className="p-6 space-y-4 text-xs">
+                  {createError && (
+                    <div className="p-2.5 rounded-lg bg-[#FDECEC] border border-[#C53030]/35 text-[#C53030] flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <span>{createError}</span>
+                    </div>
+                  )}
+
+                  <div
+                    className={`p-2.5 rounded-lg border text-[11px] ${
+                      isAdmin
+                        ? 'bg-[#ECF7F2] border-[#157F56]/30 text-[#157F56]'
+                        : 'bg-[#FAF3E3] border-[#C89B3C]/35 text-[#8F6818]'
+                    }`}
+                  >
+                    {isAdmin
+                      ? t(
+                          'Режим администратора: сервис сразу станет доступен клиентам.',
+                          'Admin Mode: this service will publish live to the public marketplace immediately.'
+                        )
+                      : t(
+                          'Заявка партнёра: после отправки администратор проверит и опубликует карточку.',
+                          'Partner Application: submitted for Admin verification before public listing.'
+                        )}
+                  </div>
+
+                  <div>
+                    <label className="text-[#5E666E] block mb-1">
+                      {t('Название компании или сервиса *', 'Company / Specialist name *')}
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={160}
+                      placeholder="e.g. Andaman Relocation Legal"
+                      value={newProv.name}
+                      onChange={(e) => setNewProv({ ...newProv, name: e.target.value })}
+                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none focus:border-[#0F4C4C]"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[#5E666E] block mb-1">{t('Категория', 'Category')}</label>
+                      <select
+                        value={newProv.category}
+                        onChange={(e) =>
+                          setNewProv({
+                            ...newProv,
+                            category: e.target.value as ServiceProvider['category'],
+                          })
+                        }
+                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none"
+                      >
+                        {canonicalServiceCategories.map((cat) => (
+                          <option key={cat.id} value={cat.id}>
+                            {lang === 'ru' ? cat.labelRu : cat.labelEn}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[#5E666E] block mb-1">
+                        {t('Цена ($ USD) *', 'Price ($ USD) *')}
+                      </label>
+                      <input
+                        type="number"
+                        required
+                        min={10}
+                        value={newProv.priceAmount}
+                        onChange={(e) => {
+                          const amt = Number(e.target.value);
+                          setNewProv({
+                            ...newProv,
+                            priceAmount: amt,
+                            priceRate: `$${amt} / Package`,
+                          });
+                        }}
+                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl font-mono text-[#14171A] outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-[#5E666E] block mb-1">
+                      {t('Формат тарифа', 'Display rate label')}
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={64}
+                      value={newProv.priceRate}
+                      onChange={(e) => setNewProv({ ...newProv, priceRate: e.target.value })}
+                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[#5E666E] block mb-1">
+                      {t('Описание услуги *', 'Service scope *')}
+                    </label>
+                    <textarea
+                      required
+                      rows={3}
+                      maxLength={1500}
+                      placeholder={t(
+                        'Что входит в услугу, сроки выполнения, языки...',
+                        'Describe deliverables, turnaround SLA, and languages supported...'
+                      )}
+                      value={newProv.description}
+                      onChange={(e) => setNewProv({ ...newProv, description: e.target.value })}
+                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none focus:border-[#0F4C4C]"
+                    />
+                  </div>
+
+                  <div className="flex justify-end gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowCreateModal(false)}
+                      className="px-4 py-2 border border-[#14171A]/[0.14] hover:bg-[#FAF8F4] rounded-xl text-[#14171A] cursor-pointer"
+                    >
+                      {t('Отмена', 'Cancel')}
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={creatingProvider}
+                      className="px-5 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60"
+                    >
+                      {creatingProvider
+                        ? t('Сохраняем...', 'Saving...')
+                        : isAdmin
+                          ? t('Опубликовать', 'Publish Live')
+                          : t('Отправить заявку', 'Submit Application')}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

@@ -1,0 +1,3606 @@
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  query,
+  where,
+  limit,
+  writeBatch,
+  serverTimestamp,
+  increment,
+} from 'firebase/firestore';
+import { User } from 'firebase/auth';
+import { db, OperationType, handleFirestoreError, isBootstrappedAdmin } from '../firebase';
+import {
+  DestinationConfig,
+  StayListing,
+  ServiceProvider,
+  InvestmentProperty,
+  ServiceTicket,
+  BookingRecord,
+  InvestmentInquiry,
+  WorkOrder,
+  Invoice,
+  CrmLead,
+  UnifiedUserProfile,
+  KycDocument,
+  RelocationTask,
+  PlatformRole,
+  ApprovalStatus,
+  CharterListing,
+  PropertyComplex,
+  PropertyUnit,
+  CatalogVertical,
+  CatalogOffering,
+  StaffMember,
+  EmergencyRequest,
+  UserPreferences,
+  CustomerEnquiry,
+  EnquiryType,
+  EnquiryMessage,
+  PlatformRegistriesState,
+  CanonicalCurrencyEntry,
+  CanonicalTaxonomiesRegistry,
+  CanonicalCommissionsRegistry,
+  PartnerAccount,
+  PlatformPromotion,
+  ReviewRecord,
+  AdminKycReviewItem,
+  PaymentMethodId,
+} from '../types';
+import {
+  ADMIN_CONTACT_EMAIL,
+  ADMIN_WHATSAPP_DISPLAY,
+  generateUniquePropertyCode,
+} from '../utils/contactRouting';
+import {
+  buildDefaultPlatformRegistries,
+  getEffectiveCalendarOwnership,
+  normalizeCanonicalCurrencies,
+  resolveCommission,
+} from '../utils/platformRegistries';
+import {
+  SEED_DESTINATIONS,
+  buildSeedStays,
+  buildSeedProviders,
+  buildSeedInvestments,
+  buildSeedCharters,
+  buildDefaultRelocationTasks,
+  buildSeedProperties,
+  buildSeedPropertyUnits,
+  buildSeedCatalogVerticals,
+  buildSeedCatalogOfferings,
+  buildSeedStaffRoster,
+} from '../data/seedCatalog';
+
+export function sanitizeId(raw: string): string {
+  const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
+  return cleaned || `id_${Date.now()}`;
+}
+
+function clampStr(val: string | undefined, max: number, fallback = ''): string {
+  const s = (val ?? fallback).trim();
+  return s.slice(0, max);
+}
+
+// 1. Check whether initial catalog has been seeded in Firestore
+export async function checkCatalogSeeded(): Promise<boolean> {
+  const path = 'appMeta/seedState';
+  try {
+    const snap = await getDoc(doc(db, 'appMeta', 'seedState'));
+    return snap.exists() && snap.data()?.seeded === true;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, path);
+  }
+}
+
+// 2. One-time Admin Catalog Seeding (Idempotent, bounded batch)
+export async function seedProductionCatalog(adminUid: string): Promise<void> {
+  const path = 'appMeta/seedState';
+  try {
+    const batch = writeBatch(db);
+
+    for (const dest of SEED_DESTINATIONS) {
+      batch.set(doc(db, 'destinations', dest.id), {
+        ...dest,
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    for (const stay of buildSeedStays(adminUid)) {
+      batch.set(doc(db, 'stays', stay.id), {
+        ...stay,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    for (const prov of buildSeedProviders(adminUid)) {
+      batch.set(doc(db, 'serviceProviders', prov.id), {
+        ...prov,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    for (const inv of buildSeedInvestments(adminUid)) {
+      batch.set(doc(db, 'investmentProperties', inv.id), {
+        ...inv,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    for (const ch of buildSeedCharters(adminUid)) {
+      batch.set(doc(db, 'charters', ch.id), {
+        ...ch,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    for (const prop of buildSeedProperties(adminUid)) {
+      batch.set(doc(db, 'properties', prop.id), {
+        ...prop,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    for (const unit of buildSeedPropertyUnits(adminUid)) {
+      batch.set(doc(db, 'properties', unit.propertyId, 'unitTypes', unit.id), {
+        ...unit,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    for (const vertical of buildSeedCatalogVerticals()) {
+      batch.set(doc(db, 'catalogVerticals', vertical.id), {
+        ...vertical,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    for (const offering of buildSeedCatalogOfferings(adminUid)) {
+      batch.set(doc(db, 'catalogOfferings', offering.id), {
+        ...offering,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    for (const staff of buildSeedStaffRoster()) {
+      batch.set(doc(db, 'staffRoster', staff.id), {
+        ...staff,
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    batch.set(doc(db, 'appMeta', 'seedState'), {
+      seeded: true,
+      seededAt: serverTimestamp(),
+    });
+
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+// 3. Ensure Authenticated User Account, Private Profile, KYC Slots & Relocation Tasks Exist
+export async function ensureUserAccount(
+  user: User,
+  activeDestinationId: string,
+  activeDestinationName: string
+): Promise<{
+  profile: UnifiedUserProfile;
+  kycDocuments: KycDocument[];
+  relocationTasks: RelocationTask[];
+  isAdmin: boolean;
+}> {
+  const uid = sanitizeId(user.uid);
+  const adminFlag = isBootstrappedAdmin(user);
+  const publicRef = doc(db, 'users', uid);
+  const privateRef = doc(db, 'users', uid, 'private', 'profile');
+
+  try {
+    const [publicSnap, privateSnap, adminSnap] = await Promise.all([
+      getDoc(publicRef),
+      getDoc(privateRef),
+      getDoc(doc(db, 'admins', uid)).catch(() => null),
+    ]);
+
+    const verifiedAdmin = adminFlag || Boolean(adminSnap && adminSnap.exists());
+
+    if (!publicSnap.exists() || !privateSnap.exists()) {
+      const displayName = clampStr(
+        user.displayName || user.email?.split('@')[0] || 'Member',
+        120
+      );
+      const email = clampStr(user.email || 'user@example.com', 160);
+      const defaultRole: PlatformRole = verifiedAdmin ? 'admin' : 'tourist';
+      const defaultRoles: PlatformRole[] = verifiedAdmin
+        ? ['tourist', 'expat', 'investor', 'owner', 'admin']
+        : ['tourist', 'expat'];
+
+      const batch = writeBatch(db);
+
+      if (!publicSnap.exists()) {
+        batch.set(publicRef, {
+          uid,
+          displayName,
+          currentRole: defaultRole,
+          kycStatus: 'unverified',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+
+      if (!privateSnap.exists()) {
+        batch.set(privateRef, {
+          id: 'profile',
+          userId: uid,
+          name: displayName,
+          email,
+          phone: '',
+          nationality: '',
+          preferredLanguages: ['English'],
+          kycStatus: 'unverified',
+          activeRoles: defaultRoles,
+          currentRole: defaultRole,
+          lifecycleStagePerRole: {
+            tourist: 'New Member',
+            expat: 'Initial Inquiry',
+            investor: 'Scouting',
+            owner: 'Unlisted',
+          },
+          lifetimeValue: 0,
+          spend: 0,
+          escrowLocked: 0,
+          releasedPayouts: 0,
+          segmentationTags: [verifiedAdmin ? 'Platform Admin' : 'Verified Google Account'],
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+
+      // Initialize standard KYC slots
+      const defaultDocs: Array<{ id: string; type: string; name: string }> = [
+        { id: 'doc_passport', type: 'passport', name: 'International_Passport_Pending.pdf' },
+        { id: 'doc_proof_of_funds', type: 'proof_of_funds', name: 'Proof_of_Funds_Pending.pdf' },
+        { id: 'doc_contract', type: 'contract', name: 'Lease_or_Purchase_Agreement_Pending.pdf' },
+      ];
+      for (const d of defaultDocs) {
+        batch.set(doc(db, 'users', uid, 'kycDocuments', d.id), {
+          id: d.id,
+          userId: uid,
+          name: d.name,
+          type: d.type,
+          status: 'missing',
+          uploadedAt: '',
+          fileSize: '',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+
+      // Create initial CRM lead record for this user
+      const leadId = sanitizeId(`lead_${uid}`);
+      batch.set(doc(db, 'crmLeads', leadId), {
+        id: leadId,
+        userId: uid,
+        destinationId: sanitizeId(activeDestinationId),
+        name: displayName,
+        email,
+        nationality: 'Unspecified',
+        role: 'tourist',
+        lifecycleStage: 'new_tourist',
+        segmentTag: 'Active Sign-Up',
+        pipelineStage: 'lead',
+        dealSize: 0,
+        tasksCount: 0,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+
+      await batch.commit();
+    }
+
+    // Ensure relocation tasks exist for active destination
+    const tasksCol = collection(db, 'users', uid, 'relocationTasks');
+    const existingTasksSnap = await getDocs(
+      query(
+        tasksCol,
+        where('userId', '==', uid),
+        where('destinationId', '==', sanitizeId(activeDestinationId)),
+        limit(30)
+      )
+    );
+
+    if (existingTasksSnap.empty) {
+      const defaults = buildDefaultRelocationTasks(
+        sanitizeId(activeDestinationId),
+        activeDestinationName
+      );
+      const taskBatch = writeBatch(db);
+      for (const t of defaults) {
+        taskBatch.set(doc(db, 'users', uid, 'relocationTasks', t.id), {
+          ...t,
+          userId: uid,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await taskBatch.commit();
+    }
+
+    const [freshPrivate, freshKycSnap, freshTasksSnap, bookingsSnap, ticketsSnap, ownedInvSnap] =
+      await Promise.all([
+        getDoc(privateRef),
+        getDocs(query(collection(db, 'users', uid, 'kycDocuments'), where('userId', '==', uid), limit(25))),
+        getDocs(query(collection(db, 'users', uid, 'relocationTasks'), where('userId', '==', uid), limit(50))),
+        getDocs(query(collection(db, 'bookings'), where('userId', '==', uid), limit(50))),
+        getDocs(query(collection(db, 'serviceTickets'), where('userId', '==', uid), limit(50))),
+        getDocs(query(collection(db, 'investmentProperties'), where('ownerId', '==', uid), limit(25))),
+      ]);
+
+    const pData = freshPrivate.data() as any;
+    const kycDocuments = freshKycSnap.docs.map((d) => d.data() as KycDocument);
+    const relocationTasks = freshTasksSnap.docs.map((d) => d.data() as RelocationTask);
+    const bookings = bookingsSnap.docs.map((d) => {
+      const b = d.data() as BookingRecord;
+      return {
+        id: b.id,
+        stayTitle: b.stayTitle,
+        date: b.checkInDate,
+        amount: b.totalAmount,
+        status: b.status,
+      };
+    });
+    const servicesUsed = ticketsSnap.docs.map((d) => {
+      const t = d.data() as ServiceTicket;
+      return {
+        id: t.id,
+        serviceName: t.providerName,
+        category: t.category,
+        date: t.dateScheduled,
+        price: t.price,
+        status: t.status,
+      };
+    });
+    const propertiesOwned = ownedInvSnap.docs.map((d) => {
+      const inv = d.data() as InvestmentProperty;
+      return {
+        id: inv.id,
+        title: inv.title,
+        purchasePrice: inv.purchasePrice,
+        area: inv.area,
+        yield: inv.projectedYield,
+      };
+    });
+
+    const profile: UnifiedUserProfile = {
+      id: pData.id,
+      userId: pData.userId,
+      name: pData.name,
+      email: pData.email,
+      phone: pData.phone || '',
+      nationality: pData.nationality || '',
+      preferredLanguages: pData.preferredLanguages || ['English'],
+      kycStatus: pData.kycStatus || 'unverified',
+      kycDocuments,
+      activeRoles: pData.activeRoles || ['tourist'],
+      currentRole: pData.currentRole || 'tourist',
+      lifecycleStagePerRole: pData.lifecycleStagePerRole || {},
+      bookings,
+      servicesUsed,
+      propertiesOwned,
+      lifetimeValue: pData.lifetimeValue || 0,
+      spend: pData.spend || 0,
+      escrowLocked: pData.escrowLocked || 0,
+      releasedPayouts: pData.releasedPayouts || 0,
+      segmentationTags: pData.segmentationTags || [],
+      preferences: pData.preferences || undefined,
+    };
+
+    return { profile, kycDocuments, relocationTasks, isAdmin: verifiedAdmin };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `users/${uid}`);
+  }
+}
+
+// 4. Fetch Catalogs (ABAC-compliant: public approved + owner's own + all for admin)
+export async function fetchDestinations(): Promise<DestinationConfig[]> {
+  try {
+    const snap = await getDocs(query(collection(db, 'destinations'), limit(25)));
+    return snap.docs.map((d) => d.data() as DestinationConfig);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'destinations');
+  }
+}
+
+export async function fetchStays(uid?: string, isAdmin = false): Promise<StayListing[]> {
+  try {
+    if (isAdmin) {
+      const snap = await getDocs(query(collection(db, 'stays'), limit(100)));
+      return snap.docs.map((d) => d.data() as StayListing);
+    }
+    const approvedSnap = await getDocs(
+      query(collection(db, 'stays'), where('approvalStatus', '==', 'approved'), limit(100))
+    );
+    const map = new Map<string, StayListing>();
+    approvedSnap.docs.forEach((d) => map.set(d.id, d.data() as StayListing));
+
+    if (uid) {
+      const ownSnap = await getDocs(
+        query(collection(db, 'stays'), where('ownerId', '==', uid), limit(50))
+      );
+      ownSnap.docs.forEach((d) => map.set(d.id, d.data() as StayListing));
+    }
+    return Array.from(map.values());
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'stays');
+  }
+}
+
+export async function fetchServiceProviders(
+  uid?: string,
+  isAdmin = false
+): Promise<ServiceProvider[]> {
+  try {
+    if (isAdmin) {
+      const snap = await getDocs(query(collection(db, 'serviceProviders'), limit(100)));
+      return snap.docs.map((d) => d.data() as ServiceProvider);
+    }
+    const approvedSnap = await getDocs(
+      query(collection(db, 'serviceProviders'), where('approvalStatus', '==', 'approved'), limit(100))
+    );
+    const map = new Map<string, ServiceProvider>();
+    approvedSnap.docs.forEach((d) => map.set(d.id, d.data() as ServiceProvider));
+
+    if (uid) {
+      const ownSnap = await getDocs(
+        query(collection(db, 'serviceProviders'), where('ownerId', '==', uid), limit(50))
+      );
+      ownSnap.docs.forEach((d) => map.set(d.id, d.data() as ServiceProvider));
+    }
+    return Array.from(map.values());
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'serviceProviders');
+  }
+}
+
+export async function fetchInvestmentProperties(
+  uid?: string,
+  isAdmin = false
+): Promise<InvestmentProperty[]> {
+  try {
+    if (isAdmin) {
+      const snap = await getDocs(query(collection(db, 'investmentProperties'), limit(100)));
+      return snap.docs.map((d) => d.data() as InvestmentProperty);
+    }
+    const approvedSnap = await getDocs(
+      query(
+        collection(db, 'investmentProperties'),
+        where('approvalStatus', '==', 'approved'),
+        limit(100)
+      )
+    );
+    const map = new Map<string, InvestmentProperty>();
+    approvedSnap.docs.forEach((d) => map.set(d.id, d.data() as InvestmentProperty));
+
+    if (uid) {
+      const ownSnap = await getDocs(
+        query(collection(db, 'investmentProperties'), where('ownerId', '==', uid), limit(50))
+      );
+      ownSnap.docs.forEach((d) => map.set(d.id, d.data() as InvestmentProperty));
+    }
+    return Array.from(map.values());
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'investmentProperties');
+  }
+}
+
+export async function fetchCharters(
+  uid?: string,
+  isAdmin = false
+): Promise<CharterListing[]> {
+  try {
+    if (isAdmin) {
+      const snap = await getDocs(query(collection(db, 'charters'), limit(100)));
+      return snap.docs.map((d) => d.data() as CharterListing);
+    }
+    const approvedSnap = await getDocs(
+      query(collection(db, 'charters'), where('approvalStatus', '==', 'approved'), limit(100))
+    );
+    const map = new Map<string, CharterListing>();
+    approvedSnap.docs.forEach((d) => map.set(d.id, d.data() as CharterListing));
+
+    if (uid) {
+      const ownSnap = await getDocs(
+        query(collection(db, 'charters'), where('ownerId', '==', uid), limit(50))
+      );
+      ownSnap.docs.forEach((d) => map.set(d.id, d.data() as CharterListing));
+    }
+    return Array.from(map.values());
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'charters');
+  }
+}
+
+// 5. Fetch Scoped Operational Records
+export async function fetchOperationalRecords(uid: string, isAdmin: boolean) {
+  try {
+    const [
+      bookingsUser,
+      bookingsOwner,
+      ticketsUser,
+      ticketsOwner,
+      inquiriesUser,
+      inquiriesOwner,
+      invoicesUser,
+      invoicesPayee,
+      workOrdersSnap,
+      leadsSnap,
+    ] = await Promise.all([
+      isAdmin
+        ? getDocs(query(collection(db, 'bookings'), limit(100)))
+        : getDocs(query(collection(db, 'bookings'), where('userId', '==', uid), limit(50))),
+      isAdmin
+        ? Promise.resolve(null)
+        : getDocs(query(collection(db, 'bookings'), where('stayOwnerId', '==', uid), limit(50))),
+      isAdmin
+        ? getDocs(query(collection(db, 'serviceTickets'), limit(100)))
+        : getDocs(query(collection(db, 'serviceTickets'), where('userId', '==', uid), limit(50))),
+      isAdmin
+        ? Promise.resolve(null)
+        : getDocs(
+            query(collection(db, 'serviceTickets'), where('providerOwnerId', '==', uid), limit(50))
+          ),
+      isAdmin
+        ? getDocs(query(collection(db, 'investmentInquiries'), limit(100)))
+        : getDocs(
+            query(collection(db, 'investmentInquiries'), where('userId', '==', uid), limit(50))
+          ),
+      isAdmin
+        ? Promise.resolve(null)
+        : getDocs(
+            query(
+              collection(db, 'investmentInquiries'),
+              where('propertyOwnerId', '==', uid),
+              limit(50)
+            )
+          ),
+      isAdmin
+        ? getDocs(query(collection(db, 'invoices'), limit(100)))
+        : getDocs(query(collection(db, 'invoices'), where('userId', '==', uid), limit(50))),
+      isAdmin
+        ? Promise.resolve(null)
+        : getDocs(query(collection(db, 'invoices'), where('payeeId', '==', uid), limit(50))),
+      isAdmin
+        ? getDocs(query(collection(db, 'workOrders'), limit(100)))
+        : getDocs(query(collection(db, 'workOrders'), where('ownerId', '==', uid), limit(50))),
+      isAdmin
+        ? getDocs(query(collection(db, 'crmLeads'), limit(100)))
+        : getDocs(query(collection(db, 'crmLeads'), where('userId', '==', uid), limit(50))),
+    ]);
+
+    const mergeMap = <T extends { id: string }>(
+      a: { docs: Array<{ data: () => unknown }> } | null,
+      b: { docs: Array<{ data: () => unknown }> } | null
+    ): T[] => {
+      const m = new Map<string, T>();
+      a?.docs.forEach((d) => {
+        const val = d.data() as T;
+        m.set(val.id, val);
+      });
+      b?.docs.forEach((d) => {
+        const val = d.data() as T;
+        m.set(val.id, val);
+      });
+      return Array.from(m.values());
+    };
+
+    return {
+      bookings: mergeMap<BookingRecord>(bookingsUser, bookingsOwner),
+      serviceTickets: mergeMap<ServiceTicket>(ticketsUser, ticketsOwner),
+      investmentInquiries: mergeMap<InvestmentInquiry>(inquiriesUser, inquiriesOwner),
+      invoices: mergeMap<Invoice>(invoicesUser, invoicesPayee),
+      workOrders: workOrdersSnap.docs.map((d) => d.data() as WorkOrder),
+      crmLeads: leadsSnap.docs.map((d) => d.data() as CrmLead),
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'operationalRecords');
+  }
+}
+
+// 6. Real Stay Booking & Escrow Flow
+export async function createStayBooking(params: {
+  stay: StayListing;
+  durationMonths: number;
+  checkInDate: string;
+  notes?: string;
+  profile: UnifiedUserProfile;
+  userId: string;
+  totalAmountOverride?: number;
+  paymentMethod?: PaymentMethodId;
+  paymentReference?: string;
+  receiptNumber?: string;
+  promoCode?: string;
+  discountAmount?: number;
+}): Promise<void> {
+  const {
+    stay,
+    durationMonths,
+    checkInDate,
+    notes,
+    profile,
+    userId,
+    totalAmountOverride,
+    paymentMethod = 'card',
+    paymentReference,
+    receiptNumber,
+    promoCode,
+    discountAmount = 0,
+  } = params;
+  const uid = sanitizeId(userId);
+  const bookingId = sanitizeId(`bk_${Date.now()}`);
+  const invoiceId = sanitizeId(`inv_${Date.now()}`);
+  const grossAmount =
+    typeof totalAmountOverride === 'number' && totalAmountOverride > 0
+      ? Math.round(totalAmountOverride)
+      : stay.pricePerMonth * durationMonths;
+  const safeDiscount = Math.min(Math.max(0, Math.round(discountAmount)), Math.max(0, grossAmount - 1));
+  const totalAmount = Math.max(1, grossAmount - safeDiscount);
+  const commission = parseFloat((totalAmount * 0.15).toFixed(2));
+  const providerPayout = parseFloat((totalAmount - commission).toFixed(2));
+  const today = new Date().toISOString().split('T')[0];
+  const dueDate = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
+  const isDeferred = paymentMethod === 'manager_invoice';
+  const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
+
+  try {
+    const batch = writeBatch(db);
+
+    batch.set(doc(db, 'bookings', bookingId), {
+      id: bookingId,
+      userId: uid,
+      stayId: stay.id,
+      stayTitle: clampStr(stay.title, 160),
+      stayOwnerId: stay.ownerId,
+      destinationId: stay.destinationId,
+      clientName: clampStr(profile.name, 120, 'Member'),
+      clientEmail: clampStr(profile.email, 160, 'member@example.com'),
+      durationMonths,
+      monthlyRate: stay.pricePerMonth,
+      totalAmount,
+      status: isDeferred ? 'pending' : 'escrow',
+      checkInDate: clampStr(checkInDate || today, 32),
+      notes: clampStr(notes, 1000),
+      paymentMethod,
+      ...(paymentReference ? { paymentReference: clampStr(paymentReference, 128) } : {}),
+      ...(receiptNumber ? { receiptNumber: clampStr(receiptNumber, 64) } : {}),
+      ...(promoCode ? { promoCode: clampStr(promoCode, 32) } : {}),
+      ...(safeDiscount > 0 ? { promoDiscountAmount: safeDiscount } : {}),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    batch.set(doc(db, 'invoices', invoiceId), {
+      id: invoiceId,
+      userId: uid,
+      payeeId: stay.ownerId,
+      clientName: clampStr(profile.name, 120, 'Member'),
+      destinationId: stay.destinationId,
+      amount: totalAmount,
+      platformCommission: commission,
+      providerPayout,
+      status: invoiceStatus,
+      billingType: 'rental',
+      referenceId: bookingId,
+      dateCreated: today,
+      dueDate,
+      paymentMethod,
+      ...(paymentReference ? { paymentReference: clampStr(paymentReference, 128) } : {}),
+      ...(receiptNumber ? { receiptNumber: clampStr(receiptNumber, 64) } : {}),
+      ...(promoCode ? { promoCode: clampStr(promoCode, 32) } : {}),
+      ...(safeDiscount > 0 ? { discountAmount: safeDiscount } : {}),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    batch.update(doc(db, 'users', uid, 'private', 'profile'), {
+      spend: increment(isDeferred ? 0 : totalAmount),
+      lifetimeValue: increment(isDeferred ? 0 : totalAmount),
+      escrowLocked: increment(isDeferred ? 0 : totalAmount),
+      lifecycleStagePerRole: {
+        ...profile.lifecycleStagePerRole,
+        expat: 'Active Long-Stay Lessee',
+      },
+      updatedAt: serverTimestamp(),
+    });
+
+    const leaseTaskId = sanitizeId(`rel_lease_${stay.destinationId}`);
+    batch.set(doc(db, 'users', uid, 'relocationTasks', leaseTaskId), {
+      id: leaseTaskId,
+      userId: uid,
+      destinationId: stay.destinationId,
+      title: clampStr(`TM30 & Registered Lease: ${stay.title}`, 200),
+      category: 'housing',
+      status: 'completed',
+      dueDate: today,
+      details: `Booking ${bookingId} (${invoiceStatus}, ${durationMonths} months).`,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    const leadId = sanitizeId(`lead_${uid}`);
+    batch.update(doc(db, 'crmLeads', leadId), {
+      role: 'expat',
+      lifecycleStage: 'engaged_long_stayer',
+      dealSize: increment(totalAmount),
+      updatedAt: serverTimestamp(),
+    });
+
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `bookings/${bookingId}`);
+  }
+}
+
+// 6b. High-Ticket Yacht & Automotive Charter Booking (Atomic Escrow)
+export async function createCharterBooking(params: {
+  charter: CharterListing;
+  durationDays: number;
+  startDate: string;
+  notes?: string;
+  relatedBookingId?: string;
+  profile: UnifiedUserProfile;
+  userId: string;
+  paymentMethod?: PaymentMethodId;
+  paymentReference?: string;
+  receiptNumber?: string;
+  promoCode?: string;
+  discountAmount?: number;
+}): Promise<void> {
+  const {
+    charter,
+    durationDays,
+    startDate,
+    notes,
+    relatedBookingId,
+    profile,
+    userId,
+    paymentMethod = 'card',
+    paymentReference,
+    receiptNumber,
+    promoCode,
+    discountAmount = 0,
+  } = params;
+  const uid = sanitizeId(userId);
+  const bookingId = sanitizeId(`chbk_${Date.now()}`);
+  const invoiceId = sanitizeId(`inv_${Date.now()}`);
+  const days = Math.max(1, Math.min(60, Math.round(durationDays)));
+  const grossAmount =
+    days >= 7
+      ? Math.round((charter.pricePerWeek / 7) * days)
+      : Math.round(charter.pricePerDay * days);
+  const safeDiscount = Math.min(Math.max(0, Math.round(discountAmount)), Math.max(0, grossAmount - 1));
+  const totalAmount = Math.max(1, grossAmount - safeDiscount);
+  const commission = parseFloat((totalAmount * 0.15).toFixed(2));
+  const providerPayout = parseFloat((totalAmount - commission).toFixed(2));
+  const today = new Date().toISOString().split('T')[0];
+  const isDeferred = paymentMethod === 'manager_invoice';
+  const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
+
+  try {
+    const batch = writeBatch(db);
+
+    batch.set(doc(db, 'bookings', bookingId), {
+      id: bookingId,
+      userId: uid,
+      stayId: charter.id,
+      stayTitle: clampStr(charter.title, 160),
+      stayOwnerId: charter.ownerId,
+      destinationId: charter.destinationId,
+      clientName: clampStr(profile.name, 120, 'Member'),
+      clientEmail: clampStr(profile.email, 160, 'member@example.com'),
+      durationMonths: days,
+      durationUnit: 'days',
+      monthlyRate: charter.pricePerDay,
+      totalAmount,
+      status: isDeferred ? 'pending' : 'escrow',
+      checkInDate: clampStr(startDate || today, 32),
+      notes: clampStr(notes, 1000),
+      ...(relatedBookingId ? { relatedBookingId: sanitizeId(relatedBookingId) } : {}),
+      paymentMethod,
+      ...(paymentReference ? { paymentReference: clampStr(paymentReference, 128) } : {}),
+      ...(receiptNumber ? { receiptNumber: clampStr(receiptNumber, 64) } : {}),
+      ...(promoCode ? { promoCode: clampStr(promoCode, 32) } : {}),
+      ...(safeDiscount > 0 ? { promoDiscountAmount: safeDiscount } : {}),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    batch.set(doc(db, 'invoices', invoiceId), {
+      id: invoiceId,
+      userId: uid,
+      payeeId: charter.ownerId,
+      clientName: clampStr(profile.name, 120, 'Member'),
+      destinationId: charter.destinationId,
+      amount: totalAmount,
+      platformCommission: commission,
+      providerPayout,
+      status: invoiceStatus,
+      billingType: 'rental',
+      referenceId: bookingId,
+      dateCreated: today,
+      dueDate: clampStr(startDate || today, 32),
+      paymentMethod,
+      ...(paymentReference ? { paymentReference: clampStr(paymentReference, 128) } : {}),
+      ...(receiptNumber ? { receiptNumber: clampStr(receiptNumber, 64) } : {}),
+      ...(promoCode ? { promoCode: clampStr(promoCode, 32) } : {}),
+      ...(safeDiscount > 0 ? { discountAmount: safeDiscount } : {}),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    batch.update(doc(db, 'users', uid, 'private', 'profile'), {
+      spend: increment(isDeferred ? 0 : totalAmount),
+      lifetimeValue: increment(isDeferred ? 0 : totalAmount),
+      escrowLocked: increment(isDeferred ? 0 : totalAmount),
+      updatedAt: serverTimestamp(),
+    });
+
+    batch.update(doc(db, 'crmLeads', sanitizeId(`lead_${uid}`)), {
+      dealSize: increment(totalAmount),
+      updatedAt: serverTimestamp(),
+    });
+
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `bookings/${bookingId}`);
+  }
+}
+
+// 7. Real Service Order & Escrow Release
+export async function createServiceOrder(params: {
+  provider: ServiceProvider;
+  dateScheduled: string;
+  notes?: string;
+  relatedBookingId?: string;
+  profile: UnifiedUserProfile;
+  userId: string;
+  commissionsRegistry?: CanonicalCommissionsRegistry;
+  partnerAccount?: PartnerAccount | null;
+  paymentMethod?: PaymentMethodId;
+  paymentReference?: string;
+  receiptNumber?: string;
+  promoCode?: string;
+  discountAmount?: number;
+}): Promise<void> {
+  const {
+    provider,
+    dateScheduled,
+    notes,
+    relatedBookingId,
+    profile,
+    userId,
+    commissionsRegistry,
+    partnerAccount,
+    paymentMethod = 'card',
+    paymentReference,
+    receiptNumber,
+    promoCode,
+    discountAmount = 0,
+  } = params;
+  const uid = sanitizeId(userId);
+  const ticketId = sanitizeId(`tix_${Date.now()}`);
+  const invoiceId = sanitizeId(`inv_${Date.now()}`);
+  const grossAmount = provider.priceAmount > 0 ? provider.priceAmount : 150;
+  const safeDiscount = Math.min(Math.max(0, Math.round(discountAmount)), Math.max(0, grossAmount - 1));
+  const amount = Math.max(1, grossAmount - safeDiscount);
+  const resolved = resolveCommission({
+    grossAmount: amount,
+    verticalKey: 'local_service',
+    listingOverridePct: provider.commissionOverridePct,
+    partnerAccount,
+    commissionsRegistry,
+  });
+  const commission = resolved.platformCommissionAmount;
+  const providerPayout = resolved.providerPayoutAmount;
+  const today = new Date().toISOString().split('T')[0];
+  const isDeferred = paymentMethod === 'manager_invoice';
+  const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
+
+  try {
+    const batch = writeBatch(db);
+
+    batch.set(doc(db, 'serviceTickets', ticketId), {
+      id: ticketId,
+      userId: uid,
+      providerId: provider.id,
+      providerOwnerId: provider.ownerId,
+      providerName: clampStr(provider.name, 160),
+      destinationId: provider.destinationId,
+      category: clampStr(provider.category, 40),
+      clientName: clampStr(profile.name, 120, 'Member'),
+      status: 'pending',
+      dateScheduled: clampStr(dateScheduled || today, 32),
+      price: amount,
+      notes: clampStr(notes, 1000),
+      ...(relatedBookingId ? { relatedBookingId: sanitizeId(relatedBookingId) } : {}),
+      paymentMethod,
+      ...(paymentReference ? { paymentReference: clampStr(paymentReference, 128) } : {}),
+      ...(receiptNumber ? { receiptNumber: clampStr(receiptNumber, 64) } : {}),
+      ...(promoCode ? { promoCode: clampStr(promoCode, 32) } : {}),
+      ...(safeDiscount > 0 ? { discountAmount: safeDiscount } : {}),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    batch.set(doc(db, 'invoices', invoiceId), {
+      id: invoiceId,
+      userId: uid,
+      payeeId: provider.ownerId,
+      clientName: clampStr(profile.name, 120, 'Member'),
+      destinationId: provider.destinationId,
+      amount,
+      platformCommission: commission,
+      providerPayout,
+      appliedCommissionPct: resolved.ratePct,
+      commissionSource: resolved.source,
+      verticalKey: resolved.verticalKey,
+      ...(provider.partnerId ? { partnerId: sanitizeId(provider.partnerId) } : {}),
+      status: invoiceStatus,
+      billingType: 'service',
+      referenceId: ticketId,
+      dateCreated: today,
+      dueDate: clampStr(dateScheduled || today, 32),
+      paymentMethod,
+      ...(paymentReference ? { paymentReference: clampStr(paymentReference, 128) } : {}),
+      ...(receiptNumber ? { receiptNumber: clampStr(receiptNumber, 64) } : {}),
+      ...(promoCode ? { promoCode: clampStr(promoCode, 32) } : {}),
+      ...(safeDiscount > 0 ? { discountAmount: safeDiscount } : {}),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    if (!isDeferred) {
+      batch.update(doc(db, 'users', uid, 'private', 'profile'), {
+        escrowLocked: increment(amount),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `serviceTickets/${ticketId}`);
+  }
+}
+
+export async function completeServiceOrderAndReleaseEscrow(params: {
+  ticket: ServiceTicket;
+  invoice?: Invoice;
+  actingUid: string;
+  isAdmin?: boolean;
+}): Promise<void> {
+  const { ticket, invoice, actingUid, isAdmin = false } = params;
+  const paidAtText = new Date().toISOString().split('T')[0];
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'serviceTickets', ticket.id), {
+      status: 'completed',
+      updatedAt: serverTimestamp(),
+    });
+
+    if (invoice && invoice.status === 'escrow' && (isAdmin || invoice.userId === actingUid)) {
+      batch.update(doc(db, 'invoices', invoice.id), {
+        status: 'paid',
+        paidAtText,
+        updatedAt: serverTimestamp(),
+      });
+
+      if (isAdmin || ticket.userId === actingUid) {
+        batch.update(doc(db, 'users', ticket.userId, 'private', 'profile'), {
+          escrowLocked: increment(-ticket.price),
+          releasedPayouts: increment(invoice.providerPayout),
+          spend: increment(ticket.price),
+          lifetimeValue: increment(ticket.price),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }
+
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `serviceTickets/${ticket.id}`);
+  }
+}
+
+export async function releaseBookingEscrow(
+  booking: BookingRecord,
+  invoice?: Invoice,
+  actingUid?: string,
+  isAdmin = false
+): Promise<void> {
+  const paidAtText = new Date().toISOString().split('T')[0];
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'bookings', booking.id), {
+      status: 'active',
+      updatedAt: serverTimestamp(),
+    });
+    if (
+      invoice &&
+      invoice.status === 'escrow' &&
+      (isAdmin || invoice.userId === actingUid || invoice.payeeId === actingUid)
+    ) {
+      batch.update(doc(db, 'invoices', invoice.id), {
+        status: 'paid',
+        paidAtText,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `bookings/${booking.id}`);
+  }
+}
+
+export async function settleUnpaidInvoice(params: {
+  invoice: Invoice;
+  paymentMethod: PaymentMethodId;
+  paymentReference: string;
+  receiptNumber: string;
+  actingUid: string;
+}): Promise<void> {
+  const { invoice, paymentMethod, paymentReference, receiptNumber, actingUid } = params;
+  if (invoice.status !== 'unpaid') return;
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'invoices', invoice.id), {
+      status: 'escrow',
+      paymentMethod,
+      paymentReference: clampStr(paymentReference, 128),
+      receiptNumber: clampStr(receiptNumber, 64),
+      updatedAt: serverTimestamp(),
+    });
+    if (invoice.userId === actingUid) {
+      batch.update(doc(db, 'users', invoice.userId, 'private', 'profile'), {
+        escrowLocked: increment(invoice.amount),
+        spend: increment(invoice.billingType === 'rental' ? invoice.amount : 0),
+        lifetimeValue: increment(invoice.billingType === 'rental' ? invoice.amount : 0),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `invoices/${invoice.id}`);
+  }
+}
+
+export async function cancelBookingAndProcessRefund(params: {
+  booking: BookingRecord;
+  invoice?: Invoice;
+  reason?: string;
+  actingUid: string;
+  isAdmin?: boolean;
+}): Promise<void> {
+  const { booking, invoice, reason, actingUid, isAdmin = false } = params;
+  const refundedAtText = new Date().toISOString().split('T')[0];
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'bookings', booking.id), {
+      status: 'cancelled',
+      cancellationReason: clampStr(reason || 'Cancelled by member', 300),
+      updatedAt: serverTimestamp(),
+    });
+
+    if (
+      invoice &&
+      (invoice.status === 'unpaid' || invoice.status === 'escrow') &&
+      (isAdmin || invoice.userId === actingUid || invoice.payeeId === actingUid)
+    ) {
+      const wasEscrowed = invoice.status === 'escrow';
+      batch.update(doc(db, 'invoices', invoice.id), {
+        status: 'refunded',
+        refundedAtText,
+        updatedAt: serverTimestamp(),
+      });
+
+      if (wasEscrowed && (isAdmin || booking.userId === actingUid)) {
+        batch.update(doc(db, 'users', booking.userId, 'private', 'profile'), {
+          escrowLocked: increment(-invoice.amount),
+          spend: increment(-invoice.amount),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }
+
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `bookings/${booking.id}`);
+  }
+}
+
+export async function issueInvoiceRefundOrRelease(params: {
+  invoice: Invoice;
+  nextStatus: 'paid' | 'refunded';
+  actingUid: string;
+  isAdmin?: boolean;
+}): Promise<void> {
+  const { invoice, nextStatus, actingUid, isAdmin = false } = params;
+  const dateText = new Date().toISOString().split('T')[0];
+  if (!isAdmin && invoice.userId !== actingUid && invoice.payeeId !== actingUid) return;
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'invoices', invoice.id), {
+      status: nextStatus,
+      ...(nextStatus === 'paid' ? { paidAtText: dateText } : { refundedAtText: dateText }),
+      updatedAt: serverTimestamp(),
+    });
+    if (isAdmin || invoice.userId === actingUid) {
+      if (invoice.status === 'escrow') {
+        batch.update(doc(db, 'users', invoice.userId, 'private', 'profile'), {
+          escrowLocked: increment(-invoice.amount),
+          ...(nextStatus === 'paid'
+            ? { releasedPayouts: increment(invoice.providerPayout) }
+            : { spend: increment(-invoice.amount) }),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `invoices/${invoice.id}`);
+  }
+}
+
+// 8. Real Investment Inquiry & Reservation Flow
+export async function createInvestmentInquiry(params: {
+  property: InvestmentProperty;
+  customBudget: number;
+  occupancyProjection: number;
+  adrProjection: number;
+  projectedNetYield: number;
+  notes?: string;
+  profile: UnifiedUserProfile;
+  userId: string;
+}): Promise<void> {
+  const {
+    property,
+    customBudget,
+    occupancyProjection,
+    adrProjection,
+    projectedNetYield,
+    notes,
+    profile,
+    userId,
+  } = params;
+  const uid = sanitizeId(userId);
+  const inquiryId = sanitizeId(`inq_${Date.now()}`);
+
+  try {
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'investmentInquiries', inquiryId), {
+      id: inquiryId,
+      userId: uid,
+      propertyId: property.id,
+      propertyTitle: clampStr(property.title, 160),
+      propertyOwnerId: property.ownerId,
+      destinationId: property.destinationId,
+      clientName: clampStr(profile.name, 120, 'Investor'),
+      clientEmail: clampStr(profile.email, 160, 'investor@example.com'),
+      customBudget,
+      occupancyProjection,
+      adrProjection,
+      projectedNetYield,
+      status: 'new',
+      notes: clampStr(notes, 1000),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    batch.update(doc(db, 'crmLeads', sanitizeId(`lead_${uid}`)), {
+      role: 'investor',
+      lifecycleStage: 'prospect_investor',
+      dealSize: increment(customBudget),
+      updatedAt: serverTimestamp(),
+    });
+
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `investmentInquiries/${inquiryId}`);
+  }
+}
+
+export async function updateInvestmentInquiryStatus(
+  inquiryId: string,
+  status: InvestmentInquiry['status'],
+  propertyId?: string
+): Promise<void> {
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'investmentInquiries', inquiryId), {
+      status,
+      updatedAt: serverTimestamp(),
+    });
+    if (propertyId && status === 'reserved') {
+      batch.update(doc(db, 'investmentProperties', propertyId), {
+        status: 'reserved',
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `investmentInquiries/${inquiryId}`);
+  }
+}
+
+// 9. Real Marketplace Publishing (Stays, Service Providers, Investment Assets)
+export async function createStayListing(
+  input: Omit<StayListing, 'id' | 'ownerId' | 'approvalStatus' | 'rating' | 'image'>,
+  userId: string,
+  isAdmin: boolean
+): Promise<string> {
+  const stayId = sanitizeId(`stay_${Date.now()}`);
+  const uid = sanitizeId(userId);
+  try {
+    await setDoc(doc(db, 'stays', stayId), {
+      id: stayId,
+      destinationId: sanitizeId(input.destinationId),
+      title: clampStr(input.title, 160),
+      type: input.type,
+      area: clampStr(input.area, 80),
+      pricePerNight: Math.max(0, Number(input.pricePerNight) || 0),
+      pricePerMonth: Math.max(1, Number(input.pricePerMonth) || 1000),
+      rating: 4.8,
+      image: `local://${stayId}`,
+      amenities: (input.amenities || []).slice(0, 20).map((a) => clampStr(a, 60)),
+      occupancyRate: Math.min(100, Math.max(0, Number(input.occupancyRate) || 75)),
+      adr: Math.max(0, Number(input.adr) || 120),
+      description: clampStr(input.description, 2000),
+      ownerId: uid,
+      approvalStatus: isAdmin ? 'approved' : 'pending',
+      otaSync: input.otaSync || { airbnb: true, booking: false, expedia: false },
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return stayId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `stays/${stayId}`);
+  }
+}
+
+export async function updateStayOtaSync(
+  stayId: string,
+  otaSync: { airbnb: boolean; booking: boolean; expedia: boolean }
+): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'stays', stayId), {
+      otaSync,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `stays/${stayId}`);
+  }
+}
+
+export async function createServiceProviderListing(
+  input: Omit<ServiceProvider, 'id' | 'ownerId' | 'approvalStatus' | 'verifiedBadge' | 'rating'>,
+  userId: string,
+  isAdmin: boolean
+): Promise<string> {
+  const providerId = sanitizeId(`prov_${Date.now()}`);
+  const uid = sanitizeId(userId);
+  const priceAmount = Math.max(1, Number(input.priceAmount) || 100);
+  try {
+    await setDoc(doc(db, 'serviceProviders', providerId), {
+      id: providerId,
+      destinationId: sanitizeId(input.destinationId),
+      name: clampStr(input.name, 160),
+      category: input.category,
+      rating: 4.8,
+      priceRate: clampStr(input.priceRate || `$${priceAmount} / Session`, 64),
+      priceAmount,
+      verifiedBadge: isAdmin,
+      description: clampStr(input.description, 1500),
+      ownerId: uid,
+      approvalStatus: isAdmin ? 'approved' : 'pending',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return providerId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `serviceProviders/${providerId}`);
+  }
+}
+
+export async function createInvestmentPropertyListing(
+  input: Omit<InvestmentProperty, 'id' | 'ownerId' | 'approvalStatus' | 'image' | 'status'>,
+  userId: string,
+  isAdmin: boolean
+): Promise<string> {
+  const propertyId = sanitizeId(`inv_${Date.now()}`);
+  const uid = sanitizeId(userId);
+  try {
+    await setDoc(doc(db, 'investmentProperties', propertyId), {
+      id: propertyId,
+      destinationId: sanitizeId(input.destinationId),
+      title: clampStr(input.title, 160),
+      area: clampStr(input.area, 80),
+      purchasePrice: Math.max(1, Number(input.purchasePrice) || 200000),
+      projectedYield: Math.min(100, Math.max(0, Number(input.projectedYield) || 8.5)),
+      occupancyRate: Math.min(100, Math.max(0, Number(input.occupancyRate) || 80)),
+      adr: Math.max(0, Number(input.adr) || 150),
+      annualRevenue: Math.max(0, Number(input.annualRevenue) || 20000),
+      maintenanceCost: Math.max(0, Number(input.maintenanceCost) || 2500),
+      image: `local://${propertyId}`,
+      description: clampStr(input.description, 2000),
+      status: 'available',
+      ownerId: uid,
+      approvalStatus: isAdmin ? 'approved' : 'pending',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return propertyId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `investmentProperties/${propertyId}`);
+  }
+}
+
+export async function createCharterListing(
+  input: Omit<CharterListing, 'id' | 'ownerId' | 'approvalStatus' | 'image'>,
+  userId: string,
+  isAdmin: boolean
+): Promise<string> {
+  const prefix = input.category === 'yacht' ? 'ch_yacht' : 'ch_car';
+  const charterId = sanitizeId(`${prefix}_${Date.now()}`);
+  const uid = sanitizeId(userId);
+  try {
+    await setDoc(doc(db, 'charters', charterId), {
+      id: charterId,
+      destinationId: sanitizeId(input.destinationId),
+      title: clampStr(input.title, 160),
+      category: input.category,
+      area: clampStr(input.area, 80),
+      pricePerDay: Math.max(1, Number(input.pricePerDay) || 200),
+      pricePerWeek: Math.max(1, Number(input.pricePerWeek) || 1200),
+      capacity: Math.min(200, Math.max(1, Number(input.capacity) || 4)),
+      specs: clampStr(input.specs, 200),
+      image: `local://${charterId}`,
+      description: clampStr(input.description, 2000),
+      ownerId: uid,
+      approvalStatus: isAdmin ? 'approved' : 'pending',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return charterId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `charters/${charterId}`);
+  }
+}
+
+export async function moderateListing(
+  collectionName:
+    | 'stays'
+    | 'serviceProviders'
+    | 'investmentProperties'
+    | 'charters'
+    | 'properties'
+    | 'catalogOfferings',
+  docId: string,
+  approvalStatus: ApprovalStatus
+): Promise<void> {
+  try {
+    const patch: Record<string, unknown> = {
+      approvalStatus,
+      updatedAt: serverTimestamp(),
+    };
+    if (collectionName === 'serviceProviders' && approvalStatus === 'approved') {
+      patch.verifiedBadge = true;
+    }
+    await updateDoc(doc(db, collectionName, docId), patch);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `${collectionName}/${docId}`);
+  }
+}
+
+// 10. Work Orders (Persisted in Firestore)
+export async function createWorkOrder(params: {
+  stayId: string;
+  propertyTitle: string;
+  destinationId: string;
+  task: string;
+  priority: WorkOrder['priority'];
+  ownerId: string;
+}): Promise<void> {
+  const workOrderId = sanitizeId(`wo_${Date.now()}`);
+  try {
+    await setDoc(doc(db, 'workOrders', workOrderId), {
+      id: workOrderId,
+      ownerId: sanitizeId(params.ownerId),
+      stayId: sanitizeId(params.stayId),
+      propertyTitle: clampStr(params.propertyTitle, 160),
+      destinationId: sanitizeId(params.destinationId),
+      task: clampStr(params.task, 300),
+      priority: params.priority,
+      status: 'pending',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `workOrders/${workOrderId}`);
+  }
+}
+
+export async function completeWorkOrder(workOrderId: string): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'workOrders', workOrderId), {
+      status: 'completed',
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `workOrders/${workOrderId}`);
+  }
+}
+
+// 11. Profile, Roles, KYC, Relocation Tasks & Destinations
+export async function updateUserIdentityProfile(
+  uid: string,
+  fields: {
+    name: string;
+    email: string;
+    phone: string;
+    nationality: string;
+    preferredLanguages: string[];
+  }
+): Promise<void> {
+  const cleanUid = sanitizeId(uid);
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'users', cleanUid), {
+      displayName: clampStr(fields.name, 120, 'Member'),
+      updatedAt: serverTimestamp(),
+    });
+    batch.update(doc(db, 'users', cleanUid, 'private', 'profile'), {
+      name: clampStr(fields.name, 120, 'Member'),
+      email: clampStr(fields.email, 160, 'member@example.com'),
+      phone: clampStr(fields.phone, 40),
+      nationality: clampStr(fields.nationality, 80),
+      preferredLanguages: fields.preferredLanguages.slice(0, 10).map((l) => clampStr(l, 40)),
+      updatedAt: serverTimestamp(),
+    });
+    batch.update(doc(db, 'crmLeads', sanitizeId(`lead_${cleanUid}`)), {
+      name: clampStr(fields.name, 120, 'Member'),
+      email: clampStr(fields.email, 160, 'member@example.com'),
+      nationality: clampStr(fields.nationality || 'Unspecified', 80),
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `users/${cleanUid}/private/profile`);
+  }
+}
+
+export async function updateUserPreferences(
+  uid: string,
+  preferences: UserPreferences
+): Promise<void> {
+  const cleanUid = sanitizeId(uid);
+  const safePrefs: UserPreferences = {
+    preferredCurrency: preferences.preferredCurrency || 'USD',
+    stayPurpose: preferences.stayPurpose || 'long_stay',
+    preferredDistricts: (preferences.preferredDistricts || [])
+      .map((a) => clampStr(a, 60))
+      .filter(Boolean)
+      .slice(0, 12),
+    bedroomsMin: Math.max(0, Math.min(20, Number(preferences.bedroomsMin) || 1)),
+    monthlyBudgetUsd: Math.max(0, Math.min(500000, Number(preferences.monthlyBudgetUsd) || 3500)),
+    petFriendly: Boolean(preferences.petFriendly),
+    nearBeach: Boolean(preferences.nearBeach),
+    nearSchools: Boolean(preferences.nearSchools),
+    workspaceNeeded: Boolean(preferences.workspaceNeeded),
+    privatePool: Boolean(preferences.privatePool),
+    contactChannel: preferences.contactChannel || 'whatsapp',
+    telegramHandle: clampStr(preferences.telegramHandle || '', 80),
+  };
+  try {
+    await updateDoc(doc(db, 'users', cleanUid, 'private', 'profile'), {
+      preferences: safePrefs,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `users/${cleanUid}/private/profile`);
+  }
+}
+
+export async function switchUserActiveRole(
+  uid: string,
+  role: PlatformRole,
+  currentActiveRoles: PlatformRole[],
+  isAdmin: boolean
+): Promise<void> {
+  const cleanUid = sanitizeId(uid);
+  const safeRole: PlatformRole =
+    !isAdmin && (role === 'admin' || role === 'finance') ? 'tourist' : role;
+  const nextRoles = currentActiveRoles.includes(safeRole)
+    ? currentActiveRoles
+    : [...currentActiveRoles, safeRole].slice(0, 8);
+  const safeRoles = isAdmin
+    ? nextRoles
+    : nextRoles.filter((r) => r !== 'admin' && r !== 'finance');
+
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'users', cleanUid), {
+      currentRole: safeRole,
+      updatedAt: serverTimestamp(),
+    });
+    batch.update(doc(db, 'users', cleanUid, 'private', 'profile'), {
+      currentRole: safeRole,
+      activeRoles: safeRoles,
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `users/${cleanUid}`);
+  }
+}
+
+export async function toggleProfileRole(
+  uid: string,
+  role: PlatformRole,
+  currentActiveRoles: PlatformRole[],
+  isAdmin: boolean
+): Promise<void> {
+  if (!isAdmin && (role === 'admin' || role === 'finance')) return;
+  const cleanUid = sanitizeId(uid);
+  let nextRoles = currentActiveRoles.includes(role)
+    ? currentActiveRoles.filter((r) => r !== role)
+    : [...currentActiveRoles, role];
+  if (nextRoles.length === 0) nextRoles = ['tourist'];
+  nextRoles = nextRoles.slice(0, 8);
+
+  try {
+    await updateDoc(doc(db, 'users', cleanUid, 'private', 'profile'), {
+      activeRoles: nextRoles,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `users/${cleanUid}/private/profile`);
+  }
+}
+
+export async function uploadKycDoc(
+  uid: string,
+  docType: string,
+  fileName: string,
+  fileSize: string,
+  notes?: string
+): Promise<void> {
+  const cleanUid = sanitizeId(uid);
+  const standardId =
+    docType === 'passport' || docType === 'proof_of_funds' || docType === 'contract'
+      ? `doc_${docType}`
+      : sanitizeId(`doc_${Date.now()}`);
+  const today = new Date().toISOString().split('T')[0];
+
+  try {
+    const docRef = doc(db, 'users', cleanUid, 'kycDocuments', standardId);
+    const existingSnap = await getDoc(docRef);
+    const batch = writeBatch(db);
+
+    if (existingSnap.exists()) {
+      batch.update(docRef, {
+        name: clampStr(fileName, 160),
+        type: clampStr(docType, 40),
+        status: 'uploaded',
+        uploadedAt: today,
+        fileSize: clampStr(fileSize || '1.2 MB', 32),
+        notes: clampStr(notes, 500),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      batch.set(docRef, {
+        id: standardId,
+        userId: cleanUid,
+        name: clampStr(fileName, 160),
+        type: clampStr(docType, 40),
+        status: 'uploaded',
+        uploadedAt: today,
+        fileSize: clampStr(fileSize || '1.2 MB', 32),
+        notes: clampStr(notes, 500),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    batch.update(doc(db, 'users', cleanUid), {
+      kycStatus: 'pending',
+      updatedAt: serverTimestamp(),
+    });
+    batch.update(doc(db, 'users', cleanUid, 'private', 'profile'), {
+      kycStatus: 'pending',
+      updatedAt: serverTimestamp(),
+    });
+
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `users/${cleanUid}/kycDocuments/${standardId}`);
+  }
+}
+
+export async function approveKycDoc(targetUid: string, docId: string): Promise<void> {
+  const cleanUid = sanitizeId(targetUid);
+  const cleanDocId = sanitizeId(docId);
+  try {
+    await updateDoc(doc(db, 'users', cleanUid, 'kycDocuments', cleanDocId), {
+      status: 'verified',
+      notes: '',
+      updatedAt: serverTimestamp(),
+    });
+
+    const allDocsSnap = await getDocs(
+      query(collection(db, 'users', cleanUid, 'kycDocuments'), where('userId', '==', cleanUid), limit(25))
+    );
+    const docs = allDocsSnap.docs.map((d) => d.data() as KycDocument);
+    const hasVerified = docs.some((d) => d.status === 'verified');
+    const hasPendingUpload = docs.some((d) => d.status === 'uploaded');
+    const nextOverall: 'unverified' | 'pending' | 'verified' =
+      hasVerified && !hasPendingUpload ? 'verified' : hasPendingUpload ? 'pending' : 'unverified';
+
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'users', cleanUid), {
+      kycStatus: nextOverall,
+      updatedAt: serverTimestamp(),
+    });
+    batch.update(doc(db, 'users', cleanUid, 'private', 'profile'), {
+      kycStatus: nextOverall,
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `users/${cleanUid}/kycDocuments/${cleanDocId}`);
+  }
+}
+
+export async function rejectKycDoc(
+  targetUid: string,
+  docId: string,
+  notes: string
+): Promise<void> {
+  const cleanUid = sanitizeId(targetUid);
+  const cleanDocId = sanitizeId(docId);
+  try {
+    await updateDoc(doc(db, 'users', cleanUid, 'kycDocuments', cleanDocId), {
+      status: 'missing',
+      notes: clampStr(notes, 500, 'Please upload a clearer copy.'),
+      updatedAt: serverTimestamp(),
+    });
+
+    const allDocsSnap = await getDocs(
+      query(collection(db, 'users', cleanUid, 'kycDocuments'), where('userId', '==', cleanUid), limit(25))
+    );
+    const docs = allDocsSnap.docs.map((d) => d.data() as KycDocument);
+    const hasVerified = docs.some((d) => d.status === 'verified');
+    const hasPendingUpload = docs.some((d) => d.status === 'uploaded');
+    const nextOverall: 'unverified' | 'pending' | 'verified' =
+      hasPendingUpload ? 'pending' : hasVerified ? 'verified' : 'unverified';
+
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'users', cleanUid), {
+      kycStatus: nextOverall,
+      updatedAt: serverTimestamp(),
+    });
+    batch.update(doc(db, 'users', cleanUid, 'private', 'profile'), {
+      kycStatus: nextOverall,
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `users/${cleanUid}/kycDocuments/${cleanDocId}`);
+  }
+}
+
+export async function fetchPendingKycUsers(): Promise<AdminKycReviewItem[]> {
+  try {
+    const usersSnap = await getDocs(query(collection(db, 'users'), limit(50)));
+    const results: AdminKycReviewItem[] = [];
+
+    await Promise.all(
+      usersSnap.docs.map(async (uDoc) => {
+        const meta = uDoc.data() as {
+          uid?: string;
+          displayName?: string;
+          kycStatus?: 'unverified' | 'pending' | 'verified';
+        };
+        const targetUid = sanitizeId(meta.uid || uDoc.id);
+        const [privSnap, docsSnap] = await Promise.all([
+          getDoc(doc(db, 'users', targetUid, 'private', 'profile')),
+          getDocs(
+            query(
+              collection(db, 'users', targetUid, 'kycDocuments'),
+              where('userId', '==', targetUid),
+              limit(25)
+            )
+          ),
+        ]);
+        const priv = privSnap.exists() ? (privSnap.data() as UnifiedUserProfile) : null;
+        const documents = docsSnap.docs.map((d) => d.data() as KycDocument);
+        const hasUploaded = documents.some((d) => d.status === 'uploaded');
+        const hasVerified = documents.some((d) => d.status === 'verified');
+        if (hasUploaded || hasVerified || meta.kycStatus === 'pending' || meta.kycStatus === 'verified') {
+          results.push({
+            uid: targetUid,
+            name: priv?.name || meta.displayName || 'Member',
+            email: priv?.email || 'hidden',
+            nationality: priv?.nationality || 'International',
+            kycStatus: priv?.kycStatus || meta.kycStatus || 'unverified',
+            activeRoles: priv?.activeRoles || ['tourist'],
+            documents,
+          });
+        }
+      })
+    );
+
+    return results.sort((a, b) => {
+      const aHasPending = a.documents.some((d) => d.status === 'uploaded') ? 0 : 1;
+      const bHasPending = b.documents.some((d) => d.status === 'uploaded') ? 0 : 1;
+      return aHasPending - bHasPending;
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'users');
+  }
+}
+
+export async function toggleUserRelocationTask(
+  uid: string,
+  task: RelocationTask
+): Promise<void> {
+  const cleanUid = sanitizeId(uid);
+  const nextStatus = task.status === 'completed' ? 'pending' : 'completed';
+  try {
+    await updateDoc(doc(db, 'users', cleanUid, 'relocationTasks', task.id), {
+      status: nextStatus,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `users/${cleanUid}/relocationTasks/${task.id}`);
+  }
+}
+
+export async function addUserRelocationTask(
+  uid: string,
+  input: Omit<RelocationTask, 'id' | 'userId' | 'status'>
+): Promise<void> {
+  const cleanUid = sanitizeId(uid);
+  const taskId = sanitizeId(`rel_custom_${Date.now()}`);
+  try {
+    await setDoc(doc(db, 'users', cleanUid, 'relocationTasks', taskId), {
+      id: taskId,
+      userId: cleanUid,
+      destinationId: sanitizeId(input.destinationId),
+      title: clampStr(input.title, 200),
+      category: input.category,
+      status: 'pending',
+      dueDate: clampStr(input.dueDate, 32),
+      details: clampStr(input.details, 1000),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `users/${cleanUid}/relocationTasks/${taskId}`);
+  }
+}
+
+export async function updateCrmLeadPipelineStage(
+  leadId: string,
+  pipelineStage: CrmLead['pipelineStage']
+): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'crmLeads', leadId), {
+      pipelineStage,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `crmLeads/${leadId}`);
+  }
+}
+
+export async function saveDestinationPreset(config: DestinationConfig): Promise<void> {
+  const destId = sanitizeId(config.id);
+  try {
+    await setDoc(doc(db, 'destinations', destId), {
+      id: destId,
+      name: clampStr(config.name, 100),
+      country: clampStr(config.country, 100),
+      currencyCode: clampStr(config.currencyCode || 'USD', 10),
+      currencySymbol: clampStr(config.currencySymbol || '$', 8),
+      flagUrl: clampStr(config.flagUrl || '', 32),
+      visas: (config.visas || []).slice(0, 20),
+      ownershipRules: (config.ownershipRules || []).slice(0, 10),
+      paymentMethods: (config.paymentMethods || []).slice(0, 15),
+      neighborhoods: (config.neighborhoods || []).slice(0, 30),
+      pointsOfInterest: (config.pointsOfInterest || []).slice(0, 30),
+      languages: (config.languages || ['English']).slice(0, 15),
+      localizationKeys: config.localizationKeys || {
+        taxLabel: 'VAT (7%)',
+        taxRate: 0.07,
+        disclaimerText: 'Subject to local property regulations.',
+      },
+      partners: (config.partners || []).slice(0, 30),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `destinations/${destId}`);
+  }
+}
+
+export async function deleteListing(
+  collectionName:
+    | 'stays'
+    | 'serviceProviders'
+    | 'investmentProperties'
+    | 'charters'
+    | 'properties'
+    | 'catalogOfferings',
+  docId: string
+): Promise<void> {
+  try {
+    await deleteDoc(doc(db, collectionName, docId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `${collectionName}/${docId}`);
+  }
+}
+
+// --- 12. HIERARCHICAL REAL ESTATE (Property Complexes & Unit Types) ---
+export async function fetchPropertyComplexes(
+  uid?: string,
+  isAdmin = false
+): Promise<PropertyComplex[]> {
+  try {
+    if (isAdmin) {
+      const snap = await getDocs(query(collection(db, 'properties'), limit(100)));
+      return snap.docs.map((d) => d.data() as PropertyComplex);
+    }
+    const approvedSnap = await getDocs(
+      query(collection(db, 'properties'), where('approvalStatus', '==', 'approved'), limit(100))
+    );
+    const map = new Map<string, PropertyComplex>();
+    approvedSnap.docs.forEach((d) => map.set(d.id, d.data() as PropertyComplex));
+
+    if (uid) {
+      const ownSnap = await getDocs(
+        query(collection(db, 'properties'), where('ownerId', '==', uid), limit(50))
+      );
+      ownSnap.docs.forEach((d) => map.set(d.id, d.data() as PropertyComplex));
+    }
+    return Array.from(map.values());
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'properties');
+  }
+}
+
+export async function fetchPropertyUnits(propertyId: string): Promise<PropertyUnit[]> {
+  const cleanId = sanitizeId(propertyId);
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'properties', cleanId, 'unitTypes'), limit(30))
+    );
+    return snap.docs.map((d) => d.data() as PropertyUnit);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, `properties/${cleanId}/unitTypes`);
+  }
+}
+
+export async function createPropertyComplex(params: {
+  complex: Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'image' | 'rating'>;
+  initialUnit?: Omit<PropertyUnit, 'id' | 'propertyId' | 'ownerId' | 'availabilityStatus'>;
+  units?: Array<Omit<PropertyUnit, 'id' | 'propertyId' | 'ownerId' | 'availabilityStatus'>>;
+  userId: string;
+  isAdmin: boolean;
+}): Promise<string> {
+  const { complex, initialUnit, units, userId, isAdmin } = params;
+  const uid = sanitizeId(userId);
+  const stamp = Date.now();
+  const propertyId = sanitizeId(`prop_${stamp}`);
+
+  const rawUnits =
+    units && units.length > 0
+      ? units.slice(0, 20)
+      : initialUnit
+        ? [initialUnit]
+        : [];
+
+  const createdUnits = rawUnits.map((u, idx) => {
+    const unitId = sanitizeId(`unit_${stamp}_${idx}`);
+    return {
+      unitId,
+      data: {
+        id: unitId,
+        propertyId,
+        ownerId: uid,
+        ...(u.unitCode ? { unitCode: clampStr(u.unitCode, 32) } : {}),
+        ...(u.building ? { building: clampStr(u.building, 64) } : {}),
+        ...(u.floor !== undefined ? { floor: Math.max(0, Number(u.floor) || 0) } : {}),
+        ...(u.orientation ? { orientation: clampStr(u.orientation, 60) } : {}),
+        ...(u.furnishing ? { furnishing: u.furnishing } : {}),
+        ...(u.availableFrom ? { availableFrom: clampStr(u.availableFrom, 32) } : {}),
+        ...(u.minLeaseMonths !== undefined
+          ? { minLeaseMonths: Math.max(0, Number(u.minLeaseMonths) || 1) }
+          : {}),
+        name: clampStr(u.name, 120, `Unit Plan ${idx + 1}`),
+        bedrooms: Math.max(0, Number(u.bedrooms) || 1),
+        bathrooms: Math.max(0, Number(u.bathrooms) || 1),
+        ...(u.maxGuests !== undefined ? { maxGuests: Math.max(1, Number(u.maxGuests) || 2) } : {}),
+        ...(u.bedConfiguration ? { bedConfiguration: clampStr(u.bedConfiguration, 160) } : {}),
+        areaSqm: Math.max(1, Number(u.areaSqm) || 55),
+        ...(u.indoorSqm !== undefined ? { indoorSqm: Math.max(0, Number(u.indoorSqm) || 0) } : {}),
+        ...(u.outdoorSqm !== undefined ? { outdoorSqm: Math.max(0, Number(u.outdoorSqm) || 0) } : {}),
+        viewType: clampStr(u.viewType, 60, 'Pool & Garden'),
+        ...(u.checkInMethod ? { checkInMethod: u.checkInMethod } : {}),
+        ...(u.wifiMbps !== undefined ? { wifiMbps: Math.max(0, Number(u.wifiMbps) || 0) } : {}),
+        ...(u.kitchenType ? { kitchenType: u.kitchenType } : {}),
+        ...(u.unitAmenities && u.unitAmenities.length > 0
+          ? { unitAmenities: u.unitAmenities.slice(0, 24).map((a) => clampStr(a, 60)) }
+          : {}),
+        ...(u.safetyFeatures && u.safetyFeatures.length > 0
+          ? { safetyFeatures: u.safetyFeatures.slice(0, 12).map((s) => clampStr(s, 60)) }
+          : {}),
+        ...(u.unitHouseRules && u.unitHouseRules.length > 0
+          ? { unitHouseRules: u.unitHouseRules.slice(0, 12).map((r) => clampStr(r, 120)) }
+          : {}),
+        pricePerNight: Math.max(0, Number(u.pricePerNight) || 0),
+        pricePerMonth: Math.max(0, Number(u.pricePerMonth) || 0),
+        salePrice: Math.max(0, Number(u.salePrice) || 0),
+        availableCount: Math.max(0, Number(u.availableCount) || 1),
+        availabilityStatus: 'available' as const,
+        ...(u.photos && u.photos.length > 0
+          ? { photos: u.photos.slice(0, 10).map((p) => clampStr(p, 350)) }
+          : {}),
+        ...(u.floorplanImage ? { floorplanImage: clampStr(u.floorplanImage, 500) } : {}),
+        ...(u.videoUrl ? { videoUrl: clampStr(u.videoUrl, 500) } : {}),
+      },
+    };
+  });
+
+  const unitSummaries =
+    complex.unitSummaries && complex.unitSummaries.length > 0
+      ? complex.unitSummaries.slice(0, 24)
+      : createdUnits.map((cu) => ({
+          unitId: cu.unitId,
+          ...(cu.data.unitCode ? { unitCode: cu.data.unitCode } : {}),
+          name: cu.data.name,
+          bedrooms: cu.data.bedrooms,
+          bathrooms: cu.data.bathrooms,
+          ...(cu.data.maxGuests !== undefined ? { maxGuests: cu.data.maxGuests } : {}),
+          ...(cu.data.bedConfiguration ? { bedConfiguration: cu.data.bedConfiguration } : {}),
+          areaSqm: cu.data.areaSqm,
+          ...(cu.data.indoorSqm !== undefined ? { indoorSqm: cu.data.indoorSqm } : {}),
+          ...(cu.data.outdoorSqm !== undefined ? { outdoorSqm: cu.data.outdoorSqm } : {}),
+          ...(cu.data.floor !== undefined ? { floor: cu.data.floor } : {}),
+          ...(cu.data.building ? { building: cu.data.building } : {}),
+          viewType: cu.data.viewType,
+          ...(cu.data.furnishing ? { furnishing: cu.data.furnishing } : {}),
+          ...(cu.data.checkInMethod ? { checkInMethod: cu.data.checkInMethod } : {}),
+          ...(cu.data.wifiMbps !== undefined ? { wifiMbps: cu.data.wifiMbps } : {}),
+          ...(cu.data.kitchenType ? { kitchenType: cu.data.kitchenType } : {}),
+          ...(cu.data.unitAmenities ? { unitAmenities: cu.data.unitAmenities } : {}),
+          ...(cu.data.safetyFeatures ? { safetyFeatures: cu.data.safetyFeatures } : {}),
+          ...(cu.data.unitHouseRules ? { unitHouseRules: cu.data.unitHouseRules } : {}),
+          ...(cu.data.availableFrom ? { availableFrom: cu.data.availableFrom } : {}),
+          ...(cu.data.minLeaseMonths !== undefined ? { minLeaseMonths: cu.data.minLeaseMonths } : {}),
+          pricePerNight: cu.data.pricePerNight,
+          pricePerMonth: cu.data.pricePerMonth,
+          salePrice: cu.data.salePrice,
+          availableCount: cu.data.availableCount,
+          ...(cu.data.photos ? { photos: cu.data.photos } : {}),
+          ...(cu.data.floorplanImage ? { floorplanImage: cu.data.floorplanImage } : {}),
+          ...(cu.data.videoUrl ? { videoUrl: cu.data.videoUrl } : {}),
+        }));
+
+  const positiveNightly = createdUnits.map((u) => u.data.pricePerNight).filter((n) => n > 0);
+  const positiveMonthly = createdUnits.map((u) => u.data.pricePerMonth).filter((n) => n > 0);
+  const positiveSale = createdUnits.map((u) => u.data.salePrice).filter((n) => n > 0);
+
+  const minNightly =
+    complex.minPricePerNight > 0
+      ? complex.minPricePerNight
+      : positiveNightly.length > 0
+        ? Math.min(...positiveNightly)
+        : 0;
+  const minMonthly =
+    complex.minPricePerMonth > 0
+      ? complex.minPricePerMonth
+      : positiveMonthly.length > 0
+        ? Math.min(...positiveMonthly)
+        : 0;
+  const minSale =
+    complex.minSalePrice > 0
+      ? complex.minSalePrice
+      : positiveSale.length > 0
+        ? Math.min(...positiveSale)
+        : 0;
+
+  try {
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'properties', propertyId), {
+      id: propertyId,
+      propertyCode: clampStr(
+        complex.propertyCode || generateUniquePropertyCode(complex.destinationId),
+        40
+      ),
+      ...(complex.listingScope ? { listingScope: complex.listingScope } : {}),
+      destinationId: sanitizeId(complex.destinationId),
+      title: clampStr(complex.title, 160),
+      propertyClass: complex.propertyClass,
+      dealModes: complex.dealModes.length > 0 ? complex.dealModes.slice(0, 4) : ['rent_long'],
+      area: clampStr(complex.area, 80),
+      ownershipType: complex.ownershipType,
+      ...(complex.developerOrBrand
+        ? { developerOrBrand: clampStr(complex.developerOrBrand, 120) }
+        : {}),
+      ...(complex.completionQuarter
+        ? { completionQuarter: clampStr(complex.completionQuarter, 40) }
+        : {}),
+      ...(complex.newDevelopmentSpecs
+        ? { newDevelopmentSpecs: complex.newDevelopmentSpecs }
+        : {}),
+      minPricePerNight: Math.max(0, Number(minNightly) || 0),
+      minPricePerMonth: Math.max(0, Number(minMonthly) || 0),
+      minSalePrice: Math.max(0, Number(minSale) || 0),
+      projectedYield: Math.min(100, Math.max(0, Number(complex.projectedYield) || 8.0)),
+      occupancyRate: Math.min(100, Math.max(0, Number(complex.occupancyRate) || 78)),
+      adr: Math.max(0, Number(complex.adr || minNightly) || 160),
+      rating: 4.9,
+      bedrooms: Math.max(0, Number(complex.bedrooms ?? createdUnits[0]?.data.bedrooms ?? 1)),
+      bathrooms: Math.max(0, Number(complex.bathrooms ?? createdUnits[0]?.data.bathrooms ?? 1)),
+      maxGuests: Math.max(1, Number(complex.maxGuests ?? 2)),
+      areaSqm: Math.max(1, Number(complex.areaSqm ?? createdUnits[0]?.data.areaSqm ?? 55)),
+      ...(complex.rateCard ? { rateCard: complex.rateCard } : {}),
+      ...(complex.galleryImages && complex.galleryImages.length > 0
+        ? { galleryImages: complex.galleryImages.slice(0, 16).map((g) => clampStr(g, 350)) }
+        : {}),
+      ...(complex.highlights && complex.highlights.length > 0
+        ? { highlights: complex.highlights.slice(0, 10).map((h) => clampStr(h, 160)) }
+        : {}),
+      ...(complex.houseRules && complex.houseRules.length > 0
+        ? { houseRules: complex.houseRules.slice(0, 14).map((r) => clampStr(r, 160)) }
+        : {}),
+      ...(complex.coordinates
+        ? {
+            coordinates: {
+              lat: Number(complex.coordinates.lat) || 7.9884,
+              lng: Number(complex.coordinates.lng) || 98.2932,
+            },
+          }
+        : {}),
+      ...(complex.address ? { address: clampStr(complex.address, 240) } : {}),
+      ...(complex.googlePlaceId ? { googlePlaceId: clampStr(complex.googlePlaceId, 200) } : {}),
+      ...(complex.googleMapsUri ? { googleMapsUri: clampStr(complex.googleMapsUri, 500) } : {}),
+      ...(complex.distances && complex.distances.length > 0
+        ? { distances: complex.distances.slice(0, 16) }
+        : {}),
+      ...(complex.videoTours && complex.videoTours.length > 0
+        ? { videoTours: complex.videoTours.slice(0, 8) }
+        : {}),
+      ...(complex.projectSpecs ? { projectSpecs: complex.projectSpecs } : {}),
+      ...(complex.projectDetails ? { projectDetails: complex.projectDetails } : {}),
+      ...(complex.facilityGroups && complex.facilityGroups.length > 0
+        ? { facilityGroups: complex.facilityGroups.slice(0, 10) }
+        : {}),
+      amenities: (complex.amenities || []).slice(0, 32).map((a) => clampStr(a, 60)),
+      unitSummaries,
+      managedByTeam: Boolean(complex.managedByTeam),
+      ...(complex.partnerId ? { partnerId: sanitizeId(complex.partnerId) } : {}),
+      ...(complex.calendarOwnership ? { calendarOwnership: complex.calendarOwnership } : {}),
+      ...(typeof complex.partnerConfirmationSlaHours === 'number'
+        ? {
+            partnerConfirmationSlaHours: Math.min(
+              72,
+              Math.max(1, Math.round(complex.partnerConfirmationSlaHours))
+            ),
+          }
+        : {}),
+      ...(typeof complex.commissionOverridePct === 'number'
+        ? {
+            commissionOverridePct: Math.min(
+              50,
+              Math.max(0, Number(complex.commissionOverridePct))
+            ),
+          }
+        : {}),
+      ...(typeof complex.featuredPriority === 'number'
+        ? {
+            featuredPriority: Math.min(999, Math.max(0, Math.round(complex.featuredPriority))),
+          }
+        : {}),
+      otaSync: complex.otaSync || { airbnb: true, booking: false, expedia: false },
+      image: clampStr(complex.galleryImages?.[0] || `local://${propertyId}`, 500),
+      description: clampStr(complex.description, 2000, 'Curated residence'),
+      ownerId: uid,
+      approvalStatus: isAdmin ? 'approved' : 'pending',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    for (const cu of createdUnits) {
+      batch.set(doc(db, 'properties', propertyId, 'unitTypes', cu.unitId), {
+        ...cu.data,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    await batch.commit();
+    return propertyId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `properties/${propertyId}`);
+  }
+}
+
+export async function updatePropertyComplex(params: {
+  propertyId: string;
+  patch: Partial<
+    Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'rating' | 'image'>
+  >;
+  units?: Array<{
+    id?: string;
+    unitCode?: string;
+    building?: string;
+    floor?: number;
+    orientation?: string;
+    furnishing?: 'fully_furnished' | 'designer_package' | 'unfurnished';
+    availableFrom?: string;
+    minLeaseMonths?: number;
+    name: string;
+    bedrooms: number;
+    bathrooms: number;
+    maxGuests?: number;
+    bedConfiguration?: string;
+    areaSqm: number;
+    indoorSqm?: number;
+    outdoorSqm?: number;
+    viewType: string;
+    checkInMethod?: PropertyUnit['checkInMethod'];
+    wifiMbps?: number;
+    kitchenType?: PropertyUnit['kitchenType'];
+    unitAmenities?: string[];
+    safetyFeatures?: string[];
+    unitHouseRules?: string[];
+    pricePerNight: number;
+    pricePerMonth: number;
+    salePrice: number;
+    availableCount: number;
+    photos?: string[];
+    floorplanImage?: string;
+    videoUrl?: string;
+  }>;
+  userId: string;
+}): Promise<void> {
+  const { propertyId, patch, units, userId } = params;
+  const cleanPropId = sanitizeId(propertyId);
+  const uid = sanitizeId(userId);
+  const stamp = Date.now();
+
+  try {
+    const batch = writeBatch(db);
+    const updateBody: Record<string, unknown> = {
+      updatedAt: serverTimestamp(),
+    };
+
+    if (patch.propertyCode !== undefined && patch.propertyCode.trim().length >= 2) {
+      updateBody.propertyCode = clampStr(patch.propertyCode, 40);
+    }
+    if (patch.listingScope !== undefined) updateBody.listingScope = patch.listingScope;
+    if (patch.title !== undefined) updateBody.title = clampStr(patch.title, 160);
+    if (patch.propertyClass !== undefined) updateBody.propertyClass = patch.propertyClass;
+    if (patch.dealModes !== undefined) {
+      updateBody.dealModes = patch.dealModes.length > 0 ? patch.dealModes.slice(0, 4) : ['rent_long'];
+    }
+    if (patch.area !== undefined) updateBody.area = clampStr(patch.area, 80);
+    if (patch.ownershipType !== undefined) updateBody.ownershipType = patch.ownershipType;
+    if (patch.developerOrBrand !== undefined) {
+      updateBody.developerOrBrand = clampStr(patch.developerOrBrand, 120);
+    }
+    if (patch.completionQuarter !== undefined) {
+      updateBody.completionQuarter = clampStr(patch.completionQuarter, 40);
+    }
+    if (patch.newDevelopmentSpecs !== undefined) {
+      updateBody.newDevelopmentSpecs = patch.newDevelopmentSpecs;
+    }
+    if (patch.minPricePerNight !== undefined) {
+      updateBody.minPricePerNight = Math.max(0, Number(patch.minPricePerNight) || 0);
+    }
+    if (patch.minPricePerMonth !== undefined) {
+      updateBody.minPricePerMonth = Math.max(0, Number(patch.minPricePerMonth) || 0);
+    }
+    if (patch.minSalePrice !== undefined) {
+      updateBody.minSalePrice = Math.max(0, Number(patch.minSalePrice) || 0);
+    }
+    if (patch.projectedYield !== undefined) {
+      updateBody.projectedYield = Math.min(100, Math.max(0, Number(patch.projectedYield) || 8.0));
+    }
+    if (patch.occupancyRate !== undefined) {
+      updateBody.occupancyRate = Math.min(100, Math.max(0, Number(patch.occupancyRate) || 78));
+    }
+    if (patch.adr !== undefined) updateBody.adr = Math.max(0, Number(patch.adr) || 0);
+    if (patch.bedrooms !== undefined) updateBody.bedrooms = Math.max(0, Number(patch.bedrooms) || 0);
+    if (patch.bathrooms !== undefined) updateBody.bathrooms = Math.max(0, Number(patch.bathrooms) || 0);
+    if (patch.maxGuests !== undefined) updateBody.maxGuests = Math.max(1, Number(patch.maxGuests) || 2);
+    if (patch.areaSqm !== undefined) updateBody.areaSqm = Math.max(1, Number(patch.areaSqm) || 40);
+    if (patch.rateCard !== undefined) updateBody.rateCard = patch.rateCard;
+    if (patch.galleryImages !== undefined) {
+      updateBody.galleryImages = patch.galleryImages.slice(0, 16).map((g) => clampStr(g, 350));
+      if (patch.galleryImages[0]) {
+        updateBody.image = clampStr(patch.galleryImages[0], 500);
+      }
+    }
+    if (patch.highlights !== undefined) {
+      updateBody.highlights = patch.highlights.slice(0, 10).map((h) => clampStr(h, 160));
+    }
+    if (patch.houseRules !== undefined) {
+      updateBody.houseRules = patch.houseRules.slice(0, 14).map((r) => clampStr(r, 160));
+    }
+    if (patch.amenities !== undefined) {
+      updateBody.amenities = patch.amenities.slice(0, 32).map((a) => clampStr(a, 60));
+    }
+    if (patch.coordinates !== undefined) {
+      updateBody.coordinates = {
+        lat: Number(patch.coordinates.lat) || 7.9884,
+        lng: Number(patch.coordinates.lng) || 98.2932,
+      };
+    }
+    if (patch.address !== undefined) {
+      updateBody.address = clampStr(patch.address, 240);
+    }
+    if (patch.googlePlaceId !== undefined) {
+      updateBody.googlePlaceId = clampStr(patch.googlePlaceId, 200);
+    }
+    if (patch.googleMapsUri !== undefined) {
+      updateBody.googleMapsUri = clampStr(patch.googleMapsUri, 500);
+    }
+    if (patch.distances !== undefined) {
+      updateBody.distances = patch.distances.slice(0, 16);
+    }
+    if (patch.videoTours !== undefined) {
+      updateBody.videoTours = patch.videoTours.slice(0, 8);
+    }
+    if (patch.projectSpecs !== undefined) {
+      updateBody.projectSpecs = patch.projectSpecs;
+    }
+    if (patch.projectDetails !== undefined) {
+      updateBody.projectDetails = patch.projectDetails;
+    }
+    if (patch.facilityGroups !== undefined) {
+      updateBody.facilityGroups = patch.facilityGroups.slice(0, 10);
+    }
+    if (patch.description !== undefined) {
+      updateBody.description = clampStr(patch.description, 2000, 'Curated residence');
+    }
+    if (patch.partnerId !== undefined && patch.partnerId.trim().length > 0) {
+      updateBody.partnerId = sanitizeId(patch.partnerId);
+    }
+    if (patch.calendarOwnership !== undefined) {
+      updateBody.calendarOwnership = patch.calendarOwnership;
+    }
+    if (typeof patch.partnerConfirmationSlaHours === 'number') {
+      updateBody.partnerConfirmationSlaHours = Math.min(
+        72,
+        Math.max(1, Math.round(patch.partnerConfirmationSlaHours))
+      );
+    }
+    if (typeof patch.commissionOverridePct === 'number') {
+      updateBody.commissionOverridePct = Math.min(
+        50,
+        Math.max(0, Number(patch.commissionOverridePct))
+      );
+    }
+    if (typeof patch.featuredPriority === 'number') {
+      updateBody.featuredPriority = Math.min(999, Math.max(0, Math.round(patch.featuredPriority)));
+    }
+
+    if (units && units.length > 0) {
+      const summaries: PropertyComplex['unitSummaries'] = [];
+      for (let i = 0; i < Math.min(units.length, 20); i++) {
+        const u = units[i];
+        const unitId = u.id && isValidIdFormat(u.id) ? sanitizeId(u.id) : sanitizeId(`unit_${stamp}_${i}`);
+        const cleanUnit = {
+          ...(u.unitCode ? { unitCode: clampStr(u.unitCode, 32) } : {}),
+          ...(u.building ? { building: clampStr(u.building, 64) } : {}),
+          ...(u.floor !== undefined ? { floor: Math.max(0, Number(u.floor) || 0) } : {}),
+          ...(u.orientation ? { orientation: clampStr(u.orientation, 60) } : {}),
+          ...(u.furnishing ? { furnishing: u.furnishing } : {}),
+          ...(u.availableFrom ? { availableFrom: clampStr(u.availableFrom, 32) } : {}),
+          ...(u.minLeaseMonths !== undefined
+            ? { minLeaseMonths: Math.max(0, Number(u.minLeaseMonths) || 1) }
+            : {}),
+          name: clampStr(u.name, 120, `Unit ${i + 1}`),
+          bedrooms: Math.max(0, Number(u.bedrooms) || 1),
+          bathrooms: Math.max(0, Number(u.bathrooms) || 1),
+          ...(u.maxGuests !== undefined ? { maxGuests: Math.max(1, Number(u.maxGuests) || 2) } : {}),
+          ...(u.bedConfiguration ? { bedConfiguration: clampStr(u.bedConfiguration, 160) } : {}),
+          areaSqm: Math.max(1, Number(u.areaSqm) || 50),
+          ...(u.indoorSqm !== undefined ? { indoorSqm: Math.max(0, Number(u.indoorSqm) || 0) } : {}),
+          ...(u.outdoorSqm !== undefined ? { outdoorSqm: Math.max(0, Number(u.outdoorSqm) || 0) } : {}),
+          viewType: clampStr(u.viewType, 60, 'Resort View'),
+          ...(u.checkInMethod ? { checkInMethod: u.checkInMethod } : {}),
+          ...(u.wifiMbps !== undefined ? { wifiMbps: Math.max(0, Number(u.wifiMbps) || 0) } : {}),
+          ...(u.kitchenType ? { kitchenType: u.kitchenType } : {}),
+          ...(u.unitAmenities && u.unitAmenities.length > 0
+            ? { unitAmenities: u.unitAmenities.slice(0, 24).map((a) => clampStr(a, 60)) }
+            : {}),
+          ...(u.safetyFeatures && u.safetyFeatures.length > 0
+            ? { safetyFeatures: u.safetyFeatures.slice(0, 12).map((s) => clampStr(s, 60)) }
+            : {}),
+          ...(u.unitHouseRules && u.unitHouseRules.length > 0
+            ? { unitHouseRules: u.unitHouseRules.slice(0, 12).map((r) => clampStr(r, 120)) }
+            : {}),
+          pricePerNight: Math.max(0, Number(u.pricePerNight) || 0),
+          pricePerMonth: Math.max(0, Number(u.pricePerMonth) || 0),
+          salePrice: Math.max(0, Number(u.salePrice) || 0),
+          availableCount: Math.max(0, Number(u.availableCount) || 1),
+          availabilityStatus: 'available' as const,
+          ...(u.photos && u.photos.length > 0
+            ? { photos: u.photos.slice(0, 10).map((p) => clampStr(p, 350)) }
+            : {}),
+          ...(u.floorplanImage ? { floorplanImage: clampStr(u.floorplanImage, 500) } : {}),
+          ...(u.videoUrl ? { videoUrl: clampStr(u.videoUrl, 500) } : {}),
+        };
+        summaries.push({
+          unitId,
+          ...(cleanUnit.unitCode ? { unitCode: cleanUnit.unitCode } : {}),
+          name: cleanUnit.name,
+          bedrooms: cleanUnit.bedrooms,
+          bathrooms: cleanUnit.bathrooms,
+          ...(cleanUnit.maxGuests !== undefined ? { maxGuests: cleanUnit.maxGuests } : {}),
+          ...(cleanUnit.bedConfiguration ? { bedConfiguration: cleanUnit.bedConfiguration } : {}),
+          areaSqm: cleanUnit.areaSqm,
+          ...(cleanUnit.indoorSqm !== undefined ? { indoorSqm: cleanUnit.indoorSqm } : {}),
+          ...(cleanUnit.outdoorSqm !== undefined ? { outdoorSqm: cleanUnit.outdoorSqm } : {}),
+          ...(cleanUnit.floor !== undefined ? { floor: cleanUnit.floor } : {}),
+          ...(cleanUnit.building ? { building: cleanUnit.building } : {}),
+          viewType: cleanUnit.viewType,
+          ...(cleanUnit.furnishing ? { furnishing: cleanUnit.furnishing } : {}),
+          ...(cleanUnit.checkInMethod ? { checkInMethod: cleanUnit.checkInMethod } : {}),
+          ...(cleanUnit.wifiMbps !== undefined ? { wifiMbps: cleanUnit.wifiMbps } : {}),
+          ...(cleanUnit.kitchenType ? { kitchenType: cleanUnit.kitchenType } : {}),
+          ...(cleanUnit.unitAmenities ? { unitAmenities: cleanUnit.unitAmenities } : {}),
+          ...(cleanUnit.safetyFeatures ? { safetyFeatures: cleanUnit.safetyFeatures } : {}),
+          ...(cleanUnit.unitHouseRules ? { unitHouseRules: cleanUnit.unitHouseRules } : {}),
+          ...(cleanUnit.availableFrom ? { availableFrom: cleanUnit.availableFrom } : {}),
+          ...(cleanUnit.minLeaseMonths !== undefined
+            ? { minLeaseMonths: cleanUnit.minLeaseMonths }
+            : {}),
+          pricePerNight: cleanUnit.pricePerNight,
+          pricePerMonth: cleanUnit.pricePerMonth,
+          salePrice: cleanUnit.salePrice,
+          availableCount: cleanUnit.availableCount,
+          ...(cleanUnit.photos ? { photos: cleanUnit.photos } : {}),
+          ...(cleanUnit.floorplanImage ? { floorplanImage: cleanUnit.floorplanImage } : {}),
+          ...(cleanUnit.videoUrl ? { videoUrl: cleanUnit.videoUrl } : {}),
+        });
+
+        const unitRef = doc(db, 'properties', cleanPropId, 'unitTypes', unitId);
+        const existingUnit = await getDoc(unitRef);
+        if (existingUnit.exists()) {
+          batch.update(unitRef, {
+            ...cleanUnit,
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          batch.set(unitRef, {
+            id: unitId,
+            propertyId: cleanPropId,
+            ownerId: uid,
+            ...cleanUnit,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
+      }
+      updateBody.unitSummaries = summaries;
+    } else if (patch.unitSummaries !== undefined) {
+      updateBody.unitSummaries = patch.unitSummaries.slice(0, 24);
+    }
+
+    batch.update(doc(db, 'properties', cleanPropId), updateBody);
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `properties/${cleanPropId}`);
+  }
+}
+
+function isValidIdFormat(id: string): boolean {
+  return typeof id === 'string' && id.length >= 1 && id.length <= 128 && /^[a-zA-Z0-9_-]+$/.test(id);
+}
+
+export async function bookPropertyUnitRental(params: {
+  complex: PropertyComplex;
+  unitName: string;
+  durationCount: number;
+  durationUnit: 'months' | 'days';
+  unitRate: number;
+  totalAmountOverride?: number;
+  checkInDate: string;
+  notes?: string;
+  relatedBookingId?: string;
+  profile: UnifiedUserProfile;
+  userId: string;
+  commissionsRegistry?: CanonicalCommissionsRegistry;
+  partnerAccount?: PartnerAccount | null;
+  promoId?: string;
+  promoDiscountAmount?: number;
+  promoCode?: string;
+  paymentMethod?: PaymentMethodId;
+  paymentReference?: string;
+  receiptNumber?: string;
+}): Promise<void> {
+  const {
+    complex,
+    unitName,
+    durationCount,
+    durationUnit,
+    unitRate,
+    totalAmountOverride,
+    checkInDate,
+    notes,
+    relatedBookingId,
+    profile,
+    userId,
+    commissionsRegistry,
+    partnerAccount,
+    promoId,
+    promoDiscountAmount,
+    promoCode,
+    paymentMethod = 'card',
+    paymentReference,
+    receiptNumber,
+  } = params;
+  const uid = sanitizeId(userId);
+  const bookingId = sanitizeId(`prbk_${Date.now()}`);
+  const invoiceId = sanitizeId(`inv_${Date.now()}`);
+  const safeCount = Math.max(1, Math.min(180, Math.round(durationCount)));
+  const safeRate = Math.max(1, Number(unitRate) || 100);
+  const baseTotal =
+    typeof totalAmountOverride === 'number' && totalAmountOverride > 0
+      ? Math.round(totalAmountOverride)
+      : Math.round(safeRate * safeCount);
+  const safeDiscount =
+    typeof promoDiscountAmount === 'number' && promoDiscountAmount > 0
+      ? Math.min(Math.round(promoDiscountAmount), Math.max(0, baseTotal - 1))
+      : 0;
+  const totalAmount = Math.max(1, baseTotal - safeDiscount);
+  const verticalKey =
+    durationUnit === 'months' || safeCount >= 28 ? 'long_term_rental' : 'short_term_rental';
+  const resolved = resolveCommission({
+    grossAmount: totalAmount,
+    verticalKey,
+    listingOverridePct: complex.commissionOverridePct,
+    partnerAccount,
+    commissionsRegistry,
+  });
+  const commission = resolved.platformCommissionAmount;
+  const providerPayout = resolved.providerPayoutAmount;
+  const calendarOwnership = getEffectiveCalendarOwnership(complex);
+  const slaHours =
+    complex.partnerConfirmationSlaHours ||
+    commissionsRegistry?.defaultPartnerSlaHours ||
+    4;
+  const isDeferred = paymentMethod === 'manager_invoice';
+  const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
+  const initialStatus =
+    isDeferred || calendarOwnership !== 'platform_owned' ? 'pending' : 'escrow';
+  const today = new Date().toISOString().split('T')[0];
+
+  try {
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'bookings', bookingId), {
+      id: bookingId,
+      userId: uid,
+      stayId: complex.id,
+      stayTitle: clampStr(`${complex.title} — ${unitName}`, 160),
+      stayOwnerId: complex.ownerId,
+      destinationId: complex.destinationId,
+      clientName: clampStr(profile.name, 120, 'Member'),
+      clientEmail: clampStr(profile.email, 160, 'member@example.com'),
+      durationMonths: safeCount,
+      durationUnit,
+      monthlyRate: safeRate,
+      totalAmount,
+      status: initialStatus,
+      checkInDate: clampStr(checkInDate || today, 32),
+      notes: clampStr(notes, 1000),
+      ...(relatedBookingId ? { relatedBookingId: sanitizeId(relatedBookingId) } : {}),
+      calendarOwnership,
+      protectionGuaranteeActive: true,
+      partnerConfirmationSlaHours: slaHours,
+      appliedCommissionPct: resolved.ratePct,
+      commissionSource: resolved.source,
+      ...(promoId ? { promoId: sanitizeId(promoId) } : {}),
+      ...(safeDiscount > 0 ? { promoDiscountAmount: safeDiscount } : {}),
+      ...(promoCode ? { promoCode: clampStr(promoCode, 32) } : {}),
+      paymentMethod,
+      ...(paymentReference ? { paymentReference: clampStr(paymentReference, 128) } : {}),
+      ...(receiptNumber ? { receiptNumber: clampStr(receiptNumber, 64) } : {}),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    batch.set(doc(db, 'invoices', invoiceId), {
+      id: invoiceId,
+      userId: uid,
+      payeeId: complex.ownerId,
+      clientName: clampStr(profile.name, 120, 'Member'),
+      destinationId: complex.destinationId,
+      amount: totalAmount,
+      platformCommission: commission,
+      providerPayout,
+      appliedCommissionPct: resolved.ratePct,
+      commissionSource: resolved.source,
+      verticalKey: resolved.verticalKey,
+      ...(complex.partnerId ? { partnerId: sanitizeId(complex.partnerId) } : {}),
+      status: invoiceStatus,
+      billingType: 'rental',
+      referenceId: bookingId,
+      dateCreated: today,
+      dueDate: clampStr(checkInDate || today, 32),
+      paymentMethod,
+      ...(paymentReference ? { paymentReference: clampStr(paymentReference, 128) } : {}),
+      ...(receiptNumber ? { receiptNumber: clampStr(receiptNumber, 64) } : {}),
+      ...(promoCode ? { promoCode: clampStr(promoCode, 32) } : {}),
+      ...(safeDiscount > 0 ? { discountAmount: safeDiscount } : {}),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    batch.update(doc(db, 'users', uid, 'private', 'profile'), {
+      spend: increment(isDeferred ? 0 : totalAmount),
+      lifetimeValue: increment(isDeferred ? 0 : totalAmount),
+      escrowLocked: increment(isDeferred ? 0 : totalAmount),
+      lifecycleStagePerRole: {
+        ...profile.lifecycleStagePerRole,
+        expat: durationUnit === 'months' ? 'Active Long-Stay Lessee' : 'Resort Resident',
+      },
+      updatedAt: serverTimestamp(),
+    });
+
+    batch.update(doc(db, 'crmLeads', sanitizeId(`lead_${uid}`)), {
+      dealSize: increment(totalAmount),
+      updatedAt: serverTimestamp(),
+    });
+
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `bookings/${bookingId}`);
+  }
+}
+
+export async function createPropertyPurchaseInquiry(params: {
+  complex: PropertyComplex;
+  unitName: string;
+  salePrice: number;
+  dealMode: 'buy_new' | 'buy_resale';
+  notes?: string;
+  profile: UnifiedUserProfile;
+  userId: string;
+}): Promise<void> {
+  const { complex, unitName, salePrice, dealMode, notes, profile, userId } = params;
+  const uid = sanitizeId(userId);
+  const inquiryId = sanitizeId(`pinq_${Date.now()}`);
+  const safeBudget = Math.max(1, Number(salePrice) || complex.minSalePrice || 200000);
+
+  try {
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'investmentInquiries', inquiryId), {
+      id: inquiryId,
+      userId: uid,
+      propertyId: complex.id,
+      propertyTitle: clampStr(`${complex.title} (${unitName})`, 160),
+      propertyOwnerId: complex.ownerId,
+      destinationId: complex.destinationId,
+      clientName: clampStr(profile.name, 120, 'Buyer'),
+      clientEmail: clampStr(profile.email, 160, 'buyer@example.com'),
+      customBudget: safeBudget,
+      occupancyProjection: complex.occupancyRate || 80,
+      adrProjection: complex.adr || 180,
+      projectedNetYield: complex.projectedYield || 8.5,
+      status: 'new',
+      notes: clampStr(
+        `[${dealMode === 'buy_new' ? 'Primary / Off-Plan' : 'Secondary / Resale'}] ${notes || ''}`,
+        1000
+      ),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    batch.update(doc(db, 'crmLeads', sanitizeId(`lead_${uid}`)), {
+      role: 'investor',
+      lifecycleStage: 'prospect_investor',
+      dealSize: increment(safeBudget),
+      updatedAt: serverTimestamp(),
+    });
+
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `investmentInquiries/${inquiryId}`);
+  }
+}
+
+// --- 13. EXTENSIBLE CATALOG VERTICALS & UNIFIED OFFERINGS ---
+export async function fetchCatalogVerticals(isAdmin = false): Promise<CatalogVertical[]> {
+  try {
+    const qRef = isAdmin
+      ? query(collection(db, 'catalogVerticals'), limit(50))
+      : query(collection(db, 'catalogVerticals'), where('isActive', '==', true), limit(50));
+    const snap = await getDocs(qRef);
+    return snap.docs
+      .map((d) => d.data() as CatalogVertical)
+      .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'catalogVerticals');
+  }
+}
+
+export async function upsertCatalogVertical(vertical: CatalogVertical): Promise<void> {
+  const verticalId = sanitizeId(vertical.id || vertical.slug);
+  const slug = sanitizeId(vertical.slug || verticalId);
+  try {
+    const existing = await getDoc(doc(db, 'catalogVerticals', verticalId));
+    const payload = {
+      id: verticalId,
+      slug,
+      title: clampStr(vertical.title, 100),
+      ...(vertical.titleRu ? { titleRu: clampStr(vertical.titleRu, 120) } : {}),
+      group: vertical.group,
+      description: clampStr(vertical.description, 600, 'Extensible platform vertical'),
+      ...(vertical.descriptionRu
+        ? { descriptionRu: clampStr(vertical.descriptionRu, 600) }
+        : {}),
+      commissionRate: Math.min(0.5, Math.max(0, Number(vertical.commissionRate) || 0.12)),
+      slaMinutes: Math.min(10080, Math.max(1, Number(vertical.slaMinutes) || 30)),
+      subcategories: (vertical.subcategories || [])
+        .map((s) => clampStr(s, 60))
+        .filter(Boolean)
+        .slice(0, 15),
+      attributeSchema: (vertical.attributeSchema || []).slice(0, 8),
+      isActive: Boolean(vertical.isActive),
+      sortOrder: Math.min(999, Math.max(0, Number(vertical.sortOrder) || 10)),
+      updatedAt: serverTimestamp(),
+    };
+
+    if (existing.exists()) {
+      await updateDoc(doc(db, 'catalogVerticals', verticalId), payload);
+    } else {
+      await setDoc(doc(db, 'catalogVerticals', verticalId), {
+        ...payload,
+        createdAt: serverTimestamp(),
+      });
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `catalogVerticals/${verticalId}`);
+  }
+}
+
+export async function fetchCatalogOfferings(
+  uid?: string,
+  isAdmin = false
+): Promise<CatalogOffering[]> {
+  try {
+    if (isAdmin) {
+      const snap = await getDocs(query(collection(db, 'catalogOfferings'), limit(150)));
+      return snap.docs.map((d) => d.data() as CatalogOffering);
+    }
+    const approvedSnap = await getDocs(
+      query(collection(db, 'catalogOfferings'), where('approvalStatus', '==', 'approved'), limit(150))
+    );
+    const map = new Map<string, CatalogOffering>();
+    approvedSnap.docs.forEach((d) => map.set(d.id, d.data() as CatalogOffering));
+
+    if (uid) {
+      const ownSnap = await getDocs(
+        query(collection(db, 'catalogOfferings'), where('ownerId', '==', uid), limit(50))
+      );
+      ownSnap.docs.forEach((d) => map.set(d.id, d.data() as CatalogOffering));
+    }
+    return Array.from(map.values());
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'catalogOfferings');
+  }
+}
+
+export async function createCatalogOffering(
+  input: Omit<CatalogOffering, 'id' | 'ownerId' | 'approvalStatus' | 'image'>,
+  userId: string,
+  isAdmin: boolean
+): Promise<string> {
+  const offeringId = sanitizeId(`off_${Date.now()}`);
+  const uid = sanitizeId(userId);
+  try {
+    await setDoc(doc(db, 'catalogOfferings', offeringId), {
+      id: offeringId,
+      destinationId: sanitizeId(input.destinationId),
+      verticalId: sanitizeId(input.verticalId),
+      subcategory: clampStr(input.subcategory, 80, 'Featured'),
+      title: clampStr(input.title, 160),
+      area: clampStr(input.area, 80, 'Phuket'),
+      pricingUnit: input.pricingUnit || 'per_trip',
+      priceAmount: Math.max(1, Number(input.priceAmount) || 100),
+      durationLabel: clampStr(input.durationLabel, 60, '2 Hours'),
+      capacity: Math.min(500, Math.max(1, Number(input.capacity) || 4)),
+      highlights: (input.highlights || []).slice(0, 10).map((h) => clampStr(h, 80)),
+      customAttributes: input.customAttributes || {},
+      managedByInHouseTeam: isAdmin ? Boolean(input.managedByInHouseTeam) : false,
+      image: `local://${offeringId}`,
+      description: clampStr(input.description, 2000, 'Curated offering'),
+      ownerId: uid,
+      approvalStatus: isAdmin ? 'approved' : 'pending',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return offeringId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `catalogOfferings/${offeringId}`);
+  }
+}
+
+export async function bookCatalogOffering(params: {
+  offering: CatalogOffering;
+  vertical?: CatalogVertical;
+  quantity: number;
+  scheduledDate: string;
+  notes?: string;
+  relatedBookingId?: string;
+  profile: UnifiedUserProfile;
+  userId: string;
+  commissionsRegistry?: CanonicalCommissionsRegistry;
+  partnerAccount?: PartnerAccount | null;
+  paymentMethod?: PaymentMethodId;
+  paymentReference?: string;
+  receiptNumber?: string;
+  promoCode?: string;
+  discountAmount?: number;
+}): Promise<void> {
+  const {
+    offering,
+    vertical,
+    quantity,
+    scheduledDate,
+    notes,
+    relatedBookingId,
+    profile,
+    userId,
+    commissionsRegistry,
+    partnerAccount,
+    paymentMethod = 'card',
+    paymentReference,
+    receiptNumber,
+    promoCode,
+    discountAmount = 0,
+  } = params;
+  const uid = sanitizeId(userId);
+  const qty = Math.max(1, Math.min(60, Math.round(quantity)));
+  const grossAmount = Math.round(offering.priceAmount * qty);
+  const safeDiscount = Math.min(Math.max(0, Math.round(discountAmount)), Math.max(0, grossAmount - 1));
+  const totalAmount = Math.max(1, grossAmount - safeDiscount);
+  const isServiceTrack = vertical?.group === 'services';
+  const verticalKey = isServiceTrack ? 'local_service' : 'experience_charter';
+  const resolved = resolveCommission({
+    grossAmount: totalAmount,
+    verticalKey,
+    listingOverridePct:
+      offering.commissionOverridePct ??
+      (typeof vertical?.commissionRate === 'number'
+        ? Math.round(vertical.commissionRate * 1000) / 10
+        : undefined),
+    partnerAccount,
+    commissionsRegistry,
+  });
+  const commission = resolved.platformCommissionAmount;
+  const providerPayout = resolved.providerPayoutAmount;
+  const calendarOwnership = getEffectiveCalendarOwnership(offering);
+  const slaHours =
+    offering.partnerConfirmationSlaHours ||
+    commissionsRegistry?.defaultPartnerSlaHours ||
+    4;
+  const today = new Date().toISOString().split('T')[0];
+  const invoiceId = sanitizeId(`inv_${Date.now()}`);
+  const isDeferred = paymentMethod === 'manager_invoice';
+  const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
+
+  try {
+    const batch = writeBatch(db);
+    let referenceId = '';
+
+    if (isServiceTrack) {
+      referenceId = sanitizeId(`tix_${Date.now()}`);
+      batch.set(doc(db, 'serviceTickets', referenceId), {
+        id: referenceId,
+        userId: uid,
+        providerId: offering.id,
+        providerOwnerId: offering.ownerId,
+        providerName: clampStr(offering.title, 160),
+        destinationId: offering.destinationId,
+        category: clampStr(offering.subcategory, 40),
+        clientName: clampStr(profile.name, 120, 'Member'),
+        status: 'pending',
+        dateScheduled: clampStr(scheduledDate || today, 32),
+        price: totalAmount,
+        notes: clampStr(notes, 1000),
+        ...(relatedBookingId ? { relatedBookingId: sanitizeId(relatedBookingId) } : {}),
+        paymentMethod,
+        ...(paymentReference ? { paymentReference: clampStr(paymentReference, 128) } : {}),
+        ...(receiptNumber ? { receiptNumber: clampStr(receiptNumber, 64) } : {}),
+        ...(promoCode ? { promoCode: clampStr(promoCode, 32) } : {}),
+        ...(safeDiscount > 0 ? { discountAmount: safeDiscount } : {}),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      if (!isDeferred) {
+        batch.update(doc(db, 'users', uid, 'private', 'profile'), {
+          escrowLocked: increment(totalAmount),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    } else {
+      referenceId = sanitizeId(`expbk_${Date.now()}`);
+      batch.set(doc(db, 'bookings', referenceId), {
+        id: referenceId,
+        userId: uid,
+        stayId: offering.id,
+        stayTitle: clampStr(offering.title, 160),
+        stayOwnerId: offering.ownerId,
+        destinationId: offering.destinationId,
+        clientName: clampStr(profile.name, 120, 'Member'),
+        clientEmail: clampStr(profile.email, 160, 'member@example.com'),
+        durationMonths: qty,
+        durationUnit: 'days',
+        monthlyRate: offering.priceAmount,
+        totalAmount,
+        status: !isDeferred && calendarOwnership === 'platform_owned' ? 'escrow' : 'pending',
+        checkInDate: clampStr(scheduledDate || today, 32),
+        notes: clampStr(notes, 1000),
+        ...(relatedBookingId ? { relatedBookingId: sanitizeId(relatedBookingId) } : {}),
+        calendarOwnership,
+        protectionGuaranteeActive: true,
+        partnerConfirmationSlaHours: slaHours,
+        appliedCommissionPct: resolved.ratePct,
+        commissionSource: resolved.source,
+        paymentMethod,
+        ...(paymentReference ? { paymentReference: clampStr(paymentReference, 128) } : {}),
+        ...(receiptNumber ? { receiptNumber: clampStr(receiptNumber, 64) } : {}),
+        ...(promoCode ? { promoCode: clampStr(promoCode, 32) } : {}),
+        ...(safeDiscount > 0 ? { promoDiscountAmount: safeDiscount } : {}),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      if (!isDeferred) {
+        batch.update(doc(db, 'users', uid, 'private', 'profile'), {
+          spend: increment(totalAmount),
+          lifetimeValue: increment(totalAmount),
+          escrowLocked: increment(totalAmount),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      batch.update(doc(db, 'crmLeads', sanitizeId(`lead_${uid}`)), {
+        dealSize: increment(totalAmount),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    batch.set(doc(db, 'invoices', invoiceId), {
+      id: invoiceId,
+      userId: uid,
+      payeeId: offering.ownerId,
+      clientName: clampStr(profile.name, 120, 'Member'),
+      destinationId: offering.destinationId,
+      amount: totalAmount,
+      platformCommission: commission,
+      providerPayout,
+      appliedCommissionPct: resolved.ratePct,
+      commissionSource: resolved.source,
+      verticalKey: resolved.verticalKey,
+      ...(offering.partnerId ? { partnerId: sanitizeId(offering.partnerId) } : {}),
+      status: invoiceStatus,
+      billingType: isServiceTrack ? 'service' : 'rental',
+      referenceId,
+      dateCreated: today,
+      dueDate: clampStr(scheduledDate || today, 32),
+      paymentMethod,
+      ...(paymentReference ? { paymentReference: clampStr(paymentReference, 128) } : {}),
+      ...(receiptNumber ? { receiptNumber: clampStr(receiptNumber, 64) } : {}),
+      ...(promoCode ? { promoCode: clampStr(promoCode, 32) } : {}),
+      ...(safeDiscount > 0 ? { discountAmount: safeDiscount } : {}),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `catalogOfferings/book/${offering.id}`);
+  }
+}
+
+// --- 14. 40+ LOCAL STAFF ROSTER & 24/7 EMERGENCY LINE DISPATCH ---
+export async function fetchStaffRoster(): Promise<StaffMember[]> {
+  try {
+    const snap = await getDocs(query(collection(db, 'staffRoster'), limit(60)));
+    return snap.docs.map((d) => d.data() as StaffMember);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'staffRoster');
+  }
+}
+
+export async function updateStaffShiftStatus(
+  staffId: string,
+  shiftStatus: StaffMember['shiftStatus']
+): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'staffRoster', sanitizeId(staffId)), {
+      shiftStatus,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `staffRoster/${staffId}`);
+  }
+}
+
+export async function fetchEmergencyRequests(
+  uid?: string,
+  isAdmin = false
+): Promise<EmergencyRequest[]> {
+  if (!uid) return [];
+  try {
+    const qRef = isAdmin
+      ? query(collection(db, 'emergencyRequests'), limit(100))
+      : query(collection(db, 'emergencyRequests'), where('userId', '==', uid), limit(30));
+    const snap = await getDocs(qRef);
+    return snap.docs.map((d) => d.data() as EmergencyRequest);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'emergencyRequests');
+  }
+}
+
+export async function createEmergencyRequest(params: {
+  userId: string;
+  destinationId: string;
+  clientName: string;
+  contactPhone: string;
+  category: EmergencyRequest['category'];
+  urgency: EmergencyRequest['urgency'];
+  locationText: string;
+  relatedBookingId?: string;
+  description: string;
+}): Promise<string> {
+  const uid = sanitizeId(params.userId);
+  const sosId = sanitizeId(`sos_${Date.now()}`);
+  const slaTargetMinutes =
+    params.urgency === 'critical' ? 10 : params.urgency === 'high' ? 15 : 30;
+
+  try {
+    await setDoc(doc(db, 'emergencyRequests', sosId), {
+      id: sosId,
+      userId: uid,
+      destinationId: sanitizeId(params.destinationId),
+      clientName: clampStr(params.clientName, 120, 'Member'),
+      contactPhone: clampStr(params.contactPhone, 60, 'On-File'),
+      category: params.category,
+      urgency: params.urgency,
+      locationText: clampStr(params.locationText, 240),
+      ...(params.relatedBookingId
+        ? { relatedBookingId: clampStr(params.relatedBookingId, 128) }
+        : {}),
+      description: clampStr(params.description, 1500),
+      status: 'new',
+      slaTargetMinutes,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return sosId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `emergencyRequests/${sosId}`);
+  }
+}
+
+export async function dispatchEmergencyRequest(params: {
+  sosId: string;
+  status: EmergencyRequest['status'];
+  assignedStaff?: StaffMember;
+  dispatchNotes?: string;
+}): Promise<void> {
+  const { sosId, status, assignedStaff, dispatchNotes } = params;
+  try {
+    const patch: Record<string, unknown> = {
+      status,
+      updatedAt: serverTimestamp(),
+    };
+    if (assignedStaff) {
+      patch.assignedStaffId = assignedStaff.id;
+      patch.assignedStaffName = clampStr(assignedStaff.name, 120);
+      patch.slaTargetMinutes = assignedStaff.responseSlaMinutes;
+    }
+    if (dispatchNotes !== undefined) {
+      patch.dispatchNotes = clampStr(dispatchNotes, 1000);
+    }
+    await updateDoc(doc(db, 'emergencyRequests', sanitizeId(sosId)), patch);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `emergencyRequests/${sosId}`);
+  }
+}
+
+export async function cancelOwnEmergencyRequest(sosId: string): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'emergencyRequests', sanitizeId(sosId)), {
+      status: 'cancelled',
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `emergencyRequests/${sosId}`);
+  }
+}
+
+// --- 15. CUSTOMER ENQUIRIES & 2-WAY DIALOGUE ---
+export async function fetchCustomerEnquiries(
+  uid?: string,
+  isAdmin = false
+): Promise<CustomerEnquiry[]> {
+  if (!uid) return [];
+  try {
+    if (isAdmin) {
+      const snap = await getDocs(query(collection(db, 'enquiries'), limit(120)));
+      return snap.docs.map((d) => d.data() as CustomerEnquiry);
+    }
+    const [ownSnap, targetSnap] = await Promise.all([
+      getDocs(query(collection(db, 'enquiries'), where('userId', '==', uid), limit(50))),
+      getDocs(query(collection(db, 'enquiries'), where('targetOwnerId', '==', uid), limit(50))).catch(
+        () => null
+      ),
+    ]);
+    const map = new Map<string, CustomerEnquiry>();
+    ownSnap.docs.forEach((d) => map.set(d.id, d.data() as CustomerEnquiry));
+    if (targetSnap) {
+      targetSnap.docs.forEach((d) => map.set(d.id, d.data() as CustomerEnquiry));
+    }
+    return Array.from(map.values());
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'enquiries');
+  }
+}
+
+export async function createCustomerEnquiry(params: {
+  userId: string;
+  destinationId: string;
+  enquiryType: EnquiryType;
+  subjectTitle: string;
+  propertyId?: string;
+  propertyCode?: string;
+  unitName?: string;
+  serviceId?: string;
+  situationCategory?: string;
+  urgency?: 'urgent' | 'planned' | 'relocation';
+  relatedBookingId?: string;
+  targetOwnerId?: string;
+  partnerId?: string;
+  clientName: string;
+  clientEmail: string;
+  clientPhone: string;
+  checkInDate?: string;
+  checkOutDate?: string;
+  guests?: number;
+  message: string;
+}): Promise<string> {
+  const uid = sanitizeId(params.userId);
+  const enquiryId = sanitizeId(`enq_${Date.now()}`);
+  const createdAtText = new Date().toISOString().split('T')[0];
+  const initialMsgText = clampStr(params.message, 2000, 'Requesting details');
+  const initialMessage: EnquiryMessage = {
+    senderRole: 'client',
+    senderName: clampStr(params.clientName, 120, 'Guest'),
+    text: initialMsgText,
+    sentAtText: createdAtText,
+  };
+
+  try {
+    await setDoc(doc(db, 'enquiries', enquiryId), {
+      id: enquiryId,
+      userId: uid,
+      destinationId: sanitizeId(params.destinationId),
+      enquiryType: params.enquiryType,
+      subjectTitle: clampStr(params.subjectTitle, 200, 'Platform Enquiry'),
+      ...(params.propertyId ? { propertyId: clampStr(params.propertyId, 128) } : {}),
+      ...(params.propertyCode ? { propertyCode: clampStr(params.propertyCode, 40) } : {}),
+      ...(params.unitName ? { unitName: clampStr(params.unitName, 140) } : {}),
+      ...(params.serviceId ? { serviceId: clampStr(params.serviceId, 128) } : {}),
+      ...(params.situationCategory
+        ? { situationCategory: clampStr(params.situationCategory, 60) }
+        : {}),
+      ...(params.urgency ? { urgency: params.urgency } : {}),
+      ...(params.relatedBookingId
+        ? { relatedBookingId: sanitizeId(params.relatedBookingId) }
+        : {}),
+      ...(params.targetOwnerId ? { targetOwnerId: sanitizeId(params.targetOwnerId) } : {}),
+      ...(params.partnerId ? { partnerId: sanitizeId(params.partnerId) } : {}),
+      clientName: clampStr(params.clientName, 120, 'Guest'),
+      clientEmail: clampStr(params.clientEmail, 160, 'guest@example.com'),
+      clientPhone: clampStr(params.clientPhone, 60),
+      ...(params.checkInDate ? { checkInDate: clampStr(params.checkInDate, 32) } : {}),
+      ...(params.checkOutDate ? { checkOutDate: clampStr(params.checkOutDate, 32) } : {}),
+      ...(params.guests && params.guests >= 1
+        ? { guests: Math.min(100, Math.max(1, Math.round(params.guests))) }
+        : {}),
+      message: initialMsgText,
+      messages: [initialMessage],
+      recipientEmail: ADMIN_CONTACT_EMAIL,
+      recipientWhatsApp: ADMIN_WHATSAPP_DISPLAY,
+      status: 'new',
+      createdAtText,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return enquiryId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `enquiries/${enquiryId}`);
+  }
+}
+
+export async function replyToCustomerEnquiry(params: {
+  enquiryId: string;
+  status: CustomerEnquiry['status'];
+  adminReply?: string;
+}): Promise<void> {
+  const cleanId = sanitizeId(params.enquiryId);
+  try {
+    const patch: Record<string, unknown> = {
+      status: params.status,
+      updatedAt: serverTimestamp(),
+    };
+    if (params.adminReply !== undefined) {
+      patch.adminReply = clampStr(params.adminReply, 2000);
+    }
+    await updateDoc(doc(db, 'enquiries', cleanId), patch);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `enquiries/${cleanId}`);
+  }
+}
+
+export async function appendEnquiryMessage(params: {
+  enquiryId: string;
+  senderRole: 'client' | 'admin' | 'partner';
+  senderName: string;
+  text: string;
+  nextStatus?: CustomerEnquiry['status'];
+}): Promise<void> {
+  const cleanId = sanitizeId(params.enquiryId);
+  const cleanText = clampStr(params.text, 1000);
+  if (!cleanText) return;
+  const sentAtText = new Date().toISOString().split('T')[0];
+
+  try {
+    const snap = await getDoc(doc(db, 'enquiries', cleanId));
+    if (!snap.exists()) return;
+    const existing = snap.data() as CustomerEnquiry;
+    const baseMessages: EnquiryMessage[] =
+      Array.isArray(existing.messages) && existing.messages.length > 0
+        ? existing.messages
+        : [
+            {
+              senderRole: 'client',
+              senderName: existing.clientName || 'Client',
+              text: existing.message,
+              sentAtText: existing.createdAtText || sentAtText,
+            },
+            ...(existing.adminReply
+              ? [
+                  {
+                    senderRole: 'admin' as const,
+                    senderName: 'Concierge',
+                    text: existing.adminReply,
+                    sentAtText: existing.createdAtText || sentAtText,
+                  },
+                ]
+              : []),
+          ];
+
+    const updatedMessages = [
+      ...baseMessages,
+      {
+        senderRole: params.senderRole,
+        senderName: clampStr(params.senderName, 120, 'Member'),
+        text: cleanText,
+        sentAtText,
+      },
+    ].slice(-30);
+
+    const patch: Record<string, unknown> = {
+      messages: updatedMessages,
+      status:
+        params.nextStatus ||
+        (params.senderRole === 'client' ? existing.status : 'replied'),
+      updatedAt: serverTimestamp(),
+    };
+    if (params.senderRole !== 'client') {
+      patch.adminReply = cleanText;
+    }
+
+    await updateDoc(doc(db, 'enquiries', cleanId), patch);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `enquiries/${cleanId}`);
+  }
+}
+
+// --- 16. CANONICAL MASTER REGISTRIES (Currencies, Taxonomies, Commissions) ---
+export async function fetchPlatformRegistries(): Promise<PlatformRegistriesState> {
+  const defaults = buildDefaultPlatformRegistries();
+  try {
+    const [curSnap, taxSnap, comSnap] = await Promise.all([
+      getDoc(doc(db, 'platformRegistries', 'currencies')),
+      getDoc(doc(db, 'platformRegistries', 'taxonomies')),
+      getDoc(doc(db, 'platformRegistries', 'commissions')),
+    ]);
+
+    const currencies = curSnap.exists()
+      ? normalizeCanonicalCurrencies(curSnap.data()?.items as CanonicalCurrencyEntry[])
+      : defaults.currencies;
+
+    const taxonomies = taxSnap.exists()
+      ? ({
+          ...defaults.taxonomies,
+          ...(taxSnap.data()?.payload as Partial<CanonicalTaxonomiesRegistry>),
+        } as CanonicalTaxonomiesRegistry)
+      : defaults.taxonomies;
+
+    const commissions = comSnap.exists()
+      ? ({
+          ...defaults.commissions,
+          ...(comSnap.data()?.payload as Partial<CanonicalCommissionsRegistry>),
+          verticalDefaults: {
+            ...defaults.commissions.verticalDefaults,
+            ...((comSnap.data()?.payload as Partial<CanonicalCommissionsRegistry>)
+              ?.verticalDefaults || {}),
+          },
+        } as CanonicalCommissionsRegistry)
+      : defaults.commissions;
+
+    return { currencies, taxonomies, commissions };
+  } catch {
+    return defaults;
+  }
+}
+
+export async function saveCanonicalCurrenciesRegistry(
+  items: CanonicalCurrencyEntry[]
+): Promise<void> {
+  const normalized = normalizeCanonicalCurrencies(items).slice(0, 20);
+  try {
+    await setDoc(doc(db, 'platformRegistries', 'currencies'), {
+      id: 'currencies',
+      registryType: 'currencies',
+      items: normalized,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, 'platformRegistries/currencies');
+  }
+}
+
+export async function saveCanonicalTaxonomiesRegistry(
+  payload: CanonicalTaxonomiesRegistry
+): Promise<void> {
+  try {
+    await setDoc(doc(db, 'platformRegistries', 'taxonomies'), {
+      id: 'taxonomies',
+      registryType: 'taxonomies',
+      payload: {
+        propertyClasses: (payload.propertyClasses || []).slice(0, 20),
+        projectAmenities: (payload.projectAmenities || [])
+          .map((a) => clampStr(a, 80))
+          .filter(Boolean)
+          .slice(0, 40),
+        unitAmenities: (payload.unitAmenities || [])
+          .map((a) => clampStr(a, 80))
+          .filter(Boolean)
+          .slice(0, 40),
+        serviceCategories: (payload.serviceCategories || []).slice(0, 20),
+        protectionHighlights: (payload.protectionHighlights || []).slice(0, 6),
+      },
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, 'platformRegistries/taxonomies');
+  }
+}
+
+export async function saveCanonicalCommissionsRegistry(
+  payload: CanonicalCommissionsRegistry
+): Promise<void> {
+  try {
+    await setDoc(doc(db, 'platformRegistries', 'commissions'), {
+      id: 'commissions',
+      registryType: 'commissions',
+      payload: {
+        verticalDefaults: {
+          short_term_rental: Math.min(50, Math.max(0, Number(payload.verticalDefaults.short_term_rental) || 0)),
+          long_term_rental: Math.min(50, Math.max(0, Number(payload.verticalDefaults.long_term_rental) || 0)),
+          property_sale: Math.min(50, Math.max(0, Number(payload.verticalDefaults.property_sale) || 0)),
+          local_service: Math.min(50, Math.max(0, Number(payload.verticalDefaults.local_service) || 0)),
+          experience_charter: Math.min(50, Math.max(0, Number(payload.verticalDefaults.experience_charter) || 0)),
+        },
+        defaultPartnerSlaHours: Math.min(72, Math.max(1, Math.round(payload.defaultPartnerSlaHours || 4))),
+        backupAlternativeGuaranteeHours: Math.min(72, Math.max(1, Math.round(payload.backupAlternativeGuaranteeHours || 6))),
+        escrowHoldPolicyEn: clampStr(payload.escrowHoldPolicyEn, 600),
+        escrowHoldPolicyRu: clampStr(payload.escrowHoldPolicyRu, 600),
+      },
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, 'platformRegistries/commissions');
+  }
+}
+
+// --- 17. PARTNER ACQUISITION, APPROVALS & PARTNER CRM ---
+export async function fetchPartnerAccounts(
+  uid?: string,
+  isAdmin = false
+): Promise<PartnerAccount[]> {
+  if (!uid) return [];
+  try {
+    const qRef = isAdmin
+      ? query(collection(db, 'partnerAccounts'), limit(150))
+      : query(collection(db, 'partnerAccounts'), where('userId', '==', uid), limit(20));
+    const snap = await getDocs(qRef);
+    return snap.docs.map((d) => d.data() as PartnerAccount);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'partnerAccounts');
+  }
+}
+
+export async function submitPartnerApplication(params: {
+  userId: string;
+  companyName: string;
+  contactName: string;
+  email: string;
+  phone: string;
+  whatsapp?: string;
+  destinationId: string;
+  districtsServed: string[];
+  track: PartnerAccount['track'];
+  calendarPreference: PartnerAccount['calendarPreference'];
+  portfolioSummary: string;
+  unitOrServiceCount: number;
+}): Promise<string> {
+  const uid = sanitizeId(params.userId);
+  const partnerId = sanitizeId(`prt_${Date.now()}`);
+  const createdAtText = new Date().toISOString().split('T')[0];
+
+  try {
+    await setDoc(doc(db, 'partnerAccounts', partnerId), {
+      id: partnerId,
+      userId: uid,
+      companyName: clampStr(params.companyName, 160, 'Partner Studio'),
+      contactName: clampStr(params.contactName, 120, 'Partner'),
+      email: clampStr(params.email, 160, 'partner@example.com'),
+      phone: clampStr(params.phone, 60, 'On-File'),
+      ...(params.whatsapp ? { whatsapp: clampStr(params.whatsapp, 60) } : {}),
+      destinationId: sanitizeId(params.destinationId),
+      districtsServed: (params.districtsServed || [])
+        .map((d) => clampStr(d, 60))
+        .filter(Boolean)
+        .slice(0, 15),
+      track: params.track,
+      calendarPreference: params.calendarPreference,
+      portfolioSummary: clampStr(params.portfolioSummary, 1500, 'Partner portfolio'),
+      unitOrServiceCount: Math.min(5000, Math.max(1, Math.round(params.unitOrServiceCount || 1))),
+      status: 'pending',
+      verificationTier: 'pending_review',
+      createdAtText,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return partnerId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `partnerAccounts/${partnerId}`);
+  }
+}
+
+export async function updatePartnerAccountAdmin(params: {
+  partnerId: string;
+  status: PartnerAccount['status'];
+  verificationTier: PartnerAccount['verificationTier'];
+  commissionOverridePct?: number | null;
+  adminNotes?: string;
+}): Promise<void> {
+  const cleanId = sanitizeId(params.partnerId);
+  try {
+    const partnerRef = doc(db, 'partnerAccounts', cleanId);
+    const partnerSnap = await getDoc(partnerRef);
+    const batch = writeBatch(db);
+
+    const patch: Record<string, unknown> = {
+      status: params.status,
+      verificationTier: params.verificationTier,
+      updatedAt: serverTimestamp(),
+    };
+    if (typeof params.commissionOverridePct === 'number' && Number.isFinite(params.commissionOverridePct)) {
+      patch.commissionOverridePct = Math.min(50, Math.max(0, Number(params.commissionOverridePct)));
+    }
+    if (params.adminNotes !== undefined) {
+      patch.adminNotes = clampStr(params.adminNotes, 1000);
+    }
+    batch.update(partnerRef, patch);
+
+    if (params.status === 'approved' && partnerSnap.exists()) {
+      const partnerData = partnerSnap.data() as PartnerAccount;
+      if (partnerData.userId) {
+        const targetUid = sanitizeId(partnerData.userId);
+        const profRef = doc(db, 'users', targetUid, 'private', 'profile');
+        const profSnap = await getDoc(profRef);
+        if (profSnap.exists()) {
+          const prof = profSnap.data() as UnifiedUserProfile;
+          const grantedRole: PlatformRole =
+            partnerData.track === 'property_owner' ? 'owner' : 'provider';
+          const currentRoles = Array.isArray(prof.activeRoles) ? prof.activeRoles : ['tourist'];
+          const nextRoles = currentRoles.includes(grantedRole)
+            ? currentRoles
+            : [...currentRoles, grantedRole].slice(0, 8);
+          const currentTags = Array.isArray(prof.segmentationTags) ? prof.segmentationTags : [];
+          const nextTags = currentTags.includes('Verified Partner')
+            ? currentTags
+            : [...currentTags, 'Verified Partner'].slice(0, 15);
+          batch.update(profRef, {
+            activeRoles: nextRoles,
+            segmentationTags: nextTags,
+            updatedAt: serverTimestamp(),
+          });
+        }
+      }
+    }
+
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `partnerAccounts/${cleanId}`);
+  }
+}
+
+// --- 18. ADMIN PROMO MANAGER & MERCHANDISING CAMPAIGNS ---
+export async function fetchPromotions(isAdmin = false): Promise<PlatformPromotion[]> {
+  try {
+    const qRef = isAdmin
+      ? query(collection(db, 'promotions'), limit(100))
+      : query(collection(db, 'promotions'), where('isActive', '==', true), limit(60));
+    const snap = await getDocs(qRef);
+    return snap.docs
+      .map((d) => d.data() as PlatformPromotion)
+      .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
+  } catch {
+    return [];
+  }
+}
+
+export async function upsertPromotion(
+  promo: Omit<PlatformPromotion, 'id'> & { id?: string }
+): Promise<string> {
+  const promoId = sanitizeId(promo.id || `promo_${Date.now()}`);
+  try {
+    const existing = await getDoc(doc(db, 'promotions', promoId));
+    const payload = {
+      id: promoId,
+      destinationId: sanitizeId(promo.destinationId || 'phuket'),
+      placement: promo.placement,
+      targetType: promo.targetType,
+      targetId: sanitizeId(promo.targetId || 'all'),
+      targetTitle: clampStr(promo.targetTitle, 160, 'Featured Listing'),
+      title: clampStr(promo.title, 180, 'Special Platform Offer'),
+      subtitle: clampStr(promo.subtitle, 500, 'Curated privilege with escrow protection'),
+      badgeLabel: clampStr(promo.badgeLabel, 60, 'Featured'),
+      ...(typeof promo.discountPct === 'number' && promo.discountPct > 0
+        ? { discountPct: Math.min(80, Math.max(0, Number(promo.discountPct))) }
+        : {}),
+      ...(promo.promoCode ? { promoCode: clampStr(promo.promoCode.toUpperCase(), 32) } : {}),
+      ...(promo.ctaLabel ? { ctaLabel: clampStr(promo.ctaLabel, 60) } : {}),
+      ...(promo.imageUrl ? { imageUrl: clampStr(promo.imageUrl, 500) } : {}),
+      priority: Math.min(999, Math.max(0, Math.round(promo.priority ?? 50))),
+      startDate: clampStr(promo.startDate || new Date().toISOString().split('T')[0], 32),
+      endDate: clampStr(promo.endDate || '2027-12-31', 32),
+      isActive: Boolean(promo.isActive),
+      updatedAt: serverTimestamp(),
+    };
+    if (existing.exists()) {
+      await updateDoc(doc(db, 'promotions', promoId), payload);
+    } else {
+      await setDoc(doc(db, 'promotions', promoId), {
+        ...payload,
+        createdAt: serverTimestamp(),
+      });
+    }
+    return promoId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `promotions/${promoId}`);
+  }
+}
+
+export async function deletePromotion(promoId: string): Promise<void> {
+  const cleanId = sanitizeId(promoId);
+  try {
+    await deleteDoc(doc(db, 'promotions', cleanId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `promotions/${cleanId}`);
+  }
+}
+
+export async function confirmPartnerCalendarBooking(params: {
+  bookingId: string;
+  status: 'escrow' | 'active' | 'cancelled';
+  notes?: string;
+}): Promise<void> {
+  const cleanId = sanitizeId(params.bookingId);
+  try {
+    const patch: Record<string, unknown> = {
+      status: params.status,
+      updatedAt: serverTimestamp(),
+    };
+    if (params.notes !== undefined) {
+      patch.notes = clampStr(params.notes, 1000);
+    }
+    await updateDoc(doc(db, 'bookings', cleanId), patch);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `bookings/${cleanId}`);
+  }
+}
+
+// --- 19. VERIFIED POST-ORDER REVIEWS ---
+export async function fetchReviews(): Promise<ReviewRecord[]> {
+  try {
+    const snap = await getDocs(query(collection(db, 'reviews'), limit(150)));
+    return snap.docs.map((d) => d.data() as ReviewRecord);
+  } catch {
+    return [];
+  }
+}
+
+export async function createVerifiedReview(params: {
+  userId: string;
+  authorName: string;
+  targetType: ReviewRecord['targetType'];
+  targetId: string;
+  targetTitle: string;
+  destinationId: string;
+  referenceType: ReviewRecord['referenceType'];
+  referenceId: string;
+  rating: number;
+  comment: string;
+}): Promise<string> {
+  const uid = sanitizeId(params.userId);
+  const refId = sanitizeId(params.referenceId);
+  const reviewId = sanitizeId(`rev_${params.referenceType}_${refId}_${uid}`);
+  const createdAtText = new Date().toISOString().split('T')[0];
+
+  try {
+    await setDoc(doc(db, 'reviews', reviewId), {
+      id: reviewId,
+      userId: uid,
+      authorName: clampStr(params.authorName, 120, 'Member'),
+      targetType: params.targetType,
+      targetId: sanitizeId(params.targetId),
+      targetTitle: clampStr(params.targetTitle, 180, 'Listing'),
+      destinationId: sanitizeId(params.destinationId),
+      referenceType: params.referenceType,
+      referenceId: refId,
+      rating: Math.min(5, Math.max(1, Math.round(params.rating))),
+      comment: clampStr(params.comment, 1000),
+      createdAtText,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return reviewId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `reviews/${reviewId}`);
+  }
+}

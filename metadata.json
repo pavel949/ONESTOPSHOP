@@ -1,0 +1,8 @@
+{
+  "name": "Phuket One-Stop Abroad Platform",
+  "description": "A multi-sided platform coordinating accommodation, relocation, local services, property management, and investments for Phuket.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

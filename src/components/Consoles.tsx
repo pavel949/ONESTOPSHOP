@@ -1,0 +1,3561 @@
+import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import {
+  CheckCircle,
+  Wrench,
+  Plus,
+  Download,
+  ShieldAlert,
+  ArrowRight,
+  Lock,
+  Building2,
+  AlertTriangle,
+  Layers,
+  Users,
+  Edit3,
+  MessageSquare,
+  MessageCircle,
+  Mail,
+  Sparkles,
+  Briefcase,
+  Hash,
+  X,
+  Megaphone,
+  Percent,
+  Wallet,
+  Kanban,
+  Clock,
+  ShieldCheck,
+  Send,
+  Copy,
+} from 'lucide-react';
+import { useLanguage } from '../i18n';
+import { useCurrency } from '../currency';
+import AdminPropertyStudioModal, { StudioUnitDraft } from './AdminPropertyStudioModal';
+import AdminPlatformGrowthPanels from './AdminPlatformGrowthPanels';
+import {
+  ADMIN_CONTACT_EMAIL,
+  ADMIN_WHATSAPP_DISPLAY,
+  getPropertyDisplayCode,
+} from '../utils/contactRouting';
+import {
+  StayListing,
+  ServiceProvider,
+  InvestmentProperty,
+  CharterListing,
+  BookingRecord,
+  ServiceTicket,
+  InvestmentInquiry,
+  WorkOrder,
+  CrmLead,
+  Invoice,
+  PlatformRole,
+  ApprovalStatus,
+  PropertyComplex,
+  PropertyUnit,
+  CatalogVertical,
+  CatalogOffering,
+  StaffMember,
+  EmergencyRequest,
+  VerticalGroup,
+  CustomerEnquiry,
+  OfferingPricingUnit,
+  DestinationConfig,
+  PartnerAccount,
+  PlatformPromotion,
+  PlatformRegistriesState,
+  AdminKycReviewItem,
+} from '../types';
+
+interface ConsolesProps {
+  stays: StayListing[];
+  providers: ServiceProvider[];
+  properties: InvestmentProperty[];
+  charters?: CharterListing[];
+  propertyComplexes?: PropertyComplex[];
+  catalogVerticals?: CatalogVertical[];
+  catalogOfferings?: CatalogOffering[];
+  staffRoster?: StaffMember[];
+  emergencyRequests?: EmergencyRequest[];
+  enquiries?: CustomerEnquiry[];
+  bookings: BookingRecord[];
+  tickets: ServiceTicket[];
+  inquiries: InvestmentInquiry[];
+  workOrders: WorkOrder[];
+  leads: CrmLead[];
+  invoices: Invoice[];
+  activeRole: PlatformRole;
+  currentUid: string | null;
+  isAuthenticated: boolean;
+  isAdmin: boolean;
+  activeDestinationId: string;
+  destinationName?: string;
+  onRequireAuth: () => void;
+  onCreateComplex?: (params: {
+    complex: Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'image' | 'rating'>;
+    initialUnit?: Omit<PropertyUnit, 'id' | 'propertyId' | 'ownerId' | 'availabilityStatus'>;
+    units?: Array<Omit<PropertyUnit, 'id' | 'propertyId' | 'ownerId' | 'availabilityStatus'>>;
+  }) => Promise<void>;
+  onUpdateComplex?: (params: {
+    propertyId: string;
+    patch: Partial<Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'rating' | 'image'>>;
+    units?: StudioUnitDraft[];
+  }) => Promise<void>;
+  onCreateProvider?: (input: {
+    destinationId: string;
+    name: string;
+    category: ServiceProvider['category'];
+    priceRate: string;
+    priceAmount: number;
+    description: string;
+  }) => Promise<void>;
+  onCreateOffering?: (
+    input: Omit<CatalogOffering, 'id' | 'ownerId' | 'approvalStatus' | 'image'>
+  ) => Promise<void>;
+  onReplyEnquiry?: (params: {
+    enquiryId: string;
+    status: CustomerEnquiry['status'];
+    adminReply?: string;
+  }) => Promise<void>;
+  onCompleteTicket: (ticket: ServiceTicket) => Promise<void>;
+  onReleaseBookingEscrow: (booking: BookingRecord) => Promise<void>;
+  onCreateWorkOrder: (params: {
+    stayId: string;
+    propertyTitle: string;
+    destinationId: string;
+    task: string;
+    priority: WorkOrder['priority'];
+  }) => Promise<void>;
+  onCompleteWorkOrder: (workOrderId: string) => Promise<void>;
+  onToggleOtaSync: (
+    stay: StayListing,
+    channel: 'airbnb' | 'booking' | 'expedia'
+  ) => Promise<void>;
+  onModerateListing: (
+    collectionName:
+      | 'stays'
+      | 'serviceProviders'
+      | 'investmentProperties'
+      | 'charters'
+      | 'properties'
+      | 'catalogOfferings',
+    docId: string,
+    status: ApprovalStatus
+  ) => Promise<void>;
+  onUpdateInquiryStatus: (
+    inquiryId: string,
+    status: InvestmentInquiry['status'],
+    propertyId?: string
+  ) => Promise<void>;
+  onUpdateLeadStage: (
+    leadId: string,
+    stage: CrmLead['pipelineStage']
+  ) => Promise<void>;
+  onDispatchEmergency?: (params: {
+    sosId: string;
+    status: EmergencyRequest['status'];
+    assignedStaff?: StaffMember;
+    dispatchNotes?: string;
+  }) => Promise<void>;
+  onUpdateStaffShift?: (
+    staffId: string,
+    shiftStatus: StaffMember['shiftStatus']
+  ) => Promise<void>;
+  onUpsertVertical?: (vertical: CatalogVertical) => Promise<void>;
+  destinations?: DestinationConfig[];
+  registries?: PlatformRegistriesState;
+  partnerAccounts?: PartnerAccount[];
+  promotions?: PlatformPromotion[];
+  onUpdatePartner?: (params: {
+    partnerId: string;
+    status: PartnerAccount['status'];
+    verificationTier: PartnerAccount['verificationTier'];
+    commissionOverridePct?: number | null;
+    adminNotes?: string;
+  }) => Promise<void>;
+  onUpsertPromotion?: (promo: Omit<PlatformPromotion, 'id'> & { id?: string }) => Promise<void>;
+  onDeletePromotion?: (promoId: string) => Promise<void>;
+  onConfirmPartnerBooking?: (params: {
+    bookingId: string;
+    status: 'escrow' | 'active' | 'cancelled';
+    notes?: string;
+  }) => Promise<void>;
+  pendingKycUsers?: AdminKycReviewItem[];
+  onApproveKycDoc?: (targetUid: string, docId: string) => Promise<void>;
+  onRejectKycDoc?: (targetUid: string, docId: string, notes: string) => Promise<void>;
+  onAppendEnquiryMessage?: (params: {
+    enquiryId: string;
+    text: string;
+    nextStatus?: CustomerEnquiry['status'];
+  }) => Promise<void>;
+  onReleaseOrRefundInvoice?: (params: {
+    invoice: Invoice;
+    nextStatus: 'paid' | 'refunded';
+  }) => Promise<void>;
+}
+
+export default function Consoles({
+  stays,
+  providers,
+  properties,
+  charters = [],
+  propertyComplexes = [],
+  catalogVerticals = [],
+  catalogOfferings = [],
+  staffRoster = [],
+  emergencyRequests = [],
+  enquiries = [],
+  bookings,
+  tickets,
+  inquiries,
+  workOrders,
+  leads,
+  invoices,
+  activeRole,
+  currentUid,
+  isAuthenticated,
+  isAdmin,
+  activeDestinationId,
+  destinationName = 'Phuket',
+  onRequireAuth,
+  onCreateComplex,
+  onUpdateComplex,
+  onCreateProvider,
+  onCreateOffering,
+  onReplyEnquiry,
+  onCompleteTicket,
+  onReleaseBookingEscrow,
+  onCreateWorkOrder,
+  onCompleteWorkOrder,
+  onToggleOtaSync,
+  onModerateListing,
+  onUpdateInquiryStatus,
+  onUpdateLeadStage,
+  onDispatchEmergency,
+  onUpdateStaffShift,
+  onUpsertVertical,
+  destinations = [],
+  registries,
+  partnerAccounts = [],
+  promotions = [],
+  onUpdatePartner,
+  onUpsertPromotion,
+  onDeletePromotion,
+  onConfirmPartnerBooking,
+  pendingKycUsers = [],
+  onApproveKycDoc,
+  onRejectKycDoc,
+  onAppendEnquiryMessage,
+  onReleaseOrRefundInvoice,
+}: ConsolesProps) {
+  const { t } = useLanguage();
+  const { formatPrice, currency } = useCurrency();
+  const [studioOpen, setStudioOpen] = useState(false);
+  const [editingComplex, setEditingComplex] = useState<PropertyComplex | null>(null);
+  const [newWoText, setNewWoText] = useState('');
+  const [newWoPriority, setNewWoPriority] = useState<WorkOrder['priority']>('medium');
+  const [selectedStayId, setSelectedStayId] = useState<string>('');
+  const [submittingWo, setSubmittingWo] = useState(false);
+  const [busyBookingId, setBusyBookingId] = useState<string | null>(null);
+  const [busyInvoiceId, setBusyInvoiceId] = useState<string | null>(null);
+  const [copiedIcal, setCopiedIcal] = useState(false);
+
+  // Admin / Partner quick Service & Experience publisher modals
+  const [serviceModalOpen, setServiceModalOpen] = useState(false);
+  const [savingService, setSavingService] = useState(false);
+  const [serviceFormMsg, setServiceFormMsg] = useState<string | null>(null);
+  const [serviceForm, setServiceForm] = useState({
+    name: '',
+    category: 'fast_track' as ServiceProvider['category'],
+    priceAmount: 120,
+    priceRate: '$120 / Package',
+    description: '',
+  });
+
+  const [expModalOpen, setExpModalOpen] = useState(false);
+  const [savingExp, setSavingExp] = useState(false);
+  const [expFormMsg, setExpFormMsg] = useState<string | null>(null);
+  const [expForm, setExpForm] = useState({
+    verticalId: 'sea_programs',
+    subcategory: 'Private Yachts',
+    title: '',
+    area: 'Ao Po Grand Marina',
+    pricingUnit: 'per_trip' as OfferingPricingUnit,
+    priceAmount: 950,
+    durationLabel: '6 Hours',
+    capacity: 10,
+    description: '',
+  });
+
+  // Enquiry replies state
+  const [replyDraftByEnq, setReplyDraftByEnq] = useState<Record<string, string>>({});
+  const [replyingEnqId, setReplyingEnqId] = useState<string | null>(null);
+
+  // Cross-user KYC moderation state
+  const [kycRejectNotesByDoc, setKycRejectNotesByDoc] = useState<Record<string, string>>({});
+  const [busyKycDocKey, setBusyKycDocKey] = useState<string | null>(null);
+
+  // Dispatch notes & staff selection per SOS ID
+  const [dispatchStaffBySos, setDispatchStaffBySos] = useState<Record<string, string>>({});
+  const [dispatchNotesBySos, setDispatchNotesBySos] = useState<Record<string, string>>({});
+  const [dispatchingSosId, setDispatchingSosId] = useState<string | null>(null);
+
+  // Admin Vertical Builder state
+  const [newVert, setNewVert] = useState({
+    title: '',
+    slug: '',
+    group: 'experiences' as VerticalGroup,
+    description: '',
+    commissionRatePct: 12,
+    slaMinutes: 30,
+    subcategoriesCsv: '',
+    attributeLabel: '',
+    attributeKey: '',
+  });
+  const [savingVert, setSavingVert] = useState(false);
+
+  const [consoleView, setConsoleView] = useState<
+    | 'owner'
+    | 'provider'
+    | 'dispatch'
+    | 'verticals'
+    | 'partners'
+    | 'promos'
+    | 'commissions'
+    | 'admin'
+    | 'crm'
+    | 'finance'
+  >(
+    activeRole === 'owner' ||
+      activeRole === 'provider' ||
+      activeRole === 'admin' ||
+      activeRole === 'crm' ||
+      activeRole === 'finance'
+      ? activeRole
+      : isAdmin
+      ? 'admin'
+      : 'owner'
+  );
+
+  React.useEffect(() => {
+    if (
+      activeRole === 'owner' ||
+      activeRole === 'provider' ||
+      activeRole === 'admin' ||
+      activeRole === 'crm' ||
+      activeRole === 'finance'
+    ) {
+      setConsoleView(activeRole);
+    }
+  }, [activeRole]);
+
+  const ownerStays = isAdmin
+    ? stays
+    : stays.filter((s) => Boolean(currentUid && s.ownerId === currentUid));
+
+  const primaryStay =
+    ownerStays.find((s) => s.id === selectedStayId) || ownerStays[0] || null;
+
+  const ownerBookings = isAdmin
+    ? bookings
+    : bookings.filter((b) => Boolean(currentUid && b.stayOwnerId === currentUid));
+
+  const providerTickets = isAdmin
+    ? tickets
+    : tickets.filter((t) => Boolean(currentUid && (t.providerOwnerId === currentUid || t.userId === currentUid)));
+
+  // Pending moderation items (real records from Firestore)
+  const pendingStays = stays.filter((s) => s.approvalStatus === 'pending');
+  const pendingProviders = providers.filter((p) => p.approvalStatus === 'pending');
+  const pendingProperties = properties.filter((p) => p.approvalStatus === 'pending');
+  const pendingCharters = charters.filter((c) => c.approvalStatus === 'pending');
+  const pendingComplexes = propertyComplexes.filter((p) => p.approvalStatus === 'pending');
+  const pendingOfferings = catalogOfferings.filter((o) => o.approvalStatus === 'pending');
+  const pendingTotal =
+    pendingStays.length +
+    pendingProviders.length +
+    pendingProperties.length +
+    pendingCharters.length +
+    pendingComplexes.length +
+    pendingOfferings.length;
+  const openEnquiriesCount = enquiries.filter((e) => e.status === 'new').length;
+
+  const openSosCount = emergencyRequests.filter(
+    (e) => e.status === 'new' || e.status === 'dispatched' || e.status === 'on_site'
+  ).length;
+
+  const totalGmv = invoices.reduce((sum, inv) => sum + inv.amount, 0);
+  const totalCommission = invoices.reduce((sum, inv) => sum + inv.platformCommission, 0);
+  const totalPayout = invoices.reduce((sum, inv) => sum + inv.providerPayout, 0);
+  const escrowHolding = invoices
+    .filter((inv) => inv.status === 'escrow')
+    .reduce((sum, inv) => sum + inv.amount, 0);
+
+  const handleAddWorkOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newWoText.trim()) return;
+    if (!isAuthenticated) {
+      onRequireAuth();
+      return;
+    }
+    const targetStay = primaryStay;
+    setSubmittingWo(true);
+    try {
+      await onCreateWorkOrder({
+        stayId: targetStay?.id || `general_${activeDestinationId}`,
+        propertyTitle: targetStay?.title || 'Owner Portfolio Property',
+        destinationId: targetStay?.destinationId || activeDestinationId,
+        task: newWoText.trim(),
+        priority: newWoPriority,
+      });
+      setNewWoText('');
+    } finally {
+      setSubmittingWo(false);
+    }
+  };
+
+  const handleDownloadInvoice = (inv: Invoice) => {
+    const printContent = `
+=========================================
+      ONE-STOP ABROAD PLATFORM
+          TAX INVOICE / RECEIPT
+=========================================
+Invoice ID: ${inv.id}
+Reference: ${inv.referenceId}
+Client: ${inv.clientName}
+Billing Type: ${inv.billingType.toUpperCase()}
+Date Issued: ${inv.dateCreated}
+Due Date: ${inv.dueDate}
+Status: ${inv.status.toUpperCase()}
+
+-----------------------------------------
+Amount Due: $${inv.amount.toLocaleString()} USD
+Platform Commission: $${inv.platformCommission.toLocaleString()} USD
+Partner Net Payout: $${inv.providerPayout.toLocaleString()} USD
+-----------------------------------------
+Payment Status: FIRESTORE ESCROW LEDGER RECORD
+=========================================
+    `;
+    const blob = new Blob([printContent], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `tax_invoice_${inv.id}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const otaSync = primaryStay?.otaSync || {
+    airbnb: true,
+    booking: false,
+    expedia: true,
+  };
+
+  if (!isAuthenticated) {
+    return (
+      <div className="bg-white border border-[#14171A]/[0.08] shadow-[0_2px_14px_rgba(20,23,26,0.05)] rounded-2xl p-10 text-center space-y-4">
+        <div className="w-12 h-12 rounded-2xl bg-[#FAF8F4] border border-[#14171A]/[0.08] flex items-center justify-center mx-auto">
+          <Lock className="w-6 h-6 text-[#0F4C4C]" strokeWidth={1.75} />
+        </div>
+        <h2 className="font-display font-bold text-2xl text-[#14171A]">
+          {t(
+            'Войдите для доступа к кабинету партнёра и операционной панели',
+            'Sign in to access Operations & Partner Consoles'
+          )}
+        </h2>
+        <p className="text-sm text-[#5E666E] max-w-lg mx-auto leading-relaxed">
+          {t(
+            'Заявки на объекты, бронирования, расчёты с партнёрами, CRM и финансовые отчёты защищены и доступны для вашего верифицированного аккаунта.',
+            'Work orders, incoming rental bookings, service payouts, client inquiries, and financial invoices are protected per verified account.'
+          )}
+        </p>
+        <button
+          type="button"
+          onClick={onRequireAuth}
+          className="px-5 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer"
+        >
+          {t('Войти через Google', 'Sign in with Google')}
+        </button>
+      </div>
+    );
+  }
+
+  const pendingPartnersCount = partnerAccounts.filter((p) => p.status === 'pending').length;
+  const activePromosCount = promotions.filter((p) => p.isActive).length;
+  const pendingBookingsCount = bookings.filter((b) => b.status === 'pending').length;
+
+  type ConsoleNavItem = {
+    id: typeof consoleView;
+    label: string;
+    badge?: number;
+    icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  };
+
+  const sidebarGroups: Array<{ title: string; items: ConsoleNavItem[] }> = [
+    {
+      title: t('Маркетплейс и объекты', 'Marketplace & Listings'),
+      items: [
+        { id: 'owner', label: t('Владелец и портфель', 'Owner & Portfolio'), icon: Building2 },
+        { id: 'provider', label: t('Сервисный партнёр', 'Service Partner'), icon: Wrench },
+        ...(isAdmin
+          ? [{ id: 'promos' as const, label: t('Промо-менеджер', 'Promo Manager'), badge: activePromosCount, icon: Megaphone }]
+          : []),
+        { id: 'verticals', label: t('Конструктор вертикалей', 'Vertical Builder'), icon: Layers },
+      ],
+    },
+    {
+      title: t('Партнёры и выручка', 'Partners & Revenue'),
+      items: [
+        ...(isAdmin
+          ? [
+              { id: 'partners' as const, label: t('CRM партнёров', 'Partner CRM'), badge: pendingPartnersCount, icon: Users },
+              { id: 'commissions' as const, label: t('Комиссии и SLA', 'Commissions & SLA'), badge: pendingBookingsCount, icon: Percent },
+            ]
+          : []),
+        { id: 'crm', label: t('Воронка сделок CRM', 'CRM Pipeline'), icon: Kanban },
+        { id: 'finance', label: t('Финансы и выплаты', 'Finance & Payouts'), icon: Wallet },
+      ],
+    },
+    {
+      title: t('Операции и 24/7', 'Operations & 24/7'),
+      items: [
+        {
+          id: 'admin',
+          label: t('Модерация и заявки', 'Moderation & Enquiries'),
+          badge: pendingTotal + openEnquiriesCount,
+          icon: ShieldAlert,
+        },
+        {
+          id: 'dispatch',
+          label: t('Диспетчер 24/7 SOS', '24/7 SOS Dispatch'),
+          badge: openSosCount,
+          icon: AlertTriangle,
+        },
+      ],
+    },
+  ];
+
+  const allSidebarItems = sidebarGroups.flatMap((g) => g.items);
+
+  return (
+    <div className="bg-[#0F1216] text-[#F4F4F0] rounded-3xl p-4 sm:p-6 border border-[#14171A]/[0.1] shadow-[0_12px_36px_rgba(20,23,26,0.08)]">
+      <div className="flex flex-col lg:flex-row gap-6 items-start">
+        {/* LEFT VERTICAL SIDEBAR (Desktop) */}
+        <aside className="hidden lg:flex lg:w-64 shrink-0 flex-col bg-[#14171C] border border-white/[0.08] rounded-2xl p-4 space-y-5 sticky top-24">
+          <div className="pb-3.5 border-b border-white/[0.08]">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#E5B84B]">
+              {t('Операционная панель', 'Operations Console')}
+            </p>
+            <p className="text-xs text-[#9CA3AF] mt-1">
+              {destinationName} {isAdmin ? t('· Права администратора', '· Admin Access') : t('· Кабинет партнёра', '· Partner Desk')}
+            </p>
+          </div>
+
+          <nav className="space-y-5" aria-label="Operations navigation">
+            {sidebarGroups.map((group) => (
+              <div key={group.title} className="space-y-1.5">
+                <p className="px-2.5 text-[10px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                  {group.title}
+                </p>
+                <div className="space-y-0.5">
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const active = consoleView === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setConsoleView(item.id)}
+                        className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-white/[0.09] text-[#F4F4F0] font-semibold border border-white/[0.08]'
+                            : 'text-[#9CA3AF] hover:text-[#F4F4F0] hover:bg-white/[0.04] border border-transparent'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-2.5 min-w-0">
+                          <Icon
+                            className={`w-4 h-4 shrink-0 ${active ? 'text-[#E5B84B]' : 'text-[#6B7280]'}`}
+                            strokeWidth={1.7}
+                          />
+                          <span className="truncate">{item.label}</span>
+                        </span>
+                        {item.badge !== undefined && item.badge > 0 && (
+                          <span
+                            className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold shrink-0 tabular-nums ${
+                              active
+                                ? 'bg-[#E5B84B] text-[#0B0C0E]'
+                                : 'bg-white/[0.08] text-[#D1D5DB]'
+                            }`}
+                          >
+                            {item.badge}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </nav>
+        </aside>
+
+        {/* MOBILE / TABLET COMPACT SECTION SELECTOR */}
+        <div className="lg:hidden w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#14171C] border border-white/[0.08] rounded-2xl p-3">
+          <div className="text-xs">
+            <span className="text-[#E5B84B] font-semibold uppercase tracking-wider text-[10px] block">
+              {t('Операционная панель', 'Operations Console')} · {destinationName}
+            </span>
+          </div>
+          <select
+            aria-label={t('Выберите раздел консоли', 'Select operations console section')}
+            value={consoleView}
+            onChange={(e) => setConsoleView(e.target.value as typeof consoleView)}
+            className="bg-[#0B0C0E] border border-white/[0.12] rounded-xl px-3 py-2 text-xs text-[#F4F4F0] font-medium"
+          >
+            {allSidebarItems.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}
+                {item.badge && item.badge > 0 ? ` (${item.badge})` : ''}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* MAIN WORKSPACE CONTENT */}
+        <div className="flex-1 min-w-0 w-full space-y-6">
+          {/* Console Active View Header */}
+          <div className="border-b border-white/[0.08] pb-5 space-y-1.5">
+            <p className="text-xs font-medium text-[#E5B84B]">
+              {t('Портал партнёров и операций', 'Operations & Partner Portal')} {isAdmin ? t('· Доступ администратора', '· Admin Access') : ''}
+            </p>
+            <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-[#F4F4F0]">
+              {consoleView === 'owner' && t('Кабинет владельца и доходности', 'Owner & Yield Portal')}
+              {consoleView === 'provider' && t('Кабинет сервисного партнёра', 'Service Partner Workspace')}
+              {consoleView === 'dispatch' && t('Диспетчер 24/7 SOS и дежурная команда', '24/7 Emergency Dispatch & 40+ Team')}
+              {consoleView === 'verticals' && t('Конструктор вертикалей каталога', 'Extensible Catalog Vertical Builder')}
+              {consoleView === 'partners' && t('CRM партнёров и условия комиссии', 'Partner CRM & Commission Agreements')}
+              {consoleView === 'promos' && t('Промо-менеджер витрины и спецпредложений', 'Storefront Promo & Spotlight Manager')}
+              {consoleView === 'commissions' && t('Реестр комиссий и SLA календарей', 'Commission Ledger & Partner Calendar SLA')}
+              {consoleView === 'admin' && t('Модерация, комплаенс и обращения', 'Moderation, Compliance & Inquiries')}
+              {consoleView === 'crm' && t('Воронка клиентских сделок', 'Lead Lifecycle Pipeline')}
+              {consoleView === 'finance' && t('Финансовый реестр и выплаты', 'Finance Ledger & Payouts')}
+            </h2>
+            <p className="text-sm text-[#A1A6B0]">
+              {consoleView === 'owner' &&
+                t(
+                  'Управляйте объектами, синхронизацией каналов, входящими бронями и заявками на обслуживание.',
+                  'Manage owned properties, channel sync, incoming lease bookings, and maintenance orders.'
+                )}
+              {consoleView === 'provider' &&
+                t(
+                  'Отслеживайте заказы на услуги и подтверждайте выполнение для разблокировки выплат.',
+                  'Track scheduled service orders and release protected payouts upon verified completion.'
+                )}
+              {consoleView === 'dispatch' &&
+                t(
+                  'Распределяйте срочные медицинские, юридические и бытовые обращения 24/7 по дежурной команде.',
+                  'Route live 24/7 medical, legal, and property SOS tickets to duty leads and manage shift capacity.'
+                )}
+              {consoleView === 'verticals' &&
+                t(
+                  'Добавляйте новые вертикали услуг и впечатлений с кастомными полями и ставкой комиссии.',
+                  'Add new service & experience verticals dynamically with custom fields and commission rates.'
+                )}
+              {consoleView === 'partners' &&
+                t(
+                  'Одобряйте заявки владельцев недвижимости, сервисных компаний и гидов, назначайте уровень верификации и комиссию.',
+                  'Approve incoming property owner, service provider, and experience applications and assign custom commission rates.'
+                )}
+              {consoleView === 'promos' &&
+                t(
+                  'Запускайте hero-промо, выделенные бейджи и сезонные скидки прямо на главную витрину.',
+                  'Launch hero spotlights, featured listing pins, and seasonal promo deals directly onto the live storefront.'
+                )}
+              {consoleView === 'commissions' &&
+                t(
+                  'Контролируйте распределение комиссий по вертикалям и подтверждайте запросы с внешним календарём в рамках SLA.',
+                  'Audit vertical commission revenue splits and confirm partner-calendar booking requests within SLA.'
+                )}
+              {consoleView === 'admin' &&
+                t(
+                  'Одобряйте новые комплексы, впечатления, сервисы и разбирайте запросы клиентов.',
+                  'Approve newly submitted complexes, experiences, stays, partners, and manage acquisition inquiries.'
+                )}
+              {consoleView === 'crm' &&
+                t(
+                  'Ведите клиентов от первого обращения до подписания аренды и инвестиционной сделки.',
+                  'Progress client records from initial inquiries to active leases and property investments.'
+                )}
+              {consoleView === 'finance' &&
+                t(
+                  'Аудит счетов, комиссий платформы и средств под защитой бронирования.',
+                  'Audit live invoices, platform commission take-rates, and protected deposit holdings.'
+                )}
+            </p>
+          </div>
+
+          <AnimatePresence mode="wait">
+        {/* 1. OWNER CONSOLE */}
+        {consoleView === 'owner' && (
+          <motion.div
+            key="owner"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.16 }}
+            className="grid grid-cols-1 lg:grid-cols-3 gap-6"
+          >
+            <div className="lg:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="bg-[#141619] p-5 border border-white/[0.08] rounded-xl">
+                <span className="text-xs text-[#9CA3AF] block">{t('Объекты в управлении', 'Managed stays')}</span>
+                <span className="text-2xl font-display font-bold text-[#F4F4F0] font-mono tabular-nums mt-1 block">
+                  {ownerStays.length}
+                </span>
+                <p className="text-xs text-[#9CA3AF] mt-1 truncate">
+                  {primaryStay ? `${primaryStay.title} · ${primaryStay.area}` : t('Опубликуйте объект для управления', 'Publish a residence in Stays to manage')}
+                </p>
+              </div>
+              <div className="bg-[#141619] p-5 border border-white/[0.08] rounded-xl">
+                <span className="text-xs text-[#9CA3AF] block">{t('Входящие бронирования', 'Incoming lease bookings')}</span>
+                <span className="text-2xl font-display font-bold text-[#E5B84B] font-mono tabular-nums mt-1 block">
+                  {ownerBookings.length}
+                </span>
+                <p className="text-xs text-[#9CA3AF] mt-1 font-mono tabular-nums">
+                  {formatPrice(ownerBookings.reduce((s, b) => s + b.totalAmount, 0))} {currency} · {t('общий объём', 'total commitment')}
+                </p>
+              </div>
+              <div className="bg-[#141619] p-5 border border-white/[0.08] rounded-xl">
+                <span className="text-xs text-[#9CA3AF] block">{t('Активные OTA-каналы', 'Active distribution channels')}</span>
+                <span className="text-2xl font-display font-bold text-[#F4F4F0] font-mono tabular-nums mt-1 block">
+                  {Object.values(otaSync).filter(Boolean).length} / 3
+                </span>
+                <p className="text-xs text-[#9CA3AF] mt-1">
+                  {otaSync.airbnb ? t('Airbnb: вкл', 'Airbnb Active') : t('Airbnb: пауза', 'Airbnb Paused')} ·{' '}
+                  {otaSync.booking ? t('Booking: вкл', 'Booking Active') : t('Booking: пауза', 'Booking Paused')}
+                </p>
+              </div>
+            </div>
+
+            {/* Maintenance Work Orders */}
+            <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-display font-semibold text-base text-[#F4F4F0] flex items-center gap-2">
+                    <Wrench className="w-4 h-4 text-[#E5B84B]" />
+                    <span>Maintenance Work Orders</span>
+                  </h3>
+                  <p className="text-xs text-[#9CA3AF] mt-0.5">
+                    Logged directly for your properties.
+                  </p>
+                </div>
+
+                {ownerStays.length > 0 && (
+                  <select
+                    value={primaryStay?.id || ''}
+                    onChange={(e) => setSelectedStayId(e.target.value)}
+                    className="bg-[#0B0C0E] text-[#F4F4F0] border border-white/[0.1] rounded-md px-2.5 py-1.5 text-xs max-w-[220px]"
+                  >
+                    {ownerStays.map((st) => (
+                      <option key={st.id} value={st.id}>
+                        {st.title}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+
+              <form onSubmit={handleAddWorkOrder} className="flex flex-wrap sm:flex-nowrap gap-2">
+                <input
+                  type="text"
+                  placeholder="Describe maintenance task..."
+                  value={newWoText}
+                  onChange={(e) => setNewWoText(e.target.value)}
+                  className="flex-1 min-w-[200px] px-3.5 py-2 border border-white/[0.1] bg-[#0B0C0E] text-[#F4F4F0] rounded-md text-sm focus:outline-none focus:border-[#E5B84B]"
+                />
+                <select
+                  value={newWoPriority}
+                  onChange={(e) => setNewWoPriority(e.target.value as WorkOrder['priority'])}
+                  className="px-3 py-2 border border-white/[0.1] bg-[#0B0C0E] text-[#F4F4F0] rounded-md text-xs"
+                >
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                </select>
+                <button
+                  type="submit"
+                  disabled={submittingWo || !newWoText.trim()}
+                  className="px-4 py-2 bg-[#E5B84B] hover:bg-[#EFC866] disabled:opacity-50 text-[#0B0C0E] rounded-md text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{submittingWo ? 'Saving...' : 'Add Task'}</span>
+                </button>
+              </form>
+
+              <div className="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
+                {workOrders.length === 0 ? (
+                  <p className="text-xs text-[#9CA3AF] py-6 text-center border border-dashed border-white/[0.1] rounded-lg">
+                    No maintenance work orders logged yet.
+                  </p>
+                ) : (
+                  workOrders.map((wo) => (
+                    <div
+                      key={wo.id}
+                      className="p-3.5 border border-white/[0.08] rounded-lg flex items-center justify-between gap-3 bg-[#101215]"
+                    >
+                      <div>
+                        <span className="font-medium text-sm text-[#F4F4F0] block">{wo.task}</span>
+                        <span className="text-xs text-[#9CA3AF] capitalize">
+                          {wo.propertyTitle} · Priority: {wo.priority}
+                        </span>
+                      </div>
+                      {wo.status === 'completed' ? (
+                        <span className="text-emerald-400 text-xs font-medium inline-flex items-center gap-1 shrink-0">
+                          <CheckCircle className="w-3.5 h-3.5" /> Completed
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => onCompleteWorkOrder(wo.id)}
+                          className="px-3 py-1.5 bg-[#F4F4F0] hover:bg-white text-[#0B0C0E] font-semibold rounded-md text-xs transition-colors shrink-0 cursor-pointer"
+                        >
+                          Mark Fixed
+                        </button>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            {/* OTA Channel Sync */}
+            <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4">
+              <div>
+                <h3 className="font-display font-semibold text-base text-[#F4F4F0]">OTA Channel Sync</h3>
+                <p className="text-xs text-[#9CA3AF] mt-0.5">
+                  {primaryStay
+                    ? `Active sync settings for ${primaryStay.title}.`
+                    : 'Select or create a residence to manage OTA sync.'}
+                </p>
+              </div>
+
+              <div className="space-y-3 pt-1">
+                {[
+                  { id: 'airbnb' as const, label: 'Airbnb Partner Sync', active: otaSync.airbnb },
+                  { id: 'booking' as const, label: 'Booking.com Channel', active: otaSync.booking },
+                  { id: 'expedia' as const, label: 'Expedia Luxury', active: otaSync.expedia },
+                ].map((ota) => (
+                  <div
+                    key={ota.id}
+                    className="flex justify-between items-center py-2 border-b border-white/[0.06] last:border-none"
+                  >
+                    <span className="text-sm text-[#F4F4F0]">{ota.label}</span>
+                    <button
+                      type="button"
+                      disabled={!primaryStay}
+                      onClick={() => primaryStay && onToggleOtaSync(primaryStay, ota.id)}
+                      aria-label={`Toggle ${ota.label}`}
+                      className={`w-10 h-5 rounded-full p-0.5 transition-colors cursor-pointer disabled:opacity-40 ${
+                        ota.active ? 'bg-[#E5B84B]' : 'bg-white/15'
+                      }`}
+                    >
+                      <div
+                        className={`w-4 h-4 rounded-full bg-[#0B0C0E] transition-transform ${
+                          ota.active ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              {primaryStay && (
+                <div className="pt-3 border-t border-white/[0.08] space-y-2 text-xs">
+                  <span className="text-[#9CA3AF] block font-medium">
+                    {t('Календарь iCal (.ics) для внешних OTA', 'Live RFC 5545 iCal Feed (.ics)')}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const url = `${window.location.origin}/api/ical/${primaryStay.id}.ics?title=${encodeURIComponent(primaryStay.title)}`;
+                        navigator.clipboard?.writeText(url);
+                        setCopiedIcal(true);
+                        setTimeout(() => setCopiedIcal(false), 1800);
+                      }}
+                      className="flex-1 py-1.5 px-2.5 bg-[#101215] hover:bg-[#191D24] border border-white/[0.12] rounded-md text-[#E5B84B] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      <Copy className="w-3 h-3" />
+                      <span>{copiedIcal ? t('Скопировано', 'Copied') : t('Копировать URL', 'Copy iCal URL')}</span>
+                    </button>
+                    <a
+                      href={`/api/ical/${primaryStay.id}.ics?title=${encodeURIComponent(primaryStay.title)}`}
+                      download={`${primaryStay.id}.ics`}
+                      className="py-1.5 px-2.5 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded-md whitespace-nowrap"
+                    >
+                      .ics
+                    </a>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Property Listings & Seasonal Rate Manager */}
+            {onCreateComplex && (
+              <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="font-display font-semibold text-base text-[#F4F4F0]">
+                      {isAdmin
+                        ? 'Property Portfolio & Seasonal Rate Cards'
+                        : 'My Property Applications & Active Listings'}
+                    </h3>
+                    <p className="text-xs text-[#9CA3AF] mt-0.5">
+                      {isAdmin
+                        ? 'Add rental or sale properties with unique Property IDs, seasonal rates, and unit plans.'
+                        : 'Apply to list your villa or condo for rental or sale. Each property receives a unique Property ID and goes to Admin review.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingComplex(null);
+                      setStudioOpen(true);
+                    }}
+                    className="px-4 py-2 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold text-xs rounded-lg inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>
+                      {isAdmin ? 'Add Rental / Sale Property' : 'Apply to List Property'}
+                    </span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                  {propertyComplexes
+                    .filter((p) => isAdmin || (currentUid && p.ownerId === currentUid))
+                    .map((prop) => (
+                      <div
+                        key={prop.id}
+                        className="p-4 bg-[#101215] border border-white/[0.08] rounded-xl flex flex-col justify-between gap-3"
+                      >
+                        <div>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[#0B0C0E] border border-white/[0.1] text-[#E5B84B] inline-flex items-center gap-1">
+                              <Hash className="w-3 h-3" />
+                              {getPropertyDisplayCode(prop)}
+                            </span>
+                            <span
+                              className={`text-[11px] font-medium capitalize px-2 py-0.5 rounded ${
+                                prop.approvalStatus === 'approved'
+                                  ? 'bg-emerald-500/15 text-emerald-400'
+                                  : prop.approvalStatus === 'pending'
+                                    ? 'bg-amber-500/15 text-amber-300'
+                                    : 'bg-rose-500/15 text-rose-400'
+                              }`}
+                            >
+                              {prop.approvalStatus}
+                            </span>
+                          </div>
+                          <span className="font-semibold text-sm text-[#F4F4F0] block mt-2">
+                            {prop.title}
+                          </span>
+                          <span className="text-[#9CA3AF] capitalize block text-[11px] mt-0.5">
+                            {prop.propertyClass} · {prop.area} · {Math.max(1, prop.unitSummaries.length)} plan(s)
+                          </span>
+                          <span className="text-[#9CA3AF] font-mono tabular-nums block mt-1">
+                            {prop.minPricePerNight > 0 && `${formatPrice(prop.minPricePerNight)}/${t('ночь', 'nt')} `}
+                            {prop.minPricePerMonth > 0 && `· ${formatPrice(prop.minPricePerMonth)}/${t('мес', 'mo')} `}
+                            {prop.minSalePrice > 0 && `· ${formatPrice(prop.minSalePrice)}`}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingComplex(prop);
+                            setStudioOpen(true);
+                          }}
+                          className="w-full py-2 bg-[#1B1E24] hover:bg-[#252A33] border border-white/[0.1] text-[#F4F4F0] font-medium rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <Edit3 className="w-3.5 h-3.5 text-[#E5B84B]" />
+                          <span>{t('Редактировать объект и тарифы', 'Edit Listing & Rates')}</span>
+                        </button>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            )}
+
+            {/* Incoming Property Bookings (with Partner Calendar SLA Confirmation) */}
+            <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
+              <div>
+                <h3 className="font-display font-semibold text-base text-[#F4F4F0]">
+                  {t('Входящие заявки и бронирования', 'Incoming Lease & Stay Applications')}
+                </h3>
+                <p className="text-xs text-[#9CA3AF] mt-0.5">
+                  {t(
+                    'Подтверждайте запросы по внешнему календарю в рамках SLA или фиксируйте заселение по защищённым броням.',
+                    'Confirm partner-calendar requests within SLA or release protection funds upon check-in.'
+                  )}
+                </p>
+              </div>
+              {ownerBookings.length === 0 ? (
+                <p className="text-xs text-[#9CA3AF] py-6 text-center border border-dashed border-white/[0.1] rounded-lg">
+                  {t('По вашим объектам пока нет бронирований.', 'No stay bookings recorded for your properties yet.')}
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {ownerBookings.map((bk) => {
+                    const canManageBooking = isAdmin || bk.stayOwnerId === currentUid;
+                    return (
+                      <div
+                        key={bk.id}
+                        className="p-4 border border-white/[0.08] rounded-lg bg-[#101215] flex flex-col justify-between gap-3 text-xs"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-semibold text-sm text-[#F4F4F0]">
+                              {bk.stayTitle}
+                            </span>
+                            <span
+                              className={`capitalize font-medium px-2 py-0.5 rounded text-[11px] ${
+                                bk.status === 'active' || bk.status === 'completed'
+                                  ? 'bg-emerald-500/15 text-emerald-400'
+                                  : bk.status === 'cancelled'
+                                    ? 'bg-rose-500/15 text-rose-300'
+                                    : bk.status === 'pending'
+                                      ? 'bg-amber-500/15 text-amber-300'
+                                      : 'bg-[#E5B84B]/15 text-[#E5B84B]'
+                              }`}
+                            >
+                              {bk.status === 'pending'
+                                ? t('Ожидает подтверждения', 'Pending SLA')
+                                : bk.status === 'escrow'
+                                  ? t('Забронировано · Защита', 'Protected · Escrow')
+                                  : bk.status}
+                            </span>
+                          </div>
+                          <span className="text-[#9CA3AF] block">
+                            {t('Гость', 'Guest')}: {bk.clientName} ({bk.clientEmail})
+                          </span>
+                          <span className="text-[#9CA3AF] font-mono tabular-nums block">
+                            {t('Заезд', 'Start')} {bk.checkInDate} · {bk.durationMonths}{' '}
+                            {bk.durationUnit === 'days' ? t('дн.', 'days') : t('мес.', 'mo')} ·{' '}
+                            <strong className="text-[#F4F4F0]">{formatPrice(bk.totalAmount)}</strong> ({currency})
+                          </span>
+                          {bk.calendarOwnership === 'partner_external' && bk.status === 'pending' && (
+                            <span className="inline-flex items-center gap-1 text-[11px] text-amber-300 mt-0.5 font-medium">
+                              <Clock className="w-3 h-3" />
+                              {t('SLA-эскалация: подтвердите наличие по внешнему календарю', 'SLA Escalation Active · Confirm partner calendar within window')}
+                              {bk.partnerConfirmationSlaHours ? ` (${bk.partnerConfirmationSlaHours} ${t('ч SLA', 'h SLA')})` : ''}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-white/[0.06]">
+                          {bk.status === 'pending' && onConfirmPartnerBooking && canManageBooking && (
+                            <>
+                              <button
+                                type="button"
+                                disabled={busyBookingId === bk.id}
+                                onClick={async () => {
+                                  setBusyBookingId(bk.id);
+                                  try {
+                                    await onConfirmPartnerBooking({
+                                      bookingId: bk.id,
+                                      status: 'escrow',
+                                      notes: 'Partner confirmed availability within SLA',
+                                    });
+                                  } finally {
+                                    setBusyBookingId(null);
+                                  }
+                                }}
+                                className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-[#0B0C0E] font-semibold rounded-md cursor-pointer transition-colors"
+                              >
+                                {busyBookingId === bk.id
+                                  ? t('Сохранение...', 'Saving...')
+                                  : t('Подтвердить даты', 'Confirm Availability')}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busyBookingId === bk.id}
+                                onClick={async () => {
+                                  setBusyBookingId(bk.id);
+                                  try {
+                                    await onConfirmPartnerBooking({
+                                      bookingId: bk.id,
+                                      status: 'cancelled',
+                                      notes: 'Owner declined; concierge backup triggered',
+                                    });
+                                  } finally {
+                                    setBusyBookingId(null);
+                                  }
+                                }}
+                                className="px-3 py-1.5 bg-white/[0.08] hover:bg-rose-500/25 text-[#F4F4F0] font-medium rounded-md cursor-pointer transition-colors"
+                              >
+                                {t('Отклонить / Замена', 'Decline / Backup')}
+                              </button>
+                            </>
+                          )}
+
+                          {bk.status === 'escrow' && canManageBooking && (
+                            <button
+                              type="button"
+                              onClick={() => onReleaseBookingEscrow(bk)}
+                              className="px-3 py-1.5 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded-md cursor-pointer transition-colors"
+                            >
+                              {t('Подтвердить заселение', 'Confirm Check-In')}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Direct Partner Inquiries Routed to This Owner */}
+            {enquiries.filter((e) => currentUid && e.targetOwnerId === currentUid).length > 0 && (
+              <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
+                <div>
+                  <h3 className="font-display font-semibold text-base text-[#F4F4F0] flex items-center gap-2">
+                    <MessageSquare className="w-4 h-4 text-[#E5B84B]" />
+                    <span>{t('Вопросы клиентов по вашим объектам', 'Direct Guest Questions for Your Listings')}</span>
+                  </h3>
+                  <p className="text-xs text-[#9CA3AF] mt-0.5">
+                    {t(
+                      'Отвечайте гостям напрямую в их личный кабинет «Мой хаб».',
+                      'Respond directly to guests in their My Abroad Hub thread.'
+                    )}
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                  {enquiries
+                    .filter((e) => currentUid && e.targetOwnerId === currentUid)
+                    .map((enq) => {
+                      const thread =
+                        Array.isArray(enq.messages) && enq.messages.length > 0
+                          ? enq.messages
+                          : [
+                              {
+                                senderRole: 'client' as const,
+                                senderName: enq.clientName,
+                                text: enq.message,
+                                sentAtText: enq.createdAtText || '',
+                              },
+                              ...(enq.adminReply
+                                ? [
+                                    {
+                                      senderRole: 'partner' as const,
+                                      senderName: 'Partner',
+                                      text: enq.adminReply,
+                                      sentAtText: enq.createdAtText || '',
+                                    },
+                                  ]
+                                : []),
+                            ];
+                      return (
+                        <div
+                          key={enq.id}
+                          className="p-4 border border-white/[0.08] rounded-xl bg-[#101215] space-y-2.5"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <span className="font-semibold text-sm text-[#F4F4F0] block">
+                                {enq.subjectTitle}
+                              </span>
+                              <span className="text-[#9CA3AF]">
+                                {enq.clientName} · {enq.clientEmail}
+                              </span>
+                            </div>
+                            <span className="capitalize px-2 py-0.5 rounded bg-[#E5B84B]/15 text-[#E5B84B] font-medium">
+                              {enq.status}
+                            </span>
+                          </div>
+                          <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                            {thread.map((m, i) => (
+                              <div
+                                key={`${enq.id}_o_${i}`}
+                                className={`p-2 rounded-lg border ${
+                                  m.senderRole === 'client'
+                                    ? 'bg-[#0B0C0E] border-white/[0.08] text-[#D1D5DB]'
+                                    : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-200'
+                                }`}
+                              >
+                                <span className="text-[10px] uppercase font-semibold block">
+                                  {m.senderName}
+                                </span>
+                                <p>{m.text}</p>
+                              </div>
+                            ))}
+                          </div>
+                          {enq.status !== 'closed' && (onAppendEnquiryMessage || onReplyEnquiry) && (
+                            <div className="flex gap-2 pt-1">
+                              <input
+                                type="text"
+                                value={replyDraftByEnq[enq.id] || ''}
+                                onChange={(e) =>
+                                  setReplyDraftByEnq({ ...replyDraftByEnq, [enq.id]: e.target.value })
+                                }
+                                placeholder={t('Ваш ответ гостю...', 'Reply to guest...')}
+                                className="flex-1 px-2.5 py-1.5 bg-[#0B0C0E] border border-white/[0.1] rounded text-[#F4F4F0]"
+                              />
+                              <button
+                                type="button"
+                                disabled={replyingEnqId === enq.id || !(replyDraftByEnq[enq.id] || '').trim()}
+                                onClick={async () => {
+                                  const txt = (replyDraftByEnq[enq.id] || '').trim();
+                                  if (!txt) return;
+                                  setReplyingEnqId(enq.id);
+                                  try {
+                                    if (onAppendEnquiryMessage) {
+                                      await onAppendEnquiryMessage({ enquiryId: enq.id, text: txt, nextStatus: 'replied' });
+                                    } else if (onReplyEnquiry) {
+                                      await onReplyEnquiry({ enquiryId: enq.id, status: 'replied', adminReply: txt });
+                                    }
+                                    setReplyDraftByEnq({ ...replyDraftByEnq, [enq.id]: '' });
+                                  } finally {
+                                    setReplyingEnqId(null);
+                                  }
+                                }}
+                                className="px-3 py-1.5 bg-[#E5B84B] text-[#0B0C0E] font-semibold rounded cursor-pointer disabled:opacity-50"
+                              >
+                                {t('Ответить', 'Send')}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
+          </motion.div>
+        )}
+
+        {/* 2. PROVIDER CONSOLE */}
+        {consoleView === 'provider' && (
+          <motion.div
+            key="provider"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.16 }}
+            className="grid grid-cols-1 lg:grid-cols-3 gap-6"
+          >
+            <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-2">
+              <div>
+                <h3 className="font-display font-semibold text-base text-[#F4F4F0]">
+                  {t('Заказы на услуги и расчёты', 'Service Orders & Payout Tickets')}
+                </h3>
+                <p className="text-xs text-[#9CA3AF] mt-0.5">
+                  {t(
+                    'Выполняйте закреплённые сервисные заказы и подтверждайте завершение для перечисления выплаты.',
+                    'Deliver assigned client services and sign off completion to release funds.'
+                  )}
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                {providerTickets.length === 0 ? (
+                  <p className="text-xs text-[#9CA3AF] py-8 text-center border border-dashed border-white/[0.1] rounded-lg">
+                    {t('Активных заказов по вашему аккаунту пока нет.', 'No active service orders linked to your account yet.')}
+                  </p>
+                ) : (
+                  providerTickets.map((ticket) => (
+                    <div
+                      key={ticket.id}
+                      className="p-4 border border-white/[0.08] rounded-lg flex flex-col sm:flex-row justify-between sm:items-center gap-3 bg-[#101215]"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 text-xs">
+                          <span className="font-semibold text-[#F4F4F0] text-sm">{ticket.providerName}</span>
+                          <span className="text-[#9CA3AF]">·</span>
+                          <span className="capitalize text-[#E5B84B]">{ticket.category}</span>
+                        </div>
+                        <p className="text-xs text-[#9CA3AF] font-mono tabular-nums">
+                          {t('Клиент', 'Client')}: {ticket.clientName} · {t('Дата', 'Scheduled')} {ticket.dateScheduled} ·{' '}
+                          <strong className="text-[#F4F4F0]">{formatPrice(ticket.price)}</strong> ({currency})
+                        </p>
+                      </div>
+
+                      <div>
+                        {ticket.status === 'completed' ? (
+                          <span className="text-emerald-400 text-xs font-medium inline-flex items-center gap-1">
+                            <CheckCircle className="w-3.5 h-3.5" /> {t('Выполнено', 'Completed')}
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => onCompleteTicket(ticket)}
+                            className="px-3.5 py-2 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] rounded-md text-xs font-semibold transition-colors cursor-pointer"
+                          >
+                            {isAdmin || ticket.userId === currentUid
+                              ? t('Завершить и выплатить', 'Complete & Release Payout')
+                              : t('Отметить выполненным', 'Mark Delivered')}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-5 text-xs">
+              <div>
+                <h3 className="font-display font-semibold text-base text-[#F4F4F0]">
+                  {t('Публикация новых предложений', 'Partner Listing Applications')}
+                </h3>
+                <p className="text-[#9CA3AF] mt-1 leading-relaxed">
+                  {t(
+                    'Добавьте объект недвижимости, локальный сервис или программу впечатлений. Заявки проходят модерацию перед публикацией на витрине.',
+                    'Apply to list your property, island service, or tour experience. Submissions enter the Admin approval queue before public launch.'
+                  )}
+                </p>
+                <div className="space-y-2 mt-3">
+                  {onCreateComplex && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingComplex(null);
+                        setStudioOpen(true);
+                      }}
+                      className="w-full py-2 px-3 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Building2 className="w-3.5 h-3.5" />
+                      <span>{t('Добавить объект недвижимости', 'Apply to List Property')}</span>
+                    </button>
+                  )}
+                  {onCreateProvider && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setServiceFormMsg(null);
+                        setServiceModalOpen(true);
+                      }}
+                      className="w-full py-2 px-3 bg-[#23272F] hover:bg-[#2E3440] text-[#F4F4F0] font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Briefcase className="w-3.5 h-3.5 text-[#E5B84B]" />
+                      <span>{t('Добавить сервис / услугу', 'Apply to List Service')}</span>
+                    </button>
+                  )}
+                  {onCreateOffering && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setExpFormMsg(null);
+                        setExpModalOpen(true);
+                      }}
+                      className="w-full py-2 px-3 bg-[#23272F] hover:bg-[#2E3440] text-[#F4F4F0] font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-[#E5B84B]" />
+                      <span>{t('Добавить впечатление / тур', 'Apply to List Experience')}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-3 pt-3 border-t border-white/[0.08]">
+                <h4 className="font-display font-semibold text-sm text-[#F4F4F0]">
+                  {t('Показатели SLA по сервисам', 'Service SLAs')}
+                </h4>
+                <div className="flex justify-between border-b border-white/[0.06] pb-2.5">
+                  <span className="text-[#9CA3AF]">{t('Всего заказов', 'Orders logged')}</span>
+                  <span className="text-[#F4F4F0] font-mono font-semibold tabular-nums">
+                    {providerTickets.length}
+                  </span>
+                </div>
+                <div className="flex justify-between border-b border-white/[0.06] pb-2.5">
+                  <span className="text-[#9CA3AF]">{t('Выполнено', 'Completed')}</span>
+                  <span className="text-emerald-400 font-mono font-semibold tabular-nums">
+                    {providerTickets.filter((ticket) => ticket.status === 'completed').length}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#9CA3AF]">{t('Базовая комиссия', 'Platform fee')}</span>
+                  <span className="text-[#F4F4F0] font-mono tabular-nums">{t('10% после сдачи', '10% on release')}</span>
+                </div>
+              </div>
+            </div>
+
+            {currentUid && enquiries.filter((e) => e.targetOwnerId === currentUid).length > 0 && (
+              <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
+                <div>
+                  <h3 className="font-display font-semibold text-base text-[#F4F4F0]">
+                    {t('Вопросы гостей по вашим сервисам и турам', 'Guest Questions on Your Services & Experiences')}
+                  </h3>
+                  <p className="text-xs text-[#9CA3AF] mt-0.5">
+                    {t(
+                      'Отвечайте клиентам напрямую — переписка сохраняется в карточке заказа клиента.',
+                      'Reply directly to guests — all messages stay synced in the client enquiry thread.'
+                    )}
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                  {enquiries
+                    .filter((e) => e.targetOwnerId === currentUid)
+                    .map((enq) => {
+                      const thread =
+                        Array.isArray(enq.messages) && enq.messages.length > 0
+                          ? enq.messages
+                          : [
+                              {
+                                senderRole: 'client' as const,
+                                senderName: enq.clientName,
+                                text: enq.message,
+                                sentAtText: enq.createdAtText || '',
+                              },
+                              ...(enq.adminReply
+                                ? [
+                                    {
+                                      senderRole: 'partner' as const,
+                                      senderName: 'Partner',
+                                      text: enq.adminReply,
+                                      sentAtText: enq.createdAtText || '',
+                                    },
+                                  ]
+                                : []),
+                            ];
+                      return (
+                        <div
+                          key={enq.id}
+                          className="p-4 border border-white/[0.08] rounded-xl bg-[#101215] space-y-2.5"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <span className="font-semibold text-sm text-[#F4F4F0] block">
+                                {enq.subjectTitle}
+                              </span>
+                              <span className="text-[#9CA3AF]">
+                                {enq.clientName} · {enq.clientEmail}
+                              </span>
+                            </div>
+                            <span className="capitalize text-[#E5B84B] font-medium">
+                              {enq.status}
+                            </span>
+                          </div>
+                          <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                            {thread.map((m, i) => (
+                              <div
+                                key={`${enq.id}_p_${i}`}
+                                className={`p-2 rounded-lg border ${
+                                  m.senderRole === 'client'
+                                    ? 'bg-[#0B0C0E] border-white/[0.08] text-[#D1D5DB]'
+                                    : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-200'
+                                }`}
+                              >
+                                <span className="text-[10px] uppercase font-semibold block">
+                                  {m.senderName}
+                                </span>
+                                <p>{m.text}</p>
+                              </div>
+                            ))}
+                          </div>
+                          {enq.status !== 'closed' && (onAppendEnquiryMessage || onReplyEnquiry) && (
+                            <div className="flex gap-2 pt-1">
+                              <input
+                                type="text"
+                                value={replyDraftByEnq[enq.id] || ''}
+                                onChange={(e) =>
+                                  setReplyDraftByEnq({ ...replyDraftByEnq, [enq.id]: e.target.value })
+                                }
+                                placeholder={t('Ваш ответ клиенту...', 'Reply to guest...')}
+                                className="flex-1 px-2.5 py-1.5 bg-[#0B0C0E] border border-white/[0.1] rounded text-[#F4F4F0]"
+                              />
+                              <button
+                                type="button"
+                                disabled={replyingEnqId === enq.id || !(replyDraftByEnq[enq.id] || '').trim()}
+                                onClick={async () => {
+                                  const txt = (replyDraftByEnq[enq.id] || '').trim();
+                                  if (!txt) return;
+                                  setReplyingEnqId(enq.id);
+                                  try {
+                                    if (onAppendEnquiryMessage) {
+                                      await onAppendEnquiryMessage({
+                                        enquiryId: enq.id,
+                                        text: txt,
+                                        nextStatus: 'replied',
+                                      });
+                                    } else if (onReplyEnquiry) {
+                                      await onReplyEnquiry({
+                                        enquiryId: enq.id,
+                                        status: 'replied',
+                                        adminReply: txt,
+                                      });
+                                    }
+                                    setReplyDraftByEnq({ ...replyDraftByEnq, [enq.id]: '' });
+                                  } finally {
+                                    setReplyingEnqId(null);
+                                  }
+                                }}
+                                className="px-3 py-1.5 bg-[#E5B84B] text-[#0B0C0E] font-semibold rounded cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                              >
+                                {t('Ответить', 'Send')}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
+          </motion.div>
+        )}
+
+        {/* 3. ADMIN CONSOLE */}
+        {consoleView === 'admin' && (
+          <motion.div
+            key="admin"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.16 }}
+            className="space-y-6"
+          >
+            {!isAdmin ? (
+              <div className="bg-[#141619] border border-amber-500/30 p-6 rounded-xl flex items-start gap-3 text-xs text-amber-200">
+                <ShieldAlert className="w-5 h-5 text-[#E5B84B] shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <span className="font-semibold text-sm text-[#F4F4F0] block">
+                    Admin Authorization Required for Global Moderation
+                  </span>
+                  <p className="text-[#9CA3AF]">
+                    Your current listings are visible under their respective sections while awaiting Admin review. Sign in with the platform administrator account to approve third-party listings and moderate platform inquiries.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {/* ADMIN DIRECT PUBLIC SETUP CENTER */}
+                <div className="lg:col-span-3 bg-[#141619] border border-[#E5B84B]/25 p-6 rounded-xl space-y-4">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div>
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-[#E5B84B]">
+                        Admin Public Publishing Hub · {destinationName}
+                      </span>
+                      <h3 className="font-display font-semibold text-lg text-[#F4F4F0] mt-0.5">
+                        Publish Properties, Services &amp; Experiences Live
+                      </h3>
+                      <p className="text-xs text-[#9CA3AF] mt-0.5">
+                        Listings created by Admin publish immediately to the public marketplace. Enquiries route to {ADMIN_CONTACT_EMAIL} &amp; WhatsApp {ADMIN_WHATSAPP_DISPLAY}.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    {onCreateComplex && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingComplex(null);
+                          setStudioOpen(true);
+                        }}
+                        className="p-4 bg-[#101215] hover:bg-[#191C22] border border-white/[0.1] hover:border-[#E5B84B]/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
+                      >
+                        <div className="w-9 h-9 rounded-lg bg-[#E5B84B]/15 text-[#E5B84B] flex items-center justify-center shrink-0">
+                          <Building2 className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <span className="font-semibold text-sm text-[#F4F4F0] block">
+                            + Publish Property
+                          </span>
+                          <span className="text-[#9CA3AF] block mt-0.5">
+                            Unified Rental &amp; Sale Studio with unique Property ID &amp; rate cards
+                          </span>
+                        </div>
+                      </button>
+                    )}
+                    {onCreateProvider && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setServiceFormMsg(null);
+                          setServiceModalOpen(true);
+                        }}
+                        className="p-4 bg-[#101215] hover:bg-[#191C22] border border-white/[0.1] hover:border-[#E5B84B]/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
+                      >
+                        <div className="w-9 h-9 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                          <Briefcase className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <span className="font-semibold text-sm text-[#F4F4F0] block">
+                            + Publish Service
+                          </span>
+                          <span className="text-[#9CA3AF] block mt-0.5">
+                            Fast-Track, Transfers, Visa, Legal, Cleaning &amp; Villa Care
+                          </span>
+                        </div>
+                      </button>
+                    )}
+                    {onCreateOffering && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setExpFormMsg(null);
+                          setExpModalOpen(true);
+                        }}
+                        className="p-4 bg-[#101215] hover:bg-[#191C22] border border-white/[0.1] hover:border-[#E5B84B]/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
+                      >
+                        <div className="w-9 h-9 rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0">
+                          <Sparkles className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <span className="font-semibold text-sm text-[#F4F4F0] block">
+                            + Publish Experience
+                          </span>
+                          <span className="text-[#9CA3AF] block mt-0.5">
+                            Yacht charters, Sea programs, Chefs, Golf &amp; VIP shows
+                          </span>
+                        </div>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-2">
+                  <div>
+                    <h3 className="font-display font-semibold text-base text-[#F4F4F0]">
+                      Pending Partner Listing Applications ({pendingTotal})
+                    </h3>
+                    <p className="text-xs text-[#9CA3AF] mt-0.5">
+                      Review submissions from property owners, agencies, and service partners before public publication.
+                    </p>
+                  </div>
+
+                  {pendingTotal === 0 ? (
+                    <div className="p-8 border border-dashed border-white/[0.12] rounded-lg text-center text-[#9CA3AF] text-xs">
+                      Moderation queue is clear. All submitted listings have been reviewed.
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {pendingStays.map((s) => (
+                        <div
+                          key={s.id}
+                          className="p-4 border border-white/[0.08] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#101215]"
+                        >
+                          <div>
+                            <span className="font-medium text-sm text-[#F4F4F0] block">{s.title}</span>
+                            <span className="text-xs text-[#9CA3AF]">
+                              Residence ({s.type}) · {s.area} · ${s.pricePerMonth}/mo
+                            </span>
+                          </div>
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => onModerateListing('stays', s.id, 'approved')}
+                              className="px-3 py-1.5 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded-md text-xs cursor-pointer"
+                            >
+                              Approve
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onModerateListing('stays', s.id, 'rejected')}
+                              className="px-3 py-1.5 border border-rose-500/40 text-rose-400 hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+
+                      {pendingProviders.map((p) => (
+                        <div
+                          key={p.id}
+                          className="p-4 border border-white/[0.08] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#101215]"
+                        >
+                          <div>
+                            <span className="font-medium text-sm text-[#F4F4F0] block">{p.name}</span>
+                            <span className="text-xs text-[#9CA3AF] capitalize">
+                              Service Provider · {p.category} · {p.priceRate}
+                            </span>
+                          </div>
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => onModerateListing('serviceProviders', p.id, 'approved')}
+                              className="px-3 py-1.5 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded-md text-xs cursor-pointer"
+                            >
+                              Verify &amp; Publish
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onModerateListing('serviceProviders', p.id, 'rejected')}
+                              className="px-3 py-1.5 border border-rose-500/40 text-rose-400 hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+
+                      {pendingProperties.map((prop) => (
+                        <div
+                          key={prop.id}
+                          className="p-4 border border-white/[0.08] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#101215]"
+                        >
+                          <div>
+                            <span className="font-medium text-sm text-[#F4F4F0] block">{prop.title}</span>
+                            <span className="text-xs text-[#9CA3AF]">
+                              Investment Asset · {prop.area} · ${prop.purchasePrice.toLocaleString()}
+                            </span>
+                          </div>
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => onModerateListing('investmentProperties', prop.id, 'approved')}
+                              className="px-3 py-1.5 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded-md text-xs cursor-pointer"
+                            >
+                              Approve
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onModerateListing('investmentProperties', prop.id, 'rejected')}
+                              className="px-3 py-1.5 border border-rose-500/40 text-rose-400 hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+
+                      {pendingCharters.map((ch) => (
+                        <div
+                          key={ch.id}
+                          className="p-4 border border-white/[0.08] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#101215]"
+                        >
+                          <div>
+                            <span className="font-medium text-sm text-[#F4F4F0] block">{ch.title}</span>
+                            <span className="text-xs text-[#9CA3AF] capitalize">
+                              {ch.category === 'yacht' ? 'Private Yacht' : 'Luxury Vehicle'} · {ch.area} · ${ch.pricePerDay.toLocaleString()}/day
+                            </span>
+                          </div>
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => onModerateListing('charters', ch.id, 'approved')}
+                              className="px-3 py-1.5 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded-md text-xs cursor-pointer"
+                            >
+                              Approve
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onModerateListing('charters', ch.id, 'rejected')}
+                              className="px-3 py-1.5 border border-rose-500/40 text-rose-400 hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+
+                      {pendingComplexes.map((prop) => (
+                        <div
+                          key={prop.id}
+                          className="p-4 border border-white/[0.08] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#101215]"
+                        >
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[#0B0C0E] border border-white/[0.1] text-[#E5B84B]">
+                                ID: {getPropertyDisplayCode(prop)}
+                              </span>
+                              <span className="font-medium text-sm text-[#F4F4F0]">
+                                {prop.title}
+                              </span>
+                            </div>
+                            <span className="text-xs text-[#9CA3AF] capitalize block mt-1">
+                              Partner Application ({prop.propertyClass}) · {prop.area} · {prop.dealModes.join(', ')}
+                            </span>
+                          </div>
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => onModerateListing('properties', prop.id, 'approved')}
+                              className="px-3 py-1.5 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded-md text-xs cursor-pointer"
+                            >
+                              Approve &amp; Publish
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onModerateListing('properties', prop.id, 'rejected')}
+                              className="px-3 py-1.5 border border-rose-500/40 text-rose-400 hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+
+                      {pendingOfferings.map((off) => (
+                        <div
+                          key={off.id}
+                          className="p-4 border border-white/[0.08] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#101215]"
+                        >
+                          <div>
+                            <span className="font-medium text-sm text-[#F4F4F0] block">{off.title}</span>
+                            <span className="text-xs text-[#9CA3AF]">
+                              Catalog Offering · {off.subcategory} · ${off.priceAmount.toLocaleString()}
+                            </span>
+                          </div>
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => onModerateListing('catalogOfferings', off.id, 'approved')}
+                              className="px-3 py-1.5 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded-md text-xs cursor-pointer"
+                            >
+                              Approve
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onModerateListing('catalogOfferings', off.id, 'rejected')}
+                              className="px-3 py-1.5 border border-rose-500/40 text-rose-400 hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Catalog Summary KPI */}
+                <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 text-xs">
+                  <h3 className="font-display font-semibold text-base text-[#F4F4F0]">
+                    Platform Inventory KPIs
+                  </h3>
+                  <div className="space-y-3">
+                    <div className="flex justify-between border-b border-white/[0.06] pb-2.5">
+                      <span className="text-[#9CA3AF]">Published residences</span>
+                      <span className="text-[#F4F4F0] font-mono font-semibold tabular-nums">
+                        {stays.filter((s) => s.approvalStatus === 'approved').length}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-white/[0.06] pb-2.5">
+                      <span className="text-[#9CA3AF]">Approved yachts &amp; cars</span>
+                      <span className="text-[#F4F4F0] font-mono font-semibold tabular-nums">
+                        {charters.filter((c) => c.approvalStatus === 'approved').length}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-white/[0.06] pb-2.5">
+                      <span className="text-[#9CA3AF]">Verified partners</span>
+                      <span className="text-[#F4F4F0] font-mono font-semibold tabular-nums">
+                        {providers.filter((p) => p.approvalStatus === 'approved').length}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-b border-white/[0.06] pb-2.5">
+                      <span className="text-[#9CA3AF]">Investment assets</span>
+                      <span className="text-[#F4F4F0] font-mono font-semibold tabular-nums">
+                        {properties.filter((p) => p.approvalStatus === 'approved').length}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#9CA3AF]">Open inquiries</span>
+                      <span className="text-[#E5B84B] font-mono font-semibold tabular-nums">
+                        {inquiries.filter((i) => i.status !== 'closed').length}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Incoming Investment Inquiries Queue */}
+                <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
+                  <div>
+                    <h3 className="font-display font-semibold text-base text-[#F4F4F0] flex items-center gap-2">
+                      <Building2 className="w-4 h-4 text-[#E5B84B]" />
+                      <span>Investment Reservation Inquiries</span>
+                    </h3>
+                    <p className="text-xs text-[#9CA3AF] mt-0.5">
+                      Review acquisition inquiries submitted through the ROI Yield Simulator.
+                    </p>
+                  </div>
+
+                  {inquiries.length === 0 ? (
+                    <p className="text-xs text-[#9CA3AF] py-6 text-center border border-dashed border-white/[0.1] rounded-lg">
+                      No investment reservation inquiries logged yet.
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {inquiries.map((inq) => (
+                        <div
+                          key={inq.id}
+                          className="p-4 border border-white/[0.08] rounded-lg bg-[#101215] space-y-2.5 text-xs"
+                        >
+                          <div className="flex justify-between items-start gap-2">
+                            <div>
+                              <span className="font-semibold text-sm text-[#F4F4F0] block">
+                                {inq.propertyTitle}
+                              </span>
+                              <span className="text-[#9CA3AF]">
+                                {inq.clientName} · {inq.clientEmail}
+                              </span>
+                            </div>
+                            <span className="capitalize px-2 py-0.5 rounded bg-[#E5B84B]/15 text-[#E5B84B] font-medium">
+                              {inq.status.replace('_', ' ')}
+                            </span>
+                          </div>
+                          <div className="font-mono text-[#D1D5DB] tabular-nums">
+                            Budget: ${inq.customBudget.toLocaleString()} · Target Yield: {inq.projectedNetYield}% ({inq.occupancyProjection}% occ @ ${inq.adrProjection}/nt)
+                          </div>
+                          {inq.notes && <p className="text-[#9CA3AF] italic">"{inq.notes}"</p>}
+                          <div className="flex flex-wrap gap-2 pt-1">
+                            {inq.status === 'new' && (
+                              <button
+                                type="button"
+                                onClick={() => onUpdateInquiryStatus(inq.id, 'in_review')}
+                                className="px-3 py-1 bg-[#23272F] hover:bg-[#2E3440] text-[#F4F4F0] rounded text-xs cursor-pointer"
+                              >
+                                Move to Review
+                              </button>
+                            )}
+                            {inq.status !== 'reserved' && inq.status !== 'closed' && (
+                              <button
+                                type="button"
+                                onClick={() => onUpdateInquiryStatus(inq.id, 'reserved', inq.propertyId)}
+                                className="px-3 py-1 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded text-xs cursor-pointer"
+                              >
+                                Reserve Unit
+                              </button>
+                            )}
+                            {inq.status !== 'closed' && (
+                              <button
+                                type="button"
+                                onClick={() => onUpdateInquiryStatus(inq.id, 'closed')}
+                                className="px-3 py-1 border border-white/[0.12] text-[#9CA3AF] hover:text-[#F4F4F0] rounded text-xs cursor-pointer"
+                              >
+                                Close
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Cross-User KYC Identity Verification Queue (Admin) */}
+                <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
+                  <div>
+                    <h3 className="font-display font-semibold text-base text-[#F4F4F0] flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-[#E5B84B]" />
+                      <span>
+                        {t(
+                          `Очередь проверки KYC и документов (${pendingKycUsers.length})`,
+                          `Member KYC & Document Verification Queue (${pendingKycUsers.length})`
+                        )}
+                      </span>
+                    </h3>
+                    <p className="text-xs text-[#9CA3AF] mt-0.5">
+                      {t(
+                        'Проверяйте паспорта, визы и выписки пользователей перед заселением или подключением статуса резидента/собственника.',
+                        'Verify submitted passports, visas, and proof-of-funds across member accounts.'
+                      )}
+                    </p>
+                  </div>
+
+                  {pendingKycUsers.length === 0 ? (
+                    <p className="text-xs text-[#9CA3AF] py-6 text-center border border-dashed border-white/[0.1] rounded-lg">
+                      {t('Нет документов, ожидающих KYC-проверки.', 'No user KYC documents awaiting verification.')}
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                      {pendingKycUsers.map((item) => (
+                        <div
+                          key={item.uid}
+                          className="p-4 border border-white/[0.08] rounded-xl bg-[#101215] space-y-3"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <span className="font-semibold text-sm text-[#F4F4F0] block">
+                                {item.name}
+                              </span>
+                              <span className="text-[#9CA3AF]">
+                                {item.email} · {item.nationality}
+                              </span>
+                              <span className="text-[11px] font-mono text-[#D1D5DB] block mt-0.5">
+                                Roles: {item.activeRoles.join(' / ')}
+                              </span>
+                            </div>
+                            <span
+                              className={`capitalize px-2 py-0.5 rounded font-semibold shrink-0 ${
+                                item.kycStatus === 'verified'
+                                  ? 'bg-emerald-500/15 text-emerald-400'
+                                  : item.kycStatus === 'pending'
+                                    ? 'bg-amber-500/15 text-amber-300'
+                                    : 'bg-white/10 text-[#9CA3AF]'
+                              }`}
+                            >
+                              {item.kycStatus}
+                            </span>
+                          </div>
+
+                          <div className="space-y-2">
+                            {item.documents
+                              .filter((d) => d.status !== 'missing')
+                              .map((docItem) => {
+                                const docKey = `${item.uid}_${docItem.id}`;
+                                const isBusy = busyKycDocKey === docKey;
+                                return (
+                                  <div
+                                    key={docItem.id}
+                                    className="p-2.5 rounded-lg bg-[#0B0C0E] border border-white/[0.06] space-y-2"
+                                  >
+                                    <div className="flex items-center justify-between gap-2">
+                                      <div className="min-w-0">
+                                        <span className="font-medium text-[#F4F4F0] block truncate">
+                                          {docItem.type.replace(/_/g, ' ')}: {docItem.name}
+                                        </span>
+                                        <span className="text-[11px] text-[#9CA3AF] font-mono">
+                                          {docItem.fileSize || 'PDF'} · {docItem.uploadedAt || 'Submitted'}
+                                          {docItem.notes ? ` · ${docItem.notes}` : ''}
+                                        </span>
+                                      </div>
+                                      <span
+                                        className={`capitalize font-semibold shrink-0 ${
+                                          docItem.status === 'verified'
+                                            ? 'text-emerald-400'
+                                            : 'text-[#E5B84B]'
+                                        }`}
+                                      >
+                                        {docItem.status}
+                                      </span>
+                                    </div>
+
+                                    {docItem.status === 'uploaded' && (onApproveKycDoc || onRejectKycDoc) && (
+                                      <div className="space-y-1.5 pt-1 border-t border-white/[0.06]">
+                                        <input
+                                          type="text"
+                                          value={kycRejectNotesByDoc[docKey] || ''}
+                                          onChange={(e) =>
+                                            setKycRejectNotesByDoc({
+                                              ...kycRejectNotesByDoc,
+                                              [docKey]: e.target.value,
+                                            })
+                                          }
+                                          placeholder={t(
+                                            'Причина доработки (если отклонить)...',
+                                            'Revision note (if requesting re-upload)...'
+                                          )}
+                                          className="w-full px-2.5 py-1 bg-[#141619] border border-white/[0.1] rounded text-[#F4F4F0]"
+                                        />
+                                        <div className="flex gap-2">
+                                          {onApproveKycDoc && (
+                                            <button
+                                              type="button"
+                                              disabled={isBusy}
+                                              onClick={async () => {
+                                                setBusyKycDocKey(docKey);
+                                                try {
+                                                  await onApproveKycDoc(item.uid, docItem.id);
+                                                } finally {
+                                                  setBusyKycDocKey(null);
+                                                }
+                                              }}
+                                              className="px-3 py-1 bg-emerald-500 hover:bg-emerald-400 text-[#0B0C0E] font-semibold rounded cursor-pointer disabled:opacity-50"
+                                            >
+                                              {isBusy ? t('Проверка...', 'Verifying...') : t('Подтвердить KYC', 'Verify Document')}
+                                            </button>
+                                          )}
+                                          {onRejectKycDoc && (
+                                            <button
+                                              type="button"
+                                              disabled={isBusy}
+                                              onClick={async () => {
+                                                setBusyKycDocKey(docKey);
+                                                try {
+                                                  await onRejectKycDoc(
+                                                    item.uid,
+                                                    docItem.id,
+                                                    kycRejectNotesByDoc[docKey] ||
+                                                      'Please re-upload a clearer document scan.'
+                                                  );
+                                                } finally {
+                                                  setBusyKycDocKey(null);
+                                                }
+                                              }}
+                                              className="px-3 py-1 border border-rose-500/40 text-rose-300 hover:bg-rose-500/10 rounded cursor-pointer disabled:opacity-50"
+                                            >
+                                              {t('На доработку', 'Request Revision')}
+                                            </button>
+                                          )}
+                                        </div>
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Customer Enquiries & 2-Way Concierge Inbox */}
+                <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <h3 className="font-display font-semibold text-base text-[#F4F4F0] flex items-center gap-2">
+                        <MessageSquare className="w-4 h-4 text-[#E5B84B]" />
+                        <span>
+                          Customer Enquiries &amp; 2-Way Concierge Threads ({enquiries.length})
+                        </span>
+                      </h3>
+                      <p className="text-xs text-[#9CA3AF] mt-0.5">
+                        Direct enquiries, life-situation requests &amp; booking questions routed to {ADMIN_CONTACT_EMAIL} &amp; WhatsApp {ADMIN_WHATSAPP_DISPLAY}.
+                      </p>
+                    </div>
+                  </div>
+
+                  {enquiries.length === 0 ? (
+                    <p className="text-xs text-[#9CA3AF] py-6 text-center border border-dashed border-white/[0.1] rounded-lg">
+                      No customer enquiries received yet.
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                      {enquiries.map((enq) => {
+                        const cleanPhone = (enq.clientPhone || '').replace(/[^\d]/g, '');
+                        const thread =
+                          Array.isArray(enq.messages) && enq.messages.length > 0
+                            ? enq.messages
+                            : [
+                                {
+                                  senderRole: 'client' as const,
+                                  senderName: enq.clientName,
+                                  text: enq.message,
+                                  sentAtText: enq.createdAtText || '',
+                                },
+                                ...(enq.adminReply
+                                  ? [
+                                      {
+                                        senderRole: 'admin' as const,
+                                        senderName: 'Concierge',
+                                        text: enq.adminReply,
+                                        sentAtText: enq.createdAtText || '',
+                                      },
+                                    ]
+                                  : []),
+                              ];
+                        return (
+                          <div
+                            key={enq.id}
+                            className="p-4 border border-white/[0.08] rounded-xl bg-[#101215] space-y-2.5"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="space-y-0.5 min-w-0">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="text-[11px] px-1.5 py-0.5 rounded bg-[#E5B84B]/15 text-[#E5B84B] capitalize font-medium">
+                                    {enq.enquiryType.replace(/_/g, ' ')}
+                                  </span>
+                                  {enq.situationCategory && (
+                                    <span className="text-[11px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 capitalize">
+                                      {enq.situationCategory.replace(/_/g, ' ')}
+                                      {enq.urgency ? ` · ${enq.urgency}` : ''}
+                                    </span>
+                                  )}
+                                  {enq.propertyCode && (
+                                    <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[#0B0C0E] border border-white/[0.1] text-[#F4F4F0]">
+                                      ID: {enq.propertyCode}
+                                    </span>
+                                  )}
+                                </div>
+                                <span className="font-semibold text-sm text-[#F4F4F0] block truncate">
+                                  {enq.subjectTitle}
+                                </span>
+                                <span className="text-[#9CA3AF] block">
+                                  {enq.clientName} · {enq.clientEmail}
+                                  {enq.clientPhone ? ` · ${enq.clientPhone}` : ''}
+                                </span>
+                              </div>
+                              <span
+                                className={`capitalize px-2 py-0.5 rounded font-medium shrink-0 ${
+                                  enq.status === 'replied'
+                                    ? 'bg-emerald-500/15 text-emerald-400'
+                                    : enq.status === 'closed'
+                                      ? 'bg-white/10 text-[#9CA3AF]'
+                                      : 'bg-amber-500/15 text-amber-300'
+                                }`}
+                              >
+                                {enq.status}
+                              </span>
+                            </div>
+
+                            {(enq.unitName || enq.checkInDate || enq.relatedBookingId) && (
+                              <div className="text-[11px] font-mono text-[#D1D5DB] bg-[#0B0C0E] px-2.5 py-1.5 rounded border border-white/[0.06]">
+                                {enq.unitName ? `Unit: ${enq.unitName}` : ''}
+                                {enq.checkInDate
+                                  ? `${enq.unitName ? ' · ' : ''}Dates: ${enq.checkInDate}${enq.checkOutDate ? ` → ${enq.checkOutDate}` : ''}`
+                                  : ''}
+                                {enq.guests ? ` · ${enq.guests} guests` : ''}
+                                {enq.relatedBookingId ? ` · Booking: ${enq.relatedBookingId}` : ''}
+                              </div>
+                            )}
+
+                            <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                              {thread.map((msg, idx) => (
+                                <div
+                                  key={`${enq.id}_ad_${idx}`}
+                                  className={`p-2 rounded-lg border ${
+                                    msg.senderRole === 'client'
+                                      ? 'bg-[#0B0C0E] border-white/[0.08] text-[#D1D5DB]'
+                                      : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-200'
+                                  }`}
+                                >
+                                  <div className="flex justify-between gap-2 text-[10px] uppercase font-semibold">
+                                    <span>{msg.senderName}</span>
+                                    {msg.sentAtText && <span className="font-mono opacity-75">{msg.sentAtText}</span>}
+                                  </div>
+                                  <p className="mt-0.5 leading-relaxed">{msg.text}</p>
+                                </div>
+                              ))}
+                            </div>
+
+                            {(onAppendEnquiryMessage || onReplyEnquiry) && enq.status !== 'closed' && (
+                              <div className="space-y-2 pt-2 border-t border-white/[0.06]">
+                                <input
+                                  type="text"
+                                  placeholder="Type reply visible in client My Hub..."
+                                  value={replyDraftByEnq[enq.id] ?? ''}
+                                  onChange={(e) =>
+                                    setReplyDraftByEnq({
+                                      ...replyDraftByEnq,
+                                      [enq.id]: e.target.value,
+                                    })
+                                  }
+                                  className="w-full px-2.5 py-1.5 bg-[#0B0C0E] border border-white/[0.1] rounded text-[#F4F4F0]"
+                                />
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <button
+                                    type="button"
+                                    disabled={replyingEnqId === enq.id}
+                                    onClick={async () => {
+                                      const text =
+                                        (replyDraftByEnq[enq.id] || '').trim() ||
+                                        'Thank you — our concierge will follow up shortly.';
+                                      setReplyingEnqId(enq.id);
+                                      try {
+                                        if (onAppendEnquiryMessage) {
+                                          await onAppendEnquiryMessage({
+                                            enquiryId: enq.id,
+                                            text,
+                                            nextStatus: 'replied',
+                                          });
+                                        } else if (onReplyEnquiry) {
+                                          await onReplyEnquiry({
+                                            enquiryId: enq.id,
+                                            status: 'replied',
+                                            adminReply: text,
+                                          });
+                                        }
+                                        setReplyDraftByEnq({ ...replyDraftByEnq, [enq.id]: '' });
+                                      } finally {
+                                        setReplyingEnqId(null);
+                                      }
+                                    }}
+                                    className="px-3 py-1.5 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded inline-flex items-center gap-1 cursor-pointer"
+                                  >
+                                    <Send className="w-3 h-3" />
+                                    <span>Send Reply</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={replyingEnqId === enq.id}
+                                    onClick={async () => {
+                                      setReplyingEnqId(enq.id);
+                                      try {
+                                        if (onAppendEnquiryMessage && (replyDraftByEnq[enq.id] || '').trim()) {
+                                          await onAppendEnquiryMessage({
+                                            enquiryId: enq.id,
+                                            text: (replyDraftByEnq[enq.id] || '').trim(),
+                                            nextStatus: 'closed',
+                                          });
+                                        } else if (onReplyEnquiry) {
+                                          await onReplyEnquiry({
+                                            enquiryId: enq.id,
+                                            status: 'closed',
+                                            adminReply: replyDraftByEnq[enq.id] ?? enq.adminReply,
+                                          });
+                                        }
+                                      } finally {
+                                        setReplyingEnqId(null);
+                                      }
+                                    }}
+                                    className="px-2.5 py-1.5 border border-white/[0.12] text-[#9CA3AF] hover:text-[#F4F4F0] rounded cursor-pointer"
+                                  >
+                                    Close
+                                  </button>
+                                  {enq.clientEmail && (
+                                    <a
+                                      href={`mailto:${enq.clientEmail}?subject=${encodeURIComponent(`Re: ${enq.subjectTitle}`)}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="px-2.5 py-1.5 bg-[#23272F] text-[#F4F4F0] rounded inline-flex items-center gap-1"
+                                    >
+                                      <Mail className="w-3 h-3 text-[#E5B84B]" />
+                                      <span>Email</span>
+                                    </a>
+                                  )}
+                                  {cleanPhone && (
+                                    <a
+                                      href={`https://wa.me/${cleanPhone}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="px-2.5 py-1.5 bg-emerald-600/20 text-emerald-300 rounded inline-flex items-center gap-1"
+                                    >
+                                      <MessageCircle className="w-3 h-3" />
+                                      <span>WhatsApp</span>
+                                    </a>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Admin Direct Property & Rate Studio */}
+                {onCreateComplex && (
+                  <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <h3 className="font-display font-semibold text-base text-[#F4F4F0]">
+                          Unified Property Catalog — Rentals &amp; Sales ({propertyComplexes.length})
+                        </h3>
+                        <p className="text-xs text-[#9CA3AF] mt-0.5">
+                          Single real estate data model with unique Property IDs, seasonal rates, and sale/rental unit plans.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingComplex(null);
+                          setStudioOpen(true);
+                        }}
+                        className="px-4 py-2 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold text-xs rounded-lg inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add Property Listing</span>
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                      {propertyComplexes.map((prop) => (
+                        <div
+                          key={prop.id}
+                          className="p-4 bg-[#101215] border border-white/[0.08] rounded-xl flex items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0">
+                            <span className="font-mono text-[11px] text-[#E5B84B] block">
+                              ID: {getPropertyDisplayCode(prop)} · {prop.approvalStatus}
+                            </span>
+                            <span className="font-semibold text-sm text-[#F4F4F0] block truncate">
+                              {prop.title}
+                            </span>
+                            <span className="text-[#9CA3AF] font-mono tabular-nums block">
+                              {prop.area}
+                              {prop.minPricePerNight > 0 ? ` · $${prop.minPricePerNight}/nt` : ''}
+                              {prop.minSalePrice > 0 ? ` · $${prop.minSalePrice.toLocaleString()}` : ''}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingComplex(prop);
+                              setStudioOpen(true);
+                            }}
+                            className="px-3 py-1.5 bg-[#23272F] hover:bg-[#E5B84B] text-[#F4F4F0] hover:text-[#0B0C0E] font-semibold rounded-lg shrink-0 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                            <span>Edit</span>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </motion.div>
+        )}
+
+        {/* 4. CRM PIPELINE */}
+        {consoleView === 'crm' && (
+          <motion.div
+            key="crm"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.16 }}
+            className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-5"
+          >
+            <div>
+              <h3 className="font-display font-semibold text-base text-[#F4F4F0]">
+                Expat &amp; Investor Pipeline
+              </h3>
+              <p className="text-xs text-[#9CA3AF] mt-0.5">
+                Live CRM lead records synced to client sign-ups, bookings, and investment inquiries.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              {[
+                { stage: 'lead' as const, next: 'contacted' as const, title: 'New Leads' },
+                { stage: 'contacted' as const, next: 'negotiation' as const, title: 'Qualified' },
+                { stage: 'negotiation' as const, next: 'closed' as const, title: 'In Filing' },
+                { stage: 'closed' as const, next: null, title: 'Active Client' },
+              ].map((col) => {
+                const stageLeads = leads.filter((l) => l.pipelineStage === col.stage);
+                return (
+                  <div
+                    key={col.stage}
+                    className="p-4 rounded-lg border border-white/[0.08] bg-[#101215] flex flex-col gap-3 min-h-[240px]"
+                  >
+                    <div className="flex justify-between items-center border-b border-white/[0.06] pb-2 text-xs">
+                      <span className="font-medium text-[#F4F4F0]">{col.title}</span>
+                      <span className="font-mono text-[#9CA3AF] tabular-nums">{stageLeads.length}</span>
+                    </div>
+
+                    <div className="space-y-2.5 flex-1">
+                      {stageLeads.map((lead) => (
+                        <div
+                          key={lead.id}
+                          className="bg-[#141619] p-3.5 rounded-lg border border-white/[0.06] text-xs space-y-2"
+                        >
+                          <div className="flex justify-between items-center gap-2">
+                            <span className="font-medium text-[#F4F4F0] truncate">{lead.name}</span>
+                            <span className="text-[#E5B84B] shrink-0">{lead.nationality}</span>
+                          </div>
+                          <span className="text-[#9CA3AF] block truncate">{lead.email}</span>
+                          <div className="flex justify-between items-center pt-1.5 border-t border-white/[0.05] text-[11px]">
+                            <span className="text-[#9CA3AF] capitalize">
+                              {lead.lifecycleStage.replace(/_/g, ' ')}
+                            </span>
+                            <span className="font-mono font-semibold text-[#F4F4F0] tabular-nums">
+                              ${lead.dealSize.toLocaleString()}
+                            </span>
+                          </div>
+                          {isAdmin && col.next && (
+                            <button
+                              type="button"
+                              onClick={() => onUpdateLeadStage(lead.id, col.next!)}
+                              className="w-full py-1.5 bg-[#23272F] hover:bg-[#2E3440] text-[#F4F4F0] rounded text-[11px] font-medium inline-flex items-center justify-center gap-1 cursor-pointer"
+                            >
+                              <span>Advance Stage</span>
+                              <ArrowRight className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </motion.div>
+        )}
+
+        {/* 5. FINANCE CONSOLE */}
+        {consoleView === 'finance' && (
+          <motion.div
+            key="finance"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.16 }}
+            className="space-y-6"
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-[#141619] p-5 border border-white/[0.08] rounded-xl">
+                <span className="text-xs text-[#9CA3AF] block">{t('Общий оборот (GMV)', 'Total GMV')}</span>
+                <span className="text-2xl font-display font-bold text-[#F4F4F0] font-mono tabular-nums mt-1 block">
+                  {formatPrice(totalGmv)}
+                </span>
+                <p className="text-xs text-[#9CA3AF] mt-1">{t('Аренда, сервисы и бронирования', 'Rentals, services & reservations')}</p>
+              </div>
+
+              <div className="bg-[#141619] p-5 border border-white/[0.08] rounded-xl">
+                <span className="text-xs text-[#9CA3AF] block">{t('Комиссия платформы', 'Platform commission')}</span>
+                <span className="text-2xl font-display font-bold text-[#E5B84B] font-mono tabular-nums mt-1 block">
+                  {formatPrice(totalCommission)}
+                </span>
+                <p className="text-xs text-[#9CA3AF] mt-1">{t('Средняя ставка 10–15%', 'Blended 10–15% take rate')}</p>
+              </div>
+
+              <div className="bg-[#141619] p-5 border border-white/[0.08] rounded-xl">
+                <span className="text-xs text-[#9CA3AF] block">{t('Выплаты партнёрам', 'Partner payouts')}</span>
+                <span className="text-2xl font-display font-bold text-[#F4F4F0] font-mono tabular-nums mt-1 block">
+                  {formatPrice(totalPayout)}
+                </span>
+                <p className="text-xs text-[#9CA3AF] mt-1">{t('Начислено верифицированным партнёрам', 'Disbursed to vetted partners')}</p>
+              </div>
+
+              <div className="bg-[#141619] p-5 border border-white/[0.08] rounded-xl">
+                <span className="text-xs text-[#9CA3AF] block">{t('Средства на защите', 'Protected funds held')}</span>
+                <span className="text-2xl font-display font-bold text-[#F4F4F0] font-mono tabular-nums mt-1 block">
+                  {formatPrice(escrowHolding)}
+                </span>
+                <p className="text-xs text-[#9CA3AF] mt-1">{t('До подтверждения заселения / сдачи', 'Pending client completion sign-off')}</p>
+              </div>
+            </div>
+
+            <div className="bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4">
+              <div>
+                <h3 className="font-display font-semibold text-base text-[#F4F4F0]">
+                  {t('Счета и реестр сплит-выплат', 'Invoices & Split-Payment Ledger')}
+                </h3>
+                <p className="text-xs text-[#9CA3AF] mt-0.5">
+                  {t('Контроль транзакций, комиссий и выгрузка квитанций.', 'Audit transacted funds and download tax invoice receipts.')}
+                </p>
+              </div>
+
+              {invoices.length === 0 ? (
+                <p className="text-xs text-[#9CA3AF] py-8 text-center border border-dashed border-white/[0.1] rounded-lg">
+                  {t(
+                    'Счетов пока нет. После оформления брони или услуги здесь появится запись реестра.',
+                    'No invoices generated yet. Book a residence or service order to create a ledger entry.'
+                  )}
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs text-[#D1D5DB]">
+                    <thead>
+                      <tr className="border-b border-white/[0.08] text-[#9CA3AF]">
+                        <th className="py-3 pr-4 font-medium">{t('Счёт / чек', 'Invoice / Receipt')}</th>
+                        <th className="py-3 pr-4 font-medium">{t('Клиент', 'Client')}</th>
+                        <th className="py-3 pr-4 font-medium text-right">{t('Сумма', 'Gross')}</th>
+                        <th className="py-3 pr-4 font-medium text-right">{t('Комиссия', 'Commission')}</th>
+                        <th className="py-3 pr-4 font-medium text-right">{t('Доля партнёра', 'Partner Share')}</th>
+                        <th className="py-3 pr-4 font-medium">{t('Оплата / Статус', 'Method / Status')}</th>
+                        <th className="py-3 pr-4 font-medium">{t('Тип', 'Type')}</th>
+                        <th className="py-3 text-right font-medium">{t('Действия', 'Actions')}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/[0.05]">
+                      {invoices.map((inv) => {
+                        const canManageInv =
+                          Boolean(onReleaseOrRefundInvoice) &&
+                          (isAdmin || inv.payeeId === currentUid || inv.userId === currentUid);
+                        return (
+                          <tr key={inv.id} className="hover:bg-white/[0.02] transition-colors">
+                            <td className="py-3.5 pr-4 font-mono text-[#F4F4F0] tabular-nums">
+                              <span className="block">{inv.id}</span>
+                              {inv.receiptNumber && (
+                                <span className="text-[10px] text-[#9CA3AF] block">{inv.receiptNumber}</span>
+                              )}
+                            </td>
+                            <td className="py-3.5 pr-4 font-medium text-[#F4F4F0]">{inv.clientName}</td>
+                            <td className="py-3.5 pr-4 font-mono text-[#F4F4F0] text-right tabular-nums">
+                              {formatPrice(inv.amount)}
+                            </td>
+                            <td className="py-3.5 pr-4 font-mono text-[#E5B84B] text-right tabular-nums">
+                              {formatPrice(inv.platformCommission)}
+                            </td>
+                            <td className="py-3.5 pr-4 font-mono text-[#9CA3AF] text-right tabular-nums">
+                              {formatPrice(inv.providerPayout)}
+                            </td>
+                            <td className="py-3.5 pr-4 capitalize">
+                              <span
+                                className={`font-medium block ${
+                                  inv.status === 'paid'
+                                    ? 'text-emerald-400'
+                                    : inv.status === 'escrow'
+                                      ? 'text-[#E5B84B]'
+                                      : inv.status === 'refunded'
+                                        ? 'text-sky-400'
+                                        : 'text-rose-400'
+                                }`}
+                              >
+                                {inv.status}
+                              </span>
+                              {inv.paymentMethod && (
+                                <span className="text-[10px] text-[#9CA3AF] font-mono">
+                                  {inv.paymentMethod.replace('_', ' ')}
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-3.5 pr-4 capitalize text-[#9CA3AF]">{inv.billingType}</td>
+                            <td className="py-3.5 text-right">
+                              <div className="inline-flex items-center justify-end gap-1.5">
+                                {canManageInv && inv.status === 'escrow' && (
+                                  <button
+                                    type="button"
+                                    disabled={busyInvoiceId === inv.id}
+                                    onClick={async () => {
+                                      setBusyInvoiceId(inv.id);
+                                      try {
+                                        await onReleaseOrRefundInvoice?.({
+                                          invoice: inv,
+                                          nextStatus: 'paid',
+                                        });
+                                      } finally {
+                                        setBusyInvoiceId(null);
+                                      }
+                                    }}
+                                    className="px-2 py-1 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-[11px] font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
+                                  >
+                                    {t('Выплатить', 'Release')}
+                                  </button>
+                                )}
+                                {canManageInv && (inv.status === 'escrow' || inv.status === 'unpaid') && (
+                                  <button
+                                    type="button"
+                                    disabled={busyInvoiceId === inv.id}
+                                    onClick={async () => {
+                                      setBusyInvoiceId(inv.id);
+                                      try {
+                                        await onReleaseOrRefundInvoice?.({
+                                          invoice: inv,
+                                          nextStatus: 'refunded',
+                                        });
+                                      } finally {
+                                        setBusyInvoiceId(null);
+                                      }
+                                    }}
+                                    className="px-2 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-[11px] font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
+                                  >
+                                    {t('Возврат', 'Refund')}
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => handleDownloadInvoice(inv)}
+                                  className="p-2 border border-white/[0.1] hover:border-white/25 hover:bg-white/[0.04] text-[#F4F4F0] rounded-md transition-colors cursor-pointer"
+                                  title="Download tax invoice receipt"
+                                  aria-label={`Download invoice ${inv.id}`}
+                                >
+                                  <Download className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+
+        {/* 6. 24/7 EMERGENCY DISPATCH & 40+ TEAM ROSTER */}
+        {consoleView === 'dispatch' && (
+          <motion.div
+            key="dispatch"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.16 }}
+            className="grid grid-cols-1 lg:grid-cols-12 gap-6"
+          >
+            <div className="lg:col-span-7 bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="font-display font-semibold text-base text-[#F4F4F0] flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 text-rose-400" />
+                    <span>Live 24/7 Emergency SOS Queue ({emergencyRequests.length})</span>
+                  </h3>
+                  <p className="text-xs text-[#9CA3AF] mt-0.5">
+                    {isAdmin
+                      ? 'Assign Phuket medical, legal, engineering, or airport specialists immediately.'
+                      : 'Showing your submitted SOS requests and assigned duty specialist.'}
+                  </p>
+                </div>
+              </div>
+
+              {emergencyRequests.length === 0 ? (
+                <div className="p-8 border border-dashed border-white/[0.12] rounded-lg text-center text-xs text-[#9CA3AF]">
+                  No active SOS incidents. Emergency tickets from the header SOS button route here instantly.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {emergencyRequests.map((sos) => {
+                    const selectedStaffId =
+                      dispatchStaffBySos[sos.id] ||
+                      sos.assignedStaffId ||
+                      staffRoster[0]?.id ||
+                      '';
+                    const staffObj = staffRoster.find((s) => s.id === selectedStaffId);
+                    return (
+                      <div
+                        key={sos.id}
+                        className="p-4 border border-white/[0.08] rounded-lg bg-[#101215] space-y-3 text-xs"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <span className="font-semibold text-sm text-[#F4F4F0] block">
+                              {sos.clientName} · {sos.category.replace('_', ' ').toUpperCase()}
+                            </span>
+                            <span className="text-[#9CA3AF] font-mono">
+                              {sos.contactPhone} · {sos.locationText} · SLA {sos.slaTargetMinutes}m
+                            </span>
+                          </div>
+                          <span
+                            className={`px-2 py-0.5 rounded font-medium capitalize ${
+                              sos.status === 'resolved'
+                                ? 'bg-emerald-500/15 text-emerald-400'
+                                : sos.status === 'new'
+                                  ? 'bg-rose-500/15 text-rose-300'
+                                  : 'bg-[#E5B84B]/15 text-[#E5B84B]'
+                            }`}
+                          >
+                            {sos.status.replace('_', ' ')}
+                          </span>
+                        </div>
+
+                        <p className="text-[#D1D5DB] leading-relaxed">{sos.description}</p>
+
+                        {sos.assignedStaffName && (
+                          <p className="text-emerald-400">
+                            Assigned Specialist: {sos.assignedStaffName}
+                          </p>
+                        )}
+
+                        {isAdmin && onDispatchEmergency && sos.status !== 'resolved' && sos.status !== 'cancelled' && (
+                          <div className="pt-2 border-t border-white/[0.06] space-y-2">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              <select
+                                value={selectedStaffId}
+                                onChange={(e) =>
+                                  setDispatchStaffBySos({
+                                    ...dispatchStaffBySos,
+                                    [sos.id]: e.target.value,
+                                  })
+                                }
+                                className="px-2.5 py-1.5 bg-[#0B0C0E] border border-white/[0.1] rounded text-[#F4F4F0]"
+                              >
+                                {staffRoster.map((st) => (
+                                  <option key={st.id} value={st.id}>
+                                    {st.name} ({st.department})
+                                  </option>
+                                ))}
+                              </select>
+                              <input
+                                type="text"
+                                placeholder="Dispatch note (ambulance ETA, lawyer en route)..."
+                                value={dispatchNotesBySos[sos.id] ?? sos.dispatchNotes ?? ''}
+                                onChange={(e) =>
+                                  setDispatchNotesBySos({
+                                    ...dispatchNotesBySos,
+                                    [sos.id]: e.target.value,
+                                  })
+                                }
+                                className="px-2.5 py-1.5 bg-[#0B0C0E] border border-white/[0.1] rounded text-[#F4F4F0]"
+                              />
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                disabled={dispatchingSosId === sos.id}
+                                onClick={async () => {
+                                  setDispatchingSosId(sos.id);
+                                  try {
+                                    await onDispatchEmergency({
+                                      sosId: sos.id,
+                                      status: 'dispatched',
+                                      assignedStaff: staffObj,
+                                      dispatchNotes: dispatchNotesBySos[sos.id] ?? sos.dispatchNotes,
+                                    });
+                                  } finally {
+                                    setDispatchingSosId(null);
+                                  }
+                                }}
+                                className="px-3 py-1.5 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded cursor-pointer"
+                              >
+                                Assign &amp; Dispatch
+                              </button>
+                              <button
+                                type="button"
+                                disabled={dispatchingSosId === sos.id}
+                                onClick={async () => {
+                                  setDispatchingSosId(sos.id);
+                                  try {
+                                    await onDispatchEmergency({
+                                      sosId: sos.id,
+                                      status: 'on_site',
+                                      assignedStaff: staffObj,
+                                      dispatchNotes: dispatchNotesBySos[sos.id] ?? sos.dispatchNotes,
+                                    });
+                                  } finally {
+                                    setDispatchingSosId(null);
+                                  }
+                                }}
+                                className="px-3 py-1.5 bg-[#23272F] hover:bg-[#2E3440] text-[#F4F4F0] rounded cursor-pointer"
+                              >
+                                Mark On-Site
+                              </button>
+                              <button
+                                type="button"
+                                disabled={dispatchingSosId === sos.id}
+                                onClick={async () => {
+                                  setDispatchingSosId(sos.id);
+                                  try {
+                                    await onDispatchEmergency({
+                                      sosId: sos.id,
+                                      status: 'resolved',
+                                      assignedStaff: staffObj,
+                                      dispatchNotes: dispatchNotesBySos[sos.id] ?? sos.dispatchNotes,
+                                    });
+                                  } finally {
+                                    setDispatchingSosId(null);
+                                  }
+                                }}
+                                className="px-3 py-1.5 border border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10 rounded cursor-pointer"
+                              >
+                                Mark Resolved
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* 40+ Phuket Team Shift Roster */}
+            <div className="lg:col-span-5 bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4">
+              <div>
+                <h3 className="font-display font-semibold text-base text-[#F4F4F0] flex items-center gap-2">
+                  <Users className="w-4 h-4 text-[#E5B84B]" />
+                  <span>40+ On-Island Team Leads</span>
+                </h3>
+                <p className="text-xs text-[#9CA3AF] mt-0.5">
+                  Department leads covering Phuket medical, legal, engineering, housekeeping &amp; HKT airport desks.
+                </p>
+              </div>
+
+              <div className="space-y-2.5 max-h-[520px] overflow-y-auto pr-1">
+                {staffRoster.map((st) => (
+                  <div
+                    key={st.id}
+                    className="p-3.5 border border-white/[0.08] rounded-lg bg-[#101215] text-xs space-y-2"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="font-semibold text-[#F4F4F0] block">{st.name}</span>
+                        <span className="text-[#9CA3AF] block">{st.roleTitle}</span>
+                      </div>
+                      <span
+                        className={`px-2 py-0.5 rounded font-medium capitalize shrink-0 ${
+                          st.shiftStatus === 'on_duty'
+                            ? 'bg-emerald-500/15 text-emerald-400'
+                            : st.shiftStatus === 'busy'
+                              ? 'bg-[#E5B84B]/15 text-[#E5B84B]'
+                              : 'bg-white/10 text-[#9CA3AF]'
+                        }`}
+                      >
+                        {st.shiftStatus.replace('_', ' ')}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-[#9CA3AF] flex flex-wrap items-center justify-between gap-2">
+                      <span>{st.areaCoverage}</span>
+                      <span className="font-mono">SLA {st.responseSlaMinutes}m</span>
+                    </div>
+                    {isAdmin && onUpdateStaffShift && (
+                      <div className="flex gap-1.5 pt-1">
+                        {(['on_duty', 'busy', 'off_duty'] as const).map((status) => (
+                          <button
+                            key={status}
+                            type="button"
+                            onClick={() => void onUpdateStaffShift(st.id, status)}
+                            className={`px-2 py-1 rounded text-[11px] capitalize cursor-pointer ${
+                              st.shiftStatus === status
+                                ? 'bg-[#E5B84B] text-[#0B0C0E] font-semibold'
+                                : 'bg-[#141619] text-[#9CA3AF] hover:text-[#F4F4F0]'
+                            }`}
+                          >
+                            {status.replace('_', ' ')}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </motion.div>
+        )}
+
+        {/* 7. ADMIN VERTICAL BUILDER (EXTENSIBLE PLUGIN ARCHITECTURE) */}
+        {consoleView === 'verticals' && (
+          <motion.div
+            key="verticals"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.16 }}
+            className="grid grid-cols-1 lg:grid-cols-12 gap-6"
+          >
+            <div className="lg:col-span-7 bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4">
+              <div>
+                <h3 className="font-display font-semibold text-base text-[#F4F4F0] flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-[#E5B84B]" />
+                  <span>Registered Catalog Verticals ({catalogVerticals.length})</span>
+                </h3>
+                <p className="text-xs text-[#9CA3AF] mt-0.5">
+                  Every active vertical automatically drives tabs, filters, and submission schemas across Experiences and Services.
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                {catalogVerticals.map((v) => {
+                  const count = catalogOfferings.filter((o) => o.verticalId === v.id).length;
+                  return (
+                    <div
+                      key={v.id}
+                      className="p-4 border border-white/[0.08] rounded-lg bg-[#101215] text-xs space-y-2"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <span className="font-semibold text-sm text-[#F4F4F0] block">
+                            {v.title}
+                          </span>
+                          <span className="text-[#9CA3AF] capitalize">
+                            Group: {v.group} · Commission: {Math.round(v.commissionRate * 100)}% · SLA: {v.slaMinutes}m · {count} listings
+                          </span>
+                        </div>
+                        {isAdmin && onUpsertVertical && (
+                          <button
+                            type="button"
+                            onClick={() => void onUpsertVertical({ ...v, isActive: !v.isActive })}
+                            className={`px-3 py-1 rounded font-semibold cursor-pointer ${
+                              v.isActive
+                                ? 'bg-emerald-500/15 text-emerald-400'
+                                : 'bg-white/10 text-[#9CA3AF]'
+                            }`}
+                          >
+                            {v.isActive ? 'Active' : 'Paused'}
+                          </button>
+                        )}
+                      </div>
+                      <p className="text-[#9CA3AF]">{v.description}</p>
+                      <div className="text-[11px] text-[#E5B84B]">
+                        Tracks: {v.subcategories.join(' · ')}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 bg-[#141619] border border-white/[0.08] p-6 rounded-xl space-y-4 text-xs">
+              <h3 className="font-display font-semibold text-base text-[#F4F4F0]">
+                Launch New Catalog Vertical
+              </h3>
+              {!isAdmin ? (
+                <p className="text-[#9CA3AF]">
+                  Sign in with an Admin account to create or modify platform verticals.
+                </p>
+              ) : (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!newVert.title.trim() || !onUpsertVertical) return;
+                    setSavingVert(true);
+                    try {
+                      const cleanSlug =
+                        (newVert.slug.trim() || newVert.title.trim())
+                          .toLowerCase()
+                          .replace(/[^a-z0-9]+/g, '_')
+                          .replace(/^_+|_+$/g, '') || `vert_${Date.now()}`;
+                      const subcategories = newVert.subcategoriesCsv
+                        .split(',')
+                        .map((s) => s.trim())
+                        .filter(Boolean);
+                      const schema =
+                        newVert.attributeLabel.trim() && newVert.attributeKey.trim()
+                          ? [
+                              {
+                                key: newVert.attributeKey
+                                  .trim()
+                                  .replace(/[^a-zA-Z0-9_]/g, ''),
+                                label: newVert.attributeLabel.trim(),
+                                type: 'text' as const,
+                              },
+                            ]
+                          : [];
+
+                      await onUpsertVertical({
+                        id: cleanSlug,
+                        slug: cleanSlug,
+                        title: newVert.title.trim(),
+                        group: newVert.group,
+                        description:
+                          newVert.description.trim() ||
+                          'Custom service vertical.',
+                        commissionRate: Math.min(
+                          0.5,
+                          Math.max(0, Number(newVert.commissionRatePct) / 100)
+                        ),
+                        slaMinutes: Math.max(5, Number(newVert.slaMinutes) || 30),
+                        subcategories: subcategories.length > 0 ? subcategories : ['Featured'],
+                        attributeSchema: schema,
+                        isActive: true,
+                        sortOrder: catalogVerticals.length + 1,
+                      });
+                      setNewVert({
+                        title: '',
+                        slug: '',
+                        group: 'experiences',
+                        description: '',
+                        commissionRatePct: 12,
+                        slaMinutes: 30,
+                        subcategoriesCsv: '',
+                        attributeLabel: '',
+                        attributeKey: '',
+                      });
+                    } finally {
+                      setSavingVert(false);
+                    }
+                  }}
+                  className="space-y-3"
+                >
+                  <div>
+                    <label className="text-[#9CA3AF] block mb-1">Vertical Title *</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Helicopter & Private Jet Charters"
+                      value={newVert.title}
+                      onChange={(e) => setNewVert({ ...newVert, title: e.target.value })}
+                      className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">Group Target</label>
+                      <select
+                        value={newVert.group}
+                        onChange={(e) =>
+                          setNewVert({ ...newVert, group: e.target.value as VerticalGroup })
+                        }
+                        className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                      >
+                        <option value="experiences">Experiences Tab</option>
+                        <option value="services">Services Tab</option>
+                        <option value="mobility">Mobility / Fleet</option>
+                        <option value="custom">Custom Track</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">Take-Rate (%)</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={40}
+                        value={newVert.commissionRatePct}
+                        onChange={(e) =>
+                          setNewVert({
+                            ...newVert,
+                            commissionRatePct: Number(e.target.value),
+                          })
+                        }
+                        className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-[#9CA3AF] block mb-1">
+                      Subcategories (comma-separated)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Island Hopping, Airport Transfers, Custom Routes"
+                      value={newVert.subcategoriesCsv}
+                      onChange={(e) =>
+                        setNewVert({ ...newVert, subcategoriesCsv: e.target.value })
+                      }
+                      className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">Custom Field Label</label>
+                      <input
+                        type="text"
+                        placeholder="Aircraft Model"
+                        value={newVert.attributeLabel}
+                        onChange={(e) =>
+                          setNewVert({ ...newVert, attributeLabel: e.target.value })
+                        }
+                        className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">Field Key</label>
+                      <input
+                        type="text"
+                        placeholder="aircraftModel"
+                        value={newVert.attributeKey}
+                        onChange={(e) =>
+                          setNewVert({ ...newVert, attributeKey: e.target.value })
+                        }
+                        className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-[#9CA3AF] block mb-1">Description</label>
+                    <textarea
+                      rows={2}
+                      value={newVert.description}
+                      onChange={(e) => setNewVert({ ...newVert, description: e.target.value })}
+                      placeholder="Explain scope, SLA, and partner rules..."
+                      className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={savingVert}
+                    className="w-full py-2.5 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded-md cursor-pointer"
+                  >
+                    {savingVert ? 'Publishing Vertical...' : 'Create & Activate Vertical'}
+                  </button>
+                </form>
+              )}
+            </div>
+          </motion.div>
+        )}
+
+        {/* 8. PARTNER CRM, PROMO MANAGER & COMMISSION LEDGER */}
+        {(consoleView === 'partners' ||
+          consoleView === 'promos' ||
+          consoleView === 'commissions') &&
+          registries &&
+          onUpdatePartner &&
+          onUpsertPromotion &&
+          onDeletePromotion &&
+          onConfirmPartnerBooking && (
+            <motion.div
+              key={consoleView}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.16 }}
+            >
+              <AdminPlatformGrowthPanels
+                mode={consoleView}
+                destinations={destinations}
+                activeDestinationId={activeDestinationId}
+                registries={registries}
+                partnerAccounts={partnerAccounts}
+                promotions={promotions}
+                propertyComplexes={propertyComplexes}
+                catalogOfferings={catalogOfferings}
+                serviceProviders={providers}
+                bookings={bookings}
+                invoices={invoices}
+                onUpdatePartner={onUpdatePartner}
+                onUpsertPromotion={onUpsertPromotion}
+                onDeletePromotion={onDeletePromotion}
+                onConfirmPartnerBooking={onConfirmPartnerBooking}
+              />
+            </motion.div>
+          )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {studioOpen && onCreateComplex && (
+          <AdminPropertyStudioModal
+            isOpen={studioOpen}
+            onClose={() => {
+              setStudioOpen(false);
+              setEditingComplex(null);
+            }}
+            destinationId={activeDestinationId}
+            destinationName={destinationName}
+            isAdmin={isAdmin}
+            initialComplex={editingComplex}
+            bookings={bookings}
+            taxonomies={registries?.taxonomies}
+            onCreateComplex={async ({ complex, units }) => {
+              await onCreateComplex({
+                complex,
+                units,
+                initialUnit: units[0],
+              });
+            }}
+            onUpdateComplex={
+              onUpdateComplex
+                ? async ({ propertyId, patch, units }) => {
+                    await onUpdateComplex({ propertyId, patch, units });
+                  }
+                : undefined
+            }
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Admin / Partner Service Publisher Modal */}
+      <AnimatePresence>
+        {serviceModalOpen && onCreateProvider && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+          >
+            <motion.div
+              initial={{ scale: 0.97, y: 10 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.97, y: 10 }}
+              className="bg-[#141619] border border-white/[0.12] rounded-xl max-w-md w-full overflow-hidden text-xs"
+            >
+              <div className="px-6 py-4 border-b border-white/[0.08] flex items-center justify-between">
+                <span className="font-display font-semibold text-sm text-[#F4F4F0]">
+                  {isAdmin ? `Publish Service (${destinationName})` : `Apply to List Service (${destinationName})`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setServiceModalOpen(false)}
+                  className="text-[#9CA3AF] hover:text-[#F4F4F0] cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              {serviceFormMsg ? (
+                <div className="p-8 text-center space-y-2">
+                  <CheckCircle className="w-8 h-8 text-emerald-400 mx-auto" />
+                  <p className="text-sm font-semibold text-[#F4F4F0]">{serviceFormMsg}</p>
+                </div>
+              ) : (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!serviceForm.name.trim() || !serviceForm.description.trim()) return;
+                    setSavingService(true);
+                    try {
+                      await onCreateProvider({
+                        destinationId: activeDestinationId,
+                        name: serviceForm.name.trim(),
+                        category: serviceForm.category,
+                        priceAmount: Number(serviceForm.priceAmount) || 100,
+                        priceRate: serviceForm.priceRate.trim() || `$${serviceForm.priceAmount} / Package`,
+                        description: serviceForm.description.trim(),
+                      });
+                      setServiceFormMsg(
+                        isAdmin ? 'Service published live to public catalog.' : 'Application submitted for Admin review.'
+                      );
+                      setServiceForm({
+                        name: '',
+                        category: 'fast_track',
+                        priceAmount: 120,
+                        priceRate: '$120 / Package',
+                        description: '',
+                      });
+                      setTimeout(() => {
+                        setServiceModalOpen(false);
+                        setServiceFormMsg(null);
+                      }, 1500);
+                    } finally {
+                      setSavingService(false);
+                    }
+                  }}
+                  className="p-6 space-y-3.5"
+                >
+                  <div>
+                    <label className="text-[#9CA3AF] block mb-1">Service / Provider Name *</label>
+                    <input
+                      type="text"
+                      required
+                      value={serviceForm.name}
+                      onChange={(e) => setServiceForm({ ...serviceForm, name: e.target.value })}
+                      placeholder="e.g. Phuket VIP Airport Meet & Greet"
+                      className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">Category</label>
+                      <select
+                        value={serviceForm.category}
+                        onChange={(e) =>
+                          setServiceForm({
+                            ...serviceForm,
+                            category: e.target.value as ServiceProvider['category'],
+                          })
+                        }
+                        className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                      >
+                        {registries?.taxonomies?.serviceCategories &&
+                        registries.taxonomies.serviceCategories.length > 0 ? (
+                          registries.taxonomies.serviceCategories.map((cat) => (
+                            <option key={cat.id} value={cat.id}>
+                              {cat.labelEn}
+                            </option>
+                          ))
+                        ) : (
+                          <>
+                            <option value="fast_track">VIP Fast-Track</option>
+                            <option value="transfer">Airport Transfer</option>
+                            <option value="cleaning">Cleaning &amp; Maintenance</option>
+                            <option value="household">Household &amp; Chef</option>
+                            <option value="visa">Visa &amp; Immigration</option>
+                            <option value="legal">Legal Counsel</option>
+                            <option value="tax">Tax &amp; Accounting</option>
+                            <option value="business">Business Setup &amp; BOI</option>
+                            <option value="auto_rental">Car Rental Fleet</option>
+                            <option value="driver">Private Driver</option>
+                            <option value="tutor">Language Tutor</option>
+                          </>
+                        )}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">Price ($ USD)</label>
+                      <input
+                        type="number"
+                        min={10}
+                        required
+                        value={serviceForm.priceAmount}
+                        onChange={(e) => {
+                          const amt = Number(e.target.value);
+                          setServiceForm({
+                            ...serviceForm,
+                            priceAmount: amt,
+                            priceRate: `$${amt} / Package`,
+                          });
+                        }}
+                        className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-[#9CA3AF] block mb-1">Scope &amp; Deliverables *</label>
+                    <textarea
+                      rows={3}
+                      required
+                      value={serviceForm.description}
+                      onChange={(e) => setServiceForm({ ...serviceForm, description: e.target.value })}
+                      placeholder="Included services, response time, languages..."
+                      className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                    />
+                  </div>
+                  <div className="flex justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setServiceModalOpen(false)}
+                      className="px-4 py-2 border border-white/[0.12] rounded-md text-[#F4F4F0] cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={savingService}
+                      className="px-4 py-2 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded-md cursor-pointer"
+                    >
+                      {savingService ? 'Saving...' : isAdmin ? 'Publish Live' : 'Submit Application'}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Admin / Partner Experience Publisher Modal */}
+      <AnimatePresence>
+        {expModalOpen && onCreateOffering && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+          >
+            <motion.div
+              initial={{ scale: 0.97, y: 10 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.97, y: 10 }}
+              className="bg-[#141619] border border-white/[0.12] rounded-xl max-w-md w-full overflow-hidden text-xs"
+            >
+              <div className="px-6 py-4 border-b border-white/[0.08] flex items-center justify-between">
+                <span className="font-display font-semibold text-sm text-[#F4F4F0]">
+                  {isAdmin ? `Publish Experience (${destinationName})` : `Apply to List Experience (${destinationName})`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setExpModalOpen(false)}
+                  className="text-[#9CA3AF] hover:text-[#F4F4F0] cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              {expFormMsg ? (
+                <div className="p-8 text-center space-y-2">
+                  <CheckCircle className="w-8 h-8 text-emerald-400 mx-auto" />
+                  <p className="text-sm font-semibold text-[#F4F4F0]">{expFormMsg}</p>
+                </div>
+              ) : (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!expForm.title.trim() || !expForm.description.trim()) return;
+                    setSavingExp(true);
+                    try {
+                      await onCreateOffering({
+                        destinationId: activeDestinationId,
+                        verticalId: expForm.verticalId,
+                        subcategory: expForm.subcategory || 'Featured',
+                        title: expForm.title.trim(),
+                        area: expForm.area.trim() || destinationName,
+                        pricingUnit: expForm.pricingUnit,
+                        priceAmount: Number(expForm.priceAmount) || 250,
+                        durationLabel: expForm.durationLabel.trim() || '4 Hours',
+                        capacity: Number(expForm.capacity) || 8,
+                        highlights: ['Verified Operator', 'Concierge Coordination'],
+                        customAttributes: {},
+                        managedByInHouseTeam: isAdmin,
+                        description: expForm.description.trim(),
+                      });
+                      setExpFormMsg(
+                        isAdmin ? 'Experience published live to catalog.' : 'Application submitted for Admin review.'
+                      );
+                      setExpForm({
+                        verticalId: 'sea_programs',
+                        subcategory: 'Private Yachts',
+                        title: '',
+                        area: 'Ao Po Grand Marina',
+                        pricingUnit: 'per_trip',
+                        priceAmount: 950,
+                        durationLabel: '6 Hours',
+                        capacity: 10,
+                        description: '',
+                      });
+                      setTimeout(() => {
+                        setExpModalOpen(false);
+                        setExpFormMsg(null);
+                      }, 1500);
+                    } finally {
+                      setSavingExp(false);
+                    }
+                  }}
+                  className="p-6 space-y-3.5"
+                >
+                  <div>
+                    <label className="text-[#9CA3AF] block mb-1">Experience Title *</label>
+                    <input
+                      type="text"
+                      required
+                      value={expForm.title}
+                      onChange={(e) => setExpForm({ ...expForm, title: e.target.value })}
+                      placeholder="e.g. 55ft Private Catamaran to Racha Islands"
+                      className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">Vertical</label>
+                      <select
+                        value={expForm.verticalId}
+                        onChange={(e) => {
+                          const v = catalogVerticals.find((x) => x.id === e.target.value);
+                          setExpForm({
+                            ...expForm,
+                            verticalId: e.target.value,
+                            subcategory: v?.subcategories?.[0] || 'Featured',
+                          });
+                        }}
+                        className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                      >
+                        {catalogVerticals.length > 0 ? (
+                          catalogVerticals.map((v) => (
+                            <option key={v.id} value={v.id}>
+                              {v.title}
+                            </option>
+                          ))
+                        ) : (
+                          <option value="sea_programs">Sea Programs &amp; Yachts</option>
+                        )}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">Area / Marina</label>
+                      <input
+                        type="text"
+                        required
+                        value={expForm.area}
+                        onChange={(e) => setExpForm({ ...expForm, area: e.target.value })}
+                        className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-3">
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">Price ($ USD)</label>
+                      <input
+                        type="number"
+                        min={10}
+                        required
+                        value={expForm.priceAmount}
+                        onChange={(e) =>
+                          setExpForm({ ...expForm, priceAmount: Number(e.target.value) })
+                        }
+                        className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">Duration</label>
+                      <input
+                        type="text"
+                        value={expForm.durationLabel}
+                        onChange={(e) => setExpForm({ ...expForm, durationLabel: e.target.value })}
+                        className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">Max Guests</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={80}
+                        value={expForm.capacity}
+                        onChange={(e) =>
+                          setExpForm({ ...expForm, capacity: Number(e.target.value) })
+                        }
+                        className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-[#9CA3AF] block mb-1">Itinerary &amp; Inclusions *</label>
+                    <textarea
+                      rows={3}
+                      required
+                      value={expForm.description}
+                      onChange={(e) => setExpForm({ ...expForm, description: e.target.value })}
+                      placeholder="What is included, captain/crew, transfers, food & drinks..."
+                      className="w-full px-3 py-2 bg-[#0B0C0E] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                    />
+                  </div>
+                  <div className="flex justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setExpModalOpen(false)}
+                      className="px-4 py-2 border border-white/[0.12] rounded-md text-[#F4F4F0] cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={savingExp}
+                      className="px-4 py-2 bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold rounded-md cursor-pointer"
+                    >
+                      {savingExp ? 'Saving...' : isAdmin ? 'Publish Live' : 'Submit Application'}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+        </div>
+      </div>
+    </div>
+  );
+}

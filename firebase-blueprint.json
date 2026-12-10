@@ -1,0 +1,830 @@
+{
+  "entities": {
+    "Destination": {
+      "title": "Destination",
+      "description": "Configurable regional market preset (visas, property ownership rules, payment rails, neighborhoods, partners).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 100 },
+        "country": { "type": "string", "maxLength": 100 },
+        "currencyCode": { "type": "string", "maxLength": 10 },
+        "currencySymbol": { "type": "string", "maxLength": 8 },
+        "flagUrl": { "type": "string", "maxLength": 32 },
+        "visas": { "type": "array" },
+        "ownershipRules": { "type": "array" },
+        "paymentMethods": { "type": "array" },
+        "neighborhoods": { "type": "array" },
+        "pointsOfInterest": { "type": "array" },
+        "languages": { "type": "array" },
+        "localizationKeys": { "type": "object" },
+        "partners": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "country", "currencyCode", "currencySymbol", "visas", "ownershipRules", "paymentMethods", "neighborhoods", "pointsOfInterest", "languages", "localizationKeys", "partners", "updatedAt"]
+    },
+    "Stay": {
+      "title": "Stay",
+      "description": "Vetted accommodation listing (villa, condo, serviced apartment).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "destinationId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "type": { "type": "string", "enum": ["villa", "condo", "serviced_apartment"] },
+        "area": { "type": "string", "maxLength": 80 },
+        "pricePerNight": { "type": "number" },
+        "pricePerMonth": { "type": "number" },
+        "rating": { "type": "number" },
+        "image": { "type": "string", "maxLength": 500 },
+        "amenities": { "type": "array" },
+        "occupancyRate": { "type": "number" },
+        "adr": { "type": "number" },
+        "description": { "type": "string", "maxLength": 2000 },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "approvalStatus": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "otaSync": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "destinationId", "title", "type", "area", "pricePerNight", "pricePerMonth", "rating", "image", "amenities", "occupancyRate", "adr", "description", "ownerId", "approvalStatus", "createdAt", "updatedAt"]
+    },
+    "ServiceProvider": {
+      "title": "ServiceProvider",
+      "description": "Verified local specialist (legal, visa, cleaning, driver, tutor).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "destinationId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 160 },
+        "category": { "type": "string", "enum": ["legal", "tax", "visa", "cleaning", "driver", "tutor", "fast_track", "transfer", "household", "business", "auto_rental"] },
+        "rating": { "type": "number" },
+        "priceRate": { "type": "string", "maxLength": 64 },
+        "priceAmount": { "type": "number" },
+        "verifiedBadge": { "type": "boolean" },
+        "description": { "type": "string", "maxLength": 1500 },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "approvalStatus": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "partnerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "calendarOwnership": { "type": "string", "enum": ["platform_owned", "partner_external"] },
+        "partnerConfirmationSlaHours": { "type": "number" },
+        "commissionOverridePct": { "type": "number" },
+        "featuredPriority": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "destinationId", "name", "category", "rating", "priceRate", "priceAmount", "verifiedBadge", "description", "ownerId", "approvalStatus", "createdAt", "updatedAt"]
+    },
+    "InvestmentProperty": {
+      "title": "InvestmentProperty",
+      "description": "Real-estate asset available for investment modeling and reservation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "destinationId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "area": { "type": "string", "maxLength": 80 },
+        "purchasePrice": { "type": "number" },
+        "projectedYield": { "type": "number" },
+        "occupancyRate": { "type": "number" },
+        "adr": { "type": "number" },
+        "annualRevenue": { "type": "number" },
+        "maintenanceCost": { "type": "number" },
+        "image": { "type": "string", "maxLength": 500 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["available", "reserved", "sold"] },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "approvalStatus": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "destinationId", "title", "area", "purchasePrice", "projectedYield", "occupancyRate", "annualRevenue", "maintenanceCost", "image", "description", "status", "ownerId", "approvalStatus", "createdAt", "updatedAt"]
+    },
+    "UserPublicMeta": {
+      "title": "UserPublicMeta",
+      "description": "Non-PII user role and status metadata.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "currentRole": { "type": "string", "enum": ["tourist", "expat", "owner", "investor", "provider", "admin", "crm", "finance"] },
+        "kycStatus": { "type": "string", "enum": ["unverified", "pending", "verified"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "currentRole", "kycStatus", "createdAt", "updatedAt"]
+    },
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "Isolated PII and unified CRM profile metrics for the user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "nationality": { "type": "string", "maxLength": 80 },
+        "preferredLanguages": { "type": "array" },
+        "kycStatus": { "type": "string", "enum": ["unverified", "pending", "verified"] },
+        "activeRoles": { "type": "array" },
+        "currentRole": { "type": "string", "enum": ["tourist", "expat", "owner", "investor", "provider", "admin", "crm", "finance"] },
+        "lifecycleStagePerRole": { "type": "object" },
+        "lifetimeValue": { "type": "number" },
+        "spend": { "type": "number" },
+        "escrowLocked": { "type": "number" },
+        "releasedPayouts": { "type": "number" },
+        "segmentationTags": { "type": "array" },
+        "preferences": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "name", "email", "phone", "nationality", "preferredLanguages", "kycStatus", "activeRoles", "currentRole", "lifecycleStagePerRole", "lifetimeValue", "spend", "escrowLocked", "releasedPayouts", "segmentationTags", "createdAt", "updatedAt"]
+    },
+    "KycDocument": {
+      "title": "KycDocument",
+      "description": "User KYC/AML compliance document metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 160 },
+        "type": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["missing", "uploaded", "verified"] },
+        "uploadedAt": { "type": "string", "maxLength": 32 },
+        "fileSize": { "type": "string", "maxLength": 32 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "name", "type", "status", "uploadedAt", "fileSize", "createdAt", "updatedAt"]
+    },
+    "RelocationTask": {
+      "title": "RelocationTask",
+      "description": "User-scoped relocation checklist milestone per destination.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "destinationId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "enum": ["visa", "housing", "schools", "banking", "healthcare", "arrival"] },
+        "status": { "type": "string", "enum": ["pending", "in_progress", "completed"] },
+        "dueDate": { "type": "string", "maxLength": 32 },
+        "details": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "destinationId", "title", "category", "status", "dueDate", "details", "createdAt", "updatedAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Stay lease booking and escrow commitment.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "stayId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "stayTitle": { "type": "string", "maxLength": 160 },
+        "stayOwnerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "destinationId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clientName": { "type": "string", "maxLength": 120 },
+        "clientEmail": { "type": "string", "maxLength": 160 },
+        "durationMonths": { "type": "number" },
+        "durationUnit": { "type": "string", "enum": ["months", "days"] },
+        "monthlyRate": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "escrow", "active", "completed", "cancelled"] },
+        "checkInDate": { "type": "string", "maxLength": 32 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "relatedBookingId": { "type": "string", "maxLength": 128 },
+        "calendarOwnership": { "type": "string", "enum": ["platform_owned", "partner_external"] },
+        "protectionGuaranteeActive": { "type": "boolean" },
+        "partnerConfirmationSlaHours": { "type": "number" },
+        "appliedCommissionPct": { "type": "number" },
+        "commissionSource": { "type": "string", "enum": ["listing_override", "partner_override", "vertical_default"] },
+        "promoId": { "type": "string", "maxLength": 128 },
+        "promoDiscountAmount": { "type": "number" },
+        "promoCode": { "type": "string", "maxLength": 32 },
+        "paymentMethod": { "type": "string", "enum": ["card", "promptpay_qr", "apple_pay", "bank_wire", "manager_invoice"] },
+        "paymentReference": { "type": "string", "maxLength": 128 },
+        "receiptNumber": { "type": "string", "maxLength": 64 },
+        "cancellationReason": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "stayId", "stayTitle", "stayOwnerId", "destinationId", "clientName", "clientEmail", "durationMonths", "monthlyRate", "totalAmount", "status", "checkInDate", "createdAt", "updatedAt"]
+    },
+    "ServiceTicket": {
+      "title": "ServiceTicket",
+      "description": "Escrow-protected service request assigned to a specialist.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "providerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "providerOwnerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "providerName": { "type": "string", "maxLength": 160 },
+        "destinationId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "maxLength": 40 },
+        "clientName": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["pending", "assigned", "in_progress", "completed", "cancelled"] },
+        "dateScheduled": { "type": "string", "maxLength": 32 },
+        "price": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "relatedBookingId": { "type": "string", "maxLength": 128 },
+        "paymentMethod": { "type": "string", "enum": ["card", "promptpay_qr", "apple_pay", "bank_wire", "manager_invoice"] },
+        "paymentReference": { "type": "string", "maxLength": 128 },
+        "receiptNumber": { "type": "string", "maxLength": 64 },
+        "promoCode": { "type": "string", "maxLength": 32 },
+        "discountAmount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "providerId", "providerOwnerId", "providerName", "destinationId", "category", "clientName", "status", "dateScheduled", "price", "createdAt", "updatedAt"]
+    },
+    "InvestmentInquiry": {
+      "title": "InvestmentInquiry",
+      "description": "Investment reservation and due-diligence inquiry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "propertyId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "propertyTitle": { "type": "string", "maxLength": 160 },
+        "propertyOwnerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "destinationId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clientName": { "type": "string", "maxLength": 120 },
+        "clientEmail": { "type": "string", "maxLength": 160 },
+        "customBudget": { "type": "number" },
+        "occupancyProjection": { "type": "number" },
+        "adrProjection": { "type": "number" },
+        "projectedNetYield": { "type": "number" },
+        "status": { "type": "string", "enum": ["new", "in_review", "reserved", "closed"] },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "propertyId", "propertyTitle", "propertyOwnerId", "destinationId", "clientName", "clientEmail", "customBudget", "occupancyProjection", "adrProjection", "projectedNetYield", "status", "createdAt", "updatedAt"]
+    },
+    "WorkOrder": {
+      "title": "WorkOrder",
+      "description": "Property maintenance work order managed by owners or admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "stayId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "propertyTitle": { "type": "string", "maxLength": 160 },
+        "destinationId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "task": { "type": "string", "maxLength": 300 },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "status": { "type": "string", "enum": ["pending", "in_progress", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "stayId", "propertyTitle", "destinationId", "task", "priority", "status", "createdAt", "updatedAt"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Financial split-payment invoice and escrow record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "payeeId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clientName": { "type": "string", "maxLength": 120 },
+        "destinationId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "amount": { "type": "number" },
+        "platformCommission": { "type": "number" },
+        "providerPayout": { "type": "number" },
+        "status": { "type": "string", "enum": ["unpaid", "escrow", "paid", "refunded"] },
+        "billingType": { "type": "string", "enum": ["rental", "service", "subscription", "investment"] },
+        "referenceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dateCreated": { "type": "string", "maxLength": 32 },
+        "dueDate": { "type": "string", "maxLength": 32 },
+        "appliedCommissionPct": { "type": "number" },
+        "commissionSource": { "type": "string", "enum": ["listing_override", "partner_override", "vertical_default"] },
+        "verticalKey": { "type": "string", "enum": ["short_term_rental", "long_term_rental", "property_sale", "local_service", "experience_charter"] },
+        "partnerId": { "type": "string", "maxLength": 128 },
+        "paymentMethod": { "type": "string", "enum": ["card", "promptpay_qr", "apple_pay", "bank_wire", "manager_invoice"] },
+        "paymentReference": { "type": "string", "maxLength": 128 },
+        "receiptNumber": { "type": "string", "maxLength": 64 },
+        "promoCode": { "type": "string", "maxLength": 32 },
+        "discountAmount": { "type": "number" },
+        "paidAtText": { "type": "string", "maxLength": 32 },
+        "refundedAtText": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "payeeId", "clientName", "destinationId", "amount", "platformCommission", "providerPayout", "status", "billingType", "referenceId", "dateCreated", "dueDate", "createdAt", "updatedAt"]
+    },
+    "CrmLead": {
+      "title": "CrmLead",
+      "description": "CRM sales pipeline and lifecycle tracking entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "destinationId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "nationality": { "type": "string", "maxLength": 80 },
+        "role": { "type": "string", "enum": ["tourist", "expat", "owner", "investor"] },
+        "lifecycleStage": { "type": "string", "enum": ["new_tourist", "engaged_long_stayer", "prospect_investor", "active_owner"] },
+        "segmentTag": { "type": "string", "maxLength": 80 },
+        "pipelineStage": { "type": "string", "enum": ["lead", "contacted", "negotiation", "closed"] },
+        "dealSize": { "type": "number" },
+        "tasksCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "destinationId", "name", "email", "nationality", "role", "lifecycleStage", "segmentTag", "pipelineStage", "dealSize", "tasksCount", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Admin authorization record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "CharterListing": {
+      "title": "CharterListing",
+      "description": "High-ticket yacht charter or luxury vehicle rental listing.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "destinationId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "category": { "type": "string", "enum": ["yacht", "car"] },
+        "area": { "type": "string", "maxLength": 80 },
+        "pricePerDay": { "type": "number" },
+        "pricePerWeek": { "type": "number" },
+        "capacity": { "type": "number" },
+        "specs": { "type": "string", "maxLength": 200 },
+        "image": { "type": "string", "maxLength": 500 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "approvalStatus": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "destinationId", "title", "category", "area", "pricePerDay", "pricePerWeek", "capacity", "specs", "image", "description", "ownerId", "approvalStatus", "createdAt", "updatedAt"]
+    },
+    "AppMeta": {
+      "title": "AppMeta",
+      "description": "System initialization metadata document.",
+      "type": "object",
+      "properties": {
+        "seeded": { "type": "boolean" },
+        "seededAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["seeded", "seededAt"]
+    },
+    "PropertyComplex": {
+      "title": "PropertyComplex",
+      "description": "Hierarchical real-estate complex or standalone asset (hotel, resort, condo, villa, townhouse, land) supporting rent, new-build off-plan sales, and resale.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "propertyCode": { "type": "string", "maxLength": 40 },
+        "listingScope": { "type": "string", "enum": ["standalone", "single_unit_in_project", "portfolio_in_project", "full_resort"] },
+        "destinationId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "propertyClass": { "type": "string", "maxLength": 40, "description": "Canonical property class ID from platformRegistries/taxonomies" },
+        "dealModes": { "type": "array" },
+        "area": { "type": "string", "maxLength": 80 },
+        "ownershipType": { "type": "string", "enum": ["freehold", "leasehold", "mixed_quota", "hotel_managed"] },
+        "developerOrBrand": { "type": "string", "maxLength": 120 },
+        "completionQuarter": { "type": "string", "maxLength": 40 },
+        "newDevelopmentSpecs": { "type": "object", "description": "Structured off-plan construction stage, EIA permit, freehold quota, and milestone payment plan." },
+        "minPricePerNight": { "type": "number" },
+        "minPricePerMonth": { "type": "number" },
+        "minSalePrice": { "type": "number" },
+        "projectedYield": { "type": "number" },
+        "occupancyRate": { "type": "number" },
+        "adr": { "type": "number" },
+        "rating": { "type": "number" },
+        "bedrooms": { "type": "number" },
+        "bathrooms": { "type": "number" },
+        "maxGuests": { "type": "number" },
+        "areaSqm": { "type": "number" },
+        "rateCard": { "type": "object" },
+        "galleryImages": { "type": "array" },
+        "highlights": { "type": "array" },
+        "houseRules": { "type": "array" },
+        "amenities": { "type": "array" },
+        "unitSummaries": { "type": "array" },
+        "managedByTeam": { "type": "boolean" },
+        "otaSync": { "type": "object" },
+        "coordinates": { "type": "object" },
+        "address": { "type": "string", "maxLength": 240 },
+        "googlePlaceId": { "type": "string", "maxLength": 200 },
+        "googleMapsUri": { "type": "string", "maxLength": 500 },
+        "distances": { "type": "array" },
+        "videoTours": { "type": "array" },
+        "projectSpecs": { "type": "object" },
+        "projectDetails": { "type": "object" },
+        "facilityGroups": { "type": "array" },
+        "image": { "type": "string", "maxLength": 500 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "approvalStatus": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "partnerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "calendarOwnership": { "type": "string", "enum": ["platform_owned", "partner_external"] },
+        "partnerConfirmationSlaHours": { "type": "number" },
+        "commissionOverridePct": { "type": "number" },
+        "featuredPriority": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "destinationId", "title", "propertyClass", "dealModes", "area", "ownershipType", "minPricePerNight", "minPricePerMonth", "minSalePrice", "projectedYield", "occupancyRate", "adr", "rating", "amenities", "unitSummaries", "managedByTeam", "image", "description", "ownerId", "approvalStatus", "createdAt", "updatedAt"]
+    },
+    "PropertyUnit": {
+      "title": "PropertyUnit",
+      "description": "Specific unit type or inventory SKU inside a hotel, resort, condominium, or villa project.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "propertyId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "unitCode": { "type": "string", "maxLength": 32 },
+        "building": { "type": "string", "maxLength": 64 },
+        "floor": { "type": "number" },
+        "orientation": { "type": "string", "maxLength": 60 },
+        "furnishing": { "type": "string", "enum": ["fully_furnished", "designer_package", "unfurnished"] },
+        "availableFrom": { "type": "string", "maxLength": 32 },
+        "minLeaseMonths": { "type": "number" },
+        "name": { "type": "string", "maxLength": 120 },
+        "bedrooms": { "type": "number" },
+        "bathrooms": { "type": "number" },
+        "maxGuests": { "type": "number" },
+        "bedConfiguration": { "type": "string", "maxLength": 160 },
+        "areaSqm": { "type": "number" },
+        "indoorSqm": { "type": "number" },
+        "outdoorSqm": { "type": "number" },
+        "viewType": { "type": "string", "maxLength": 60 },
+        "checkInMethod": { "type": "string", "enum": ["smart_lock", "keybox", "reception", "host_greet"] },
+        "wifiMbps": { "type": "number" },
+        "kitchenType": { "type": "string", "enum": ["full_kitchen", "kitchenette", "chef_kitchen", "none"] },
+        "unitAmenities": { "type": "array" },
+        "safetyFeatures": { "type": "array" },
+        "unitHouseRules": { "type": "array" },
+        "pricePerNight": { "type": "number" },
+        "pricePerMonth": { "type": "number" },
+        "salePrice": { "type": "number" },
+        "availableCount": { "type": "number" },
+        "availabilityStatus": { "type": "string", "enum": ["available", "reserved", "sold"] },
+        "photos": { "type": "array" },
+        "floorplanImage": { "type": "string", "maxLength": 500 },
+        "videoUrl": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "propertyId", "ownerId", "name", "bedrooms", "bathrooms", "areaSqm", "viewType", "pricePerNight", "pricePerMonth", "salePrice", "availableCount", "availabilityStatus", "createdAt", "updatedAt"]
+    },
+    "CatalogVertical": {
+      "title": "CatalogVertical",
+      "description": "Admin-extensible vertical definition enabling zero-code addition of new experience tracks, service lines, and dynamic attribute schemas.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 100 },
+        "titleRu": { "type": "string", "maxLength": 120 },
+        "group": { "type": "string", "enum": ["experiences", "services", "mobility", "custom"] },
+        "description": { "type": "string", "maxLength": 600 },
+        "descriptionRu": { "type": "string", "maxLength": 600 },
+        "commissionRate": { "type": "number" },
+        "slaMinutes": { "type": "number" },
+        "subcategories": { "type": "array" },
+        "attributeSchema": { "type": "array" },
+        "isActive": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "slug", "title", "group", "description", "commissionRate", "slaMinutes", "subcategories", "attributeSchema", "isActive", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "CatalogOffering": {
+      "title": "CatalogOffering",
+      "description": "Unified offering entry for Airbnb-style experiences (sea/yachts/shows/wellness/food), property care services (cleaning/repairs/pest control), and custom verticals.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "destinationId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "verticalId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subcategory": { "type": "string", "maxLength": 80 },
+        "title": { "type": "string", "maxLength": 160 },
+        "area": { "type": "string", "maxLength": 80 },
+        "pricingUnit": { "type": "string", "enum": ["per_trip", "per_day", "per_hour", "per_person", "per_visit", "monthly"] },
+        "priceAmount": { "type": "number" },
+        "durationLabel": { "type": "string", "maxLength": 60 },
+        "capacity": { "type": "number" },
+        "highlights": { "type": "array" },
+        "customAttributes": { "type": "object" },
+        "managedByInHouseTeam": { "type": "boolean" },
+        "image": { "type": "string", "maxLength": 500 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "approvalStatus": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "partnerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "calendarOwnership": { "type": "string", "enum": ["platform_owned", "partner_external"] },
+        "partnerConfirmationSlaHours": { "type": "number" },
+        "commissionOverridePct": { "type": "number" },
+        "featuredPriority": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "destinationId", "verticalId", "subcategory", "title", "area", "pricingUnit", "priceAmount", "durationLabel", "capacity", "highlights", "customAttributes", "managedByInHouseTeam", "image", "description", "ownerId", "approvalStatus", "createdAt", "updatedAt"]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Local on-island specialist roster entry (40+ Phuket operations, medical, legal, engineering, property care).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "destinationId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "department": { "type": "string", "enum": ["medical", "legal", "engineering", "concierge", "property_care"] },
+        "roleTitle": { "type": "string", "maxLength": 120 },
+        "languages": { "type": "array" },
+        "areaCoverage": { "type": "string", "maxLength": 120 },
+        "shiftStatus": { "type": "string", "enum": ["on_duty", "busy", "off_duty"] },
+        "responseSlaMinutes": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "destinationId", "name", "department", "roleTitle", "languages", "areaCoverage", "shiftStatus", "responseSlaMinutes", "updatedAt"]
+    },
+    "EmergencyRequest": {
+      "title": "EmergencyRequest",
+      "description": "24/7 Emergency SOS dispatch ticket routed to the on-island team (medical, legal, property emergency, coordination).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "destinationId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clientName": { "type": "string", "maxLength": 120 },
+        "contactPhone": { "type": "string", "maxLength": 60 },
+        "category": { "type": "string", "enum": ["medical", "legal", "property_emergency", "airport_crisis", "general_sos"] },
+        "urgency": { "type": "string", "enum": ["critical", "high", "standard"] },
+        "locationText": { "type": "string", "maxLength": 240 },
+        "relatedBookingId": { "type": "string", "maxLength": 128 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["new", "dispatched", "on_site", "resolved", "cancelled"] },
+        "assignedStaffId": { "type": "string", "maxLength": 128 },
+        "assignedStaffName": { "type": "string", "maxLength": 120 },
+        "slaTargetMinutes": { "type": "number" },
+        "dispatchNotes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "destinationId", "clientName", "contactPhone", "category", "urgency", "locationText", "description", "status", "slaTargetMinutes", "createdAt", "updatedAt"]
+    },
+    "CustomerEnquiry": {
+      "title": "CustomerEnquiry",
+      "description": "Direct property question, rental booking request, service enquiry, or partner application routed to Admin inbox (pavel@ignatevestate.com / +66 65 4243332).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "destinationId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "enquiryType": { "type": "string", "enum": ["property_question", "booking_inquiry", "rental_booking", "purchase_inquiry", "service_enquiry", "experience_enquiry", "life_situation", "partner_application"] },
+        "subjectTitle": { "type": "string", "maxLength": 180 },
+        "propertyId": { "type": "string", "maxLength": 128 },
+        "propertyCode": { "type": "string", "maxLength": 40 },
+        "unitName": { "type": "string", "maxLength": 120 },
+        "serviceId": { "type": "string", "maxLength": 128 },
+        "situationCategory": { "type": "string", "maxLength": 60 },
+        "urgency": { "type": "string", "enum": ["urgent", "planned", "relocation"] },
+        "relatedBookingId": { "type": "string", "maxLength": 128 },
+        "targetOwnerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "partnerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clientName": { "type": "string", "maxLength": 120 },
+        "clientEmail": { "type": "string", "maxLength": 160 },
+        "clientPhone": { "type": "string", "maxLength": 60 },
+        "checkInDate": { "type": "string", "maxLength": 32 },
+        "checkOutDate": { "type": "string", "maxLength": 32 },
+        "guests": { "type": "number" },
+        "message": { "type": "string", "maxLength": 2000 },
+        "messages": { "type": "array" },
+        "recipientEmail": { "type": "string", "maxLength": 160 },
+        "recipientWhatsApp": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["new", "replied", "scheduled", "closed"] },
+        "adminReply": { "type": "string", "maxLength": 2000 },
+        "createdAtText": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "destinationId", "enquiryType", "subjectTitle", "clientName", "clientEmail", "clientPhone", "message", "recipientEmail", "recipientWhatsApp", "status", "createdAt", "updatedAt"]
+    },
+    "PlatformRegistry": {
+      "title": "PlatformRegistry",
+      "description": "Canonical master registry document (currencies, taxonomies, or commissions) editable live by Admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "registryType": { "type": "string", "enum": ["currencies", "taxonomies", "commissions"] },
+        "items": { "type": "array" },
+        "payload": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "registryType", "updatedAt"]
+    },
+    "PartnerAccount": {
+      "title": "PartnerAccount",
+      "description": "Partner onboarding application and approved supply account with verification tier and negotiated commission override.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyName": { "type": "string", "maxLength": 160 },
+        "contactName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 60 },
+        "whatsapp": { "type": "string", "maxLength": 60 },
+        "destinationId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "districtsServed": { "type": "array" },
+        "track": { "type": "string", "enum": ["property_owner", "service_provider", "experience_operator"] },
+        "calendarPreference": { "type": "string", "enum": ["platform_owned", "partner_external"] },
+        "portfolioSummary": { "type": "string", "maxLength": 1500 },
+        "unitOrServiceCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected", "suspended"] },
+        "verificationTier": { "type": "string", "enum": ["pending_review", "verified_partner", "exclusive_managed"] },
+        "commissionOverridePct": { "type": "number" },
+        "adminNotes": { "type": "string", "maxLength": 1000 },
+        "createdAtText": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "companyName", "contactName", "email", "phone", "destinationId", "districtsServed", "track", "calendarPreference", "portfolioSummary", "unitOrServiceCount", "status", "verificationTier", "createdAt", "updatedAt"]
+    },
+    "PlatformPromotion": {
+      "title": "PlatformPromotion",
+      "description": "Admin-managed hero spotlight, featured pin, or special promotional deal across destinations and verticals.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "destinationId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "placement": { "type": "string", "enum": ["hero_spotlight", "featured_pin", "special_deal"] },
+        "targetType": { "type": "string", "enum": ["property", "service", "experience", "destination"] },
+        "targetId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetTitle": { "type": "string", "maxLength": 160 },
+        "title": { "type": "string", "maxLength": 180 },
+        "subtitle": { "type": "string", "maxLength": 500 },
+        "badgeLabel": { "type": "string", "maxLength": 60 },
+        "discountPct": { "type": "number" },
+        "promoCode": { "type": "string", "maxLength": 32 },
+        "ctaLabel": { "type": "string", "maxLength": 60 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "priority": { "type": "number" },
+        "startDate": { "type": "string", "maxLength": 32 },
+        "endDate": { "type": "string", "maxLength": 32 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "destinationId", "placement", "targetType", "targetId", "targetTitle", "title", "subtitle", "badgeLabel", "priority", "startDate", "endDate", "isActive", "createdAt", "updatedAt"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Verified post-order review linked to an active or completed booking or completed service ticket.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "targetType": { "type": "string", "enum": ["property", "service", "experience"] },
+        "targetId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetTitle": { "type": "string", "maxLength": 180 },
+        "destinationId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referenceType": { "type": "string", "enum": ["booking", "service_ticket"] },
+        "referenceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "maxLength": 1000 },
+        "createdAtText": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "authorName", "targetType", "targetId", "targetTitle", "destinationId", "referenceType", "referenceId", "rating", "comment", "createdAtText", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/destinations/{destinationId}": {
+      "schema": { "$ref": "#/entities/Destination" },
+      "description": "Destination regulatory, payment, neighborhood, and partner presets."
+    },
+    "/stays/{stayId}": {
+      "schema": { "$ref": "#/entities/Stay" },
+      "description": "Short and long-stay property listings."
+    },
+    "/properties/{propertyId}": {
+      "schema": { "$ref": "#/entities/PropertyComplex" },
+      "description": "Hierarchical real-estate complexes, hotels, resorts, condos, and villas across rent and sale."
+    },
+    "/properties/{propertyId}/unitTypes/{unitId}": {
+      "schema": { "$ref": "#/entities/PropertyUnit" },
+      "description": "Unit categories, floor plans, and pricing tiers inside a complex."
+    },
+    "/catalogVerticals/{verticalId}": {
+      "schema": { "$ref": "#/entities/CatalogVertical" },
+      "description": "Admin-extensible vertical registry and dynamic schema definitions."
+    },
+    "/catalogOfferings/{offeringId}": {
+      "schema": { "$ref": "#/entities/CatalogOffering" },
+      "description": "Unified experiences, sea programs, property care, and custom vertical offerings."
+    },
+    "/staffRoster/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "Phuket 40+ local team roster and live shift coverage."
+    },
+    "/emergencyRequests/{sosId}": {
+      "schema": { "$ref": "#/entities/EmergencyRequest" },
+      "description": "24/7 Emergency SOS tickets dispatched to local specialists."
+    },
+    "/charters/{charterId}": {
+      "schema": { "$ref": "#/entities/CharterListing" },
+      "description": "High-ticket yacht charters and luxury car rentals."
+    },
+    "/serviceProviders/{providerId}": {
+      "schema": { "$ref": "#/entities/ServiceProvider" },
+      "description": "Verified local service partners."
+    },
+    "/investmentProperties/{propertyId}": {
+      "schema": { "$ref": "#/entities/InvestmentProperty" },
+      "description": "Investment property catalog."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPublicMeta" },
+      "description": "User non-PII role and KYC state."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Owner/Admin-only PII and CRM financial summary."
+    },
+    "/users/{userId}/kycDocuments/{docId}": {
+      "schema": { "$ref": "#/entities/KycDocument" },
+      "description": "User KYC/AML compliance documents."
+    },
+    "/users/{userId}/relocationTasks/{taskId}": {
+      "schema": { "$ref": "#/entities/RelocationTask" },
+      "description": "User-scoped relocation checklist tasks."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Lease applications and escrow-backed bookings."
+    },
+    "/serviceTickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/ServiceTicket" },
+      "description": "Service requests and escrow release state."
+    },
+    "/investmentInquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/InvestmentInquiry" },
+      "description": "Real-estate investment reservations and scenario inquiries."
+    },
+    "/workOrders/{workOrderId}": {
+      "schema": { "$ref": "#/entities/WorkOrder" },
+      "description": "Property maintenance tasks."
+    },
+    "/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/Invoice" },
+      "description": "Split-payment invoices and escrow balances."
+    },
+    "/crmLeads/{leadId}": {
+      "schema": { "$ref": "#/entities/CrmLead" },
+      "description": "CRM pipeline leads."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin UID allowlist."
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/CustomerEnquiry" },
+      "description": "Customer property questions, service enquiries, and booking inquiries routed to Admin."
+    },
+    "/appMeta/{docId}": {
+      "schema": { "$ref": "#/entities/AppMeta" },
+      "description": "Application seed state sentinel."
+    },
+    "/platformRegistries/{registryId}": {
+      "schema": { "$ref": "#/entities/PlatformRegistry" },
+      "description": "Canonical master registries for currencies, taxonomies, and commission defaults."
+    },
+    "/partnerAccounts/{partnerId}": {
+      "schema": { "$ref": "#/entities/PartnerAccount" },
+      "description": "Partner applications, approved supply accounts, and negotiated commission agreements."
+    },
+    "/promotions/{promoId}": {
+      "schema": { "$ref": "#/entities/PlatformPromotion" },
+      "description": "Admin-managed hero spotlights, featured badges, and promotional deals."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Verified post-order guest and client reviews."
+    }
+  }
+}

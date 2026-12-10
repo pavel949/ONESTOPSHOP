@@ -1,0 +1,2686 @@
+import React, { useState } from 'react';
+import { motion } from 'motion/react';
+import {
+  ShieldCheck,
+  FileText,
+  CheckCircle,
+  UploadCloud,
+  Calendar,
+  PlaneLanding,
+  Sparkles,
+  AlertTriangle,
+  Heart,
+  Building2,
+  Compass,
+  Wrench,
+  User,
+  Briefcase,
+  ArrowRight,
+  ToggleLeft,
+  ToggleRight,
+  SlidersHorizontal,
+  MessageSquare,
+  MessageCircle,
+  Mail,
+  AlertCircle,
+  Award,
+  Star,
+  Send,
+  Link2,
+  CreditCard,
+  Download,
+  XCircle,
+} from 'lucide-react';
+import {
+  UnifiedUserProfile,
+  PlatformRole,
+  BookingRecord,
+  ServiceTicket,
+  InvestmentInquiry,
+  RelocationTask,
+  EmergencyRequest,
+  PropertyComplex,
+  StayListing,
+  CustomerEnquiry,
+  UserPreferences,
+  PartnerAccount,
+  ReviewRecord,
+  Invoice,
+  PaymentMethodId,
+} from '../types';
+import PropertyMedia from './PropertyMedia';
+import { CheckoutSettlementPanel, verifyAndConfirmPayment } from './CheckoutSettlementPanel';
+import { useCurrency } from '../currency';
+import { useLanguage } from '../i18n';
+import { InstantPriceConverter } from './CurrencyConverterWidget';
+import {
+  ADMIN_CONTACT_EMAIL,
+  ADMIN_WHATSAPP_DISPLAY,
+  buildAdminMailtoUrl,
+  buildAdminWhatsAppUrl,
+  getPropertyDisplayCode,
+} from '../utils/contactRouting';
+
+interface QuickNavTarget {
+  tab: 'stays' | 'experiences' | 'services' | 'relocation' | 'investments' | 'consoles';
+  serviceCategory?: string;
+  relatedBookingId?: string;
+}
+
+interface CrmProfileHubProps {
+  profile: UnifiedUserProfile;
+  activeRole: PlatformRole;
+  isAdmin: boolean;
+  destinationName?: string;
+  bookings?: BookingRecord[];
+  serviceTickets?: ServiceTicket[];
+  inquiries?: InvestmentInquiry[];
+  enquiries?: CustomerEnquiry[];
+  reviews?: ReviewRecord[];
+  relocationTasks?: RelocationTask[];
+  emergencyRequests?: EmergencyRequest[];
+  partnerAccounts?: PartnerAccount[];
+  savedComplexes?: PropertyComplex[];
+  savedStays?: StayListing[];
+  onToggleSave?: (id: string) => void;
+  onOpenProject?: (projectId: string) => void;
+  onNavigateAction?: (target: QuickNavTarget) => void;
+  onCompleteTicket?: (ticket: ServiceTicket) => Promise<void>;
+  onToggleTask?: (task: RelocationTask) => Promise<void>;
+  onOpenSos?: () => void;
+  onRoleSwitch: (role: PlatformRole) => void;
+  onUpdateIdentity: (fields: {
+    name: string;
+    email: string;
+    phone: string;
+    nationality: string;
+    preferredLanguages: string[];
+  }) => Promise<void>;
+  onUpdatePreferences?: (preferences: UserPreferences) => Promise<void>;
+  onToggleRole: (role: PlatformRole) => Promise<void>;
+  onUploadKycDoc: (docType: string, fileName: string, fileSize: string, notes?: string) => Promise<void>;
+  onApproveKycDoc: (targetUid: string, docId: string) => Promise<void>;
+  onAppendEnquiryMessage?: (params: {
+    enquiryId: string;
+    text: string;
+    nextStatus?: CustomerEnquiry['status'];
+  }) => Promise<void>;
+  onCreateReview?: (params: {
+    targetType: ReviewRecord['targetType'];
+    targetId: string;
+    targetTitle: string;
+    destinationId: string;
+    referenceType: ReviewRecord['referenceType'];
+    referenceId: string;
+    rating: number;
+    comment: string;
+  }) => Promise<void>;
+  invoices?: Invoice[];
+  onSettleInvoice?: (params: {
+    invoice: Invoice;
+    paymentMethod: PaymentMethodId;
+    paymentReference: string;
+    receiptNumber: string;
+  }) => Promise<void>;
+  onCancelBooking?: (params: {
+    booking: BookingRecord;
+    invoice?: Invoice;
+    reason?: string;
+  }) => Promise<void>;
+}
+
+const DEFAULT_PREFS: UserPreferences = {
+  preferredCurrency: 'USD',
+  stayPurpose: 'long_stay',
+  preferredDistricts: ['Bangtao', 'Laguna'],
+  bedroomsMin: 2,
+  monthlyBudgetUsd: 3500,
+  petFriendly: false,
+  nearBeach: true,
+  nearSchools: false,
+  workspaceNeeded: true,
+  privatePool: true,
+  contactChannel: 'whatsapp',
+  telegramHandle: '',
+};
+
+const DISTRICT_CHOICES = [
+  'Bangtao',
+  'Laguna',
+  'Rawai',
+  'Nai Harn',
+  'Kamala',
+  'Surin',
+  'Kata',
+  'Karon',
+  'Patong',
+  'Cherngtalay',
+  'Chalong',
+  'Canggu',
+  'Ubud',
+  'Nimman',
+];
+
+export default function CrmProfileHub({
+  profile,
+  activeRole,
+  isAdmin,
+  destinationName = 'Phuket',
+  bookings = [],
+  serviceTickets = [],
+  inquiries = [],
+  enquiries = [],
+  reviews = [],
+  relocationTasks = [],
+  emergencyRequests = [],
+  partnerAccounts = [],
+  savedComplexes = [],
+  savedStays = [],
+  onToggleSave,
+  onOpenProject,
+  onNavigateAction,
+  onCompleteTicket,
+  onToggleTask,
+  onOpenSos,
+  onRoleSwitch,
+  onUpdateIdentity,
+  onUpdatePreferences,
+  onToggleRole,
+  onUploadKycDoc,
+  onApproveKycDoc,
+  onAppendEnquiryMessage,
+  onCreateReview,
+  invoices = [],
+  onSettleInvoice,
+  onCancelBooking,
+}: CrmProfileHubProps) {
+  const { currency, formatPrice, setCurrency } = useCurrency();
+  const { t } = useLanguage();
+  const [hubTab, setHubTab] = useState<'trips' | 'enquiries' | 'saved' | 'documents'>('trips');
+  const [isEditing, setIsEditing] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileFeedback, setProfileFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [editForm, setEditForm] = useState({
+    name: profile.name,
+    email: profile.email,
+    phone: profile.phone || '',
+    nationality: profile.nationality || '',
+    preferredLanguages: profile.preferredLanguages || ['English'],
+  });
+
+  // Personal Preferences state synced to profile.preferences
+  const [prefsForm, setPrefsForm] = useState<UserPreferences>({
+    ...DEFAULT_PREFS,
+    preferredCurrency: currency,
+    ...(profile.preferences || {}),
+  });
+  const [savingPrefs, setSavingPrefs] = useState(false);
+  const [prefsFeedback, setPrefsFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const [uploadDocType, setUploadDocType] = useState<string>('passport');
+  const [uploadFileName, setUploadFileName] = useState<string>('');
+  const [uploadFileSize, setUploadFileSize] = useState<string>('1.4 MB');
+  const [uploadDocNotes, setUploadDocNotes] = useState<string>('');
+  const [isUploading, setIsUploading] = useState(false);
+  const [docFeedback, setDocFeedback] = useState<string | null>(null);
+  const [isUpdatingRoles, setIsUpdatingRoles] = useState<string | null>(null);
+  const [approvingDocId, setApprovingDocId] = useState<string | null>(null);
+
+  // Two-way enquiry client reply state
+  const [clientReplyByEnq, setClientReplyByEnq] = useState<Record<string, string>>({});
+  const [sendingReplyEnqId, setSendingReplyEnqId] = useState<string | null>(null);
+
+  // Post-order verified review state
+  const [reviewFormTargetId, setReviewFormTargetId] = useState<string | null>(null);
+  const [reviewRating, setReviewRating] = useState<number>(5);
+  const [reviewComment, setReviewComment] = useState<string>('');
+  const [submittingReview, setSubmittingReview] = useState<boolean>(false);
+
+  // Phase 2 Checkout Settlement & Cancellation state
+  const [payingInvoiceBookingId, setPayingInvoiceBookingId] = useState<string | null>(null);
+  const [settleMethod, setSettleMethod] = useState<PaymentMethodId>('card');
+  const [settlingInvoiceId, setSettlingInvoiceId] = useState<string | null>(null);
+  const [cancellingBookingId, setCancellingBookingId] = useState<string | null>(null);
+  const [cancelReason, setCancelReason] = useState<string>('');
+  const [submittingCancelId, setSubmittingCancelId] = useState<string | null>(null);
+  const [bookingActionMsg, setBookingActionMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const availableLanguages = ['English', 'Russian', 'Thai', 'Chinese', 'French', 'Japanese'];
+
+  const handleUpdateProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setProfileFeedback(null);
+    if (!editForm.name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editForm.email.trim())) {
+      setProfileFeedback({
+        type: 'err',
+        text: t('Проверьте имя и корректность email.', 'Please enter a valid name and email address.'),
+      });
+      return;
+    }
+    setSavingProfile(true);
+    try {
+      await onUpdateIdentity({
+        ...editForm,
+        name: editForm.name.trim(),
+        email: editForm.email.trim(),
+        phone: editForm.phone.trim(),
+        nationality: editForm.nationality.trim(),
+      });
+      setIsEditing(false);
+      setProfileFeedback({
+        type: 'ok',
+        text: t('Контактные данные сохранены.', 'Contact details saved.'),
+      });
+    } catch (err) {
+      console.error(err);
+      setProfileFeedback({
+        type: 'err',
+        text: t('Не удалось сохранить профиль.', 'Could not save profile changes.'),
+      });
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const handleSavePreferences = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onUpdatePreferences) return;
+    setPrefsFeedback(null);
+    setSavingPrefs(true);
+    try {
+      await onUpdatePreferences(prefsForm);
+      setCurrency(prefsForm.preferredCurrency);
+      setPrefsFeedback({
+        type: 'ok',
+        text: t(
+          'Личные предпочтения сохранены в вашем профиле.',
+          'Personal preferences saved to your profile.'
+        ),
+      });
+    } catch (err) {
+      console.error(err);
+      setPrefsFeedback({
+        type: 'err',
+        text: t('Ошибка сохранения предпочтений. Повторите попытку.', 'Failed to save preferences. Please retry.'),
+      });
+    } finally {
+      setSavingPrefs(false);
+    }
+  };
+
+  const togglePreferredDistrict = (district: string) => {
+    setPrefsForm((prev) => {
+      const exists = prev.preferredDistricts.includes(district);
+      return {
+        ...prev,
+        preferredDistricts: exists
+          ? prev.preferredDistricts.filter((d) => d !== district)
+          : [...prev.preferredDistricts, district],
+      };
+    });
+  };
+
+  const handleToggleRole = async (role: PlatformRole) => {
+    setIsUpdatingRoles(role);
+    try {
+      await onToggleRole(role);
+    } finally {
+      setIsUpdatingRoles(null);
+    }
+  };
+
+  const handleUploadDocument = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!uploadFileName.trim()) return;
+    setDocFeedback(null);
+    setIsUploading(true);
+    try {
+      const cleanName = uploadFileName.trim();
+      const hasExt = /\.(pdf|jpg|jpeg|png)$/i.test(cleanName);
+      const normalized = hasExt ? cleanName : `${cleanName}.pdf`;
+      await onUploadKycDoc(
+        uploadDocType,
+        normalized,
+        uploadFileSize || '1.4 MB',
+        uploadDocNotes.trim() || undefined
+      );
+      setUploadFileName('');
+      setUploadFileSize('1.4 MB');
+      setUploadDocNotes('');
+      setDocFeedback(
+        t(
+          'Документ сохранён в сейф и передан на KYC-проверку.',
+          'Document saved to your wallet and queued for KYC review.'
+        )
+      );
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleApproveDocument = async (docId: string) => {
+    if (!isAdmin) return;
+    setApprovingDocId(docId);
+    try {
+      await onApproveKycDoc(profile.userId, docId);
+    } finally {
+      setApprovingDocId(null);
+    }
+  };
+
+  const toggleLang = (langItem: string) => {
+    const current = [...editForm.preferredLanguages];
+    if (current.includes(langItem)) {
+      setEditForm({
+        ...editForm,
+        preferredLanguages: current.filter((l) => l !== langItem),
+      });
+    } else {
+      setEditForm({
+        ...editForm,
+        preferredLanguages: [...current, langItem],
+      });
+    }
+  };
+
+  const myBookings = bookings.filter((b) => b.userId === profile.userId);
+  const myTickets = serviceTickets.filter((tk) => tk.userId === profile.userId);
+  const myInquiries = inquiries.filter((i) => i.userId === profile.userId);
+  const myEnquiries = enquiries.filter((e) => e.userId === profile.userId);
+  const myInvoices = invoices.filter((inv) => inv.userId === profile.userId);
+  const unpaidInvoicesCount = myInvoices.filter((inv) => inv.status === 'unpaid').length;
+  const passportReady = Boolean(
+    profile.kycDocuments?.some(
+      (d) => d.type === 'passport' && (d.status === 'verified' || d.status === 'uploaded')
+    )
+  );
+  const activeSos = emergencyRequests.filter(
+    (r) => r.userId === profile.userId && r.status !== 'cancelled'
+  );
+  const completedTasksCount = relocationTasks.filter((tk) => tk.status === 'completed').length;
+  const savedTotal = savedComplexes.length + savedStays.length;
+
+  const handleDownloadBookingReceipt = (bk: BookingRecord, inv?: Invoice) => {
+    const lines = [
+      '=============================================',
+      '        ONE-STOP ABROAD PLATFORM',
+      '        ESCROW BOOKING RECEIPT',
+      '=============================================',
+      `Booking ID: ${bk.id}`,
+      `Receipt #: ${bk.receiptNumber || inv?.receiptNumber || inv?.id || 'ON-FILE'}`,
+      `Payment Ref: ${bk.paymentReference || inv?.paymentReference || 'N/A'}`,
+      `Payment Method: ${(bk.paymentMethod || inv?.paymentMethod || 'card').toUpperCase()}`,
+      `Guest: ${bk.clientName} (${bk.clientEmail})`,
+      `Property / Asset: ${bk.stayTitle}`,
+      `Check-In: ${bk.checkInDate} (${bk.durationMonths} ${bk.durationUnit === 'days' ? 'nights/days' : 'months'})`,
+      `Booking Status: ${bk.status.toUpperCase()}`,
+      `Invoice Status: ${(inv?.status || 'escrow').toUpperCase()}`,
+      '---------------------------------------------',
+      `Total Charged: $${bk.totalAmount.toLocaleString()} USD`,
+      ...(bk.promoCode ? [`Promo Applied: ${bk.promoCode} (-$${bk.promoDiscountAmount || 0} USD)`] : []),
+      '=============================================',
+    ].join('\n');
+    const blob = new Blob([lines], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `receipt_${bk.receiptNumber || bk.id}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const humanizeStatus = (status: string) => {
+    if (status === 'pending') return t('Ожидает подтверждения SLA', 'Pending SLA Confirmation');
+    if (status === 'escrow') return t('Оплачено · Эскроу-защита', 'Paid · Escrow Protected');
+    if (status === 'active') return t('Заселение / Активно', 'Checked In · Active');
+    if (status === 'cancelled') return t('Отменено', 'Cancelled');
+    if (status === 'assigned') return t('Специалист назначен', 'Specialist Assigned');
+    if (status === 'in_progress') return t('В работе', 'In Progress');
+    if (status === 'in_review') return t('На проверке у эксперта', 'Advisor Reviewing');
+    if (status === 'dispatched') return t('Команда в пути', 'Team En Route');
+    if (status === 'on_site') return t('Специалист на месте', 'Specialist On Site');
+    if (status === 'completed') return t('Завершено', 'Completed');
+    if (status === 'resolved') return t('Решено', 'Resolved');
+    return status.replace(/_/g, ' ');
+  };
+
+  const roleLabels: Record<PlatformRole, string> = {
+    tourist: t('Путешественник', 'Traveler'),
+    expat: t('Резидент', 'Resident'),
+    investor: t('Инвестор', 'Investor'),
+    owner: t('Собственник', 'Owner'),
+    provider: t('Партнёр', 'Provider'),
+    admin: 'Admin',
+    crm: 'CRM',
+    finance: 'Finance',
+  };
+
+  const myReviewByRef = new Map<string, ReviewRecord>();
+  reviews
+    .filter((r) => r.userId === profile.userId)
+    .forEach((r) => myReviewByRef.set(r.referenceId, r));
+
+  return (
+    <div id="my-abroad-hub" className="space-y-6 text-[#14171A]">
+      {/* Page Header & One-Stop Quick Concierge Bar */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[#14171A]/[0.08] pb-6">
+        <div>
+          <p className="text-xs font-semibold text-[#A57A22]">
+            {destinationName} · {t('Единый профиль и идентификация · Команда 40+ на острове', 'Unified Identity & Member Center · 40+ Local Specialists')}
+          </p>
+          <h2 className="font-display font-bold text-3xl tracking-tight text-[#14171A] mt-1">
+            {t('Мой хаб', 'My Abroad Hub')}
+          </h2>
+          <p className="text-sm text-[#5E666E] mt-1.5 max-w-2xl leading-relaxed">
+            {t(
+              'Единый аккаунт с переключением ролей, KYC-сейфом, онлайн-оплатой счетов, эскроу-защитой и чек-листом прилёта.',
+              'Unified account with multi-role switching, KYC document wallet, online invoice checkout, escrow protection, and arrival concierge tracking.'
+            )}
+          </p>
+        </div>
+
+        {/* One-Stop Quick Shortcuts */}
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => onNavigateAction?.({ tab: 'services', serviceCategory: 'transfer' })}
+            className="px-3.5 py-2 bg-white hover:bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-xs font-medium text-[#14171A] inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
+          >
+            <PlaneLanding className="w-3.5 h-3.5 text-[#0F4C4C]" />
+            <span>{t('Трансфер', 'Airport Transfer')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateAction?.({ tab: 'services', serviceCategory: 'cleaning' })}
+            className="px-3.5 py-2 bg-white hover:bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-xs font-medium text-[#14171A] inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
+          >
+            <Wrench className="w-3.5 h-3.5 text-[#0F4C4C]" />
+            <span>{t('Заказать сервис', 'Book Home Care')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateAction?.({ tab: 'experiences' })}
+            className="px-3.5 py-2 bg-white hover:bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-xs font-medium text-[#14171A] inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-[#A57A22]" />
+            <span>{t('Яхты и туры', 'Book Yacht / Tour')}</span>
+          </button>
+          {onOpenSos && (
+            <button
+              type="button"
+              onClick={onOpenSos}
+              className="px-3.5 py-2 bg-[#C53030] hover:bg-[#A62424] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
+            >
+              <AlertTriangle className="w-3.5 h-3.5" />
+              <span>{t('24/7 SOS помощь', '24/7 SOS Help')}</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Unified Identity, Multi-Role Switcher & KYC Status Strip */}
+      <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
+        <div className="flex flex-wrap items-center gap-4 text-xs">
+          <div className="flex items-center gap-2.5">
+            <ShieldCheck
+              className={`w-4 h-4 shrink-0 ${
+                profile.kycStatus === 'verified'
+                  ? 'text-[#157F56]'
+                  : profile.kycStatus === 'pending'
+                    ? 'text-[#A57A22]'
+                    : 'text-[#8A929A]'
+              }`}
+            />
+            <div>
+              <span className="text-[#5E666E] block">{t('Статус KYC и паспорта', 'KYC Identity Status')}</span>
+              <span
+                className={`font-semibold ${
+                  profile.kycStatus === 'verified'
+                    ? 'text-[#157F56]'
+                    : profile.kycStatus === 'pending'
+                      ? 'text-[#A57A22]'
+                      : 'text-[#14171A]'
+                }`}
+              >
+                {profile.kycStatus === 'verified'
+                  ? t('Верифицирован', 'Verified')
+                  : profile.kycStatus === 'pending'
+                    ? t('Документы на проверке', 'Documents In Review')
+                    : t('Базовый профиль (загрузите паспорт)', 'Standard (Upload Passport)')}
+              </span>
+            </div>
+          </div>
+
+          <span className="hidden sm:inline text-[#14171A]/15">|</span>
+
+          <div>
+            <span className="text-[#5E666E] block">{t('Фаза 2 · Эскроу и расчёты', 'Phase 2 · Online Escrow')}</span>
+            <span className="text-[#14171A] font-medium">
+              {t('Карта, Apple Pay, Thai PromptPay QR · Эскроу-защита и возврат', 'Card, Apple Pay, Thai PromptPay QR · Escrow protection & refunds')}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="text-[#5E666E] mr-1">{t('Роль:', 'Active role:')}</span>
+          {(profile.activeRoles.length > 0 ? profile.activeRoles : (['tourist'] as PlatformRole[])).map(
+            (r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => onRoleSwitch(r)}
+                className={`px-2.5 py-1.5 rounded-lg font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  activeRole === r
+                    ? 'bg-[#0F4C4C] text-white font-semibold'
+                    : 'bg-[#FAF8F4] hover:bg-[#F2EFE9] border border-[#14171A]/[0.1] text-[#14171A]'
+                }`}
+              >
+                {roleLabels[r] || r}
+              </button>
+            )
+          )}
+          <button
+            type="button"
+            onClick={() => setHubTab('documents')}
+            className="px-2.5 py-1.5 text-[#0F4C4C] font-semibold hover:underline cursor-pointer whitespace-nowrap"
+          >
+            {t('+ Настроить роли и KYC', '+ Manage Roles & KYC')}
+          </button>
+        </div>
+      </div>
+
+      {/* Live Actionable Readiness Banner (Unpaid Invoices or Missing KYC) */}
+      {(unpaidInvoicesCount > 0 || (!passportReady && (activeRole === 'expat' || activeRole === 'investor' || myBookings.some((b) => b.status !== 'cancelled')))) && (
+        <div className="bg-[#FFFDF8] border border-[#C89B3C]/40 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="flex items-start gap-2.5">
+            <CreditCard className="w-4 h-4 text-[#A57A22] shrink-0 mt-0.5" />
+            <div className="space-y-0.5">
+              {unpaidInvoicesCount > 0 && (
+                <p className="font-semibold text-[#14171A]">
+                  {t(
+                    `У вас ${unpaidInvoicesCount} неоплаченный(х) счёт(а). Оплатите онлайн картой или PromptPay QR ниже для фиксации эскроу-гарантии.`,
+                    `You have ${unpaidInvoicesCount} unpaid invoice(s). Settle via Card or Thai PromptPay QR below to lock escrow protection.`
+                  )}
+                </p>
+              )}
+              {!passportReady && (
+                <p className="text-[#5E666E]">
+                  {t(
+                    'Загрузите скан загранпаспорта в KYC-сейф — это ускорит регистрацию TM30 и оформление долгосрочного договора.',
+                    'Upload your passport copy in the Document Wallet to fast-track TM30 visa registration and check-in.'
+                  )}
+                </p>
+              )}
+            </div>
+          </div>
+          {!passportReady && (
+            <button
+              type="button"
+              onClick={() => setHubTab('documents')}
+              className="px-3.5 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-xl cursor-pointer whitespace-nowrap shrink-0"
+            >
+              {t('Загрузить паспорт →', 'Upload Passport →')}
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Hub Tab Navigation (Clean Segmented Bar — Zero Pill Clutter) */}
+      <div className="flex flex-wrap items-center gap-1 bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1 rounded-xl w-fit max-w-full">
+        {[
+          {
+            id: 'trips' as const,
+            label: t(
+              `Бронирования и сервисы (${myBookings.length + myTickets.length})`,
+              `Trips, Stays & Services (${myBookings.length + myTickets.length})`
+            ),
+          },
+          {
+            id: 'enquiries' as const,
+            label: t(
+              `Вопросы и запросы (${myEnquiries.length})`,
+              `Enquiries & Questions (${myEnquiries.length})`
+            ),
+          },
+          {
+            id: 'saved' as const,
+            label: t(
+              `Избранное и заявки (${savedTotal + myInquiries.length})`,
+              `Saved Homes & Purchase Inquiries (${savedTotal + myInquiries.length})`
+            ),
+          },
+          {
+            id: 'documents' as const,
+            label: t(
+              'Профиль, предпочтения, виза и документы',
+              'Profile, Preferences, Visa & Documents'
+            ),
+          },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setHubTab(tab.id)}
+            className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              hubTab === tab.id
+                ? 'bg-[#0F4C4C] text-white font-semibold shadow-xs'
+                : 'text-[#5E666E] hover:text-[#14171A]'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* TAB 1: TRIPS, STAYS & SERVICES */}
+      {hubTab === 'trips' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <div className="lg:col-span-7 space-y-6">
+            {/* Active & Upcoming Stays */}
+            <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-6 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="font-display font-semibold text-base text-[#14171A]">
+                    {t(`Моё жильё и чартеры (${myBookings.length})`, `Your Stays & Charters (${myBookings.length})`)}
+                  </h3>
+                  <p className="text-xs text-[#5E666E] mt-0.5">
+                    {t(
+                      'Добавляйте трансфер из аэропорта, клининг или локальную помощь прямо к бронированию.',
+                      'Add airport transfer, housekeeping, or local help directly to any reservation.'
+                    )}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigateAction?.({ tab: 'stays' })}
+                  className="text-xs font-semibold text-[#0F4C4C] hover:underline cursor-pointer"
+                >
+                  {t('Каталог жилья', 'Browse Homes')}
+                </button>
+              </div>
+
+              {bookingActionMsg && (
+                <div
+                  className={`p-3 rounded-xl border text-xs flex items-center gap-2 ${
+                    bookingActionMsg.type === 'ok'
+                      ? 'bg-[#ECF7F2] border-[#157F56]/25 text-[#157F56]'
+                      : 'bg-[#FDECEC] border-[#C53030]/25 text-[#C53030]'
+                  }`}
+                >
+                  {bookingActionMsg.type === 'ok' ? (
+                    <CheckCircle className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>{bookingActionMsg.text}</span>
+                </div>
+              )}
+
+              {myBookings.length === 0 ? (
+                <div className="p-8 border border-dashed border-[#14171A]/[0.14] bg-[#FAF8F4]/70 rounded-xl text-center space-y-3 text-xs">
+                  <Calendar className="w-7 h-7 text-[#8A929A] mx-auto" />
+                  <p className="text-[#5E666E]">
+                    {t(
+                      'У вас пока нет активных или предстоящих бронирований.',
+                      'You have no upcoming stays or yacht charters yet.'
+                    )}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateAction?.({ tab: 'stays' })}
+                    className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-xl cursor-pointer transition-colors"
+                  >
+                    {t(`Подобрать жильё: ${destinationName}`, `Explore Homes in ${destinationName}`)}
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {myBookings.map((bk) => {
+                    const existingRev = myReviewByRef.get(bk.id);
+                    const linkedInv = myInvoices.find((inv) => inv.referenceId === bk.id);
+                    const canReview =
+                      Boolean(onCreateReview) &&
+                      (bk.status === 'active' || bk.status === 'completed');
+                    const isReviewOpen = reviewFormTargetId === bk.id;
+                    const isPayingHere = payingInvoiceBookingId === bk.id && linkedInv?.status === 'unpaid';
+                    const isCancellingHere = cancellingBookingId === bk.id;
+                    const canCancel =
+                      Boolean(onCancelBooking) &&
+                      (bk.status === 'pending' || bk.status === 'escrow');
+                    const linkedTickets = myTickets.filter((tk) => tk.relatedBookingId === bk.id);
+                    const hasTransferBooked = linkedTickets.some((tk) =>
+                      tk.category.toLowerCase().includes('transfer')
+                    );
+                    const hasCleaningBooked = linkedTickets.some((tk) =>
+                      tk.category.toLowerCase().includes('clean')
+                    );
+                    const isPropertyStay =
+                      !bk.stayId.startsWith('ch_') && !bk.stayId.startsWith('off_');
+
+                    return (
+                      <div
+                        key={bk.id}
+                        className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4 space-y-3 text-xs"
+                      >
+                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                          <div>
+                            <span className="font-semibold text-sm text-[#14171A] block">
+                              {bk.stayTitle}
+                            </span>
+                            <span className="text-[#5E666E] font-mono tabular-nums mt-0.5 block">
+                              {t('Заезд', 'Check-in')} {bk.checkInDate} · {bk.durationMonths}{' '}
+                              {bk.durationUnit === 'days'
+                                ? t('ноч./дн.', 'nights/days')
+                                : t('мес.', 'months')}
+                            </span>
+                            {(bk.receiptNumber || linkedInv?.receiptNumber || bk.paymentMethod || linkedInv?.paymentMethod) && (
+                              <span className="text-[11px] text-[#5E666E] font-mono mt-0.5 block">
+                                {bk.receiptNumber || linkedInv?.receiptNumber || linkedInv?.id} ·{' '}
+                                {(bk.paymentMethod || linkedInv?.paymentMethod || 'card').replace('_', ' ')}
+                                {bk.promoCode ? ` · ${bk.promoCode}` : ''}
+                              </span>
+                            )}
+                            {bk.relatedBookingId && (
+                              <span className="text-[11px] text-[#0F4C4C] inline-flex items-center gap-1 mt-1 font-medium">
+                                <Link2 className="w-3 h-3" />
+                                {t('Привязано к броне:', 'Linked to booking:')} {bk.relatedBookingId}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-left sm:text-right">
+                            <span className="font-mono font-bold text-sm text-[#14171A] tabular-nums block">
+                              {formatPrice(bk.totalAmount)} {currency}
+                            </span>
+                            <span
+                              className={`text-[11px] font-semibold block ${
+                                bk.status === 'pending'
+                                  ? 'text-[#A57A22]'
+                                  : bk.status === 'cancelled'
+                                    ? 'text-[#C53030]'
+                                    : 'text-[#157F56]'
+                              }`}
+                            >
+                              {humanizeStatus(bk.status)}
+                            </span>
+                            {linkedInv && (
+                              <span
+                                className={`text-[10px] font-semibold uppercase tracking-wide block ${
+                                  linkedInv.status === 'unpaid'
+                                    ? 'text-[#C53030]'
+                                    : linkedInv.status === 'refunded'
+                                      ? 'text-[#0F4C4C]'
+                                      : linkedInv.status === 'paid'
+                                        ? 'text-[#157F56]'
+                                        : 'text-[#A57A22]'
+                                }`}
+                              >
+                                {t('Счёт:', 'Invoice:')} {linkedInv.status}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Arrival Concierge Timeline Checklist for Active/Upcoming Property Stays */}
+                        {isPropertyStay && bk.status !== 'cancelled' && bk.status !== 'completed' && (
+                          <div className="p-2.5 rounded-lg bg-white border border-[#14171A]/[0.08] space-y-1.5">
+                            <span className="text-[11px] font-semibold text-[#14171A] block">
+                              {t('Маршрутная карта прилёта и заселения', 'Arrival Concierge Readiness')}
+                            </span>
+                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
+                              <div className="flex items-center gap-1.5">
+                                <CheckCircle
+                                  className={`w-3.5 h-3.5 shrink-0 ${
+                                    hasTransferBooked ? 'text-[#157F56]' : 'text-[#8A929A]'
+                                  }`}
+                                />
+                                <span className={hasTransferBooked ? 'text-[#157F56] font-medium' : 'text-[#5E666E]'}>
+                                  {hasTransferBooked
+                                    ? t('Трансфер заказан', 'Transfer Booked')
+                                    : t('Трансфер не выбран', 'No Transfer Yet')}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                <CheckCircle
+                                  className={`w-3.5 h-3.5 shrink-0 ${
+                                    hasCleaningBooked ? 'text-[#157F56]' : 'text-[#8A929A]'
+                                  }`}
+                                />
+                                <span className={hasCleaningBooked ? 'text-[#157F56] font-medium' : 'text-[#5E666E]'}>
+                                  {hasCleaningBooked
+                                    ? t('Клининг заказан', 'Cleaning Booked')
+                                    : t('Подготовка по запросу', 'Prep Optional')}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                <CheckCircle
+                                  className={`w-3.5 h-3.5 shrink-0 ${
+                                    passportReady ? 'text-[#157F56]' : 'text-[#A57A22]'
+                                  }`}
+                                />
+                                <span className={passportReady ? 'text-[#157F56] font-medium' : 'text-[#A57A22]'}>
+                                  {passportReady
+                                    ? t('Паспорт для TM30 готов', 'TM30 Passport Ready')
+                                    : t('Нужен паспорт (KYC)', 'Need Passport (KYC)')}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {isPayingHere && linkedInv && onSettleInvoice && (
+                          <div className="p-3.5 bg-white border border-[#0F4C4C]/30 rounded-xl space-y-3">
+                            <CheckoutSettlementPanel
+                              tone="light"
+                              grossAmountUsd={linkedInv.amount}
+                              paymentMethod={settleMethod === 'manager_invoice' ? 'card' : settleMethod}
+                              onChangePaymentMethod={setSettleMethod}
+                              allowDeferredInvoice={false}
+                              hidePromoInput
+                            />
+                            <div className="flex justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setPayingInvoiceBookingId(null)}
+                                className="px-3 py-1.5 border border-[#14171A]/[0.14] rounded-lg text-[#5E666E] cursor-pointer"
+                              >
+                                {t('Отмена', 'Cancel')}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={settlingInvoiceId === linkedInv.id}
+                                onClick={async () => {
+                                  setBookingActionMsg(null);
+                                  setSettlingInvoiceId(linkedInv.id);
+                                  try {
+                                    const methodToUse =
+                                      settleMethod === 'manager_invoice' ? 'card' : settleMethod;
+                                    const res = await verifyAndConfirmPayment({
+                                      grossAmountUsd: linkedInv.amount,
+                                      paymentMethod: methodToUse,
+                                      itemTitle: bk.stayTitle,
+                                      customerEmail: profile.email,
+                                      referenceType: 'invoice_settlement',
+                                    });
+                                    await onSettleInvoice({
+                                      invoice: linkedInv,
+                                      paymentMethod: res.paymentMethod,
+                                      paymentReference: res.paymentReference,
+                                      receiptNumber: res.receiptNumber,
+                                    });
+                                    setPayingInvoiceBookingId(null);
+                                    setBookingActionMsg({
+                                      type: 'ok',
+                                      text: t(
+                                        `Счёт оплачен в эскроу (${res.receiptNumber}).`,
+                                        `Invoice paid into Escrow (${res.receiptNumber}).`
+                                      ),
+                                    });
+                                  } catch (err) {
+                                    setBookingActionMsg({
+                                      type: 'err',
+                                      text:
+                                        err instanceof Error
+                                          ? err.message
+                                          : t('Ошибка оплаты счёта.', 'Invoice payment failed.'),
+                                    });
+                                  } finally {
+                                    setSettlingInvoiceId(null);
+                                  }
+                                }}
+                                className="px-3.5 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-lg cursor-pointer disabled:opacity-50"
+                              >
+                                {settlingInvoiceId === linkedInv.id
+                                  ? t('Оплачиваем...', 'Settling...')
+                                  : t('Подтвердить оплату', 'Confirm Online Payment')}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        {isCancellingHere && onCancelBooking && (
+                          <div className="p-3 bg-white border border-[#C53030]/35 rounded-xl space-y-2.5">
+                            <span className="font-semibold text-[#C53030] block">
+                              {linkedInv?.status === 'escrow'
+                                ? t(
+                                    'Отменить бронирование и вернуть средства из эскроу?',
+                                    'Cancel reservation & refund escrowed amount?'
+                                  )
+                                : t('Подтвердить отмену бронирования?', 'Confirm booking cancellation?')}
+                            </span>
+                            <input
+                              type="text"
+                              value={cancelReason}
+                              onChange={(e) => setCancelReason(e.target.value)}
+                              placeholder={t('Причина отмены (опционально)...', 'Cancellation reason (optional)...')}
+                              className="w-full p-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-lg text-[#14171A]"
+                            />
+                            <div className="flex justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setCancellingBookingId(null)}
+                                className="px-3 py-1 border border-[#14171A]/[0.14] rounded-lg text-[#5E666E] cursor-pointer"
+                              >
+                                {t('Назад', 'Keep Booking')}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={submittingCancelId === bk.id}
+                                onClick={async () => {
+                                  setBookingActionMsg(null);
+                                  setSubmittingCancelId(bk.id);
+                                  try {
+                                    await onCancelBooking({
+                                      booking: bk,
+                                      invoice: linkedInv,
+                                      reason: cancelReason.trim() || undefined,
+                                    });
+                                    setCancellingBookingId(null);
+                                    setCancelReason('');
+                                    setBookingActionMsg({
+                                      type: 'ok',
+                                      text: t(
+                                        'Бронирование отменено, статус возврата обновлён в реестре.',
+                                        'Booking cancelled and refund ledger entry recorded.'
+                                      ),
+                                    });
+                                  } catch (err) {
+                                    setBookingActionMsg({
+                                      type: 'err',
+                                      text:
+                                        err instanceof Error
+                                          ? err.message
+                                          : t('Не удалось отменить бронь.', 'Cancellation failed.'),
+                                    });
+                                  } finally {
+                                    setSubmittingCancelId(null);
+                                  }
+                                }}
+                                className="px-3 py-1 bg-[#C53030] hover:bg-[#A62424] text-white font-semibold rounded-lg cursor-pointer disabled:opacity-50"
+                              >
+                                {submittingCancelId === bk.id
+                                  ? t('Отменяем...', 'Cancelling...')
+                                  : t('Да, отменить и вернуть', 'Confirm Cancel & Refund')}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        {existingRev && (
+                          <div className="p-2.5 rounded-lg bg-[#ECF7F2] border border-[#157F56]/25 text-[#14171A]">
+                            <span className="font-semibold text-[#157F56] inline-flex items-center gap-1">
+                              <Star className="w-3 h-3 fill-[#C89B3C] text-[#C89B3C]" />
+                              {existingRev.rating}/5 · {t('Ваш проверенный отзыв', 'Your Verified Review')}
+                            </span>
+                            <p className="mt-0.5 text-[#424950]">{existingRev.comment}</p>
+                          </div>
+                        )}
+
+                        {isReviewOpen && onCreateReview && !existingRev && (
+                          <form
+                            onSubmit={async (e) => {
+                              e.preventDefault();
+                              if (reviewComment.trim().length < 3) return;
+                              setSubmittingReview(true);
+                              try {
+                                await onCreateReview({
+                                  targetType: bk.stayId.startsWith('off_') || bk.stayId.startsWith('ch_') ? 'experience' : 'property',
+                                  targetId: bk.stayId,
+                                  targetTitle: bk.stayTitle,
+                                  destinationId: bk.destinationId,
+                                  referenceType: 'booking',
+                                  referenceId: bk.id,
+                                  rating: reviewRating,
+                                  comment: reviewComment.trim(),
+                                });
+                                setReviewFormTargetId(null);
+                                setReviewComment('');
+                                setReviewRating(5);
+                              } finally {
+                                setSubmittingReview(false);
+                              }
+                            }}
+                            className="p-3 bg-white border border-[#14171A]/[0.12] rounded-xl space-y-2.5"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-[#14171A]">
+                                {t('Оценка проживания / программы', 'Rate Your Experience')}
+                              </span>
+                              <div className="flex items-center gap-1">
+                                {[1, 2, 3, 4, 5].map((n) => (
+                                  <button
+                                    key={n}
+                                    type="button"
+                                    onClick={() => setReviewRating(n)}
+                                    className="p-0.5 cursor-pointer"
+                                  >
+                                    <Star
+                                      className={`w-4 h-4 ${
+                                        n <= reviewRating
+                                          ? 'fill-[#C89B3C] text-[#C89B3C]'
+                                          : 'text-[#8A929A]'
+                                      }`}
+                                    />
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                            <textarea
+                              rows={2}
+                              required
+                              minLength={3}
+                              value={reviewComment}
+                              onChange={(e) => setReviewComment(e.target.value)}
+                              placeholder={t('Поделитесь впечатлением (мин. 3 символа)...', 'Share honest feedback (min 3 chars)...')}
+                              className="w-full p-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A]"
+                            />
+                            <div className="flex justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setReviewFormTargetId(null)}
+                                className="px-3 py-1 border border-[#14171A]/[0.12] rounded-lg text-[#5E666E] cursor-pointer"
+                              >
+                                {t('Отмена', 'Cancel')}
+                              </button>
+                              <button
+                                type="submit"
+                                disabled={submittingReview || reviewComment.trim().length < 3}
+                                className="px-3 py-1 bg-[#0F4C4C] text-white font-semibold rounded-lg cursor-pointer disabled:opacity-50"
+                              >
+                                {submittingReview ? t('Публикуем...', 'Submitting...') : t('Опубликовать отзыв', 'Submit Review')}
+                              </button>
+                            </div>
+                          </form>
+                        )}
+
+                        <div className="pt-2.5 border-t border-[#14171A]/[0.06] flex flex-wrap gap-2">
+                          {linkedInv && linkedInv.status === 'unpaid' && onSettleInvoice && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSettleMethod('card');
+                                setPayingInvoiceBookingId(isPayingHere ? null : bk.id);
+                              }}
+                              className="px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-lg cursor-pointer inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                            >
+                              <CreditCard className="w-3 h-3" />
+                              <span>{t('Оплатить счёт сейчас', 'Pay Invoice Now')}</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleDownloadBookingReceipt(bk, linkedInv)}
+                            className="px-3 py-1.5 bg-white hover:border-[#0F4C4C] border border-[#14171A]/[0.12] rounded-lg text-[#14171A] font-medium cursor-pointer inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                          >
+                            <Download className="w-3 h-3 text-[#0F4C4C]" />
+                            <span>{t('Чек', 'Receipt')}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onNavigateAction?.({
+                                tab: 'services',
+                                serviceCategory: 'transfer',
+                                relatedBookingId: bk.id,
+                              })
+                            }
+                            className="px-3 py-1.5 bg-white hover:border-[#0F4C4C] border border-[#14171A]/[0.12] rounded-lg text-[#14171A] font-medium cursor-pointer transition-colors whitespace-nowrap"
+                          >
+                            {t('Добавить трансфер', 'Add Airport Pickup')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onNavigateAction?.({
+                                tab: 'services',
+                                serviceCategory: 'cleaning',
+                                relatedBookingId: bk.id,
+                              })
+                            }
+                            className="px-3 py-1.5 bg-white hover:border-[#0F4C4C] border border-[#14171A]/[0.12] rounded-lg text-[#14171A] font-medium cursor-pointer transition-colors whitespace-nowrap"
+                          >
+                            {t('Заказать клининг', 'Order Cleaning / Prep')}
+                          </button>
+                          {canCancel && !isCancellingHere && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCancelReason('');
+                                setCancellingBookingId(bk.id);
+                              }}
+                              className="px-3 py-1.5 bg-white hover:border-[#C53030] border border-[#C53030]/35 text-[#C53030] font-medium rounded-lg cursor-pointer inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                            >
+                              <XCircle className="w-3 h-3" />
+                              <span>{t('Отменить', 'Cancel')}</span>
+                            </button>
+                          )}
+                          {canReview && !existingRev && !isReviewOpen && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setReviewFormTargetId(bk.id);
+                                setReviewRating(5);
+                                setReviewComment('');
+                              }}
+                              className="px-3 py-1.5 bg-[#FFFDF8] hover:border-[#C89B3C] border border-[#C89B3C]/40 text-[#A57A22] font-semibold rounded-lg cursor-pointer inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                            >
+                              <Star className="w-3 h-3" />
+                              <span>{t('Оставить отзыв', 'Leave Review')}</span>
+                            </button>
+                          )}
+                          {onOpenSos && (
+                            <button
+                              type="button"
+                              onClick={onOpenSos}
+                              className="px-3 py-1.5 bg-[#FDECEC] hover:bg-[#FADADA] text-[#C53030] font-medium rounded-lg cursor-pointer transition-colors whitespace-nowrap"
+                            >
+                              {t('24/7 помощь на месте', '24/7 Local Support')}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Active 24/7 SOS Requests */}
+            {activeSos.length > 0 && (
+              <div className="bg-white border border-[#C53030]/30 rounded-2xl p-6 space-y-3 shadow-xs">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-display font-semibold text-base text-[#14171A] flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 text-[#C53030]" />
+                    <span>
+                      {t(`Активные SOS-обращения (${activeSos.length})`, `Active Assistance Requests (${activeSos.length})`)}
+                    </span>
+                  </h3>
+                  {onOpenSos && (
+                    <button
+                      type="button"
+                      onClick={onOpenSos}
+                      className="text-xs font-semibold text-[#0F4C4C] hover:underline cursor-pointer"
+                    >
+                      {t('Открыть детали', 'Open Dispatch Details')}
+                    </button>
+                  )}
+                </div>
+                <div className="space-y-2.5">
+                  {activeSos.map((req) => (
+                    <div
+                      key={req.id}
+                      className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-3.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                    >
+                      <div>
+                        <span className="font-semibold text-[#14171A] capitalize block">
+                          {req.category.replace('_', ' ')} · {req.locationText}
+                        </span>
+                        <span className="text-[#5E666E]">
+                          {req.assignedStaffName
+                            ? t(`Назначен специалист: ${req.assignedStaffName}`, `Assigned specialist: ${req.assignedStaffName}`)
+                            : t(`Обратный звонок до ${req.slaTargetMinutes} мин`, `Target callback under ${req.slaTargetMinutes} min`)}
+                        </span>
+                      </div>
+                      <span className="text-[#A57A22] font-semibold">
+                        {humanizeStatus(req.status)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* RIGHT COLUMN: Scheduled Services & Experiences */}
+          <div className="lg:col-span-5 space-y-6">
+            <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-6 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="font-display font-semibold text-base text-[#14171A]">
+                    {t(`Заказанные сервисы (${myTickets.length})`, `Scheduled Services (${myTickets.length})`)}
+                  </h3>
+                  <p className="text-xs text-[#5E666E] mt-0.5">
+                    {t(
+                      'Бытовые услуги, VIP Fast-Track, юристы и трансферы с защитой оплаты.',
+                      'Home care, fast-track, legal & airport transfers with Payment Protection.'
+                    )}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigateAction?.({ tab: 'services' })}
+                  className="text-xs font-semibold text-[#0F4C4C] hover:underline cursor-pointer"
+                >
+                  {t('Вызвать сервис', 'Order Service')}
+                </button>
+              </div>
+
+              {myTickets.length === 0 ? (
+                <div className="p-8 border border-dashed border-[#14171A]/[0.14] bg-[#FAF8F4]/70 rounded-xl text-center space-y-2 text-xs">
+                  <Wrench className="w-6 h-6 text-[#8A929A] mx-auto" />
+                  <p className="text-[#5E666E]">
+                    {t(
+                      'Пока нет запланированных заявок на сервисы или трансферы.',
+                      'No home care, transfer, or specialist requests scheduled yet.'
+                    )}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {myTickets.map((tk) => {
+                    const existingTicketRev = myReviewByRef.get(tk.id);
+                    const isTicketReviewOpen = reviewFormTargetId === tk.id;
+                    return (
+                      <div
+                        key={tk.id}
+                        className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4 space-y-2.5 text-xs"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <span className="font-semibold text-sm text-[#14171A] block">
+                              {tk.providerName}
+                            </span>
+                            <span className="text-[#5E666E] capitalize">
+                              {tk.category.replace('_', ' ')} ·{' '}
+                              <span className="font-mono tabular-nums">{tk.dateScheduled}</span>
+                            </span>
+                            {tk.relatedBookingId && (
+                              <span className="text-[11px] text-[#0F4C4C] inline-flex items-center gap-1 mt-1 font-medium">
+                                <Link2 className="w-3 h-3" />
+                                {t('К броне:', 'Linked booking:')} {tk.relatedBookingId}
+                              </span>
+                            )}
+                          </div>
+                          <span className="font-mono font-bold text-[#14171A] tabular-nums">
+                            {formatPrice(tk.price)} {currency}
+                          </span>
+                        </div>
+
+                        {existingTicketRev && (
+                          <div className="p-2.5 rounded-lg bg-[#ECF7F2] border border-[#157F56]/25 text-[#14171A]">
+                            <span className="font-semibold text-[#157F56] inline-flex items-center gap-1">
+                              <Star className="w-3 h-3 fill-[#C89B3C] text-[#C89B3C]" />
+                              {existingTicketRev.rating}/5 · {t('Ваш отзыв', 'Your Review')}
+                            </span>
+                            <p className="mt-0.5 text-[#424950]">{existingTicketRev.comment}</p>
+                          </div>
+                        )}
+
+                        {isTicketReviewOpen && onCreateReview && !existingTicketRev && (
+                          <form
+                            onSubmit={async (e) => {
+                              e.preventDefault();
+                              if (reviewComment.trim().length < 3) return;
+                              setSubmittingReview(true);
+                              try {
+                                await onCreateReview({
+                                  targetType: 'service',
+                                  targetId: tk.providerId,
+                                  targetTitle: tk.providerName,
+                                  destinationId: tk.destinationId,
+                                  referenceType: 'service_ticket',
+                                  referenceId: tk.id,
+                                  rating: reviewRating,
+                                  comment: reviewComment.trim(),
+                                });
+                                setReviewFormTargetId(null);
+                                setReviewComment('');
+                                setReviewRating(5);
+                              } finally {
+                                setSubmittingReview(false);
+                              }
+                            }}
+                            className="p-3 bg-white border border-[#14171A]/[0.12] rounded-xl space-y-2"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-[#14171A]">
+                                {t('Оцените работу сервиса', 'Rate Service Quality')}
+                              </span>
+                              <div className="flex items-center gap-1">
+                                {[1, 2, 3, 4, 5].map((n) => (
+                                  <button
+                                    key={n}
+                                    type="button"
+                                    onClick={() => setReviewRating(n)}
+                                    className="p-0.5 cursor-pointer"
+                                  >
+                                    <Star
+                                      className={`w-4 h-4 ${
+                                        n <= reviewRating
+                                          ? 'fill-[#C89B3C] text-[#C89B3C]'
+                                          : 'text-[#8A929A]'
+                                      }`}
+                                    />
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                            <textarea
+                              rows={2}
+                              required
+                              minLength={3}
+                              value={reviewComment}
+                              onChange={(e) => setReviewComment(e.target.value)}
+                              placeholder={t('Напишите отзыв о специалисте...', 'Review the specialist...')}
+                              className="w-full p-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A]"
+                            />
+                            <div className="flex justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setReviewFormTargetId(null)}
+                                className="px-2.5 py-1 border border-[#14171A]/[0.12] rounded-lg text-[#5E666E] cursor-pointer"
+                              >
+                                {t('Отмена', 'Cancel')}
+                              </button>
+                              <button
+                                type="submit"
+                                disabled={submittingReview || reviewComment.trim().length < 3}
+                                className="px-3 py-1 bg-[#0F4C4C] text-white font-semibold rounded-lg cursor-pointer disabled:opacity-50"
+                              >
+                                {submittingReview ? t('Сохраняем...', 'Saving...') : t('Отправить', 'Submit')}
+                              </button>
+                            </div>
+                          </form>
+                        )}
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#14171A]/[0.06]">
+                          <span
+                            className={`font-semibold ${
+                              tk.status === 'completed' ? 'text-[#157F56]' : 'text-[#A57A22]'
+                            }`}
+                          >
+                            {humanizeStatus(tk.status)}
+                          </span>
+                          <div className="flex flex-wrap gap-2">
+                            {tk.status !== 'completed' && onCompleteTicket && (
+                              <button
+                                type="button"
+                                onClick={() => void onCompleteTicket(tk)}
+                                className="px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-lg cursor-pointer transition-colors"
+                              >
+                                {t('Подтвердить выполнение', 'Confirm Job Completed')}
+                              </button>
+                            )}
+                            {tk.status === 'completed' &&
+                              onCreateReview &&
+                              !existingTicketRev &&
+                              !isTicketReviewOpen && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setReviewFormTargetId(tk.id);
+                                    setReviewRating(5);
+                                    setReviewComment('');
+                                  }}
+                                  className="px-3 py-1 bg-[#FFFDF8] border border-[#C89B3C]/40 text-[#A57A22] font-semibold rounded-lg cursor-pointer inline-flex items-center gap-1"
+                                >
+                                  <Star className="w-3 h-3" />
+                                  <span>{t('Оставить отзыв', 'Review')}</span>
+                                </button>
+                              )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: MY ENQUIRIES & QUESTIONS */}
+      {hubTab === 'enquiries' && (
+        <div className="space-y-6">
+          <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-6 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="font-display font-semibold text-base text-[#14171A] flex items-center gap-2">
+                  <MessageSquare className="w-4 h-4 text-[#0F4C4C]" />
+                  <span>
+                    {t(
+                      `Мои вопросы по жилью и запросы на сервисы (${myEnquiries.length})`,
+                      `My Property Questions & Service Enquiries (${myEnquiries.length})`
+                    )}
+                  </span>
+                </h3>
+                <p className="text-xs text-[#5E666E] mt-0.5">
+                  {t(
+                    `Все обращения обрабатываются командой консьержа (${ADMIN_CONTACT_EMAIL} · WA ${ADMIN_WHATSAPP_DISPLAY}).`,
+                    `All enquiries are handled by our concierge team (${ADMIN_CONTACT_EMAIL} · WA ${ADMIN_WHATSAPP_DISPLAY}).`
+                  )}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <a
+                  href={buildAdminWhatsAppUrl(`Hello! Following up from My Hub (${profile.name}).`)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3.5 py-2 bg-[#ECF7F2] hover:bg-[#DCF0E7] border border-[#157F56]/30 text-[#157F56] rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
+                </a>
+                <a
+                  href={buildAdminMailtoUrl(`Client Follow-Up (${profile.name})`, `Hello,\n\nClient: ${profile.name} (${profile.email})`)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3.5 py-2 bg-[#FAF8F4] hover:bg-[#F2EFE9] border border-[#14171A]/[0.14] text-[#14171A] rounded-xl text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <Mail className="w-3.5 h-3.5 text-[#0F4C4C]" />
+                  <span>{ADMIN_CONTACT_EMAIL}</span>
+                </a>
+              </div>
+            </div>
+
+            {myEnquiries.length === 0 ? (
+              <div className="p-8 border border-dashed border-[#14171A]/[0.14] bg-[#FAF8F4]/70 rounded-xl text-center space-y-3 text-xs">
+                <MessageSquare className="w-7 h-7 text-[#8A929A] mx-auto" />
+                <p className="text-[#5E666E]">
+                  {t(
+                    'Вы ещё не отправляли вопросов по объектам или сервисам.',
+                    'You have not submitted any property questions or service enquiries yet.'
+                  )}
+                </p>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onNavigateAction?.({ tab: 'stays' })}
+                    className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-xl cursor-pointer transition-colors"
+                  >
+                    {t('Смотреть недвижимость', 'Browse Real Estate')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateAction?.({ tab: 'services' })}
+                    className="px-4 py-2 bg-white border border-[#14171A]/[0.14] hover:border-[#0F4C4C] text-[#14171A] font-semibold rounded-xl cursor-pointer transition-colors"
+                  >
+                    {t('Запросить сервис', 'Request a Service')}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                {myEnquiries.map((enq) => {
+                  const thread =
+                    Array.isArray(enq.messages) && enq.messages.length > 0
+                      ? enq.messages
+                      : [
+                          {
+                            senderRole: 'client' as const,
+                            senderName: enq.clientName,
+                            text: enq.message,
+                            sentAtText: enq.createdAtText || '',
+                          },
+                          ...(enq.adminReply
+                            ? [
+                                {
+                                  senderRole: 'admin' as const,
+                                  senderName: t('Консьерж', 'Concierge'),
+                                  text: enq.adminReply,
+                                  sentAtText: enq.createdAtText || '',
+                                },
+                              ]
+                            : []),
+                        ];
+                  return (
+                    <div
+                      key={enq.id}
+                      className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4 space-y-2.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-1.5 mb-1 text-[11px]">
+                            <span className="text-[#A57A22] capitalize font-semibold">
+                              {enq.enquiryType.replace(/_/g, ' ')}
+                            </span>
+                            {enq.situationCategory && (
+                              <>
+                                <span className="text-[#8A929A]">·</span>
+                                <span className="text-[#0F4C4C] font-medium capitalize">
+                                  {enq.situationCategory.replace(/_/g, ' ')}
+                                </span>
+                              </>
+                            )}
+                            {enq.propertyCode && (
+                              <>
+                                <span className="text-[#8A929A]">·</span>
+                                <span className="font-mono font-semibold text-[#0F4C4C]">
+                                  ID: {enq.propertyCode}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                          <span className="font-semibold text-sm text-[#14171A] block">
+                            {enq.subjectTitle}
+                          </span>
+                        </div>
+                        <span
+                          className={`text-[11px] capitalize font-semibold shrink-0 ${
+                            enq.status === 'replied'
+                              ? 'text-[#157F56]'
+                              : enq.status === 'closed'
+                                ? 'text-[#5E666E]'
+                                : 'text-[#A57A22]'
+                          }`}
+                        >
+                          {enq.status}
+                        </span>
+                      </div>
+
+                      {(enq.unitName || enq.checkInDate || enq.relatedBookingId) && (
+                        <p className="font-mono text-[11px] text-[#5E666E]">
+                          {enq.unitName ? `${enq.unitName}` : ''}
+                          {enq.checkInDate
+                            ? `${enq.unitName ? ' · ' : ''}${enq.checkInDate}${enq.checkOutDate ? ` → ${enq.checkOutDate}` : ''}`
+                            : ''}
+                          {enq.guests ? ` · ${enq.guests} ${t('гост.', 'guests')}` : ''}
+                          {enq.relatedBookingId
+                            ? `${enq.unitName || enq.checkInDate ? ' · ' : ''}${t('Бронь', 'Booking')} ${enq.relatedBookingId}`
+                            : ''}
+                        </p>
+                      )}
+
+                      <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                        {thread.map((msg, idx) => (
+                          <div
+                            key={`${enq.id}_m_${idx}`}
+                            className={`p-2.5 rounded-xl border ${
+                              msg.senderRole === 'client'
+                                ? 'bg-white border-[#14171A]/[0.08] text-[#14171A]'
+                                : 'bg-[#ECF7F2] border-[#157F56]/25 text-[#14171A]'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-wide">
+                              <span
+                                className={
+                                  msg.senderRole === 'client' ? 'text-[#5E666E]' : 'text-[#157F56]'
+                                }
+                              >
+                                {msg.senderName}
+                              </span>
+                              {msg.sentAtText && (
+                                <span className="font-mono text-[#8A929A]">{msg.sentAtText}</span>
+                              )}
+                            </div>
+                            <p className="mt-0.5 leading-relaxed text-[#424950]">{msg.text}</p>
+                          </div>
+                        ))}
+                      </div>
+
+                      {onAppendEnquiryMessage && enq.status !== 'closed' && (
+                        <div className="pt-2 border-t border-[#14171A]/[0.08] space-y-2">
+                          <div className="flex gap-2">
+                            <input
+                              type="text"
+                              value={clientReplyByEnq[enq.id] || ''}
+                              onChange={(e) =>
+                                setClientReplyByEnq({
+                                  ...clientReplyByEnq,
+                                  [enq.id]: e.target.value,
+                                })
+                              }
+                              placeholder={t('Уточнить детали или ответить консьержу...', 'Add a follow-up message...')}
+                              className="flex-1 px-3 py-1.5 bg-white border border-[#14171A]/[0.14] rounded-lg text-[#14171A] outline-none focus:border-[#0F4C4C]"
+                            />
+                            <button
+                              type="button"
+                              disabled={
+                                sendingReplyEnqId === enq.id ||
+                                !(clientReplyByEnq[enq.id] || '').trim()
+                              }
+                              onClick={async () => {
+                                const text = (clientReplyByEnq[enq.id] || '').trim();
+                                if (!text) return;
+                                setSendingReplyEnqId(enq.id);
+                                try {
+                                  await onAppendEnquiryMessage({ enquiryId: enq.id, text });
+                                  setClientReplyByEnq({ ...clientReplyByEnq, [enq.id]: '' });
+                                } finally {
+                                  setSendingReplyEnqId(null);
+                                }
+                              }}
+                              className="px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-lg inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                            >
+                              <Send className="w-3 h-3" />
+                              <span>{t('Отправить', 'Send')}</span>
+                            </button>
+                          </div>
+                          <div className="flex justify-end">
+                            <button
+                              type="button"
+                              disabled={sendingReplyEnqId === enq.id}
+                              onClick={async () => {
+                                setSendingReplyEnqId(enq.id);
+                                try {
+                                  await onAppendEnquiryMessage({
+                                    enquiryId: enq.id,
+                                    text: t('Вопрос решён клиентом.', 'Marked resolved by client.'),
+                                    nextStatus: 'closed',
+                                  });
+                                } finally {
+                                  setSendingReplyEnqId(null);
+                                }
+                              }}
+                              className="text-[11px] text-[#5E666E] hover:text-[#14171A] underline cursor-pointer"
+                            >
+                              {t('Закрыть запрос', 'Mark Resolved & Close')}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: SAVED HOMES & PURCHASE INQUIRIES */}
+      {hubTab === 'saved' && (
+        <div className="space-y-8">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-display font-semibold text-lg text-[#14171A]">
+                  {t(`Избранные объекты (${savedTotal})`, `Saved Wishlist Homes (${savedTotal})`)}
+                </h3>
+                <p className="text-xs text-[#5E666E]">
+                  {t(
+                    'Сравнивайте отобранные виллы, апартаменты и курорты в одном списке.',
+                    'Compare shortlisted villas, condos, and resorts side by side.'
+                  )}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigateAction?.({ tab: 'stays' })}
+                className="text-xs font-semibold text-[#0F4C4C] inline-flex items-center gap-1 hover:underline cursor-pointer"
+              >
+                <span>{t('Больше объектов', 'Explore More Homes')}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {savedTotal === 0 ? (
+              <div className="bg-white border border-dashed border-[#14171A]/[0.14] rounded-2xl p-10 text-center space-y-3 text-xs">
+                <Heart className="w-7 h-7 text-[#8A929A] mx-auto" />
+                <p className="text-[#5E666E]">
+                  {t(
+                    'Нажмите на сердечко на любой карточке виллы или ЖК, чтобы сохранить её в избранное.',
+                    'Tap the heart icon on any residence or villa to save it to your shortlist.'
+                  )}
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {savedComplexes.map((prop) => (
+                  <div
+                    key={prop.id}
+                    className="bg-white border border-[#14171A]/[0.08] rounded-2xl overflow-visible flex flex-col justify-between shadow-[0_2px_12px_rgba(20,23,26,0.03)]"
+                  >
+                    <div>
+                      <div className="aspect-[4/3] relative bg-[#F2EFE9] overflow-hidden rounded-t-2xl">
+                        <PropertyMedia
+                          id={prop.id}
+                          imageSrc={prop.galleryImages?.[0]}
+                          title={prop.title}
+                          area={prop.area}
+                          destinationId={prop.destinationId}
+                          className="w-full h-full object-cover"
+                        />
+                        {onToggleSave && (
+                          <button
+                            type="button"
+                            onClick={() => onToggleSave(prop.id)}
+                            aria-label={t('Убрать из избранного', 'Remove from wishlist')}
+                            className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 hover:bg-white flex items-center justify-center cursor-pointer shadow-xs"
+                          >
+                            <Heart className="w-4 h-4 fill-rose-500 text-rose-500" />
+                          </button>
+                        )}
+                      </div>
+                      <div className="p-4 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2 text-xs text-[#5E666E]">
+                          <span>
+                            {prop.area} · {prop.propertyClass}
+                          </span>
+                          <span className="font-mono text-[11px] font-semibold text-[#A57A22]">
+                            {getPropertyDisplayCode(prop)}
+                          </span>
+                        </div>
+                        <h4 className="font-display font-semibold text-base text-[#14171A]">
+                          {prop.title}
+                        </h4>
+                        <InstantPriceConverter
+                          usdAmount={
+                            prop.minPricePerNight > 0
+                              ? prop.minPricePerNight
+                              : prop.minPricePerMonth > 0
+                                ? prop.minPricePerMonth
+                                : prop.minSalePrice
+                          }
+                          suffix={
+                            prop.minPricePerNight > 0
+                              ? t('/ ночь', '/night')
+                              : prop.minPricePerMonth > 0
+                                ? t('/ мес', '/mo')
+                                : ''
+                          }
+                          compact
+                          tone="light"
+                          priceClassName="font-mono font-bold text-sm text-[#14171A] tabular-nums"
+                        />
+                      </div>
+                    </div>
+                    <div className="px-4 pb-4">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onOpenProject ? onOpenProject(prop.id) : onNavigateAction?.({ tab: 'stays' })
+                        }
+                        className="w-full py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white text-xs font-semibold rounded-xl cursor-pointer transition-colors"
+                      >
+                        {t('Открыть проект и юниты', 'Open Project & Units')}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+
+                {savedStays.map((st) => (
+                  <div
+                    key={st.id}
+                    className="bg-white border border-[#14171A]/[0.08] rounded-2xl overflow-visible flex flex-col justify-between shadow-[0_2px_12px_rgba(20,23,26,0.03)]"
+                  >
+                    <div>
+                      <div className="aspect-[4/3] relative bg-[#F2EFE9] overflow-hidden rounded-t-2xl">
+                        <PropertyMedia
+                          id={st.id}
+                          title={st.title}
+                          area={st.area}
+                          destinationId={st.destinationId}
+                          className="w-full h-full object-cover"
+                        />
+                        {onToggleSave && (
+                          <button
+                            type="button"
+                            onClick={() => onToggleSave(st.id)}
+                            aria-label={t('Убрать из избранного', 'Remove from wishlist')}
+                            className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 hover:bg-white flex items-center justify-center cursor-pointer shadow-xs"
+                          >
+                            <Heart className="w-4 h-4 fill-rose-500 text-rose-500" />
+                          </button>
+                        )}
+                      </div>
+                      <div className="p-4 space-y-1.5">
+                        <span className="text-xs text-[#5E666E]">
+                          {st.area} · {st.type.replace('_', ' ')}
+                        </span>
+                        <h4 className="font-display font-semibold text-base text-[#14171A]">
+                          {st.title}
+                        </h4>
+                        <InstantPriceConverter
+                          usdAmount={st.pricePerNight}
+                          suffix={t('/ ночь', '/night')}
+                          secondaryUsdAmount={st.pricePerMonth}
+                          secondarySuffix={t(' / мес', '/mo')}
+                          compact
+                          tone="light"
+                          priceClassName="font-mono font-bold text-sm text-[#14171A] tabular-nums"
+                        />
+                      </div>
+                    </div>
+                    <div className="px-4 pb-4">
+                      <button
+                        type="button"
+                        onClick={() => onNavigateAction?.({ tab: 'stays' })}
+                        className="w-full py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white text-xs font-semibold rounded-xl cursor-pointer transition-colors"
+                      >
+                        {t('Открыть в каталоге', 'Open in Marketplace')}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Active Property Acquisition Inquiries */}
+          <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-6 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display font-semibold text-base text-[#14171A] flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-[#0F4C4C]" />
+                <span>
+                  {t(
+                    `Заявки на покупку и просмотры (${myInquiries.length})`,
+                    `Property Viewing & Purchase Inquiries (${myInquiries.length})`
+                  )}
+                </span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => onNavigateAction?.({ tab: 'investments' })}
+                className="text-xs font-semibold text-[#0F4C4C] hover:underline cursor-pointer"
+              >
+                {t('Калькулятор доходности', 'Open Investment Simulator')}
+              </button>
+            </div>
+            {myInquiries.length === 0 ? (
+              <p className="text-xs text-[#5E666E]">
+                {t(
+                  'У вас пока нет активных заявок на покупку недвижимости.',
+                  'No property purchase or developer viewing requests submitted yet.'
+                )}
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                {myInquiries.map((inq) => (
+                  <div
+                    key={inq.id}
+                    className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4 space-y-1.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-semibold text-sm text-[#14171A]">
+                        {inq.propertyTitle}
+                      </span>
+                      <span className="text-[#A57A22] font-semibold">
+                        {humanizeStatus(inq.status)}
+                      </span>
+                    </div>
+                    <p className="font-mono text-[#5E666E] tabular-nums">
+                      {t('Бюджет', 'Budget')} {formatPrice(inq.customBudget)} · {inq.projectedNetYield}%{' '}
+                      {t('прогноз чистой доходн.', 'projected net yield')}
+                    </p>
+                    {inq.notes && <p className="text-[#5E666E] italic">{inq.notes}</p>}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: VISA CHECKLIST, DOCUMENT WALLET & ACCOUNT */}
+      {hubTab === 'documents' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          {/* LEFT: Personal Profile + Optional Host/Partner Mode */}
+          <div className="lg:col-span-5 space-y-6">
+            <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-2xl shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 bg-[#0F4C4C] text-white font-display font-bold text-base flex items-center justify-center rounded-xl shrink-0">
+                    {profile.name
+                      .split(' ')
+                      .filter(Boolean)
+                      .slice(0, 2)
+                      .map((n) => n[0].toUpperCase())
+                      .join('') || 'U'}
+                  </div>
+                  <div>
+                    <h3 className="font-display font-semibold text-lg text-[#14171A] flex items-center gap-2">
+                      <span>{profile.name}</span>
+                      {profile.kycStatus === 'verified' && (
+                        <ShieldCheck className="w-4 h-4 text-[#157F56]" />
+                      )}
+                    </h3>
+                    <p className="text-xs text-[#5E666E] mt-0.5">
+                      {profile.nationality
+                        ? `${profile.nationality}`
+                        : t('Укажите гражданство для подбора визы', 'Add nationality for visa tailoring')}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-5 pt-5 border-t border-[#14171A]/[0.06] grid grid-cols-2 gap-4 text-xs">
+                <div>
+                  <span className="text-[#5E666E] block mb-0.5">Email</span>
+                  <span className="font-medium text-[#14171A] break-all">{profile.email}</span>
+                </div>
+                <div>
+                  <span className="text-[#5E666E] block mb-0.5">WhatsApp / {t('Телефон', 'Phone')}</span>
+                  <span className="font-mono text-[#14171A] tabular-nums">
+                    {profile.phone || t('Не указан', 'Not added yet')}
+                  </span>
+                </div>
+                <div className="col-span-2">
+                  <span className="text-[#5E666E] block mb-0.5">{t('Предпочитаемые языки', 'Preferred languages')}</span>
+                  <span className="text-[#14171A]">{profile.preferredLanguages.join(' · ')}</span>
+                </div>
+              </div>
+
+              <div className="mt-5">
+                {profileFeedback && (
+                  <div
+                    className={`mb-3 p-2.5 rounded-xl border text-xs flex items-center gap-2 ${
+                      profileFeedback.type === 'ok'
+                        ? 'bg-[#ECF7F2] border-[#157F56]/25 text-[#157F56]'
+                        : 'bg-[#FDECEC] border-[#C53030]/25 text-[#C53030]'
+                    }`}
+                  >
+                    {profileFeedback.type === 'ok' ? (
+                      <CheckCircle className="w-4 h-4 shrink-0" />
+                    ) : (
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                    )}
+                    <span>{profileFeedback.text}</span>
+                  </div>
+                )}
+                {!isEditing ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileFeedback(null);
+                      setEditForm({
+                        name: profile.name,
+                        email: profile.email,
+                        phone: profile.phone || '',
+                        nationality: profile.nationality || '',
+                        preferredLanguages: profile.preferredLanguages || ['English'],
+                      });
+                      setIsEditing(true);
+                    }}
+                    className="w-full py-2.5 px-4 bg-[#FAF8F4] hover:bg-[#F2EFE9] border border-[#14171A]/[0.12] text-[#14171A] text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                  >
+                    {t('Обновить контактные данные', 'Update Contact Details')}
+                  </button>
+                ) : (
+                  <motion.form
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    onSubmit={handleUpdateProfile}
+                    className="bg-[#FAF8F4] p-4 rounded-xl border border-[#14171A]/[0.08] text-xs space-y-3 mt-3"
+                  >
+                    <div>
+                      <label className="text-[#5E666E] block mb-1">{t('Имя и фамилия', 'Full Name')}</label>
+                      <input
+                        type="text"
+                        required
+                        value={editForm.name}
+                        onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                        className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.14] p-2 text-xs focus:border-[#0F4C4C] outline-none rounded-lg"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-[#5E666E] block mb-1">Email</label>
+                        <input
+                          type="email"
+                          required
+                          value={editForm.email}
+                          onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                          className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.14] p-2 text-xs focus:border-[#0F4C4C] outline-none rounded-lg"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[#5E666E] block mb-1">{t('Гражданство', 'Nationality')}</label>
+                        <input
+                          type="text"
+                          required
+                          value={editForm.nationality}
+                          onChange={(e) => setEditForm({ ...editForm, nationality: e.target.value })}
+                          className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.14] p-2 text-xs focus:border-[#0F4C4C] outline-none rounded-lg"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-[#5E666E] block mb-1">WhatsApp / {t('Телефон', 'Phone')}</label>
+                      <input
+                        type="text"
+                        value={editForm.phone}
+                        onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                        className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.14] p-2 text-xs focus:border-[#0F4C4C] outline-none rounded-lg font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[#5E666E] block mb-1.5">{t('Языки общения', 'Preferred languages')}</label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {availableLanguages.map((langItem) => {
+                          const isSelected = editForm.preferredLanguages.includes(langItem);
+                          return (
+                            <button
+                              key={langItem}
+                              type="button"
+                              onClick={() => toggleLang(langItem)}
+                              className={`px-2.5 py-1 text-xs rounded-lg border transition-colors cursor-pointer ${
+                                isSelected
+                                  ? 'bg-[#0F4C4C] text-white border-[#0F4C4C]'
+                                  : 'bg-white text-[#5E666E] border-[#14171A]/[0.12] hover:text-[#14171A]'
+                              }`}
+                            >
+                              {langItem}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <div className="flex gap-2 pt-2">
+                      <button
+                        type="submit"
+                        disabled={savingProfile}
+                        className="flex-1 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white text-xs font-semibold rounded-lg cursor-pointer"
+                      >
+                        {savingProfile ? t('Сохраняем...', 'Saving...') : t('Сохранить', 'Save Changes')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setIsEditing(false)}
+                        className="flex-1 py-2 border border-[#14171A]/[0.14] hover:bg-white text-[#14171A] text-xs font-medium rounded-lg cursor-pointer"
+                      >
+                        {t('Отмена', 'Cancel')}
+                      </button>
+                    </div>
+                  </motion.form>
+                )}
+              </div>
+            </div>
+
+            {/* Partner Application Status Card (if user has applied via Become a Partner) */}
+            {partnerAccounts.length > 0 && (
+              <div className="bg-white border border-[#C89B3C]/35 p-5 rounded-2xl space-y-3 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
+                <div className="flex items-center justify-between border-b border-[#14171A]/[0.06] pb-2.5">
+                  <h3 className="font-display font-semibold text-sm text-[#14171A] flex items-center gap-2">
+                    <Award className="w-4 h-4 text-[#A57A22]" />
+                    <span>{t('Мои партнёрские заявки', 'Partner Account Status')}</span>
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateAction?.({ tab: 'consoles' })}
+                    className="text-xs font-semibold text-[#0F4C4C] hover:underline cursor-pointer"
+                  >
+                    {t('Кабинет партнёра →', 'Partner Console →')}
+                  </button>
+                </div>
+                <div className="space-y-2 text-xs">
+                  {partnerAccounts.map((pa) => (
+                    <div
+                      key={pa.id}
+                      className="p-3 rounded-xl bg-[#FAF8F4] border border-[#14171A]/[0.08] flex items-center justify-between gap-2"
+                    >
+                      <div>
+                        <span className="font-semibold text-[#14171A] block">{pa.companyName}</span>
+                        <span className="text-[11px] text-[#5E666E]">
+                          {pa.verificationTier.replace(/_/g, ' ')}
+                          {typeof pa.commissionOverridePct === 'number'
+                            ? ` · ${pa.commissionOverridePct}% ${t('комиссия', 'commission')}`
+                            : ''}
+                        </span>
+                      </div>
+                      <span
+                        className={`font-semibold capitalize ${
+                          pa.status === 'approved'
+                            ? 'text-[#157F56]'
+                            : pa.status === 'rejected'
+                              ? 'text-[#C53030]'
+                              : 'text-[#A57A22]'
+                        }`}
+                      >
+                        {pa.status}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Account Modes / Partner Access */}
+            <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-2xl space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
+              <div className="flex justify-between items-start border-b border-[#14171A]/[0.06] pb-3">
+                <div>
+                  <h3 className="font-display font-semibold text-sm text-[#14171A] flex items-center gap-2">
+                    <Briefcase className="w-4 h-4 text-[#0F4C4C]" />
+                    <span>{t('Режимы доступа и партнёрства', 'Stay & Partner Modes')}</span>
+                  </h3>
+                  <p className="text-xs text-[#5E666E] mt-0.5">
+                    {t(
+                      'Включите режим собственника или партнёра, если сдаёте виллы или оказываете услуги.',
+                      'Enable Hosting or Partner mode if you list villas or offer local services.'
+                    )}
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-2.5">
+                {[
+                  {
+                    id: 'tourist' as PlatformRole,
+                    label: t('Путешественник', 'Traveler'),
+                    desc: t('Краткосрочная аренда, яхты, туры и консьерж', 'Short stays, yachts, shows & arrival concierge'),
+                  },
+                  {
+                    id: 'expat' as PlatformRole,
+                    label: t('Резидент (долгосрочно)', 'Long-Stay Resident'),
+                    desc: t('Долгосрочная аренда, визы и обслуживание жилья', 'Multi-month leases, visas & home care'),
+                  },
+                  {
+                    id: 'investor' as PlatformRole,
+                    label: t('Инвестор / Покупатель', 'Property Buyer'),
+                    desc: t('Новостройки, вторичка и расчёт доходности', 'New builds, resale titles & rental yield tools'),
+                  },
+                  {
+                    id: 'owner' as PlatformRole,
+                    label: t('Собственник / Хост', 'Property Host / Owner'),
+                    desc: t('Размещение вилл, сезонные тарифы и заявки', 'List villas, seasonal rates & track bookings'),
+                  },
+                  {
+                    id: 'provider' as PlatformRole,
+                    label: t('Сервис-партнёр', 'Service Partner'),
+                    desc: t('Управление заказами и выплатами', 'Manage scheduled client tasks'),
+                  },
+                ].map((roleRow) => {
+                  const isEnabled = profile.activeRoles.includes(roleRow.id);
+                  const isActiveView = activeRole === roleRow.id;
+                  return (
+                    <div
+                      key={roleRow.id}
+                      className={`p-3 rounded-xl border transition-colors ${
+                        isActiveView
+                          ? 'bg-[#0F4C4C]/[0.06] border-[#0F4C4C]/40'
+                          : isEnabled
+                            ? 'bg-[#FAF8F4] border-[#14171A]/[0.08]'
+                            : 'bg-[#FAF8F4]/50 border-[#14171A]/[0.04] opacity-65'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <span className="font-semibold text-xs text-[#14171A] block">
+                            {roleRow.label}
+                          </span>
+                          <span className="text-[11px] text-[#5E666E]">{roleRow.desc}</span>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {isEnabled && (
+                            <button
+                              type="button"
+                              onClick={() => onRoleSwitch(roleRow.id)}
+                              className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg cursor-pointer transition-colors ${
+                                isActiveView
+                                  ? 'bg-[#0F4C4C] text-white'
+                                  : 'bg-white border border-[#14171A]/[0.14] text-[#14171A] hover:border-[#0F4C4C]'
+                              }`}
+                            >
+                              {isActiveView ? t('Активен', 'Active') : t('Выбрать', 'Use')}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleToggleRole(roleRow.id)}
+                            disabled={isUpdatingRoles !== null}
+                            aria-label={`Toggle ${roleRow.label}`}
+                            className="cursor-pointer"
+                          >
+                            {isEnabled ? (
+                              <ToggleRight className="w-6 h-6 text-[#157F56]" />
+                            ) : (
+                              <ToggleLeft className="w-6 h-6 text-[#8A929A]" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT: Personal Preferences + Relocation Checklist + Document Wallet */}
+          <div className="lg:col-span-7 space-y-6">
+            {/* Personal Stay & Lifestyle Preferences */}
+            {onUpdatePreferences && (
+              <form
+                onSubmit={handleSavePreferences}
+                className="bg-white border border-[#14171A]/[0.08] p-6 rounded-2xl space-y-4 text-xs shadow-[0_2px_12px_rgba(20,23,26,0.03)]"
+              >
+                <div className="flex items-start justify-between gap-3 border-b border-[#14171A]/[0.06] pb-3">
+                  <div>
+                    <h4 className="font-display font-semibold text-base text-[#14171A] flex items-center gap-2">
+                      <SlidersHorizontal className="w-4 h-4 text-[#0F4C4C]" />
+                      <span>
+                        {t('Личные предпочтения и подбор жилья', 'Personal Stay & Lifestyle Preferences')}
+                      </span>
+                    </h4>
+                    <p className="text-xs text-[#5E666E] mt-0.5">
+                      {t(
+                        'Сохраните валюту, бюджет, любимые районы и удобный канал связи для быстрого подбора.',
+                        'Save your currency, budget, preferred districts, lifestyle needs, and contact channel.'
+                      )}
+                    </p>
+                  </div>
+                </div>
+
+                {prefsFeedback && (
+                  <div
+                    className={`p-2.5 rounded-xl border flex items-center gap-2 ${
+                      prefsFeedback.type === 'ok'
+                        ? 'bg-[#ECF7F2] border-[#157F56]/25 text-[#157F56]'
+                        : 'bg-[#FDECEC] border-[#C53030]/25 text-[#C53030]'
+                    }`}
+                  >
+                    {prefsFeedback.type === 'ok' ? (
+                      <CheckCircle className="w-4 h-4 shrink-0" />
+                    ) : (
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                    )}
+                    <span>{prefsFeedback.text}</span>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="text-[#5E666E] block mb-1">
+                      {t('Основная валюта', 'Preferred Currency')}
+                    </label>
+                    <select
+                      value={prefsForm.preferredCurrency}
+                      onChange={(e) =>
+                        setPrefsForm({
+                          ...prefsForm,
+                          preferredCurrency: e.target.value as UserPreferences['preferredCurrency'],
+                        })
+                      }
+                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A]"
+                    >
+                      <option value="RUB">RUB (₽)</option>
+                      <option value="USD">USD ($)</option>
+                      <option value="EUR">EUR (€)</option>
+                      <option value="THB">THB (฿)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[#5E666E] block mb-1">
+                      {t('Цель поездки', 'Stay Purpose')}
+                    </label>
+                    <select
+                      value={prefsForm.stayPurpose}
+                      onChange={(e) =>
+                        setPrefsForm({
+                          ...prefsForm,
+                          stayPurpose: e.target.value as UserPreferences['stayPurpose'],
+                        })
+                      }
+                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A]"
+                    >
+                      <option value="short_stay">{t('Отпуск / краткосрочно', 'Holiday / Short Stay')}</option>
+                      <option value="long_stay">{t('Зимовка / релокация', 'Long Stay / Relocation')}</option>
+                      <option value="buy_invest">{t('Покупка / инвестиции', 'Buy / Invest')}</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[#5E666E] block mb-1">
+                      {t('Канал связи', 'Preferred Contact')}
+                    </label>
+                    <select
+                      value={prefsForm.contactChannel}
+                      onChange={(e) =>
+                        setPrefsForm({
+                          ...prefsForm,
+                          contactChannel: e.target.value as UserPreferences['contactChannel'],
+                        })
+                      }
+                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A]"
+                    >
+                      <option value="whatsapp">WhatsApp</option>
+                      <option value="telegram">Telegram</option>
+                      <option value="email">Email</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="text-[#5E666E] block mb-1">
+                      {t('Мин. спален', 'Min. Bedrooms')}
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={10}
+                      value={prefsForm.bedroomsMin}
+                      onChange={(e) =>
+                        setPrefsForm({
+                          ...prefsForm,
+                          bedroomsMin: Math.max(1, Number(e.target.value) || 1),
+                        })
+                      }
+                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl font-mono text-[#14171A]"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[#5E666E] block mb-1">
+                      {t('Бюджет / мес ($ USD)', 'Monthly Budget ($ USD)')}
+                    </label>
+                    <input
+                      type="number"
+                      min={500}
+                      step={250}
+                      value={prefsForm.monthlyBudgetUsd}
+                      onChange={(e) =>
+                        setPrefsForm({
+                          ...prefsForm,
+                          monthlyBudgetUsd: Math.max(500, Number(e.target.value) || 500),
+                        })
+                      }
+                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl font-mono text-[#14171A]"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[#5E666E] block mb-1">
+                      {t('Telegram @username', 'Telegram Handle')}
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="@username"
+                      value={prefsForm.telegramHandle || ''}
+                      onChange={(e) =>
+                        setPrefsForm({ ...prefsForm, telegramHandle: e.target.value })
+                      }
+                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[#5E666E] block mb-1.5">
+                    {t('Предпочитаемые районы', 'Preferred Districts')}
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {DISTRICT_CHOICES.map((district) => {
+                      const active = prefsForm.preferredDistricts.includes(district);
+                      return (
+                        <button
+                          key={district}
+                          type="button"
+                          onClick={() => togglePreferredDistrict(district)}
+                          className={`px-2.5 py-1 rounded-lg border transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[#0F4C4C]/10 border-[#0F4C4C] text-[#0F4C4C] font-semibold'
+                              : 'bg-[#FAF8F4] border-[#14171A]/[0.1] text-[#5E666E] hover:text-[#14171A]'
+                          }`}
+                        >
+                          {district}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[#5E666E] block mb-1.5">
+                    {t('Приоритеты для проживания', 'Lifestyle Priorities')}
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {[
+                      { key: 'nearBeach' as const, label: t('Рядом с пляжем', 'Near Beach') },
+                      { key: 'privatePool' as const, label: t('Частный бассейн', 'Private Pool') },
+                      { key: 'workspaceNeeded' as const, label: t('Рабочая зона / Wi-Fi', 'Dedicated Workspace') },
+                      { key: 'nearSchools' as const, label: t('Рядом школы', 'Near Intl. Schools') },
+                      { key: 'petFriendly' as const, label: t('Можно с питомцами', 'Pet Friendly') },
+                    ].map((opt) => (
+                      <label
+                        key={opt.key}
+                        className={`px-3 py-2 rounded-xl border flex items-center gap-2 cursor-pointer transition-colors ${
+                          prefsForm[opt.key]
+                            ? 'bg-[#0F4C4C]/[0.06] border-[#0F4C4C]/40 text-[#14171A] font-medium'
+                            : 'bg-[#FAF8F4] border-[#14171A]/[0.08] text-[#5E666E]'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          className="accent-[#0F4C4C]"
+                          checked={prefsForm[opt.key]}
+                          onChange={(e) =>
+                            setPrefsForm({ ...prefsForm, [opt.key]: e.target.checked })
+                          }
+                        />
+                        <span>{opt.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex justify-end pt-1">
+                  <button
+                    type="submit"
+                    disabled={savingPrefs}
+                    className="px-5 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60 transition-colors"
+                  >
+                    {savingPrefs
+                      ? t('Сохраняем...', 'Saving...')
+                      : t('Сохранить предпочтения', 'Save Preferences')}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* Visa & Arrival Milestones */}
+            <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-2xl space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h4 className="font-display font-semibold text-base text-[#14171A] flex items-center gap-2">
+                    <Compass className="w-4 h-4 text-[#0F4C4C]" />
+                    <span>
+                      {t(`${destinationName}: чек-лист визы и прилёта`, `${destinationName} Relocation & Visa Checklist`)}
+                    </span>
+                  </h4>
+                  <p className="text-xs text-[#5E666E] mt-0.5 tabular-nums">
+                    {t(
+                      `Выполнено ${completedTasksCount} из ${relocationTasks.length} шагов`,
+                      `${completedTasksCount} of ${relocationTasks.length} steps completed`
+                    )}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigateAction?.({ tab: 'relocation' })}
+                  className="text-xs font-semibold text-[#0F4C4C] hover:underline cursor-pointer"
+                >
+                  {t('Гид по релокации', 'Full Relocation Guide')}
+                </button>
+              </div>
+
+              <div className="space-y-2.5 max-h-[240px] overflow-y-auto pr-1">
+                {relocationTasks.slice(0, 6).map((task) => {
+                  const done = task.status === 'completed';
+                  return (
+                    <button
+                      key={task.id}
+                      type="button"
+                      onClick={() => onToggleTask?.(task)}
+                      className="w-full text-left bg-[#FAF8F4] hover:border-[#0F4C4C]/40 border border-[#14171A]/[0.08] rounded-xl p-3.5 flex items-start justify-between gap-3 text-xs transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-start gap-3">
+                        <span
+                          className={`w-4 h-4 rounded flex items-center justify-center shrink-0 mt-0.5 border ${
+                            done
+                              ? 'bg-[#157F56] border-[#157F56] text-white'
+                              : 'border-[#14171A]/30 bg-white'
+                          }`}
+                        >
+                          {done && <CheckCircle className="w-3 h-3" />}
+                        </span>
+                        <div>
+                          <span
+                            className={`font-medium block ${
+                              done ? 'line-through text-[#8A929A]' : 'text-[#14171A]'
+                            }`}
+                          >
+                            {task.title}
+                          </span>
+                          <span className="text-[11px] text-[#5E666E]">{task.details}</span>
+                        </div>
+                      </div>
+                      <span className="text-[11px] font-mono text-[#5E666E] shrink-0">
+                        {task.dueDate}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Travel & Residence Document Wallet */}
+            <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-2xl space-y-5 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
+              <div className="flex justify-between items-start border-b border-[#14171A]/[0.06] pb-3">
+                <div>
+                  <h4 className="font-display font-semibold text-base text-[#14171A] flex items-center gap-2">
+                    <User className="w-4 h-4 text-[#0F4C4C]" />
+                    <span>{t('Сейф документов для поездки и ВНЖ', 'Travel & Residence Document Wallet')}</span>
+                  </h4>
+                  <p className="text-xs text-[#5E666E] mt-0.5">
+                    {t(
+                      'Храните скан паспорта, визы и договоров под рукой для регистрации TM30 и передачи ключей.',
+                      'Keep your passport, visa copy, lease, or proof of funds ready for TM30 registration and property handovers.'
+                    )}
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                {profile.kycDocuments?.map((doc) => (
+                  <div
+                    key={doc.id}
+                    className="bg-[#FAF8F4] p-3.5 rounded-xl border border-[#14171A]/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="flex items-center gap-3">
+                      <FileText className="w-4 h-4 text-[#0F4C4C] shrink-0" />
+                      <div>
+                        <span className="font-semibold text-[#14171A] block">
+                          {doc.type === 'passport' && t('Копия загранпаспорта', 'International Passport Copy')}
+                          {doc.type === 'proof_of_funds' && t('Подтверждение средств / выписка', 'Proof of Funds / Bank Letter')}
+                          {doc.type === 'contract' && t('Договор аренды или купли-продажи', 'Lease or Purchase Agreement')}
+                          {!['passport', 'proof_of_funds', 'contract'].includes(doc.type) &&
+                            `${t('Документ', 'Document')}: ${doc.type.replace('_', ' ')}`}
+                        </span>
+                        <span className="text-[11px] text-[#5E666E] font-mono block mt-0.5">
+                          {doc.status === 'verified' && `${t('Проверен', 'Verified')} · ${doc.name} · ${doc.uploadedAt}`}
+                          {doc.status === 'uploaded' && `${t('Загружен', 'Submitted')} · ${doc.name} (${doc.fileSize || 'PDF'})`}
+                          {doc.status === 'missing' && (doc.notes ? doc.notes : t('Нужен для быстрого заселения и визы', 'Needed for faster check-in & visa filing'))}
+                        </span>
+                        {doc.notes && doc.status !== 'missing' && (
+                          <span className="text-[11px] text-[#5E666E] block mt-0.5 italic">{doc.notes}</span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      {doc.status === 'missing' && (
+                        <span className={doc.notes ? 'text-[#C53030] font-semibold' : 'text-[#5E666E]'}>
+                          {doc.notes ? t('Требует обновления', 'Needs Revision') : t('Не загружен', 'Optional / Pending')}
+                        </span>
+                      )}
+                      {doc.status === 'uploaded' && (
+                        <span className="text-[#A57A22] font-semibold">{t('На проверке', 'In Review')}</span>
+                      )}
+                      {doc.status === 'verified' && (
+                        <span className="text-[#157F56] font-semibold inline-flex items-center gap-1">
+                          <CheckCircle className="w-3.5 h-3.5" /> {t('Готов', 'Ready')}
+                        </span>
+                      )}
+
+                      {doc.status === 'uploaded' && isAdmin && (
+                        <button
+                          type="button"
+                          disabled={approvingDocId === doc.id}
+                          onClick={() => handleApproveDocument(doc.id)}
+                          className="px-2.5 py-1 bg-[#157F56] hover:bg-[#116847] text-white font-semibold text-xs rounded-lg cursor-pointer"
+                        >
+                          {approvingDocId === doc.id ? t('Проверяем...', 'Verifying...') : t('Подтвердить', 'Verify')}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <form
+                onSubmit={handleUploadDocument}
+                className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4 text-xs space-y-3"
+              >
+                <span className="font-semibold text-[#14171A] block">
+                  {t('Добавить документ в KYC-сейф', 'Upload KYC / Residence Document')}
+                </span>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[#5E666E] block mb-1">{t('Тип документа', 'Document Type')}</label>
+                    <select
+                      value={uploadDocType}
+                      onChange={(e) => setUploadDocType(e.target.value)}
+                      className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.14] p-2 text-xs focus:border-[#0F4C4C] outline-none rounded-lg"
+                    >
+                      <option value="passport">{t('Загранпаспорт', 'Passport Copy')}</option>
+                      <option value="visa_copy">{t('Виза / штамп въезда', 'Visa / Entry Stamp Copy')}</option>
+                      <option value="contract">{t('Договор аренды / покупки', 'Lease or Purchase Agreement')}</option>
+                      <option value="proof_of_funds">{t('Выписка о средствах', 'Proof of Funds Letter')}</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-[#5E666E] block mb-1">{t('Выбрать файл (PDF, JPG, PNG)', 'Select File (PDF, JPG, PNG)')}</label>
+                    <input
+                      type="file"
+                      accept=".pdf,.jpg,.jpeg,.png"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        setUploadFileName(file.name);
+                        const kb = Math.round(file.size / 1024);
+                        setUploadFileSize(kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${Math.max(1, kb)} KB`);
+                      }}
+                      className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.14] p-1.5 text-xs rounded-lg file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-[#0F4C4C]/10 file:text-[#0F4C4C] file:font-semibold"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[#5E666E] block mb-1">{t('Название файла', 'File Name')}</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Passport_2026.pdf"
+                      value={uploadFileName}
+                      onChange={(e) => setUploadFileName(e.target.value)}
+                      className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.14] p-2 text-xs focus:border-[#0F4C4C] outline-none rounded-lg font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[#5E666E] block mb-1">{t('Комментарий к документу (опционально)', 'Note / Expiry Date (optional)')}</label>
+                    <input
+                      type="text"
+                      placeholder={t('Напр. действителен до 2032', 'e.g. Valid until 2032')}
+                      value={uploadDocNotes}
+                      onChange={(e) => setUploadDocNotes(e.target.value)}
+                      className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.14] p-2 text-xs focus:border-[#0F4C4C] outline-none rounded-lg"
+                    />
+                  </div>
+                </div>
+
+                {docFeedback && (
+                  <p className="text-[#157F56] font-medium text-xs">{docFeedback}</p>
+                )}
+
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-[#5E666E] font-mono tabular-nums">
+                    {uploadFileName ? `${uploadFileName} · ${uploadFileSize}` : ''}
+                  </span>
+                  <button
+                    type="submit"
+                    disabled={isUploading || !uploadFileName.trim()}
+                    className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white text-xs font-semibold rounded-xl inline-flex items-center gap-2 cursor-pointer disabled:opacity-40 transition-colors"
+                  >
+                    <UploadCloud className="w-3.5 h-3.5" />
+                    <span>{isUploading ? t('Сохраняем...', 'Saving...') : t('Сохранить в сейф', 'Save to Wallet')}</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

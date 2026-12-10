@@ -1,0 +1,642 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  APIProvider,
+  Map as GoogleMap,
+  AdvancedMarker,
+  useMap,
+  useMapsLibrary,
+} from '@vis.gl/react-google-maps';
+import {
+  MapPin,
+  Navigation,
+  X,
+  AlertTriangle,
+  RefreshCw,
+  Compass,
+} from 'lucide-react';
+import { ProjectCoordinates } from '../types';
+import { useLanguage } from '../i18n';
+
+const MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined) || '';
+
+export interface SelectedPlacePayload {
+  name: string;
+  formattedAddress: string;
+  area: string;
+  coordinates: ProjectCoordinates;
+  placeId: string;
+  googleMapsUri?: string;
+}
+
+const DESTINATION_REGION_CONFIG: Record<
+  string,
+  { center: ProjectCoordinates; regionCode: string; areas: string[] }
+> = {
+  phuket: {
+    center: { lat: 7.9519, lng: 98.3381 },
+    regionCode: 'TH',
+    areas: [
+      'Bangtao',
+      'Layan',
+      'Laguna',
+      'Cherngtalay',
+      'Kamala',
+      'Surin',
+      'Patong',
+      'Kata',
+      'Karon',
+      'Rawai',
+      'Nai Harn',
+      'Chalong',
+      'Phuket Town',
+    ],
+  },
+  bali: {
+    center: { lat: -8.65, lng: 115.14 },
+    regionCode: 'ID',
+    areas: ['Canggu', 'Berawa', 'Pererenan', 'Seminyak', 'Ubud', 'Uluwatu', 'Sanur', 'Nusa Dua'],
+  },
+  chiang_mai: {
+    center: { lat: 18.7961, lng: 98.9692 },
+    regionCode: 'TH',
+    areas: ['Nimman', 'Old City', 'Santitham', 'Hang Dong', 'Mae Rim', 'Riverside'],
+  },
+};
+
+function inferAreaFromText(text: string, destinationId: string): string {
+  const lower = text.toLowerCase();
+  const cfg = DESTINATION_REGION_CONFIG[destinationId] || DESTINATION_REGION_CONFIG.phuket;
+  for (const a of cfg.areas) {
+    if (lower.includes(a.toLowerCase())) return a;
+  }
+  if (lower.includes('choeng thale')) return 'Bangtao';
+  if (lower.includes('pa tong')) return 'Patong';
+  if (lower.includes('thai') && destinationId === 'phuket') return 'Bangtao';
+  return cfg.areas[0] || 'Bangtao';
+}
+
+function MiniMapPanHelper({ target }: { target: ProjectCoordinates }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!map) return;
+    map.panTo(target);
+  }, [map, target.lat, target.lng]);
+  return null;
+}
+
+interface GooglePlacesSearchInputProps {
+  destinationId?: string;
+  value: string;
+  onChange: (nextText: string) => void;
+  onSelectPlace?: (place: SelectedPlacePayload) => void;
+  onCoordinatesChange?: (coords: ProjectCoordinates) => void;
+  coordinates?: ProjectCoordinates;
+  curatedAreas?: string[];
+  placeholder?: string;
+  tone?: 'light' | 'dark';
+  enableGps?: boolean;
+  enableMiniMap?: boolean;
+  required?: boolean;
+  id?: string;
+  ariaLabel?: string;
+  className?: string;
+  inputClassName?: string;
+  leadingIcon?: 'pin' | 'search' | 'none';
+}
+
+interface InnerProps extends GooglePlacesSearchInputProps {
+  canUsePlacesApi: boolean;
+}
+
+function GooglePlacesSearchInputInner({
+  destinationId = 'phuket',
+  value,
+  onChange,
+  onSelectPlace,
+  onCoordinatesChange,
+  coordinates,
+  curatedAreas,
+  placeholder,
+  tone = 'light',
+  enableGps = false,
+  enableMiniMap = false,
+  required = false,
+  id,
+  ariaLabel,
+  className = '',
+  inputClassName = '',
+  leadingIcon = 'pin',
+  canUsePlacesApi,
+}: InnerProps) {
+  const { t } = useLanguage();
+  const placesLib = useMapsLibrary('places');
+
+  const cfg = DESTINATION_REGION_CONFIG[destinationId] || DESTINATION_REGION_CONFIG.phuket;
+  const fallbackCoords = coordinates || cfg.center;
+
+  const [focused, setFocused] = useState(false);
+  const [suggestions, setSuggestions] = useState<google.maps.places.AutocompleteSuggestion[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [retryTick, setRetryTick] = useState(0);
+  const [showMiniMap, setShowMiniMap] = useState(false);
+  const [locatingGps, setLocatingGps] = useState(false);
+
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const sessionTokenRef = useRef<google.maps.places.AutocompleteSessionToken | null>(null);
+  const lastKeyRef = useRef<string | null>(null);
+  const skipNextAutocompleteRef = useRef(false);
+
+  const isDark = tone === 'dark';
+
+  const quickAreas = useMemo(() => {
+    const base = curatedAreas && curatedAreas.length > 0 ? curatedAreas : cfg.areas;
+    const q = value.trim().toLowerCase();
+    if (!q) return base.slice(0, 6);
+    return base.filter((a) => a.toLowerCase().includes(q)).slice(0, 5);
+  }, [curatedAreas, cfg.areas, value]);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setFocused(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, []);
+
+  const resetSession = useCallback(() => {
+    sessionTokenRef.current = null;
+    lastKeyRef.current = null;
+    setSuggestions([]);
+    setLoading(false);
+    setFetchError(null);
+  }, []);
+
+  useEffect(() => {
+    if (!canUsePlacesApi || !placesLib || !focused) return;
+    if (skipNextAutocompleteRef.current) {
+      skipNextAutocompleteRef.current = false;
+      return;
+    }
+
+    const trimmed = value.trim();
+    if (trimmed.length < 2) {
+      lastKeyRef.current = null;
+      setSuggestions([]);
+      setLoading(false);
+      setFetchError(null);
+      return;
+    }
+
+    const reqKey = `${trimmed}::${destinationId}::${retryTick}`;
+    if (lastKeyRef.current === reqKey) return;
+
+    let cancelled = false;
+    let completed = false;
+
+    const timer = window.setTimeout(() => {
+      if (cancelled) return;
+      lastKeyRef.current = reqKey;
+
+      const { AutocompleteSessionToken, AutocompleteSuggestion } = placesLib;
+      if (!sessionTokenRef.current) {
+        sessionTokenRef.current = new AutocompleteSessionToken();
+      }
+
+      setLoading(true);
+      setFetchError(null);
+
+      AutocompleteSuggestion.fetchAutocompleteSuggestions({
+        input: trimmed,
+        sessionToken: sessionTokenRef.current,
+        locationBias: {
+          center: { lat: cfg.center.lat, lng: cfg.center.lng },
+          radius: 50000,
+        },
+        includedRegionCodes: [cfg.regionCode],
+      })
+        .then((res) => {
+          if (cancelled) return;
+          completed = true;
+          setSuggestions(res.suggestions || []);
+          setLoading(false);
+        })
+        .catch((err: unknown) => {
+          if (cancelled) return;
+          completed = true;
+          setSuggestions([]);
+          setLoading(false);
+          setFetchError(
+            err instanceof Error ? err.message : t('Ошибка Google Places', 'Places search error')
+          );
+        });
+    }, 320);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      if (!completed && lastKeyRef.current === reqKey) {
+        lastKeyRef.current = null;
+        setLoading(false);
+      }
+    };
+  }, [
+    canUsePlacesApi,
+    placesLib,
+    focused,
+    value,
+    destinationId,
+    retryTick,
+    cfg.center.lat,
+    cfg.center.lng,
+    cfg.regionCode,
+    t,
+  ]);
+
+  const handleSelectSuggestion = async (suggestion: google.maps.places.AutocompleteSuggestion) => {
+    if (!placesLib || !suggestion.placePrediction) return;
+    setLoading(true);
+    setFetchError(null);
+
+    try {
+      const place = suggestion.placePrediction.toPlace();
+      await place.fetchFields({
+        fields: ['id', 'displayName', 'formattedAddress', 'location', 'googleMapsURI'],
+      });
+
+      const loc = place.location;
+      const lat = loc ? (typeof loc.lat === 'function' ? loc.lat() : Number(loc.lat)) : fallbackCoords.lat;
+      const lng = loc ? (typeof loc.lng === 'function' ? loc.lng() : Number(loc.lng)) : fallbackCoords.lng;
+      const nextCoords: ProjectCoordinates = {
+        lat: Number(lat.toFixed(6)),
+        lng: Number(lng.toFixed(6)),
+      };
+
+      const nameText =
+        (typeof place.displayName === 'string'
+          ? place.displayName
+          : (place.displayName as unknown as { text?: string } | undefined)?.text) ||
+        suggestion.placePrediction.mainText?.text ||
+        '';
+      const formattedAddress =
+        place.formattedAddress || suggestion.placePrediction.text?.text || nameText;
+      const area = inferAreaFromText(`${nameText} ${formattedAddress}`, destinationId);
+      const displayLabel =
+        formattedAddress && !formattedAddress.toLowerCase().includes(nameText.toLowerCase())
+          ? `${nameText}, ${formattedAddress}`
+          : nameText || formattedAddress;
+
+      skipNextAutocompleteRef.current = true;
+      onChange(displayLabel);
+      onCoordinatesChange?.(nextCoords);
+      onSelectPlace?.({
+        name: nameText,
+        formattedAddress,
+        area,
+        coordinates: nextCoords,
+        placeId: place.id || suggestion.placePrediction.placeId || '',
+        googleMapsUri: place.googleMapsURI || undefined,
+      });
+      setFocused(false);
+      resetSession();
+    } catch (err: unknown) {
+      setFetchError(
+        err instanceof Error ? err.message : t('Не удалось выбрать адрес', 'Could not load place')
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSelectQuickArea = (areaName: string) => {
+    skipNextAutocompleteRef.current = true;
+    onChange(areaName);
+    onSelectPlace?.({
+      name: areaName,
+      formattedAddress: areaName,
+      area: areaName,
+      coordinates: fallbackCoords,
+      placeId: '',
+    });
+    setFocused(false);
+  };
+
+  const handleUseGps = () => {
+    if (!navigator.geolocation) return;
+    setLocatingGps(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const nextCoords = {
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6)),
+        };
+        skipNextAutocompleteRef.current = true;
+        const label = `GPS ${nextCoords.lat.toFixed(4)}, ${nextCoords.lng.toFixed(4)}`;
+        onChange(value.trim() ? value : label);
+        onCoordinatesChange?.(nextCoords);
+        onSelectPlace?.({
+          name: label,
+          formattedAddress: label,
+          area: inferAreaFromText(value, destinationId),
+          coordinates: nextCoords,
+          placeId: '',
+        });
+        setShowMiniMap(true);
+        setLocatingGps(false);
+      },
+      () => {
+        setLocatingGps(false);
+      },
+      { enableHighAccuracy: true, timeout: 7000 }
+    );
+  };
+
+  const showDropdown =
+    focused && (suggestions.length > 0 || quickAreas.length > 0 || loading || Boolean(fetchError));
+
+  return (
+    <div ref={containerRef} className={`relative ${className}`}>
+      <div className="relative flex items-center">
+        {leadingIcon !== 'none' && (
+          <MapPin
+            className={`w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none ${
+              isDark ? 'text-[#E5B84B]' : 'text-[#0F4C4C]'
+            }`}
+            strokeWidth={1.75}
+          />
+        )}
+
+        <input
+          id={id}
+          type="text"
+          required={required}
+          aria-label={ariaLabel || placeholder}
+          value={value}
+          onFocus={() => setFocused(true)}
+          onChange={(e) => {
+            onChange(e.target.value);
+            if (!focused) setFocused(true);
+          }}
+          placeholder={
+            placeholder ||
+            t(
+              'Район, вилла, отель или адрес (Google Maps)...',
+              'Area, villa, hotel, or street address...'
+            )
+          }
+          className={
+            inputClassName ||
+            `w-full ${leadingIcon !== 'none' ? 'pl-8' : 'pl-3'} ${
+              enableGps || enableMiniMap ? 'pr-20' : 'pr-8'
+            } py-2 rounded-xl border text-xs outline-none transition-colors ${
+              isDark
+                ? 'bg-[#0B0C0E] border-white/[0.12] focus:border-[#E5B84B] text-[#F4F4F0] placeholder-[#6B7280]'
+                : 'bg-[#FAF8F4] border-[#14171A]/[0.12] focus:border-[#0F4C4C] text-[#14171A] placeholder-[#8A929A]'
+            }`
+          }
+        />
+
+        <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+          {value && (
+            <button
+              type="button"
+              onClick={() => {
+                onChange('');
+                resetSession();
+              }}
+              aria-label={t('Очистить', 'Clear')}
+              className={`p-1 rounded cursor-pointer ${
+                isDark ? 'text-[#9CA3AF] hover:text-white' : 'text-[#8A929A] hover:text-[#14171A]'
+              }`}
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+          {enableGps && (
+            <button
+              type="button"
+              onClick={handleUseGps}
+              disabled={locatingGps}
+              title={t('Моя геопозиция (GPS)', 'Use my GPS location')}
+              className={`p-1 rounded cursor-pointer transition-colors ${
+                isDark
+                  ? 'text-[#E5B84B] hover:bg-white/[0.08]'
+                  : 'text-[#0F4C4C] hover:bg-[#0F4C4C]/10'
+              }`}
+            >
+              <Navigation className={`w-3.5 h-3.5 ${locatingGps ? 'animate-pulse' : ''}`} />
+            </button>
+          )}
+          {enableMiniMap && canUsePlacesApi && (
+            <button
+              type="button"
+              onClick={() => setShowMiniMap((v) => !v)}
+              title={t('Уточнить пин на Google Карте', 'Pin exact spot on Google Maps')}
+              className={`p-1 rounded cursor-pointer transition-colors ${
+                showMiniMap
+                  ? 'bg-[#0F4C4C] text-white'
+                  : isDark
+                    ? 'text-[#9CA3AF] hover:text-[#E5B84B]'
+                    : 'text-[#5E666E] hover:text-[#0F4C4C]'
+              }`}
+            >
+              <Compass className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Inline Places + Curated Districts Dropdown */}
+      {showDropdown && (
+        <div
+          className={`absolute left-0 right-0 top-full mt-1.5 z-50 rounded-2xl border shadow-[0_18px_42px_rgba(20,23,26,0.18)] overflow-hidden max-h-72 overflow-y-auto ${
+            isDark
+              ? 'bg-[#141619] border-white/[0.14] text-[#F4F4F0]'
+              : 'bg-white border-[#14171A]/[0.12] text-[#14171A]'
+          }`}
+        >
+          {loading && (
+            <div
+              className={`px-3.5 py-2 text-[11px] font-mono ${
+                isDark ? 'text-[#E5B84B]' : 'text-[#0F4C4C]'
+              }`}
+            >
+              {t('Поиск в Google Maps...', 'Searching Google Maps...')}
+            </div>
+          )}
+
+          {fetchError && (
+            <div className="px-3.5 py-2 bg-rose-500/10 text-[11px] text-rose-600 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 truncate">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                {fetchError}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  lastKeyRef.current = null;
+                  setRetryTick((c) => c + 1);
+                }}
+                className="inline-flex items-center gap-1 font-semibold underline shrink-0 cursor-pointer"
+              >
+                <RefreshCw className="w-3 h-3" />
+                {t('Повтор', 'Retry')}
+              </button>
+            </div>
+          )}
+
+          {suggestions.map((sug, idx) => {
+            const pred = sug.placePrediction;
+            if (!pred) return null;
+            return (
+              <button
+                key={pred.placeId || `gp_${idx}`}
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => void handleSelectSuggestion(sug)}
+                className={`w-full px-3.5 py-2.5 text-left flex items-start gap-2.5 border-b last:border-b-0 cursor-pointer transition-colors ${
+                  isDark
+                    ? 'border-white/[0.06] hover:bg-white/[0.06]'
+                    : 'border-[#14171A]/[0.06] hover:bg-[#FAF8F4]'
+                }`}
+              >
+                <MapPin
+                  className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${
+                    isDark ? 'text-[#E5B84B]' : 'text-[#0F4C4C]'
+                  }`}
+                />
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold truncate">
+                    {pred.mainText?.text || pred.text?.text}
+                  </div>
+                  {pred.secondaryText?.text && (
+                    <div
+                      className={`text-[11px] truncate ${
+                        isDark ? 'text-[#9CA3AF]' : 'text-[#5E666E]'
+                      }`}
+                    >
+                      {pred.secondaryText.text}
+                    </div>
+                  )}
+                </div>
+              </button>
+            );
+          })}
+
+          {quickAreas.length > 0 && (
+            <div
+              className={`px-3.5 py-2 border-t ${
+                isDark ? 'border-white/[0.06] bg-[#0B0C0E]/60' : 'border-[#14171A]/[0.06] bg-[#FAF8F4]/70'
+              }`}
+            >
+              <div
+                className={`text-[10px] font-semibold uppercase tracking-wider mb-1.5 ${
+                  isDark ? 'text-[#9CA3AF]' : 'text-[#7C848D]'
+                }`}
+              >
+                {t('Ключевые районы и зоны', 'Popular districts & areas')}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {quickAreas.map((areaName) => (
+                  <button
+                    key={areaName}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => handleSelectQuickArea(areaName)}
+                    className={`px-2 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors ${
+                      isDark
+                        ? 'bg-[#141619] border-white/[0.1] text-[#D1D5DB] hover:border-[#E5B84B] hover:text-[#E5B84B]'
+                        : 'bg-white border-[#14171A]/[0.1] text-[#14171A] hover:border-[#0F4C4C] hover:text-[#0F4C4C]'
+                    }`}
+                  >
+                    {areaName}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Optional Inline Pin Dropper Map */}
+      {enableMiniMap && showMiniMap && canUsePlacesApi && (
+        <div className="mt-2 rounded-xl overflow-hidden border border-[#14171A]/[0.12] h-44 relative">
+          <GoogleMap
+            mapId="DEMO_MAP_ID"
+            internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
+            defaultCenter={fallbackCoords}
+            defaultZoom={13}
+            gestureHandling="greedy"
+            streetViewControl={false}
+            mapTypeControl={false}
+            colorScheme={isDark ? 'DARK' : 'LIGHT'}
+            style={{ width: '100%', height: '100%' }}
+            onClick={(e) => {
+              const latLng = e.detail?.latLng;
+              if (latLng) {
+                const next = {
+                  lat: Number(latLng.lat.toFixed(6)),
+                  lng: Number(latLng.lng.toFixed(6)),
+                };
+                onCoordinatesChange?.(next);
+              }
+            }}
+          >
+            <MiniMapPanHelper target={fallbackCoords} />
+            <AdvancedMarker
+              position={fallbackCoords}
+              draggable
+              onDragEnd={(e) => {
+                const pos = e.latLng;
+                if (pos) {
+                  const lat = typeof pos.lat === 'function' ? pos.lat() : Number(pos.lat);
+                  const lng = typeof pos.lng === 'function' ? pos.lng() : Number(pos.lng);
+                  onCoordinatesChange?.({
+                    lat: Number(lat.toFixed(6)),
+                    lng: Number(lng.toFixed(6)),
+                  });
+                }
+              }}
+            >
+              <div className="px-2 py-1 rounded-lg bg-[#0F4C4C] text-white border-2 border-white shadow-lg text-[10px] font-bold flex items-center gap-1">
+                <MapPin className="w-3 h-3" />
+                <span>{t('Точка', 'Pin')}</span>
+              </div>
+            </AdvancedMarker>
+          </GoogleMap>
+          <div className="pointer-events-none absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-white/90 text-[10px] font-mono text-[#14171A] border border-[#14171A]/10">
+            {fallbackCoords.lat.toFixed(4)}, {fallbackCoords.lng.toFixed(4)}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function GooglePlacesSearchInput(props: GooglePlacesSearchInputProps) {
+  const { lang } = useLanguage();
+  const [mapsError, setMapsError] = useState(false);
+
+  const region =
+    (DESTINATION_REGION_CONFIG[props.destinationId || 'phuket'] || DESTINATION_REGION_CONFIG.phuket)
+      .regionCode;
+  const canUseGoogleMaps = Boolean(MAPS_API_KEY && !mapsError);
+
+  if (!canUseGoogleMaps) {
+    return <GooglePlacesSearchInputInner {...props} canUsePlacesApi={false} />;
+  }
+
+  return (
+    <APIProvider
+      apiKey={MAPS_API_KEY}
+      libraries={['places', 'marker']}
+      language={lang}
+      region={region}
+      onError={() => setMapsError(true)}
+    >
+      <GooglePlacesSearchInputInner {...props} canUsePlacesApi={true} />
+    </APIProvider>
+  );
+}

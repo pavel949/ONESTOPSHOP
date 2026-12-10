@@ -1,0 +1,3463 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { motion } from 'motion/react';
+import {
+  X,
+  CheckCircle,
+  Plus,
+  Trash2,
+  Building2,
+  Layers,
+  DollarSign,
+  Image as ImageIcon,
+  ArrowRight,
+  ArrowLeft,
+  Shield,
+  Copy,
+  Home,
+  Hotel,
+  Key,
+  Star,
+  Video,
+  ChevronDown,
+  ChevronUp,
+  Check,
+  Sparkles,
+} from 'lucide-react';
+import {
+  BookingRecord,
+  CalendarDateOverride,
+  CalendarOwnership,
+  CanonicalTaxonomiesRegistry,
+  ConstructionStage,
+  DealMode,
+  DistanceCategory,
+  EiaApprovalStatus,
+  ListingScope,
+  NewDevelopmentSpecs,
+  OwnershipType,
+  PaymentMilestoneStep,
+  ProjectAccessDetails,
+  ProjectDistanceItem,
+  ProjectVideoTour,
+  PropertyClass,
+  PropertyComplex,
+  PropertyRateCard,
+  PropertyUnit,
+  UnitCheckInMethod,
+  UnitKitchenType,
+} from '../types';
+import { CURATED_PHOTO_PRESETS, FLOORPLAN_PRESETS, resolveListingImage } from '../assets/media';
+import { fetchPropertyUnits } from '../services/firestoreService';
+import {
+  generateUniquePropertyCode,
+  getPropertyDisplayCode,
+} from '../utils/contactRouting';
+import { useLanguage } from '../i18n';
+import GoogleMapsLocationPicker, { ImportedGooglePlaceDetails } from './GoogleMapsLocationPicker';
+import CanonicalCalendar from './CanonicalCalendar';
+
+export interface StudioUnitDraft {
+  id?: string;
+  unitCode?: string;
+  building?: string;
+  floor?: number;
+  availableFrom?: string;
+  furnishing?: 'fully_furnished' | 'designer_package' | 'unfurnished';
+  minLeaseMonths?: number;
+  floorplanImage?: string;
+  photos?: string[];
+  videoUrl?: string;
+  name: string;
+  bedrooms: number;
+  bathrooms: number;
+  maxGuests?: number;
+  bedConfiguration?: string;
+  areaSqm: number;
+  indoorSqm?: number;
+  outdoorSqm?: number;
+  viewType: string;
+  checkInMethod?: UnitCheckInMethod;
+  wifiMbps?: number;
+  kitchenType?: UnitKitchenType;
+  unitAmenities?: string[];
+  safetyFeatures?: string[];
+  unitHouseRules?: string[];
+  pricePerNight: number;
+  pricePerMonth: number;
+  salePrice: number;
+  availableCount: number;
+}
+
+export interface AdminPropertyStudioSubmitPayload {
+  complex: Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'image' | 'rating'>;
+  units: StudioUnitDraft[];
+}
+
+interface AdminPropertyStudioModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  destinationId: string;
+  destinationName: string;
+  isAdmin: boolean;
+  initialComplex: PropertyComplex | null;
+  bookings?: BookingRecord[];
+  taxonomies?: CanonicalTaxonomiesRegistry;
+  onCreateComplex: (params: {
+    complex: Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'image' | 'rating'>;
+    units: StudioUnitDraft[];
+  }) => Promise<void>;
+  onUpdateComplex?: (params: {
+    propertyId: string;
+    patch: Partial<Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'rating' | 'image'>>;
+    units: StudioUnitDraft[];
+  }) => Promise<void>;
+}
+
+const GUEST_PROJECT_AMENITIES = [
+  'Lagoon Swimming Pool',
+  'Rooftop Infinity Pool',
+  'Fitness Center & Gym',
+  'Spa & Sauna / Ice Bath',
+  'Coworking Lounge',
+  'Kids Club & Playground',
+  'Private Beach Club Access',
+  'Tennis / Padel Court',
+  '24/7 Reception & Concierge',
+  'Complimentary Beach Shuttle',
+  'Covered Resident Parking',
+  'EV Charging Station',
+  'On-site Laundry Service',
+  'Daily Housekeeping Available',
+  'TM30 Visa Registration Support',
+  'Backup Power Generator',
+];
+
+const VISITOR_PROJECT_AMENITIES = [
+  'Lobby Lounge & Reception',
+  'On-site Restaurant & Bar',
+  'Specialty Coffee Shop',
+  'Visitor Parking Area',
+  'Beach Club Restaurant',
+  'Co-working Day Pass',
+  'Spa & Wellness (Walk-in)',
+  'Garden Promenade',
+];
+
+const UNIT_AMENITY_OPTIONS = [
+  'Private Pool',
+  'Fiber 500+ Mbps Wi-Fi',
+  'Washer / Dryer',
+  'Bathtub / Rain Shower',
+  'Espresso Machine',
+  'Dedicated Work Desk',
+  'Dishwasher',
+  'Smart TV (Netflix/YouTube)',
+  'Sea / Garden Balcony',
+  'Blackout Curtains',
+  'Air Purifier',
+  'Outdoor BBQ & Dining',
+  'Private Garden',
+  'Jacuzzi / Plunge Pool',
+];
+
+const UNIT_SAFETY_OPTIONS = [
+  'Smoke Alarm',
+  'Fire Extinguisher',
+  'First Aid Kit',
+  'Digital In-Room Safe',
+  'Smart Lock / Keycard',
+  'Gate & Corridor CCTV',
+  'Child Pool Fence',
+];
+
+const DEFAULT_HOUSE_RULES = [
+  'Check-in after 15:00 · Self check-in or team greeting',
+  'Check-out before 11:00',
+  'No smoking inside indoor rooms',
+  'Passport copy required for local TM30 registration',
+];
+
+type StudioStep = 'scope_location' | 'project_details' | 'units' | 'rates_calendar' | 'media';
+
+const DEFAULT_COORDS: Record<string, { lat: number; lng: number }> = {
+  phuket: { lat: 7.9912, lng: 98.2945 },
+  bali: { lat: -8.6594, lng: 115.1302 },
+  chiang_mai: { lat: 18.7983, lng: 98.9685 },
+};
+
+function createDefaultUnit(idx: number, baseNightly: number): StudioUnitDraft {
+  return {
+    unitCode: `U-${101 + idx}`,
+    building: 'Building A',
+    floor: Math.min(8, 1 + idx),
+    availableFrom: 'Available Now',
+    furnishing: 'fully_furnished',
+    minLeaseMonths: 1,
+    floorplanImage: FLOORPLAN_PRESETS[idx % FLOORPLAN_PRESETS.length].id,
+    photos: [],
+    videoUrl: '',
+    name: idx === 0 ? '2BR Signature Pool Residence' : `Suite Plan ${idx + 1}`,
+    bedrooms: idx === 0 ? 2 : 1,
+    bathrooms: idx === 0 ? 2 : 1,
+    maxGuests: idx === 0 ? 4 : 2,
+    bedConfiguration: idx === 0 ? '1 King, 2 Singles' : '1 King Bed',
+    areaSqm: idx === 0 ? 120 : 68,
+    indoorSqm: idx === 0 ? 92 : 54,
+    outdoorSqm: idx === 0 ? 28 : 14,
+    viewType: idx === 0 ? 'Pool & Tropical Garden' : 'Lagoon View',
+    checkInMethod: 'smart_lock',
+    wifiMbps: 500,
+    kitchenType: 'full_kitchen',
+    unitAmenities: ['Fiber 500+ Mbps Wi-Fi', 'Washer / Dryer', 'Dedicated Work Desk', 'Smart TV (Netflix/YouTube)'],
+    safetyFeatures: ['Smoke Alarm', 'Fire Extinguisher', 'Digital In-Room Safe'],
+    unitHouseRules: [],
+    pricePerNight: baseNightly || 220,
+    pricePerMonth: Math.round((baseNightly || 220) * 18),
+    salePrice: idx === 0 ? 320000 : 195000,
+    availableCount: 1,
+  };
+}
+
+export default function AdminPropertyStudioModal({
+  isOpen,
+  onClose,
+  destinationId,
+  destinationName,
+  isAdmin,
+  initialComplex,
+  bookings = [],
+  taxonomies,
+  onCreateComplex,
+  onUpdateComplex,
+}: AdminPropertyStudioModalProps) {
+  const { lang, t } = useLanguage();
+  const isEditMode = Boolean(initialComplex);
+  const [step, setStep] = useState<StudioStep>('scope_location');
+  const [saving, setSaving] = useState(false);
+  const [savedMessage, setSavedMessage] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [loadingUnits, setLoadingUnits] = useState(false);
+  const [expandedUnitIdx, setExpandedUnitIdx] = useState<number>(0);
+
+  // TAB 1: Scope, Identity & Google Maps Location
+  const [listingScope, setListingScope] = useState<ListingScope>('portfolio_in_project');
+  const [propertyCode, setPropertyCode] = useState(() => generateUniquePropertyCode(destinationId));
+  const [title, setTitle] = useState('');
+  const [propertyClass, setPropertyClass] = useState<PropertyClass>('condo');
+  const [area, setArea] = useState('Bangtao');
+  const [ownershipType, setOwnershipType] = useState<OwnershipType>('mixed_quota');
+  const [developerOrBrand, setDeveloperOrBrand] = useState('');
+  const [completionQuarter, setCompletionQuarter] = useState('');
+  const [dealModes, setDealModes] = useState<DealMode[]>(['rent_short', 'rent_long']);
+  const [constructionStage, setConstructionStage] = useState<ConstructionStage>('structure');
+  const [eiaStatus, setEiaStatus] = useState<EiaApprovalStatus>('approved');
+  const [foreignFreeholdQuotaPct, setForeignFreeholdQuotaPct] = useState<number>(49);
+  const [expectedAppreciationPct, setExpectedAppreciationPct] = useState<number>(18);
+  const [rentalGuaranteeText, setRentalGuaranteeText] = useState('');
+  const [downPaymentPct, setDownPaymentPct] = useState<number>(30);
+  const [sinkingFundThbPerSqm, setSinkingFundThbPerSqm] = useState<number>(600);
+  const [camFeeUsdPerSqmMonth, setCamFeeUsdPerSqmMonth] = useState<number>(2.1);
+  const [offPlanUnitsLeft, setOffPlanUnitsLeft] = useState<number>(12);
+  const [showUnitReady, setShowUnitReady] = useState<boolean>(true);
+  const [paymentPlanSteps, setPaymentPlanSteps] = useState<PaymentMilestoneStep[]>([
+    { stage: 'Reservation Deposit', pct: 5, dueTiming: 'On booking' },
+    { stage: 'SPA Signing', pct: 25, dueTiming: 'Within 30 days' },
+    { stage: 'Construction Milestone', pct: 30, dueTiming: 'During build' },
+    { stage: 'Handover & Title Transfer', pct: 40, dueTiming: 'At completion' },
+  ]);
+  const [description, setDescription] = useState('');
+  const [highlightsInput, setHighlightsInput] = useState(
+    '5 min to Beach · Managed by 40+ Local Team · Instant Confirmation'
+  );
+  const [address, setAddress] = useState('');
+  const [coordLat, setCoordLat] = useState<number>(DEFAULT_COORDS[destinationId]?.lat ?? 7.9912);
+  const [coordLng, setCoordLng] = useState<number>(DEFAULT_COORDS[destinationId]?.lng ?? 98.2945);
+  const [googlePlaceId, setGooglePlaceId] = useState<string | undefined>(undefined);
+  const [googleMapsUri, setGoogleMapsUri] = useState<string | undefined>(undefined);
+
+  // TAB 2: Project / Complex Level Details, Guest vs Visitor Access & Distances
+  const [isGatedCommunity, setIsGatedCommunity] = useState(true);
+  const [security247, setSecurity247] = useState(true);
+  const [conciergeDesk, setConciergeDesk] = useState(true);
+  const [shuttleToggle, setShuttleToggle] = useState(true);
+  const [visitorAccessPolicy, setVisitorAccessPolicy] = useState(
+    'ID registration at security gate · Day visitors welcome 08:00–22:00'
+  );
+  const [parkingType, setParkingType] = useState('Covered private & visitor parking');
+  const [checkInWindow, setCheckInWindow] = useState('15:00 – 22:00');
+  const [checkOutTime, setCheckOutTime] = useState('11:00');
+  const [totalUnitsSpec, setTotalUnitsSpec] = useState<number>(60);
+  const [floorsSpec, setFloorsSpec] = useState<number>(5);
+  const [buildingsSpec, setBuildingsSpec] = useState<number>(2);
+  const [petPolicySpec, setPetPolicySpec] = useState('On request');
+  const [shuttleSpec, setShuttleSpec] = useState('Complimentary beach & mall shuttle');
+  const [guestAmenities, setGuestAmenities] = useState<string[]>([
+    'Lagoon Swimming Pool',
+    'Fitness Center & Gym',
+    '24/7 Reception & Concierge',
+    'Covered Resident Parking',
+    'TM30 Visa Registration Support',
+  ]);
+  const [visitorAmenities, setVisitorAmenities] = useState<string[]>([
+    'Lobby Lounge & Reception',
+    'On-site Restaurant & Bar',
+    'Visitor Parking Area',
+  ]);
+  const [customGuestAmenity, setCustomGuestAmenity] = useState('');
+  const [customVisitorAmenity, setCustomVisitorAmenity] = useState('');
+  const [houseRulesText, setHouseRulesText] = useState(DEFAULT_HOUSE_RULES.join('\n'));
+  const [distances, setDistances] = useState<ProjectDistanceItem[]>([
+    { label: 'Nearest Beach Access', category: 'beach', distanceKm: 0.8, driveMinutes: 3, walkMinutes: 10 },
+    { label: 'International Airport', category: 'airport', distanceKm: 18.0, driveMinutes: 25 },
+  ]);
+
+  // TAB 3: Units & Unit-Level Details (Airbnb Parity)
+  const [units, setUnits] = useState<StudioUnitDraft[]>([createDefaultUnit(0, 220)]);
+  const [unitPhotoDrafts, setUnitPhotoDrafts] = useState<Record<number, string>>({});
+
+  // TAB 4: Rates, Discounts & Canonical Calendar
+  const [baseNightlyRate, setBaseNightlyRate] = useState(220);
+  const [weekendNightlyRate, setWeekendNightlyRate] = useState(255);
+  const [peakNightlyRate, setPeakNightlyRate] = useState(310);
+  const [highNightlyRate, setHighNightlyRate] = useState(240);
+  const [greenNightlyRate, setGreenNightlyRate] = useState(175);
+  const [weeklyDiscountPct, setWeeklyDiscountPct] = useState(10);
+  const [monthlyDiscountPct, setMonthlyDiscountPct] = useState(22);
+  const [quarterlyDiscountPct, setQuarterlyDiscountPct] = useState(30);
+  const [earlyBirdDiscountPct, setEarlyBirdDiscountPct] = useState(8);
+  const [earlyBirdDaysAhead, setEarlyBirdDaysAhead] = useState(30);
+  const [lastMinuteDiscountPct, setLastMinuteDiscountPct] = useState(10);
+  const [lastMinuteWithinDays, setLastMinuteWithinDays] = useState(7);
+  const [cleaningFee, setCleaningFee] = useState(65);
+  const [securityDeposit, setSecurityDeposit] = useState(500);
+  const [includedGuests, setIncludedGuests] = useState(2);
+  const [extraGuestFeePerNight, setExtraGuestFeePerNight] = useState(25);
+  const [utilityBillingMode, setUtilityBillingMode] = useState<
+    'included' | 'metered_electricity' | 'metered_all'
+  >('included');
+  const [minNights, setMinNights] = useState(2);
+  const [maxNights, setMaxNights] = useState(180);
+  const [advanceNoticeDays, setAdvanceNoticeDays] = useState(1);
+  const [prepBufferDays, setPrepBufferDays] = useState(0);
+  const [cancellationPolicy, setCancellationPolicy] = useState<
+    'flexible' | 'moderate' | 'strict' | 'non_refundable'
+  >('moderate');
+  const [instantBook, setInstantBook] = useState(true);
+  const [calendarOwnership, setCalendarOwnership] = useState<CalendarOwnership>('platform_owned');
+  const [partnerConfirmationSlaHours, setPartnerConfirmationSlaHours] = useState<number>(4);
+  const [commissionOverridePct, setCommissionOverridePct] = useState<string>('');
+  const [featuredPriority, setFeaturedPriority] = useState<number>(0);
+  const [dateOverrides, setDateOverrides] = useState<CalendarDateOverride[]>([]);
+  const [calendarScopeUnitId, setCalendarScopeUnitId] = useState<string>('all');
+  const [projectedYield, setProjectedYield] = useState(8.5);
+  const [occupancyRate, setOccupancyRate] = useState(82);
+
+  // TAB 5: Media Manager
+  const [galleryImages, setGalleryImages] = useState<string[]>([
+    CURATED_PHOTO_PRESETS[0].id,
+    CURATED_PHOTO_PRESETS[1].id,
+    CURATED_PHOTO_PRESETS[2].id,
+  ]);
+  const [customPhotoUrl, setCustomPhotoUrl] = useState('');
+  const [bulkUrlsText, setBulkUrlsText] = useState('');
+  const [videoTours, setVideoTours] = useState<ProjectVideoTour[]>([]);
+  const [newVideoTitle, setNewVideoTitle] = useState('');
+  const [newVideoUrl, setNewVideoUrl] = useState('');
+  const [newVideoType, setNewVideoType] = useState<'walkthrough' | 'drone' | 'neighborhood'>('walkthrough');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setStep('scope_location');
+    setSavedMessage(null);
+    setFormError(null);
+    setExpandedUnitIdx(0);
+    setCalendarScopeUnitId('all');
+
+    const fallbackCoords = DEFAULT_COORDS[destinationId] || DEFAULT_COORDS.phuket;
+
+    if (initialComplex) {
+      const inferredScope: ListingScope =
+        initialComplex.listingScope ||
+        (initialComplex.propertyClass === 'resort' || initialComplex.propertyClass === 'hotel'
+          ? 'full_resort'
+          : initialComplex.propertyClass === 'villa' && (initialComplex.unitSummaries?.length || 1) <= 1
+            ? 'standalone'
+            : (initialComplex.unitSummaries?.length || 1) > 1
+              ? 'portfolio_in_project'
+              : 'single_unit_in_project');
+
+      setListingScope(inferredScope);
+      setPropertyCode(getPropertyDisplayCode(initialComplex));
+      setTitle(initialComplex.title);
+      setPropertyClass(initialComplex.propertyClass);
+      setArea(initialComplex.area);
+      setOwnershipType(initialComplex.ownershipType);
+      setDeveloperOrBrand(initialComplex.developerOrBrand || '');
+      setCompletionQuarter(initialComplex.completionQuarter || '');
+      setDealModes(initialComplex.dealModes.length ? initialComplex.dealModes : ['rent_long']);
+      const nd = initialComplex.newDevelopmentSpecs;
+      setConstructionStage(nd?.constructionStage || 'structure');
+      setEiaStatus(nd?.eiaStatus || 'approved');
+      setForeignFreeholdQuotaPct(nd?.foreignFreeholdQuotaPct ?? 49);
+      setExpectedAppreciationPct(nd?.expectedAppreciationPct ?? 18);
+      setRentalGuaranteeText(nd?.rentalGuaranteeText || '');
+      setDownPaymentPct(nd?.downPaymentPct ?? 30);
+      setSinkingFundThbPerSqm(nd?.sinkingFundThbPerSqm ?? 600);
+      setCamFeeUsdPerSqmMonth(nd?.camFeeUsdPerSqmMonth ?? 2.1);
+      setOffPlanUnitsLeft(nd?.offPlanUnitsLeft ?? 12);
+      setShowUnitReady(nd?.showUnitReady ?? true);
+      setPaymentPlanSteps(
+        nd?.paymentPlanSteps?.length
+          ? nd.paymentPlanSteps
+          : [
+              { stage: 'Reservation Deposit', pct: 5, dueTiming: 'On booking' },
+              { stage: 'SPA Signing', pct: 25, dueTiming: 'Within 30 days' },
+              { stage: 'Construction Milestone', pct: 30, dueTiming: 'During build' },
+              { stage: 'Handover & Title Transfer', pct: 40, dueTiming: 'At completion' },
+            ]
+      );
+      setDescription(initialComplex.description);
+      setHighlightsInput(
+        (initialComplex.highlights || []).join(' · ') ||
+          'Vetted Residence · Managed by 40+ Island Specialists'
+      );
+      setAddress(initialComplex.address || '');
+      setCoordLat(initialComplex.coordinates?.lat ?? fallbackCoords.lat);
+      setCoordLng(initialComplex.coordinates?.lng ?? fallbackCoords.lng);
+      setGooglePlaceId(initialComplex.googlePlaceId);
+      setGoogleMapsUri(initialComplex.googleMapsUri);
+
+      const pd = initialComplex.projectDetails;
+      setIsGatedCommunity(pd?.isGatedCommunity ?? true);
+      setSecurity247(pd?.security247 ?? true);
+      setConciergeDesk(pd?.conciergeDesk ?? true);
+      setShuttleToggle(pd?.shuttleService ?? Boolean(initialComplex.projectSpecs?.shuttleService));
+      setVisitorAccessPolicy(
+        pd?.visitorAccessPolicy || 'ID registration at security gate · Day visitors welcome 08:00–22:00'
+      );
+      setParkingType(pd?.parkingType || initialComplex.projectSpecs?.parkingRatio || 'Covered private & visitor parking');
+      setCheckInWindow(pd?.checkInWindow || '15:00 – 22:00');
+      setCheckOutTime(pd?.checkOutTime || '11:00');
+      setTotalUnitsSpec(initialComplex.projectSpecs?.totalUnits ?? 60);
+      setFloorsSpec(initialComplex.projectSpecs?.floors ?? 5);
+      setBuildingsSpec(initialComplex.projectSpecs?.buildings ?? 2);
+      setPetPolicySpec(initialComplex.projectSpecs?.petPolicy || 'On request');
+      setShuttleSpec(initialComplex.projectSpecs?.shuttleService || 'Complimentary beach & mall shuttle');
+      setGuestAmenities(
+        pd?.guestAmenities?.length
+          ? pd.guestAmenities
+          : initialComplex.amenities?.length
+            ? initialComplex.amenities
+            : ['Lagoon Swimming Pool', '24/7 Reception & Concierge']
+      );
+      setVisitorAmenities(
+        pd?.visitorAmenities?.length
+          ? pd.visitorAmenities
+          : ['Lobby Lounge & Reception', 'Visitor Parking Area']
+      );
+      setHouseRulesText(
+        initialComplex.houseRules?.length
+          ? initialComplex.houseRules.join('\n')
+          : DEFAULT_HOUSE_RULES.join('\n')
+      );
+      setDistances(
+        initialComplex.distances && initialComplex.distances.length > 0
+          ? initialComplex.distances
+          : [
+              { label: 'Nearest Beach', category: 'beach', distanceKm: 1.0, driveMinutes: 3, walkMinutes: 12 },
+              { label: 'International Airport', category: 'airport', distanceKm: 18.0, driveMinutes: 25 },
+            ]
+      );
+
+      const rc = initialComplex.rateCard;
+      const baseRef = rc?.baseNightlyRate ?? rc?.highNightlyRate ?? (initialComplex.minPricePerNight || 180);
+      setBaseNightlyRate(baseRef);
+      setWeekendNightlyRate(rc?.weekendNightlyRate ?? Math.round(baseRef * 1.15));
+      setPeakNightlyRate(rc?.peakNightlyRate ?? Math.round(baseRef * 1.35));
+      setHighNightlyRate(rc?.highNightlyRate ?? baseRef);
+      setGreenNightlyRate(rc?.greenNightlyRate ?? Math.round(baseRef * 0.78));
+      setWeeklyDiscountPct(rc?.weeklyDiscountPct ?? 10);
+      setMonthlyDiscountPct(rc?.monthlyDiscountPct ?? 20);
+      setQuarterlyDiscountPct(rc?.quarterlyDiscountPct ?? 28);
+      setEarlyBirdDiscountPct(rc?.earlyBirdDiscountPct ?? 0);
+      setEarlyBirdDaysAhead(rc?.earlyBirdDaysAhead ?? 30);
+      setLastMinuteDiscountPct(rc?.lastMinuteDiscountPct ?? 0);
+      setLastMinuteWithinDays(rc?.lastMinuteWithinDays ?? 7);
+      setCleaningFee(rc?.cleaningFee ?? 50);
+      setSecurityDeposit(rc?.securityDeposit ?? 400);
+      setIncludedGuests(rc?.includedGuests ?? 2);
+      setExtraGuestFeePerNight(rc?.extraGuestFeePerNight ?? 0);
+      setUtilityBillingMode(rc?.utilityBillingMode ?? 'included');
+      setMinNights(rc?.minNights ?? 2);
+      setMaxNights(rc?.maxNights ?? 180);
+      setAdvanceNoticeDays(rc?.advanceNoticeDays ?? 1);
+      setPrepBufferDays(rc?.prepBufferDays ?? 0);
+      setCancellationPolicy(rc?.cancellationPolicy ?? 'moderate');
+      setInstantBook(rc?.instantBook ?? true);
+      setCalendarOwnership(
+        initialComplex.calendarOwnership ||
+          (rc?.instantBook === false ? 'partner_external' : 'platform_owned')
+      );
+      setPartnerConfirmationSlaHours(initialComplex.partnerConfirmationSlaHours ?? 4);
+      setCommissionOverridePct(
+        typeof initialComplex.commissionOverridePct === 'number'
+          ? String(initialComplex.commissionOverridePct)
+          : ''
+      );
+      setFeaturedPriority(initialComplex.featuredPriority ?? 0);
+      setDateOverrides(rc?.dateOverrides || []);
+      setProjectedYield(initialComplex.projectedYield || 8.4);
+      setOccupancyRate(initialComplex.occupancyRate || 80);
+
+      setGalleryImages(
+        initialComplex.galleryImages?.length
+          ? initialComplex.galleryImages
+          : [CURATED_PHOTO_PRESETS[0].id, CURATED_PHOTO_PRESETS[2].id]
+      );
+      setVideoTours(initialComplex.videoTours || []);
+
+      const mapSummaryToDraft = (u: PropertyComplex['unitSummaries'][number]): StudioUnitDraft => ({
+        id: u.unitId,
+        unitCode: u.unitCode,
+        building: u.building,
+        floor: u.floor,
+        availableFrom: u.availableFrom || 'Available Now',
+        furnishing: u.furnishing || 'fully_furnished',
+        minLeaseMonths: u.minLeaseMonths ?? 1,
+        floorplanImage: u.floorplanImage,
+        photos: u.photos || [],
+        videoUrl: u.videoUrl || '',
+        name: u.name,
+        bedrooms: u.bedrooms,
+        bathrooms: u.bathrooms ?? Math.max(1, u.bedrooms),
+        maxGuests: u.maxGuests ?? Math.max(2, u.bedrooms * 2),
+        bedConfiguration: u.bedConfiguration || `${Math.max(1, u.bedrooms)} King`,
+        areaSqm: u.areaSqm,
+        indoorSqm: u.indoorSqm ?? Math.round(u.areaSqm * 0.8),
+        outdoorSqm: u.outdoorSqm ?? Math.round(u.areaSqm * 0.2),
+        viewType: u.viewType || 'Resort View',
+        checkInMethod: u.checkInMethod || 'smart_lock',
+        wifiMbps: u.wifiMbps ?? 500,
+        kitchenType: u.kitchenType || 'full_kitchen',
+        unitAmenities: u.unitAmenities || ['Fiber 500+ Mbps Wi-Fi', 'Washer / Dryer'],
+        safetyFeatures: u.safetyFeatures || ['Smoke Alarm', 'Digital In-Room Safe'],
+        unitHouseRules: u.unitHouseRules || [],
+        pricePerNight: u.pricePerNight,
+        pricePerMonth: u.pricePerMonth,
+        salePrice: u.salePrice,
+        availableCount: u.availableCount,
+      });
+
+      setLoadingUnits(true);
+      fetchPropertyUnits(initialComplex.id)
+        .then((fetched: PropertyUnit[]) => {
+          if (fetched.length > 0) {
+            setUnits(
+              fetched.map((u) => ({
+                id: u.id,
+                unitCode: u.unitCode,
+                building: u.building,
+                floor: u.floor,
+                availableFrom: u.availableFrom || 'Available Now',
+                furnishing: u.furnishing || 'fully_furnished',
+                minLeaseMonths: u.minLeaseMonths ?? 1,
+                floorplanImage: u.floorplanImage,
+                photos: u.photos || [],
+                videoUrl: u.videoUrl || '',
+                name: u.name,
+                bedrooms: u.bedrooms,
+                bathrooms: u.bathrooms,
+                maxGuests: u.maxGuests ?? Math.max(2, u.bedrooms * 2),
+                bedConfiguration: u.bedConfiguration || `${Math.max(1, u.bedrooms)} King`,
+                areaSqm: u.areaSqm,
+                indoorSqm: u.indoorSqm ?? Math.round(u.areaSqm * 0.8),
+                outdoorSqm: u.outdoorSqm ?? Math.round(u.areaSqm * 0.2),
+                viewType: u.viewType,
+                checkInMethod: u.checkInMethod || 'smart_lock',
+                wifiMbps: u.wifiMbps ?? 500,
+                kitchenType: u.kitchenType || 'full_kitchen',
+                unitAmenities: u.unitAmenities || ['Fiber 500+ Mbps Wi-Fi', 'Washer / Dryer'],
+                safetyFeatures: u.safetyFeatures || ['Smoke Alarm', 'Digital In-Room Safe'],
+                unitHouseRules: u.unitHouseRules || [],
+                pricePerNight: u.pricePerNight,
+                pricePerMonth: u.pricePerMonth,
+                salePrice: u.salePrice,
+                availableCount: u.availableCount,
+              }))
+            );
+          } else if (initialComplex.unitSummaries.length > 0) {
+            setUnits(initialComplex.unitSummaries.map(mapSummaryToDraft));
+          }
+        })
+        .catch(() => {
+          if (initialComplex.unitSummaries.length > 0) {
+            setUnits(initialComplex.unitSummaries.map(mapSummaryToDraft));
+          }
+        })
+        .finally(() => setLoadingUnits(false));
+    } else {
+      setListingScope('portfolio_in_project');
+      setPropertyCode(generateUniquePropertyCode(destinationId));
+      setTitle('');
+      setPropertyClass('condo');
+      setArea(destinationId === 'bali' ? 'Canggu' : destinationId === 'chiang_mai' ? 'Nimman' : 'Bangtao');
+      setOwnershipType('mixed_quota');
+      setDeveloperOrBrand('');
+      setCompletionQuarter('');
+      setDealModes(['rent_short', 'rent_long']);
+      setConstructionStage('structure');
+      setEiaStatus('approved');
+      setForeignFreeholdQuotaPct(49);
+      setExpectedAppreciationPct(18);
+      setRentalGuaranteeText('');
+      setDownPaymentPct(30);
+      setSinkingFundThbPerSqm(600);
+      setCamFeeUsdPerSqmMonth(2.1);
+      setOffPlanUnitsLeft(12);
+      setShowUnitReady(true);
+      setPaymentPlanSteps([
+        { stage: 'Reservation Deposit', pct: 5, dueTiming: 'On booking' },
+        { stage: 'SPA Signing', pct: 25, dueTiming: 'Within 30 days' },
+        { stage: 'Construction Milestone', pct: 30, dueTiming: 'During build' },
+        { stage: 'Handover & Title Transfer', pct: 40, dueTiming: 'At completion' },
+      ]);
+      setDescription('');
+      setHighlightsInput('Walk to Beach · 40+ Island Team Care · Instant Confirmation');
+      setAddress('');
+      setCoordLat(fallbackCoords.lat);
+      setCoordLng(fallbackCoords.lng);
+      setGooglePlaceId(undefined);
+      setGoogleMapsUri(undefined);
+      setIsGatedCommunity(true);
+      setSecurity247(true);
+      setConciergeDesk(true);
+      setShuttleToggle(true);
+      setVisitorAccessPolicy('ID registration at security gate · Day visitors welcome 08:00–22:00');
+      setParkingType('Covered private & visitor parking');
+      setCheckInWindow('15:00 – 22:00');
+      setCheckOutTime('11:00');
+      setTotalUnitsSpec(48);
+      setFloorsSpec(5);
+      setBuildingsSpec(2);
+      setPetPolicySpec('On request');
+      setShuttleSpec('Complimentary beach & mall shuttle');
+      setGuestAmenities([
+        'Lagoon Swimming Pool',
+        'Fitness Center & Gym',
+        '24/7 Reception & Concierge',
+        'Covered Resident Parking',
+        'TM30 Visa Registration Support',
+      ]);
+      setVisitorAmenities(['Lobby Lounge & Reception', 'On-site Restaurant & Bar', 'Visitor Parking Area']);
+      setHouseRulesText(DEFAULT_HOUSE_RULES.join('\n'));
+      setDistances([
+        { label: 'Nearest Beach Access', category: 'beach', distanceKm: 0.8, driveMinutes: 3, walkMinutes: 10 },
+        { label: 'International Airport', category: 'airport', distanceKm: 18.0, driveMinutes: 25 },
+      ]);
+      setUnits([createDefaultUnit(0, 240)]);
+      setBaseNightlyRate(240);
+      setWeekendNightlyRate(275);
+      setPeakNightlyRate(310);
+      setHighNightlyRate(240);
+      setGreenNightlyRate(175);
+      setWeeklyDiscountPct(10);
+      setMonthlyDiscountPct(22);
+      setQuarterlyDiscountPct(30);
+      setEarlyBirdDiscountPct(8);
+      setEarlyBirdDaysAhead(30);
+      setLastMinuteDiscountPct(10);
+      setLastMinuteWithinDays(7);
+      setCleaningFee(65);
+      setSecurityDeposit(500);
+      setIncludedGuests(2);
+      setExtraGuestFeePerNight(25);
+      setUtilityBillingMode('included');
+      setMinNights(2);
+      setMaxNights(180);
+      setAdvanceNoticeDays(1);
+      setPrepBufferDays(0);
+      setCancellationPolicy('moderate');
+      setInstantBook(true);
+      setCalendarOwnership('platform_owned');
+      setPartnerConfirmationSlaHours(4);
+      setCommissionOverridePct('');
+      setFeaturedPriority(0);
+      setDateOverrides([]);
+      setProjectedYield(8.5);
+      setOccupancyRate(82);
+      setGalleryImages([
+        CURATED_PHOTO_PRESETS[0].id,
+        CURATED_PHOTO_PRESETS[1].id,
+        CURATED_PHOTO_PRESETS[2].id,
+      ]);
+      setVideoTours([]);
+    }
+  }, [isOpen, initialComplex, destinationId]);
+
+  const liveRateCardDraft = useMemo<PropertyRateCard>(
+    () => ({
+      baseNightlyRate: Math.max(10, Number(baseNightlyRate) || 150),
+      weekendNightlyRate: Math.max(0, Number(weekendNightlyRate) || 0),
+      peakNightlyRate: Math.max(0, Number(peakNightlyRate) || 0),
+      highNightlyRate: Math.max(0, Number(highNightlyRate) || 0),
+      greenNightlyRate: Math.max(0, Number(greenNightlyRate) || 0),
+      weeklyDiscountPct: Math.min(60, Math.max(0, Number(weeklyDiscountPct) || 0)),
+      monthlyDiscountPct: Math.min(70, Math.max(0, Number(monthlyDiscountPct) || 0)),
+      quarterlyDiscountPct: Math.min(75, Math.max(0, Number(quarterlyDiscountPct) || 0)),
+      earlyBirdDiscountPct: Math.min(50, Math.max(0, Number(earlyBirdDiscountPct) || 0)),
+      earlyBirdDaysAhead: Math.max(7, Number(earlyBirdDaysAhead) || 30),
+      lastMinuteDiscountPct: Math.min(50, Math.max(0, Number(lastMinuteDiscountPct) || 0)),
+      lastMinuteWithinDays: Math.max(1, Number(lastMinuteWithinDays) || 7),
+      cleaningFee: Math.max(0, Number(cleaningFee) || 0),
+      securityDeposit: Math.max(0, Number(securityDeposit) || 0),
+      includedGuests: Math.max(1, Number(includedGuests) || 2),
+      extraGuestFeePerNight: Math.max(0, Number(extraGuestFeePerNight) || 0),
+      utilityBillingMode,
+      minNights: Math.max(1, Number(minNights) || 1),
+      maxNights: Math.max(Math.max(1, Number(minNights) || 1), Number(maxNights) || 180),
+      advanceNoticeDays: Math.min(30, Math.max(0, Number(advanceNoticeDays) || 0)),
+      prepBufferDays: Math.min(3, Math.max(0, Number(prepBufferDays) || 0)),
+      cancellationPolicy,
+      instantBook,
+      dateOverrides,
+    }),
+    [
+      baseNightlyRate,
+      weekendNightlyRate,
+      peakNightlyRate,
+      highNightlyRate,
+      greenNightlyRate,
+      weeklyDiscountPct,
+      monthlyDiscountPct,
+      quarterlyDiscountPct,
+      earlyBirdDiscountPct,
+      earlyBirdDaysAhead,
+      lastMinuteDiscountPct,
+      lastMinuteWithinDays,
+      cleaningFee,
+      securityDeposit,
+      includedGuests,
+      extraGuestFeePerNight,
+      utilityBillingMode,
+      minNights,
+      maxNights,
+      advanceNoticeDays,
+      prepBufferDays,
+      cancellationPolicy,
+      instantBook,
+      dateOverrides,
+    ]
+  );
+
+  if (!isOpen) return null;
+
+  const isStandalone = listingScope === 'standalone';
+  const isSingleUnitScope = listingScope === 'standalone' || listingScope === 'single_unit_in_project';
+
+  const handleSelectScope = (nextScope: ListingScope) => {
+    setListingScope(nextScope);
+    if (nextScope === 'standalone') {
+      if (propertyClass === 'condo' || propertyClass === 'resort' || propertyClass === 'hotel') {
+        setPropertyClass('villa');
+      }
+      setTotalUnitsSpec(1);
+      setBuildingsSpec(1);
+      setFloorsSpec(2);
+    } else if (nextScope === 'full_resort') {
+      if (propertyClass !== 'resort' && propertyClass !== 'hotel') {
+        setPropertyClass('resort');
+      }
+    } else if (nextScope === 'single_unit_in_project' || nextScope === 'portfolio_in_project') {
+      if (propertyClass === 'hotel' || propertyClass === 'land') {
+        setPropertyClass('condo');
+      }
+    }
+  };
+
+  const handleImportGooglePlace = (details: ImportedGooglePlaceDetails, applyNameAsTitle: boolean) => {
+    if (applyNameAsTitle && details.displayName) {
+      setTitle(details.displayName);
+    }
+    if (details.formattedAddress) setAddress(details.formattedAddress);
+    if (details.area) setArea(details.area);
+    setCoordLat(details.coordinates.lat);
+    setCoordLng(details.coordinates.lng);
+    if (details.placeId) setGooglePlaceId(details.placeId);
+    if (details.googleMapsUri) setGoogleMapsUri(details.googleMapsUri);
+    if (details.computedDistances.length > 0) {
+      setDistances(details.computedDistances);
+    }
+  };
+
+  const toggleDealMode = (mode: DealMode) => {
+    setDealModes((prev) => {
+      if (prev.includes(mode)) {
+        return prev.length > 1 ? prev.filter((m) => m !== mode) : prev;
+      }
+      return [...prev, mode];
+    });
+  };
+
+  const toggleListItem = (
+    list: string[],
+    setter: React.Dispatch<React.SetStateAction<string[]>>,
+    item: string
+  ) => {
+    setter(list.includes(item) ? list.filter((i) => i !== item) : [...list, item]);
+  };
+
+  const updateUnitRow = (index: number, patch: Partial<StudioUnitDraft>) => {
+    setUnits((prev) => prev.map((u, idx) => (idx === index ? { ...u, ...patch } : u)));
+  };
+
+  const toggleUnitChip = (
+    index: number,
+    field: 'unitAmenities' | 'safetyFeatures',
+    value: string
+  ) => {
+    setUnits((prev) =>
+      prev.map((u, idx) => {
+        if (idx !== index) return u;
+        const curr = u[field] || [];
+        return {
+          ...u,
+          [field]: curr.includes(value) ? curr.filter((x) => x !== value) : [...curr, value],
+        };
+      })
+    );
+  };
+
+  const addUnitRow = () => {
+    if (units.length >= 20) return;
+    const nextIdx = units.length;
+    setUnits((prev) => [...prev, createDefaultUnit(nextIdx, baseNightlyRate)]);
+    setExpandedUnitIdx(nextIdx);
+  };
+
+  const duplicateUnitRow = (idx: number) => {
+    if (units.length >= 20) return;
+    const src = units[idx];
+    const nextIdx = units.length;
+    setUnits((prev) => [
+      ...prev,
+      {
+        ...src,
+        id: undefined,
+        unitCode: `${src.unitCode || 'U'}-${nextIdx + 1}`,
+        name: `${src.name} (Copy)`,
+      },
+    ]);
+    setExpandedUnitIdx(nextIdx);
+  };
+
+  const copySpecsToAllUnits = (sourceIdx: number) => {
+    const src = units[sourceIdx];
+    if (!src || units.length <= 1) return;
+    setUnits((prev) =>
+      prev.map((u, i) =>
+        i === sourceIdx
+          ? u
+          : {
+              ...u,
+              checkInMethod: src.checkInMethod,
+              wifiMbps: src.wifiMbps,
+              kitchenType: src.kitchenType,
+              furnishing: src.furnishing,
+              unitAmenities: [...(src.unitAmenities || [])],
+              safetyFeatures: [...(src.safetyFeatures || [])],
+            }
+      )
+    );
+  };
+
+  const removeUnitRow = (index: number) => {
+    if (units.length <= 1) return;
+    setUnits((prev) => prev.filter((_, idx) => idx !== index));
+    setExpandedUnitIdx(0);
+  };
+
+  const togglePresetPhoto = (presetId: string) => {
+    setGalleryImages((prev) => {
+      if (prev.includes(presetId)) {
+        return prev.length > 1 ? prev.filter((p) => p !== presetId) : prev;
+      }
+      return [...prev, presetId].slice(0, 16);
+    });
+  };
+
+  const addCustomPhoto = () => {
+    const trimmed = customPhotoUrl.trim();
+    if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) return;
+    setGalleryImages((prev) => [trimmed, ...prev.filter((p) => p !== trimmed)].slice(0, 16));
+    setCustomPhotoUrl('');
+  };
+
+  const importBulkPhotos = () => {
+    const lines = bulkUrlsText
+      .split(/[\n,\s]+/)
+      .map((s) => s.trim())
+      .filter((s) => s.startsWith('http://') || s.startsWith('https://'));
+    if (!lines.length) return;
+    setGalleryImages((prev) => {
+      const merged = [...prev];
+      for (const url of lines) {
+        if (!merged.includes(url)) merged.push(url);
+      }
+      return merged.slice(0, 16);
+    });
+    setBulkUrlsText('');
+  };
+
+  const setAsCoverPhoto = (idx: number) => {
+    if (idx <= 0 || idx >= galleryImages.length) return;
+    setGalleryImages((prev) => {
+      const next = [...prev];
+      const [item] = next.splice(idx, 1);
+      return [item, ...next];
+    });
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+    if (!title.trim()) {
+      setStep('scope_location');
+      setFormError(
+        t(
+          'Укажите название проекта или объекта на Шаге 1.',
+          'Please enter a Property / Complex Title in Step 1 before publishing.'
+        )
+      );
+      return;
+    }
+    if (!description.trim()) {
+      setStep('scope_location');
+      setFormError(
+        t(
+          'Добавьте краткое описание объекта на Шаге 1.',
+          'Please enter a short description in Step 1 before publishing.'
+        )
+      );
+      return;
+    }
+    if (!propertyCode.trim() || propertyCode.trim().length < 3) {
+      setStep('scope_location');
+      setFormError(
+        t(
+          'Укажите корректный уникальный ID объекта (от 3 символов).',
+          'Please provide a valid Unique Property ID (at least 3 characters).'
+        )
+      );
+      return;
+    }
+
+    const supportsNightly = dealModes.includes('rent_short');
+    const supportsMonthly = dealModes.includes('rent_long');
+    const supportsSale = dealModes.includes('buy_new') || dealModes.includes('buy_resale');
+
+    const normalizedUnits: StudioUnitDraft[] = units.slice(0, 20).map((u) => ({
+      ...u,
+      bedrooms: Math.max(0, Number(u.bedrooms) || 0),
+      bathrooms: Math.max(1, Number(u.bathrooms) || 1),
+      maxGuests: Math.max(1, Number(u.maxGuests) || Math.max(2, (Number(u.bedrooms) || 1) * 2)),
+      areaSqm: Math.max(10, Number(u.areaSqm) || 50),
+      pricePerNight: supportsNightly ? Math.max(0, Number(u.pricePerNight) || baseNightlyRate) : 0,
+      pricePerMonth: supportsMonthly ? Math.max(0, Number(u.pricePerMonth) || 0) : 0,
+      salePrice: supportsSale ? Math.max(0, Number(u.salePrice) || 0) : 0,
+      availableCount: Math.max(0, Number(u.availableCount) || 1),
+    }));
+
+    const nightlyValues = normalizedUnits.map((u) => u.pricePerNight).filter((n) => n > 0);
+    const monthlyValues = normalizedUnits.map((u) => u.pricePerMonth).filter((n) => n > 0);
+    const saleValues = normalizedUnits.map((u) => u.salePrice).filter((n) => n > 0);
+
+    const minPricePerNight = supportsNightly
+      ? nightlyValues.length
+        ? Math.min(...nightlyValues)
+        : baseNightlyRate
+      : 0;
+    const minPricePerMonth = supportsMonthly
+      ? monthlyValues.length
+        ? Math.min(...monthlyValues)
+        : 0
+      : 0;
+    const minSalePrice = supportsSale ? (saleValues.length ? Math.min(...saleValues) : 0) : 0;
+
+    const primaryUnit = normalizedUnits[0];
+
+    const projectDetails: ProjectAccessDetails = {
+      isGatedCommunity,
+      security247,
+      visitorAccessPolicy: visitorAccessPolicy.trim() || undefined,
+      guestAmenities: guestAmenities.slice(0, 24),
+      visitorAmenities: visitorAmenities.slice(0, 16),
+      parkingType: parkingType.trim() || undefined,
+      shuttleService: shuttleToggle,
+      conciergeDesk,
+      checkInWindow: checkInWindow.trim() || '15:00 – 22:00',
+      checkOutTime: checkOutTime.trim() || '11:00',
+    };
+
+    const combinedAmenities = Array.from(
+      new Set([
+        ...guestAmenities,
+        ...(primaryUnit?.unitAmenities || []),
+      ])
+    ).slice(0, 32);
+
+    const highlights = highlightsInput
+      .split(/[·\n]/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 6);
+
+    const houseRules = houseRulesText
+      .split('\n')
+      .map((r) => r.trim())
+      .filter(Boolean)
+      .slice(0, 10);
+
+    const newDevelopmentPayload: NewDevelopmentSpecs | undefined = dealModes.includes('buy_new')
+      ? {
+          constructionStage,
+          handoverQuarter: completionQuarter.trim() || 'Q4 2026',
+          eiaStatus,
+          foreignFreeholdQuotaPct: Math.min(100, Math.max(0, Number(foreignFreeholdQuotaPct) || 0)),
+          expectedAppreciationPct: Math.min(100, Math.max(0, Number(expectedAppreciationPct) || 0)),
+          ...(rentalGuaranteeText.trim() ? { rentalGuaranteeText: rentalGuaranteeText.trim() } : {}),
+          sinkingFundThbPerSqm: Math.max(0, Number(sinkingFundThbPerSqm) || 0),
+          camFeeUsdPerSqmMonth: Math.max(0, Number(camFeeUsdPerSqmMonth) || 0),
+          downPaymentPct: Math.min(100, Math.max(5, Number(downPaymentPct) || 30)),
+          totalTowersOrPhases: isStandalone ? 1 : Math.max(1, Number(buildingsSpec) || 1),
+          offPlanUnitsLeft: Math.max(0, Number(offPlanUnitsLeft) || 0),
+          showUnitReady,
+          paymentPlanSteps: paymentPlanSteps
+            .filter((s) => s.stage.trim())
+            .slice(0, 6)
+            .map((s) => ({
+              stage: s.stage.trim(),
+              pct: Math.min(100, Math.max(1, Number(s.pct) || 10)),
+              ...(s.dueTiming?.trim() ? { dueTiming: s.dueTiming.trim() } : {}),
+            })),
+        }
+      : undefined;
+
+    const complexPayload: Omit<
+      PropertyComplex,
+      'id' | 'ownerId' | 'approvalStatus' | 'image' | 'rating'
+    > = {
+      propertyCode: propertyCode.trim().toUpperCase(),
+      listingScope,
+      destinationId,
+      title: title.trim(),
+      propertyClass,
+      dealModes,
+      area: area.trim() || 'Bangtao',
+      ownershipType,
+      ...(developerOrBrand.trim() ? { developerOrBrand: developerOrBrand.trim() } : {}),
+      ...(completionQuarter.trim() ? { completionQuarter: completionQuarter.trim() } : {}),
+      ...(newDevelopmentPayload ? { newDevelopmentSpecs: newDevelopmentPayload } : {}),
+      minPricePerNight,
+      minPricePerMonth,
+      minSalePrice,
+      projectedYield: Math.min(100, Math.max(0, Number(projectedYield) || 8.0)),
+      occupancyRate: Math.min(100, Math.max(0, Number(occupancyRate) || 80)),
+      adr: Math.max(0, Number(baseNightlyRate || minPricePerNight) || 180),
+      bedrooms: primaryUnit?.bedrooms ?? 2,
+      bathrooms: primaryUnit?.bathrooms ?? 2,
+      maxGuests: primaryUnit?.maxGuests ?? 4,
+      areaSqm: primaryUnit?.areaSqm ?? 90,
+      rateCard: liveRateCardDraft,
+      galleryImages: galleryImages.length ? galleryImages.slice(0, 16) : [CURATED_PHOTO_PRESETS[0].id],
+      highlights,
+      houseRules,
+      amenities: combinedAmenities.length ? combinedAmenities : ['24/7 Reception & Concierge'],
+      unitSummaries: normalizedUnits.map((u, idx) => ({
+        unitId: u.id || `unit_${idx}`,
+        ...(u.unitCode ? { unitCode: u.unitCode } : {}),
+        ...(u.building ? { building: u.building } : {}),
+        ...(typeof u.floor === 'number' ? { floor: u.floor } : {}),
+        ...(u.availableFrom ? { availableFrom: u.availableFrom } : {}),
+        ...(u.furnishing ? { furnishing: u.furnishing } : {}),
+        ...(typeof u.minLeaseMonths === 'number' ? { minLeaseMonths: u.minLeaseMonths } : {}),
+        ...(u.floorplanImage ? { floorplanImage: u.floorplanImage } : {}),
+        ...(u.photos && u.photos.length ? { photos: u.photos.slice(0, 10) } : {}),
+        ...(u.videoUrl ? { videoUrl: u.videoUrl } : {}),
+        name: u.name,
+        bedrooms: u.bedrooms,
+        bathrooms: u.bathrooms,
+        maxGuests: u.maxGuests,
+        ...(u.bedConfiguration ? { bedConfiguration: u.bedConfiguration } : {}),
+        areaSqm: u.areaSqm,
+        ...(typeof u.indoorSqm === 'number' ? { indoorSqm: u.indoorSqm } : {}),
+        ...(typeof u.outdoorSqm === 'number' ? { outdoorSqm: u.outdoorSqm } : {}),
+        viewType: u.viewType,
+        ...(u.checkInMethod ? { checkInMethod: u.checkInMethod } : {}),
+        ...(typeof u.wifiMbps === 'number' ? { wifiMbps: u.wifiMbps } : {}),
+        ...(u.kitchenType ? { kitchenType: u.kitchenType } : {}),
+        ...(u.unitAmenities?.length ? { unitAmenities: u.unitAmenities.slice(0, 20) } : {}),
+        ...(u.safetyFeatures?.length ? { safetyFeatures: u.safetyFeatures.slice(0, 12) } : {}),
+        pricePerNight: u.pricePerNight,
+        pricePerMonth: u.pricePerMonth,
+        salePrice: u.salePrice,
+        availableCount: u.availableCount,
+      })),
+      coordinates: { lat: Number(coordLat) || 7.9912, lng: Number(coordLng) || 98.2945 },
+      ...(address.trim() ? { address: address.trim() } : {}),
+      ...(googlePlaceId ? { googlePlaceId } : {}),
+      ...(googleMapsUri ? { googleMapsUri } : {}),
+      distances: distances
+        .filter((d) => d.label.trim())
+        .slice(0, 12)
+        .map((d) => ({
+          ...d,
+          label: d.label.trim(),
+          distanceKm: Math.max(0, Number(d.distanceKm) || 0),
+          driveMinutes: Math.max(0, Number(d.driveMinutes) || 0),
+        })),
+      videoTours: videoTours.filter((v) => v.url.trim()).slice(0, 8),
+      projectSpecs: {
+        totalUnits: isStandalone ? 1 : Math.max(1, Number(totalUnitsSpec) || 20),
+        floors: Math.max(1, Number(floorsSpec) || 2),
+        buildings: isStandalone ? 1 : Math.max(1, Number(buildingsSpec) || 1),
+        yearBuilt: completionQuarter.trim() || '2024',
+        petPolicy: petPolicySpec.trim() || 'On request',
+        parkingRatio: parkingType.trim() || 'Resident & visitor parking',
+        shuttleService: shuttleToggle ? shuttleSpec.trim() || 'Complimentary shuttle' : 'On-demand transfer',
+        securityLevel: security247 ? '24/7 Gated Security & CCTV' : 'Standard keycard access',
+      },
+      projectDetails,
+      managedByTeam: true,
+      calendarOwnership,
+      ...(calendarOwnership === 'partner_external'
+        ? { partnerConfirmationSlaHours: Math.max(1, Math.min(72, Number(partnerConfirmationSlaHours) || 4)) }
+        : {}),
+      ...(isAdmin && commissionOverridePct.trim() !== '' && !Number.isNaN(Number(commissionOverridePct))
+        ? { commissionOverridePct: Math.max(0, Math.min(50, Number(commissionOverridePct))) }
+        : {}),
+      ...(isAdmin && featuredPriority > 0
+        ? { featuredPriority: Math.min(999, Math.max(0, Math.round(featuredPriority))) }
+        : {}),
+      otaSync: initialComplex?.otaSync || { airbnb: true, booking: false, expedia: false },
+      description: description.trim(),
+    };
+
+    setSaving(true);
+    try {
+      if (isEditMode && initialComplex && onUpdateComplex) {
+        await onUpdateComplex({
+          propertyId: initialComplex.id,
+          patch: complexPayload,
+          units: normalizedUnits,
+        });
+        setSavedMessage(
+          t(
+            'Объект, детали комплекса/юнитов, тарифы и календарь обновлены.',
+            'Listing, project/unit details, rates & canonical calendar updated live.'
+          )
+        );
+      } else {
+        await onCreateComplex({
+          complex: complexPayload,
+          units: normalizedUnits,
+        });
+        setSavedMessage(
+          isAdmin
+            ? t(
+                'Новый объект опубликован в каталоге и синхронизирован с календарём.',
+                'New listing published live and synced with the canonical calendar.'
+              )
+            : t(
+                'Заявка на публикацию отправлена на проверку администратору.',
+                'Submitted with your unique Property ID for Admin verification.'
+              )
+        );
+      }
+      setTimeout(() => {
+        setSavedMessage(null);
+        onClose();
+      }, 1350);
+    } catch (err: unknown) {
+      setFormError(
+        err instanceof Error ? err.message : 'Failed to save property listing. Please review inputs.'
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const stepsMeta: { id: StudioStep; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { id: 'scope_location', label: t('1. Формат и Google Maps', '1. Scope & Google Maps'), icon: Building2 },
+    {
+      id: 'project_details',
+      label: isStandalone ? t('2. Территория и доступ', '2. Access & Grounds') : t('2. Комплекс и доступ', '2. Complex & Access'),
+      icon: Shield,
+    },
+    { id: 'units', label: t(`3. Юниты (${units.length})`, `3. Units (${units.length})`), icon: Layers },
+    { id: 'rates_calendar', label: t('4. Тарифы и Календарь', '4. Rates & Calendar'), icon: DollarSign },
+    { id: 'media', label: t(`5. Медиа (${galleryImages.length})`, `5. Media (${galleryImages.length})`), icon: ImageIcon },
+  ];
+
+  const stepIndex = stepsMeta.findIndex((s) => s.id === step);
+  const calendarUnitOptions = units.map((u, idx) => ({
+    id: u.id || `unit_${idx}`,
+    label: `${u.unitCode ? `${u.unitCode} · ` : ''}${u.name}`,
+  }));
+
+  const activeCalendarUnit = units.find((u, idx) => (u.id || `unit_${idx}`) === calendarScopeUnitId);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto"
+    >
+      <motion.div
+        initial={{ scale: 0.97, y: 12 }}
+        animate={{ scale: 1, y: 0 }}
+        exit={{ scale: 0.97, y: 12 }}
+        className="bg-[#141619] border border-white/[0.12] rounded-2xl max-w-5xl w-full overflow-hidden my-4 shadow-2xl"
+      >
+        {/* Header */}
+        <div className="px-6 py-4 border-b border-white/[0.08] flex items-center justify-between gap-4">
+          <div>
+            <span className="text-[11px] font-medium text-[#E5B84B] block">
+              {destinationName} · {t('Студия недвижимости (Аренда и Продажа)', 'Real Estate Listing Studio · Rentals & Sales')}
+            </span>
+            <h3 className="font-display font-bold text-lg text-[#F4F4F0]">
+              {isEditMode
+                ? `${t('Редактирование:', 'Edit Listing:')} ${initialComplex?.title}`
+                : t('Создать объект, портфель юнитов или резорт', 'Publish Standalone Home, Project Units, or Full Resort')}
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close property studio"
+            className="p-1.5 text-[#9CA3AF] hover:text-[#F4F4F0] rounded-lg hover:bg-white/[0.06] cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Jumpable 5-Tab Bar */}
+        {!savedMessage && (
+          <div className="px-6 py-3 bg-[#101215] border-b border-white/[0.08] flex flex-wrap gap-2">
+            {stepsMeta.map((item) => {
+              const Icon = item.icon;
+              const active = step === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setStep(item.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#E5B84B] text-[#0B0C0E] font-semibold'
+                      : 'text-[#9CA3AF] hover:text-[#F4F4F0] bg-[#141619] border border-white/[0.08]'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {savedMessage ? (
+          <div className="p-12 text-center space-y-3">
+            <CheckCircle className="w-11 h-11 text-emerald-400 mx-auto" />
+            <h4 className="font-display font-bold text-lg text-[#F4F4F0]">
+              {t('Объект сохранён', 'Listing Saved')}
+            </h4>
+            <p className="text-sm text-[#9CA3AF] max-w-md mx-auto">{savedMessage}</p>
+          </div>
+        ) : (
+          <form onSubmit={handleSave} noValidate className="p-6 space-y-5 text-xs max-h-[76vh] overflow-y-auto">
+            {/* Role & Unique ID Strip */}
+            <div
+              className={`rounded-xl px-4 py-2.5 border flex flex-wrap items-center justify-between gap-2 ${
+                isAdmin
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
+                  : 'bg-[#E5B84B]/10 border-[#E5B84B]/30 text-[#F4F4F0]'
+              }`}
+            >
+              <span>
+                {isAdmin
+                  ? t(
+                      'Режим администратора: единая модель аренды и продаж — публикация сразу на витрину.',
+                      'Admin Publisher: Unified Rentals & Sales model — publishes live to the public catalog immediately.'
+                    )
+                  : t(
+                      'Заявка партнёра: после сохранения объект уйдёт на проверку с уникальным ID.',
+                      'Partner Listing Application: Submitted with your unique Property ID for Admin review.'
+                    )}
+              </span>
+              <span className="font-mono font-bold text-[#E5B84B]">ID: {propertyCode}</span>
+            </div>
+
+            {formError && (
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/35 text-rose-200 font-medium">
+                {formError}
+              </div>
+            )}
+
+            {/* ================================================================= */}
+            {/* TAB 1: LISTING SCOPE & GOOGLE MAPS COMPLEX SYNC                   */}
+            {/* ================================================================= */}
+            {step === 'scope_location' && (
+              <div className="space-y-5">
+                {/* 4 Listing Scope Cards */}
+                <div className="space-y-2">
+                  <label className="text-[#F4F4F0] font-semibold block">
+                    {t('Что именно вы размещаете?', 'What are you listing?')}
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                    {[
+                      {
+                        id: 'standalone' as ListingScope,
+                        icon: Home,
+                        title: t('Отдельный объект', 'Standalone Property'),
+                        desc: t('Вилла, дом или таунхаус вне ЖК', 'Independent villa, house, or townhouse'),
+                      },
+                      {
+                        id: 'single_unit_in_project' as ListingScope,
+                        icon: Key,
+                        title: t('1 юнит в проекте', '1 Unit in a Project'),
+                        desc: t('Одна квартира или вилла внутри ЖК', 'Single condo or villa inside a complex'),
+                      },
+                      {
+                        id: 'portfolio_in_project' as ListingScope,
+                        icon: Layers,
+                        title: t('Портфель в 1 ЖК', 'Portfolio in 1 Project'),
+                        desc: t('Несколько юнитов одного проекта', 'Manage multiple units in one complex'),
+                      },
+                      {
+                        id: 'full_resort' as ListingScope,
+                        icon: Hotel,
+                        title: t('Весь резорт / Отель', 'Full Resort / Hotel'),
+                        desc: t('Категории номеров и весь комплекс', 'Full resort/hotel room categories'),
+                      },
+                    ].map((sc) => {
+                      const Icon = sc.icon;
+                      const active = listingScope === sc.id;
+                      return (
+                        <button
+                          key={sc.id}
+                          type="button"
+                          onClick={() => handleSelectScope(sc.id)}
+                          className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                            active
+                              ? 'border-[#E5B84B] bg-[#E5B84B]/12 text-[#F4F4F0]'
+                              : 'border-white/[0.08] bg-[#0B0C0E] text-[#9CA3AF] hover:border-white/25'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between mb-1.5">
+                            <Icon className={`w-4 h-4 ${active ? 'text-[#E5B84B]' : 'text-[#9CA3AF]'}`} />
+                            {active && <Check className="w-3.5 h-3.5 text-[#E5B84B]" />}
+                          </div>
+                          <div className="font-semibold text-xs text-[#F4F4F0]">{sc.title}</div>
+                          <div className="text-[11px] text-[#9CA3AF] mt-0.5 leading-snug">{sc.desc}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* GOOGLE MAPS SYNC WIDGET */}
+                <GoogleMapsLocationPicker
+                  destinationId={destinationId}
+                  coordinates={{ lat: coordLat, lng: coordLng }}
+                  address={address}
+                  area={area}
+                  googlePlaceId={googlePlaceId}
+                  googleMapsUri={googleMapsUri}
+                  onChangeCoordinates={(c) => {
+                    setCoordLat(c.lat);
+                    setCoordLng(c.lng);
+                  }}
+                  onChangeAddress={setAddress}
+                  onImportPlace={handleImportGooglePlace}
+                  onAutoFillDistances={setDistances}
+                />
+
+                {/* Core Identity Fields */}
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
+                  <div className="sm:col-span-5">
+                    <label className="text-[#9CA3AF] block mb-1.5">
+                      {isStandalone
+                        ? t('Название виллы / дома *', 'Property Title *')
+                        : t('Название комплекса / проекта *', 'Complex / Project Title *')}
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder={
+                        isStandalone
+                          ? 'e.g. Villa Ananda Private Pool Layan'
+                          : 'e.g. Laguna Lakelands Residence Phuket'
+                      }
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-[#0B0C0E] border border-white/[0.12] rounded-lg text-[#F4F4F0] focus:border-[#E5B84B] outline-none"
+                    />
+                  </div>
+                  <div className="sm:col-span-4">
+                    <label className="text-[#9CA3AF] block mb-1.5">
+                      {t('Уникальный ID объекта *', 'Unique Property ID *')}
+                    </label>
+                    <div className="flex gap-1.5">
+                      <input
+                        type="text"
+                        required
+                        maxLength={32}
+                        value={propertyCode}
+                        onChange={(e) => setPropertyCode(e.target.value.toUpperCase())}
+                        className="w-full px-3 py-2.5 bg-[#0B0C0E] border border-white/[0.12] rounded-lg font-mono text-[#E5B84B] focus:border-[#E5B84B] outline-none"
+                      />
+                      {!isEditMode && (
+                        <button
+                          type="button"
+                          onClick={() => setPropertyCode(generateUniquePropertyCode(destinationId))}
+                          className="px-2.5 py-2 bg-[#23272F] hover:bg-[#2E3440] text-[#F4F4F0] rounded-lg whitespace-nowrap cursor-pointer"
+                        >
+                          {t('Новый', 'New ID')}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="sm:col-span-3">
+                    <label className="text-[#9CA3AF] block mb-1.5">
+                      {t('Класс объекта', 'Property Class')}
+                    </label>
+                    <select
+                      value={propertyClass}
+                      onChange={(e) => setPropertyClass(e.target.value as PropertyClass)}
+                      className="w-full px-3.5 py-2.5 bg-[#0B0C0E] border border-white/[0.12] rounded-lg text-[#F4F4F0]"
+                    >
+                      {taxonomies?.propertyClasses && taxonomies.propertyClasses.length > 0 ? (
+                        taxonomies.propertyClasses.map((cls) => (
+                          <option key={cls.id} value={cls.id}>
+                            {lang === 'ru' ? cls.labelRu : cls.labelEn}
+                          </option>
+                        ))
+                      ) : (
+                        <>
+                          <option value="villa">{t('Вилла', 'Private Villa')}</option>
+                          <option value="condo">{t('Кондоминиум', 'Condominium')}</option>
+                          <option value="resort">{t('Резорт', 'Resort Complex')}</option>
+                          <option value="hotel">{t('Отель / Бутик-отель', 'Boutique / Luxury Hotel')}</option>
+                          <option value="serviced_apartment">{t('Сервисные апартаменты', 'Serviced Residence')}</option>
+                          <option value="townhouse">{t('Таунхаус', 'Townhouse')}</option>
+                          <option value="land">{t('Земельный участок', 'Land Plot')}</option>
+                        </>
+                      )}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="text-[#9CA3AF] block mb-1.5">{t('Район *', 'Neighborhood *')}</label>
+                    <input
+                      type="text"
+                      required
+                      value={area}
+                      onChange={(e) => setArea(e.target.value)}
+                      placeholder="Bangtao, Kamala, Rawai..."
+                      className="w-full px-3.5 py-2.5 bg-[#0B0C0E] border border-white/[0.12] rounded-lg text-[#F4F4F0]"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[#9CA3AF] block mb-1.5">
+                      {t('Форма владения', 'Ownership Title')}
+                    </label>
+                    <select
+                      value={ownershipType}
+                      onChange={(e) => setOwnershipType(e.target.value as OwnershipType)}
+                      className="w-full px-3.5 py-2.5 bg-[#0B0C0E] border border-white/[0.12] rounded-lg text-[#F4F4F0]"
+                    >
+                      <option value="freehold">Foreign Freehold</option>
+                      <option value="leasehold">Registered Leasehold</option>
+                      <option value="mixed_quota">Freehold + Leasehold Quota</option>
+                      <option value="hotel_managed">Hotel-Managed Pool</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[#9CA3AF] block mb-1.5">
+                      {t('Застройщик / Управляющий бренд', 'Developer / Brand')}
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Banyan Tree / Botanica"
+                      value={developerOrBrand}
+                      onChange={(e) => setDeveloperOrBrand(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-[#0B0C0E] border border-white/[0.12] rounded-lg text-[#F4F4F0]"
+                    />
+                  </div>
+                </div>
+
+                {/* Deal Modes */}
+                <div className="bg-[#0B0C0E] border border-white/[0.08] p-4 rounded-xl space-y-2.5">
+                  <span className="text-[#F4F4F0] font-semibold block">
+                    {t('Режимы публикации (выберите все доступные)', 'Listing Modes (Select all available)')}
+                  </span>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {[
+                      { id: 'rent_short' as DealMode, label: t('Посуточная аренда', 'Nightly / Short Stay') },
+                      { id: 'rent_long' as DealMode, label: t('Долгосрочная аренда', 'Monthly / Long Lease') },
+                      { id: 'buy_new' as DealMode, label: t('Продажа (Новостройка)', 'For Sale (New Build)') },
+                      { id: 'buy_resale' as DealMode, label: t('Продажа (Вторичка)', 'For Sale (Resale)') },
+                    ].map((mode) => {
+                      const active = dealModes.includes(mode.id);
+                      return (
+                        <button
+                          key={mode.id}
+                          type="button"
+                          onClick={() => toggleDealMode(mode.id)}
+                          className={`px-3 py-2.5 rounded-lg border text-left font-medium transition-colors cursor-pointer ${
+                            active
+                              ? 'border-[#E5B84B] bg-[#E5B84B]/15 text-[#F4F4F0]'
+                              : 'border-white/[0.08] text-[#9CA3AF] hover:border-white/20'
+                          }`}
+                        >
+                          {mode.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {dealModes.includes('buy_new') && (
+                    <div className="pt-3 mt-2 border-t border-white/[0.08] space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[#E5B84B] font-semibold">
+                          {t(
+                            'Спецификация новостройки (Off-Plan / New Development)',
+                            'New Development & Off-Plan Specification'
+                          )}
+                        </span>
+                        <label className="inline-flex items-center gap-1.5 text-[11px] text-[#F4F4F0] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={showUnitReady}
+                            onChange={(e) => setShowUnitReady(e.target.checked)}
+                            className="accent-[#E5B84B]"
+                          />
+                          <span>{t('Шоу-рум открыт для просмотра', 'Show Unit Ready for Tour')}</span>
+                        </label>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <div>
+                          <label className="text-[#9CA3AF] block mb-1">
+                            {t('Срок сдачи', 'Handover Quarter')}
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="e.g. Q4 2026"
+                            value={completionQuarter}
+                            onChange={(e) => setCompletionQuarter(e.target.value)}
+                            className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[#9CA3AF] block mb-1">
+                            {t('Этап строительства', 'Construction Stage')}
+                          </label>
+                          <select
+                            value={constructionStage}
+                            onChange={(e) =>
+                              setConstructionStage(e.target.value as ConstructionStage)
+                            }
+                            className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                          >
+                            <option value="presale">{t('Пресейл (Pre-Sale)', 'Pre-Sale Launch')}</option>
+                            <option value="foundation">{t('Фундамент / Котлован', 'Foundation Works')}</option>
+                            <option value="structure">{t('Монолит / Каркас', 'Superstructure')}</option>
+                            <option value="finishing">{t('Отделка и инженерия', 'MEP & Finishing')}</option>
+                            <option value="handover_ready">{t('Готов к сдаче', 'Handover Ready')}</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-[#9CA3AF] block mb-1">
+                            {t('Статус EIA / Разрешения', 'EIA / Permit Status')}
+                          </label>
+                          <select
+                            value={eiaStatus}
+                            onChange={(e) => setEiaStatus(e.target.value as EiaApprovalStatus)}
+                            className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                          >
+                            <option value="approved">{t('EIA / PBG одобрен', 'EIA Approved')}</option>
+                            <option value="pending">{t('На согласовании', 'EIA Pending')}</option>
+                            <option value="exempt">{t('Не требуется (<80 юн.)', 'Exempt (Low-Rise)')}</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-[#9CA3AF] block mb-1">
+                            {t('Квота Freehold (%)', 'Foreign Freehold Quota %')}
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            max={100}
+                            value={foreignFreeholdQuotaPct}
+                            onChange={(e) => setForeignFreeholdQuotaPct(Number(e.target.value))}
+                            className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                        <div>
+                          <label className="text-[#9CA3AF] block mb-1">
+                            {t('Первый взнос (%)', 'Down Payment (%)')}
+                          </label>
+                          <input
+                            type="number"
+                            min={5}
+                            max={100}
+                            value={downPaymentPct}
+                            onChange={(e) => setDownPaymentPct(Number(e.target.value))}
+                            className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[#9CA3AF] block mb-1">
+                            {t('Рост цены к сдаче (%)', 'Appreciation (%)')}
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            max={100}
+                            value={expectedAppreciationPct}
+                            onChange={(e) => setExpectedAppreciationPct(Number(e.target.value))}
+                            className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-emerald-300"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[#9CA3AF] block mb-1">
+                            {t('Sinking Fund (฿/м²)', 'Sinking Fund (THB/m²)')}
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={sinkingFundThbPerSqm}
+                            onChange={(e) => setSinkingFundThbPerSqm(Number(e.target.value))}
+                            className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[#9CA3AF] block mb-1">
+                            {t('CAM / мес ($/м²)', 'CAM Fee ($/m²/mo)')}
+                          </label>
+                          <input
+                            type="number"
+                            step="0.1"
+                            min={0}
+                            value={camFeeUsdPerSqmMonth}
+                            onChange={(e) => setCamFeeUsdPerSqmMonth(Number(e.target.value))}
+                            className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[#9CA3AF] block mb-1">
+                            {t('Лотов в продаже', 'Units Left')}
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={offPlanUnitsLeft}
+                            onChange={(e) => setOffPlanUnitsLeft(Number(e.target.value))}
+                            className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="text-[#9CA3AF] block mb-1">
+                          {t('Программа гарантированной аренды / пул', 'Rental Guarantee / Pool Terms')}
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="e.g. 7% net p.a. (3 years) or 70/30 managed pool"
+                          value={rentalGuaranteeText}
+                          onChange={(e) => setRentalGuaranteeText(e.target.value)}
+                          className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[#9CA3AF] font-medium">
+                            {t('График рассрочки по этапам (Payment Plan)', 'Construction Payment Milestones')}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPaymentPlanSteps((prev) =>
+                                prev.length >= 6
+                                  ? prev
+                                  : [...prev, { stage: 'Milestone', pct: 10, dueTiming: 'On progress' }]
+                              )
+                            }
+                            className="px-2 py-1 rounded bg-[#23272F] text-[#E5B84B] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Plus className="w-3 h-3" /> {t('Этап', 'Add step')}
+                          </button>
+                        </div>
+                        <div className="space-y-1.5">
+                          {paymentPlanSteps.map((stepRow, sIdx) => (
+                            <div key={sIdx} className="grid grid-cols-12 gap-2 items-center">
+                              <input
+                                type="text"
+                                value={stepRow.stage}
+                                onChange={(e) =>
+                                  setPaymentPlanSteps((prev) =>
+                                    prev.map((row, idx) =>
+                                      idx === sIdx ? { ...row, stage: e.target.value } : row
+                                    )
+                                  )
+                                }
+                                placeholder="Stage title"
+                                className="col-span-5 px-2.5 py-1.5 bg-[#141619] border border-white/[0.1] rounded text-[#F4F4F0]"
+                              />
+                              <input
+                                type="number"
+                                min={1}
+                                max={100}
+                                value={stepRow.pct}
+                                onChange={(e) =>
+                                  setPaymentPlanSteps((prev) =>
+                                    prev.map((row, idx) =>
+                                      idx === sIdx ? { ...row, pct: Number(e.target.value) } : row
+                                    )
+                                  )
+                                }
+                                className="col-span-2 px-2 py-1.5 bg-[#141619] border border-white/[0.1] rounded font-mono text-[#E5B84B]"
+                              />
+                              <input
+                                type="text"
+                                value={stepRow.dueTiming || ''}
+                                onChange={(e) =>
+                                  setPaymentPlanSteps((prev) =>
+                                    prev.map((row, idx) =>
+                                      idx === sIdx ? { ...row, dueTiming: e.target.value } : row
+                                    )
+                                  )
+                                }
+                                placeholder="Due timing"
+                                className="col-span-4 px-2.5 py-1.5 bg-[#141619] border border-white/[0.1] rounded text-[#F4F4F0]"
+                              />
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPaymentPlanSteps((prev) =>
+                                    prev.length > 1 ? prev.filter((_, idx) => idx !== sIdx) : prev
+                                  )
+                                }
+                                className="col-span-1 text-[#9CA3AF] hover:text-rose-400 flex justify-center cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label className="text-[#9CA3AF] block mb-1.5">
+                    {t('Ключевые преимущества (через ·)', 'Guest Highlights (separated by ·)')}
+                  </label>
+                  <input
+                    type="text"
+                    value={highlightsInput}
+                    onChange={(e) => setHighlightsInput(e.target.value)}
+                    className="w-full px-3.5 py-2 bg-[#0B0C0E] border border-white/[0.12] rounded-lg text-[#F4F4F0]"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[#9CA3AF] block mb-1.5">
+                    {t('Описание объекта *', 'Editorial Description *')}
+                  </label>
+                  <textarea
+                    required
+                    rows={3}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder={t(
+                      'Опишите архитектуру, инфраструктуру комплекса, тишину локации и сервис...',
+                      'Describe architecture, complex facilities, neighborhood walkability, and team service...'
+                    )}
+                    className="w-full px-3.5 py-2.5 bg-[#0B0C0E] border border-white/[0.12] rounded-lg text-[#F4F4F0]"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* ================================================================= */}
+            {/* TAB 2: PROJECT / COMPLEX DETAILS, GUEST VS VISITOR ACCESS         */}
+            {/* ================================================================= */}
+            {step === 'project_details' && (
+              <div className="space-y-5">
+                {/* Security, Gated Territory & Access Policy */}
+                <div className="bg-[#0B0C0E] border border-white/[0.1] p-4 rounded-xl space-y-4">
+                  <div>
+                    <span className="text-[#F4F4F0] font-semibold block">
+                      {isStandalone
+                        ? t('Безопасность территории и доступ гостей', 'Property Territory, Security & Access')
+                        : t('Территория проекта, охрана и доступ визиторов', 'Project Territory, Gated Access & Visitor Policy')}
+                    </span>
+                    <span className="text-[11px] text-[#9CA3AF]">
+                      {t(
+                        'Эти параметры отображаются на уровне проекта отдельно от характеристик конкретных квартир/вилл.',
+                        'Displayed at the project/complex level separately from individual unit details.'
+                      )}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {[
+                      {
+                        label: t('Закрытая территория (Gated)', 'Gated Community'),
+                        val: isGatedCommunity,
+                        set: setIsGatedCommunity,
+                      },
+                      {
+                        label: t('Охрана 24/7 и CCTV', '24/7 Security & CCTV'),
+                        val: security247,
+                        set: setSecurity247,
+                      },
+                      {
+                        label: t('Ресепшн / Консьерж', 'Concierge / Reception'),
+                        val: conciergeDesk,
+                        set: setConciergeDesk,
+                      },
+                      {
+                        label: t('Шаттл до пляжа / ТЦ', 'Beach / Mall Shuttle'),
+                        val: shuttleToggle,
+                        set: setShuttleToggle,
+                      },
+                    ].map((tog) => (
+                      <button
+                        key={tog.label}
+                        type="button"
+                        onClick={() => tog.set(!tog.val)}
+                        className={`px-3 py-2.5 rounded-lg border text-left font-medium transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                          tog.val
+                            ? 'border-emerald-500/50 bg-emerald-500/12 text-emerald-200'
+                            : 'border-white/[0.08] bg-[#141619] text-[#9CA3AF]'
+                        }`}
+                      >
+                        <span className="leading-snug">{tog.label}</span>
+                        <span
+                          className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${
+                            tog.val ? 'bg-emerald-500 text-[#0B0C0E]' : 'bg-white/10'
+                          }`}
+                        >
+                          {tog.val && <Check className="w-3 h-3" />}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    <div className="sm:col-span-6">
+                      <label className="text-[#9CA3AF] block mb-1">
+                        {t('Правила доступа визиторов и гостей', 'Visitor Access Policy')}
+                      </label>
+                      <input
+                        type="text"
+                        value={visitorAccessPolicy}
+                        onChange={(e) => setVisitorAccessPolicy(e.target.value)}
+                        placeholder="ID registration at gate · Day visitors welcome until 22:00"
+                        className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                      />
+                    </div>
+                    <div className="sm:col-span-3">
+                      <label className="text-[#9CA3AF] block mb-1">{t('Окно заезда', 'Check-in Window')}</label>
+                      <input
+                        type="text"
+                        value={checkInWindow}
+                        onChange={(e) => setCheckInWindow(e.target.value)}
+                        className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                      />
+                    </div>
+                    <div className="sm:col-span-3">
+                      <label className="text-[#9CA3AF] block mb-1">{t('Время выезда', 'Check-out Time')}</label>
+                      <input
+                        type="text"
+                        value={checkOutTime}
+                        onChange={(e) => setCheckOutTime(e.target.value)}
+                        className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                    {!isStandalone && (
+                      <>
+                        <div>
+                          <label className="text-[#9CA3AF] block mb-1">{t('Всего юнитов', 'Total Units')}</label>
+                          <input
+                            type="number"
+                            min={1}
+                            value={totalUnitsSpec}
+                            onChange={(e) => setTotalUnitsSpec(Number(e.target.value))}
+                            className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[#9CA3AF] block mb-1">{t('Корпусов', 'Buildings')}</label>
+                          <input
+                            type="number"
+                            min={1}
+                            value={buildingsSpec}
+                            onChange={(e) => setBuildingsSpec(Number(e.target.value))}
+                            className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                          />
+                        </div>
+                      </>
+                    )}
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">{t('Этажей', 'Floors')}</label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={floorsSpec}
+                        onChange={(e) => setFloorsSpec(Number(e.target.value))}
+                        className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                      />
+                    </div>
+                    <div className={isStandalone ? 'col-span-2' : ''}>
+                      <label className="text-[#9CA3AF] block mb-1">{t('Парковка', 'Parking')}</label>
+                      <input
+                        type="text"
+                        value={parkingType}
+                        onChange={(e) => setParkingType(e.target.value)}
+                        className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                      />
+                    </div>
+                    <div className={isStandalone ? 'col-span-2' : ''}>
+                      <label className="text-[#9CA3AF] block mb-1">{t('Животные', 'Pet Policy')}</label>
+                      <input
+                        type="text"
+                        value={petPolicySpec}
+                        onChange={(e) => setPetPolicySpec(e.target.value)}
+                        className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                      />
+                    </div>
+                  </div>
+                  {shuttleToggle && (
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">{t('Детали шаттла', 'Shuttle Schedule & Route')}</label>
+                      <input
+                        type="text"
+                        value={shuttleSpec}
+                        onChange={(e) => setShuttleSpec(e.target.value)}
+                        className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Guest / Resident Project Amenities */}
+                <div className="bg-[#0B0C0E] border border-white/[0.1] p-4 rounded-xl space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#F4F4F0] font-semibold">
+                      {t('Инфраструктура комплекса для проживающих (Guests / Residents)', 'Complex Amenities Available to Guests / Residents')}
+                    </span>
+                    <span className="text-[11px] font-mono text-[#E5B84B]">{guestAmenities.length}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {Array.from(
+                      new Set([
+                        ...GUEST_PROJECT_AMENITIES,
+                        ...(taxonomies?.projectAmenities || []),
+                        ...guestAmenities,
+                      ])
+                    ).map((item) => {
+                      const active = guestAmenities.includes(item);
+                      return (
+                        <button
+                          key={item}
+                          type="button"
+                          onClick={() => toggleListItem(guestAmenities, setGuestAmenities, item)}
+                          className={`px-2.5 py-1.5 rounded-lg border text-[11px] transition-colors cursor-pointer ${
+                            active
+                              ? 'border-[#E5B84B] bg-[#E5B84B]/15 text-[#F4F4F0] font-medium'
+                              : 'border-white/[0.08] bg-[#141619] text-[#9CA3AF] hover:border-white/25'
+                          }`}
+                        >
+                          {item}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={customGuestAmenity}
+                      onChange={(e) => setCustomGuestAmenity(e.target.value)}
+                      placeholder={t('Добавить свою инфраструктуру комплекса...', 'Add custom complex amenity...')}
+                      className="flex-1 px-3 py-1.5 bg-[#141619] border border-white/[0.1] rounded-lg text-[#F4F4F0]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const v = customGuestAmenity.trim();
+                        if (v && !guestAmenities.includes(v)) {
+                          setGuestAmenities((prev) => [...prev, v]);
+                        }
+                        setCustomGuestAmenity('');
+                      }}
+                      className="px-3 py-1.5 bg-[#23272F] hover:bg-[#2E3440] text-[#E5B84B] font-semibold rounded-lg cursor-pointer"
+                    >
+                      + {t('Добавить', 'Add')}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Visitor-Accessible Amenities */}
+                <div className="bg-[#0B0C0E] border border-white/[0.1] p-4 rounded-xl space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="text-[#F4F4F0] font-semibold block">
+                        {t('Инфраструктура, доступная визиторам (Visitors)', 'Amenities Accessible to Day Visitors')}
+                      </span>
+                      <span className="text-[11px] text-[#9CA3AF]">
+                        {t(
+                          'Что могут посещать гости жильцов и приглашённые специалисты (ресторан, лобби, парковка).',
+                          'Facilities open to invited visitors (lobby, on-site restaurant, visitor parking, day-pass spaces).'
+                        )}
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-mono text-sky-300">{visitorAmenities.length}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {Array.from(new Set([...VISITOR_PROJECT_AMENITIES, ...visitorAmenities])).map((item) => {
+                      const active = visitorAmenities.includes(item);
+                      return (
+                        <button
+                          key={item}
+                          type="button"
+                          onClick={() => toggleListItem(visitorAmenities, setVisitorAmenities, item)}
+                          className={`px-2.5 py-1.5 rounded-lg border text-[11px] transition-colors cursor-pointer ${
+                            active
+                              ? 'border-sky-400 bg-sky-500/15 text-sky-100 font-medium'
+                              : 'border-white/[0.08] bg-[#141619] text-[#9CA3AF] hover:border-white/25'
+                          }`}
+                        >
+                          {item}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={customVisitorAmenity}
+                      onChange={(e) => setCustomVisitorAmenity(e.target.value)}
+                      placeholder={t('Добавить зону для визиторов...', 'Add custom visitor facility...')}
+                      className="flex-1 px-3 py-1.5 bg-[#141619] border border-white/[0.1] rounded-lg text-[#F4F4F0]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const v = customVisitorAmenity.trim();
+                        if (v && !visitorAmenities.includes(v)) {
+                          setVisitorAmenities((prev) => [...prev, v]);
+                        }
+                        setCustomVisitorAmenity('');
+                      }}
+                      className="px-3 py-1.5 bg-[#23272F] hover:bg-[#2E3440] text-sky-300 font-semibold rounded-lg cursor-pointer"
+                    >
+                      + {t('Добавить', 'Add')}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Nearby Distances + House Rules */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <div className="bg-[#0B0C0E] border border-white/[0.08] p-4 rounded-xl space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[#F4F4F0] font-semibold">
+                        {t('Расстояния до ключевых точек', 'Nearby Distances')}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDistances((prev) =>
+                            prev.length >= 12
+                              ? prev
+                              : [
+                                  ...prev,
+                                  { label: 'New Landmark', category: 'shopping', distanceKm: 2.0, driveMinutes: 5 },
+                                ]
+                          )
+                        }
+                        className="px-2 py-1 rounded bg-[#23272F] text-[#E5B84B] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3" /> {t('Точка', 'Add')}
+                      </button>
+                    </div>
+                    <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                      {distances.map((dist, dIdx) => (
+                        <div key={dIdx} className="grid grid-cols-12 gap-1.5 items-center">
+                          <input
+                            type="text"
+                            value={dist.label}
+                            onChange={(e) =>
+                              setDistances((prev) =>
+                                prev.map((d, i) => (i === dIdx ? { ...d, label: e.target.value } : d))
+                              )
+                            }
+                            className="col-span-5 px-2 py-1.5 bg-[#141619] border border-white/[0.1] rounded text-[#F4F4F0]"
+                          />
+                          <select
+                            value={dist.category}
+                            onChange={(e) =>
+                              setDistances((prev) =>
+                                prev.map((d, i) =>
+                                  i === dIdx ? { ...d, category: e.target.value as DistanceCategory } : d
+                                )
+                              )
+                            }
+                            className="col-span-3 px-1.5 py-1.5 bg-[#141619] border border-white/[0.1] rounded text-[#F4F4F0]"
+                          >
+                            <option value="beach">Beach</option>
+                            <option value="airport">Airport</option>
+                            <option value="school">School</option>
+                            <option value="shopping">Shopping</option>
+                            <option value="hospital">Hospital</option>
+                            <option value="dining">Dining</option>
+                          </select>
+                          <input
+                            type="number"
+                            step="0.1"
+                            min={0}
+                            value={dist.distanceKm}
+                            onChange={(e) =>
+                              setDistances((prev) =>
+                                prev.map((d, i) =>
+                                  i === dIdx ? { ...d, distanceKm: Number(e.target.value) } : d
+                                )
+                              )
+                            }
+                            title="km"
+                            className="col-span-2 px-1.5 py-1.5 bg-[#141619] border border-white/[0.1] rounded font-mono text-[#F4F4F0]"
+                          />
+                          <input
+                            type="number"
+                            min={0}
+                            value={dist.driveMinutes}
+                            onChange={(e) =>
+                              setDistances((prev) =>
+                                prev.map((d, i) =>
+                                  i === dIdx ? { ...d, driveMinutes: Number(e.target.value) } : d
+                                )
+                              )
+                            }
+                            title="min"
+                            className="col-span-1 px-1 py-1.5 bg-[#141619] border border-white/[0.1] rounded font-mono text-[#F4F4F0]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setDistances((prev) => prev.filter((_, i) => i !== dIdx))}
+                            className="col-span-1 text-rose-400 hover:text-rose-300 flex justify-center cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="bg-[#0B0C0E] border border-white/[0.08] p-4 rounded-xl space-y-2">
+                    <span className="text-[#F4F4F0] font-semibold block">
+                      {t('Правила проживания (по строке на правило)', 'House Rules (one per line)')}
+                    </span>
+                    <textarea
+                      rows={6}
+                      value={houseRulesText}
+                      onChange={(e) => setHouseRulesText(e.target.value)}
+                      className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-lg text-[#F4F4F0]"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ================================================================= */}
+            {/* TAB 3: UNITS & UNIT-LEVEL DETAILS (AIRBNB PARITY)                 */}
+            {/* ================================================================= */}
+            {step === 'units' && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="text-[#F4F4F0] font-semibold block">
+                      {isSingleUnitScope
+                        ? t('Детали юнита / резиденции (уровень Airbnb)', 'Unit / Residence Details (Airbnb Parity)')
+                        : t('Портфель юнитов / категорий номеров в проекте', 'Portfolio Units & Room Categories')}
+                    </span>
+                    <span className="text-[11px] text-[#9CA3AF]">
+                      {loadingUnits
+                        ? t('Загрузка юнитов...', 'Loading saved units...')
+                        : t(
+                            'Конфигурация кроватей, способ заселения, Wi-Fi, кухня, оснащение, безопасность и медиа для каждого юнита.',
+                            'Bed layout, check-in method, Wi-Fi speed, kitchen, unit amenities, safety & per-unit media.'
+                          )}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {units.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => copySpecsToAllUnits(expandedUnitIdx)}
+                        className="px-3 py-1.5 rounded-lg bg-[#23272F] hover:bg-[#2E3440] text-[#D1D5DB] text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Sparkles className="w-3.5 h-3.5 text-[#E5B84B]" />
+                        <span>{t('Применить оснащение ко всем', 'Copy Specs to All Units')}</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={addUnitRow}
+                      disabled={units.length >= 20}
+                      className="px-3 py-1.5 rounded-lg bg-[#E5B84B] hover:bg-[#EFC866] disabled:opacity-40 text-[#0B0C0E] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>{t('Добавить юнит', 'Add Unit')}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  {units.map((unit, idx) => {
+                    const isExpanded = expandedUnitIdx === idx;
+                    return (
+                      <div
+                        key={unit.id || `draft_${idx}`}
+                        className={`rounded-xl border transition-colors ${
+                          isExpanded
+                            ? 'bg-[#0B0C0E] border-[#E5B84B]/50'
+                            : 'bg-[#0B0C0E]/70 border-white/[0.08]'
+                        }`}
+                      >
+                        {/* Unit Accordion Header */}
+                        <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setExpandedUnitIdx(isExpanded ? -1 : idx)}
+                            className="flex items-center gap-2.5 text-left min-w-0 flex-1 cursor-pointer"
+                          >
+                            {isExpanded ? (
+                              <ChevronUp className="w-4 h-4 text-[#E5B84B] shrink-0" />
+                            ) : (
+                              <ChevronDown className="w-4 h-4 text-[#9CA3AF] shrink-0" />
+                            )}
+                            <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-[#141619] border border-white/[0.1] text-[#E5B84B]">
+                              {unit.unitCode || `U-${idx + 1}`}
+                            </span>
+                            <span className="font-semibold text-[#F4F4F0] truncate">{unit.name}</span>
+                            <span className="text-[11px] text-[#9CA3AF] hidden sm:inline">
+                              · {unit.bedrooms}BR / {unit.bathrooms}BA · {unit.maxGuests || 2} {t('гост.', 'guests')} ·{' '}
+                              {unit.areaSqm} m² · ${unit.pricePerNight}/nt
+                            </span>
+                          </button>
+
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => duplicateUnitRow(idx)}
+                              title={t('Дублировать юнит', 'Duplicate unit')}
+                              className="p-1.5 rounded bg-[#141619] hover:bg-[#23272F] text-[#9CA3AF] hover:text-[#F4F4F0] cursor-pointer"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                            </button>
+                            {units.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => removeUnitRow(idx)}
+                                title={t('Удалить юнит', 'Remove unit')}
+                                className="p-1.5 rounded bg-[#141619] hover:bg-rose-500/20 text-rose-400 cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Unit Expanded Editor */}
+                        {isExpanded && (
+                          <div className="px-4 pb-4 pt-2 border-t border-white/[0.06] space-y-4">
+                            {/* Row 1: Identity & Placement */}
+                            <div className="grid grid-cols-2 sm:grid-cols-12 gap-2.5">
+                              <div className="col-span-2 sm:col-span-4">
+                                <label className="text-[#9CA3AF] block mb-1">{t('Название юнита', 'Unit / Room Title')}</label>
+                                <input
+                                  type="text"
+                                  value={unit.name}
+                                  onChange={(e) => updateUnitRow(idx, { name: e.target.value })}
+                                  className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                                />
+                              </div>
+                              <div className="sm:col-span-2">
+                                <label className="text-[#9CA3AF] block mb-1">{t('Код юнита', 'Unit Code')}</label>
+                                <input
+                                  type="text"
+                                  value={unit.unitCode || ''}
+                                  onChange={(e) => updateUnitRow(idx, { unitCode: e.target.value.toUpperCase() })}
+                                  placeholder="B-304"
+                                  className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#E5B84B]"
+                                />
+                              </div>
+                              <div className="sm:col-span-2">
+                                <label className="text-[#9CA3AF] block mb-1">{t('Корпус / Зона', 'Building')}</label>
+                                <input
+                                  type="text"
+                                  value={unit.building || ''}
+                                  onChange={(e) => updateUnitRow(idx, { building: e.target.value })}
+                                  placeholder="Bldg A"
+                                  className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                                />
+                              </div>
+                              <div className="sm:col-span-1">
+                                <label className="text-[#9CA3AF] block mb-1">{t('Этаж', 'Floor')}</label>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  value={unit.floor ?? 1}
+                                  onChange={(e) => updateUnitRow(idx, { floor: Number(e.target.value) })}
+                                  className="w-full px-2 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                                />
+                              </div>
+                              <div className="sm:col-span-2">
+                                <label className="text-[#9CA3AF] block mb-1">{t('Вид из окон', 'View')}</label>
+                                <input
+                                  type="text"
+                                  value={unit.viewType}
+                                  onChange={(e) => updateUnitRow(idx, { viewType: e.target.value })}
+                                  className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                                />
+                              </div>
+                              <div className="sm:col-span-1">
+                                <label className="text-[#9CA3AF] block mb-1">{t('Кол-во', 'Qty')}</label>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  value={unit.availableCount}
+                                  onChange={(e) => updateUnitRow(idx, { availableCount: Number(e.target.value) })}
+                                  className="w-full px-2 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                                />
+                              </div>
+                            </div>
+
+                            {/* Row 2: Airbnb Space, Sleeping & Area */}
+                            <div className="grid grid-cols-2 sm:grid-cols-12 gap-2.5">
+                              <div className="sm:col-span-1">
+                                <label className="text-[#9CA3AF] block mb-1">{t('Спальни', 'Beds')}</label>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  value={unit.bedrooms}
+                                  onChange={(e) => updateUnitRow(idx, { bedrooms: Number(e.target.value) })}
+                                  className="w-full px-2 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                                />
+                              </div>
+                              <div className="sm:col-span-1">
+                                <label className="text-[#9CA3AF] block mb-1">{t('Ванные', 'Baths')}</label>
+                                <input
+                                  type="number"
+                                  min={1}
+                                  value={unit.bathrooms}
+                                  onChange={(e) => updateUnitRow(idx, { bathrooms: Number(e.target.value) })}
+                                  className="w-full px-2 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                                />
+                              </div>
+                              <div className="sm:col-span-2">
+                                <label className="text-[#9CA3AF] block mb-1">{t('Макс. гостей', 'Max Guests')}</label>
+                                <input
+                                  type="number"
+                                  min={1}
+                                  value={unit.maxGuests ?? 2}
+                                  onChange={(e) => updateUnitRow(idx, { maxGuests: Number(e.target.value) })}
+                                  className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                                />
+                              </div>
+                              <div className="col-span-2 sm:col-span-4">
+                                <label className="text-[#9CA3AF] block mb-1">
+                                  {t('Конфигурация кроватей', 'Bed Configuration')}
+                                </label>
+                                <input
+                                  type="text"
+                                  value={unit.bedConfiguration || ''}
+                                  onChange={(e) => updateUnitRow(idx, { bedConfiguration: e.target.value })}
+                                  placeholder="1 King, 2 Singles, 1 Sofa Bed"
+                                  className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                                />
+                              </div>
+                              <div className="sm:col-span-2">
+                                <label className="text-[#9CA3AF] block mb-1">{t('Всего м²', 'Total m²')}</label>
+                                <input
+                                  type="number"
+                                  min={15}
+                                  value={unit.areaSqm}
+                                  onChange={(e) => updateUnitRow(idx, { areaSqm: Number(e.target.value) })}
+                                  className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                                />
+                              </div>
+                              <div className="sm:col-span-1">
+                                <label className="text-[#9CA3AF] block mb-1">{t('Внут.', 'In m²')}</label>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  value={unit.indoorSqm ?? Math.round(unit.areaSqm * 0.8)}
+                                  onChange={(e) => updateUnitRow(idx, { indoorSqm: Number(e.target.value) })}
+                                  className="w-full px-1.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                                />
+                              </div>
+                              <div className="sm:col-span-1">
+                                <label className="text-[#9CA3AF] block mb-1">{t('Терр.', 'Out m²')}</label>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  value={unit.outdoorSqm ?? Math.round(unit.areaSqm * 0.2)}
+                                  onChange={(e) => updateUnitRow(idx, { outdoorSqm: Number(e.target.value) })}
+                                  className="w-full px-1.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                                />
+                              </div>
+                            </div>
+
+                            {/* Row 3: Check-in, Wi-Fi, Kitchen, Furnishing */}
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                              <div>
+                                <label className="text-[#9CA3AF] block mb-1">{t('Способ заселения', 'Check-in Method')}</label>
+                                <select
+                                  value={unit.checkInMethod || 'smart_lock'}
+                                  onChange={(e) =>
+                                    updateUnitRow(idx, { checkInMethod: e.target.value as UnitCheckInMethod })
+                                  }
+                                  className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                                >
+                                  <option value="smart_lock">{t('Умный замок (Smart Lock)', 'Smart Lock (Self Check-in)')}</option>
+                                  <option value="keybox">{t('Сейф для ключей', 'Keybox / Lockbox')}</option>
+                                  <option value="reception">{t('Ресепшн 24/7', '24/7 Reception Desk')}</option>
+                                  <option value="host_greet">{t('Личная встреча команды', 'Personal Host Greeting')}</option>
+                                </select>
+                              </div>
+                              <div>
+                                <label className="text-[#9CA3AF] block mb-1">{t('Wi-Fi (Мбит/с)', 'Wi-Fi Speed (Mbps)')}</label>
+                                <input
+                                  type="number"
+                                  min={10}
+                                  value={unit.wifiMbps ?? 500}
+                                  onChange={(e) => updateUnitRow(idx, { wifiMbps: Number(e.target.value) })}
+                                  className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                                />
+                              </div>
+                              <div>
+                                <label className="text-[#9CA3AF] block mb-1">{t('Кухня', 'Kitchen Type')}</label>
+                                <select
+                                  value={unit.kitchenType || 'full_kitchen'}
+                                  onChange={(e) =>
+                                    updateUnitRow(idx, { kitchenType: e.target.value as UnitKitchenType })
+                                  }
+                                  className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                                >
+                                  <option value="full_kitchen">{t('Полноценная кухня', 'Full Kitchen')}</option>
+                                  <option value="chef_kitchen">{t('Шеф-кухня с островом', 'Chef Kitchen')}</option>
+                                  <option value="kitchenette">{t('Мини-кухня', 'Kitchenette')}</option>
+                                  <option value="none">{t('Без кухни (отельный номер)', 'None (Hotel Suite)')}</option>
+                                </select>
+                              </div>
+                              <div>
+                                <label className="text-[#9CA3AF] block mb-1">{t('Меблировка', 'Furnishing')}</label>
+                                <select
+                                  value={unit.furnishing || 'fully_furnished'}
+                                  onChange={(e) =>
+                                    updateUnitRow(idx, {
+                                      furnishing: e.target.value as StudioUnitDraft['furnishing'],
+                                    })
+                                  }
+                                  className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                                >
+                                  <option value="fully_furnished">{t('Полностью меблирован', 'Fully Furnished')}</option>
+                                  <option value="designer_package">{t('Дизайнерский пакет', 'Designer Package')}</option>
+                                  <option value="unfurnished">{t('Без мебели', 'Unfurnished')}</option>
+                                </select>
+                              </div>
+                            </div>
+
+                            {/* Row 4: Per-Unit Pricing */}
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-3 rounded-lg bg-[#141619] border border-white/[0.06]">
+                              <div>
+                                <label className="text-[#9CA3AF] block mb-1">
+                                  {t('Базовая ночь (USD)', 'Base Nightly (USD)')}
+                                </label>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  disabled={!dealModes.includes('rent_short')}
+                                  value={unit.pricePerNight}
+                                  onChange={(e) => updateUnitRow(idx, { pricePerNight: Number(e.target.value) })}
+                                  className="w-full px-2.5 py-1.5 bg-[#0B0C0E] border border-white/[0.1] rounded font-mono text-[#E5B84B] disabled:opacity-40"
+                                />
+                              </div>
+                              <div>
+                                <label className="text-[#9CA3AF] block mb-1">
+                                  {t('Аренда / мес (USD)', 'Monthly Lease (USD)')}
+                                </label>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  disabled={!dealModes.includes('rent_long')}
+                                  value={unit.pricePerMonth}
+                                  onChange={(e) => updateUnitRow(idx, { pricePerMonth: Number(e.target.value) })}
+                                  className="w-full px-2.5 py-1.5 bg-[#0B0C0E] border border-white/[0.1] rounded font-mono text-[#F4F4F0] disabled:opacity-40"
+                                />
+                              </div>
+                              <div>
+                                <label className="text-[#9CA3AF] block mb-1">
+                                  {t('Цена продажи (USD)', 'Sale Price (USD)')}
+                                </label>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  disabled={!dealModes.includes('buy_new') && !dealModes.includes('buy_resale')}
+                                  value={unit.salePrice}
+                                  onChange={(e) => updateUnitRow(idx, { salePrice: Number(e.target.value) })}
+                                  className="w-full px-2.5 py-1.5 bg-[#0B0C0E] border border-white/[0.1] rounded font-mono text-emerald-300 disabled:opacity-40"
+                                />
+                              </div>
+                            </div>
+
+                            {/* Row 5: Unit-Specific Amenities & Safety */}
+                            <div className="space-y-2">
+                              <span className="text-[11px] font-medium text-[#9CA3AF] block">
+                                {t('Оснащение внутри этого юнита (Unit-Level Amenities)', 'Private Unit Amenities')}
+                              </span>
+                              <div className="flex flex-wrap gap-1.5">
+                                {Array.from(
+                                  new Set([
+                                    ...UNIT_AMENITY_OPTIONS,
+                                    ...(taxonomies?.unitAmenities || []),
+                                    ...(unit.unitAmenities || []),
+                                  ])
+                                ).map((am) => {
+                                  const active = (unit.unitAmenities || []).includes(am);
+                                  return (
+                                    <button
+                                      key={am}
+                                      type="button"
+                                      onClick={() => toggleUnitChip(idx, 'unitAmenities', am)}
+                                      className={`px-2 py-1 rounded-md border text-[11px] cursor-pointer ${
+                                        active
+                                          ? 'border-[#E5B84B] bg-[#E5B84B]/15 text-[#F4F4F0]'
+                                          : 'border-white/[0.08] bg-[#141619] text-[#9CA3AF]'
+                                      }`}
+                                    >
+                                      {am}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            <div className="space-y-2">
+                              <span className="text-[11px] font-medium text-[#9CA3AF] block">
+                                {t('Безопасность в юните', 'Unit Safety Features')}
+                              </span>
+                              <div className="flex flex-wrap gap-1.5">
+                                {UNIT_SAFETY_OPTIONS.map((sf) => {
+                                  const active = (unit.safetyFeatures || []).includes(sf);
+                                  return (
+                                    <button
+                                      key={sf}
+                                      type="button"
+                                      onClick={() => toggleUnitChip(idx, 'safetyFeatures', sf)}
+                                      className={`px-2 py-1 rounded-md border text-[11px] cursor-pointer ${
+                                        active
+                                          ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-100'
+                                          : 'border-white/[0.08] bg-[#141619] text-[#9CA3AF]'
+                                      }`}
+                                    >
+                                      {sf}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            {/* Row 6: Per-Unit Media (Floorplan, Video, Photos) */}
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-white/[0.06]">
+                              <div>
+                                <label className="text-[#9CA3AF] block mb-1">{t('Планировка юнита', 'Unit Floorplan')}</label>
+                                <select
+                                  value={unit.floorplanImage || ''}
+                                  onChange={(e) => updateUnitRow(idx, { floorplanImage: e.target.value })}
+                                  className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                                >
+                                  <option value="">{t('Без планировки', 'None')}</option>
+                                  {FLOORPLAN_PRESETS.map((fp) => (
+                                    <option key={fp.id} value={fp.id}>
+                                      {fp.label}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                              <div>
+                                <label className="text-[#9CA3AF] block mb-1">
+                                  {t('Видео-обзор юнита (URL)', 'Unit Video Tour URL')}
+                                </label>
+                                <input
+                                  type="url"
+                                  value={unit.videoUrl || ''}
+                                  onChange={(e) => updateUnitRow(idx, { videoUrl: e.target.value })}
+                                  placeholder="https://youtube.com/..."
+                                  className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                                />
+                              </div>
+                              <div>
+                                <label className="text-[#9CA3AF] block mb-1">
+                                  {t('Добавить фото юнита (URL)', 'Add Unit Photo URL')} ({unit.photos?.length || 0})
+                                </label>
+                                <div className="flex gap-1.5">
+                                  <input
+                                    type="url"
+                                    value={unitPhotoDrafts[idx] || ''}
+                                    onChange={(e) =>
+                                      setUnitPhotoDrafts((prev) => ({ ...prev, [idx]: e.target.value }))
+                                    }
+                                    placeholder="https://..."
+                                    className="flex-1 px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const url = (unitPhotoDrafts[idx] || '').trim();
+                                      if (!url.startsWith('http://') && !url.startsWith('https://')) return;
+                                      updateUnitRow(idx, {
+                                        photos: [...(unit.photos || []), url].slice(0, 10),
+                                      });
+                                      setUnitPhotoDrafts((prev) => ({ ...prev, [idx]: '' }));
+                                    }}
+                                    className="px-2.5 py-1.5 bg-[#23272F] text-[#E5B84B] rounded-md font-semibold cursor-pointer"
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+
+                            {unit.photos && unit.photos.length > 0 && (
+                              <div className="flex flex-wrap gap-2">
+                                {unit.photos.map((pUrl, pIdx) => (
+                                  <div
+                                    key={`${pUrl}_${pIdx}`}
+                                    className="relative w-16 h-12 rounded-md overflow-hidden border border-white/[0.15]"
+                                  >
+                                    <img
+                                      src={resolveListingImage(pUrl)}
+                                      alt="Unit"
+                                      className="w-full h-full object-cover"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        updateUnitRow(idx, {
+                                          photos: (unit.photos || []).filter((_, i) => i !== pIdx),
+                                        })
+                                      }
+                                      className="absolute top-0.5 right-0.5 p-0.5 rounded bg-black/75 text-rose-300 cursor-pointer"
+                                    >
+                                      <X className="w-2.5 h-2.5" />
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* ================================================================= */}
+            {/* TAB 4: AIRBNB-PARITY RATES, DISCOUNTS & CANONICAL CALENDAR        */}
+            {/* ================================================================= */}
+            {step === 'rates_calendar' && (
+              <div className="space-y-5">
+                {/* Base, Weekend & Seasonal Rates */}
+                <div className="bg-[#0B0C0E] border border-white/[0.1] p-4 rounded-xl space-y-3">
+                  <span className="text-[#F4F4F0] font-semibold block">
+                    {t('Базовый, выходной и сезонные тарифы (USD / ночь)', 'Base, Weekend & Seasonal Nightly Rates (USD)')}
+                  </span>
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">{t('Базовая ночь', 'Base Nightly')}</label>
+                      <input
+                        type="number"
+                        min={10}
+                        value={baseNightlyRate}
+                        onChange={(e) => setBaseNightlyRate(Number(e.target.value))}
+                        className="w-full px-3 py-2 bg-[#141619] border border-[#E5B84B]/40 rounded-md font-mono text-[#E5B84B]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">{t('Выходные (Пт–Сб)', 'Weekend (Fri–Sat)')}</label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={weekendNightlyRate}
+                        onChange={(e) => setWeekendNightlyRate(Number(e.target.value))}
+                        className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">{t('Пик (Дек–Фев)', 'Peak (Dec–Feb)')}</label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={peakNightlyRate}
+                        onChange={(e) => setPeakNightlyRate(Number(e.target.value))}
+                        className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">{t('Высокий (Мар–Апр, Ноя)', 'High (Mar–Apr, Nov)')}</label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={highNightlyRate}
+                        onChange={(e) => setHighNightlyRate(Number(e.target.value))}
+                        className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">{t('Зелёный (Май–Окт)', 'Green (May–Oct)')}</label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={greenNightlyRate}
+                        onChange={(e) => setGreenNightlyRate(Number(e.target.value))}
+                        className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Airbnb Length-of-Stay & Promotional Discounts */}
+                <div className="bg-[#0B0C0E] border border-white/[0.1] p-4 rounded-xl space-y-3">
+                  <span className="text-[#F4F4F0] font-semibold block">
+                    {t('Скидки (длительность, раннее бронирование и горящие даты)', 'Airbnb Discounts (LOS, Early-Bird & Last-Minute)')}
+                  </span>
+                  <div className="grid grid-cols-2 sm:grid-cols-7 gap-2.5">
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">{t('7+ ночей %', 'Weekly 7+n %')}</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={60}
+                        value={weeklyDiscountPct}
+                        onChange={(e) => setWeeklyDiscountPct(Number(e.target.value))}
+                        className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">{t('28+ ночей %', 'Monthly 28+n %')}</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={70}
+                        value={monthlyDiscountPct}
+                        onChange={(e) => setMonthlyDiscountPct(Number(e.target.value))}
+                        className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">{t('90+ ночей %', 'Quarterly 90+n %')}</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={75}
+                        value={quarterlyDiscountPct}
+                        onChange={(e) => setQuarterlyDiscountPct(Number(e.target.value))}
+                        className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">{t('Early-Bird %', 'Early-Bird %')}</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={50}
+                        value={earlyBirdDiscountPct}
+                        onChange={(e) => setEarlyBirdDiscountPct(Number(e.target.value))}
+                        className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-emerald-300"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">{t('За N+ дн.', 'Days Ahead')}</label>
+                      <input
+                        type="number"
+                        min={7}
+                        value={earlyBirdDaysAhead}
+                        onChange={(e) => setEarlyBirdDaysAhead(Number(e.target.value))}
+                        className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">{t('Last-Min %', 'Last-Min %')}</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={50}
+                        value={lastMinuteDiscountPct}
+                        onChange={(e) => setLastMinuteDiscountPct(Number(e.target.value))}
+                        className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-sky-300"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">{t('В пред. N дн.', 'Within Days')}</label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={lastMinuteWithinDays}
+                        onChange={(e) => setLastMinuteWithinDays(Number(e.target.value))}
+                        className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Fees, Extra Guests, Utilities & Availability Rules */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <div className="bg-[#0B0C0E] border border-white/[0.1] p-4 rounded-xl space-y-3">
+                    <span className="text-[#F4F4F0] font-semibold block">
+                      {t('Сборы, доп. гости и коммунальные платежи', 'Fees, Extra Guests & Utilities')}
+                    </span>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="text-[#9CA3AF] block mb-1">{t('Уборка (USD)', 'Cleaning Fee (USD)')}</label>
+                        <input
+                          type="number"
+                          min={0}
+                          value={cleaningFee}
+                          onChange={(e) => setCleaningFee(Number(e.target.value))}
+                          className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[#9CA3AF] block mb-1">{t('Депозит (USD)', 'Security Deposit (USD)')}</label>
+                        <input
+                          type="number"
+                          min={0}
+                          value={securityDeposit}
+                          onChange={(e) => setSecurityDeposit(Number(e.target.value))}
+                          className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[#9CA3AF] block mb-1">{t('Гостей в тарифе', 'Included Guests')}</label>
+                        <input
+                          type="number"
+                          min={1}
+                          value={includedGuests}
+                          onChange={(e) => setIncludedGuests(Number(e.target.value))}
+                          className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[#9CA3AF] block mb-1">
+                          {t('Доп. гость / ночь (USD)', 'Extra Guest / nt (USD)')}
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          value={extraGuestFeePerNight}
+                          onChange={(e) => setExtraGuestFeePerNight(Number(e.target.value))}
+                          className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                        />
+                      </div>
+                      <div className="col-span-2">
+                        <label className="text-[#9CA3AF] block mb-1">{t('Коммунальные услуги', 'Utility Billing Mode')}</label>
+                        <select
+                          value={utilityBillingMode}
+                          onChange={(e) =>
+                            setUtilityBillingMode(
+                              e.target.value as 'included' | 'metered_electricity' | 'metered_all'
+                            )
+                          }
+                          className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                        >
+                          <option value="included">{t('Всё включено в тариф', 'All Utilities Included')}</option>
+                          <option value="metered_electricity">
+                            {t('Электричество по счётчику (типично для Пхукета)', 'Metered Electricity (Standard Phuket)')}
+                          </option>
+                          <option value="metered_all">
+                            {t('Электричество и вода по счётчикам', 'Metered Electricity & Water')}
+                          </option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-[#0B0C0E] border border-white/[0.1] p-4 rounded-xl space-y-3">
+                    <span className="text-[#F4F4F0] font-semibold block">
+                      {t('Правила бронирования и отмены', 'Booking Rules & Cancellation')}
+                    </span>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="text-[#9CA3AF] block mb-1">{t('Мин. ночей', 'Min Nights')}</label>
+                        <input
+                          type="number"
+                          min={1}
+                          value={minNights}
+                          onChange={(e) => setMinNights(Number(e.target.value))}
+                          className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[#9CA3AF] block mb-1">{t('Макс. ночей', 'Max Nights')}</label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={365}
+                          value={maxNights}
+                          onChange={(e) => setMaxNights(Number(e.target.value))}
+                          className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[#9CA3AF] block mb-1">
+                          {t('Заблаговременность (дн.)', 'Advance Notice (days)')}
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={30}
+                          value={advanceNoticeDays}
+                          onChange={(e) => setAdvanceNoticeDays(Number(e.target.value))}
+                          className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[#9CA3AF] block mb-1">
+                          {t('Буфер уборки (дн.)', 'Prep Buffer (days)')}
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={3}
+                          value={prepBufferDays}
+                          onChange={(e) => setPrepBufferDays(Number(e.target.value))}
+                          className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[#9CA3AF] block mb-1">{t('Политика отмены', 'Cancellation')}</label>
+                        <select
+                          value={cancellationPolicy}
+                          onChange={(e) =>
+                            setCancellationPolicy(
+                              e.target.value as 'flexible' | 'moderate' | 'strict' | 'non_refundable'
+                            )
+                          }
+                          className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                        >
+                          <option value="flexible">{t('Гибкая (24ч)', 'Flexible (24h)')}</option>
+                          <option value="moderate">{t('Умеренная (5 дн.)', 'Moderate (5 days)')}</option>
+                          <option value="strict">{t('Строгая (14 дн.)', 'Strict (14 days)')}</option>
+                          <option value="non_refundable">{t('Невозвратный тариф', 'Non-Refundable')}</option>
+                        </select>
+                      </div>
+                      <div className="flex items-end">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = !instantBook;
+                            setInstantBook(next);
+                            setCalendarOwnership(next ? 'platform_owned' : 'partner_external');
+                          }}
+                          className={`w-full px-3 py-2 rounded-md border font-semibold cursor-pointer ${
+                            instantBook
+                              ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200'
+                              : 'border-white/[0.1] bg-[#141619] text-[#9CA3AF]'
+                          }`}
+                        >
+                          {instantBook
+                            ? t('Instant Book: ВКЛ', 'Instant Book: ON')
+                            : t('По запросу', 'Request to Book')}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Hybrid Calendar Ownership, Commission Override & Featured Pin */}
+                <div className="bg-[#0B0C0E] border border-[#E5B84B]/25 p-4 rounded-xl space-y-3 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[#E5B84B]">
+                      {t(
+                        'Управление календарём, комиссия и продвижение',
+                        'Calendar Ownership, Commission Override & Merchandising'
+                      )}
+                    </span>
+                    <span className="text-[11px] text-[#9CA3AF]">
+                      {t('Защита эскроу активна всегда', 'Escrow Protection always active')}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">
+                        {t('Режим владения календарём', 'Calendar Ownership Mode')}
+                      </label>
+                      <select
+                        value={calendarOwnership}
+                        onChange={(e) => {
+                          const mode = e.target.value as CalendarOwnership;
+                          setCalendarOwnership(mode);
+                          setInstantBook(mode === 'platform_owned');
+                        }}
+                        className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md text-[#F4F4F0]"
+                      >
+                        <option value="platform_owned">
+                          {t(
+                            'Календарь платформы (Instant Book)',
+                            'Platform-Owned Calendar (Instant Book)'
+                          )}
+                        </option>
+                        <option value="partner_external">
+                          {t(
+                            'Внешний календарь партнёра (Проверенный запрос + SLA)',
+                            'Partner External Calendar (Verified Request + SLA)'
+                          )}
+                        </option>
+                      </select>
+                    </div>
+
+                    {calendarOwnership === 'partner_external' && (
+                      <div>
+                        <label className="text-[#9CA3AF] block mb-1">
+                          {t('SLA подтверждения партнёром (часов)', 'Partner Confirmation SLA (hours)')}
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={72}
+                          value={partnerConfirmationSlaHours}
+                          onChange={(e) => setPartnerConfirmationSlaHours(Number(e.target.value))}
+                          className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                        />
+                      </div>
+                    )}
+
+                    {isAdmin && (
+                      <>
+                        <div>
+                          <label className="text-[#9CA3AF] block mb-1">
+                            {t(
+                              'Индивидуальная комиссия объекта % (пусто = по тарифу партнёра/вертикали)',
+                              'Listing Commission Override % (blank = inherit partner/vertical)'
+                            )}
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            max={50}
+                            step="0.5"
+                            placeholder="e.g. 12"
+                            value={commissionOverridePct}
+                            onChange={(e) => setCommissionOverridePct(e.target.value)}
+                            className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#E5B84B]"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[#9CA3AF] block mb-1">
+                            {t(
+                              'Приоритет в каталоге (0–999, выше = в топе)',
+                              'Featured Pin Priority (0–999, higher pins first)'
+                            )}
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            max={999}
+                            value={featuredPriority}
+                            onChange={(e) => setFeaturedPriority(Number(e.target.value))}
+                            className="w-full px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                          />
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                {/* Sale / Investment Metrics when Buy Mode is enabled */}
+                {(dealModes.includes('buy_new') || dealModes.includes('buy_resale')) && (
+                  <div className="bg-[#0B0C0E] border border-white/[0.08] p-4 rounded-xl grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">
+                        {t('Прогноз чистой доходности (% годовых)', 'Projected Net Yield (% / yr)')}
+                      </label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        min={0}
+                        max={40}
+                        value={projectedYield}
+                        onChange={(e) => setProjectedYield(Number(e.target.value))}
+                        className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-emerald-300"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[#9CA3AF] block mb-1">
+                        {t('Прогноз загрузки (%)', 'Projected Occupancy (%)')}
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={100}
+                        value={occupancyRate}
+                        onChange={(e) => setOccupancyRate(Number(e.target.value))}
+                        className="w-full px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-md font-mono text-[#F4F4F0]"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {initialComplex?.id && (
+                  <div className="p-3.5 rounded-xl bg-[#0B0C0E] border border-white/[0.1] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                    <div className="min-w-0">
+                      <span className="font-semibold text-[#F4F4F0] block">
+                        {t('Экспорт календаря iCal (.ics) для Airbnb / Booking.com', 'Live RFC 5545 iCal (.ics) Sync Feed')}
+                      </span>
+                      <span className="font-mono text-[11px] text-[#9CA3AF] truncate block">
+                        {`/api/ical/${initialComplex.id}.ics`}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const feedUrl = `${window.location.origin}/api/ical/${initialComplex.id}.ics?title=${encodeURIComponent(initialComplex.title)}`;
+                          navigator.clipboard?.writeText(feedUrl);
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-[#141619] hover:bg-[#1E2228] border border-white/[0.14] text-[#E5B84B] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>{t('Копировать URL', 'Copy Feed URL')}</span>
+                      </button>
+                      <a
+                        href={`/api/ical/${initialComplex.id}.ics?title=${encodeURIComponent(initialComplex.title)}`}
+                        download={`${initialComplex.id}.ics`}
+                        className="px-3 py-1.5 rounded-lg bg-[#E5B84B] hover:bg-[#EFC866] text-[#0B0C0E] font-semibold"
+                      >
+                        {t('Скачать .ics', 'Download .ics')}
+                      </a>
+                    </div>
+                  </div>
+                )}
+
+                {/* LIVE CANONICAL PLATFORM CALENDAR */}
+                <CanonicalCalendar
+                  mode="host"
+                  propertyId={initialComplex?.id}
+                  baseNightlyRate={activeCalendarUnit?.pricePerNight || baseNightlyRate}
+                  rateCard={liveRateCardDraft}
+                  bookings={bookings}
+                  unitName={activeCalendarUnit?.name}
+                  unitInventoryCount={activeCalendarUnit?.availableCount || 1}
+                  unitOptions={calendarUnitOptions}
+                  activeScopeUnitId={calendarScopeUnitId}
+                  onChangeScopeUnitId={setCalendarScopeUnitId}
+                  onChangeOverrides={setDateOverrides}
+                />
+              </div>
+            )}
+
+            {/* ================================================================= */}
+            {/* TAB 5: MEDIA MANAGER (GALLERY, BULK PASTE & VIDEO TOURS)          */}
+            {/* ================================================================= */}
+            {step === 'media' && (
+              <div className="space-y-5">
+                {/* Active Photo Gallery with Cover Selector */}
+                <div className="bg-[#0B0C0E] border border-white/[0.1] p-4 rounded-xl space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="text-[#F4F4F0] font-semibold block">
+                        {t('Активная фотогалерея объекта', 'Active Property Gallery')} ({galleryImages.length}/16)
+                      </span>
+                      <span className="text-[11px] text-[#9CA3AF]">
+                        {t(
+                          'Первое фото используется как обложка карточки. Нажмите ★ чтобы сделать фото главным.',
+                          'First photo is the listing cover. Click ★ on any photo to make it the cover.'
+                        )}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {galleryImages.map((imgId, idx) => (
+                      <div
+                        key={`${imgId}_${idx}`}
+                        className={`relative aspect-[16/10] rounded-lg overflow-hidden border ${
+                          idx === 0 ? 'border-[#E5B84B] ring-1 ring-[#E5B84B]' : 'border-white/[0.12]'
+                        }`}
+                      >
+                        <img
+                          src={resolveListingImage(imgId)}
+                          alt={`Gallery ${idx + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                        {idx === 0 && (
+                          <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-[#E5B84B] text-[#0B0C0E] text-[10px] font-bold">
+                            {t('Обложка', 'Cover')}
+                          </span>
+                        )}
+                        <div className="absolute top-1.5 right-1.5 flex items-center gap-1">
+                          {idx > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setAsCoverPhoto(idx)}
+                              title={t('Сделать обложкой', 'Set as cover')}
+                              className="p-1 rounded bg-black/75 text-[#E5B84B] hover:bg-black cursor-pointer"
+                            >
+                              <Star className="w-3 h-3" />
+                            </button>
+                          )}
+                          {galleryImages.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => setGalleryImages((prev) => prev.filter((_, i) => i !== idx))}
+                              className="p-1 rounded bg-black/75 text-rose-300 hover:bg-black cursor-pointer"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Single URL + Bulk URLs Paste */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-white/[0.06]">
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] text-[#9CA3AF] block">
+                        {t('Добавить одно фото (HTTPS URL)', 'Add Single Photo (HTTPS URL)')}
+                      </label>
+                      <div className="flex gap-1.5">
+                        <input
+                          type="url"
+                          value={customPhotoUrl}
+                          onChange={(e) => setCustomPhotoUrl(e.target.value)}
+                          placeholder="https://images.unsplash.com/..."
+                          className="flex-1 px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-lg text-[#F4F4F0]"
+                        />
+                        <button
+                          type="button"
+                          onClick={addCustomPhoto}
+                          className="px-3 py-2 bg-[#23272F] hover:bg-[#2E3440] text-[#E5B84B] font-semibold rounded-lg cursor-pointer"
+                        >
+                          {t('Добавить', 'Add')}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] text-[#9CA3AF] block">
+                        {t('Массовый импорт фото (вставьте ссылки по одной в строке)', 'Bulk Import Photo URLs (one HTTPS URL per line)')}
+                      </label>
+                      <div className="flex gap-1.5">
+                        <textarea
+                          rows={2}
+                          value={bulkUrlsText}
+                          onChange={(e) => setBulkUrlsText(e.target.value)}
+                          placeholder={'https://...\nhttps://...'}
+                          className="flex-1 px-3 py-1.5 bg-[#141619] border border-white/[0.1] rounded-lg text-[#F4F4F0]"
+                        />
+                        <button
+                          type="button"
+                          onClick={importBulkPhotos}
+                          className="px-3 py-2 bg-[#E5B84B] text-[#0B0C0E] font-semibold rounded-lg cursor-pointer self-stretch"
+                        >
+                          {t('Импорт', 'Import')}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Curated Photo Presets */}
+                <div className="bg-[#0B0C0E] border border-white/[0.08] p-4 rounded-xl space-y-2.5">
+                  <span className="text-[#F4F4F0] font-semibold block">
+                    {t('Библиотека архитектурных фото (нажмите для выбора)', 'Curated Architectural Library (click to toggle)')}
+                  </span>
+                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                    {CURATED_PHOTO_PRESETS.map((preset) => {
+                      const active = galleryImages.includes(preset.id);
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => togglePresetPhoto(preset.id)}
+                          className={`relative aspect-[16/10] rounded-lg overflow-hidden border transition-all cursor-pointer ${
+                            active
+                              ? 'border-[#E5B84B] ring-2 ring-[#E5B84B]/60'
+                              : 'border-white/[0.1] opacity-70 hover:opacity-100'
+                          }`}
+                        >
+                          <img src={preset.src} alt={preset.label} className="w-full h-full object-cover" />
+                          <span className="absolute inset-x-0 bottom-0 px-1.5 py-0.5 bg-black/75 text-[9px] text-[#F4F4F0] truncate">
+                            {preset.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Video Walkthroughs */}
+                <div className="bg-[#0B0C0E] border border-white/[0.08] p-4 rounded-xl space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Video className="w-4 h-4 text-[#E5B84B]" />
+                    <span className="text-[#F4F4F0] font-semibold">
+                      {t('Видео-туры (обзор, дрон, район)', 'Video Walkthroughs (Walkthrough / Drone / Area)')}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <input
+                      type="text"
+                      value={newVideoTitle}
+                      onChange={(e) => setNewVideoTitle(e.target.value)}
+                      placeholder={t('Название видео', 'Video title')}
+                      className="sm:col-span-4 px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-lg text-[#F4F4F0]"
+                    />
+                    <input
+                      type="url"
+                      value={newVideoUrl}
+                      onChange={(e) => setNewVideoUrl(e.target.value)}
+                      placeholder="https://youtube.com/watch?v=..."
+                      className="sm:col-span-4 px-3 py-2 bg-[#141619] border border-white/[0.1] rounded-lg text-[#F4F4F0]"
+                    />
+                    <select
+                      value={newVideoType}
+                      onChange={(e) =>
+                        setNewVideoType(e.target.value as 'walkthrough' | 'drone' | 'neighborhood')
+                      }
+                      className="sm:col-span-2 px-2.5 py-2 bg-[#141619] border border-white/[0.1] rounded-lg text-[#F4F4F0]"
+                    >
+                      <option value="walkthrough">Walkthrough</option>
+                      <option value="drone">Drone</option>
+                      <option value="neighborhood">Area</option>
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!newVideoUrl.trim().startsWith('http')) return;
+                        setVideoTours((prev) => [
+                          ...prev,
+                          {
+                            id: `vid_${Date.now()}`,
+                            title: newVideoTitle.trim() || 'Property Video Tour',
+                            duration: '2:30',
+                            url: newVideoUrl.trim(),
+                            type: newVideoType,
+                          },
+                        ]);
+                        setNewVideoTitle('');
+                        setNewVideoUrl('');
+                      }}
+                      className="sm:col-span-2 px-3 py-2 bg-[#23272F] hover:bg-[#2E3440] text-[#E5B84B] font-semibold rounded-lg cursor-pointer"
+                    >
+                      + {t('Видео', 'Add')}
+                    </button>
+                  </div>
+
+                  {videoTours.length > 0 && (
+                    <div className="space-y-1.5">
+                      {videoTours.map((v) => (
+                        <div
+                          key={v.id}
+                          className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#141619] border border-white/[0.06]"
+                        >
+                          <div className="min-w-0">
+                            <span className="font-medium text-[#F4F4F0]">{v.title}</span>
+                            <span className="ml-2 text-[10px] font-mono uppercase text-[#E5B84B]">{v.type}</span>
+                            <div className="text-[10px] text-[#9CA3AF] truncate">{v.url}</div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setVideoTours((prev) => prev.filter((item) => item.id !== v.id))}
+                            className="text-rose-400 hover:text-rose-300 cursor-pointer shrink-0"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Footer Navigation & Save */}
+            <div className="pt-4 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                {stepIndex > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setStep(stepsMeta[stepIndex - 1].id)}
+                    className="px-4 py-2 rounded-lg bg-[#23272F] hover:bg-[#2E3440] text-[#F4F4F0] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>{t('Назад', 'Back')}</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                {stepIndex < stepsMeta.length - 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setStep(stepsMeta[stepIndex + 1].id)}
+                    className="px-4 py-2 rounded-lg bg-[#23272F] hover:bg-[#2E3440] text-[#F4F4F0] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <span>{t('Далее', 'Next Step')}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-5 py-2.5 rounded-lg bg-[#E5B84B] hover:bg-[#EFC866] disabled:opacity-50 text-[#0B0C0E] font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-lg"
+                >
+                  <CheckCircle className="w-4 h-4" />
+                  <span>
+                    {saving
+                      ? t('Сохранение...', 'Saving...')
+                      : isEditMode
+                        ? t('Сохранить изменения', 'Save Changes')
+                        : isAdmin
+                          ? t('Опубликовать на витрину', 'Publish Live')
+                          : t('Отправить на проверку', 'Submit Listing')}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </form>
+        )}
+      </motion.div>
+    </motion.div>
+  );
+}

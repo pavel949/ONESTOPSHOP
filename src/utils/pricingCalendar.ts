@@ -1,0 +1,514 @@
+import { BookingRecord, CalendarDateOverride, PropertyRateCard } from '../types';
+
+export type SeasonKey = 'peak' | 'high' | 'green';
+
+export interface CanonicalDayInfo {
+  iso: string;
+  status: 'available' | 'booked' | 'blocked';
+  priceUsd: number;
+  source: 'override' | 'weekend' | 'season' | 'base';
+  season: SeasonKey;
+  label?: string;
+  bookingId?: string;
+  guestName?: string;
+}
+
+export interface AirbnbStayQuote {
+  nights: number;
+  nightlyBreakdown: Array<{
+    iso: string;
+    priceUsd: number;
+    source: CanonicalDayInfo['source'];
+    season: SeasonKey;
+  }>;
+  subtotalUsd: number;
+  avgNightlyUsd: number;
+  losDiscountType: 'quarterly' | 'monthly' | 'weekly' | null;
+  losDiscountPct: number;
+  losDiscountUsd: number;
+  promoDiscountType: 'early_bird' | 'last_minute' | null;
+  promoDiscountPct: number;
+  promoDiscountUsd: number;
+  extraGuestsCount: number;
+  extraGuestFeeTotal: number;
+  cleaningFee: number;
+  securityDeposit: number;
+  totalUsd: number;
+  unavailableDates: string[];
+  bookedDates: string[];
+  blockedDates: string[];
+  minNightsRequired: number;
+  maxNightsAllowed: number;
+  belowMinNights: boolean;
+  aboveMaxNights: boolean;
+  violatesAdvanceNotice: boolean;
+  advanceNoticeDays: number;
+  seasonSummary: SeasonKey;
+}
+
+export function toIsoDate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function parseIsoDate(iso: string): Date {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
+  if (!match) return new Date();
+  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
+export function addDaysToIso(iso: string, days: number): string {
+  const d = parseIsoDate(iso);
+  d.setDate(d.getDate() + days);
+  return toIsoDate(d);
+}
+
+export function diffDaysIso(startIso: string, endIso: string): number {
+  const s = parseIsoDate(startIso);
+  const e = parseIsoDate(endIso);
+  const ms = e.getTime() - s.getTime();
+  return Math.round(ms / 86400000);
+}
+
+export function enumerateNights(checkInIso: string, nights: number): string[] {
+  const safeNights = Math.max(1, Math.min(365, Math.round(nights)));
+  const out: string[] = [];
+  for (let i = 0; i < safeNights; i++) {
+    out.push(addDaysToIso(checkInIso, i));
+  }
+  return out;
+}
+
+export function getSeasonForIso(iso: string): SeasonKey {
+  const d = parseIsoDate(iso);
+  const month = d.getMonth() + 1;
+  if (month === 12 || month === 1 || month === 2) return 'peak';
+  if (month === 3 || month === 4 || month === 11) return 'high';
+  return 'green';
+}
+
+export function isWeekendIso(iso: string): boolean {
+  const day = parseIsoDate(iso).getDay();
+  // Friday (5) and Saturday (6) nights are standard Airbnb weekend nights
+  return day === 5 || day === 6;
+}
+
+/**
+ * Resolves occupied dates from canonical platform bookings for a property (and optionally unit).
+ * Bookings with status 'cancelled' are ignored. Respects optional prepBufferDays.
+ */
+export function buildBookedDatesMap(params: {
+  bookings?: BookingRecord[];
+  propertyId?: string;
+  unitName?: string;
+  prepBufferDays?: number;
+  unitInventoryCount?: number;
+}): Map<string, BookingRecord[]> {
+  const {
+    bookings = [],
+    propertyId,
+    unitName,
+    prepBufferDays = 0,
+  } = params;
+
+  const map = new Map<string, BookingRecord[]>();
+  if (!propertyId || bookings.length === 0) return map;
+
+  const normUnit = unitName?.trim().toLowerCase();
+
+  for (const b of bookings) {
+    if (b.status === 'cancelled') continue;
+    if (b.stayId !== propertyId) continue;
+
+    // If caller filters by a specific unit name, match bookings for that unit (or property-wide bookings without a unit suffix)
+    if (normUnit) {
+      const titleLower = (b.stayTitle || '').toLowerCase();
+      const hasUnitSeparator = titleLower.includes('—') || titleLower.includes(' - ');
+      if (hasUnitSeparator && !titleLower.includes(normUnit)) {
+        continue;
+      }
+    }
+
+    const startIso = b.checkInDate;
+    if (!/^\d{4}-\d{2}-\d{2}/.test(startIso || '')) continue;
+
+    const stayNights =
+      b.durationUnit === 'days'
+        ? Math.max(1, Math.min(180, Math.round(b.durationMonths || 1)))
+        : Math.max(1, Math.min(180, Math.round((b.durationMonths || 1) * 30)));
+
+    const totalBlocked = stayNights + Math.max(0, Math.min(3, prepBufferDays));
+    for (let i = 0; i < totalBlocked; i++) {
+      const dIso = addDaysToIso(startIso, i);
+      const list = map.get(dIso) || [];
+      list.push(b);
+      map.set(dIso, list);
+    }
+  }
+
+  return map;
+}
+
+/**
+ * Resolves the highest-priority override for a given ISO date and unitId.
+ * Unit-specific overrides take precedence over property-wide overrides.
+ */
+export function findOverrideForDate(
+  overrides: CalendarDateOverride[] | undefined,
+  iso: string,
+  unitId?: string
+): CalendarDateOverride | null {
+  if (!overrides || overrides.length === 0) return null;
+
+  let propertyWideMatch: CalendarDateOverride | null = null;
+  for (let i = overrides.length - 1; i >= 0; i--) {
+    const ov = overrides[i];
+    if (!ov.startDate || !ov.endDate) continue;
+    if (iso < ov.startDate || iso > ov.endDate) continue;
+    if (unitId && ov.unitId === unitId) {
+      return ov;
+    }
+    if (!ov.unitId && !propertyWideMatch) {
+      propertyWideMatch = ov;
+    }
+  }
+  return propertyWideMatch;
+}
+
+export function getCanonicalDayInfo(
+  iso: string,
+  params: {
+    baseNightlyRate: number;
+    rateCard?: PropertyRateCard;
+    unitId?: string;
+    bookedMap?: Map<string, BookingRecord[]>;
+    unitInventoryCount?: number;
+  }
+): CanonicalDayInfo {
+  const {
+    baseNightlyRate,
+    rateCard,
+    unitId,
+    bookedMap,
+    unitInventoryCount = 1,
+  } = params;
+
+  const season = getSeasonForIso(iso);
+  const safeBase = Math.max(
+    1,
+    Math.round(
+      baseNightlyRate ||
+        rateCard?.baseNightlyRate ||
+        rateCard?.highNightlyRate ||
+        150
+    )
+  );
+
+  // 1. Seasonal baseline rate
+  let priceUsd = safeBase;
+  let source: CanonicalDayInfo['source'] = 'base';
+
+  if (rateCard) {
+    if (season === 'peak' && rateCard.peakNightlyRate && rateCard.peakNightlyRate > 0) {
+      priceUsd = Math.round(rateCard.peakNightlyRate);
+      source = 'season';
+    } else if (season === 'high' && rateCard.highNightlyRate && rateCard.highNightlyRate > 0) {
+      priceUsd = Math.round(rateCard.highNightlyRate);
+      source = 'season';
+    } else if (season === 'green' && rateCard.greenNightlyRate && rateCard.greenNightlyRate > 0) {
+      priceUsd = Math.round(rateCard.greenNightlyRate);
+      source = 'season';
+    }
+
+    // Scale relative to unit's own base rate if unit differs significantly from complex high rate
+    if (
+      source === 'season' &&
+      baseNightlyRate > 0 &&
+      rateCard.highNightlyRate &&
+      rateCard.highNightlyRate > 0 &&
+      Math.abs(baseNightlyRate - rateCard.highNightlyRate) > 5
+    ) {
+      const ratio = baseNightlyRate / rateCard.highNightlyRate;
+      priceUsd = Math.max(10, Math.round(priceUsd * ratio));
+    }
+
+    // 2. Weekend pricing (Fri & Sat nights)
+    if (
+      isWeekendIso(iso) &&
+      rateCard.weekendNightlyRate &&
+      rateCard.weekendNightlyRate > 0
+    ) {
+      // Apply weekend rate (scaled if unit has custom base rate)
+      if (
+        baseNightlyRate > 0 &&
+        rateCard.highNightlyRate &&
+        rateCard.highNightlyRate > 0 &&
+        Math.abs(baseNightlyRate - rateCard.highNightlyRate) > 5
+      ) {
+        const ratio = baseNightlyRate / rateCard.highNightlyRate;
+        priceUsd = Math.max(10, Math.round(rateCard.weekendNightlyRate * ratio));
+      } else {
+        priceUsd = Math.round(rateCard.weekendNightlyRate);
+      }
+      source = 'weekend';
+    }
+  }
+
+  // 3. Canonical Calendar custom date override (price or manual host block)
+  const override = findOverrideForDate(rateCard?.dateOverrides, iso, unitId);
+  let status: CanonicalDayInfo['status'] = 'available';
+  let label = override?.label;
+
+  if (override) {
+    if (typeof override.nightlyRate === 'number' && override.nightlyRate > 0) {
+      priceUsd = Math.round(override.nightlyRate);
+      source = 'override';
+    }
+    if (override.blocked) {
+      status = 'blocked';
+    }
+  }
+
+  // 4. Platform bookings check (inventory-aware for resorts/multi-unit types)
+  const dayBookings = bookedMap?.get(iso) || [];
+  let bookingId: string | undefined;
+  let guestName: string | undefined;
+  if (dayBookings.length > 0) {
+    bookingId = dayBookings[0].id;
+    guestName = dayBookings[0].clientName;
+    if (dayBookings.length >= Math.max(1, unitInventoryCount)) {
+      status = 'booked';
+    }
+  }
+
+  return {
+    iso,
+    status,
+    priceUsd,
+    source,
+    season,
+    label,
+    bookingId,
+    guestName,
+  };
+}
+
+export function calculateAirbnbStayQuote(params: {
+  checkInDate: string;
+  nights: number;
+  guestsCount: number;
+  baseNightlyRate: number;
+  rateCard?: PropertyRateCard;
+  unitId?: string;
+  propertyId?: string;
+  unitName?: string;
+  bookings?: BookingRecord[];
+  unitInventoryCount?: number;
+}): AirbnbStayQuote {
+  const {
+    checkInDate,
+    nights,
+    guestsCount,
+    baseNightlyRate,
+    rateCard,
+    unitId,
+    propertyId,
+    unitName,
+    bookings = [],
+    unitInventoryCount = 1,
+  } = params;
+
+  const safeNights = Math.max(1, Math.min(180, Math.round(nights || 1)));
+  const bookedMap = buildBookedDatesMap({
+    bookings,
+    propertyId,
+    unitName,
+    prepBufferDays: rateCard?.prepBufferDays ?? 0,
+    unitInventoryCount,
+  });
+
+  const nightIsos = enumerateNights(checkInDate, safeNights);
+  const nightlyBreakdown: AirbnbStayQuote['nightlyBreakdown'] = [];
+  const unavailableDates: string[] = [];
+  const bookedDates: string[] = [];
+  const blockedDates: string[] = [];
+
+  let subtotalUsd = 0;
+
+  for (const iso of nightIsos) {
+    const info = getCanonicalDayInfo(iso, {
+      baseNightlyRate,
+      rateCard,
+      unitId,
+      bookedMap,
+      unitInventoryCount,
+    });
+    nightlyBreakdown.push({
+      iso,
+      priceUsd: info.priceUsd,
+      source: info.source,
+      season: info.season,
+    });
+    subtotalUsd += info.priceUsd;
+    if (info.status === 'booked') {
+      bookedDates.push(iso);
+      unavailableDates.push(iso);
+    } else if (info.status === 'blocked') {
+      blockedDates.push(iso);
+      unavailableDates.push(iso);
+    }
+  }
+
+  // Length-of-stay discount (Airbnb rule: highest applicable tier)
+  let losDiscountType: AirbnbStayQuote['losDiscountType'] = null;
+  let losDiscountPct = 0;
+  if (safeNights >= 90 && (rateCard?.quarterlyDiscountPct ?? 0) > 0) {
+    losDiscountType = 'quarterly';
+    losDiscountPct = rateCard?.quarterlyDiscountPct ?? 0;
+  } else if (safeNights >= 28 && (rateCard?.monthlyDiscountPct ?? 0) > 0) {
+    losDiscountType = 'monthly';
+    losDiscountPct = rateCard?.monthlyDiscountPct ?? 0;
+  } else if (safeNights >= 7 && (rateCard?.weeklyDiscountPct ?? 0) > 0) {
+    losDiscountType = 'weekly';
+    losDiscountPct = rateCard?.weeklyDiscountPct ?? 0;
+  }
+
+  const losDiscountUsd = Math.round(subtotalUsd * (losDiscountPct / 100));
+  const afterLosSubtotal = Math.max(1, subtotalUsd - losDiscountUsd);
+
+  // Early-bird or Last-minute promotional discount
+  const todayIso = toIsoDate(new Date());
+  const daysUntilCheckIn = diffDaysIso(todayIso, checkInDate);
+  let promoDiscountType: AirbnbStayQuote['promoDiscountType'] = null;
+  let promoDiscountPct = 0;
+
+  const earlyBirdDays = rateCard?.earlyBirdDaysAhead ?? 30;
+  const lastMinDays = rateCard?.lastMinuteWithinDays ?? 7;
+
+  if (
+    (rateCard?.earlyBirdDiscountPct ?? 0) > 0 &&
+    daysUntilCheckIn >= earlyBirdDays
+  ) {
+    promoDiscountType = 'early_bird';
+    promoDiscountPct = rateCard?.earlyBirdDiscountPct ?? 0;
+  } else if (
+    (rateCard?.lastMinuteDiscountPct ?? 0) > 0 &&
+    daysUntilCheckIn >= 0 &&
+    daysUntilCheckIn <= lastMinDays
+  ) {
+    promoDiscountType = 'last_minute';
+    promoDiscountPct = rateCard?.lastMinuteDiscountPct ?? 0;
+  }
+
+  const promoDiscountUsd = Math.round(afterLosSubtotal * (promoDiscountPct / 100));
+
+  // Extra guest fee
+  const includedGuests = Math.max(1, rateCard?.includedGuests ?? 2);
+  const extraGuestsCount = Math.max(0, Math.round(guestsCount) - includedGuests);
+  const extraGuestFeePerNight = Math.max(0, rateCard?.extraGuestFeePerNight ?? 0);
+  const extraGuestFeeTotal = extraGuestsCount * extraGuestFeePerNight * safeNights;
+
+  const cleaningFee = Math.max(0, rateCard?.cleaningFee ?? 0);
+  const securityDeposit = Math.max(0, rateCard?.securityDeposit ?? 0);
+
+  const totalUsd = Math.max(
+    1,
+    Math.round(subtotalUsd - losDiscountUsd - promoDiscountUsd + extraGuestFeeTotal + cleaningFee)
+  );
+
+  const minNightsRequired = Math.max(1, rateCard?.minNights ?? 1);
+  const maxNightsAllowed = Math.max(minNightsRequired, rateCard?.maxNights ?? 365);
+  const advanceNoticeDays = Math.max(0, rateCard?.advanceNoticeDays ?? 0);
+
+  return {
+    nights: safeNights,
+    nightlyBreakdown,
+    subtotalUsd,
+    avgNightlyUsd: Math.round(subtotalUsd / safeNights),
+    losDiscountType,
+    losDiscountPct,
+    losDiscountUsd,
+    promoDiscountType,
+    promoDiscountPct,
+    promoDiscountUsd,
+    extraGuestsCount,
+    extraGuestFeeTotal,
+    cleaningFee,
+    securityDeposit,
+    totalUsd,
+    unavailableDates,
+    bookedDates,
+    blockedDates,
+    minNightsRequired,
+    maxNightsAllowed,
+    belowMinNights: safeNights < minNightsRequired,
+    aboveMaxNights: safeNights > maxNightsAllowed,
+    violatesAdvanceNotice: daysUntilCheckIn < advanceNoticeDays,
+    advanceNoticeDays,
+    seasonSummary: getSeasonForIso(checkInDate),
+  };
+}
+
+export function buildMonthGrid(year: number, monthIndex0: number): Array<string | null> {
+  const firstDay = new Date(year, monthIndex0, 1);
+  const daysInMonth = new Date(year, monthIndex0 + 1, 0).getDate();
+  // Monday-first grid: Mon=0 .. Sun=6
+  const startOffset = (firstDay.getDay() + 6) % 7;
+  const cells: Array<string | null> = [];
+  for (let i = 0; i < startOffset; i++) {
+    cells.push(null);
+  }
+  for (let day = 1; day <= daysInMonth; day++) {
+    cells.push(toIsoDate(new Date(year, monthIndex0, day)));
+  }
+  while (cells.length % 7 !== 0) {
+    cells.push(null);
+  }
+  return cells;
+}
+
+export function findDateRangeOverlap(params: {
+  bookings: BookingRecord[];
+  targetId: string;
+  startDate: string;
+  daysOrNights: number;
+  unitName?: string;
+  unitInventoryCount?: number;
+}): { hasConflict: boolean; conflictingDates: string[] } {
+  const {
+    bookings,
+    targetId,
+    startDate,
+    daysOrDays,
+  } = {
+    bookings: params.bookings,
+    targetId: params.targetId,
+    startDate: params.startDate,
+    daysOrDays: Math.max(1, Math.min(180, Math.round(params.daysOrNights || 1))),
+  };
+  if (!targetId || !/^\d{4}-\d{2}-\d{2}/.test(startDate)) {
+    return { hasConflict: false, conflictingDates: [] };
+  }
+  const map = buildBookedDatesMap({
+    bookings,
+    propertyId: targetId,
+    unitName: params.unitName,
+    unitInventoryCount: params.unitInventoryCount || 1,
+  });
+  const cap = Math.max(1, params.unitInventoryCount || 1);
+  const dates = enumerateNights(startDate, daysOrDays);
+  const conflictingDates: string[] = [];
+  for (const d of dates) {
+    const existing = map.get(d) || [];
+    if (existing.length >= cap) {
+      conflictingDates.push(d);
+    }
+  }
+  return {
+    hasConflict: conflictingDates.length > 0,
+    conflictingDates,
+  };
+}
+
