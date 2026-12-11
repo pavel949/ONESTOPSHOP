@@ -211,10 +211,6 @@ export default function ExperiencesAndCatalog({
     return lang === 'ru' ? SUBCATEGORY_RU_TITLES[sub] || sub : sub;
   };
 
-  // The sub-marketplace the page is currently on (null on the Experiences hub).
-  const currentSub = VERTICALS.find((v) => v.id === 'experiences')?.children.find((c) =>
-    c.verticalIds?.includes(selectedVerticalId)
-  );
 
   const experienceVerticals = useMemo(
     () =>
@@ -225,6 +221,10 @@ export default function ExperiencesAndCatalog({
   );
 
   const [selectedVerticalId, setSelectedVerticalId] = useState<string>(initialVerticalId || 'all');
+  // The sub-marketplace the page is currently on (null on the Experiences hub).
+  const currentSub = VERTICALS.find((v) => v.id === 'experiences')?.children.find((c) =>
+    c.verticalIds?.includes(selectedVerticalId)
+  );
   const [selectedSubcategory, setSelectedSubcategory] = useState<string>('All');
   const [includeFleet, setIncludeFleet] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
