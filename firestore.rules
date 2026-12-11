@@ -700,8 +700,9 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id', 'propertyId', 'ownerId', 'typeId', 'buildingId', 'phaseId', 'unitCode', 'floor', 'name',
           'bedrooms', 'bathrooms', 'areaSqm', 'viewType', 'status', 'offers', 'minRentStayDays', 'photos',
-          'createdAt', 'updatedAt'
+          'approvalStatus', 'createdAt', 'updatedAt'
         ])
+        && (!('approvalStatus' in data) || data.approvalStatus in ['pending', 'approved', 'rejected'])
         && isValidId(data.id) && isValidId(data.propertyId) && isValidId(data.ownerId)
         && (!('typeId' in data) || isValidId(data.typeId))
         && (!('buildingId' in data) || isValidId(data.buildingId))
@@ -718,6 +719,28 @@ service cloud.firestore {
         && rentStayAllowed(data)
         && (!('photos' in data) || (data.photos is list && data.photos.size() <= 10))
         && data.createdAt is timestamp && data.updatedAt is timestamp;
+    }
+
+    // A unit put up by an owner who is not the project operator. Moderated by the project owner or an admin.
+    function listingOfferHonest(data, i) {
+      return data.offers.size() <= i
+        || data.offers[i].mode != 'rent'
+        || ('minRentStayDays' in data && data.offers[i].minStayDays >= data.minRentStayDays);
+    }
+
+    // Offers cannot be walked in rules, so a listing carries at most three and every rent offer
+    // must be covered by minRentStayDays, which rentStayAllowed checks against the project licence.
+    function isValidUnitListing(data) {
+      return isValidPhysicalUnit(data) && ('approvalStatus' in data)
+        && data.offers.size() <= 3
+        && listingOfferHonest(data, 0)
+        && listingOfferHonest(data, 1)
+        && listingOfferHonest(data, 2);
+    }
+
+    function isProjectOperator(propertyId) {
+      return isVerifiedUser()
+        && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
     }
 
     function isValidCatalogVertical(data) {
@@ -1164,7 +1187,7 @@ service cloud.firestore {
       allow list: if resource.data.approvalStatus == 'approved' || (isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin()));
       allow create: if isVerifiedUser() && isValidId(propertyId) && isValidPropertyComplex(incoming())
         && incoming().id == propertyId
-        && incoming().ownerId == request.auth.uid
+        && (incoming().ownerId == request.auth.uid || isAdmin())
         && (incoming().approvalStatus == 'pending' || isAdmin())
         && (isAdmin() || !('legal' in incoming()) || !('reviewedAt' in incoming().legal))
         && incoming().createdAt == request.time
@@ -1274,6 +1297,39 @@ service cloud.firestore {
           && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
         allow delete: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
           && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
+      }
+
+      match /listings/{childId} {
+        allow get: if isValidId(propertyId) && isValidId(childId)
+          && ((resource.data.approvalStatus == 'approved'
+                && get(/databases/$(database)/documents/properties/$(propertyId)).data.approvalStatus == 'approved')
+              || (isVerifiedUser() && resource.data.ownerId == request.auth.uid)
+              || isProjectOperator(propertyId));
+        allow list: if isValidId(propertyId)
+          && ((resource.data.approvalStatus == 'approved'
+                && get(/databases/$(database)/documents/properties/$(propertyId)).data.approvalStatus == 'approved')
+              || (isVerifiedUser() && resource.data.ownerId == request.auth.uid)
+              || isProjectOperator(propertyId));
+        allow create: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
+          && isValidUnitListing(incoming())
+          && incoming().id == childId
+          && incoming().propertyId == propertyId
+          && incoming().ownerId == request.auth.uid
+          && get(/databases/$(database)/documents/properties/$(propertyId)).data.approvalStatus == 'approved'
+          && (incoming().approvalStatus == 'pending' || isProjectOperator(propertyId))
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
+          && isValidUnitListing(incoming())
+          && incoming().id == existing().id
+          && incoming().propertyId == existing().propertyId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (isProjectOperator(propertyId)
+              || (existing().ownerId == request.auth.uid && incoming().approvalStatus == 'pending'));
+        allow delete: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
+          && (existing().ownerId == request.auth.uid || isProjectOperator(propertyId));
       }
 
       match /units/{childId} {

@@ -11,7 +11,9 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { deleteDoc, doc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
+import { generateBulkUnits } from '../src/domain/bulkUnits';
+import { investmentToProject, stayToProject } from '../src/domain/legacyMigration';
 import { buildBuildingBody, buildPhaseBody, buildResaleUnitBody, unitExtrasFor } from '../src/domain/propertyBodies';
 
 let env: RulesTestEnvironment;
@@ -314,5 +316,137 @@ describe('structure written by the studio is accepted by the rules', () => {
     const resale = buildResaleUnitBody('prop_s', 'ownerA', { typeId: 'unit_1', unitCode: 'A-204', name: '1BR Layout', bedrooms: 1, bathrooms: 1, areaSqm: 48, extras }, sale);
     batch.set(doc(db, 'properties', 'prop_s', 'units', resale.id), { ...resale, status: 'available', createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
     await assertSucceeds(batch.commit());
+  });
+});
+
+describe('bulk units are accepted by the rules', () => {
+  it('owner writes 400 generated units in one batch and a second chunk after it', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'properties', 'prop_bulk'), {
+        id: 'prop_bulk', destinationId: 'phuket', title: 'Bulk Tower', propertyClass: 'condo', dealModes: ['buy_new'],
+        area: 'Kata', ownershipType: 'freehold', ownerId: 'ownerA', approvalStatus: 'approved',
+        legal: { rentalLicense: 'residential_only' },
+      });
+    });
+    const db = env.authenticatedContext('ownerA', { email: 'o@example.com', email_verified: true }).firestore();
+    const { units, errors } = generateBulkUnits({
+      buildingLabel: 'A', floorFrom: 1, floorTo: 50, perFloor: 10, templates: {},
+      fallback: { bedrooms: 1, bathrooms: 1, areaSqm: 35 }, basePrice: 4_000_000, priceStepPerFloor: 50_000,
+      kind: 'new', tenures: ['leasehold_30'],
+    });
+    assert.equal(errors.length, 0);
+    assert.equal(units.length, 500);
+    const write = (slice: typeof units) => {
+      const batch = writeBatch(db);
+      for (const u of slice) {
+        batch.set(doc(db, 'properties', 'prop_bulk', 'units', u.id), {
+          id: u.id, propertyId: 'prop_bulk', ownerId: 'ownerA', unitCode: u.unitCode, floor: u.floor, name: u.name,
+          bedrooms: u.bedrooms, bathrooms: u.bathrooms, areaSqm: u.areaSqm, status: 'available', offers: u.offers,
+          createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+        });
+      }
+      return batch.commit();
+    };
+    await assertSucceeds(write(units.slice(0, 400)));
+    await assertSucceeds(write(units.slice(400)));
+  });
+});
+
+describe('units listed by owners inside someone else\'s project', () => {
+  const user = (uid: string) => env.authenticatedContext(uid, { email: `${uid}@example.com`, email_verified: true }).firestore();
+  const listing = (over: Record<string, unknown> = {}) => ({
+    id: 'l1', propertyId: 'prop_ext', ownerId: 'seller1', unitCode: 'A-1204', floor: 12, name: 'A 1204',
+    bedrooms: 1, bathrooms: 1, areaSqm: 40, status: 'available', approvalStatus: 'pending',
+    offers: [{ mode: 'sale', kind: 'resale', price: 5_000_000, tenures: ['leasehold_30'] }],
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...over,
+  });
+  const ref = (db: ReturnType<typeof user>, id = 'l1') => doc(db, 'properties', 'prop_ext', 'listings', id);
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'properties', 'prop_ext'), {
+        id: 'prop_ext', destinationId: 'phuket', title: 'Existing Condo', propertyClass: 'condo', dealModes: ['buy_resale'],
+        area: 'Kata', ownershipType: 'freehold', ownerId: 'developer1', approvalStatus: 'approved',
+        legal: { rentalLicense: 'residential_only' },
+      });
+      await setDoc(doc(db, 'properties', 'prop_draft'), {
+        id: 'prop_draft', destinationId: 'phuket', title: 'Draft', propertyClass: 'condo', dealModes: ['buy_resale'],
+        area: 'Kata', ownershipType: 'freehold', ownerId: 'developer1', approvalStatus: 'pending',
+      });
+    });
+  });
+
+  it('a verified user may add a pending unit to an approved project', async () => {
+    await assertSucceeds(setDoc(ref(user('seller1')), listing()));
+  });
+  it('cannot approve their own unit on creation or later', async () => {
+    await assertFails(setDoc(ref(user('seller1')), listing({ approvalStatus: 'approved' })));
+    await assertSucceeds(setDoc(ref(user('seller1')), listing()));
+    await assertFails(updateDoc(ref(user('seller1')), { approvalStatus: 'approved', updatedAt: serverTimestamp() }));
+  });
+  it('cannot add a unit to a project that is not approved', async () => {
+    await assertFails(setDoc(doc(user('seller1'), 'properties', 'prop_draft', 'listings', 'l1'), listing({ propertyId: 'prop_draft' })));
+  });
+  it('cannot list a unit for someone else', async () => {
+    await assertFails(setDoc(ref(user('seller1')), listing({ ownerId: 'someone_else' })));
+  });
+  it('the project owner approves, and then the public can read it', async () => {
+    await assertSucceeds(setDoc(ref(user('seller1')), listing()));
+    await assertSucceeds(updateDoc(ref(user('developer1')), { approvalStatus: 'approved', updatedAt: serverTimestamp() }));
+    await assertSucceeds(getDocs(query(collection(user('visitor'), 'properties', 'prop_ext', 'listings'), where('approvalStatus', '==', 'approved'))));
+  });
+  it('a pending unit is hidden from other users but visible to its owner and the project owner', async () => {
+    await assertSucceeds(setDoc(ref(user('seller1')), listing()));
+    await assertFails(getDocs(query(collection(user('visitor'), 'properties', 'prop_ext', 'listings'), where('approvalStatus', '==', 'pending'))));
+    await assertSucceeds(getDocs(query(collection(user('seller1'), 'properties', 'prop_ext', 'listings'), where('ownerId', '==', 'seller1'))));
+    await assertSucceeds(getDocs(collection(user('developer1'), 'properties', 'prop_ext', 'listings')));
+  });
+  it('editing an approved unit sends it back to moderation', async () => {
+    await assertSucceeds(setDoc(ref(user('seller1')), listing()));
+    await assertSucceeds(updateDoc(ref(user('developer1')), { approvalStatus: 'approved', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref(user('seller1')), { areaSqm: 41, updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(ref(user('seller1')), { areaSqm: 41, approvalStatus: 'pending', updatedAt: serverTimestamp() }));
+  });
+  it('a nightly rental cannot be offered in a project without a verified hotel licence', async () => {
+    await assertFails(setDoc(ref(user('seller1')), listing({ offers: [{ mode: 'rent', minStayDays: 3, pricePerNight: 2000 }] })));
+    await assertFails(setDoc(ref(user('seller1')), listing({ minRentStayDays: 3, offers: [{ mode: 'rent', minStayDays: 3, pricePerNight: 2000 }] })));
+    await assertFails(setDoc(ref(user('seller1')), listing({ minRentStayDays: 30, offers: [{ mode: 'rent', minStayDays: 3, pricePerNight: 2000 }] })));
+    await assertSucceeds(setDoc(ref(user('seller1')), listing({ minRentStayDays: 30, offers: [{ mode: 'rent', minStayDays: 30, pricePerMonth: 30000 }] })));
+  });
+  it('the owner of the unit can delete it', async () => {
+    await assertSucceeds(setDoc(ref(user('seller1')), listing()));
+    await assertSucceeds(deleteDoc(ref(user('seller1'))));
+  });
+});
+
+describe('legacy stays and investments migrated into projects', () => {
+  const stay = stayToProject({
+    id: 's1', destinationId: 'phuket', title: 'Kata Villa', type: 'villa', area: 'Kata' as never, pricePerNight: 3000, pricePerMonth: 60000,
+    rating: 4.8, image: 'x', amenities: ['Pool'], occupancyRate: 70, adr: 3000, description: 'Villa', ownerId: 'owner9', approvalStatus: 'approved',
+  });
+  const inv = investmentToProject({
+    id: 'i1', destinationId: 'phuket', title: 'Yield Condo', area: 'Kata' as never, purchasePrice: 6_000_000, projectedYield: 7, occupancyRate: 75,
+    annualRevenue: 1, maintenanceCost: 1, image: 'x', description: 'd', status: 'available', ownerId: 'owner9', approvalStatus: 'approved',
+  });
+  const write = (db: ReturnType<typeof env.authenticatedContext>['firestore'] extends () => infer R ? R : never, m: typeof stay) => {
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'properties', m.project.id), { ...m.project, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    batch.set(doc(db, 'properties', m.project.id, 'unitTypes', m.unitType.id), { ...m.unitType, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    return batch.commit();
+  };
+
+  it('an admin can write migrated projects for their original owners', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'admins', 'adminUid'), { uid: 'adminUid' });
+    });
+    const db = env.authenticatedContext('adminUid', { email: 'a@example.com', email_verified: true }).firestore();
+    await assertSucceeds(write(db, stay));
+    await assertSucceeds(write(db, inv));
+  });
+
+  it('a regular user still cannot create a project in someone else\'s name', async () => {
+    const db = env.authenticatedContext('someone', { email: 's@example.com', email_verified: true }).firestore();
+    await assertFails(write(db, { ...stay, project: { ...stay.project, approvalStatus: 'pending' as const } }));
   });
 });
