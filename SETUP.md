@@ -47,7 +47,8 @@ npx firebase-tools deploy --only firestore:rules,storage --project gen-lang-clie
 |---|---|---|
 | `PAYMENT_SIGNING_SECRET` | Любая случайная строка ≥ 32 символов, например `openssl rand -hex 32` | Подпись платёжных сессий и чеков |
 | `STRIPE_SECRET_KEY` | Stripe Dashboard → Developers → API keys → Secret key (`sk_live_…` / `sk_test_…`) | Реальная оплата картой / Apple Pay через Stripe Checkout |
-| `STRIPE_WEBHOOK_SECRET` | Stripe → Developers → Webhooks → Add endpoint `https://<ваш-домен>/api/stripe/webhook`, событие `checkout.session.completed` → Signing secret (`whsec_…`) | Подтверждение оплаты сервером |
+| `STRIPE_WEBHOOK_SECRET` | Stripe → Developers → Webhooks → Add endpoint `https://<ваш-домен>/api/stripe/webhook`, события `checkout.session.completed` и `checkout.session.expired` → Signing secret (`whsec_…`) | Подтверждение оплаты сервером |
+| `ADMIN_EMAILS` | Через запятую: email администраторов, которым разрешён серверный возврат `/api/ledger/refund` (дополнительно к документам `admins/{uid}`) | Возвраты денег |
 | `GEMINI_API_KEY` | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | AI-гид и инвест-аналитика |
 | `GOOGLE_MAPS_API_KEY` | Google Cloud Console → APIs & Services → Credentials → API key. Включите **Maps JavaScript API** и **Places API (New)**. Ограничение: HTTP referrers = ваш домен | Карты и поиск адресов/районов/мест во всех формах |
 | `APP_URL` | Публичный адрес приложения | Возврат из Stripe после оплаты |
