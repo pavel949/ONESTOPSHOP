@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { generateBulkUnits, parseUnitsCsv } from '../src/domain/bulkUnits';
 import { buildListingBody } from '../src/domain/unitListing';
 import { hideMigrated, investmentToProject, migratedProjectId, stayToProject } from '../src/domain/legacyMigration';
+import { discountWithinSession, minimumLongStayTotal, minimumShortStayTotal, splitIsConsistent } from '../src/domain/pricing';
 import { seedDocumentPaths } from '../src/data/seedPaths';
 import { test } from 'node:test';
 import {
@@ -277,4 +278,32 @@ test('demo purge: seed paths are unique, cover children, and keep configuration'
   assert.ok(!roots.has('destinations'), 'destinations are configuration, not demo content');
   assert.ok(!roots.has('catalogVerticals'), 'vertical definitions are configuration, not demo content');
   assert.ok(!roots.has('bookings') && !roots.has('invoices'), 'customer records are never purged');
+});
+
+test('pricing: long-stay floor is the listed monthly rate times the months, less one dollar of rounding', () => {
+  assert.equal(minimumLongStayTotal(2000, 3), 5999);
+  assert.equal(minimumLongStayTotal(0, 3), 0, 'no listed price means no floor');
+});
+
+test('pricing: short-stay floor never exceeds what the storefront quotes, whatever promo applies', () => {
+  const rateCard = { earlyBirdDiscountPct: 10, lastMinuteDiscountPct: 15, cleaningFee: 50, weeklyDiscountPct: 5 };
+  const floor = minimumShortStayTotal({ checkInDate: '2027-06-07', nights: 7, baseNightlyRate: 100, rateCard });
+  assert.ok(floor > 0);
+  // The most generous promo (15%) off 7 nights at 100, less the 5% weekly discount, plus cleaning.
+  assert.ok(floor <= Math.round(700 * 0.95 * 0.85 + 50));
+  assert.ok(floor >= Math.round(700 * 0.95 * 0.85 + 50) - 2);
+  assert.equal(minimumShortStayTotal({ checkInDate: '2027-06-07', nights: 7, baseNightlyRate: 0 }), 0);
+});
+
+test('pricing: a discount is bounded by what the payment session granted', () => {
+  assert.equal(discountWithinSession({ sessionGrossUsd: 1000, sessionNetUsd: 880, invoiceDiscounts: [120], invoiceCount: 1 }), true);
+  assert.equal(discountWithinSession({ sessionGrossUsd: 1000, sessionNetUsd: 880, invoiceDiscounts: [400], invoiceCount: 1 }), false);
+  assert.equal(discountWithinSession({ sessionGrossUsd: 1000, sessionNetUsd: 1000, invoiceDiscounts: [0, 0], invoiceCount: 2 }), true);
+});
+
+test('pricing: commission and payout must add up and the partner cannot receive more than was paid', () => {
+  assert.equal(splitIsConsistent({ amount: 1000, platformCommission: 150, providerPayout: 850 }), true);
+  assert.equal(splitIsConsistent({ amount: 1000, platformCommission: 0, providerPayout: 1200 }), false);
+  assert.equal(splitIsConsistent({ amount: 1000, platformCommission: -50, providerPayout: 1050 }), false);
+  assert.equal(splitIsConsistent({ amount: 1000 }), true, 'legacy invoices without a split are left to other checks');
 });

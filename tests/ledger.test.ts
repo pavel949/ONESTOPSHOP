@@ -2,6 +2,7 @@
  * End-to-end check of the server settlement ledger against the Firebase emulators.
  * Run: npm run test:ledger
  */
+import { createHmac } from 'node:crypto';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,6 +16,7 @@ const AUTH_HOST = process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099';
 const app = initializeApp({ projectId: 'demo-onestop' }, 'ledger-test');
 const db = getFirestore(app);
 let server: ChildProcess;
+const WEBHOOK_SECRET = 'whsec_test_0123456789';
 let idToken = '';
 let uid = '';
 
@@ -75,6 +77,7 @@ before(async () => {
       PAYMENT_SIGNING_SECRET: 'test-signing-secret-0123456789abcdef',
       ALLOW_SIMULATED_PAYMENTS: 'true',
       STRIPE_SECRET_KEY: '',
+      STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
     },
     stdio: 'inherit',
     detached: true,
@@ -174,5 +177,166 @@ describe('server ledger', () => {
     const free = await reserveUnit({ id: 'free', stayId: 'prop_lic', unitId: 'ut_one', checkInDate: '2027-04-06', days: 2 });
     const ok = await post('/api/ledger/settle', { sessionId: free.sessionId });
     assert.notEqual(ok.json.state, 'review', JSON.stringify(ok.json));
+  });
+});
+
+describe('server pricing checks', () => {
+  async function reserveProject(o: {
+    id: string; unitId?: string; count: number; unit: 'months' | 'days'; checkInDate: string;
+    amount: number; discount?: number; sessionAmount?: number; split?: { platformCommission: number; providerPayout: number };
+  }) {
+    const session = await post('/api/payments/session', { amountUsd: o.sessionAmount ?? o.amount, paymentMethod: 'card', itemTitle: 'Unit' });
+    assert.equal(session.status, 200, JSON.stringify(session.json));
+    const sessionId = session.json.sessionId as string;
+    const bookingId = `bk_${o.id}`;
+    await db.doc(`bookings/${bookingId}`).set({
+      id: bookingId, userId: uid, stayId: 'prop_px', ...(o.unitId ? { unitId: o.unitId } : {}), durationMonths: o.count, durationUnit: o.unit,
+      monthlyRate: 1, status: 'pending', paymentMethod: 'card', checkInDate: o.checkInDate, createdAt: new Date(),
+    });
+    await db.doc(`invoices/inv_${bookingId}`).set({
+      id: `inv_${bookingId}`, userId: uid, amount: o.amount, ...(o.discount ? { discountAmount: o.discount } : {}), ...(o.split || {}),
+      status: 'unpaid', referenceId: bookingId, billingType: 'rental', paymentReference: sessionId,
+    });
+    return sessionId;
+  }
+
+  before(async () => {
+    await db.doc('properties/prop_px').set({ id: 'prop_px', minPricePerMonth: 1800, minPricePerNight: 90, legal: { rentalLicense: 'hotel_licensed', reviewedAt: '2026-12-11' } });
+    await db.doc('properties/prop_px/unitTypes/ut_a').set({ id: 'ut_a', availableCount: 5, pricePerMonth: 2000, pricePerNight: 100 });
+  });
+
+  it('sends a long lease priced below the unit\'s listed monthly rate to review, and accepts the listed price', async () => {
+    const low = await reserveProject({ id: 'long_low', unitId: 'ut_a', count: 2, unit: 'months', checkInDate: '2027-05-01', amount: 3000 });
+    const r1 = await post('/api/ledger/settle', { sessionId: low });
+    assert.equal(r1.json.state, 'review', JSON.stringify(r1.json));
+    assert.match(String(r1.json.message), /below the listed price/);
+    const ok = await reserveProject({ id: 'long_ok', unitId: 'ut_a', count: 2, unit: 'months', checkInDate: '2027-05-01', amount: 4000 });
+    const r2 = await post('/api/ledger/settle', { sessionId: ok });
+    assert.equal(r2.json.state, 'escrow', JSON.stringify(r2.json));
+  });
+
+  it('applies the same check to short stays using the nightly rate', async () => {
+    const low = await reserveProject({ id: 'short_low', unitId: 'ut_a', count: 5, unit: 'days', checkInDate: '2027-06-07', amount: 200 });
+    assert.equal((await post('/api/ledger/settle', { sessionId: low })).json.state, 'review');
+    const ok = await reserveProject({ id: 'short_ok', unitId: 'ut_a', count: 5, unit: 'days', checkInDate: '2027-06-07', amount: 700 });
+    const r = await post('/api/ledger/settle', { sessionId: ok });
+    assert.equal(r.json.state, 'escrow', JSON.stringify(r.json));
+  });
+
+  it('refuses a discount larger than the promo code on the payment session allows', async () => {
+    const sessionId = await reserveProject({ id: 'disc', unitId: 'ut_a', count: 1, unit: 'months', checkInDate: '2027-07-01', amount: 2000, discount: 1500 });
+    const r = await post('/api/ledger/settle', { sessionId });
+    assert.equal(r.json.state, 'review');
+    assert.match(String(r.json.message), /Discount/);
+  });
+
+  it('refuses a commission and payout that do not add up to the invoice', async () => {
+    const sessionId = await reserveProject({
+      id: 'split', unitId: 'ut_a', count: 1, unit: 'months', checkInDate: '2027-08-01', amount: 2000,
+      split: { platformCommission: 0, providerPayout: 2400 },
+    });
+    const r = await post('/api/ledger/settle', { sessionId });
+    assert.equal(r.json.state, 'review');
+    assert.match(String(r.json.message), /add up/);
+  });
+});
+
+describe('stripe webhook', () => {
+  async function webhook(event: Record<string, unknown>, secret = WEBHOOK_SECRET) {
+    const raw = JSON.stringify(event);
+    const t = Math.floor(Date.now() / 1000);
+    const v1 = createHmac('sha256', secret).update(`${t}.${raw}`).digest('hex');
+    const res = await fetch(`${BASE}/api/stripe/webhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Stripe-Signature': `t=${t},v1=${v1}` },
+      body: raw,
+    });
+    return { status: res.status, text: await res.text() };
+  }
+  const completed = (id: string, sessionId: string, amountCents: number, extra: Record<string, unknown> = {}) => ({
+    id, type: 'checkout.session.completed',
+    data: { object: { metadata: { sessionId, uid }, payment_status: 'paid', amount_total: amountCents, currency: 'usd', payment_intent: 'pi_test_1', ...extra } },
+  });
+  async function open(amount: number, id: string) {
+    const session = await post('/api/payments/session', { amountUsd: amount, paymentMethod: 'card', itemTitle: 'Villa' });
+    const sessionId = session.json.sessionId as string;
+    const bookingId = `bk_${id}`;
+    await db.doc(`bookings/${bookingId}`).set({ id: bookingId, userId: uid, stayId: 'stay_1', durationMonths: 1, monthlyRate: 1000, status: 'pending', paymentMethod: 'card', createdAt: new Date() });
+    await db.doc(`invoices/inv_${bookingId}`).set({ id: `inv_${bookingId}`, userId: uid, amount, status: 'unpaid', referenceId: bookingId, billingType: 'rental', paymentReference: sessionId });
+    return { sessionId, bookingId };
+  }
+
+  it('rejects a bad signature', async () => {
+    const { sessionId } = await open(1000, 'wh_sig');
+    const r = await webhook(completed('evt_sig', sessionId, 100000), 'whsec_wrong');
+    assert.equal(r.status, 400);
+  });
+
+  it('moves a fully paid session to escrow once, and ignores a replayed event', async () => {
+    const { sessionId, bookingId } = await open(1000, 'wh_ok');
+    const first = await webhook(completed('evt_ok_1', sessionId, 100000));
+    assert.equal(first.status, 200);
+    assert.match(first.text, /"outcome":"escrow"/);
+    assert.equal((await db.doc(`invoices/inv_${bookingId}`).get()).data()?.status, 'escrow');
+    assert.equal((await db.doc(`paymentSessions/${sessionId}`).get()).data()?.stripePaymentIntent, 'pi_test_1');
+    const again = await webhook(completed('evt_ok_1', sessionId, 100000));
+    assert.match(again.text, /"outcome":"duplicate"/);
+  });
+
+  it('does not accept a payment whose amount differs from the invoices', async () => {
+    const { sessionId, bookingId } = await open(1000, 'wh_short');
+    const r = await webhook(completed('evt_short', sessionId, 5000));
+    assert.match(r.text, /amount_mismatch/);
+    const inv = (await db.doc(`invoices/inv_${bookingId}`).get()).data();
+    assert.equal(inv?.status, 'unpaid');
+    assert.equal(inv?.reviewRequired, true);
+  });
+
+  it('releases the hold when a checkout session expires', async () => {
+    const { sessionId, bookingId } = await open(1000, 'wh_exp');
+    const r = await webhook({ id: 'evt_exp', type: 'checkout.session.expired', data: { object: { metadata: { sessionId, uid } } } });
+    assert.match(r.text, /"outcome":"released"/);
+    assert.equal((await db.doc(`bookings/${bookingId}`).get()).data()?.status, 'cancelled');
+  });
+});
+
+describe('administrator refund', () => {
+  async function escrowed(id: string, viaStripe: boolean) {
+    const session = await post('/api/payments/session', { amountUsd: 500, paymentMethod: 'card', itemTitle: 'Villa' });
+    const sessionId = session.json.sessionId as string;
+    const bookingId = `bk_${id}`;
+    await db.doc(`bookings/${bookingId}`).set({ id: bookingId, userId: uid, stayId: 'stay_1', durationMonths: 1, monthlyRate: 500, status: 'escrow', paymentMethod: 'card', createdAt: new Date() });
+    await db.doc(`invoices/inv_${bookingId}`).set({ id: `inv_${bookingId}`, userId: uid, amount: 500, status: 'escrow', referenceId: bookingId, billingType: 'rental', paymentReference: sessionId });
+    await db.doc(`inventoryLocks/stay_1__2027-09-0${id.length % 9}`).set({ resourceId: 'stay_1', slot: '2027-09-01', bookingId, userId: uid });
+    if (viaStripe) await db.doc(`paymentSessions/${sessionId}`).update({ stripePaymentIntent: 'pi_test_refund' });
+    return { bookingId, invoiceId: `inv_${bookingId}` };
+  }
+
+  it('refuses a refund from someone who is not an administrator', async () => {
+    const { invoiceId } = await escrowed('rf_guest', false);
+    const r = await post('/api/ledger/refund', { invoiceId });
+    assert.equal(r.status, 403);
+    assert.equal((await db.doc(`invoices/${invoiceId}`).get()).data()?.status, 'escrow');
+  });
+
+  it('lets an administrator refund: invoice refunded, booking cancelled, nights released, audit written', async () => {
+    await db.doc(`admins/${uid}`).set({ uid, email: 'admin@example.com', createdAt: new Date() });
+    const { bookingId, invoiceId } = await escrowed('rf_manual', false);
+    const r = await post('/api/ledger/refund', { invoiceId });
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.equal(r.json.mode, 'manual');
+    assert.equal((await db.doc(`invoices/${invoiceId}`).get()).data()?.status, 'refunded');
+    assert.equal((await db.doc(`bookings/${bookingId}`).get()).data()?.status, 'cancelled');
+    assert.equal((await db.collection('inventoryLocks').where('bookingId', '==', bookingId).get()).size, 0);
+    assert.equal((await db.doc(`auditLog/refund_${invoiceId}`).get()).exists, true);
+    const again = await post('/api/ledger/refund', { invoiceId });
+    assert.equal(again.status, 409, 'a refunded invoice cannot be refunded twice');
+  });
+
+  it('will not mark a card payment refunded when Stripe is not configured', async () => {
+    const { invoiceId } = await escrowed('rf_card', true);
+    const r = await post('/api/ledger/refund', { invoiceId });
+    assert.equal(r.status, 503);
+    assert.equal((await db.doc(`invoices/${invoiceId}`).get()).data()?.status, 'escrow');
   });
 });

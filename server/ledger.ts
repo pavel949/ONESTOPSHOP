@@ -15,6 +15,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, FieldValue, type Firestore } from 'firebase-admin/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 import { minAllowedStayDays, rangesOverlap, stayRange } from '../src/domain/realEstate';
+import { discountWithinSession, minimumLongStayTotal, minimumShortStayTotal, splitIsConsistent } from '../src/domain/pricing';
 
 type PaymentMethod = 'card' | 'promptpay_qr' | 'apple_pay' | 'bank_wire' | 'manager_invoice';
 const ONLINE_METHODS: PaymentMethod[] = ['card', 'apple_pay'];
@@ -112,6 +113,38 @@ interface InvoiceDoc {
   paymentMethod?: string;
   paymentReference?: string;
   discountAmount?: number;
+  platformCommission?: number;
+  providerPayout?: number;
+}
+
+/**
+ * Floor for a booking in a unified project (`properties`): the unit type's own listed price
+ * (or the project minimum when the booking names no unit), through the same rate-card rules the
+ * storefront quotes with. Returns undefined when the booking is not for a project.
+ */
+async function projectPriceFloor(b: {
+  stayId: string;
+  unitId?: string;
+  durationMonths: number;
+  durationUnit?: string;
+  checkInDate?: string;
+}): Promise<number | undefined> {
+  const db = adminDb!;
+  const projectSnap = await db.collection('properties').doc(b.stayId).get();
+  if (!projectSnap.exists) return undefined;
+  const project = projectSnap.data()!;
+  const unit = b.unitId ? (await db.collection('properties').doc(b.stayId).collection('unitTypes').doc(b.unitId).get()).data() : undefined;
+  const count = Math.max(1, Number(b.durationMonths) || 1);
+  if (b.durationUnit === 'days') {
+    return minimumShortStayTotal({
+      checkInDate: b.checkInDate || new Date().toISOString().slice(0, 10),
+      nights: count,
+      baseNightlyRate: Number(unit?.pricePerNight) || Number(project.minPricePerNight) || 0,
+      rateCard: project.rateCard,
+      unitId: b.unitId,
+    });
+  }
+  return minimumLongStayTotal(Number(unit?.pricePerMonth) || Number(project.minPricePerMonth) || 0, count);
 }
 
 /**
@@ -123,14 +156,21 @@ async function priceFloorFor(inv: InvoiceDoc): Promise<number | null> {
   const db = adminDb;
   const bookingSnap = await db.collection('bookings').doc(inv.referenceId).get();
   if (bookingSnap.exists) {
-    const b = bookingSnap.data() as { stayId: string; durationMonths: number; durationUnit?: string; monthlyRate: number };
+    const b = bookingSnap.data() as {
+      stayId: string;
+      unitId?: string;
+      checkInDate?: string;
+      durationMonths: number;
+      durationUnit?: string;
+      monthlyRate: number;
+    };
+    const exact = await projectPriceFloor(b);
+    if (exact !== undefined) return exact > 0 ? exact : null;
     const units = Math.max(1, Number(b.durationMonths) || 1);
     const lookups: Array<[string, (d: FirebaseFirestore.DocumentData) => number | null]> = [
       ['stays', (d) => (b.durationUnit === 'days' ? d.pricePerNight : d.pricePerMonth) ?? null],
       ['charters', (d) => d.pricePerDay ?? null],
       ['catalogOfferings', (d) => d.priceAmount ?? null],
-      // Complex units carry seasonal calendars; the booked unit rate is checked against itself.
-      ['properties', () => Number(b.monthlyRate) || null],
     ];
     for (const [col, rateOf] of lookups) {
       const snap = await db.collection(col).doc(b.stayId).get();
@@ -212,7 +252,7 @@ async function loadSessionInvoices(sessionId: string, uid: string) {
   return snap.docs.map((d) => d.data() as InvoiceDoc);
 }
 
-async function moveToEscrow(invoices: InvoiceDoc[], sessionId: string, via: string): Promise<void> {
+async function moveToEscrow(invoices: InvoiceDoc[], sessionId: string, via: string, sessionExtra: Record<string, unknown> = {}): Promise<void> {
   const db = adminDb!;
   const batch = db.batch();
   for (const inv of invoices) {
@@ -244,7 +284,15 @@ async function moveToEscrow(invoices: InvoiceDoc[], sessionId: string, via: stri
     status: 'paid',
     paidVia: via,
     paidAt: FieldValue.serverTimestamp(),
+    ...sessionExtra,
   });
+  await batch.commit();
+}
+
+async function flagForReview(invoices: InvoiceDoc[]): Promise<void> {
+  const db = adminDb!;
+  const batch = db.batch();
+  for (const inv of invoices) batch.update(db.collection('invoices').doc(inv.id), { reviewRequired: true, updatedAt: FieldValue.serverTimestamp() });
   await batch.commit();
 }
 
@@ -252,7 +300,13 @@ async function settle(sessionId: string, uid: string): Promise<{ state: SettleSt
   const db = adminDb!;
   const sessionSnap = await db.collection('paymentSessions').doc(sessionId).get();
   if (!sessionSnap.exists) return { state: 'not_found' };
-  const session = sessionSnap.data() as { uid: string | null; netAmountUsd: number; paymentMethod: PaymentMethod; status: string };
+  const session = sessionSnap.data() as {
+    uid: string | null;
+    grossAmountUsd?: number;
+    netAmountUsd: number;
+    paymentMethod: PaymentMethod;
+    status: string;
+  };
   if (session.uid && session.uid !== uid) return { state: 'not_found' };
   if (session.status === 'paid') return { state: 'escrow' };
 
@@ -261,6 +315,22 @@ async function settle(sessionId: string, uid: string): Promise<{ state: SettleSt
   // Bundles write one invoice per item; settle only once the whole quote is present.
   if (Math.abs(total - session.netAmountUsd) > invoices.length + 1) {
     return { state: total < session.netAmountUsd ? 'incomplete' : 'review', message: 'Invoice total does not match the payment quote' };
+  }
+  if (
+    !discountWithinSession({
+      sessionGrossUsd: Number(session.grossAmountUsd) || 0,
+      sessionNetUsd: Number(session.netAmountUsd) || 0,
+      invoiceDiscounts: invoices.map((i) => Number(i.discountAmount) || 0),
+      invoiceCount: invoices.length,
+    })
+  ) {
+    await flagForReview(invoices);
+    return { state: 'review', message: 'Discount is larger than the promo code allows; sent to manual review' };
+  }
+  const badSplit = invoices.find((i) => !splitIsConsistent({ amount: Number(i.amount) || 0, platformCommission: i.platformCommission, providerPayout: i.providerPayout }));
+  if (badSplit) {
+    await flagForReview([badSplit]);
+    return { state: 'review', message: 'Commission and payout do not add up; sent to manual review' };
   }
   for (const inv of invoices) {
     const floor = await priceFloorFor(inv);
@@ -294,6 +364,23 @@ function verifyStripeSignature(raw: Buffer, header: string, secret: string): boo
   return expected.length === parts.v1.length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(parts.v1));
 }
 
+/** Cancels an unpaid booking, refunds its unpaid invoice record and frees its inventory locks. */
+async function releaseBookingHold(bookingId: string, reason: string): Promise<boolean> {
+  const db = adminDb!;
+  const bookingRef = db.collection('bookings').doc(bookingId);
+  const bookingSnap = await bookingRef.get();
+  if (!bookingSnap.exists || bookingSnap.data()!.status !== 'pending') return false;
+  const invSnap = await db.collection('invoices').where('referenceId', '==', bookingId).limit(5).get();
+  if (invSnap.docs.some((d) => d.data().status !== 'unpaid')) return false;
+  const locks = await db.collection('inventoryLocks').where('bookingId', '==', bookingId).limit(400).get();
+  const batch = db.batch();
+  batch.update(bookingRef, { status: 'cancelled', cancellationReason: reason, updatedAt: FieldValue.serverTimestamp() });
+  invSnap.docs.forEach((d) => batch.update(d.ref, { status: 'refunded', refundedAtText: new Date().toISOString().slice(0, 10), updatedAt: FieldValue.serverTimestamp() }));
+  locks.docs.forEach((l) => batch.delete(l.ref));
+  await batch.commit();
+  return true;
+}
+
 /** Releases unpaid online holds so abandoned checkouts don't block inventory. */
 async function sweepExpiredHolds(): Promise<void> {
   if (!adminDb) return;
@@ -303,15 +390,63 @@ async function sweepExpiredHolds(): Promise<void> {
   for (const doc of stale.docs) {
     const b = doc.data() as { paymentMethod?: string };
     if (!b.paymentMethod || !ONLINE_METHODS.includes(b.paymentMethod as PaymentMethod)) continue;
-    const invSnap = await db.collection('invoices').where('referenceId', '==', doc.id).limit(1).get();
-    if (invSnap.docs.some((d) => d.data().status !== 'unpaid')) continue;
-    const locks = await db.collection('inventoryLocks').where('bookingId', '==', doc.id).limit(400).get();
-    const batch = db.batch();
-    batch.update(doc.ref, { status: 'cancelled', cancellationReason: 'Payment not completed in time', updatedAt: FieldValue.serverTimestamp() });
-    invSnap.docs.forEach((d) => batch.update(d.ref, { status: 'refunded', refundedAtText: new Date().toISOString().slice(0, 10), updatedAt: FieldValue.serverTimestamp() }));
-    locks.docs.forEach((l) => batch.delete(l.ref));
-    await batch.commit();
+    await releaseBookingHold(doc.id, 'Payment not completed in time');
   }
+}
+
+interface StripeEvent {
+  id: string;
+  type: string;
+  data: {
+    object: {
+      metadata?: { sessionId?: string; uid?: string };
+      payment_status?: string;
+      amount_total?: number;
+      currency?: string;
+      payment_intent?: string;
+    };
+  };
+}
+
+/**
+ * Applies one verified Stripe event. Safe to deliver twice: handled event ids are stored, and a
+ * payment is only accepted when the amount Stripe collected equals the invoices on the session.
+ */
+export async function handleStripeEvent(event: StripeEvent): Promise<string> {
+  const db = adminDb!;
+  const seenRef = db.collection('stripeEvents').doc(event.id);
+  if ((await seenRef.get()).exists) return 'duplicate';
+
+  const obj = event.data.object;
+  const { sessionId, uid } = obj.metadata || {};
+  let outcome = 'ignored';
+
+  if (sessionId && uid) {
+    if (event.type === 'checkout.session.completed' && obj.payment_status === 'paid') {
+      const unpaid = (await loadSessionInvoices(sessionId, uid)).filter((i) => i.status === 'unpaid');
+      if (unpaid.length === 0) {
+        outcome = 'nothing_to_settle';
+      } else {
+        const expectedCents = Math.round(unpaid.reduce((sum, i) => sum + Number(i.amount), 0) * 100);
+        const flagged = unpaid.some((i) => (i as InvoiceDoc & { reviewRequired?: boolean }).reviewRequired);
+        if (flagged || obj.amount_total !== expectedCents || (obj.currency && obj.currency !== 'usd')) {
+          await flagForReview(unpaid);
+          outcome = flagged ? 'held_for_review' : 'amount_mismatch';
+          console.warn(`[ledger] stripe payment for ${sessionId} not applied: ${outcome}`);
+        } else {
+          await moveToEscrow(unpaid, sessionId, 'stripe', obj.payment_intent ? { stripePaymentIntent: obj.payment_intent } : {});
+          outcome = 'escrow';
+        }
+      }
+    } else if (event.type === 'checkout.session.expired') {
+      const invoices = (await loadSessionInvoices(sessionId, uid)).filter((i) => i.status === 'unpaid');
+      let released = 0;
+      for (const inv of invoices) if (await releaseBookingHold(inv.referenceId, 'Checkout expired')) released += 1;
+      outcome = released > 0 ? 'released' : 'nothing_to_release';
+    }
+  }
+  await seenRef.set({ type: event.type, outcome, handledAt: FieldValue.serverTimestamp() });
+  return outcome;
 }
 
 export function registerStripeWebhook(app: Express): void {
@@ -322,18 +457,20 @@ export function registerStripeWebhook(app: Express): void {
     if (!verifyStripeSignature(req.body as Buffer, String(req.headers['stripe-signature'] || ''), secret)) {
       return res.status(400).send('Invalid signature');
     }
-    const event = JSON.parse((req.body as Buffer).toString('utf8')) as {
-      type: string;
-      data: { object: { metadata?: { sessionId?: string; uid?: string }; payment_status?: string } };
-    };
-    if (event.type === 'checkout.session.completed' && event.data.object.payment_status === 'paid') {
-      const { sessionId, uid } = event.data.object.metadata || {};
-      if (sessionId && uid) {
-        const invoices = await loadSessionInvoices(sessionId, uid);
-        await moveToEscrow(invoices, sessionId, 'stripe');
-      }
+    let event: StripeEvent;
+    try {
+      event = JSON.parse((req.body as Buffer).toString('utf8')) as StripeEvent;
+    } catch {
+      return res.status(400).send('Invalid payload');
     }
-    return res.json({ received: true });
+    if (!event?.id || !event.type || !event.data?.object) return res.status(400).send('Invalid event');
+    try {
+      const outcome = await handleStripeEvent(event);
+      return res.json({ received: true, outcome });
+    } catch (err) {
+      console.error('[ledger] stripe event failed', (err as Error).message);
+      return res.status(500).send('Event handling failed'); // Stripe retries
+    }
   });
 }
 
@@ -369,6 +506,9 @@ export function registerLedgerRoutes(app: Express): void {
     const sessionId = String(req.body?.sessionId || '');
     const invoices = (await loadSessionInvoices(sessionId, user.uid)).filter((i) => i.status === 'unpaid');
     if (invoices.length === 0) return res.status(404).json({ error: 'Nothing to pay' });
+    if (invoices.some((i) => (i as InvoiceDoc & { reviewRequired?: boolean }).reviewRequired)) {
+      return res.status(409).json({ error: 'This reservation is waiting for a manager review before payment' });
+    }
     const amountCents = Math.round(invoices.reduce((s, i) => s + Number(i.amount), 0) * 100);
     const origin = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
     const body = new URLSearchParams({
@@ -394,6 +534,102 @@ export function registerLedgerRoutes(app: Express): void {
     await adminDb.collection('paymentSessions').doc(sessionId).update({ stripeSessionId: json.id, updatedAt: FieldValue.serverTimestamp() }).catch(() => undefined);
     return res.json({ url: json.url });
   });
+
+  /**
+   * Administrator refund of an escrowed invoice. Card payments are refunded through Stripe with an
+   * idempotency key; other rails are marked for a manual transfer. The booking is cancelled and its
+   * nights are released in the same write, and the action is recorded in `auditLog`.
+   */
+  app.post('/api/ledger/refund', async (req, res) => {
+    if (!adminDb) return res.status(503).json({ error: 'Ledger not configured' });
+    const user = await requireUser(req);
+    if (!user) return res.status(401).json({ error: 'Sign-in required' });
+    if (!(await isLedgerAdmin(user))) return res.status(403).json({ error: 'Administrator access required' });
+    const invoiceId = String(req.body?.invoiceId || '');
+    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(invoiceId)) return res.status(400).json({ error: 'Invalid invoice' });
+    const db = adminDb;
+    try {
+      const invRef = db.collection('invoices').doc(invoiceId);
+      const invSnap = await invRef.get();
+      if (!invSnap.exists) return res.status(404).json({ error: 'Invoice not found' });
+      const inv = invSnap.data() as InvoiceDoc;
+      if (inv.status !== 'escrow') return res.status(409).json({ error: `Only an escrowed invoice can be refunded (status: ${inv.status})` });
+
+      const sessionSnap = inv.paymentReference ? await db.collection('paymentSessions').doc(inv.paymentReference).get() : null;
+      const paymentIntent = sessionSnap?.exists ? (sessionSnap.data()!.stripePaymentIntent as string | undefined) : undefined;
+      let mode: 'stripe' | 'manual' = 'manual';
+      if (paymentIntent) {
+        const key = stripeKey();
+        if (!key) return res.status(503).json({ error: 'Stripe is not configured; cannot refund a card payment' });
+        const stripeRes = await fetch('https://api.stripe.com/v1/refunds', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${key}`,
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'Idempotency-Key': `refund_${invoiceId}`,
+          },
+          body: new URLSearchParams({
+            payment_intent: paymentIntent,
+            amount: String(Math.round(Number(inv.amount) * 100)),
+            'metadata[invoiceId]': invoiceId,
+          }).toString(),
+        });
+        if (!stripeRes.ok) {
+          const err = (await stripeRes.json().catch(() => ({}))) as { error?: { message?: string } };
+          return res.status(502).json({ error: err.error?.message || 'Stripe refund failed' });
+        }
+        mode = 'stripe';
+      }
+
+      const bookingRef = db.collection('bookings').doc(inv.referenceId);
+      const bookingSnap = await bookingRef.get();
+      const locks = await db.collection('inventoryLocks').where('bookingId', '==', inv.referenceId).limit(400).get();
+      const batch = db.batch();
+      batch.update(invRef, {
+        status: 'refunded',
+        refundMode: mode,
+        refundedAtText: new Date().toISOString().slice(0, 10),
+        refundedBy: user.uid,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      if (bookingSnap.exists && !['completed', 'cancelled'].includes(bookingSnap.data()!.status)) {
+        batch.update(bookingRef, { status: 'cancelled', cancellationReason: 'Refunded by administrator', updatedAt: FieldValue.serverTimestamp() });
+      }
+      locks.docs.forEach((l) => batch.delete(l.ref));
+      batch.set(db.collection('auditLog').doc(`refund_${invoiceId}`), {
+        action: 'refund',
+        invoiceId,
+        amount: inv.amount,
+        mode,
+        by: user.uid,
+        at: FieldValue.serverTimestamp(),
+      });
+      batch.set(db.collection('users').doc(inv.userId).collection('notifications').doc(`refund_${invoiceId}`), {
+        id: `refund_${invoiceId}`,
+        kind: 'payment_refunded',
+        titleRu: 'Платёж возвращён',
+        titleEn: 'Payment refunded',
+        referenceId: inv.referenceId,
+        read: false,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+      await batch.commit();
+      return res.json({ refunded: true, mode });
+    } catch (err) {
+      console.error('refund failed', err);
+      return res.status(500).json({ error: 'Refund failed' });
+    }
+  });
+}
+
+/** Administrators are documents in `admins/{uid}`, plus any email listed in ADMIN_EMAILS. */
+async function isLedgerAdmin(user: { uid: string; email?: string }): Promise<boolean> {
+  if ((await adminDb!.collection('admins').doc(user.uid).get()).exists) return true;
+  const listed = (process.env.ADMIN_EMAILS || '')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  return Boolean(user.email && listed.includes(user.email.toLowerCase()));
 }
 
 /** Writes one in-app notification; deterministic ids make retries idempotent. */
