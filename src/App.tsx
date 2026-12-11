@@ -2831,6 +2831,12 @@ function AppContent() {
                         onOpenSos={() => setShowSosModal(true)}
                         onHeroSearch={routeHeroSearch}
                         searchSources={searchSources}
+                        marketStats={{
+                          rent: marketplaceStats.stays,
+                          buy: marketplaceStats.investments,
+                          experiences: marketplaceStats.experiences,
+                          services: marketplaceStats.services,
+                        }}
                         onSeeAllInGroup={(group, query) => {
                           if (group === 'situations') {
                             setActiveTab('situations');

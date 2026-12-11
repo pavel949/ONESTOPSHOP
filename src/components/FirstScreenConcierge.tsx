@@ -49,7 +49,25 @@ interface FirstScreenConciergeProps {
   searchSources?: SearchSources;
   onOpenSearchHit?: (hit: SearchHit, query: string) => void;
   onSeeAllInGroup?: (group: MarketGroup, query: string) => void;
+  /** Live size of each marketplace, shown on the tabs and in the preview strip. */
+  marketStats?: Partial<Record<'rent' | 'buy' | 'experiences' | 'services', { count: number; fromUsd?: number; unit?: 'night' | 'item' | 'total' }>>;
 }
+
+type MarketMode = HeroSearchPayload['marketMode'];
+
+/** Which search fields each marketplace actually uses; the rest are hidden instead of ignored. */
+const MODE_UI: Record<MarketMode, { dates: boolean; guests: boolean; group?: MarketGroup }> = {
+  all: { dates: true, guests: true },
+  rent: { dates: true, guests: true, group: 'rentals' },
+  buy: { dates: false, guests: false, group: 'buy' },
+  experiences: { dates: false, guests: false, group: 'experiences' },
+  services: { dates: false, guests: false, group: 'services' },
+};
+
+const QUERY_SPAN: Record<string, string> = {
+  'true-true': 'xl:col-span-5',
+  'false-false': 'xl:col-span-10',
+};
 
 function getDefaultIsoOffset(daysAhead: number): string {
   return new Date(Date.now() + daysAhead * 86400000).toISOString().split('T')[0];
@@ -67,6 +85,7 @@ export default function FirstScreenConcierge({
   searchSources,
   onOpenSearchHit,
   onSeeAllInGroup,
+  marketStats,
 }: FirstScreenConciergeProps) {
   const { lang, t } = useLanguage();
   const destId = activeDestination?.id || 'phuket';
@@ -82,7 +101,8 @@ export default function FirstScreenConcierge({
   const [checkInDate, setCheckInDate] = useState(() => getDefaultIsoOffset(14));
   const [checkOutDate, setCheckOutDate] = useState(() => getDefaultIsoOffset(21));
   const [guests, setGuests] = useState(2);
-  const [marketMode, setMarketMode] = useState<'all' | 'rent' | 'buy' | 'experiences' | 'services'>('all');
+  const [marketMode, setMarketMode] = useState<MarketMode>('all');
+  const ui = MODE_UI[marketMode];
   const federated = useMemo(
     () =>
       searchSources
@@ -90,6 +110,17 @@ export default function FirstScreenConcierge({
         : null,
     [query, searchSources, destId, lang]
   );
+
+  // A tab narrows the instant results to its own marketplace.
+  const scoped = useMemo(() => {
+    if (!federated || !ui.group) return federated;
+    const g = ui.group;
+    const zero = { rentals: 0, experiences: 0, services: 0, situations: 0, buy: 0 };
+    return {
+      groups: { rentals: [], experiences: [], services: [], situations: [], buy: [], [g]: federated.groups[g] } as typeof federated.groups,
+      totals: { ...zero, [g]: federated.totals[g] },
+    };
+  }, [federated, ui.group]);
 
   const resolvedStaffLabel =
     staffCountLabel || t('40+ специалистов на месте', '40+ specialists on site');
@@ -126,6 +157,39 @@ export default function FirstScreenConcierge({
 
   const districtPlaceholders =
     curatedDistricts.slice(0, 3).join(', ') || 'Bangtao, Layan, Laguna';
+  const MODE_COPY: Record<MarketMode, { label: string; placeholder: string; cta: string }> = {
+    all: {
+      label: t('Район, адрес или место', 'District, hotel, or address (Google Maps)'),
+      placeholder: `${districtPlaceholders}...`,
+      cta: t('Найти', 'Search'),
+    },
+    rent: {
+      label: t('Район, адрес или место', 'District, hotel, or address (Google Maps)'),
+      placeholder: `${districtPlaceholders}...`,
+      cta: t('Найти жильё', 'Find a home'),
+    },
+    buy: {
+      label: t('Район или проект', 'District or project'),
+      placeholder: t('Лагуна, Layan, новостройки…', 'Laguna, Layan, new builds…'),
+      cta: t('Найти объекты', 'Find properties'),
+    },
+    experiences: {
+      label: t('Яхта, остров или программа', 'Yacht, island or programme'),
+      placeholder: t('Яхта на закате, Пхи-Пхи…', 'Sunset yacht, Phi Phi…'),
+      cta: t('Найти программы', 'Find experiences'),
+    },
+    services: {
+      label: t('Какая услуга нужна', 'What do you need'),
+      placeholder: t('Аренда авто, юрист, виза…', 'Car rental, lawyer, visa…'),
+      cta: t('Найти услуги', 'Find services'),
+    },
+  };
+  const copy = MODE_COPY[marketMode];
+  const stat = marketMode === 'all' ? undefined : marketStats?.[marketMode];
+  const openMarket = () =>
+    onHeroSearch?.({ query: query.trim(), checkInDate, checkOutDate, guests, marketMode, timestamp: Date.now() });
+  const spanKey = `${ui.dates}-${ui.guests}`;
+  const querySpan = QUERY_SPAN[spanKey] || 'xl:col-span-5';
 
 
   return (
@@ -204,20 +268,27 @@ export default function FirstScreenConcierge({
                   { id: 'buy' as const, label: t('Покупка и ROI', 'Buy & ROI') },
                   { id: 'experiences' as const, label: t('Яхты и туры', 'Experiences') },
                   { id: 'services' as const, label: t('Сервисы и авто', 'Services & Cars') },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setMarketMode(tab.id)}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                      marketMode === tab.id
-                        ? 'bg-[#0F4C4C] text-white'
-                        : 'text-[#5E666E] hover:text-[#14171A] hover:bg-[#FAF8F4]'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
+                ].map((tab) => {
+                  const n = tab.id === 'all' ? undefined : marketStats?.[tab.id]?.count;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      aria-pressed={marketMode === tab.id}
+                      onClick={() => setMarketMode(tab.id)}
+                      className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                        marketMode === tab.id
+                          ? 'bg-[#0F4C4C] text-white'
+                          : 'text-[#5E666E] hover:text-[#14171A] hover:bg-[#FAF8F4]'
+                      }`}
+                    >
+                      {tab.label}
+                      {typeof n === 'number' && n > 0 && (
+                        <span className={`ml-1.5 font-mono text-[10px] ${marketMode === tab.id ? 'text-white/70' : 'text-[#8A929A]'}`}>{n}</span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
 
               <button
@@ -232,7 +303,7 @@ export default function FirstScreenConcierge({
 
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-2 items-center pt-1 border-t border-[#14171A]/[0.06]">
               {/* 1. Destination + Google Places Autocomplete */}
-              <div className="xl:col-span-5 flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[#FAF8F4] transition-colors">
+              <div className={`${querySpan} flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[#FAF8F4] transition-colors`}>
                 <MapPin className="w-4 h-4 text-[#0F4C4C] shrink-0" strokeWidth={1.75} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 mb-0.5">
@@ -240,7 +311,7 @@ export default function FirstScreenConcierge({
                       htmlFor="hero-search-query"
                       className="text-[11px] font-semibold text-[#5E666E] block"
                     >
-                      {t('Район, адрес или место', 'District, hotel, or address (Google Maps)')}
+                      {copy.label}
                     </label>
                     {destinations.length > 1 && onDestinationSelect && (
                       <select
@@ -266,13 +337,13 @@ export default function FirstScreenConcierge({
                     curatedAreas={curatedDistricts}
                     leadingIcon="none"
                     tone="light"
-                    placeholder={`${districtPlaceholders}...`}
+                    placeholder={copy.placeholder}
                     inputClassName="w-full bg-transparent text-sm font-medium text-[#14171A] placeholder:text-[#8A929A] outline-none pr-7"
                   />
                 </div>
               </div>
 
-              {/* 2. Dates */}
+              {ui.dates && (
               <div className="xl:col-span-3 flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[#FAF8F4] transition-colors xl:border-l xl:border-[#14171A]/[0.08]">
                 <Calendar className="w-4 h-4 text-[#0F4C4C] shrink-0" strokeWidth={1.75} />
                 <div className="min-w-0 flex-1">
@@ -309,8 +380,9 @@ export default function FirstScreenConcierge({
                   </div>
                 </div>
               </div>
+              )}
 
-              {/* 3. Guests */}
+              {ui.guests && (
               <div className="xl:col-span-2 flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[#FAF8F4] transition-colors xl:border-l xl:border-[#14171A]/[0.08]">
                 <Users className="w-4 h-4 text-[#0F4C4C] shrink-0" strokeWidth={1.75} />
                 <div className="min-w-0 flex-1">
@@ -338,6 +410,7 @@ export default function FirstScreenConcierge({
                   </select>
                 </div>
               </div>
+              )}
 
               {/* 4. Submit CTA */}
               <div className="xl:col-span-2 flex items-center justify-end pl-1">
@@ -346,16 +419,38 @@ export default function FirstScreenConcierge({
                   className="w-full px-5 py-3.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] active:translate-y-px text-white text-sm font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-nowrap shadow-sm"
                 >
                   <Search className="w-4 h-4" strokeWidth={2} />
-                  <span>{t('Найти', 'Search')}</span>
+                  <span>{copy.cta}</span>
                 </button>
               </div>
             </div>
           </form>
-          {marketMode === 'all' && federated && (
+          {marketMode !== 'all' && query.trim().length < 2 && stat && stat.count > 0 && (
+            <button
+              type="button"
+              onClick={openMarket}
+              className="mt-2 w-full flex items-center justify-between gap-3 rounded-2xl bg-white/95 border border-[#14171A]/[0.08] px-5 py-3 text-left text-sm text-[#14171A] hover:bg-white cursor-pointer"
+            >
+              <span>
+                <strong className="font-semibold">{stat.count}</strong>{' '}
+                {t('вариантов в разделе', 'options in this section')}
+                {stat.fromUsd ? (
+                  <span className="text-[#5E666E]">
+                    {' · '}
+                    {t('от', 'from')} ${Math.round(stat.fromUsd).toLocaleString('en-US')}
+                    {stat.unit === 'night' ? t(' / ночь', ' / night') : ''}
+                  </span>
+                ) : null}
+              </span>
+              <span className="inline-flex items-center gap-1 font-semibold text-[#0F4C4C] whitespace-nowrap">
+                {t('Открыть раздел', 'Open section')} <ArrowRight className="w-3.5 h-3.5" />
+              </span>
+            </button>
+          )}
+          {scoped && (
             <FederatedResults
               query={query}
-              groups={federated.groups}
-              totals={federated.totals}
+              groups={scoped.groups}
+              totals={scoped.totals}
               onOpenHit={(hit) => onOpenSearchHit?.(hit, query)}
               onSeeAll={(group) => onSeeAllInGroup?.(group, query)}
             />
