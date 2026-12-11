@@ -1,4 +1,5 @@
 import { fetchResourcesLockedOn, inventoryResourceId } from '../services/inventory';
+import { useUrlFilters } from '../hooks/useUrlFilters';
 import React, { useState, useMemo, useEffect } from 'react';
 import { VERTICALS } from '../config/navigation';
 import MarketplacePageHeader from './MarketplacePageHeader';
@@ -277,14 +278,14 @@ export default function ExperiencesAndCatalog({
     setTransferOnly(p.get('transfer') === '1');
     setInHouseOnly(p.get('inhouse') === '1');
   };
-  const firstVerticalRun = React.useRef(true);
+  const prevVerticalId = React.useRef(initialVerticalId);
   useEffect(() => {
     setSelectedVerticalId(initialVerticalId || 'all');
-    if (firstVerticalRun.current) {
-      firstVerticalRun.current = false;
-      readFiltersFromUrl();
+    if (prevVerticalId.current === initialVerticalId) {
+      readFiltersFromUrl(); // first mount (idempotent under StrictMode)
       return;
     }
+    prevVerticalId.current = initialVerticalId;
     // New page: drop the previous page's filters from the state and the address bar.
     const p = new URLSearchParams(window.location.search);
     if (FILTER_KEYS.some((k) => p.has(k))) {
@@ -294,30 +295,15 @@ export default function ExperiencesAndCatalog({
     readFiltersFromUrl();
   }, [initialVerticalId]);
 
-  useEffect(() => {
-    const onPop = () => readFiltersFromUrl();
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, []);
-
-  useEffect(() => {
-    const p = new URLSearchParams(window.location.search);
-    const set = (k: string, v: string, def: string) => (v && v !== def ? p.set(k, v) : p.delete(k));
-    set('cat', selectedSubcategory, 'All');
-    set('cap', capacityFilter, 'all');
-    set('scope', pricingScopeFilter, 'all');
-    set('dur', durationFilter, 'all');
-    set('sort', sortBy, 'featured');
-    set('q', searchQuery.trim(), '');
-    set('date', dateFilter, '');
-    set('transfer', transferOnly ? '1' : '', '');
-    set('inhouse', inHouseOnly ? '1' : '', '');
-    const next = `${window.location.pathname}${p.toString() ? `?${p}` : ''}`;
-    if (next !== `${window.location.pathname}${window.location.search}`) {
-      window.history.replaceState(window.history.state, '', next);
-    }
-  }, [selectedSubcategory, capacityFilter, pricingScopeFilter, durationFilter, sortBy, searchQuery, dateFilter, transferOnly, inHouseOnly]);
-
+  // URL <-> state sync (reads on mount and popstate; writes with replaceState, skipping the first pass).
+  useUrlFilters(
+    {
+      cat: selectedSubcategory, cap: capacityFilter, scope: pricingScopeFilter, dur: durationFilter,
+      sort: sortBy, q: searchQuery.trim(), date: dateFilter, transfer: transferOnly ? '1' : '', inhouse: inHouseOnly ? '1' : '',
+    },
+    { cat: 'All', cap: 'all', scope: 'all', dur: 'all', sort: 'featured', q: '', date: '', transfer: '', inhouse: '' },
+    () => readFiltersFromUrl()
+  );
 
   // Offering booking modal
   const [bookingOffering, setBookingOffering] = useState<CatalogOffering | null>(null);
@@ -1068,7 +1054,7 @@ export default function ExperiencesAndCatalog({
                     }}
                     className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer shrink-0"
                   >
-                    {t('Забронировать', 'Book Experience')}
+                    {t('Забронировать', 'Book')}
                   </button>
                 </div>
               </article>
@@ -1157,7 +1143,7 @@ export default function ExperiencesAndCatalog({
                     }}
                     className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer shrink-0"
                   >
-                    {t('Забронировать', 'Reserve Yacht')}
+                    {t('Забронировать', 'Book')}
                   </button>
                 </div>
               </article>
@@ -1292,7 +1278,7 @@ export default function ExperiencesAndCatalog({
                             : 'text-[#5E666E] hover:text-[#14171A]'
                         }`}
                       >
-                        {t('Забронировать', 'Book Now')}
+                        {t('Забронировать', 'Book')}
                       </button>
                       <button
                         type="button"
@@ -1306,7 +1292,7 @@ export default function ExperiencesAndCatalog({
                             : 'text-[#5E666E] hover:text-[#14171A]'
                         }`}
                       >
-                        {t('Задать вопрос', 'Ask Question')}
+                        {t('Оставить заявку', 'Send enquiry')}
                       </button>
                     </div>
                   )}

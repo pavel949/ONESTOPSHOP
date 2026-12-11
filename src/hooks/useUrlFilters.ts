@@ -1,0 +1,69 @@
+import { useEffect, useRef } from 'react';
+
+/**
+ * Keeps a page's filters in the address bar (?beds=3&sort=price_asc) so a filtered view can be shared
+ * and Back/Forward restores it. Values equal to their default are not written.
+ *
+ * - on mount and on popstate, `apply` receives a getter for the current query string;
+ * - whenever a value changes, the query string is rewritten with replaceState (no extra history entry).
+ *
+ * App.tsx clears every key in ALL_FILTER_KEYS when the user moves to another page.
+ */
+export function useUrlFilters(
+  values: Record<string, string>,
+  defaults: Record<string, string>,
+  apply: (get: (key: string) => string | null) => void
+): void {
+  const applyRef = useRef(apply);
+  applyRef.current = apply;
+  const wroteOnce = useRef(false);
+
+  useEffect(() => {
+    const run = () => {
+      const p = new URLSearchParams(window.location.search);
+      applyRef.current((k) => p.get(k));
+    };
+    run();
+    window.addEventListener('popstate', run);
+    return () => window.removeEventListener('popstate', run);
+  }, []);
+
+  const signature = JSON.stringify(values);
+  useEffect(() => {
+    if (!wroteOnce.current) {
+      // The first pass would write the defaults before `apply` state lands; wait for the next change.
+      wroteOnce.current = true;
+      return;
+    }
+    const p = new URLSearchParams(window.location.search);
+    for (const [k, v] of Object.entries(values)) {
+      if (v !== '' && v !== defaults[k]) p.set(k, v);
+      else p.delete(k);
+    }
+    const next = `${window.location.pathname}${p.toString() ? `?${p}` : ''}`;
+    if (next !== `${window.location.pathname}${window.location.search}`) {
+      window.history.replaceState(window.history.state, '', next);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signature]);
+}
+
+/** Every filter key any page may put in the URL; cleared on page change. */
+export const ALL_FILTER_KEYS = [
+  // experiences
+  'cat', 'cap', 'scope', 'dur', 'sort', 'q', 'date', 'transfer', 'inhouse',
+  // rentals
+  'type', 'beds', 'budget', 'own', 'instant', 'guests',
+  // services
+  'team', 'bill', 'area', 'carcap',
+  // real estate
+  'dev',
+] as const;
+
+export const oneOf = <V extends string>(v: string | null, allowed: readonly V[], fallback: V): V =>
+  v && (allowed as readonly string[]).includes(v) ? (v as V) : fallback;
+
+export const intIn = (v: string | null, min: number, max: number, fallback: number): number => {
+  const n = Number(v);
+  return v !== null && Number.isInteger(n) && n >= min && n <= max ? n : fallback;
+};

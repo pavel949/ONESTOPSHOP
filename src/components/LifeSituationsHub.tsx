@@ -1082,7 +1082,7 @@ export default function LifeSituationsHub({
             className="px-4 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>{t('Оставить заявку', 'Submit Request')}</span>
+            <span>{t('Оставить заявку', 'Send enquiry')}</span>
           </button>
         </div>
       </div>

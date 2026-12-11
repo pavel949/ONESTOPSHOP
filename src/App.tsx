@@ -25,6 +25,7 @@ import {
   Mail,
 } from 'lucide-react';
 import { pathToState, stateToPath } from './domain/routes';
+import { ALL_FILTER_KEYS } from './hooks/useUrlFilters';
 import { DesktopNav, MobileNav, Breadcrumbs, CategorySwitcher } from './components/MarketplaceNav';
 import { SECONDARY_DESTINATIONS, VERTICALS, subPath, type VerticalId } from './config/navigation';
 import { describeSignInError } from './domain/authMessages';
@@ -373,7 +374,19 @@ function AppContent() {
   const [linkedBookingIdForOrder, setLinkedBookingIdForOrder] = useState<string | null>(null);
 
   const [activeRole, setActiveRole] = useState<PlatformRole>(initialParams.role);
-  const [activeTab, setActiveTab] = useState<AppTab>(initialParams.tab);
+  const [activeTab, setActiveTabRaw] = useState<AppTab>(initialParams.tab);
+  // Filters belong to the page they were set on. They are removed from the address synchronously, before the new page mounts,
+  // so the new page cannot read the previous page's filters.
+  const setActiveTab = (next: AppTab) => {
+    if (next !== activeTab && typeof window !== 'undefined') {
+      const p = new URLSearchParams(window.location.search);
+      if (ALL_FILTER_KEYS.some((k) => p.has(k))) {
+        ALL_FILTER_KEYS.forEach((k) => p.delete(k));
+        window.history.replaceState(window.history.state, '', `${window.location.pathname}${p.toString() ? `?${p}` : ''}`);
+      }
+    }
+    setActiveTabRaw(next);
+  };
   const lastPageKeyRef = useRef<string | null>(null);
   const lastFilterSigRef = useRef('');
   const restoringHistoryRef = useRef(false);
@@ -394,7 +407,7 @@ function AppContent() {
     const onPop = () => {
       const next = getInitialUrlParams();
       restoringHistoryRef.current = true;
-      setActiveTab(next.tab);
+      setActiveTabRaw(next.tab);
       setActiveProjectId(next.project);
       setRealEstateView(next.view);
       setExperienceVerticalFilter(next.exp);
@@ -1824,6 +1837,11 @@ function AppContent() {
       params.delete('tab');
       if (encoded && encoded.exp === experienceVerticalFilter) params.delete('exp');
       if (encoded && encoded.svc === serviceCategoryFilter) params.delete('svc');
+    }
+    // Filters belong to the page they were set on: drop them when the user moves to another page.
+    const pageKeyNow = `${cleanPath ?? activeTab}|${activeProjectId || ''}`;
+    if (lastPageKeyRef.current && lastPageKeyRef.current !== pageKeyNow && !restoringHistoryRef.current) {
+      ALL_FILTER_KEYS.forEach((k) => params.delete(k));
     }
     const nextUrl = `${cleanPath ?? '/'}?${params.toString()}`;
     // A new page (tab, sub-marketplace or project) gets its own history entry so Back works;
