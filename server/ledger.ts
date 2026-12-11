@@ -65,6 +65,26 @@ export async function listApprovedProjectIds(): Promise<string[]> {
   return snap.docs.map((d) => d.id);
 }
 
+/** Public fields of one approved project, for the prerendered page. Returns null for anything not approved. */
+export async function getApprovedProjectSummary(id: string): Promise<{
+  id: string; title: string; description?: string; area?: string; developer?: string; completionQuarter?: string; minSalePriceUsd?: number; image?: string;
+} | null> {
+  if (!adminDb) return null;
+  const snap = await adminDb.collection('properties').doc(id).get();
+  const d = snap.data();
+  if (!d || d.approvalStatus !== 'approved' || typeof d.title !== 'string') return null;
+  return {
+    id,
+    title: d.title,
+    description: typeof d.description === 'string' ? d.description : undefined,
+    area: typeof d.area === 'string' ? d.area : undefined,
+    developer: typeof d.developerOrBrand === 'string' ? d.developerOrBrand : undefined,
+    completionQuarter: typeof d.completionQuarter === 'string' ? d.completionQuarter : undefined,
+    minSalePriceUsd: typeof d.minSalePrice === 'number' ? d.minSalePrice : undefined,
+    image: typeof d.image === 'string' ? d.image : undefined,
+  };
+}
+
 /** Appends one funnel event. Written by the server only; the rules deny every client read and write. */
 export async function recordAnalyticsEvent(event: { name: string; sessionId: string; lang: string; props: Record<string, unknown> }): Promise<boolean> {
   if (!adminDb) return false;

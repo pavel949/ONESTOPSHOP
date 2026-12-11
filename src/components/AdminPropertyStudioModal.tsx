@@ -33,6 +33,7 @@ import {
   ConstructionStage,
   DealMode,
   DistanceCategory,
+  DeveloperProfile,
   EiaApprovalStatus,
   LegalProfile,
   ListingScope,
@@ -51,6 +52,8 @@ import {
 } from '../types';
 import { CURATED_PHOTO_PRESETS, FLOORPLAN_PRESETS, resolveListingImage } from '../assets/media';
 import { fetchPropertyUnits } from '../services/firestoreService';
+import { fetchDevelopers } from '../services/projectChain';
+import { checkProjectReadiness } from '../domain/projectReadiness';
 import { fetchPropertyStructure, type BuildingDraft, type PhaseDraft } from '../services/propertyStructure';
 import { minAllowedStayDays } from '../domain/realEstate';
 import { ProjectRulesStep } from './studio/ProjectRulesStep';
@@ -259,6 +262,8 @@ export default function AdminPropertyStudioModal({
   const [area, setArea] = useState('Bangtao');
   const [ownershipType, setOwnershipType] = useState<OwnershipType>('mixed_quota');
   const [developerOrBrand, setDeveloperOrBrand] = useState('');
+  const [developerId, setDeveloperId] = useState('');
+  const [developerList, setDeveloperList] = useState<DeveloperProfile[]>([]);
   const [completionQuarter, setCompletionQuarter] = useState('');
   const [dealModes, setDealModes] = useState<DealMode[]>(['rent_short', 'rent_long']);
   const [constructionStage, setConstructionStage] = useState<ConstructionStage>('structure');
@@ -382,6 +387,30 @@ export default function AdminPropertyStudioModal({
 
   useEffect(() => {
     if (!isOpen) return;
+    let cancelled = false;
+    fetchDevelopers(isAdmin, destinationId)
+      .then((list) => { if (!cancelled) setDeveloperList(list); })
+      .catch(() => { if (!cancelled) setDeveloperList([]); });
+    return () => { cancelled = true; };
+  }, [isOpen, isAdmin, destinationId]);
+
+  const readiness = useMemo(
+    () =>
+      checkProjectReadiness({
+        title,
+        developerId: developerId || undefined,
+        priceFromUsd: units.map((u) => u.salePrice).filter((n) => n > 0).sort((a, b) => a - b)[0] ?? 0,
+        photoCount: galleryImages.length,
+        completionQuarter,
+        phases,
+        buildings,
+        units: units.map((u, i) => ({ id: u.id || `u${i}`, priceUsd: u.salePrice })),
+      }),
+    [title, developerId, units, galleryImages, completionQuarter, phases, buildings]
+  );
+
+  useEffect(() => {
+    if (!isOpen) return;
     setStep('scope_location');
     setSavedMessage(null);
     setFormError(null);
@@ -417,6 +446,7 @@ export default function AdminPropertyStudioModal({
       setArea(initialComplex.area);
       setOwnershipType(initialComplex.ownershipType);
       setDeveloperOrBrand(initialComplex.developerOrBrand || '');
+      setDeveloperId(initialComplex.newDevelopmentSpecs?.developerId || '');
       setCompletionQuarter(initialComplex.completionQuarter || '');
       setDealModes(initialComplex.dealModes.length ? initialComplex.dealModes : ['rent_long']);
       const nd = initialComplex.newDevelopmentSpecs;
@@ -627,6 +657,7 @@ export default function AdminPropertyStudioModal({
       setArea(destinationId === 'bali' ? 'Canggu' : destinationId === 'chiang_mai' ? 'Nimman' : 'Bangtao');
       setOwnershipType('mixed_quota');
       setDeveloperOrBrand('');
+      setDeveloperId('');
       setCompletionQuarter('');
       setDealModes(['rent_short', 'rent_long']);
       setConstructionStage('structure');
@@ -1072,6 +1103,7 @@ export default function AdminPropertyStudioModal({
           totalTowersOrPhases: isStandalone ? 1 : Math.max(1, Number(buildingsSpec) || 1),
           offPlanUnitsLeft: Math.max(0, Number(offPlanUnitsLeft) || 0),
           showUnitReady,
+          ...(developerId ? { developerId } : {}),
           paymentPlanSteps: paymentPlanSteps
             .filter((s) => s.stage.trim())
             .slice(0, 6)
@@ -1547,13 +1579,33 @@ export default function AdminPropertyStudioModal({
                     <label className="text-[#5E666E] block mb-1.5">
                       {t('Застройщик / Управляющий бренд', 'Developer / Brand')}
                     </label>
+                    <select
+                      value={developerId}
+                      onChange={(e) => {
+                        const d = developerList.find((x) => x.id === e.target.value);
+                        setDeveloperId(e.target.value);
+                        if (d) setDeveloperOrBrand(d.name);
+                      }}
+                      className="w-full px-3.5 py-2.5 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A]"
+                    >
+                      <option value="">{t('— выберите из списка —', '— pick from the list —')}</option>
+                      {developerList.map((d) => (
+                        <option key={d.id} value={d.id}>{d.name}</option>
+                      ))}
+                      {developerId && !developerList.some((d) => d.id === developerId) && (
+                        <option value={developerId}>{developerId}</option>
+                      )}
+                    </select>
                     <input
                       type="text"
-                      placeholder={t('напр. Banyan Tree / Botanica', 'e.g. Banyan Tree / Botanica')}
+                      placeholder={t('Бренд на карточке (если отличается)', 'Brand on the card (if different)')}
                       value={developerOrBrand}
                       onChange={(e) => setDeveloperOrBrand(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A]"
+                      className="mt-1.5 w-full px-3.5 py-2.5 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A]"
                     />
+                    <span className="mt-1 block text-[11px] text-[#5E666E]">
+                      {t('Нет в списке? Добавьте в Админ → Застройщики.', 'Not listed? Add it in Admin → Developers.')}
+                    </span>
                   </div>
                 </div>
 
@@ -3288,6 +3340,29 @@ export default function AdminPropertyStudioModal({
             {/* ================================================================= */}
             {/* TAB 5: MEDIA MANAGER (GALLERY, BULK PASTE & VIDEO TOURS)          */}
             {/* ================================================================= */}
+            {step === 'media' && dealModes.includes('buy_new') && (
+              <div className={`mb-4 rounded-xl border p-4 text-xs ${readiness.canPublish ? 'border-[#157F56]/30 bg-[#157F56]/5' : 'border-[#B4531C]/30 bg-[#B4531C]/5'}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-[#14171A]">
+                    {t('Готовность проекта', 'Project readiness')}: {readiness.score}%
+                  </span>
+                  <span className={readiness.canPublish ? 'text-[#157F56]' : 'text-[#B4531C]'}>
+                    {readiness.canPublish ? t('Можно публиковать', 'Ready to publish') : t('Есть блокеры', 'Blockers found')}
+                  </span>
+                </div>
+                {readiness.issues.length > 0 && (
+                  <ul className="mt-2 space-y-1">
+                    {readiness.issues.map((i) => (
+                      <li key={i.code} className="flex gap-2">
+                        <span aria-hidden>{i.level === 'blocker' ? '⛔' : '⚠️'}</span>
+                        <span className="text-[#14171A]">{t(i.ru, i.en)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
             {step === 'media' && (
               <div className="space-y-5">
                 {/* Active Photo Gallery with Cover Selector */}

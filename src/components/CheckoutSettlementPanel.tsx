@@ -76,7 +76,11 @@ export async function verifyAndConfirmPayment(params: {
 
   if (!sessionRes.ok) {
     const errBody = (await sessionRes.json().catch(() => ({}))) as { error?: string };
-    throw new Error(errBody.error || 'Failed to initialize payment session');
+    throw new Error(
+      sessionRes.status === 503
+        ? 'Online payment is not switched on yet. Your request can still be sent to our team, who will confirm the booking and send a payment link.'
+        : errBody.error || 'We could not start the payment. Please try again in a moment.'
+    );
   }
 
   const sessionData = (await sessionRes.json()) as {

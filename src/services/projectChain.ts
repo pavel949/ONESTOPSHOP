@@ -251,3 +251,13 @@ export async function deleteDealEntry(entry: DealEntry): Promise<void> {
     handleFirestoreError(err, OperationType.DELETE, `deals/${entry.dealId}/entries/${entry.id}`);
   }
 }
+
+/** The project document, for flows that need its class and legal profile (rental onboarding). */
+export async function fetchProjectById(propertyId: string): Promise<import('../types').PropertyComplex | null> {
+  try {
+    const snap = await getDoc(doc(db, 'properties', propertyId));
+    return snap.exists() ? (snap.data() as import('../types').PropertyComplex) : null;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, `properties/${propertyId}`);
+  }
+}

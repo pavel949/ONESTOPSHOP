@@ -206,8 +206,8 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
               </div>
               <p className="text-xs text-slate-500">
                 {t(
-                  'Чтобы привязать проект к застройщику, укажите его в студии проекта (поле developerId).',
-                  'To link a project to a developer, set developerId in the project studio.'
+                  'Чтобы привязать проект к застройщику, укажите его в студии проекта (поле «Застройщик»).',
+                  'To link a project to a developer, pick the developer in the project studio.'
                 )}
               </p>
             </div>

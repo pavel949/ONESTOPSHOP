@@ -201,3 +201,42 @@ test('analytics accepts only known events with a plain session id and drops pers
   const phone = sanitizeEvent({ name: 'search_submit', sessionId: 's1234567890', props: { query: '+66 65 424 3332' } });
   assert.deepEqual(phone?.props, {});
 });
+
+import { escapeHtml, normalizeRequest, renderPage } from '../server/prerender';
+
+const TEMPLATE = `<!doctype html><html lang="en"><head><title>Old</title>
+<meta name="description" content="old" />
+<link rel="canonical" href="https://old/" />
+<meta property="og:title" content="old" />
+<meta property="og:description" content="old" />
+<meta property="og:url" content="https://old/" />
+<meta name="twitter:title" content="old" />
+<meta name="twitter:description" content="old" />
+</head><body><div id="root"></div></body></html>`;
+
+test('prerender: public tab gets its own title, canonical, language and H1', () => {
+  const html = renderPage(TEMPLATE, 'https://x.test', { tab: 'investments', lang: 'ru' });
+  assert.match(html, /<html lang="ru"/);
+  assert.match(html, /<title>Покупка и ROI — Phuket \| One-Stop Abroad<\/title>/);
+  assert.match(html, /href="https:\/\/x\.test\/\?tab=investments&amp;lang=ru"/);
+  assert.match(html, /<h1>Покупка и ROI<\/h1>/);
+  assert.doesNotMatch(html, /content="old"/);
+});
+
+test('prerender: project page carries JSON-LD and escapes the title', () => {
+  const html = renderPage(TEMPLATE, 'https://x.test', { tab: 'stays', project: 'p_1' }, {
+    id: 'p_1', title: 'A "<b>" & Co', description: 'Nice </script> place', area: 'Bangtao', minSalePriceUsd: 120000,
+  });
+  assert.match(html, /<h1>A &quot;&lt;b&gt;&quot; &amp; Co<\/h1>/);
+  assert.match(html, /application\/ld\+json/);
+  assert.doesNotMatch(html, /<\/script> place/);
+  assert.match(html, /"price":120000/);
+});
+
+test('prerender: unknown tab, bad project id and mismatching project fall back safely', () => {
+  assert.deepEqual(normalizeRequest({ tab: 'consoles' }), { tab: 'home', lang: 'en', projectId: undefined });
+  assert.equal(normalizeRequest({ tab: 'stays', project: '../x' }).projectId, undefined);
+  const html = renderPage(TEMPLATE, 'https://x.test', { tab: 'stays', project: 'p_2' }, { id: 'p_1', title: 'Other' });
+  assert.doesNotMatch(html, /Other/);
+  assert.equal(escapeHtml('<&">'), '&lt;&amp;&quot;&gt;');
+});

@@ -92,6 +92,14 @@ describe('server ledger strict mode', () => {
     await assertSucceeds(setDoc(doc(guest(), 'bookings', 'bk_1'), booking('escrow')));
   });
 
+  it('booking keeps a consistent commission snapshot', async () => {
+    const snap = { verticalKey: 'long_term_rental', currencyCode: 'USD', platformCommission: 150, providerPayout: 850 };
+    await assertSucceeds(setDoc(doc(guest(), 'bookings', 'bk_s1'), { ...booking('pending', 'bk_s1'), ...snap }));
+    await assertFails(setDoc(doc(guest(), 'bookings', 'bk_s2'), { ...booking('pending', 'bk_s2'), ...snap, providerPayout: 900 }));
+    await assertFails(setDoc(doc(guest(), 'bookings', 'bk_s3'), { ...booking('pending', 'bk_s3'), ...snap, currencyCode: 'THB' }));
+    await assertFails(setDoc(doc(guest(), 'bookings', 'bk_s4'), { ...booking('pending', 'bk_s4'), ...snap, verticalKey: 'made_up' }));
+  });
+
   it('strict mode: guest cannot self-declare escrow on a booking', async () => {
     await setLedger(true);
     await assertFails(setDoc(doc(guest(), 'bookings', 'bk_1'), booking('escrow')));
@@ -711,6 +719,12 @@ describe('owners-only content and documents', () => {
     const col = collection(visitor(), 'properties', 'prop_c', 'documents');
     await assertSucceeds(getDocs(query(col, where('audience', '==', 'public'))));
     await assertFails(getDocs(col));
+  });
+
+  it('a technical passport is tied to one unit and stays owners-only for owners to read', async () => {
+    await assertSucceeds(setDoc(doc(ownerDb(), 'properties', 'prop_c', 'documents', 'tp1'), document('tp1', 'owners', { docType: 'tech_passport', unitId: 'u_a101' })));
+    await assertFails(setDoc(doc(ownerDb(), 'properties', 'prop_c', 'documents', 'tp2'), document('tp2', 'owners', { docType: 'tech_passport', unitId: 'bad id!' })));
+    await assertFails(setDoc(doc(guest(), 'properties', 'prop_c', 'documents', 'tp3'), document('tp3', 'owners', { docType: 'tech_passport', unitId: 'u_a101', ownerId: 'guestA' })));
   });
 });
 

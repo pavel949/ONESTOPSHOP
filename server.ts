@@ -17,8 +17,10 @@ import firebaseConfig from './firebase-applet-config.json';
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import { getApps as getAdminApps } from 'firebase-admin/app';
 import { registerSeoRoutes } from './server/seo';
+import { registerPrerender } from './server/prerender';
+import { readFile } from 'node:fs/promises';
 import { registerAnalyticsRoutes } from './server/analytics';
-import { initLedger, ledgerActive, listApprovedProjectIds, recordAnalyticsEvent, recordPaymentSession, registerLedgerRoutes, registerStripeWebhook, startLedger } from './server/ledger';
+import { initLedger, ledgerActive, getApprovedProjectSummary, listApprovedProjectIds, recordAnalyticsEvent, recordPaymentSession, registerLedgerRoutes, registerStripeWebhook, startLedger } from './server/ledger';
 import { bankWireDetails, promptPayId, publicPaymentRails, thbPerUsd } from './server/paymentConfig';
 import { clientIp, createRateLimiter, securityHeaders } from './server/security';
 
@@ -79,7 +81,8 @@ const EPHEMERAL_SIGNING_SECRET = crypto.randomBytes(32).toString('hex');
 function getPaymentSigningSecret(): string | null {
   const configured = process.env.PAYMENT_SIGNING_SECRET;
   if (configured && configured.length >= 32) return configured;
-  if (process.env.NODE_ENV === 'production') return null;
+  // Shell mode: a production build without keys may run simulated payments, but only when asked for explicitly.
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_SIMULATED_PAYMENTS !== 'true') return null;
   return EPHEMERAL_SIGNING_SECRET;
 }
 
@@ -610,6 +613,13 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
+    let template: string | undefined;
+    registerPrerender(
+      app,
+      async () => (template ??= await readFile(path.join(distPath, 'index.html'), 'utf8')),
+      getApprovedProjectSummary,
+      process.env.APP_URL
+    );
     app.use(express.static(distPath));
     app.get('*', (req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
