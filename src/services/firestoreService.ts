@@ -20,6 +20,7 @@ import {
 } from 'firebase/firestore';
 import { User } from 'firebase/auth';
 import { db, OperationType, handleFirestoreError, isBootstrappedAdmin } from '../firebase';
+import { buildDealBody } from '../domain/deals';
 import {
   DestinationConfig,
   StayListing,
@@ -2713,10 +2714,15 @@ export async function createPropertyPurchaseInquiry(params: {
   complex: PropertyComplex;
   unitName: string;
   salePrice: number;
-  dealMode: 'buy_new' | 'buy_resale';
+  dealMode: 'buy_new' | 'buy_resale' | 'buy_assignment';
   notes?: string;
   profile: UnifiedUserProfile;
   userId: string;
+  /** Links of the purchase chain; the deal keeps them so the path can be followed later. */
+  unitId?: string;
+  phaseId?: string;
+  buildingId?: string;
+  source?: string;
 }): Promise<void> {
   const { complex, unitName, salePrice, dealMode, notes, profile, userId } = params;
   const uid = sanitizeId(userId);
@@ -2740,7 +2746,7 @@ export async function createPropertyPurchaseInquiry(params: {
       projectedNetYield: complex.projectedYield || 8.5,
       status: 'new',
       notes: clampStr(
-        `[${dealMode === 'buy_new' ? 'Primary / Off-Plan' : 'Secondary / Resale'}] ${notes || ''}`,
+        `[${dealMode === 'buy_new' ? 'Primary / Off-Plan' : dealMode === 'buy_assignment' ? 'Assignment' : 'Secondary / Resale'}] ${notes || ''}`,
         1000
       ),
       createdAt: serverTimestamp(),
@@ -2753,6 +2759,35 @@ export async function createPropertyPurchaseInquiry(params: {
       dealSize: increment(safeBudget),
       updatedAt: serverTimestamp(),
     });
+
+    // The deal carries the whole chain (developer → project → phase → building → unit → buyer).
+    const dealId = sanitizeId(`deal_${inquiryId}`);
+    const dealBody = buildDealBody(
+      dealId,
+      {
+        userId: uid,
+        destinationId: complex.destinationId,
+        dealMode,
+        projectId: complex.id,
+        projectCode: complex.propertyCode,
+        projectTitle: complex.title,
+        ownerId: complex.ownerId,
+        developerId: complex.newDevelopmentSpecs?.developerId,
+        phaseId: params.phaseId,
+        buildingId: params.buildingId,
+        unitId: params.unitId,
+        unitName,
+        clientName: profile.name,
+        clientEmail: profile.email,
+        clientPhone: profile.phone,
+        budgetUsd: safeBudget,
+        source: params.source || 'project_page',
+        notes,
+        inquiryId,
+      },
+      new Date().toISOString()
+    );
+    batch.set(doc(db, 'deals', dealId), { ...dealBody, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
 
     await batch.commit();
   } catch (err) {

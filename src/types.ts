@@ -614,6 +614,74 @@ export interface DeveloperProfile {
   trackRecordSummaryRu: string;
   verifiedTier: 'tier_1_public' | 'boutique_verified' | 'hospitality_group';
   warrantyYears: number;
+  /** Stored developers are managed by admins; absent on seed entries. 'draft' stays hidden from visitors. */
+  status?: 'draft' | 'published';
+  website?: string;
+  whatsapp?: string;
+  logoUrl?: string;
+  description?: string;
+  descriptionRu?: string;
+}
+
+/** One entry of a project's construction/progress feed (properties/{id}/updates). */
+export interface ProjectUpdate {
+  id: string;
+  propertyId: string;
+  ownerId: string;
+  /** ISO date (YYYY-MM-DD) the update is about. */
+  date: string;
+  title: string;
+  body?: string;
+  stage?: ConstructionStage;
+  progressPct?: number;
+  photos?: string[];
+}
+
+/** Purchase pipeline. 'lost' can be reached from any open stage. */
+export type DealStage =
+  | 'inquiry'
+  | 'viewing'
+  | 'reserved'
+  | 'contract'
+  | 'paying'
+  | 'handover'
+  | 'closed'
+  | 'lost';
+
+export interface DealStageEntry {
+  stage: DealStage;
+  at: string;
+  by: string;
+}
+
+/**
+ * One purchase from first enquiry to handover. Carries the whole chain
+ * developer → project → phase → building → unit → user, so any of them can be traced.
+ */
+export interface Deal {
+  id: string;
+  userId: string;
+  destinationId: string;
+  dealMode: 'buy_new' | 'buy_resale' | 'buy_assignment';
+  projectId: string;
+  projectCode?: string;
+  projectTitle: string;
+  ownerId: string;
+  developerId?: string;
+  phaseId?: string;
+  buildingId?: string;
+  unitId?: string;
+  unitName?: string;
+  clientName: string;
+  clientEmail: string;
+  clientPhone?: string;
+  budgetUsd: number;
+  agreedPriceUsd?: number;
+  source?: string;
+  stage: DealStage;
+  stageHistory: DealStageEntry[];
+  notes?: string;
+  inquiryId?: string;
 }
 
 export interface PropertyComplex {
@@ -1084,4 +1152,17 @@ export interface AdminKycReviewItem {
   kycStatus: 'unverified' | 'pending' | 'verified';
   activeRoles: PlatformRole[];
   documents: KycDocument[];
+}
+
+/** What a buyer's enquiry carries from a project page; the deal keeps the chain links. */
+export interface PurchaseInquiryParams {
+  complex: PropertyComplex;
+  unitName: string;
+  salePrice: number;
+  dealMode: 'buy_new' | 'buy_resale' | 'buy_assignment';
+  notes?: string;
+  unitId?: string;
+  phaseId?: string;
+  buildingId?: string;
+  source?: string;
 }

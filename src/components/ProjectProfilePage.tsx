@@ -40,6 +40,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import {
+  PurchaseInquiryParams,
   BookingRecord,
   DistanceCategory,
   EnquiryType,
@@ -112,13 +113,7 @@ interface ProjectProfilePageProps {
     paymentReference?: string;
     receiptNumber?: string;
   }) => Promise<void>;
-  onSubmitComplexPurchase: (params: {
-    complex: PropertyComplex;
-    unitName: string;
-    salePrice: number;
-    dealMode: 'buy_new' | 'buy_resale';
-    notes?: string;
-  }) => Promise<void>;
+  onSubmitComplexPurchase: (params: PurchaseInquiryParams) => Promise<void>;
   onCreateEnquiry?: (params: {
     enquiryType: EnquiryType;
     subjectTitle: string;
@@ -553,13 +548,21 @@ export default function ProjectProfilePage({
         .join(' · ');
 
       if (effectiveBookingMode === 'buy') {
-        const buyMode = project.dealModes.includes('buy_new') ? 'buy_new' : 'buy_resale';
+        const buyMode = project.dealModes.includes('buy_new')
+          ? 'buy_new'
+          : project.dealModes.includes('buy_assignment')
+            ? 'buy_assignment'
+            : 'buy_resale';
         await onSubmitComplexPurchase({
           complex: project,
           unitName: unitLabel,
           salePrice: bookingCalculation.totalUsd,
           dealMode: buyMode,
           notes: extraNotes,
+          unitId: selectedUnit?.id,
+          phaseId: selectedUnit?.phaseId,
+          buildingId: selectedUnit?.buildingId,
+          source: 'project_page',
         });
         setSubmitSuccess(
           t(

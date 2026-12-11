@@ -33,6 +33,7 @@ import {
   Layers,
 } from 'lucide-react';
 import {
+  PurchaseInquiryParams,
   CanonicalTaxonomiesRegistry,
   ConstructionStage,
   DeveloperProfile,
@@ -60,6 +61,8 @@ interface InvestmentRealEstateProps {
   complexes: PropertyComplex[];
   destinationId: string;
   destinationName: string;
+  /** Developers stored in Firestore (published ones); merged into the directory over the seed. */
+  storedDevelopers?: DeveloperProfile[];
   initialSection?: 'new_builds' | 'resale' | 'developers';
   taxonomies?: CanonicalTaxonomiesRegistry;
   isAuthenticated: boolean;
@@ -67,13 +70,7 @@ interface InvestmentRealEstateProps {
   canPublish?: boolean;
   onRequireAuth: () => void;
   onOpenProjectProfile?: (projectId: string) => void;
-  onSubmitComplexPurchase: (params: {
-    complex: PropertyComplex;
-    unitName: string;
-    salePrice: number;
-    dealMode: 'buy_new' | 'buy_resale';
-    notes?: string;
-  }) => Promise<void>;
+  onSubmitComplexPurchase: (params: PurchaseInquiryParams) => Promise<void>;
   onCreateComplex: (params: {
     complex: Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'image' | 'rating'>;
     initialUnit?: Omit<PropertyUnit, 'id' | 'propertyId' | 'ownerId' | 'availabilityStatus'>;
@@ -131,6 +128,7 @@ export default function InvestmentRealEstate({
   onCreateEnquiry,
   userContext,
   externalSearchQuery,
+  storedDevelopers = [],
 }: InvestmentRealEstateProps) {
   const { formatPrice, currency } = useCurrency();
   const { lang, t } = useLanguage();
@@ -196,8 +194,8 @@ export default function InvestmentRealEstate({
   );
 
   const developerDirectory = useMemo(
-    () => buildDeveloperDirectory(complexes, destinationId),
-    [complexes, destinationId]
+    () => buildDeveloperDirectory(complexes, destinationId, storedDevelopers),
+    [complexes, destinationId, storedDevelopers]
   );
 
   const areaOptions = useMemo(() => {

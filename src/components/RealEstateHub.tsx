@@ -39,6 +39,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import {
+  PurchaseInquiryParams,
   BookingRecord,
   CanonicalCommissionsRegistry,
   CanonicalTaxonomiesRegistry,
@@ -122,13 +123,7 @@ interface RealEstateHubProps {
     paymentReference?: string;
     receiptNumber?: string;
   }) => Promise<void>;
-  onSubmitComplexPurchase: (params: {
-    complex: PropertyComplex;
-    unitName: string;
-    salePrice: number;
-    dealMode: 'buy_new' | 'buy_resale';
-    notes?: string;
-  }) => Promise<void>;
+  onSubmitComplexPurchase: (params: PurchaseInquiryParams) => Promise<void>;
   onCreateComplex: (params: {
     complex: Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'image' | 'rating'>;
     initialUnit?: Omit<PropertyUnit, 'id' | 'propertyId' | 'ownerId' | 'availabilityStatus'>;
