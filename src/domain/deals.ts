@@ -194,25 +194,3 @@ export function buildDeveloperBody(
   if (input.descriptionRu) body.descriptionRu = clamp(input.descriptionRu, 2000);
   return body;
 }
-
-export function buildProjectUpdateBody(
-  id: string,
-  propertyId: string,
-  ownerId: string,
-  input: { date: string; title: string; body?: string; stage?: ConstructionStage; progressPct?: number; photos?: string[] }
-): ProjectUpdate {
-  const out: ProjectUpdate = {
-    id: cleanId(id),
-    propertyId: cleanId(propertyId),
-    ownerId: cleanId(ownerId),
-    date: /^\d{4}-\d{2}-\d{2}$/.test(input.date) ? input.date : new Date().toISOString().slice(0, 10),
-    title: clamp(input.title, 120) || 'Update',
-  };
-  if (input.body) out.body = clamp(input.body, 2000);
-  if (input.stage) out.stage = input.stage;
-  if (typeof input.progressPct === 'number' && Number.isFinite(input.progressPct)) {
-    out.progressPct = Math.min(100, Math.max(0, Math.round(input.progressPct)));
-  }
-  if (input.photos?.length) out.photos = input.photos.slice(0, 12);
-  return out;
-}

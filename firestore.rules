@@ -440,18 +440,66 @@ service cloud.firestore {
     }
 
     function isValidProjectUpdate(data) {
-      return data.keys().hasAll(['id', 'propertyId', 'ownerId', 'date', 'title', 'createdAt', 'updatedAt'])
+      return data.keys().hasAll(['id', 'propertyId', 'ownerId', 'kind', 'audience', 'date', 'title', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly([
-          'id', 'propertyId', 'ownerId', 'date', 'title', 'body', 'stage', 'progressPct', 'photos', 'createdAt', 'updatedAt'
+          'id', 'propertyId', 'ownerId', 'kind', 'audience', 'date', 'title', 'body', 'titleRu', 'bodyRu', 'stage',
+          'phaseId', 'progressPct', 'photos', 'attachments', 'validUntil', 'sourceUrl', 'batchId', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.id) && isValidId(data.propertyId) && isValidId(data.ownerId)
+        && data.kind in ['progress', 'report', 'offer', 'news', 'meeting']
+        && data.audience in ['public', 'owners']
         && data.date is string && data.date.size() == 10
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
         && (!('body' in data) || (data.body is string && data.body.size() <= 2000))
+        && (!('titleRu' in data) || (data.titleRu is string && data.titleRu.size() <= 120))
+        && (!('bodyRu' in data) || (data.bodyRu is string && data.bodyRu.size() <= 2000))
         && (!('stage' in data) || data.stage in ['presale', 'foundation', 'structure', 'finishing', 'handover_ready'])
+        && (!('phaseId' in data) || isValidId(data.phaseId))
         && (!('progressPct' in data) || (data.progressPct is number && data.progressPct >= 0 && data.progressPct <= 100))
         && (!('photos' in data) || (data.photos is list && data.photos.size() <= 12))
+        && (!('attachments' in data) || (data.attachments is list && data.attachments.size() <= 10))
+        && (!('validUntil' in data) || (data.validUntil is string && data.validUntil.size() == 10))
+        && (!('sourceUrl' in data) || (data.sourceUrl is string && data.sourceUrl.size() <= 300 && data.sourceUrl.matches('^https://.*')))
+        && (!('batchId' in data) || isValidId(data.batchId))
         && data.createdAt is timestamp && data.updatedAt is timestamp;
+    }
+
+    function isValidProjectDocument(data) {
+      return data.keys().hasAll(['id', 'propertyId', 'ownerId', 'title', 'docType', 'audience', 'url', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'propertyId', 'ownerId', 'title', 'docType', 'audience', 'url', 'unitId', 'sizeLabel', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && isValidId(data.propertyId) && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.docType in ['brochure', 'floorplan', 'price_list', 'permit', 'report', 'contract', 'receipt', 'handover_act', 'tech_passport', 'other']
+        && data.audience in ['public', 'owners']
+        && data.url is string && data.url.size() <= 1000 && data.url.matches('^https://.*')
+        && (!('unitId' in data) || isValidId(data.unitId))
+        && (!('sizeLabel' in data) || (data.sizeLabel is string && data.sizeLabel.size() <= 20))
+        && data.createdAt is timestamp && data.updatedAt is timestamp;
+    }
+
+    function isValidProjectOwner(data) {
+      return data.keys().hasAll(['uid', 'propertyId', 'since', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'propertyId', 'dealId', 'unitId', 'since', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid) && isValidId(data.propertyId)
+        && (!('dealId' in data) || isValidId(data.dealId))
+        && (!('unitId' in data) || isValidId(data.unitId))
+        && data.since is string && data.since.size() == 10
+        && data.createdAt is timestamp && data.updatedAt is timestamp;
+    }
+
+    // Owners-only content: the project's own owner, admins, and people who bought in it.
+    function seesOwnersContent(propertyId) {
+      return isVerifiedUser() && (
+        isAdmin()
+        || get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid
+        || exists(/databases/$(database)/documents/properties/$(propertyId)/owners/$(request.auth.uid))
+      );
+    }
+
+    function seesPublicContent(propertyId) {
+      return get(/databases/$(database)/documents/properties/$(propertyId)).data.approvalStatus == 'approved';
     }
 
     function isValidDeal(data) {
@@ -1440,11 +1488,9 @@ service cloud.firestore {
 
       match /updates/{childId} {
         allow get: if isValidId(propertyId) && isValidId(childId)
-          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.approvalStatus == 'approved'
-              || (isVerifiedUser() && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())));
+          && ((seesPublicContent(propertyId) && resource.data.audience == 'public') || seesOwnersContent(propertyId));
         allow list: if isValidId(propertyId)
-          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.approvalStatus == 'approved'
-              || (isVerifiedUser() && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())));
+          && ((seesPublicContent(propertyId) && resource.data.audience == 'public') || seesOwnersContent(propertyId));
         allow create: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
           && isValidProjectUpdate(incoming())
           && incoming().id == childId
@@ -1464,6 +1510,56 @@ service cloud.firestore {
           && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
         allow delete: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
           && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
+      }
+
+      match /documents/{childId} {
+        allow get: if isValidId(propertyId) && isValidId(childId)
+          && ((seesPublicContent(propertyId) && resource.data.audience == 'public') || seesOwnersContent(propertyId));
+        allow list: if isValidId(propertyId)
+          && ((seesPublicContent(propertyId) && resource.data.audience == 'public') || seesOwnersContent(propertyId));
+        allow create: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
+          && isValidProjectDocument(incoming())
+          && incoming().id == childId
+          && incoming().propertyId == propertyId
+          && existsAfter(/databases/$(database)/documents/properties/$(propertyId))
+          && (getAfter(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())
+          && (incoming().ownerId == request.auth.uid || isAdmin())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
+          && isValidProjectDocument(incoming())
+          && incoming().id == existing().id
+          && incoming().propertyId == existing().propertyId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
+        allow delete: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
+          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
+      }
+
+      match /owners/{ownerUid} {
+        allow get: if isValidId(propertyId) && isValidId(ownerUid) && isVerifiedUser()
+          && (request.auth.uid == ownerUid
+              || isAdmin()
+              || get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid);
+        allow list: if isValidId(propertyId) && isVerifiedUser()
+          && (isAdmin() || get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid);
+        allow create: if isVerifiedUser() && isValidId(propertyId) && isValidId(ownerUid)
+          && isValidProjectOwner(incoming())
+          && incoming().uid == ownerUid
+          && incoming().propertyId == propertyId
+          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser() && isValidId(propertyId) && isValidId(ownerUid)
+          && isValidProjectOwner(incoming())
+          && incoming().uid == existing().uid
+          && incoming().propertyId == existing().propertyId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
+        allow delete: if isAdmin() && isValidId(propertyId) && isValidId(ownerUid);
       }
     }
 

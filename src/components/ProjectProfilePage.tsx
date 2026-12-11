@@ -74,7 +74,7 @@ import ProjectListingsPanel from './ProjectListingsPanel';
 import type { PhysicalUnit } from '../types';
 import { fetchPropertyStructure } from '../services/propertyStructure';
 import { buildSeedStructure } from '../data/seedCatalog';
-import type { DeveloperProfile, ProjectBuilding, ProjectPhase, ProjectUpdate } from '../types';
+import type { DeveloperProfile, DocumentRecord, ProjectBuilding, ProjectPhase, ProjectUpdate } from '../types';
 import CurrencyConverterWidget, { InstantPriceConverter } from './CurrencyConverterWidget';
 import {
   CheckoutSettlementPanel,
@@ -84,7 +84,7 @@ import {
 import { AppLang, translateAmenity, useLanguage } from '../i18n';
 import ProjectStatusPanel from './ProjectStatusPanel';
 import ContactActions from './ContactActions';
-import { fetchDevelopers, fetchProjectUpdates } from '../services/projectChain';
+import { fetchDevelopers, fetchIsProjectOwner, fetchProjectDocuments, fetchProjectUpdates } from '../services/projectChain';
 import { buildDeveloperDirectory } from '../data/seedCatalog';
 import { useCurrency } from '../currency';
 import { enumLabel } from '../utils/enumLabels';
@@ -231,19 +231,39 @@ export default function ProjectProfilePage({
   const [buildings, setBuildings] = useState<ProjectBuilding[]>([]);
   const [physicalUnits, setPhysicalUnits] = useState<PhysicalUnit[]>([]);
   const [updates, setUpdates] = useState<ProjectUpdate[]>([]);
+  const [documents, setDocuments] = useState<DocumentRecord[]>([]);
+  const [isOwnerOfUnit, setIsOwnerOfUnit] = useState(false);
   const [storedDevelopers, setStoredDevelopers] = useState<DeveloperProfile[]>([]);
+  const seesOwnersContent = isOwnerOfUnit || canEdit;
   useEffect(() => {
     let alive = true;
-    fetchProjectUpdates(project.id)
+    const uid = profile?.userId;
+    (uid ? fetchIsProjectOwner(project.id, uid) : Promise.resolve(false)).then((v) => alive && setIsOwnerOfUnit(v));
+    return () => {
+      alive = false;
+    };
+  }, [project.id, profile?.userId]);
+  useEffect(() => {
+    let alive = true;
+    fetchProjectUpdates(project.id, seesOwnersContent)
       .then((list) => alive && setUpdates(list))
       .catch(() => alive && setUpdates([]));
+    fetchProjectDocuments(project.id, seesOwnersContent)
+      .then((list) => alive && setDocuments(list))
+      .catch(() => alive && setDocuments([]));
+    return () => {
+      alive = false;
+    };
+  }, [project.id, seesOwnersContent]);
+  useEffect(() => {
+    let alive = true;
     fetchDevelopers(false, project.destinationId)
       .then((list) => alive && setStoredDevelopers(list))
       .catch(() => alive && setStoredDevelopers([]));
     return () => {
       alive = false;
     };
-  }, [project.id, project.destinationId]);
+  }, [project.destinationId]);
   const developer = useMemo(() => {
     const dir = buildDeveloperDirectory([project], project.destinationId, storedDevelopers);
     return dir.find((e) => e.projects.some((p) => p.id === project.id))?.profile ?? null;
@@ -834,7 +854,7 @@ export default function ProjectProfilePage({
         </div>
       </div>
 
-      <ProjectStatusPanel projectCode={projectCode} project={project} phases={phases} units={physicalUnits} updates={updates} developer={developer} />
+      <ProjectStatusPanel projectCode={projectCode} project={project} phases={phases} units={physicalUnits} updates={updates} documents={documents} seesOwnersContent={seesOwnersContent} developer={developer} />
 
       {/* SECTION 1: HERO MEDIA HUB (Photos + Video Walkthroughs) */}
       <section className="space-y-3" aria-label={t('Фото и видео проекта', 'Project Media Hub')}>

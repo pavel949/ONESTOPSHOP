@@ -623,18 +623,66 @@ export interface DeveloperProfile {
   descriptionRu?: string;
 }
 
-/** One entry of a project's construction/progress feed (properties/{id}/updates). */
+export type ProjectPostKind = 'progress' | 'report' | 'offer' | 'news' | 'meeting';
+/** 'owners' content is visible only to people who bought in the project (see ProjectOwner). */
+export type ContentAudience = 'public' | 'owners';
+
+export interface ContentAttachment {
+  name: string;
+  url: string;
+}
+
+/**
+ * One entry of a project's feed (properties/{id}/updates): construction progress, developer
+ * reports, special offers, news and meetings. One model for everything developers post.
+ */
 export interface ProjectUpdate {
   id: string;
   propertyId: string;
   ownerId: string;
+  kind: ProjectPostKind;
+  audience: ContentAudience;
   /** ISO date (YYYY-MM-DD) the update is about. */
   date: string;
   title: string;
   body?: string;
+  titleRu?: string;
+  bodyRu?: string;
   stage?: ConstructionStage;
+  phaseId?: string;
   progressPct?: number;
   photos?: string[];
+  attachments?: ContentAttachment[];
+  /** Offers stop showing after this ISO date. */
+  validUntil?: string;
+  /** Link to the original post in the developer's group, kept for provenance. */
+  sourceUrl?: string;
+  /** Posts published together to several projects share this id. */
+  batchId?: string;
+}
+
+export type DocumentType = 'brochure' | 'floorplan' | 'price_list' | 'permit' | 'report' | 'contract' | 'receipt' | 'handover_act' | 'tech_passport' | 'other';
+
+/** A file attached to a project (properties/{id}/documents) or, later, to a deal. The URL is the tokenized download URL. */
+export interface DocumentRecord {
+  id: string;
+  propertyId: string;
+  ownerId: string;
+  title: string;
+  docType: DocumentType;
+  audience: ContentAudience;
+  url: string;
+  unitId?: string;
+  sizeLabel?: string;
+}
+
+/** Proof that a person bought in a project; opens the owners-only content. Written when a deal reaches the contract. */
+export interface ProjectOwner {
+  uid: string;
+  propertyId: string;
+  dealId?: string;
+  unitId?: string;
+  since: string;
 }
 
 /** Purchase pipeline. 'lost' can be reached from any open stage. */

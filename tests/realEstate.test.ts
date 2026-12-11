@@ -384,7 +384,6 @@ import {
   advanceDeal,
   buildDealBody,
   buildDeveloperBody,
-  buildProjectUpdateBody,
   canMoveDeal,
   completeChain,
   dealHoldsUnit,
@@ -392,7 +391,19 @@ import {
   nextDealStages,
   unitsLeft,
 } from '../src/domain/deals';
-import type { PhysicalUnit, ProjectPhase } from '../src/types';
+import type { PhysicalUnit, ProjectPhase, ProjectUpdate } from '../src/types';
+import {
+  activeOffers,
+  becomesOwnerAt,
+  buildDocumentBody,
+  buildOwnerBody,
+  buildPostBody,
+  feedWithoutOffers,
+  isOfferActive,
+  localizedPost,
+  phaseStageProposal,
+  visibleUpdates,
+} from '../src/domain/projectContent';
 
 const phase = (id: string, stage: ProjectPhase['constructionStage'], q?: string): ProjectPhase => ({
   id, propertyId: 'p1', ownerId: 'o1', name: id, order: 0, constructionStage: stage, handoverQuarter: q,
@@ -453,7 +464,7 @@ test('a project with every phase handed over is ready; with no phases the status
 });
 
 test('the newest progress update sets the percentage, the stage gives a rough figure without one', () => {
-  const upd = (date: string, pct?: number) => ({ id: date, propertyId: 'p1', ownerId: 'o1', date, title: 't', progressPct: pct });
+  const upd = (date: string, pct?: number) => ({ id: date, propertyId: 'p1', ownerId: 'o1', kind: 'progress' as const, audience: 'public' as const, date, title: 't', progressPct: pct });
   const phases = [phase('a', 'structure', 'Q1 2028')];
   assert.equal(deriveProjectStatus(phases, [upd('2027-01-01', 30), upd('2027-03-01', 55)]).progressPct, 55);
   assert.equal(deriveProjectStatus(phases).progressPct, 45);
@@ -476,7 +487,7 @@ test('developer and progress bodies are clamped and fall back to safe values', (
   assert.equal(dev.foundedYear, 1900);
   assert.equal(dev.avgProjectedYieldPct, 100);
   assert.equal(dev.status, 'draft');
-  const u = buildProjectUpdateBody('upd_1', 'p1', 'o1', { date: 'bad', title: '', progressPct: 140 });
+  const u = buildPostBody('upd_1', 'p1', 'o1', { kind: 'progress', audience: 'public', date: 'bad', title: '', progressPct: 140 });
   assert.equal(u.progressPct, 100);
   assert.equal(u.title, 'Update');
   assert.match(u.date, /^\d{4}-\d{2}-\d{2}$/);
@@ -501,4 +512,64 @@ test('contact links work without sign-in and telegram appears only when a handle
   assert.ok(l.email.startsWith('mailto:a@example.com?subject='));
   assert.equal(l.telegram, undefined);
   assert.ok(buildContactLinks(topic, { ...ch, telegramHandle: '@onestop' }).telegram!.startsWith('https://t.me/onestop?text='));
+});
+
+const post = (over: Partial<ProjectUpdate> & { id: string }): ProjectUpdate => ({
+  propertyId: 'p1', ownerId: 'o1', kind: 'news', audience: 'public', date: '2027-03-01', title: 'T', ...over,
+});
+
+test('visitors never see owners-only posts, owners do', () => {
+  const feed = [post({ id: 'a' }), post({ id: 'b', audience: 'owners' })];
+  assert.deepEqual(visibleUpdates(feed, { seesOwnersContent: false }).map((u) => u.id), ['a']);
+  assert.equal(visibleUpdates(feed, { seesOwnersContent: true }).length, 2);
+});
+
+test('an offer disappears after its last day but stays for the admin who cleans it up', () => {
+  const offer = post({ id: 'o', kind: 'offer', validUntil: '2027-03-10' });
+  assert.equal(isOfferActive(offer, '2027-03-10'), true);
+  assert.equal(isOfferActive(offer, '2027-03-11'), false);
+  assert.equal(activeOffers([offer], { seesOwnersContent: false, today: '2027-03-11' }).length, 0);
+  assert.equal(visibleUpdates([offer], { seesOwnersContent: true, seesExpired: true, today: '2027-03-11' }).length, 1);
+  assert.equal(isOfferActive(post({ id: 'x', kind: 'offer' }), '2030-01-01'), true);
+});
+
+test('the feed is newest first and offers have their own block', () => {
+  const feed = [post({ id: 'a', date: '2027-01-01' }), post({ id: 'b', date: '2027-02-01' }), post({ id: 'c', kind: 'offer', date: '2027-03-01' })];
+  assert.deepEqual(feedWithoutOffers(feed, { seesOwnersContent: false }).map((u) => u.id), ['b', 'a']);
+});
+
+test('a post is shown in the reader language and falls back to the other one', () => {
+  const p = { title: 'Foundation done', body: undefined, titleRu: 'Фундамент готов', bodyRu: 'Залит' };
+  assert.equal(localizedPost(p, 'ru').title, 'Фундамент готов');
+  assert.equal(localizedPost(p, 'en').title, 'Foundation done');
+  assert.equal(localizedPost(p, 'en').body, 'Залит');
+});
+
+test('a post proposes to move a phase forward, never back', () => {
+  const phases = [{ id: 'ph1', constructionStage: 'structure' as const }];
+  assert.deepEqual(phaseStageProposal({ stage: 'finishing', phaseId: 'ph1' }, phases), { phaseId: 'ph1', stage: 'finishing' });
+  assert.equal(phaseStageProposal({ stage: 'foundation', phaseId: 'ph1' }, phases), null);
+  assert.equal(phaseStageProposal({ stage: 'finishing' }, phases), null);
+  assert.equal(phaseStageProposal({ stage: 'finishing', phaseId: 'nope' }, phases), null);
+});
+
+test('a buyer joins the owners at the contract and stays one afterwards', () => {
+  assert.equal(becomesOwnerAt('reserved'), false);
+  assert.equal(becomesOwnerAt('contract'), true);
+  assert.equal(becomesOwnerAt('closed'), true);
+  assert.equal(becomesOwnerAt('lost'), false);
+  assert.equal(buildOwnerBody('u1', 'p1', 'deal_1', undefined, 'bad').dealId, 'deal_1');
+});
+
+test('post and document bodies keep only safe values', () => {
+  const b = buildPostBody('u', 'p1', 'o1', {
+    kind: 'news', audience: 'public', date: '2027-03-01', title: 'x',
+    validUntil: '2027-04-01', sourceUrl: 'http://insecure.test', attachments: [{ name: 'a', url: 'javascript:alert(1)' }, { name: 'b', url: 'https://ok.test/b.pdf' }],
+  });
+  assert.equal(b.validUntil, undefined);
+  assert.equal(b.sourceUrl, undefined);
+  assert.deepEqual(b.attachments, [{ name: 'b', url: 'https://ok.test/b.pdf' }]);
+  assert.equal(buildPostBody('u', 'p1', 'o1', { kind: 'offer', audience: 'public', date: '2027-03-01', title: 'x', validUntil: '2027-04-01' }).validUntil, '2027-04-01');
+  assert.throws(() => buildDocumentBody('d', 'p1', 'o1', { title: 't', docType: 'brochure', audience: 'public', url: 'http://x.test/a.pdf' }));
+  assert.equal(buildDocumentBody('d', 'p1', 'o1', { title: '', docType: 'brochure', audience: 'owners', url: 'https://x.test/a.pdf' }).title, 'Document');
 });

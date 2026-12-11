@@ -11,7 +11,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { collection, deleteDoc, doc, documentId, getDocs, limit, orderBy, query, serverTimestamp, setDoc, startAfter, updateDoc, where, writeBatch } from 'firebase/firestore';
+import { collection, deleteDoc, doc, documentId, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, startAfter, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { generateBulkUnits } from '../src/domain/bulkUnits';
 import { investmentToProject, stayToProject } from '../src/domain/legacyMigration';
 import { buildBuildingBody, buildPhaseBody, buildResaleUnitBody, unitExtrasFor } from '../src/domain/propertyBodies';
@@ -551,19 +551,19 @@ describe('developers, progress feed and deals', () => {
   it('the project owner and an admin can post progress; a stranger cannot', async () => {
     await seedProject();
     const update = {
-      id: 'upd_1', propertyId: 'prop_d', ownerId: 'ownerA', date: '2027-02-01', title: 'Foundation poured',
-      progressPct: 20, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+      id: 'upd_1', propertyId: 'prop_d', ownerId: 'ownerA', kind: 'progress', audience: 'public', date: '2027-02-01',
+      title: 'Foundation poured', progressPct: 20, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
     };
     await assertSucceeds(setDoc(doc(ownerDb(), 'properties', 'prop_d', 'updates', 'upd_1'), update));
     await assertFails(setDoc(doc(guest(), 'properties', 'prop_d', 'updates', 'upd_2'), { ...update, id: 'upd_2', ownerId: 'guestA' }));
     const visitor = env.unauthenticatedContext().firestore();
-    await assertSucceeds(getDocs(collection(visitor, 'properties', 'prop_d', 'updates')));
+    await assertSucceeds(getDocs(query(collection(visitor, 'properties', 'prop_d', 'updates'), where('audience', '==', 'public'))));
   });
 
   it('progress of a project that is not approved stays private', async () => {
     await seedProject('pending');
     const visitor = env.unauthenticatedContext().firestore();
-    await assertFails(getDocs(collection(visitor, 'properties', 'prop_d', 'updates')));
+    await assertFails(getDocs(query(collection(visitor, 'properties', 'prop_d', 'updates'), where('audience', '==', 'public'))));
   });
 
   it('a buyer opens a deal on an approved project as an enquiry', async () => {
@@ -623,5 +623,87 @@ describe('developers, progress feed and deals', () => {
     await assertFails(getDocs(query(collection(other(), 'deals'), where('userId', '==', 'guestA'))));
     await assertFails(getDocs(collection(other(), 'deals')));
     await assertSucceeds(getDocs(collection(adminDb(), 'deals')));
+  });
+});
+
+describe('owners-only content and documents', () => {
+  const adminDb = () => env.authenticatedContext('adminA', { email: 'pavel@ignatevestate.com', email_verified: true }).firestore();
+  const ownerDb = () => env.authenticatedContext('ownerA', { email: 'o@example.com', email_verified: true }).firestore();
+  const visitor = () => env.unauthenticatedContext().firestore();
+
+  const post = (id: string, audience: string, over: Record<string, unknown> = {}) => ({
+    id, propertyId: 'prop_c', ownerId: 'ownerA', kind: 'report', audience, date: '2027-03-01', title: 'Report',
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...over,
+  });
+  const document = (id: string, audience: string, over: Record<string, unknown> = {}) => ({
+    id, propertyId: 'prop_c', ownerId: 'ownerA', title: 'Brochure', docType: 'brochure', audience,
+    url: 'https://files.example.com/b.pdf', createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...over,
+  });
+  const owner = (uid: string, over: Record<string, unknown> = {}) => ({
+    uid, propertyId: 'prop_c', since: '2027-03-01', createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...over,
+  });
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'properties', 'prop_c'), {
+        id: 'prop_c', destinationId: 'phuket', title: 'Tower', ownerId: 'ownerA', approvalStatus: 'approved',
+      });
+    });
+  });
+
+  it('the project owner posts public and owners-only reports', async () => {
+    await assertSucceeds(setDoc(doc(ownerDb(), 'properties', 'prop_c', 'updates', 'u1'), post('u1', 'public')));
+    await assertSucceeds(setDoc(doc(ownerDb(), 'properties', 'prop_c', 'updates', 'u2'), post('u2', 'owners')));
+  });
+
+  it('a post needs a kind and an audience, and only https source links', async () => {
+    const bad = post('u1', 'public');
+    delete (bad as Record<string, unknown>).audience;
+    await assertFails(setDoc(doc(ownerDb(), 'properties', 'prop_c', 'updates', 'u1'), bad));
+    await assertFails(setDoc(doc(ownerDb(), 'properties', 'prop_c', 'updates', 'u1'), post('u1', 'public', { kind: 'gossip' })));
+    await assertFails(setDoc(doc(ownerDb(), 'properties', 'prop_c', 'updates', 'u1'), post('u1', 'public', { sourceUrl: 'http://x.test' })));
+    await assertSucceeds(setDoc(doc(ownerDb(), 'properties', 'prop_c', 'updates', 'u1'), post('u1', 'public', { sourceUrl: 'https://t.me/x/1' })));
+  });
+
+  it('visitors read public posts only; asking for everything is refused', async () => {
+    await assertSucceeds(setDoc(doc(ownerDb(), 'properties', 'prop_c', 'updates', 'u1'), post('u1', 'public')));
+    await assertSucceeds(setDoc(doc(ownerDb(), 'properties', 'prop_c', 'updates', 'u2'), post('u2', 'owners')));
+    const col = collection(visitor(), 'properties', 'prop_c', 'updates');
+    await assertSucceeds(getDocs(query(col, where('audience', '==', 'public'))));
+    await assertFails(getDocs(col));
+    await assertFails(getDocs(query(col, where('audience', '==', 'owners'))));
+  });
+
+  it('a buyer without an owners record cannot read owners-only posts; with one they can', async () => {
+    await assertSucceeds(setDoc(doc(ownerDb(), 'properties', 'prop_c', 'updates', 'u2'), post('u2', 'owners')));
+    const q = query(collection(guest(), 'properties', 'prop_c', 'updates'), where('audience', '==', 'owners'));
+    await assertFails(getDocs(q));
+    await assertSucceeds(setDoc(doc(adminDb(), 'properties', 'prop_c', 'owners', 'guestA'), owner('guestA', { dealId: 'deal_1' })));
+    await assertSucceeds(getDocs(q));
+    await assertSucceeds(getDocs(collection(guest(), 'properties', 'prop_c', 'updates')));
+    await assertFails(getDocs(collection(other(), 'properties', 'prop_c', 'updates')));
+  });
+
+  it('nobody can make themselves an owner of a project', async () => {
+    await assertFails(setDoc(doc(guest(), 'properties', 'prop_c', 'owners', 'guestA'), owner('guestA')));
+    await assertFails(setDoc(doc(adminDb(), 'properties', 'prop_c', 'owners', 'guestA'), owner('someoneElse')));
+  });
+
+  it('a buyer reads only their own owners record and not the list', async () => {
+    await assertSucceeds(setDoc(doc(adminDb(), 'properties', 'prop_c', 'owners', 'guestA'), owner('guestA')));
+    await assertSucceeds(getDoc(doc(guest(), 'properties', 'prop_c', 'owners', 'guestA')));
+    await assertFails(getDoc(doc(other(), 'properties', 'prop_c', 'owners', 'guestA')));
+    await assertFails(getDocs(collection(guest(), 'properties', 'prop_c', 'owners')));
+    await assertSucceeds(getDocs(collection(adminDb(), 'properties', 'prop_c', 'owners')));
+  });
+
+  it('documents follow the same audience rule and must be https links', async () => {
+    await assertSucceeds(setDoc(doc(ownerDb(), 'properties', 'prop_c', 'documents', 'd1'), document('d1', 'public')));
+    await assertSucceeds(setDoc(doc(ownerDb(), 'properties', 'prop_c', 'documents', 'd2'), document('d2', 'owners')));
+    await assertFails(setDoc(doc(ownerDb(), 'properties', 'prop_c', 'documents', 'd3'), document('d3', 'public', { url: 'http://x.test/a.pdf' })));
+    await assertFails(setDoc(doc(guest(), 'properties', 'prop_c', 'documents', 'd4'), document('d4', 'public', { ownerId: 'guestA' })));
+    const col = collection(visitor(), 'properties', 'prop_c', 'documents');
+    await assertSucceeds(getDocs(query(col, where('audience', '==', 'public'))));
+    await assertFails(getDocs(col));
   });
 });

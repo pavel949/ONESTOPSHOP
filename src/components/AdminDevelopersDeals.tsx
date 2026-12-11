@@ -2,17 +2,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
 import {
-  addProjectUpdate,
   deleteDeveloper,
-  deleteProjectUpdate,
   fetchDeals,
   fetchDevelopers,
-  fetchProjectUpdates,
   moveDeal,
   saveDeveloper,
 } from '../services/projectChain';
 import { DEAL_STAGE_LABEL, DEAL_STAGES, nextDealStages } from '../domain/deals';
-import type { ConstructionStage, Deal, DeveloperProfile, ProjectUpdate, PropertyComplex } from '../types';
+import AdminProjectPosts from './AdminProjectPosts';
+import type { Deal, DeveloperProfile, PropertyComplex } from '../types';
 
 interface Props {
   propertyComplexes: PropertyComplex[];
@@ -21,15 +19,6 @@ interface Props {
 }
 
 type Tab = 'developers' | 'deals' | 'feed';
-
-const STAGES: ConstructionStage[] = ['presale', 'foundation', 'structure', 'finishing', 'handover_ready'];
-const STAGE_NAME: Record<ConstructionStage, { ru: string; en: string }> = {
-  presale: { ru: 'Предпродажа', en: 'Pre-sale' },
-  foundation: { ru: 'Фундамент', en: 'Foundation' },
-  structure: { ru: 'Каркас', en: 'Structure' },
-  finishing: { ru: 'Отделка', en: 'Finishing' },
-  handover_ready: { ru: 'Готов к сдаче', en: 'Ready' },
-};
 
 const emptyDev = (destinationId: string): Partial<DeveloperProfile> & { name: string } => ({
   name: '',
@@ -60,9 +49,6 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
     () => propertyComplexes.filter((c) => c.destinationId === activeDestinationId && c.dealModes.some((m) => m.startsWith('buy'))),
     [propertyComplexes, activeDestinationId]
   );
-  const [projectId, setProjectId] = useState('');
-  const [updates, setUpdates] = useState<ProjectUpdate[]>([]);
-  const [upd, setUpd] = useState({ title: '', body: '', stage: '' as ConstructionStage | '', progressPct: '', date: new Date().toISOString().slice(0, 10) });
 
   const guard = useCallback(async (fn: () => Promise<void>) => {
     setError('');
@@ -84,14 +70,6 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
     void loadDeals();
   }, [loadDevelopers, loadDeals]);
 
-  useEffect(() => {
-    if (!projectId) {
-      setUpdates([]);
-      return;
-    }
-    void guard(async () => setUpdates(await fetchProjectUpdates(projectId)));
-  }, [projectId, guard]);
-
   const devName = (id?: string) => developers.find((d) => d.id === id)?.name || id || '—';
   const shownDeals = deals
     .filter((d) => (dealFilter === 'open' ? d.stage !== 'closed' && d.stage !== 'lost' : true))
@@ -105,7 +83,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
         {([
           ['developers', t('Застройщики', 'Developers')],
           ['deals', t('Сделки', 'Deals')],
-          ['feed', t('Лента проекта', 'Project feed')],
+          ['feed', t('Посты и документы', 'Posts & documents')],
         ] as Array<[Tab, string]>).map(([id, label]) => (
           <button
             key={id}
@@ -302,81 +280,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
         </div>
       )}
 
-      {tab === 'feed' && (
-        <div className="space-y-4">
-          <select className={field} value={projectId} onChange={(e) => setProjectId(e.target.value)}>
-            <option value="">{t('Выберите проект', 'Pick a project')}</option>
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.propertyCode ? `[${p.propertyCode}] ` : ''}
-                {p.title}
-              </option>
-            ))}
-          </select>
-          {projectId && (
-            <>
-              <div className="space-y-3 rounded-xl border border-slate-300 bg-slate-50 p-4">
-                <div className="grid gap-3 md:grid-cols-4">
-                  <input className={field} type="date" value={upd.date} onChange={(e) => setUpd({ ...upd, date: e.target.value })} />
-                  <select className={field} value={upd.stage} onChange={(e) => setUpd({ ...upd, stage: e.target.value as ConstructionStage | '' })}>
-                    <option value="">{t('Этап не менялся', 'Stage unchanged')}</option>
-                    {STAGES.map((s) => (
-                      <option key={s} value={s}>
-                        {STAGE_NAME[s][lang === 'ru' ? 'ru' : 'en']}
-                      </option>
-                    ))}
-                  </select>
-                  <input className={field} type="number" min={0} max={100} placeholder={t('Готовность, %', 'Progress, %')} value={upd.progressPct} onChange={(e) => setUpd({ ...upd, progressPct: e.target.value })} />
-                  <input className={field} placeholder={t('Заголовок', 'Title')} value={upd.title} onChange={(e) => setUpd({ ...upd, title: e.target.value })} />
-                </div>
-                <textarea className={field} rows={2} placeholder={t('Что изменилось', 'What changed')} value={upd.body} onChange={(e) => setUpd({ ...upd, body: e.target.value })} />
-                <button
-                  type="button"
-                  className={`${btn} bg-emerald-600 text-white`}
-                  disabled={!upd.title.trim()}
-                  onClick={() =>
-                    guard(async () => {
-                      const owner = projects.find((p) => p.id === projectId)?.ownerId || currentUid;
-                      await addProjectUpdate(projectId, owner, {
-                        date: upd.date,
-                        title: upd.title,
-                        body: upd.body || undefined,
-                        stage: upd.stage || undefined,
-                        progressPct: upd.progressPct === '' ? undefined : Number(upd.progressPct),
-                      });
-                      setUpd({ ...upd, title: '', body: '', progressPct: '', stage: '' });
-                      setUpdates(await fetchProjectUpdates(projectId));
-                    })
-                  }
-                >
-                  {t('Опубликовать обновление', 'Post update')}
-                </button>
-              </div>
-              {updates.length === 0 && <p className="text-sm text-slate-500">{t('Лента пуста.', 'The feed is empty.')}</p>}
-              {updates.map((u) => (
-                <div key={u.id} className="flex items-start justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3">
-                  <div>
-                    <p className="text-xs text-slate-500">
-                      {u.date}
-                      {u.stage ? ` · ${STAGE_NAME[u.stage][lang === 'ru' ? 'ru' : 'en']}` : ''}
-                      {typeof u.progressPct === 'number' ? ` · ${u.progressPct}%` : ''}
-                    </p>
-                    <p className="font-semibold">{u.title}</p>
-                    {u.body && <p className="text-sm text-slate-600">{u.body}</p>}
-                  </div>
-                  <button
-                    type="button"
-                    className={`${btn} bg-red-50 text-red-700`}
-                    onClick={() => guard(async () => { await deleteProjectUpdate(projectId, u.id); setUpdates(await fetchProjectUpdates(projectId)); })}
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
-            </>
-          )}
-        </div>
-      )}
+      {tab === 'feed' && <AdminProjectPosts projects={projects} />}
     </div>
   );
 }

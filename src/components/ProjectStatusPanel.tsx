@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Building2, CalendarClock, HardHat, ShieldCheck } from 'lucide-react';
 import { deriveProjectStatus, unitsLeft } from '../domain/deals';
+import { DOC_TYPE_LABEL, POST_KIND_LABEL, activeOffers, feedWithoutOffers, localizedPost } from '../domain/projectContent';
 import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
 import type {
   ConstructionStage,
   DeveloperProfile,
+  DocumentRecord,
   PhysicalUnit,
   ProjectPhase,
   ProjectUpdate,
@@ -37,10 +39,14 @@ export default function ProjectStatusPanel({
   phases,
   units,
   updates,
+  documents = [],
+  seesOwnersContent = false,
   developer,
   projectCode,
 }: {
   projectCode: string;
+  documents?: DocumentRecord[];
+  seesOwnersContent?: boolean;
   project: PropertyComplex;
   phases: ProjectPhase[];
   units: PhysicalUnit[];
@@ -53,7 +59,8 @@ export default function ProjectStatusPanel({
   const L = lang === 'ru' ? 'ru' : 'en';
 
   const specs = project.newDevelopmentSpecs;
-  const status = useMemo(() => deriveProjectStatus(phases, updates), [phases, updates]);
+  // Status is the same for everyone: owners-only posts never move it.
+  const status = useMemo(() => deriveProjectStatus(phases, updates.filter((u) => u.audience === 'public')), [phases, updates]);
   // Without phases the project-level specs still tell the story.
   const stage = status.stage ?? specs?.constructionStage;
   const kind = status.kind !== 'unknown' ? status.kind : stage ? (stage === 'handover_ready' ? 'ready' : 'offplan') : 'unknown';
@@ -64,7 +71,10 @@ export default function ProjectStatusPanel({
   const left = units.length ? unitsLeft(units) : specs?.offPlanUnitsLeft;
   const steps = specs?.paymentPlanSteps ?? [];
   const entryPrice = project.minSalePrice > 0 ? project.minSalePrice : 0;
-  const shownUpdates = showAllUpdates ? updates : updates.slice(0, 3);
+  const viewer = { seesOwnersContent };
+  const offers = useMemo(() => activeOffers(updates, viewer), [updates, seesOwnersContent]); // eslint-disable-line react-hooks/exhaustive-deps
+  const feed = useMemo(() => feedWithoutOffers(updates, viewer), [updates, seesOwnersContent]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shownUpdates = showAllUpdates ? feed : feed.slice(0, 3);
 
   if (kind === 'unknown' && !developer && !forSale) return null;
 
@@ -147,27 +157,90 @@ export default function ProjectStatusPanel({
         </div>
       )}
 
-      {updates.length > 0 && (
+      {offers.length > 0 && (
         <div>
-          <h3 className="mb-2 text-sm font-semibold text-[#14171A]">{t('Ход строительства', 'Construction progress')}</h3>
+          <h3 className="mb-2 text-sm font-semibold text-[#14171A]">{t('Спецпредложения', 'Special offers')}</h3>
           <ul className="space-y-2">
-            {shownUpdates.map((u) => (
-              <li key={u.id} className="rounded-xl border border-[#14171A]/[0.08] p-3 text-sm">
-                <p className="text-xs text-[#5E666E]">
-                  {u.date}
-                  {u.stage ? ` · ${STAGE[u.stage][L]}` : ''}
-                  {typeof u.progressPct === 'number' ? ` · ${u.progressPct}%` : ''}
-                </p>
-                <p className="font-semibold text-[#14171A]">{u.title}</p>
-                {u.body && <p className="text-[#424950]">{u.body}</p>}
+            {offers.map((u) => {
+              const text = localizedPost(u, L);
+              return (
+                <li key={u.id} className="rounded-xl border border-[#E5B84B]/60 bg-[#FFF9E8] p-3 text-sm">
+                  <p className="font-semibold text-[#14171A]">{text.title}</p>
+                  {text.body && <p className="whitespace-pre-line text-[#424950]">{text.body}</p>}
+                  {u.validUntil && (
+                    <p className="mt-1 text-xs text-[#8A5A00]">
+                      {t('Действует до', 'Valid until')} {u.validUntil}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
+      {feed.length > 0 && (
+        <div>
+          <h3 className="mb-2 text-sm font-semibold text-[#14171A]">{t('Новости и ход строительства', 'News & construction progress')}</h3>
+          <ul className="space-y-2">
+            {shownUpdates.map((u) => {
+              const text = localizedPost(u, L);
+              return (
+                <li key={u.id} className="rounded-xl border border-[#14171A]/[0.08] p-3 text-sm">
+                  <p className="text-xs text-[#5E666E]">
+                    {u.date} · {POST_KIND_LABEL[u.kind][L]}
+                    {u.stage ? ` · ${STAGE[u.stage][L]}` : ''}
+                    {typeof u.progressPct === 'number' ? ` · ${u.progressPct}%` : ''}
+                    {u.audience === 'owners' ? ` · ${t('для владельцев', 'owners only')}` : ''}
+                  </p>
+                  <p className="font-semibold text-[#14171A]">{text.title}</p>
+                  {text.body && <p className="whitespace-pre-line text-[#424950]">{text.body}</p>}
+                  {u.photos && u.photos.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {u.photos.slice(0, 4).map((src) => (
+                        <img key={src} src={src} alt="" loading="lazy" className="h-20 w-28 rounded-lg object-cover" />
+                      ))}
+                    </div>
+                  )}
+                  {u.attachments && u.attachments.length > 0 && (
+                    <p className="mt-1 flex flex-wrap gap-x-3 text-xs">
+                      {u.attachments
+                        .filter((a) => !(u.photos ?? []).includes(a.url))
+                        .map((a) => (
+                          <a key={a.url} href={a.url} target="_blank" rel="noopener noreferrer" className="text-[#0F4C4C] hover:underline">
+                            {a.name}
+                          </a>
+                        ))}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {feed.length > 3 && (
+            <button type="button" onClick={() => setShowAllUpdates((v) => !v)} className="mt-2 text-xs font-semibold text-[#0F4C4C] hover:underline">
+              {showAllUpdates ? t('Свернуть', 'Show less') : t(`Показать все (${feed.length})`, `Show all (${feed.length})`)}
+            </button>
+          )}
+        </div>
+      )}
+
+      {documents.length > 0 && (
+        <div>
+          <h3 className="mb-2 text-sm font-semibold text-[#14171A]">{t('Документы', 'Documents')}</h3>
+          <ul className="grid gap-2 md:grid-cols-2">
+            {documents.map((d) => (
+              <li key={d.id}>
+                <a href={d.url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between rounded-xl border border-[#14171A]/[0.08] px-3 py-2 text-sm hover:border-[#0F4C4C]/40">
+                  <span>
+                    <span className="text-xs text-[#5E666E]">{DOC_TYPE_LABEL[d.docType][L]} · </span>
+                    {d.title}
+                  </span>
+                  {d.audience === 'owners' && <span className="text-[11px] text-[#8A5A00]">{t('владельцам', 'owners')}</span>}
+                </a>
               </li>
             ))}
           </ul>
-          {updates.length > 3 && (
-            <button type="button" onClick={() => setShowAllUpdates((v) => !v)} className="mt-2 text-xs font-semibold text-[#0F4C4C] hover:underline">
-              {showAllUpdates ? t('Свернуть', 'Show less') : t(`Показать все (${updates.length})`, `Show all (${updates.length})`)}
-            </button>
-          )}
         </div>
       )}
 

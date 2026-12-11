@@ -2,7 +2,9 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
+  writeBatch,
   limit,
   orderBy,
   query,
@@ -12,8 +14,9 @@ import {
   where,
 } from 'firebase/firestore';
 import { db, OperationType, handleFirestoreError } from '../firebase';
-import { advanceDeal, buildDeveloperBody, buildProjectUpdateBody } from '../domain/deals';
-import type { Deal, DealStage, DeveloperProfile, ProjectUpdate } from '../types';
+import { advanceDeal, buildDeveloperBody } from '../domain/deals';
+import { becomesOwnerAt, buildDocumentBody, buildOwnerBody, buildPostBody, todayIso, type PostInput } from '../domain/projectContent';
+import type { ConstructionStage, Deal, DealStage, DeveloperProfile, DocumentRecord, ProjectUpdate } from '../types';
 
 /** Developers: visitors read published ones, admins read all. */
 export async function fetchDevelopers(isAdmin = false, destinationId?: string): Promise<DeveloperProfile[]> {
@@ -57,34 +60,54 @@ export async function deleteDeveloper(id: string): Promise<void> {
   }
 }
 
-/** Progress feed of one project, newest first. */
-export async function fetchProjectUpdates(propertyId: string): Promise<ProjectUpdate[]> {
+/**
+ * The feed of one project. Visitors must ask for public posts only (the rules require the filter);
+ * owners and admins read everything. Sorting and expiry are applied by `visibleUpdates`.
+ */
+export async function fetchProjectUpdates(propertyId: string, includeOwners = false): Promise<ProjectUpdate[]> {
   try {
-    const snap = await getDocs(
-      query(collection(db, 'properties', propertyId, 'updates'), orderBy('date', 'desc'), limit(100))
-    );
+    const col = collection(db, 'properties', propertyId, 'updates');
+    const q = includeOwners
+      ? query(col, orderBy('date', 'desc'), limit(150))
+      : query(col, where('audience', '==', 'public'), limit(150));
+    const snap = await getDocs(q);
     return snap.docs.map((d) => d.data() as ProjectUpdate);
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, `properties/${propertyId}/updates`);
   }
 }
 
-export async function addProjectUpdate(
-  propertyId: string,
-  ownerId: string,
-  input: Parameters<typeof buildProjectUpdateBody>[3]
-): Promise<ProjectUpdate> {
-  const id = `upd_${Date.now()}`;
-  const body = buildProjectUpdateBody(id, propertyId, ownerId, input);
+/** One post to one or several projects. Several posts from one call share a batch id. */
+export async function addProjectPost(
+  targets: Array<{ propertyId: string; ownerId: string }>,
+  input: PostInput,
+  /** Moves a phase forward in the same write when the post reports a further stage. */
+  phaseMove?: { propertyId: string; phaseId: string; stage: ConstructionStage }
+): Promise<ProjectUpdate[]> {
+  if (!targets.length) return [];
+  const batchId = targets.length > 1 ? `batch_${Date.now()}` : undefined;
+  const bodies = targets.map((t, i) =>
+    buildPostBody(`upd_${Date.now()}_${i}`, t.propertyId, t.ownerId, { ...input, batchId })
+  );
   try {
-    await setDoc(doc(db, 'properties', propertyId, 'updates', body.id), {
-      ...body,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-    return body;
+    const batch = writeBatch(db);
+    for (const b of bodies) {
+      batch.set(doc(db, 'properties', b.propertyId, 'updates', b.id), {
+        ...b,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    if (phaseMove) {
+      batch.update(doc(db, 'properties', phaseMove.propertyId, 'phases', phaseMove.phaseId), {
+        constructionStage: phaseMove.stage,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+    return bodies;
   } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, `properties/${propertyId}/updates/${body.id}`);
+    handleFirestoreError(err, OperationType.WRITE, `properties/${targets[0].propertyId}/updates`);
   }
 }
 
@@ -93,6 +116,53 @@ export async function deleteProjectUpdate(propertyId: string, id: string): Promi
     await deleteDoc(doc(db, 'properties', propertyId, 'updates', id));
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `properties/${propertyId}/updates/${id}`);
+  }
+}
+
+export async function fetchProjectDocuments(propertyId: string, includeOwners = false): Promise<DocumentRecord[]> {
+  try {
+    const col = collection(db, 'properties', propertyId, 'documents');
+    const q = includeOwners ? query(col, limit(100)) : query(col, where('audience', '==', 'public'), limit(100));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => d.data() as DocumentRecord);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, `properties/${propertyId}/documents`);
+  }
+}
+
+export async function addProjectDocument(
+  propertyId: string,
+  ownerId: string,
+  input: Parameters<typeof buildDocumentBody>[3]
+): Promise<DocumentRecord> {
+  const body = buildDocumentBody(`doc_${Date.now()}`, propertyId, ownerId, input);
+  try {
+    await setDoc(doc(db, 'properties', propertyId, 'documents', body.id), {
+      ...body,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return body;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `properties/${propertyId}/documents/${body.id}`);
+  }
+}
+
+export async function deleteProjectDocument(propertyId: string, id: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'properties', propertyId, 'documents', id));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `properties/${propertyId}/documents/${id}`);
+  }
+}
+
+/** True when this person bought in the project (an owners record exists). Never throws: a failed read means no access. */
+export async function fetchIsProjectOwner(propertyId: string, uid: string): Promise<boolean> {
+  try {
+    const snap = await getDoc(doc(db, 'properties', propertyId, 'owners', uid));
+    return snap.exists();
+  } catch {
+    return false;
   }
 }
 
@@ -108,17 +178,32 @@ export async function fetchDeals(uid: string, isAdmin: boolean): Promise<Deal[]>
   }
 }
 
-/** Moves a deal one step along the pipeline. The history only ever grows. */
+/**
+ * Moves a deal one step along the pipeline. The history only ever grows. When the deal reaches the
+ * contract the buyer joins the project's owners, which opens the owners-only content for them.
+ */
 export async function moveDeal(deal: Deal, to: DealStage, byUid: string, agreedPriceUsd?: number): Promise<Deal> {
   const moved = advanceDeal(deal, to, byUid, new Date().toISOString());
   const next: Deal = agreedPriceUsd && agreedPriceUsd > 0 ? { ...moved, agreedPriceUsd } : moved;
   try {
-    await updateDoc(doc(db, 'deals', deal.id), {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'deals', deal.id), {
       stage: next.stage,
       stageHistory: next.stageHistory,
       ...(next.agreedPriceUsd ? { agreedPriceUsd: next.agreedPriceUsd } : {}),
       updatedAt: serverTimestamp(),
     });
+    if (becomesOwnerAt(next.stage)) {
+      const ownerRef = doc(db, 'properties', deal.projectId, 'owners', deal.userId);
+      if (!(await getDoc(ownerRef)).exists()) {
+        batch.set(ownerRef, {
+          ...buildOwnerBody(deal.userId, deal.projectId, deal.id, deal.unitId, todayIso()),
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }
+    await batch.commit();
     return next;
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `deals/${deal.id}`);
