@@ -7,6 +7,7 @@ import {
   PRICE_BANDS,
   type BuyCriteria,
 } from '../domain/buySearch';
+import { useUrlFilters } from '../hooks/useUrlFilters';
 import React, { useState, useMemo, useEffect } from 'react';
 import { authHeaders } from '../services/ledgerClient';
 import MarketplacePageHeader from './MarketplacePageHeader';
@@ -138,6 +139,17 @@ export default function InvestmentRealEstate({
   const [selectedDeveloperFilter, setSelectedDeveloperFilter] = useState<string>('All');
   const [selectedArea, setSelectedArea] = useState<string>('All');
   const [searchIdOrTitle, setSearchIdOrTitle] = useState('');
+
+  // Filters live in the URL so a search can be shared; Back/Forward restores it.
+  useUrlFilters(
+    { dev: selectedDeveloperFilter, area: selectedArea, q: searchIdOrTitle.trim() },
+    { dev: 'All', area: 'All', q: '' },
+    (get) => {
+      setSelectedDeveloperFilter((get('dev') || 'All').slice(0, 80));
+      setSelectedArea((get('area') || 'All').slice(0, 60));
+      setSearchIdOrTitle((get('q') || '').slice(0, 80));
+    }
+  );
   const [criteria, setCriteria] = useState<BuyCriteria>(EMPTY_BUY_CRITERIA);
   const criteriaActive = !isBuyCriteriaEmpty(criteria);
   const [selectedComplex, setSelectedComplex] = useState<PropertyComplex | null>(null);
@@ -1067,7 +1079,7 @@ export default function InvestmentRealEstate({
                           className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <Calculator className="w-3.5 h-3.5" />
-                          <span>{t('Калькулятор и запрос', 'Model & Reserve')}</span>
+                          <span>{t('Оставить заявку', 'Send enquiry')}</span>
                         </button>
                       </div>
                     </div>
@@ -1367,7 +1379,7 @@ export default function InvestmentRealEstate({
                           : 'text-[#5E666E] hover:text-[#14171A]'
                       }`}
                     >
-                      {t('Заявка на покупку', 'Reserve / Buy')}
+                      {t('Оставить заявку', 'Send enquiry')}
                     </button>
                     <button
                       type="button"
@@ -1381,7 +1393,7 @@ export default function InvestmentRealEstate({
                           : 'text-[#5E666E] hover:text-[#14171A]'
                       }`}
                     >
-                      {t('Задать вопрос', 'Ask a Question')}
+                      {t('Оставить заявку', 'Send enquiry')}
                     </button>
                   </div>
 

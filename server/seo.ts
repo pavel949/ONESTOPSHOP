@@ -1,4 +1,5 @@
 import type { Express } from 'express';
+import { allNavPaths } from '../src/config/navigation';
 
 /** Pages a search engine should index. Everything else (consoles, hub, settings) is private or per-user. */
 export const PUBLIC_TABS = ['stays', 'experiences', 'services', 'situations', 'relocation', 'investments', 'become-partner'] as const;
@@ -25,7 +26,10 @@ export function buildRobots(origin: string): string {
 export function buildSitemap(origin: string, projectIds: string[], lastmod?: string): string {
   const urls = [
     `${origin}/`,
-    ...PUBLIC_TABS.map((tab) => `${origin}/?tab=${tab}`),
+    ...allNavPaths().map((p) => `${origin}${p}`),
+    `${origin}/help`,
+    `${origin}/relocation`,
+    `${origin}/?tab=become-partner`,
     ...projectIds.filter((id) => SAFE_ID.test(id)).map((id) => `${origin}/?tab=stays&project=${encodeURIComponent(id)}`),
   ];
   const body = urls

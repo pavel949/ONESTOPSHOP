@@ -1,3 +1,4 @@
+import { useUrlFilters, oneOf } from '../hooks/useUrlFilters';
 import React, { useState, useEffect } from 'react';
 import MarketplacePageHeader from './MarketplacePageHeader';
 import { motion, AnimatePresence } from 'motion/react';
@@ -80,6 +81,8 @@ interface ServicesMarketplaceProps {
   destinationId: string;
   destinationName: string;
   initialCategory?: ServicesFilterKey;
+  /** The page-level CategorySwitcher replaces the in-page group pills. */
+  hideGroupSwitcher?: boolean;
   isAuthenticated: boolean;
   isAdmin: boolean;
   canPublish?: boolean;
@@ -192,6 +195,7 @@ export default function ServicesMarketplace({
   destinationId,
   destinationName,
   initialCategory = 'All',
+  hideGroupSwitcher = false,
   isAuthenticated,
   isAdmin,
   canPublish = false,
@@ -219,6 +223,19 @@ export default function ServicesMarketplace({
   const [billingFilter, setBillingFilter] = useState<'all' | 'one_off' | 'monthly'>('all');
   const [areaFilter, setAreaFilter] = useState<string>('All');
   const [carCapacityFilter, setCarCapacityFilter] = useState<'all' | 'up_to_5' | 'mpv_6_plus'>('all');
+
+  // Filters live in the URL so a search can be shared; Back/Forward restores it.
+  useUrlFilters(
+    { q: searchQuery.trim(), team: teamFilter, bill: billingFilter, area: areaFilter, carcap: carCapacityFilter },
+    { q: '', team: 'all', bill: 'all', area: 'All', carcap: 'all' },
+    (get) => {
+      setSearchQuery((get('q') || '').slice(0, 80));
+      setTeamFilter(oneOf(get('team'), ['all', 'inhouse', 'partner'] as const, 'all'));
+      setBillingFilter(oneOf(get('bill'), ['all', 'one_off', 'monthly'] as const, 'all'));
+      setAreaFilter((get('area') || 'All').slice(0, 60));
+      setCarCapacityFilter(oneOf(get('carcap'), ['all', 'up_to_5', 'mpv_6_plus'] as const, 'all'));
+    }
+  );
 
   useEffect(() => {
     setSelectedCategory(initialCategory);
@@ -324,17 +341,18 @@ export default function ServicesMarketplace({
       if (grpId === 'auto_rental') {
         return sub.includes('transfer') || sub.includes('fast-track');
       }
-      if (grpId === 'legal_tax') {
-        return sub.includes('visa') || sub.includes('legal') || sub.includes('tax');
-      }
-      if (grpId === 'business') {
+      if (grpId === 'legal_tax' || grpId === 'business') {
         return (
           o.verticalId === 'business_services' ||
+          sub.includes('visa') ||
+          sub.includes('legal') ||
+          sub.includes('tax') ||
           sub.includes('company') ||
           sub.includes('boi') ||
           sub.includes('accounting')
         );
       }
+      if (grpId === 'lifestyle') return o.verticalId === 'lifestyle_services';
       return false;
     }
     if (selectedCategory === 'cleaning') {
@@ -458,6 +476,14 @@ export default function ServicesMarketplace({
     setAreaFilter('All');
     setCarCapacityFilter('all');
   };
+
+  // Moving to another sub-marketplace (transport -> home care …) starts with clean filters.
+  const prevCategory = React.useRef(initialCategory);
+  useEffect(() => {
+    if (prevCategory.current === initialCategory) return; // also survives StrictMode double-run
+    prevCategory.current = initialCategory;
+    resetFilters();
+  }, [initialCategory]);
 
   const handleOpenBooking = (provider: ServiceProvider) => {
     if (!isAuthenticated) {
@@ -801,7 +827,7 @@ export default function ServicesMarketplace({
             className="lg:hidden px-4 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
           >
             <Send className="w-3.5 h-3.5" />
-            <span>{t('Оставить заявку', 'Send Service Enquiry')}</span>
+            <span>{t('Оставить заявку', 'Send enquiry')}</span>
           </button>
           {canPublish && (
           <button
@@ -818,7 +844,7 @@ export default function ServicesMarketplace({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-8 space-y-4">
           {/* Primary 4 Service Catalog Groups */}
-          <div className="bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1 flex flex-wrap gap-1 rounded-xl">
+          <div className={`bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1 flex flex-wrap gap-1 rounded-xl ${hideGroupSwitcher ? 'hidden' : ''}`}>
             <button
               type="button"
               onClick={() => setSelectedCategory('All')}
@@ -1034,14 +1060,14 @@ export default function ServicesMarketplace({
                     onClick={() => handleOpenOfferingBooking(off)}
                     className="flex-1 px-5 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
                   >
-                    {t('Заказать', 'Order Service')}
+                    {t('Заказать', 'Order')}
                   </button>
                   <button
                     type="button"
                     onClick={() => handleOpenEnquiry(off.title, off.id, off.ownerId, off.partnerId)}
                     className="flex-1 px-4 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] hover:border-[#0F4C4C] text-[#14171A] hover:text-[#0F4C4C] font-medium text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
                   >
-                    {t('Уточнить', 'Enquire')}
+                    {t('Оставить заявку', 'Send enquiry')}
                   </button>
                 </div>
               </div>
@@ -1213,14 +1239,14 @@ export default function ServicesMarketplace({
                       onClick={() => handleOpenBooking(provider)}
                       className="flex-1 px-5 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
                     >
-                      {t('Заказать', 'Order Service')}
+                      {t('Заказать', 'Order')}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleOpenEnquiry(provider.name, provider.id, provider.ownerId, provider.partnerId)}
                       className="flex-1 px-4 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] hover:border-[#0F4C4C] text-[#14171A] hover:text-[#0F4C4C] font-medium text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
                     >
-                      {t('Уточнить', 'Enquire')}
+                      {t('Оставить заявку', 'Send enquiry')}
                     </button>
                   </div>
                 </div>
@@ -1254,7 +1280,7 @@ export default function ServicesMarketplace({
               className="w-full py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
               <Send className="w-3.5 h-3.5" />
-              <span>{t('Оставить заявку', 'Submit Service Enquiry')}</span>
+              <span>{t('Оставить заявку', 'Send enquiry')}</span>
             </button>
             <div className="grid grid-cols-1 gap-2 pt-1 text-xs">
               <a

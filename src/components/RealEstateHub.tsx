@@ -1,4 +1,5 @@
 import { isForSale } from '../domain/buySearch';
+import { useUrlFilters, oneOf, intIn } from '../hooks/useUrlFilters';
 import React, { useEffect, useMemo, useState } from 'react';
 import MarketplacePageHeader from './MarketplacePageHeader';
 import { motion, AnimatePresence } from 'motion/react';
@@ -425,6 +426,31 @@ export default function RealEstateHub({
   const [ownershipFilter, setOwnershipFilter] = useState<'all' | 'freehold' | 'leasehold'>('all');
   const [instantBookOnly, setInstantBookOnly] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>('recommended');
+
+  // Filters live in the URL so a search can be shared; Back/Forward restores it.
+  useUrlFilters(
+    {
+      q: searchArea.trim(),
+      type: categoryTab,
+      beds: String(minBedrooms),
+      budget: String(maxMonthlyBudget),
+      own: ownershipFilter,
+      instant: instantBookOnly ? '1' : '',
+      sort: sortBy,
+      guests: String(guestsCount),
+    },
+    { q: '', type: 'all', beds: '0', budget: '0', own: 'all', instant: '', sort: 'recommended', guests: '2' },
+    (get) => {
+      setSearchArea((get('q') || '').slice(0, 80));
+      setCategoryTab((get('type') || 'all').slice(0, 40));
+      setMinBedrooms(intIn(get('beds'), 0, 10, 0));
+      setMaxMonthlyBudget(intIn(get('budget'), 0, 100000000, 0));
+      setOwnershipFilter(oneOf(get('own'), ['all', 'freehold', 'leasehold'] as const, 'all'));
+      setInstantBookOnly(get('instant') === '1');
+      setSortBy(oneOf(get('sort'), ['recommended', 'price_asc', 'price_desc', 'yield_desc'] as const, 'recommended'));
+      setGuestsCount(intIn(get('guests'), 1, 30, 2));
+    }
+  );
 
   // Carousel index per card
   const [slideByCard, setSlideByCard] = useState<Record<string, number>>({});
@@ -1871,7 +1897,7 @@ export default function RealEstateHub({
                         }}
                         className="px-2.5 py-1 rounded-lg bg-[#FAF8F4] border border-[#14171A]/[0.1] hover:border-[#0F4C4C] text-[11px] font-medium text-[#5E666E] hover:text-[#0F4C4C] transition-colors cursor-pointer"
                       >
-                        {t('Проект и карта', 'Project Page')}
+                        {t('Смотреть проект', 'View project')}
                       </button>
                     )}
                     <span className="text-xs font-semibold text-[#0F4C4C] group-hover:underline">
@@ -2478,7 +2504,7 @@ export default function RealEstateHub({
                             }`}
                           >
                             <MessageSquare className="w-3.5 h-3.5" />
-                            <span>{t('Задать вопрос', 'Ask a Question')}</span>
+                            <span>{t('Оставить заявку', 'Send enquiry')}</span>
                           </button>
                         </div>
                       )}

@@ -1777,7 +1777,7 @@ export default function ProjectProfilePage({
                       }`}
                     >
                       <MessageSquare className="w-3.5 h-3.5" />
-                      <span>{t('Задать вопрос', 'Ask Question')}</span>
+                      <span>{t('Оставить заявку', 'Send enquiry')}</span>
                     </button>
                   </div>
                 )}

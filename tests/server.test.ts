@@ -167,7 +167,8 @@ test('import fetch: redirects are re-checked, private sheets and oversize files 
 test('sitemap lists public pages and approved projects, and drops unsafe ids', () => {
   const xml = buildSitemap('https://example.com', ['proj_1', 'bad id<script>', 'a&b'], '2026-01-01');
   assert.match(xml, /<loc>https:\/\/example.com\/\?tab=stays&amp;project=proj_1<\/loc>/);
-  assert.match(xml, /<loc>https:\/\/example.com\/\?tab=investments<\/loc>/);
+  assert.match(xml, /<loc>https:\/\/example.com\/real-estate<\/loc>/);
+  assert.match(xml, /<loc>https:\/\/example.com\/experiences\/yachts-fishing<\/loc>/);
   assert.doesNotMatch(xml, /script|a&b/);
   assert.doesNotMatch(xml, /tab=consoles|crm-profile/);
 });
@@ -218,7 +219,7 @@ test('prerender: public tab gets its own title, canonical, language and H1', () 
   const html = renderPage(TEMPLATE, 'https://x.test', { tab: 'investments', lang: 'ru' });
   assert.match(html, /<html lang="ru"/);
   assert.match(html, /<title>Покупка и ROI — Phuket \| One-Stop Abroad<\/title>/);
-  assert.match(html, /href="https:\/\/x\.test\/\?tab=investments&amp;lang=ru"/);
+  assert.match(html, /href="https:\/\/x\.test\/real-estate\?lang=ru"/);
   assert.match(html, /<h1>Покупка и ROI<\/h1>/);
   assert.doesNotMatch(html, /content="old"/);
 });
@@ -239,4 +240,18 @@ test('prerender: unknown tab, bad project id and mismatching project fall back s
   const html = renderPage(TEMPLATE, 'https://x.test', { tab: 'stays', project: 'p_2' }, { id: 'p_1', title: 'Other' });
   assert.doesNotMatch(html, /Other/);
   assert.equal(escapeHtml('<&">'), '&lt;&amp;&quot;&gt;');
+});
+
+test('prerender: clean sub-marketplace path and legacy query both canonicalise to the clean URL', () => {
+  const a = renderPage(TEMPLATE, 'https://x.test', { path: '/experiences/yachts-fishing', lang: 'en' });
+  assert.match(a, /href="https:\/\/x\.test\/experiences\/yachts-fishing"/);
+  assert.match(a, /<h1>Yachts &amp; Fishing<\/h1>/);
+  const b = renderPage(TEMPLATE, 'https://x.test', { tab: 'services', svc: 'group:business', lang: 'ru' });
+  assert.match(b, /href="https:\/\/x\.test\/services\/legal-visa\?lang=ru"/);
+  assert.match(b, /<h1>Визы и юристы<\/h1>/);
+});
+
+test('prerender: unknown path falls back to the home page', () => {
+  const html = renderPage(TEMPLATE, 'https://x.test', { path: '/nope/at/all', lang: 'en' });
+  assert.match(html, /href="https:\/\/x\.test\/"/);
 });

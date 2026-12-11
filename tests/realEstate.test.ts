@@ -910,3 +910,56 @@ test('sign-in errors never leak raw Firebase text and point to a human fallback'
   }
   assert.match(describeSignInError('auth/internal-error', false).message, /WhatsApp/);
 });
+
+// ── Navigation: menu ↔ route ↔ data sync ──
+import { VERTICALS, allNavPaths, subPath, LEGACY_REDIRECTS } from '../src/config/navigation';
+import { pathToState, stateToPath, legacyQueryToPath } from '../src/domain/routes';
+import { buildSeedCatalogVerticals } from '../src/data/seedCatalog';
+import { SERVICE_GROUPS_META } from '../src/utils/platformRegistries';
+
+test('nav: every path in the config resolves to a page and back', () => {
+  for (const path of allNavPaths()) {
+    const st = pathToState(path);
+    assert.ok(st, `no state for ${path}`);
+    assert.equal(stateToPath(st!), path, `round-trip failed for ${path}`);
+  }
+  assert.equal(new Set(allNavPaths()).size, allNavPaths().length, 'duplicate paths');
+});
+
+test('nav: legacy query URLs redirect to a real path', () => {
+  const known = new Set(allNavPaths());
+  for (const target of Object.values(LEGACY_REDIRECTS)) {
+    assert.ok(known.has(target) || target === '/help' || target === '/relocation', `bad redirect ${target}`);
+  }
+  assert.equal(legacyQueryToPath({ tab: 'experiences', exp: 'sea_programs' }), '/experiences/yachts-fishing');
+  assert.equal(legacyQueryToPath({ tab: 'services', svc: 'group:business' }), '/services/legal-visa');
+  assert.equal(legacyQueryToPath({ tab: 'charters' }), '/experiences');
+  assert.equal(legacyQueryToPath({ tab: 'home' }), null);
+});
+
+test('nav: every sub-marketplace is backed by real seed data (no empty pages)', () => {
+  const verticals = buildSeedCatalogVerticals();
+  const offerings = buildSeedCatalogOfferings('owner');
+  for (const v of VERTICALS) {
+    for (const c of v.children) {
+      assert.ok(c.verticalIds?.length || c.serviceGroups?.length, `${subPath(v, c)} has no data source`);
+      for (const id of c.verticalIds ?? []) assert.ok(verticals.some((x) => x.id === id), `${subPath(v, c)}: unknown vertical ${id}`);
+      for (const g of c.serviceGroups ?? []) assert.ok(SERVICE_GROUPS_META.some((x) => x.id === g), `${subPath(v, c)}: unknown group ${g}`);
+      const ids = new Set(c.verticalIds ?? []);
+      const count = offerings.filter((o) => ids.has(o.verticalId)).length;
+      assert.ok(count > 0, `${subPath(v, c)} would be empty`);
+      // every category pill must match at least one offering of this page
+      if (v.id === 'experiences') {
+        for (const cat of c.categories ?? []) {
+          assert.ok(offerings.some((o) => ids.has(o.verticalId) && o.subcategory === cat.value), `${subPath(v, c)}: pill "${cat.value}" is empty`);
+        }
+      }
+    }
+  }
+});
+
+test('nav: seeded offerings have Russian text', () => {
+  for (const o of buildSeedCatalogOfferings('owner')) {
+    assert.ok(o.titleRu && o.descriptionRu, `${o.id} lacks Russian`);
+  }
+});

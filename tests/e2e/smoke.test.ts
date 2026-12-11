@@ -56,11 +56,11 @@ describe('public pages', () => {
     await ctx.close();
   });
 
-  it('shows all five menu items inside the phone screen', async () => {
+  it('shows the four verticals and the menu button inside the phone screen', async () => {
     const ctx = await browser.newContext(MOBILE);
     const page = await ctx.newPage();
     await open(page, 'tab=home&lang=ru');
-    const rights = await page.$$eval('nav[aria-label] button', (els) =>
+    const rights = await page.$$eval('nav[aria-label="Мобильная навигация"] > *', (els) =>
       els.filter((e) => e.getBoundingClientRect().height > 0).map((e) => Math.round(e.getBoundingClientRect().right))
     );
     assert.ok(rights.length >= 5, 'menu items present');
@@ -72,11 +72,56 @@ describe('public pages', () => {
     const ctx = await browser.newContext(MOBILE);
     const page = await ctx.newPage();
     await open(page, 'tab=home&lang=ru');
-    const heights = await page.$$eval('nav[aria-label] button', (els) =>
+    const heights = await page.$$eval('nav[aria-label="Мобильная навигация"] > *', (els) =>
       els.map((e) => e.getBoundingClientRect().height).filter((h) => h > 0)
     );
     assert.ok(heights.length >= 5, 'visible menu buttons');
     for (const h of heights) assert.ok(h >= 43.5, `button only ${h}px tall`);
+    await ctx.close();
+  });
+});
+
+describe('navigation architecture', () => {
+  it('every sub-marketplace opens on its own clean path, with a breadcrumb and a real H1', async () => {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    for (const path of ['/experiences/yachts-fishing', '/experiences/tours', '/experiences/events', '/experiences/gastronomy', '/experiences/wellness', '/services/transport', '/services/legal-visa', '/services/home-care', '/services/lifestyle']) {
+      await page.goto(`${BASE}${path}?lang=ru`);
+      await page.waitForSelector('header button', { timeout: 30000 });
+      await page.waitForSelector('h1', { timeout: 15000 });
+      assert.equal(new URL(page.url()).pathname, path, `${path}: path changed`);
+      assert.equal(await page.locator('nav[aria-label="Навигационная цепочка"]').count(), 1, `${path}: breadcrumb`);
+      assert.ok((await page.locator('main').innerText()).length > 200, `${path}: empty page`);
+    }
+    await ctx.close();
+  });
+
+  it('old ?tab= links redirect to the clean path and Back/Forward walk between pages', async () => {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await page.goto(`${BASE}/?tab=experiences&exp=sea_programs&lang=ru`);
+    await page.waitForSelector('header button', { timeout: 30000 });
+    await page.waitForTimeout(1000);
+    assert.equal(new URL(page.url()).pathname, '/experiences/yachts-fishing');
+    await page.click('nav a[href="/experiences/tours"]');
+    await page.waitForTimeout(800);
+    assert.equal(new URL(page.url()).pathname, '/experiences/tours');
+    await page.goBack();
+    await page.waitForTimeout(800);
+    assert.equal(new URL(page.url()).pathname, '/experiences/yachts-fishing');
+    await ctx.close();
+  });
+
+  it('the mobile drawer reaches every page and closes', async () => {
+    const ctx = await browser.newContext(MOBILE);
+    const page = await ctx.newPage();
+    await open(page, 'tab=home&lang=ru');
+    await page.getByRole('button', { name: 'Меню' }).click();
+    assert.ok((await page.locator('[role=dialog] button').count()) >= 15);
+    await page.getByRole('button', { name: 'Дом и быт', exact: true }).click();
+    await page.waitForTimeout(800);
+    assert.equal(new URL(page.url()).pathname, '/services/home-care');
+    assert.equal(await page.locator('[role=dialog]').count(), 0);
     await ctx.close();
   });
 });
