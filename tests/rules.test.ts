@@ -12,6 +12,7 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import { deleteDoc, doc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
+import { generateBulkUnits } from '../src/domain/bulkUnits';
 import { buildBuildingBody, buildPhaseBody, buildResaleUnitBody, unitExtrasFor } from '../src/domain/propertyBodies';
 
 let env: RulesTestEnvironment;
@@ -314,5 +315,38 @@ describe('structure written by the studio is accepted by the rules', () => {
     const resale = buildResaleUnitBody('prop_s', 'ownerA', { typeId: 'unit_1', unitCode: 'A-204', name: '1BR Layout', bedrooms: 1, bathrooms: 1, areaSqm: 48, extras }, sale);
     batch.set(doc(db, 'properties', 'prop_s', 'units', resale.id), { ...resale, status: 'available', createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
     await assertSucceeds(batch.commit());
+  });
+});
+
+describe('bulk units are accepted by the rules', () => {
+  it('owner writes 400 generated units in one batch and a second chunk after it', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'properties', 'prop_bulk'), {
+        id: 'prop_bulk', destinationId: 'phuket', title: 'Bulk Tower', propertyClass: 'condo', dealModes: ['buy_new'],
+        area: 'Kata', ownershipType: 'freehold', ownerId: 'ownerA', approvalStatus: 'approved',
+        legal: { rentalLicense: 'residential_only' },
+      });
+    });
+    const db = env.authenticatedContext('ownerA', { email: 'o@example.com', email_verified: true }).firestore();
+    const { units, errors } = generateBulkUnits({
+      buildingLabel: 'A', floorFrom: 1, floorTo: 50, perFloor: 10, templates: {},
+      fallback: { bedrooms: 1, bathrooms: 1, areaSqm: 35 }, basePrice: 4_000_000, priceStepPerFloor: 50_000,
+      kind: 'new', tenures: ['leasehold_30'],
+    });
+    assert.equal(errors.length, 0);
+    assert.equal(units.length, 500);
+    const write = (slice: typeof units) => {
+      const batch = writeBatch(db);
+      for (const u of slice) {
+        batch.set(doc(db, 'properties', 'prop_bulk', 'units', u.id), {
+          id: u.id, propertyId: 'prop_bulk', ownerId: 'ownerA', unitCode: u.unitCode, floor: u.floor, name: u.name,
+          bedrooms: u.bedrooms, bathrooms: u.bathrooms, areaSqm: u.areaSqm, status: 'available', offers: u.offers,
+          createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+        });
+      }
+      return batch.commit();
+    };
+    await assertSucceeds(write(units.slice(0, 400)));
+    await assertSucceeds(write(units.slice(400)));
   });
 });

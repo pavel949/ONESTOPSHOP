@@ -67,6 +67,7 @@ import PropertyMedia from './PropertyMedia';
 import ProjectInteractiveMap from './ProjectInteractiveMap';
 import CanonicalCalendar from './CanonicalCalendar';
 import ProjectLegalPanel from './ProjectLegalPanel';
+import BulkUnitsModal from './BulkUnitsModal';
 import { fetchPropertyStructure } from '../services/propertyStructure';
 import type { ProjectBuilding, ProjectPhase } from '../types';
 import CurrencyConverterWidget, { InstantPriceConverter } from './CurrencyConverterWidget';
@@ -225,6 +226,7 @@ export default function ProjectProfilePage({
   // Unit filters
   const [phases, setPhases] = useState<ProjectPhase[]>([]);
   const [buildings, setBuildings] = useState<ProjectBuilding[]>([]);
+  const [bulkOpen, setBulkOpen] = useState(false);
   const [phaseFilter, setPhaseFilter] = useState<string>('all');
   const [buildingFilter, setBuildingFilter] = useState<string>('all');
   useEffect(() => {
@@ -1210,6 +1212,26 @@ export default function ProjectProfilePage({
         </section>
       )}
 
+      {canEdit && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => setBulkOpen(true)}
+            className="px-4 py-2 rounded-lg text-sm border border-[#14171A]/[0.15] bg-white cursor-pointer"
+          >
+            {t('Массовое создание квартир', 'Create units in bulk')}
+          </button>
+        </div>
+      )}
+      {bulkOpen && (
+        <BulkUnitsModal
+          project={project}
+          phases={phases}
+          buildings={buildings}
+          ownerId={profile?.userId || project.ownerId}
+          onClose={() => setBulkOpen(false)}
+        />
+      )}
       <ProjectLegalPanel
         project={project}
         phases={phases}

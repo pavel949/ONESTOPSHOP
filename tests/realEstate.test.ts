@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { generateBulkUnits, parseUnitsCsv } from '../src/domain/bulkUnits';
 import { test } from 'node:test';
 import {
   canBuyCondoFreehold,
@@ -145,3 +146,40 @@ test('offersFromPrices adds a sale offer with legal tenures', () => {
   assert.equal(unitKindFor('hotel'), 'room_category');
   assert.equal(unitKindFor('condo'), 'layout');
 });
+
+
+
+  const tpl = { bedrooms: 1, bathrooms: 1, areaSqm: 35 };
+  const base = {
+    buildingLabel: 'A', floorFrom: 2, floorTo: 4, perFloor: 3,
+    templates: { 3: { bedrooms: 2, bathrooms: 2, areaSqm: 80 } }, fallback: tpl,
+    basePrice: 5_000_000, priceStepPerFloor: 100_000, kind: 'new' as const, tenures: ['leasehold_30' as const],
+  };
+test('bulk: builds floors x positions with step pricing and per-position templates', () => {
+    const r = generateBulkUnits(base);
+    assert.equal(r.errors.length, 0);
+    assert.equal(r.units.length, 9);
+    assert.equal(r.units[0].unitCode, 'A201');
+    assert.equal(r.units[8].unitCode, 'A403');
+    assert.equal(r.units[8].areaSqm, 80);
+    assert.equal((r.units[8].offers[0] as { price: number }).price, 5_200_000);
+    assert.equal(new Set(r.units.map((u) => u.id)).size, 9);
+  });
+test('bulk: rejects bad grids and oversize requests', () => {
+    assert.ok(generateBulkUnits({ ...base, floorTo: 1 }).errors.includes('floors'));
+    assert.ok(generateBulkUnits({ ...base, floorFrom: 1, floorTo: 200, perFloor: 5 }).errors.includes('too_many'));
+  });
+test('bulk: omits the sale offer when no price is given', () => {
+    assert.equal(generateBulkUnits({ ...base, basePrice: 0 }).units[0].offers.length, 0);
+  });
+test('bulk: parses CSV and reports bad rows instead of guessing', () => {
+    const ok = parseUnitsCsv('code,floor,bedrooms,bathrooms,area,price\nB101;1;1;1;40;4500000\nB102,1,2,2,75,', {
+      buildingLabel: 'B', kind: 'resale', tenures: ['leasehold_30'],
+    });
+    assert.equal(ok.errors.length, 0);
+    assert.equal(ok.units.length, 2);
+    assert.equal(ok.units[1].offers.length, 0);
+    const ctx = { buildingLabel: 'B', kind: 'resale' as const, tenures: [] };
+    assert.ok(parseUnitsCsv('B101,1,1,1,0,100', ctx).errors.some((e) => e.includes('area')));
+    assert.ok(parseUnitsCsv('B101,1,1,1,40,100\nB101,2,1,1,40,100', ctx).errors.some((e) => e.includes('duplicate')));
+  });

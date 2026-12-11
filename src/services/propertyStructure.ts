@@ -5,6 +5,7 @@ import {
   limit,
   query,
   serverTimestamp,
+  writeBatch,
   type WriteBatch,
 } from 'firebase/firestore';
 import { db, OperationType, handleFirestoreError } from '../firebase';
@@ -17,6 +18,7 @@ import {
   type PropertyStructureInput,
 } from '../domain/propertyBodies';
 import type { PhysicalUnit, ProjectBuilding, ProjectPhase } from '../types';
+import type { BulkUnitDraft } from '../domain/bulkUnits';
 
 export {
   cleanLegal,
@@ -76,8 +78,10 @@ export async function stageResaleUnits(
   ownerId: string,
   rows: ResaleRow[]
 ): Promise<void> {
-  const snap = await getDocs(query(collection(db, 'properties', propertyId, 'units'), limit(200)));
-  const existing = new Set(snap.docs.map((d) => d.id));
+  const snap = await getDocs(query(collection(db, 'properties', propertyId, 'units'), limit(1000)));
+  // Only the studio's own one-unit-per-layout rows are managed here. Bulk-created units
+  // (ids starting with "u_") must survive an edit of the project in the studio.
+  const existing = new Set(snap.docs.map((d) => d.id).filter((id) => id.endsWith('_unit')));
   const keep = new Set<string>();
 
   for (const r of rows) {
@@ -99,7 +103,7 @@ export async function fetchPropertyStructure(propertyId: string): Promise<Proper
     const [phases, buildings, units] = await Promise.all([
       getDocs(query(collection(db, 'properties', id, 'phases'), limit(40))),
       getDocs(query(collection(db, 'properties', id, 'buildings'), limit(80))),
-      getDocs(query(collection(db, 'properties', id, 'units'), limit(300))),
+      getDocs(query(collection(db, 'properties', id, 'units'), limit(1000))),
     ]);
     return {
       phases: phases.docs.map((d) => d.data() as ProjectPhase).sort((a, b) => a.order - b.order),
@@ -108,5 +112,62 @@ export async function fetchPropertyStructure(propertyId: string): Promise<Proper
     };
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, `properties/${id}/structure`);
+  }
+}
+
+const BULK_CHUNK = 400;
+
+export interface BulkWriteResult {
+  created: number;
+  skipped: number;
+}
+
+/**
+ * Writes bulk-generated physical units in chunks. Units whose id already exists are skipped,
+ * so running the same import twice is safe and never overwrites a unit edited by hand.
+ */
+export async function writeBulkUnits(
+  propertyId: string,
+  ownerId: string,
+  drafts: BulkUnitDraft[],
+  onProgress?: (done: number, total: number) => void
+): Promise<BulkWriteResult> {
+  const pid = cleanId(propertyId);
+  const path = `properties/${pid}/units`;
+  try {
+    const snap = await getDocs(query(collection(db, 'properties', pid, 'units'), limit(1000)));
+    const existing = new Set(snap.docs.map((d) => d.id));
+    const fresh = drafts.filter((d) => !existing.has(d.id));
+    let done = 0;
+    for (let i = 0; i < fresh.length; i += BULK_CHUNK) {
+      const batch = writeBatch(db);
+      for (const u of fresh.slice(i, i + BULK_CHUNK)) {
+        batch.set(doc(db, 'properties', pid, 'units', u.id), {
+          id: u.id,
+          propertyId: pid,
+          ownerId,
+          ...(u.typeId ? { typeId: cleanId(u.typeId) } : {}),
+          ...(u.buildingId ? { buildingId: cleanId(u.buildingId) } : {}),
+          ...(u.phaseId ? { phaseId: cleanId(u.phaseId) } : {}),
+          unitCode: u.unitCode,
+          floor: u.floor,
+          name: u.name.slice(0, 120),
+          bedrooms: u.bedrooms,
+          bathrooms: u.bathrooms,
+          areaSqm: u.areaSqm,
+          ...(u.viewType ? { viewType: u.viewType } : {}),
+          status: 'available',
+          offers: u.offers,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await batch.commit();
+      done += Math.min(BULK_CHUNK, fresh.length - i);
+      onProgress?.(done, fresh.length);
+    }
+    return { created: fresh.length, skipped: drafts.length - fresh.length };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
   }
 }
