@@ -1,5 +1,6 @@
 import { fetchResourcesLockedOn, inventoryResourceId } from '../services/inventory';
 import React, { useState, useMemo, useEffect } from 'react';
+import { VERTICALS } from '../config/navigation';
 import MarketplacePageHeader from './MarketplacePageHeader';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -102,6 +103,8 @@ interface ExperiencesAndCatalogProps {
     message: string;
   }) => Promise<void>;
   initialVerticalId?: string;
+  /** The page-level CategorySwitcher replaces the in-page vertical pills. */
+  hideVerticalSwitcher?: boolean;
   bookingLoading: string | null;
 }
 
@@ -188,6 +191,7 @@ export default function ExperiencesAndCatalog({
   onBookCharter,
   onCreateEnquiry,
   initialVerticalId = 'all',
+  hideVerticalSwitcher = false,
   bookingLoading,
   externalSearchQuery,
 }: ExperiencesAndCatalogProps) {
@@ -198,8 +202,19 @@ export default function ExperiencesAndCatalog({
   const getVerticalTitle = (vert: CatalogVertical) =>
     lang === 'ru' ? vert.titleRu || VERTICAL_RU_TITLES[vert.id] || vert.title : vert.title;
 
-  const getSubcategoryLabel = (sub: string) =>
-    lang === 'ru' ? SUBCATEGORY_RU_TITLES[sub] || sub : sub;
+  // Labels come from the navigation config first, so a new sub-category needs no second translation table.
+  const getSubcategoryLabel = (sub: string) => {
+    const fromNav = VERTICALS.flatMap((v) => v.children)
+      .flatMap((c) => c.categories ?? [])
+      .find((c) => c.value === sub);
+    if (fromNav) return lang === 'ru' ? fromNav.ru : fromNav.en;
+    return lang === 'ru' ? SUBCATEGORY_RU_TITLES[sub] || sub : sub;
+  };
+
+  // The sub-marketplace the page is currently on (null on the Experiences hub).
+  const currentSub = VERTICALS.find((v) => v.id === 'experiences')?.children.find((c) =>
+    c.verticalIds?.includes(selectedVerticalId)
+  );
 
   const experienceVerticals = useMemo(
     () =>
@@ -243,10 +258,66 @@ export default function ExperiencesAndCatalog({
   const [inHouseOnly, setInHouseOnly] = useState(false);
   const [sortBy, setSortBy] = useState<'featured' | 'price_asc' | 'price_desc' | 'capacity_desc'>('featured');
 
+  // Filters live in the URL (?cat=&cap=&scope=&dur=&sort=&q=&date=&transfer=&inhouse=) so a filtered view can be shared
+  // and Back/Forward restores it. Switching to another sub-marketplace clears them.
+  const FILTER_KEYS = ['cat', 'cap', 'scope', 'dur', 'sort', 'q', 'date', 'transfer', 'inhouse'];
+  const readFiltersFromUrl = () => {
+    const p = new URLSearchParams(window.location.search);
+    const pick = <V extends string>(k: string, allowed: readonly V[], fallback: V): V => {
+      const v = p.get(k);
+      return v && (allowed as readonly string[]).includes(v) ? (v as V) : fallback;
+    };
+    setSelectedSubcategory(p.get('cat') || 'All');
+    setCapacityFilter(pick('cap', ['all', '1-2', '3-6', '7-12', '12+'] as const, 'all'));
+    setPricingScopeFilter(pick('scope', ['all', 'private_group', 'per_guest'] as const, 'all'));
+    setDurationFilter(pick('dur', ['all', 'short', 'half_day', 'full_day'] as const, 'all'));
+    setSortBy(pick('sort', ['featured', 'price_asc', 'price_desc', 'capacity_desc'] as const, 'featured'));
+    setSearchQuery((p.get('q') || '').slice(0, 80));
+    setDateFilter(/^\d{4}-\d{2}-\d{2}$/.test(p.get('date') || '') ? (p.get('date') as string) : '');
+    setTransferOnly(p.get('transfer') === '1');
+    setInHouseOnly(p.get('inhouse') === '1');
+  };
+  const firstVerticalRun = React.useRef(true);
   useEffect(() => {
     setSelectedVerticalId(initialVerticalId || 'all');
-    setSelectedSubcategory('All');
+    if (firstVerticalRun.current) {
+      firstVerticalRun.current = false;
+      readFiltersFromUrl();
+      return;
+    }
+    // New page: drop the previous page's filters from the state and the address bar.
+    const p = new URLSearchParams(window.location.search);
+    if (FILTER_KEYS.some((k) => p.has(k))) {
+      FILTER_KEYS.forEach((k) => p.delete(k));
+      window.history.replaceState(window.history.state, '', `${window.location.pathname}${p.toString() ? `?${p}` : ''}`);
+    }
+    readFiltersFromUrl();
   }, [initialVerticalId]);
+
+  useEffect(() => {
+    const onPop = () => readFiltersFromUrl();
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    const set = (k: string, v: string, def: string) => (v && v !== def ? p.set(k, v) : p.delete(k));
+    set('cat', selectedSubcategory, 'All');
+    set('cap', capacityFilter, 'all');
+    set('scope', pricingScopeFilter, 'all');
+    set('dur', durationFilter, 'all');
+    set('sort', sortBy, 'featured');
+    set('q', searchQuery.trim(), '');
+    set('date', dateFilter, '');
+    set('transfer', transferOnly ? '1' : '', '');
+    set('inhouse', inHouseOnly ? '1' : '', '');
+    const next = `${window.location.pathname}${p.toString() ? `?${p}` : ''}`;
+    if (next !== `${window.location.pathname}${window.location.search}`) {
+      window.history.replaceState(window.history.state, '', next);
+    }
+  }, [selectedSubcategory, capacityFilter, pricingScopeFilter, durationFilter, sortBy, searchQuery, dateFilter, transferOnly, inHouseOnly]);
+
 
   // Offering booking modal
   const [bookingOffering, setBookingOffering] = useState<CatalogOffering | null>(null);
@@ -409,6 +480,7 @@ export default function ExperiencesAndCatalog({
     setTransferOnly(false);
     setInHouseOnly(false);
     setSortBy('featured');
+    setDateFilter('');
   };
 
   const handleConfirmOfferingBooking = async () => {
@@ -595,11 +667,11 @@ export default function ExperiencesAndCatalog({
     <section className="space-y-8 text-[#14171A]" aria-label={t('Подборка впечатлений и чартеров', 'Curated Experiences and Charters')}>
       <MarketplacePageHeader
         eyebrow={<>{destinationName} · {t('Впечатления и яхты', 'Experiences & Yacht Fleet')}</>}
-        title={<>{t(
+        title={<>{currentSub ? t(currentSub.title.ru, currentSub.title.en) : t(
               'Морские программы, яхты, шоу, гастрономия и велнес',
               'Sea Programs, Yachts, Shows, Culinary & Wellness'
             )}</>}
-        description={<>{t(
+        description={currentSub ? <>{t(currentSub.description.ru, currentSub.description.en)}</> : <>{t(
               'Катамараны и яхты, лучшие места на шоу, шеф-повар на виллу, гольф и спа. Всё организует наша команда на месте.',
               'Reserve private catamarans, flybridge yachts, Royal Box show tickets, in-villa chefs, golf, and spa rituals—coordinated directly by our local island team.'
             )}</>}
@@ -631,6 +703,7 @@ export default function ExperiencesAndCatalog({
       {/* Dynamic Vertical Track Switcher & Rich Filter Bar */}
       <div className="space-y-3">
         <div className="bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1.5 rounded-2xl flex flex-wrap items-center justify-between gap-2">
+          {!hideVerticalSwitcher && (
           <div className="flex flex-wrap gap-1">
             <button
               type="button"
@@ -665,8 +738,10 @@ export default function ExperiencesAndCatalog({
               </button>
             ))}
           </div>
+          )}
 
           <div className="flex flex-wrap items-center gap-3 px-2">
+            {(selectedVerticalId === 'all' || selectedVerticalId === 'sea_programs') && (
             <label className="inline-flex items-center gap-2 py-1.5 text-xs text-[#5E666E] cursor-pointer whitespace-nowrap font-medium">
               <input
                 type="checkbox"
@@ -676,6 +751,7 @@ export default function ExperiencesAndCatalog({
               />
               <span>{t('Показать частные яхты', 'Show Private Yacht Fleet')}</span>
             </label>
+            )}
           </div>
         </div>
 
@@ -830,6 +906,34 @@ export default function ExperiencesAndCatalog({
           </div>
         </div>
       </div>
+
+      {/* Active filter chips + Reset all */}
+      {(() => {
+        const chips: { key: string; label: string; clear: () => void }[] = [];
+        if (selectedSubcategory !== 'All') chips.push({ key: 'cat', label: getSubcategoryLabel(selectedSubcategory), clear: () => setSelectedSubcategory('All') });
+        if (capacityFilter !== 'all') chips.push({ key: 'cap', label: t(`Гостей: ${capacityFilter}`, `Guests: ${capacityFilter}`), clear: () => setCapacityFilter('all') });
+        if (pricingScopeFilter !== 'all') chips.push({ key: 'scope', label: pricingScopeFilter === 'private_group' ? t('Приватно', 'Private') : t('За человека', 'Per guest'), clear: () => setPricingScopeFilter('all') });
+        if (durationFilter !== 'all') chips.push({ key: 'dur', label: durationFilter === 'short' ? t('Короткие', 'Short') : durationFilter === 'half_day' ? t('Полдня', 'Half day') : t('Весь день', 'Full day'), clear: () => setDurationFilter('all') });
+        if (dateFilter) chips.push({ key: 'date', label: dateFilter, clear: () => setDateFilter('') });
+        if (searchQuery.trim()) chips.push({ key: 'q', label: `“${searchQuery.trim()}”`, clear: () => setSearchQuery('') });
+        if (transferOnly) chips.push({ key: 'transfer', label: t('С трансфером', 'Transfer included'), clear: () => setTransferOnly(false) });
+        if (inHouseOnly) chips.push({ key: 'inhouse', label: t('Наша команда', 'Our team'), clear: () => setInHouseOnly(false) });
+        if (chips.length === 0) return null;
+        return (
+          <div className="flex flex-wrap items-center gap-2 text-xs" aria-label={t('Активные фильтры', 'Active filters')}>
+            {chips.map((c) => (
+              <button key={c.key} type="button" onClick={c.clear} className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-[#0F4C4C]/10 px-3 font-medium text-[#0F4C4C] hover:bg-[#0F4C4C]/15 cursor-pointer">
+                {c.label}
+                <span aria-hidden>×</span>
+                <span className="sr-only">{t('Убрать фильтр', 'Remove filter')}</span>
+              </button>
+            ))}
+            <button type="button" onClick={resetAllFilters} className="min-h-[32px] px-2 font-semibold text-[#5E666E] underline hover:text-[#14171A] cursor-pointer">
+              {t('Сбросить всё', 'Reset all')}
+            </button>
+          </div>
+        );
+      })()}
 
       {/* Empty State when filters return 0 results */}
       {filteredOfferings.length === 0 && !(showChartersSection && scopedCharters.length > 0) && (

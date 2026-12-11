@@ -80,6 +80,8 @@ interface ServicesMarketplaceProps {
   destinationId: string;
   destinationName: string;
   initialCategory?: ServicesFilterKey;
+  /** The page-level CategorySwitcher replaces the in-page group pills. */
+  hideGroupSwitcher?: boolean;
   isAuthenticated: boolean;
   isAdmin: boolean;
   canPublish?: boolean;
@@ -192,6 +194,7 @@ export default function ServicesMarketplace({
   destinationId,
   destinationName,
   initialCategory = 'All',
+  hideGroupSwitcher = false,
   isAuthenticated,
   isAdmin,
   canPublish = false,
@@ -819,7 +822,7 @@ export default function ServicesMarketplace({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-8 space-y-4">
           {/* Primary 4 Service Catalog Groups */}
-          <div className="bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1 flex flex-wrap gap-1 rounded-xl">
+          <div className={`bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1 flex flex-wrap gap-1 rounded-xl ${hideGroupSwitcher ? 'hidden' : ''}`}>
             <button
               type="button"
               onClick={() => setSelectedCategory('All')}

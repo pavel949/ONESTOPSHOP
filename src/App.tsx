@@ -25,6 +25,8 @@ import {
   Mail,
 } from 'lucide-react';
 import { pathToState, stateToPath } from './domain/routes';
+import { DesktopNav, MobileNav, Breadcrumbs, CategorySwitcher } from './components/MarketplaceNav';
+import { SECONDARY_DESTINATIONS, VERTICALS, subPath, type VerticalId } from './config/navigation';
 import { describeSignInError } from './domain/authMessages';
 import { User, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 
@@ -317,6 +319,8 @@ function getInitialUrlParams() {
   };
 }
 
+const isUnder = (path: string | null, base: string) => Boolean(path && (path === base || path.startsWith(`${base}/`)));
+
 function AppContent() {
   const { lang, setLang, t } = useLanguage();
   const { syncCanonicalCurrencies } = useCurrency();
@@ -412,10 +416,8 @@ function AppContent() {
   const [dbLoading, setDbLoading] = useState(true);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
-  const [openNavMenu, setOpenNavMenu] = useState<
-    'stays' | 'experiences' | 'services' | 'situations' | 'investments' | null
-  >(null);
-  const navMenuRef = useRef<HTMLElement>(null);
+  const [openNavMenu, setOpenNavMenu] = useState<VerticalId | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [heroSearchRequest, setHeroSearchRequest] = useState<HeroSearchPayload | null>(null);
   const [heroBuySearch, setHeroBuySearch] = useState<{
     query: string;
@@ -465,23 +467,6 @@ function AppContent() {
     };
   }, [accountMenuOpen]);
 
-  useEffect(() => {
-    if (!openNavMenu) return;
-    const onOutside = (event: MouseEvent) => {
-      if (navMenuRef.current && !navMenuRef.current.contains(event.target as Node)) {
-        setOpenNavMenu(null);
-      }
-    };
-    const onEsc = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpenNavMenu(null);
-    };
-    document.addEventListener('mousedown', onOutside);
-    document.addEventListener('keydown', onEsc);
-    return () => {
-      document.removeEventListener('mousedown', onOutside);
-      document.removeEventListener('keydown', onEsc);
-    };
-  }, [openNavMenu]);
 
   const [bookingLoading, setBookingLoading] = useState<string | null>(null);
   const [charterBookingLoading, setCharterBookingLoading] = useState<string | null>(null);
@@ -1930,17 +1915,32 @@ function AppContent() {
       )
     );
 
-  const primaryNavItems: {
-    id: AppTab;
-    label: string;
-    hasSubmenu?: 'stays' | 'experiences' | 'services' | 'situations' | 'investments';
-  }[] = [
-    { id: 'stays', label: t('Аренда', 'Stays'), hasSubmenu: 'stays' },
-    { id: 'experiences', label: t('Впечатления', 'Experiences'), hasSubmenu: 'experiences' },
-    { id: 'services', label: t('Сервисы', 'Services'), hasSubmenu: 'services' },
-    { id: 'situations', label: t('Особые ситуации', 'Expat Life'), hasSubmenu: 'situations' },
-    { id: 'investments', label: t('Покупка и ROI', 'Buy & ROI'), hasSubmenu: 'investments' },
-  ];
+  // Current clean path (null for home, consoles, project pages…). Drives header highlight, breadcrumbs and the category switcher.
+  const currentNavPath = stateToPath({
+    tab: activeTab,
+    exp: experienceVerticalFilter,
+    svc: serviceCategoryFilter,
+  });
+
+  // One navigation entry point for header, mega-menu, drawer, footer, breadcrumbs and home cards.
+  const goToPath = (path: string) => {
+    if (path === '/') {
+      setActiveTab('home');
+      setActiveProjectId(null);
+    } else {
+      const st = pathToState(path);
+      if (!st) return;
+      setActiveTab(st.tab as AppTab);
+      setActiveProjectId(null);
+      setExperienceVerticalFilter(st.exp);
+      setServiceCategoryFilter(st.svc as ServicesFilterKey);
+      if (st.tab === 'situations') setSituationCategoryFilter('all');
+      if (st.tab === 'stays') setRealEstateView('listings');
+    }
+    setOpenNavMenu(null);
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const perspectiveRoles: { id: PlatformRole; label: string }[] = [
     { id: 'tourist', label: t('Турист', 'Tourist') },
@@ -1978,351 +1978,14 @@ function AppContent() {
               One-Stop Abroad
             </button>
 
-            {/* Zone 2: Clean single-line navigation links + structured dropdown submenus */}
-            <nav
-              ref={navMenuRef}
-              className="hidden lg:flex items-center gap-5"
-              aria-label={t('Основная навигация', 'Primary navigation')}
-            >
-              {primaryNavItems.map((item) => {
-                const isActive = activeTab === item.id;
-                const menuKey = item.hasSubmenu;
-                const isMenuOpen = Boolean(menuKey && openNavMenu === menuKey);
-
-                return (
-                  <div
-                    key={item.id}
-                    className="relative flex items-center"
-                    onMouseEnter={() => {
-                      if (menuKey) setOpenNavMenu(menuKey);
-                    }}
-                    onMouseLeave={() => {
-                      if (menuKey) setOpenNavMenu((prev) => (prev === menuKey ? null : prev));
-                    }}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab(item.id);
-                        if (item.id === 'stays') {
-                          setActiveProjectId(null);
-                        }
-                        if (item.id === 'services') {
-                          setServiceCategoryFilter('All');
-                        }
-                        if (item.id === 'experiences') {
-                          setExperienceVerticalFilter('all');
-                        }
-                        if (item.id === 'situations') {
-                          setSituationCategoryFilter('all');
-                        }
-                        setOpenNavMenu(null);
-                      }}
-                      className={`relative py-6 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1 ${
-                        isActive ? 'text-[#0F4C4C] font-semibold' : 'text-[#5E666E] hover:text-[#14171A]'
-                      }`}
-                    >
-                      <span>{item.label}</span>
-                      {menuKey && (
-                        <ChevronDown
-                          className={`w-3.5 h-3.5 transition-transform duration-150 ${
-                            isMenuOpen ? 'rotate-180 text-[#0F4C4C]' : 'opacity-65'
-                          }`}
-                          strokeWidth={1.75}
-                        />
-                      )}
-                      <span
-                        className={`absolute inset-x-0 bottom-0 h-[2px] bg-[#0F4C4C] transition-transform duration-200 origin-left ${
-                          isActive ? 'scale-x-100' : 'scale-x-0'
-                        }`}
-                      />
-                    </button>
-
-                    <AnimatePresence>
-                      {menuKey && isMenuOpen && (
-                        <motion.div
-                          initial={{ opacity: 0, y: 6, scale: 0.98 }}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          exit={{ opacity: 0, y: 4, scale: 0.98 }}
-                          transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-                          className={`absolute top-full -mt-1 bg-white border border-[#14171A]/[0.1] rounded-2xl shadow-[0_20px_48px_rgba(20,23,26,0.14)] p-2 z-50 text-xs ${
-                            menuKey === 'situations' ? '-left-20 w-[440px]' : 'left-0 w-72'
-                          }`}
-                        >
-                          {menuKey === 'stays' && (
-                            <div className="space-y-0.5">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveTab('stays');
-                                  setActiveProjectId(null);
-                                  setRealEstateView('listings');
-                                  setRealEstateDealIntent('rent_short');
-                                  setOpenNavMenu(null);
-                                }}
-                                className="w-full px-3 py-2.5 rounded-xl text-left hover:bg-[#FAF8F4] transition-colors cursor-pointer"
-                              >
-                                <div className="font-semibold text-[#14171A]">
-                                  {t('Жильё для отпуска', 'Holiday Stays & Villas')}
-                                </div>
-                                <div className="text-[11px] text-[#5E666E]">
-                                  {t('Посуточная аренда, отели и виллы с сервисом', 'Nightly hotels, resorts & serviced villas')}
-                                </div>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveTab('stays');
-                                  setActiveProjectId(null);
-                                  setRealEstateView('listings');
-                                  setRealEstateDealIntent('rent_long');
-                                  setOpenNavMenu(null);
-                                }}
-                                className="w-full px-3 py-2.5 rounded-xl text-left hover:bg-[#FAF8F4] transition-colors cursor-pointer"
-                              >
-                                <div className="font-semibold text-[#14171A]">
-                                  {t('Долгосрочная аренда', 'Long-Term Leases')}
-                                </div>
-                                <div className="text-[11px] text-[#5E666E]">
-                                  {t('Договор на 1–12 месяцев и помощь с переездом', 'Monthly contracts 1–12 mos & family leases')}
-                                </div>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveTab('stays');
-                                  setActiveProjectId(null);
-                                  setRealEstateView('projects');
-                                  setOpenNavMenu(null);
-                                }}
-                                className="w-full px-3 py-2.5 rounded-xl text-left hover:bg-[#FAF8F4] transition-colors cursor-pointer"
-                              >
-                                <div className="font-semibold text-[#14171A]">
-                                  {t('Жилые комплексы', 'Featured Rental Complexes')}
-                                </div>
-                                <div className="text-[11px] text-[#5E666E]">
-                                  {t('Планировки, расположение и свободные квартиры', 'Project directory with floorplans & amenities')}
-                                </div>
-                              </button>
-                              <div className="h-px bg-[#14171A]/[0.07] my-1" />
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveTab('stays');
-                                  setActiveProjectId(null);
-                                  setRealEstateView('listings');
-                                  setRealEstateDealIntent('all');
-                                  setOpenNavMenu(null);
-                                }}
-                                className="w-full px-3 py-2 rounded-xl text-left font-semibold text-[#0F4C4C] hover:bg-[#0F4C4C]/[0.06] transition-colors cursor-pointer"
-                              >
-                                {t('Все объекты на карте →', 'Browse All Rentals →')}
-                              </button>
-                            </div>
-                          )}
-
-                          {menuKey === 'experiences' && (
-                            <div className="space-y-0.5">
-                              {activeExperienceVerticals.map((v) => {
-                                const ruFallback: Record<string, { title: string; desc: string }> = {
-                                  sea_programs: {
-                                    title: 'Морские прогулки, яхты и катамараны',
-                                    desc: 'Приватные чартеры, катамараны и острова Пхи-Пхи',
-                                  },
-                                  shows_events: {
-                                    title: 'Шоу, билеты и пляжные клубы',
-                                    desc: 'VIP-места на шоу, муай-тай и пляжные клубы',
-                                  },
-                                  food_culture: {
-                                    title: 'Гастрономия, шеф-повар и культура',
-                                    desc: 'Шеф на виллу, гастро-туры и мастер-классы',
-                                  },
-                                  wellness_nature: {
-                                    title: 'Велнес, гольф и заповедная природа',
-                                    desc: 'Заповедники слонов, гольф и спа с выездом',
-                                  },
-                                };
-                                const fb = ruFallback[v.id] || ruFallback[v.slug];
-                                return (
-                                  <button
-                                    key={v.id}
-                                    type="button"
-                                    onClick={() => {
-                                      setActiveTab('experiences');
-                                      setExperienceVerticalFilter(v.id);
-                                      setOpenNavMenu(null);
-                                    }}
-                                    className="w-full px-3 py-2 rounded-xl text-left hover:bg-[#FAF8F4] transition-colors cursor-pointer"
-                                  >
-                                    <div className="font-semibold text-[#14171A]">
-                                      {lang === 'ru' ? v.titleRu || fb?.title || v.title : v.title}
-                                    </div>
-                                    <div className="text-[11px] text-[#5E666E] line-clamp-1">
-                                      {lang === 'ru' ? v.descriptionRu || fb?.desc || v.description : v.description}
-                                    </div>
-                                  </button>
-                                );
-                              })}
-                              <div className="h-px bg-[#14171A]/[0.07] my-1" />
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveTab('experiences');
-                                  setExperienceVerticalFilter('all');
-                                  setOpenNavMenu(null);
-                                }}
-                                className="w-full px-3 py-2 rounded-xl text-left font-semibold text-[#0F4C4C] hover:bg-[#0F4C4C]/[0.06] transition-colors cursor-pointer"
-                              >
-                                {t('Все впечатления и яхты →', 'All Experiences & Yachts →')}
-                              </button>
-                            </div>
-                          )}
-
-                          {menuKey === 'services' && (
-                            <div className="space-y-0.5">
-                              {SERVICE_GROUPS_META.map((grp) => (
-                                <button
-                                  key={grp.id}
-                                  type="button"
-                                  onClick={() => {
-                                    setActiveTab('services');
-                                    setServiceCategoryFilter(`group:${grp.id}`);
-                                    setOpenNavMenu(null);
-                                  }}
-                                  className="w-full px-3 py-2.5 rounded-xl text-left hover:bg-[#FAF8F4] transition-colors cursor-pointer"
-                                >
-                                  <div className="font-semibold text-[#14171A]">
-                                    {t(grp.labelRu, grp.labelEn)}
-                                  </div>
-                                  <div className="text-[11px] text-[#5E666E]">
-                                    {t(grp.subtitleRu, grp.subtitleEn)}
-                                  </div>
-                                </button>
-                              ))}
-                              <div className="h-px bg-[#14171A]/[0.07] my-1" />
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveTab('services');
-                                  setServiceCategoryFilter('All');
-                                  setOpenNavMenu(null);
-                                }}
-                                className="w-full px-3 py-2 rounded-xl text-left font-semibold text-[#0F4C4C] hover:bg-[#0F4C4C]/[0.06] transition-colors cursor-pointer"
-                              >
-                                {t('Все сервисы и команда →', 'All Island Services & Crew →')}
-                              </button>
-                            </div>
-                          )}
-
-                          {menuKey === 'situations' && (
-                            <div className="space-y-1">
-                              <div className="grid grid-cols-2 gap-1">
-                                {LIFE_SITUATION_CATEGORIES.map((cat) => {
-                                  const Icon = cat.icon;
-                                  return (
-                                    <button
-                                      key={cat.id}
-                                      type="button"
-                                      onClick={() => {
-                                        setActiveTab('situations');
-                                        setSituationCategoryFilter(cat.id);
-                                        setOpenNavMenu(null);
-                                      }}
-                                      className="px-3 py-2 rounded-xl text-left hover:bg-[#FAF8F4] transition-colors cursor-pointer flex items-start gap-2"
-                                    >
-                                      <Icon
-                                        className={`w-4 h-4 shrink-0 mt-0.5 ${
-                                          cat.id === 'emergency_24_7'
-                                            ? 'text-[#C53030]'
-                                            : 'text-[#0F4C4C]'
-                                        }`}
-                                      />
-                                      <div className="min-w-0">
-                                        <div className="font-semibold text-[#14171A] truncate">
-                                          {lang === 'ru' ? cat.labelRu : cat.labelEn}
-                                        </div>
-                                        <div className="text-[10px] text-[#5E666E] line-clamp-1">
-                                          {lang === 'ru' ? cat.subtitleRu : cat.subtitleEn}
-                                        </div>
-                                      </div>
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                              <div className="h-px bg-[#14171A]/[0.07] my-1" />
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveTab('situations');
-                                  setSituationCategoryFilter('all');
-                                  setOpenNavMenu(null);
-                                }}
-                                className="w-full px-3 py-2 rounded-xl text-left font-semibold text-[#0F4C4C] hover:bg-[#0F4C4C]/[0.06] transition-colors cursor-pointer"
-                              >
-                                {t('Все особые ситуации →', 'Explore All Expat Life Situations →')}
-                              </button>
-                            </div>
-                          )}
-
-                          {menuKey === 'investments' && (
-                            <div className="space-y-0.5">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveTab('investments');
-                                  setInvestmentSection('new_builds');
-                                  setOpenNavMenu(null);
-                                }}
-                                className="w-full px-3 py-2.5 rounded-xl text-left hover:bg-[#FAF8F4] transition-colors cursor-pointer"
-                              >
-                                <div className="font-semibold text-[#14171A]">
-                                  {t('Новостройки', 'New Builds (Off-Plan)')}
-                                </div>
-                                <div className="text-[11px] text-[#5E666E]">
-                                  {t('Этапы стройки, EIA, рассрочка и квота Freehold', 'Construction stages, EIA status & payment schedules')}
-                                </div>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveTab('investments');
-                                  setInvestmentSection('resale');
-                                  setOpenNavMenu(null);
-                                }}
-                                className="w-full px-3 py-2.5 rounded-xl text-left hover:bg-[#FAF8F4] transition-colors cursor-pointer"
-                              >
-                                <div className="font-semibold text-[#14171A]">
-                                  {t('Вторичное жильё', 'Resale Properties')}
-                                </div>
-                                <div className="text-[11px] text-[#5E666E]">
-                                  {t('Готовые виллы и апартаменты с подтверждённой доходностью', 'Title-ready villas & condos with audited yield')}
-                                </div>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveTab('investments');
-                                  setInvestmentSection('developers');
-                                  setOpenNavMenu(null);
-                                }}
-                                className="w-full px-3 py-2.5 rounded-xl text-left hover:bg-[#FAF8F4] transition-colors cursor-pointer"
-                              >
-                                <div className="font-semibold text-[#14171A]">
-                                  {t('Застройщики', 'Vetted Developers')}
-                                </div>
-                                <div className="text-[11px] text-[#5E666E]">
-                                  {t('Проверенные застройщики и их сданные объекты', 'Track record, delivered units & live projects')}
-                                </div>
-                              </button>
-                            </div>
-                          )}
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                );
-              })}
-            </nav>
+            {/* Zone 2: primary navigation, generated from src/config/navigation.ts */}
+            <DesktopNav
+              currentPath={currentNavPath}
+              open={openNavMenu}
+              setOpen={setOpenNavMenu}
+              onGo={goToPath}
+              t={t}
+            />
 
             {/* Zone 3: Trip Bundle Bag + Unified Account & Workspace Popover */}
             <div className="flex items-center gap-2 shrink-0">
@@ -2672,32 +2335,15 @@ function AppContent() {
             </div>
           </div>
 
-          {/* Mobile compact nav row */}
-          <nav
-            className="grid lg:hidden grid-cols-5 gap-1 px-2 pb-1 border-t border-[#14171A]/[0.06]"
-            aria-label={t('Мобильная навигация', 'Mobile navigation')}
-          >
-            {primaryNavItems.map((item) => {
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    setActiveTab(item.id);
-                    if (item.id === 'stays') setActiveProjectId(null);
-                  }}
-                  className={`flex min-h-[44px] items-center justify-center px-1 text-center text-[11px] leading-tight font-medium border-b-2 transition-colors cursor-pointer ${
-                    isActive
-                      ? 'border-[#0F4C4C] text-[#0F4C4C] font-semibold'
-                      : 'border-transparent text-[#5E666E] hover:text-[#14171A]'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </nav>
+          {/* Mobile: 4 verticals + drawer, generated from src/config/navigation.ts */}
+          <MobileNav
+            currentPath={currentNavPath}
+            drawerOpen={mobileMenuOpen}
+            setDrawerOpen={setMobileMenuOpen}
+            onGo={goToPath}
+            onOpenPartner={() => setActiveTab('become-partner')}
+            t={t}
+          />
         </header>
 
         {/* ADMIN INITIALIZATION / AUTH ALERT BANNERS */}
@@ -2798,6 +2444,17 @@ function AppContent() {
         )}
 
         {/* MAIN VIEWPORT */}
+        {!activeProjectId && activeTab !== 'home' && (
+          <>
+            <Breadcrumbs currentPath={currentNavPath} onGo={goToPath} t={t} />
+            {isUnder(currentNavPath, '/experiences') && (
+              <CategorySwitcher vertical="experiences" currentPath={currentNavPath} onGo={goToPath} t={t} />
+            )}
+            {isUnder(currentNavPath, '/services') && (
+              <CategorySwitcher vertical="services" currentPath={currentNavPath} onGo={goToPath} t={t} />
+            )}
+          </>
+        )}
         <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 py-6 md:py-9 w-full">
           {/* Onboarding Wizard Modal */}
           <AnimatePresence>
@@ -3028,6 +2685,7 @@ function AppContent() {
                     destinationId={activeDestinationId}
                     destinationName={activeDestinationName}
                     initialVerticalId={experienceVerticalFilter}
+                    hideVerticalSwitcher
                     isAuthenticated={isAuthenticated}
                     isAdmin={isAdmin}
                       canPublish={canPublish}
@@ -3097,6 +2755,7 @@ function AppContent() {
                     destinationId={activeDestinationId}
                     destinationName={activeDestinationName}
                     initialCategory={serviceCategoryFilter}
+                    hideGroupSwitcher
                     isAuthenticated={isAuthenticated}
                     isAdmin={isAdmin}
                       canPublish={canPublish}
@@ -3468,51 +3127,38 @@ function AppContent() {
               </div>
               <ul className="space-y-2">
                 {[
-                  {
-                    label: t('Аренда', 'Stays'),
-                    onClick: () => {
-                      setActiveTab('stays');
-                      setActiveProjectId(null);
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    },
-                  },
-                  {
-                    label: t('Впечатления', 'Experiences'),
-                    onClick: () => {
-                      setActiveTab('experiences');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    },
-                  },
-                  {
-                    label: t('Сервисы', 'Services'),
-                    onClick: () => {
-                      setActiveTab('services');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    },
-                  },
-                  {
-                    label: t('Особые ситуации', 'Expat Life'),
-                    onClick: () => {
-                      setActiveTab('situations');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    },
-                  },
-                  {
-                    label: t('Покупка и ROI', 'Buy & ROI'),
-                    onClick: () => {
-                      setActiveTab('investments');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    },
-                  },
+                  ...VERTICALS.map((v) => ({ path: v.path, label: t(v.title.ru, v.title.en), children: v.children.map((c) => ({ path: subPath(v, c), label: t(c.title.ru, c.title.en) })) })),
+                  ...SECONDARY_DESTINATIONS.map((d) => ({ path: d.path as string, label: t(d.title.ru, d.title.en), children: [] as { path: string; label: string }[] })),
                 ].map((link) => (
-                  <li key={link.label}>
-                    <button
-                      type="button"
-                      onClick={link.onClick}
-                      className="hover:text-[#0F4C4C] transition-colors cursor-pointer text-left"
+                  <li key={link.path}>
+                    <a
+                      href={link.path}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        goToPath(link.path);
+                      }}
+                      className="hover:text-[#0F4C4C] transition-colors cursor-pointer text-left font-medium"
                     >
                       {link.label}
-                    </button>
+                    </a>
+                    {link.children.length > 0 && (
+                      <ul className="mt-1 ml-3 space-y-1 text-[#5E666E]">
+                        {link.children.map((c) => (
+                          <li key={c.path}>
+                            <a
+                              href={c.path}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                goToPath(c.path);
+                              }}
+                              className="hover:text-[#0F4C4C] transition-colors cursor-pointer"
+                            >
+                              {c.label}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </li>
                 ))}
               </ul>
