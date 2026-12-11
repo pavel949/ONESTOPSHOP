@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { generateBulkUnits, parseUnitsCsv } from '../src/domain/bulkUnits';
 import { buildListingBody } from '../src/domain/unitListing';
 import { hideMigrated, investmentToProject, migratedProjectId, stayToProject } from '../src/domain/legacyMigration';
+import { adviseRank, EMPTY_BUY_CRITERIA, isForSale, matchesBuyCriteria, offersInstallment, type BuyCriteria } from '../src/domain/buySearch';
 import { commissionIsSufficient, discountWithinSession, expectedCommissionPct, rentalVertical, minimumLongStayTotal, minimumShortStayTotal, splitIsConsistent } from '../src/domain/pricing';
 import { seedDocumentPaths } from '../src/data/seedPaths';
 import { test } from 'node:test';
@@ -323,4 +324,57 @@ test('commission: the platform may not take less than it is owed', () => {
   assert.equal(rentalVertical('months', 1), 'long_term_rental');
   assert.equal(rentalVertical('days', 27), 'short_term_rental');
   assert.equal(rentalVertical('days', 28), 'long_term_rental');
+});
+
+const cx = (o: Record<string, unknown>) => ({ id: 'x', area: 'Layan', propertyClass: 'villa', dealModes: ['buy_new'], projectedYield: 6, ...o }) as never;
+
+test('buy search: an empty criteria set matches everything; every list is any-of', () => {
+  assert.equal(matchesBuyCriteria(cx({}), EMPTY_BUY_CRITERIA, 400_000), true);
+  const crit: BuyCriteria = { ...EMPTY_BUY_CRITERIA, areas: ['Layan', 'Bangtao'], homeTypes: ['villa', 'condo'] };
+  assert.equal(matchesBuyCriteria(cx({ area: 'Bangtao' }), crit, 1), true);
+  assert.equal(matchesBuyCriteria(cx({ area: 'Kata' }), crit, 1), false);
+});
+
+test('buy search: deal kinds, including assignment of an off-plan contract', () => {
+  const assignment = cx({ dealModes: ['buy_assignment'] });
+  assert.equal(isForSale(['rent_short']), false);
+  assert.equal(isForSale(['buy_assignment']), true);
+  assert.equal(matchesBuyCriteria(assignment, { ...EMPTY_BUY_CRITERIA, kinds: ['assignment'] }, 1), true);
+  assert.equal(matchesBuyCriteria(assignment, { ...EMPTY_BUY_CRITERIA, kinds: ['new_build', 'resale'] }, 1), false);
+  assert.equal(matchesBuyCriteria(cx({ dealModes: ['buy_resale'] }), { ...EMPTY_BUY_CRITERIA, kinds: ['resale'] }, 1), true);
+});
+
+test('buy search: home types map villa/townhouse and condo/serviced/resort', () => {
+  const crit = (homeTypes: BuyCriteria['homeTypes']) => ({ ...EMPTY_BUY_CRITERIA, homeTypes });
+  assert.equal(matchesBuyCriteria(cx({ propertyClass: 'townhouse' }), crit(['villa']), 1), true);
+  assert.equal(matchesBuyCriteria(cx({ propertyClass: 'serviced_apartment' }), crit(['condo']), 1), true);
+  assert.equal(matchesBuyCriteria(cx({ propertyClass: 'land' }), crit(['villa', 'condo']), 1), false);
+});
+
+test('buy search: price bands are half-open and combine as a union', () => {
+  const crit: BuyCriteria = { ...EMPTY_BUY_CRITERIA, priceBands: ['b2', 'b5'] };
+  assert.equal(matchesBuyCriteria(cx({}), crit, 150_000), true); // lower bound inclusive
+  assert.equal(matchesBuyCriteria(cx({}), crit, 300_000), false); // upper bound exclusive
+  assert.equal(matchesBuyCriteria(cx({}), crit, 2_000_000), true);
+});
+
+test('buy search: instalment needs a real payment plan', () => {
+  const plan = { newDevelopmentSpecs: { downPaymentPct: 30, paymentPlanSteps: [{ stage: 'a', pct: 30 }, { stage: 'b', pct: 70 }] } };
+  assert.equal(offersInstallment(cx(plan)), true);
+  assert.equal(offersInstallment(cx({ newDevelopmentSpecs: { downPaymentPct: 100, paymentPlanSteps: [] } })), false);
+  assert.equal(offersInstallment(cx({})), false);
+  const crit = { ...EMPTY_BUY_CRITERIA, installment: true };
+  assert.equal(matchesBuyCriteria(cx(plan), crit, 1), true);
+  assert.equal(matchesBuyCriteria(cx({}), crit, 1), false);
+});
+
+test('buy search: "recommend" ranks by yield, payment plan and near handover, with reasons', () => {
+  const picks = adviseRank([
+    cx({ id: 'low', projectedYield: 4 }),
+    cx({ id: 'best', projectedYield: 8, newDevelopmentSpecs: { constructionStage: 'finishing', downPaymentPct: 20, paymentPlanSteps: [{ stage: 'a', pct: 20 }, { stage: 'b', pct: 80 }] } }),
+    cx({ id: 'mid', projectedYield: 7.5 }),
+  ] as never[], 2);
+  assert.deepEqual(picks.map((p) => (p.item as { id: string }).id), ['best', 'mid']);
+  assert.deepEqual(picks[0].reasons, ['yield', 'installment', 'handover']);
+  assert.equal(matchesBuyCriteria(cx({ dealModes: ['rent_short'] }), { ...EMPTY_BUY_CRITERIA, advise: true }, 1), false, 'advice only covers listings for sale');
 });

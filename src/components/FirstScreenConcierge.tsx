@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Search,
   MapPin,
@@ -14,6 +14,9 @@ import {
 } from 'lucide-react';
 import { PlatformRole, DestinationConfig } from '../types';
 import { useLanguage, localizeDestinationName, localizeDestinationCountry } from '../i18n';
+import { useCurrency } from '../currency';
+import { SERVICE_GROUPS_META } from '../utils/platformRegistries';
+import { EMPTY_BUY_CRITERIA, isForSale, PRICE_BANDS, type BuyCriteria, type BuyHomeType, type BuyKind } from '../domain/buySearch';
 import { DESTINATION_HERO_MEDIA } from '../assets/media';
 import GooglePlacesSearchInput from './GooglePlacesSearchInput';
 import FederatedResults from './FederatedResults';
@@ -32,6 +35,10 @@ export interface HeroSearchPayload {
   guests: number;
   marketMode: 'all' | 'rent' | 'buy' | 'experiences' | 'services';
   timestamp: number;
+  /** Purchase criteria from the Buy tab. */
+  buy?: BuyCriteria;
+  /** Quick-picked service group (see SERVICE_GROUPS_META). */
+  serviceGroup?: string;
 }
 
 interface FirstScreenConciergeProps {
@@ -56,17 +63,18 @@ interface FirstScreenConciergeProps {
 type MarketMode = HeroSearchPayload['marketMode'];
 
 /** Which search fields each marketplace actually uses; the rest are hidden instead of ignored. */
-const MODE_UI: Record<MarketMode, { dates: boolean; guests: boolean; group?: MarketGroup }> = {
+const MODE_UI: Record<MarketMode, { dates: boolean; guests: boolean; date?: boolean; group?: MarketGroup }> = {
   all: { dates: true, guests: true },
   rent: { dates: true, guests: true, group: 'rentals' },
   buy: { dates: false, guests: false, group: 'buy' },
-  experiences: { dates: false, guests: false, group: 'experiences' },
+  experiences: { dates: false, guests: false, date: true, group: 'experiences' },
   services: { dates: false, guests: false, group: 'services' },
 };
 
-const QUERY_SPAN: Record<string, string> = {
-  'true-true': 'xl:col-span-5',
-  'false-false': 'xl:col-span-10',
+const QUERY_SPAN: Record<number, string> = {
+  5: 'xl:col-span-5',
+  7: 'xl:col-span-7',
+  10: 'xl:col-span-10',
 };
 
 function getDefaultIsoOffset(daysAhead: number): string {
@@ -103,6 +111,25 @@ export default function FirstScreenConcierge({
   const [guests, setGuests] = useState(2);
   const [marketMode, setMarketMode] = useState<MarketMode>('all');
   const ui = MODE_UI[marketMode];
+  const { formatPrice } = useCurrency();
+  const [buy, setBuy] = useState<BuyCriteria>(EMPTY_BUY_CRITERIA);
+  const digestRef = useRef<HTMLDivElement>(null);
+  const toggle = <T,>(list: T[], v: T): T[] => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+  // Choosing any concrete filter cancels "recommend something", and vice versa.
+  const setBuyField = (patch: Partial<BuyCriteria>) => setBuy((b) => ({ ...b, ...patch, advise: false }));
+  // Areas that actually have homes for sale here, so a chosen area can never match nothing by spelling.
+  const buyAreas = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          (searchSources?.complexes || [])
+            .filter((c) => (!c.destinationId || c.destinationId === destId) && isForSale(c.dealModes))
+            .map((c) => String(c.area))
+        )
+      ).sort(),
+    [searchSources, destId]
+  );
+  const buyCount = buy.areas.length + buy.kinds.length + buy.homeTypes.length + buy.priceBands.length + (buy.installment ? 1 : 0);
   const federated = useMemo(
     () =>
       searchSources
@@ -129,6 +156,11 @@ export default function FirstScreenConcierge({
 
   const handleSubmitSearch = (e: React.FormEvent) => {
     e.preventDefault();
+    if (marketMode === 'all' && query.trim().length < 2) {
+      // Nothing typed: the overview of every marketplace is already on screen, bring it into view.
+      digestRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     if (marketMode === 'all' && federated && onSeeAllInGroup) {
       // Enter in "Everything" opens the marketplace with the most matches.
       const best = (Object.keys(federated.totals) as MarketGroup[]).reduce((a, b) =>
@@ -146,6 +178,7 @@ export default function FirstScreenConcierge({
       guests,
       marketMode,
       timestamp: Date.now(),
+      ...(marketMode === 'buy' ? { buy } : {}),
     });
     if (marketMode === 'rent') {
       const catalogEl = document.getElementById('marketplace-catalog');
@@ -187,9 +220,8 @@ export default function FirstScreenConcierge({
   const copy = MODE_COPY[marketMode];
   const stat = marketMode === 'all' ? undefined : marketStats?.[marketMode];
   const openMarket = () =>
-    onHeroSearch?.({ query: query.trim(), checkInDate, checkOutDate, guests, marketMode, timestamp: Date.now() });
-  const spanKey = `${ui.dates}-${ui.guests}`;
-  const querySpan = QUERY_SPAN[spanKey] || 'xl:col-span-5';
+    onHeroSearch?.({ query: query.trim(), checkInDate, checkOutDate, guests, marketMode, timestamp: Date.now(), ...(marketMode === 'buy' ? { buy } : {}) });
+  const querySpan = QUERY_SPAN[10 - (ui.dates ? 3 : 0) - (ui.guests ? 2 : 0) - (ui.date ? 3 : 0)] || 'xl:col-span-5';
 
 
   return (
@@ -382,6 +414,25 @@ export default function FirstScreenConcierge({
               </div>
               )}
 
+              {ui.date && (
+                <div className="xl:col-span-3 flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[#FAF8F4] transition-colors xl:border-l xl:border-[#14171A]/[0.08]">
+                  <Calendar className="w-4 h-4 text-[#0F4C4C] shrink-0" strokeWidth={1.75} />
+                  <div className="min-w-0 flex-1">
+                    <label htmlFor="hero-exp-date" className="text-[11px] font-semibold text-[#5E666E] block">
+                      {t('Дата (свободно)', 'Date (available)')}
+                    </label>
+                    <input
+                      id="hero-exp-date"
+                      type="date"
+                      value={checkInDate}
+                      min={getDefaultIsoOffset(0)}
+                      onChange={(e) => setCheckInDate(e.target.value)}
+                      className="w-full min-w-0 bg-transparent text-xs font-mono font-medium text-[#14171A] outline-none mt-0.5"
+                    />
+                  </div>
+                </div>
+              )}
+
               {ui.guests && (
               <div className="xl:col-span-2 flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[#FAF8F4] transition-colors xl:border-l xl:border-[#14171A]/[0.08]">
                 <Users className="w-4 h-4 text-[#0F4C4C] shrink-0" strokeWidth={1.75} />
@@ -423,7 +474,132 @@ export default function FirstScreenConcierge({
                 </button>
               </div>
             </div>
+            {marketMode === 'buy' && (
+              <div className="border-t border-[#14171A]/[0.06] px-2 pt-3 pb-2 space-y-3">
+                {([
+                  {
+                    label: t('Район', 'Area'),
+                    items: buyAreas.map((d) => ({ id: d, label: d, on: buy.areas.includes(d), flip: () => setBuyField({ areas: toggle(buy.areas, d) }) })),
+                  },
+                  {
+                    label: t('Что покупаем', 'Type of deal'),
+                    items: ([
+                      ['new_build', t('Новостройка', 'New build')],
+                      ['assignment', t('Переуступка прав', 'Assignment')],
+                      ['resale', t('Вторичное жильё', 'Resale')],
+                    ] as Array<[BuyKind, string]>).map(([id, label]) => ({ id, label, on: buy.kinds.includes(id), flip: () => setBuyField({ kinds: toggle(buy.kinds, id) }) })),
+                  },
+                  {
+                    label: t('Объект', 'Property'),
+                    items: ([
+                      ['villa', t('Вилла', 'Villa')],
+                      ['condo', t('Кондо', 'Condo')],
+                    ] as Array<[BuyHomeType, string]>).map(([id, label]) => ({ id, label, on: buy.homeTypes.includes(id), flip: () => setBuyField({ homeTypes: toggle(buy.homeTypes, id) }) })),
+                  },
+                  {
+                    label: t('Бюджет', 'Budget'),
+                    items: PRICE_BANDS.map((b) => ({
+                      id: b.id,
+                      label: Number.isFinite(b.maxUsd) ? `${formatPrice(b.minUsd)} – ${formatPrice(b.maxUsd)}` : `${formatPrice(b.minUsd)}+`,
+                      on: buy.priceBands.includes(b.id),
+                      flip: () => setBuyField({ priceBands: toggle(buy.priceBands, b.id) }),
+                    })),
+                  },
+                ]).filter((row) => row.items.length > 0).map((row) => (
+                  <div key={row.label} className="flex flex-wrap items-center gap-1.5">
+                    <span className="w-24 shrink-0 text-[11px] font-semibold text-[#5E666E]">{row.label}</span>
+                    {row.items.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-pressed={item.on}
+                        onClick={item.flip}
+                        className={`px-3 py-1 rounded-full border text-xs font-medium cursor-pointer transition-colors ${
+                          item.on ? 'bg-[#0F4C4C] border-[#0F4C4C] text-white' : 'bg-white border-[#14171A]/[0.14] text-[#14171A] hover:border-[#0F4C4C]'
+                        } ${buy.advise ? 'opacity-50' : ''}`}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                ))}
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    aria-pressed={buy.installment}
+                    onClick={() => setBuyField({ installment: !buy.installment })}
+                    className={`px-3 py-1 rounded-full border text-xs font-semibold cursor-pointer ${
+                      buy.installment ? 'bg-[#0F4C4C] border-[#0F4C4C] text-white' : 'bg-white border-[#14171A]/[0.14] text-[#14171A] hover:border-[#0F4C4C]'
+                    }`}
+                  >
+                    {t('Рассрочка от застройщика', 'Developer payment plan')}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={buy.advise}
+                    onClick={() => setBuy(buy.advise ? EMPTY_BUY_CRITERIA : { ...EMPTY_BUY_CRITERIA, advise: true })}
+                    className={`px-3 py-1 rounded-full border text-xs font-semibold cursor-pointer ${
+                      buy.advise ? 'bg-[#A57A22] border-[#A57A22] text-white' : 'bg-[#E9C978]/25 border-[#E9C978] text-[#7A5A12] hover:bg-[#E9C978]/45'
+                    }`}
+                  >
+                    {t('Не знаю — посоветуйте', 'Not sure — recommend for me')}
+                  </button>
+                  {(buyCount > 0 || buy.advise) && (
+                    <button type="button" onClick={() => setBuy(EMPTY_BUY_CRITERIA)} className="text-xs font-semibold text-[#5E666E] hover:text-[#14171A] cursor-pointer ml-auto">
+                      {t('Сбросить', 'Clear')}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {marketMode === 'services' && (
+              <div className="border-t border-[#14171A]/[0.06] px-2 pt-3 pb-2 flex flex-wrap items-center gap-1.5">
+                <span className="w-24 shrink-0 text-[11px] font-semibold text-[#5E666E]">{t('Быстрый выбор', 'Quick pick')}</span>
+                {SERVICE_GROUPS_META.map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() =>
+                      onHeroSearch?.({ query: query.trim(), checkInDate, checkOutDate, guests, marketMode: 'services', timestamp: Date.now(), serviceGroup: g.id })
+                    }
+                    className="px-3 py-1 rounded-full border border-[#14171A]/[0.14] bg-white text-xs font-medium text-[#14171A] hover:border-[#0F4C4C] hover:text-[#0F4C4C] cursor-pointer"
+                  >
+                    {t(g.labelRu, g.labelEn)}
+                  </button>
+                ))}
+              </div>
+            )}
           </form>
+          {marketMode === 'all' && query.trim().length < 2 && marketStats && (
+            <div ref={digestRef} className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+              {([
+                ['rent', t('Аренда жилья', 'Rent homes')],
+                ['buy', t('Покупка и ROI', 'Buy & ROI')],
+                ['experiences', t('Яхты и туры', 'Yachts & tours')],
+                ['services', t('Сервисы и авто', 'Services & cars')],
+              ] as Array<['rent' | 'buy' | 'experiences' | 'services', string]>).map(([id, label]) => {
+                const st = marketStats[id];
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => onHeroSearch?.({ query: '', checkInDate, checkOutDate, guests, marketMode: id, timestamp: Date.now(), ...(id === 'buy' ? { buy: EMPTY_BUY_CRITERIA } : {}) })}
+                    className="text-left rounded-2xl bg-white/95 hover:bg-white border border-[#14171A]/[0.08] px-4 py-3 cursor-pointer"
+                  >
+                    <div className="text-xs font-semibold text-[#5E666E]">{label}</div>
+                    <div className="mt-0.5 text-sm text-[#14171A]">
+                      {t('Вариантов:', 'Options:')} <strong className="font-semibold">{st?.count ?? 0}</strong>
+                      {st?.fromUsd ? <span className="text-[#5E666E]"> · {t('от', 'from')} {formatPrice(st.fromUsd)}</span> : null}
+                    </div>
+                    <div className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#0F4C4C]">
+                      {t('Открыть', 'Open')} <ArrowRight className="w-3 h-3" />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
           {marketMode !== 'all' && query.trim().length < 2 && stat && stat.count > 0 && (
             <button
               type="button"
@@ -431,8 +607,8 @@ export default function FirstScreenConcierge({
               className="mt-2 w-full flex items-center justify-between gap-3 rounded-2xl bg-white/95 border border-[#14171A]/[0.08] px-5 py-3 text-left text-sm text-[#14171A] hover:bg-white cursor-pointer"
             >
               <span>
-                <strong className="font-semibold">{stat.count}</strong>{' '}
-                {t('вариантов в разделе', 'options in this section')}
+                {t('Вариантов в разделе:', 'Options in this section:')}{' '}
+                <strong className="font-semibold">{stat.count}</strong>
                 {stat.fromUsd ? (
                   <span className="text-[#5E666E]">
                     {' · '}

@@ -1,3 +1,12 @@
+import {
+  adviseRank,
+  EMPTY_BUY_CRITERIA,
+  isBuyCriteriaEmpty,
+  isForSale,
+  matchesBuyCriteria,
+  PRICE_BANDS,
+  type BuyCriteria,
+} from '../domain/buySearch';
 import React, { useState, useMemo, useEffect } from 'react';
 import { authHeaders } from '../services/ledgerClient';
 import MarketplacePageHeader from './MarketplacePageHeader';
@@ -89,7 +98,7 @@ interface InvestmentRealEstateProps {
     message: string;
   }) => Promise<void>;
   userContext: { name: string; email: string; phone?: string };
-  externalSearchQuery?: { query: string; timestamp: number } | null;
+  externalSearchQuery?: { query: string; timestamp: number; criteria?: BuyCriteria } | null;
 }
 
 function getEffectiveSalePrice(c: PropertyComplex): number {
@@ -131,6 +140,8 @@ export default function InvestmentRealEstate({
   const [selectedDeveloperFilter, setSelectedDeveloperFilter] = useState<string>('All');
   const [selectedArea, setSelectedArea] = useState<string>('All');
   const [searchIdOrTitle, setSearchIdOrTitle] = useState('');
+  const [criteria, setCriteria] = useState<BuyCriteria>(EMPTY_BUY_CRITERIA);
+  const criteriaActive = !isBuyCriteriaEmpty(criteria);
   const [selectedComplex, setSelectedComplex] = useState<PropertyComplex | null>(null);
   const [selectedUnitIdx, setSelectedUnitIdx] = useState(0);
 
@@ -143,6 +154,8 @@ export default function InvestmentRealEstate({
     setSearchIdOrTitle(externalSearchQuery.query || '');
     setSelectedArea('All');
     setSelectedDeveloperFilter('All');
+    setCriteria(externalSearchQuery.criteria || EMPTY_BUY_CRITERIA);
+    if (externalSearchQuery.criteria && !isBuyCriteriaEmpty(externalSearchQuery.criteria)) setActiveSection('new_builds');
   }, [externalSearchQuery]);
 
   const [customPrice, setCustomPrice] = useState<number>(350000);
@@ -164,10 +177,7 @@ export default function InvestmentRealEstate({
 
   const saleComplexes = useMemo(() => {
     const explicitlyForSale = complexes.filter(
-      (c) =>
-        c.minSalePrice > 0 ||
-        c.dealModes.includes('buy_new') ||
-        c.dealModes.includes('buy_resale')
+      (c) => c.minSalePrice > 0 || isForSale(c.dealModes)
     );
     return explicitlyForSale.length > 0 ? explicitlyForSale : complexes;
   }, [complexes]);
@@ -200,6 +210,12 @@ export default function InvestmentRealEstate({
   const filteredProperties = useMemo(() => {
     const q = searchIdOrTitle.trim().toLowerCase();
     return saleComplexes.filter((p) => {
+      // A buyer's search from the home screen spans new builds, assignments and resale at once.
+      if (criteriaActive) {
+        if (!matchesBuyCriteria(p, criteria, getEffectiveSalePrice(p))) return false;
+        if (!q) return true;
+        return p.title.toLowerCase().includes(q) || p.area.toLowerCase().includes(q) || (p.developerOrBrand || '').toLowerCase().includes(q);
+      }
       if (activeSection === 'new_builds' && !p.dealModes.includes('buy_new')) {
         return false;
       }
@@ -232,7 +248,36 @@ export default function InvestmentRealEstate({
     selectedDeveloperFilter,
     effectiveSelectedArea,
     searchIdOrTitle,
+    criteria,
+    criteriaActive,
   ]);
+
+  const advised = useMemo(
+    () => (criteria.advise ? adviseRank(saleComplexes) : []),
+    [criteria.advise, saleComplexes]
+  );
+  const KIND_LABEL: Record<string, [string, string]> = {
+    new_build: ['Новостройка', 'New build'],
+    assignment: ['Переуступка', 'Assignment'],
+    resale: ['Вторичка', 'Resale'],
+    villa: ['Вилла', 'Villa'],
+    condo: ['Кондо', 'Condo'],
+  };
+  const REASON_LABEL: Record<string, [string, string]> = {
+    yield: ['доходность от 7%', 'yield 7%+'],
+    installment: ['есть рассрочка', 'payment plan'],
+    handover: ['скоро сдача', 'handover soon'],
+  };
+  const criteriaChips = [
+    ...criteria.areas,
+    ...criteria.kinds.map((k) => t(KIND_LABEL[k][0], KIND_LABEL[k][1])),
+    ...criteria.homeTypes.map((k) => t(KIND_LABEL[k][0], KIND_LABEL[k][1])),
+    ...criteria.priceBands.map((id) => {
+      const b = PRICE_BANDS.find((x) => x.id === id)!;
+      return Number.isFinite(b.maxUsd) ? `${formatPrice(b.minUsd)} – ${formatPrice(b.maxUsd)}` : `${formatPrice(b.minUsd)}+`;
+    }),
+    ...(criteria.installment ? [t('Рассрочка', 'Payment plan')] : []),
+  ];
 
   const handleOpenSimulator = (complex: PropertyComplex) => {
     const salePrice = getEffectiveSalePrice(complex);
@@ -725,6 +770,43 @@ export default function InvestmentRealEstate({
       ) : (
         /* Filters & Portfolio List (New Builds / Resale) */
         <div className="space-y-6">
+          {criteriaActive && (
+            <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-[#0F4C4C]/[0.06] border border-[#0F4C4C]/20 px-4 py-3">
+              <span className="text-xs font-semibold text-[#0F4C4C]">
+                {criteria.advise ? t('Подборка от команды', 'Our recommendations') : t('Ваш поиск', 'Your search')}
+              </span>
+              {criteriaChips.map((chip) => (
+                <span key={chip} className="px-2.5 py-1 rounded-full bg-white border border-[#14171A]/[0.1] text-xs text-[#14171A]">{chip}</span>
+              ))}
+              <button
+                type="button"
+                onClick={() => setCriteria(EMPTY_BUY_CRITERIA)}
+                className="ml-auto text-xs font-semibold text-[#A57A22] hover:text-[#0F4C4C] cursor-pointer"
+              >
+                {t('Сбросить поиск', 'Clear search')}
+              </button>
+            </div>
+          )}
+          {criteria.advise && advised.length > 0 && (
+            <div className="grid gap-3 md:grid-cols-3">
+              {advised.slice(0, 3).map(({ item, reasons }) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleOpenSimulator(item)}
+                  className="text-left rounded-2xl bg-white border border-[#0F4C4C]/25 p-4 space-y-2 hover:border-[#0F4C4C] cursor-pointer"
+                >
+                  <div className="text-sm font-semibold text-[#14171A]">{item.title}</div>
+                  <div className="text-xs text-[#5E666E]">{item.area} · {formatPrice(getEffectiveSalePrice(item))}</div>
+                  <div className="flex flex-wrap gap-1">
+                    {reasons.map((r) => (
+                      <span key={r} className="px-2 py-0.5 rounded-full bg-[#E9C978]/30 text-[11px] font-semibold text-[#7A5A12]">{t(REASON_LABEL[r][0], REASON_LABEL[r][1])}</span>
+                    ))}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
           <div className="flex flex-col lg:flex-row justify-between lg:items-center gap-3 bg-white border border-[#14171A]/[0.08] p-3.5 rounded-2xl shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
             <div className="flex flex-wrap items-center gap-3 pl-1">
               <span className="text-xs font-medium text-[#5E666E] tabular-nums">

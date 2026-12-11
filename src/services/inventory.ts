@@ -130,3 +130,13 @@ export function isPermissionConflict(err: unknown): boolean {
   const msg = String((err as Error)?.message || err);
   return msg.includes('permission') || msg.includes('PERMISSION_DENIED');
 }
+
+/**
+ * Resources that have at least one night booked on `date` (unit suffix `_uN` stripped). Used by
+ * "who is free on this date" filters; the booking write still takes the authoritative lock.
+ */
+export async function fetchResourcesLockedOn(date: string): Promise<Set<string>> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return new Set();
+  const snap = await getDocs(query(collection(db, 'inventoryLocks'), where('slot', '==', date), limit(800)));
+  return new Set(snap.docs.map((d) => String(d.data().resourceId).replace(/_u\d+$/, '')));
+}

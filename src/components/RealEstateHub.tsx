@@ -1,3 +1,4 @@
+import { isForSale } from '../domain/buySearch';
 import React, { useEffect, useMemo, useState } from 'react';
 import MarketplacePageHeader from './MarketplacePageHeader';
 import { motion, AnimatePresence } from 'motion/react';
@@ -546,7 +547,7 @@ export default function RealEstateHub({
         if (!item.dealModes.includes('rent_long') || item.minPricePerMonth <= 0) return false;
       } else if (marketMode === 'buy') {
         const canBuy =
-          item.dealModes.includes('buy_new') || item.dealModes.includes('buy_resale');
+          isForSale(item.dealModes);
         if (!canBuy) return false;
       }
 
@@ -669,7 +670,7 @@ export default function RealEstateHub({
 
     if (
       marketMode === 'buy' &&
-      (complex.dealModes.includes('buy_new') || complex.dealModes.includes('buy_resale'))
+      isForSale(complex.dealModes)
     ) {
       setModalActionMode('buy');
     } else if (complex.dealModes.includes('rent_short') && complex.minPricePerNight > 0) {
@@ -2626,8 +2627,7 @@ export default function RealEstateHub({
                                 {t('Помесячно', 'Monthly')}
                               </button>
                             )}
-                          {(activeComplex.dealModes.includes('buy_new') ||
-                            activeComplex.dealModes.includes('buy_resale')) && (
+                          {isForSale(activeComplex.dealModes) && (
                             <button
                               type="button"
                               onClick={() => {

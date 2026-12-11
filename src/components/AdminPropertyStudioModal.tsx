@@ -1,3 +1,4 @@
+import { isForSale } from '../domain/buySearch';
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import {
@@ -993,7 +994,7 @@ export default function AdminPropertyStudioModal({
         : dealModes;
     const supportsNightly = effectiveDealModes.includes('rent_short');
     const supportsMonthly = effectiveDealModes.includes('rent_long');
-    const supportsSale = effectiveDealModes.includes('buy_new') || effectiveDealModes.includes('buy_resale');
+    const supportsSale = isForSale(effectiveDealModes);
 
     const normalizedUnits: StudioUnitDraft[] = units.slice(0, 20).map((u) => ({
       ...u,
@@ -1561,12 +1562,13 @@ export default function AdminPropertyStudioModal({
                   <span className="text-[#14171A] font-semibold block">
                     {t('Режимы публикации (выберите все доступные)', 'Listing Modes (Select all available)')}
                   </span>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                     {[
                       { id: 'rent_short' as DealMode, label: t('Посуточная аренда', 'Nightly / Short Stay') },
                       { id: 'rent_long' as DealMode, label: t('Долгосрочная аренда', 'Monthly / Long Lease') },
                       { id: 'buy_new' as DealMode, label: t('Продажа (Новостройка)', 'For Sale (New Build)') },
                       { id: 'buy_resale' as DealMode, label: t('Продажа (Вторичка)', 'For Sale (Resale)') },
+                      { id: 'buy_assignment' as DealMode, label: t('Переуступка прав', 'Assignment (off-plan resale)') },
                     ].map((mode) => {
                       const active = dealModes.includes(mode.id);
                       return (
@@ -2614,7 +2616,7 @@ export default function AdminPropertyStudioModal({
                                 <input
                                   type="number"
                                   min={0}
-                                  disabled={!dealModes.includes('buy_new') && !dealModes.includes('buy_resale')}
+                                  disabled={!isForSale(dealModes)}
                                   value={unit.salePrice}
                                   onChange={(e) => updateUnitRow(idx, { salePrice: Number(e.target.value) })}
                                   className="w-full px-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded font-mono text-[#157F56] disabled:opacity-40"
@@ -3201,7 +3203,7 @@ export default function AdminPropertyStudioModal({
                 </div>
 
                 {/* Sale / Investment Metrics when Buy Mode is enabled */}
-                {(dealModes.includes('buy_new') || dealModes.includes('buy_resale')) && (
+                {isForSale(dealModes) && (
                   <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] p-4 rounded-xl grid grid-cols-2 gap-3">
                     <div>
                       <label className="text-[#5E666E] block mb-1">
