@@ -65,7 +65,7 @@ export interface ProjectStatus {
 }
 
 /** "Q3 2027" -> 2027.3 for ordering; unknown formats sort last. */
-function quarterKey(q: string): number {
+export function quarterKey(q: string): number {
   const m = /Q([1-4])\s*(\d{4})/i.exec(q);
   return m ? Number(m[2]) + Number(m[1]) / 10 : Infinity;
 }

@@ -812,3 +812,58 @@ test('page titles follow the interface language and carry one name per page', ()
   assert.doesNotMatch(en.description, /[А-Яа-я]/);
   assert.match(pageMeta('stays', 'ru', 'Пхукет', 'Таиланд', 'Aria Residences').title, /^Aria Residences/);
 });
+
+import { checkProjectReadiness, type ReadinessInput } from '../src/domain/projectReadiness';
+
+const READY_BASE: ReadinessInput = {
+  title: 'Marina', developerId: 'dev_a', priceFromUsd: 200_000, photoCount: 5, documentCount: 2,
+  completionQuarter: 'Q4 2027', now: new Date('2026-06-01T00:00:00Z'),
+  phases: [
+    { id: 'p1', name: 'Phase 1', order: 1, constructionStage: 'structure', handoverQuarter: 'Q2 2027' },
+    { id: 'p2', name: 'Phase 2', order: 2, constructionStage: 'foundation', handoverQuarter: 'Q4 2027' },
+  ],
+  buildings: [{ id: 'b1', phaseId: 'p1' }, { id: 'b2', phaseId: 'p2' }],
+  units: [{ id: 'u1', buildingId: 'b1', priceUsd: 200_000 }],
+};
+
+test('readiness: a complete project can be published with a perfect score', () => {
+  const r = checkProjectReadiness(READY_BASE);
+  assert.deepEqual(r.issues, []);
+  assert.equal(r.score, 100);
+  assert.equal(r.canPublish, true);
+});
+
+test('readiness: missing developer, phases and units block publishing', () => {
+  const r = checkProjectReadiness({ ...READY_BASE, developerId: undefined, phases: [], units: [] });
+  const codes = r.issues.map((i) => i.code);
+  assert.ok(codes.includes('developer') && codes.includes('phases') && codes.includes('units'));
+  assert.equal(r.canPublish, false);
+});
+
+test('readiness: date consistency across phases and stages', () => {
+  const r = checkProjectReadiness({
+    ...READY_BASE,
+    completionQuarter: 'Q1 2027',
+    phases: [
+      { id: 'p1', name: 'A', order: 1, constructionStage: 'structure', handoverQuarter: 'Q4 2027' },
+      { id: 'p2', name: 'B', order: 2, constructionStage: 'handover_ready', handoverQuarter: 'Q1 2028' },
+      { id: 'p3', name: 'C', order: 3, constructionStage: 'finishing', handoverQuarter: 'Q1 2026' },
+      { id: 'p4', name: 'D', order: 4, constructionStage: 'foundation', handoverQuarter: 'soon' },
+    ],
+  });
+  const codes = r.issues.map((i) => i.code);
+  for (const c of ['date_ready_future', 'date_overdue', 'date_order', 'date_project', 'date_format']) assert.ok(codes.includes(c), c);
+  assert.equal(r.canPublish, false); // unparsable date is a blocker
+});
+
+test('readiness: few photos and no price are warnings, not blockers', () => {
+  const r = checkProjectReadiness({ ...READY_BASE, photoCount: 1, priceFromUsd: 0, documentCount: 0 });
+  assert.equal(r.canPublish, true);
+  assert.ok(r.score < 100);
+  assert.deepEqual(r.issues.map((i) => i.code).sort(), ['documents', 'photos', 'price']);
+});
+
+test('readiness: building pointing to a missing phase blocks', () => {
+  const r = checkProjectReadiness({ ...READY_BASE, buildings: [{ id: 'b1', phaseId: 'nope' }] });
+  assert.equal(r.canPublish, false);
+});
