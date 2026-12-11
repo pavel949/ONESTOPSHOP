@@ -217,7 +217,7 @@ export const VERTICALS: Vertical[] = [
         categories: [
           opt('Private Yachts', 'Яхты', 'Private yachts'),
           opt('Sailing Catamarans', 'Катамараны', 'Catamarans'),
-          opt('fishing', 'Рыбалка', 'Fishing'),
+          opt('Fishing Charters', 'Рыбалка', 'Fishing'),
           opt('Diving & Snorkeling', 'Дайвинг и снорклинг', 'Diving & snorkeling'),
         ],
         filters: [
@@ -237,10 +237,10 @@ export const VERTICALS: Vertical[] = [
         verticalIds: ['tours_excursions'], // NEW seed vertical (Step 5); island hopping currently lives in sea_programs
         cta: 'book',
         categories: [
-          opt('island', 'Острова', 'Island hopping'),
-          opt('culture', 'Храмы и культура', 'Temples & culture'),
-          opt('adventure', 'Джунгли и адреналин', 'Jungle & adventure'),
-          opt('eco', 'Эко и слоны', 'Eco & elephants'),
+          opt('Island Hopping', 'Острова', 'Island hopping'),
+          opt('Temples & Culture', 'Храмы и культура', 'Temples & culture'),
+          opt('Jungle & Adventure', 'Джунгли и адреналин', 'Jungle & adventure'),
+          opt('Eco & Elephants', 'Эко и слоны', 'Eco & elephants'),
         ],
         filters: [
           GROUP_TYPE,
@@ -260,7 +260,6 @@ export const VERTICALS: Vertical[] = [
           opt('Cultural Shows', 'Шоу', 'Shows'),
           opt('Muay Thai VIP', 'Muay Thai', 'Muay Thai'),
           opt('Beach Club Cabanas', 'Пляжные клубы', 'Beach clubs'),
-          opt('Waterparks', 'Аквапарки', 'Waterparks'),
         ],
         filters: [
           { key: 'date', control: 'date', ru: 'Дата события', en: 'Event date' },
@@ -280,8 +279,8 @@ export const VERTICALS: Vertical[] = [
           opt('Cooking Classes', 'Кулинарные классы', 'Cooking classes'),
           opt('Private Villa Chef', 'Шеф на виллу', 'Private chef'),
           opt('Culinary Tours', 'Фуд-туры', 'Food tours'),
-          opt('sunset-dinner', 'Ужин на закате', 'Sunset dinner cruise'),
-          opt('tasting', 'Вино и дегустации', 'Wine & tasting'),
+          opt('Sunset Dinner Cruise', 'Ужин на закате', 'Sunset dinner cruise'),
+          opt('Wine & Tasting', 'Вино и дегустации', 'Wine & tasting'),
         ],
         filters: [
           GROUP_TYPE,
@@ -297,11 +296,11 @@ export const VERTICALS: Vertical[] = [
         verticalIds: ['wellness_nature'],
         cta: 'book',
         categories: [
-          opt('spa', 'Спа-программы', 'Spa packages'),
-          opt('massage', 'Тайский массаж', 'Traditional massage'),
-          opt('yoga', 'Йога и ретриты', 'Yoga & retreats'),
-          opt('fitness', 'Muay Thai и фитнес', 'Muay Thai & fitness'),
-          opt('recovery', 'Ледяная ванна и восстановление', 'Ice bath & recovery'),
+          opt('In-Villa Spa & Longevity', 'Спа-программы', 'Spa packages'),
+          opt('Traditional Massage', 'Тайский массаж', 'Traditional massage'),
+          opt('Yoga & Retreats', 'Йога и ретриты', 'Yoga & retreats'),
+          opt('Muay Thai & Fitness', 'Muay Thai и фитнес', 'Muay Thai & fitness'),
+          opt('Ice Bath & Recovery', 'Ледяная ванна и восстановление', 'Ice bath & recovery'),
         ],
         filters: [
           { key: 'format', control: 'single', ru: 'Где', en: 'Where', options: [opt('venue', 'В студии', 'At venue'), opt('villa', 'У вас на вилле', 'At your villa')] },
@@ -332,10 +331,10 @@ export const VERTICALS: Vertical[] = [
         verticalIds: ['arrival_concierge'],
         cta: 'book',
         categories: [
-          opt('auto_rental', 'Аренда авто и байка', 'Car & motorbike rental'),
-          opt('driver', 'Водитель и трансферы', 'Chauffeur & airport transfers'),
-          opt('boat_transfer', 'Лодки и яхт-трансферы', 'Yacht / boat transfers'),
-          opt('fast_track', 'Fast Track', 'Airport fast track'),
+          opt('Car & Motorbike Rental', 'Аренда авто и байка', 'Car & motorbike rental'),
+          opt('Executive Transfers', 'Водитель и трансферы', 'Chauffeur & airport transfers'),
+          opt('Boat & Yacht Transfers', 'Лодки и яхт-трансферы', 'Yacht / boat transfers'),
+          opt('Airport Fast-Track', 'Fast Track', 'Airport fast track'),
         ],
         filters: [
           { key: 'date', control: 'daterange', ru: 'Даты', en: 'Dates' },
@@ -348,15 +347,13 @@ export const VERTICALS: Vertical[] = [
         icon: 'Scale',
         title: { ru: 'Визы и юристы', en: 'Legal & Visa' },
         description: { ru: 'Визы, LTR/Elite, компании, проверка сделок', en: 'Visas, LTR/Elite, company setup, due diligence' },
-        serviceGroups: ['legal_tax', 'business'],
+        serviceGroups: ['legal_tax'],
         verticalIds: ['business_services'],
         cta: 'enquire',
         categories: [
-          opt('visa', 'Визы и продления', 'Visa runs & extensions'),
-          opt('ltr', 'LTR / Elite / DTV', 'LTR / Elite / DTV'),
-          opt('business', 'Регистрация компании', 'Company registration'),
-          opt('legal', 'Проверка недвижимости и договоров', 'Legal & due diligence'),
-          opt('tax', 'Налоги', 'Tax'),
+          opt('Visa & Legal Filing', 'Визы, LTR / Elite / DTV', 'Visas, LTR / Elite / DTV'),
+          opt('Company Registration (Co. Ltd / PMA)', 'Регистрация компании', 'Company registration'),
+          opt('Corporate Accounting & Tax', 'Налоги и бухгалтерия', 'Tax & accounting'),
         ],
         filters: [
           { key: 'urgency', control: 'single', ru: 'Срочность', en: 'Urgency', options: [opt('standard', 'Обычная', 'Standard'), opt('urgent', 'Срочно', 'Urgent')] },
@@ -372,10 +369,10 @@ export const VERTICALS: Vertical[] = [
         verticalIds: ['property_care'],
         cta: 'order',
         categories: [
-          opt('cleaning', 'Уборка', 'Cleaning'),
-          opt('pool-garden', 'Бассейн и сад', 'Pool & garden'),
-          opt('ac-handyman', 'Кондиционеры и мастер', 'AC & handyman'),
-          opt('pest', 'Дезинсекция', 'Pest control'),
+          opt('Deep Cleaning', 'Уборка', 'Cleaning'),
+          opt('Pool & Garden', 'Бассейн и сад', 'Pool & garden'),
+          opt('Engineering & AC Repair', 'Кондиционеры и мастер', 'AC & handyman'),
+          opt('Pest Control', 'Дезинсекция', 'Pest control'),
         ],
         filters: [
           { key: 'recurring', control: 'single', ru: 'Периодичность', en: 'Frequency', options: [opt('once', 'Разово', 'One-off'), opt('weekly', 'Раз в неделю', 'Weekly'), opt('monthly', 'Ежемесячно', 'Monthly')] },
@@ -387,14 +384,14 @@ export const VERTICALS: Vertical[] = [
         icon: 'HeartPulse',
         title: { ru: 'Личные услуги', en: 'Lifestyle' },
         description: { ru: 'Клиники, красота на дому, тренеры, няни', en: 'Clinics, at-home beauty, trainers, nannies' },
-        serviceGroups: [],
+        serviceGroups: ['lifestyle'],
         verticalIds: ['lifestyle_services'], // NEW seed vertical (Step 5); today: tutor/household/nanny cards in 'situations'
         cta: 'order',
         categories: [
-          opt('clinic', 'Клиники и стоматология', 'Clinics & dentistry'),
-          opt('beauty', 'Массаж и красота на дому', 'At-home massage & beauty'),
-          opt('trainer', 'Тренеры', 'Trainers'),
-          opt('nanny', 'Няни и уход за питомцами', 'Nannies & pet care'),
+          opt('Clinics & Dentistry', 'Клиники и стоматология', 'Clinics & dentistry'),
+          opt('At-Home Massage & Beauty', 'Массаж и красота на дому', 'At-home massage & beauty'),
+          opt('Personal Trainers', 'Тренеры', 'Trainers'),
+          opt('Nannies & Pet Care', 'Няни и уход за питомцами', 'Nannies & pet care'),
         ],
         filters: [
           { key: 'format', control: 'single', ru: 'Где', en: 'Where', options: [opt('home', 'У вас', 'At home'), opt('venue', 'В студии / клинике', 'At venue')] },
@@ -442,6 +439,7 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   'tab=services&svc=group:auto_rental': '/services/transport',
   'tab=services&svc=group:legal_tax': '/services/legal-visa',
   'tab=services&svc=group:business': '/services/legal-visa',
+  'tab=services&svc=group:lifestyle': '/services/lifestyle',
   'tab=services&svc=group:home_care': '/services/home-care',
   'tab=situations': '/help',
   'tab=relocation': '/relocation',

@@ -312,7 +312,7 @@ export function normalizeCanonicalCurrencies(
 }
 
 export interface ServiceGroupMeta {
-  id: 'home_care' | 'auto_rental' | 'legal_tax' | 'business';
+  id: 'home_care' | 'auto_rental' | 'legal_tax' | 'lifestyle';
   labelRu: string;
   labelEn: string;
   subtitleRu: string;
@@ -328,7 +328,7 @@ export const SERVICE_GROUPS_META: ServiceGroupMeta[] = [
     labelEn: 'Home & Property Care',
     subtitleRu: 'Уборка, ремонт и кондиционеры, дезинсекция, уход за виллой, няни и шеф-повар',
     subtitleEn: 'Deep cleaning, AC & MEP repairs, pest control, turnkey care, nanny & private chef',
-    categories: ['cleaning', 'household', 'tutor'],
+    categories: ['cleaning', 'household'],
     verticalIds: ['property_care'],
   },
   {
@@ -342,21 +342,21 @@ export const SERVICE_GROUPS_META: ServiceGroupMeta[] = [
   },
   {
     id: 'legal_tax',
-    labelRu: 'Юридические и налоговые услуги',
-    labelEn: 'Legal, Tax & Visas',
-    subtitleRu: 'Проверка права собственности и договоров, налоги, визы DTV и LTR, TM30',
-    subtitleEn: 'Title & lease due diligence, tax residency advisory, DTV/LTR visas, and TM30',
-    categories: ['legal', 'tax', 'visa'],
-    verticalIds: [],
+    labelRu: 'Визы, юристы и бизнес',
+    labelEn: 'Legal, Visa & Business',
+    subtitleRu: 'Визы DTV, LTR и Elite, TM30, проверка сделок, налоги, открытие компаний (Co. Ltd / PMA / BOI)',
+    subtitleEn: 'DTV/LTR/Elite visas, TM30, due diligence, tax, company incorporation (Co. Ltd / PMA / BOI)',
+    categories: ['legal', 'tax', 'visa', 'business'],
+    verticalIds: ['business_services'],
   },
   {
-    id: 'business',
-    labelRu: 'Услуги для бизнеса',
-    labelEn: 'Business Services',
-    subtitleRu: 'Открытие компаний (Co. Ltd / PMA / BOI), корпоративные счета, ВНЖ и бухгалтерия',
-    subtitleEn: 'Company incorporation (Co. Ltd / PMA / BOI), corporate banking, work permits & accounting',
-    categories: ['business'],
-    verticalIds: ['business_services'],
+    id: 'lifestyle',
+    labelRu: 'Личные услуги',
+    labelEn: 'Lifestyle & Wellbeing',
+    subtitleRu: 'Клиники и стоматология, красота и массаж на дому, тренеры, няни, репетиторы',
+    subtitleEn: 'Clinics & dentistry, at-home beauty & massage, trainers, nannies, tutors',
+    categories: ['tutor'],
+    verticalIds: ['lifestyle_services'],
   },
 ];
 
@@ -374,7 +374,7 @@ export function resolveServiceGroup(categoryOrVerticalId: string): ServiceGroupM
     return 'auto_rental';
   }
   if (clean.includes('business') || clean.includes('boi') || clean.includes('company') || clean.includes('pma')) {
-    return 'business';
+    return 'legal_tax';
   }
   return 'legal_tax';
 }

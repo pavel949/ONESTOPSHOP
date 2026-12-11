@@ -324,17 +324,18 @@ export default function ServicesMarketplace({
       if (grpId === 'auto_rental') {
         return sub.includes('transfer') || sub.includes('fast-track');
       }
-      if (grpId === 'legal_tax') {
-        return sub.includes('visa') || sub.includes('legal') || sub.includes('tax');
-      }
-      if (grpId === 'business') {
+      if (grpId === 'legal_tax' || grpId === 'business') {
         return (
           o.verticalId === 'business_services' ||
+          sub.includes('visa') ||
+          sub.includes('legal') ||
+          sub.includes('tax') ||
           sub.includes('company') ||
           sub.includes('boi') ||
           sub.includes('accounting')
         );
       }
+      if (grpId === 'lifestyle') return o.verticalId === 'lifestyle_services';
       return false;
     }
     if (selectedCategory === 'cleaning') {

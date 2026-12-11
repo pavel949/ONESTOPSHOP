@@ -38,7 +38,8 @@ export interface RelocationTask {
   details: string;
 }
 
-export type ServiceGroupId = 'home_care' | 'auto_rental' | 'legal_tax' | 'business';
+/** 'business' is a legacy id (merged into legal_tax); kept so old links still parse. */
+export type ServiceGroupId = 'home_care' | 'auto_rental' | 'legal_tax' | 'business' | 'lifestyle';
 
 export type LifeSituationCategoryId =
   | 'family_kids'
