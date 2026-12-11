@@ -11,7 +11,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { collection, deleteDoc, doc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
+import { collection, deleteDoc, doc, documentId, getDocs, limit, orderBy, query, serverTimestamp, setDoc, startAfter, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { generateBulkUnits } from '../src/domain/bulkUnits';
 import { investmentToProject, stayToProject } from '../src/domain/legacyMigration';
 import { buildBuildingBody, buildPhaseBody, buildResaleUnitBody, unitExtrasFor } from '../src/domain/propertyBodies';
@@ -448,5 +448,45 @@ describe('legacy stays and investments migrated into projects', () => {
   it('a regular user still cannot create a project in someone else\'s name', async () => {
     const db = env.authenticatedContext('someone', { email: 's@example.com', email_verified: true }).firestore();
     await assertFails(write(db, { ...stay, project: { ...stay.project, approvalStatus: 'pending' as const } }));
+  });
+});
+
+describe('catalog pagination queries', () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      for (let i = 1; i <= 5; i++) {
+        await setDoc(doc(db, 'stays', `st_${i}`), { id: `st_${i}`, ownerId: 'owner_1', approvalStatus: 'approved' });
+      }
+      await setDoc(doc(db, 'stays', 'st_hidden'), { id: 'st_hidden', ownerId: 'owner_1', approvalStatus: 'pending' });
+    });
+  });
+
+  it('a visitor can page through approved listings by document id', async () => {
+    const visitor = env.unauthenticatedContext().firestore();
+    const base = [where('approvalStatus', '==', 'approved'), orderBy(documentId())];
+    const first = await assertSucceeds(getDocs(query(collection(visitor, 'stays'), ...base, limit(2))));
+    assert.deepEqual(first.docs.map((d) => d.id), ['st_1', 'st_2']);
+    const second = await assertSucceeds(
+      getDocs(query(collection(visitor, 'stays'), ...base, startAfter(first.docs[1]), limit(2)))
+    );
+    assert.deepEqual(second.docs.map((d) => d.id), ['st_3', 'st_4']);
+    const third = await assertSucceeds(
+      getDocs(query(collection(visitor, 'stays'), ...base, startAfter(second.docs[1]), limit(2)))
+    );
+    assert.deepEqual(third.docs.map((d) => d.id), ['st_5']);
+  });
+
+  it('an unfiltered listing is still refused to a visitor, so pending records stay private', async () => {
+    const visitor = env.unauthenticatedContext().firestore();
+    await assertFails(getDocs(query(collection(visitor, 'stays'), orderBy(documentId()), limit(2))));
+  });
+
+  it('an owner can page through their own records of any status', async () => {
+    const owner = env.authenticatedContext('owner_1', { email: 'o@example.com', email_verified: true }).firestore();
+    const snap = await assertSucceeds(
+      getDocs(query(collection(owner, 'stays'), where('ownerId', '==', 'owner_1'), orderBy(documentId()), limit(10)))
+    );
+    assert.equal(snap.docs.length, 6);
   });
 });

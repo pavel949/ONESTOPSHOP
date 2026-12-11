@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { generateBulkUnits, parseUnitsCsv } from '../src/domain/bulkUnits';
 import { buildListingBody } from '../src/domain/unitListing';
 import { hideMigrated, investmentToProject, migratedProjectId, stayToProject } from '../src/domain/legacyMigration';
+import { seedDocumentPaths } from '../src/data/seedPaths';
 import { test } from 'node:test';
 import {
   canBuyCondoFreehold,
@@ -263,4 +264,17 @@ test('migration: hideMigrated drops only legacy records that already have a proj
   const out = hideMigrated(rows, [{ id: migratedProjectId('stay', 'a') }], 'stay');
   assert.deepEqual(out, [{ id: 'b' }]);
   assert.equal(hideMigrated(rows, [{ id: migratedProjectId('investment', 'a') }], 'stay').length, 2);
+});
+
+test('demo purge: seed paths are unique, cover children, and keep configuration', () => {
+  const paths = seedDocumentPaths();
+  const keys = paths.map((p) => p.join('/'));
+  assert.equal(new Set(keys).size, keys.length, 'every seed document appears once');
+  assert.ok(paths.length > 20);
+  assert.ok(paths.some((p) => p[0] === 'properties' && p[2] === 'units'), 'physical units are included');
+  assert.ok(paths.some((p) => p[0] === 'properties' && p.length === 2), 'projects are included');
+  const roots = new Set(paths.map((p) => p[0]));
+  assert.ok(!roots.has('destinations'), 'destinations are configuration, not demo content');
+  assert.ok(!roots.has('catalogVerticals'), 'vertical definitions are configuration, not demo content');
+  assert.ok(!roots.has('bookings') && !roots.has('invoices'), 'customer records are never purged');
 });

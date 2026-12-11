@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { authHeaders } from '../services/ledgerClient';
 import {
   Send,
   CheckSquare,
@@ -163,7 +164,7 @@ export default function RelocationHub({
     try {
       const response = await fetch('/api/gemini/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
         body: JSON.stringify({
           message: textToSend,
           visaType,
@@ -173,6 +174,14 @@ export default function RelocationHub({
         }),
       });
 
+      if (response.status === 401 || response.status === 429) {
+        const reason =
+          response.status === 401
+            ? t('Войдите в аккаунт, чтобы задать вопрос консультанту.', 'Sign in to ask the advisor.')
+            : t('Лимит вопросов на этот час исчерпан. Попробуйте позже.', 'Question limit reached for this hour. Try again later.');
+        setChatHistory((prev) => [...prev, { id: `ai_${Date.now()}`, sender: 'ai', text: reason }]);
+        return;
+      }
       if (!response.ok) {
         throw new Error('Chat failed');
       }
