@@ -311,7 +311,8 @@ service cloud.firestore {
           'clientName', 'clientEmail', 'durationMonths', 'durationUnit', 'monthlyRate',
           'totalAmount', 'status', 'checkInDate', 'notes', 'relatedBookingId',
           'calendarOwnership', 'protectionGuaranteeActive', 'partnerConfirmationSlaHours',
-          'appliedCommissionPct', 'commissionSource', 'promoId', 'promoDiscountAmount',
+          'appliedCommissionPct', 'commissionSource', 'verticalKey', 'platformCommission', 'providerPayout', 'currencyCode',
+          'promoId', 'promoDiscountAmount',
           'promoCode', 'paymentMethod', 'paymentReference', 'receiptNumber', 'cancellationReason',
           'unitId', 'createdAt', 'updatedAt'
         ])
@@ -337,6 +338,11 @@ service cloud.firestore {
         && (!('partnerConfirmationSlaHours' in data) || (data.partnerConfirmationSlaHours is number && data.partnerConfirmationSlaHours >= 1 && data.partnerConfirmationSlaHours <= 72))
         && (!('appliedCommissionPct' in data) || (data.appliedCommissionPct is number && data.appliedCommissionPct >= 0 && data.appliedCommissionPct <= 50))
         && (!('commissionSource' in data) || data.commissionSource in ['listing_override', 'partner_override', 'vertical_default'])
+        && (!('verticalKey' in data) || data.verticalKey in ['short_term_rental', 'long_term_rental', 'property_sale', 'local_service', 'experience_charter'])
+        && (!('currencyCode' in data) || data.currencyCode == 'USD')
+        && (!('platformCommission' in data) || (data.platformCommission is number && data.platformCommission >= 0 && data.platformCommission <= data.totalAmount))
+        && (!('providerPayout' in data) || (data.providerPayout is number && data.providerPayout >= 0 && data.providerPayout <= data.totalAmount))
+        && (!('platformCommission' in data && 'providerPayout' in data) || (data.platformCommission + data.providerPayout <= data.totalAmount + 0.01 && data.platformCommission + data.providerPayout >= data.totalAmount - 0.01))
         && (!('promoId' in data) || isValidId(data.promoId))
         && (!('promoDiscountAmount' in data) || (data.promoDiscountAmount is number && data.promoDiscountAmount >= 0))
         && (!('promoCode' in data) || (data.promoCode is string && data.promoCode.size() <= 32))

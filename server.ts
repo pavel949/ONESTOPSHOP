@@ -81,7 +81,8 @@ const EPHEMERAL_SIGNING_SECRET = crypto.randomBytes(32).toString('hex');
 function getPaymentSigningSecret(): string | null {
   const configured = process.env.PAYMENT_SIGNING_SECRET;
   if (configured && configured.length >= 32) return configured;
-  if (process.env.NODE_ENV === 'production') return null;
+  // Shell mode: a production build without keys may run simulated payments, but only when asked for explicitly.
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_SIMULATED_PAYMENTS !== 'true') return null;
   return EPHEMERAL_SIGNING_SECRET;
 }
 

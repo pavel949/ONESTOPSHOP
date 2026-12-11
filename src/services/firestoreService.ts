@@ -672,8 +672,9 @@ export async function createStayBooking(params: {
       : stay.pricePerMonth * durationMonths;
   const safeDiscount = Math.min(Math.max(0, Math.round(discountAmount)), Math.max(0, grossAmount - 1));
   const totalAmount = Math.max(1, grossAmount - safeDiscount);
-  const commission = parseFloat((totalAmount * 0.15).toFixed(2));
-  const providerPayout = parseFloat((totalAmount - commission).toFixed(2));
+  const resolved = resolveCommission({ grossAmount: totalAmount, verticalKey: 'long_term_rental' });
+  const commission = resolved.platformCommissionAmount;
+  const providerPayout = resolved.providerPayoutAmount;
   const today = new Date().toISOString().split('T')[0];
   const dueDate = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
   // With the server ledger enforced, the browser only reserves; the server settles escrow.
@@ -698,6 +699,12 @@ export async function createStayBooking(params: {
       status: isDeferred ? 'pending' : 'escrow',
       checkInDate: clampStr(checkInDate || today, 32),
       notes: clampStr(notes, 1000),
+      appliedCommissionPct: resolved.ratePct,
+      commissionSource: resolved.source,
+      verticalKey: resolved.verticalKey,
+      platformCommission: commission,
+      providerPayout,
+      currencyCode: 'USD',
       paymentMethod,
       ...(paymentReference ? { paymentReference: clampStr(paymentReference, 128) } : {}),
       ...(receiptNumber ? { receiptNumber: clampStr(receiptNumber, 64) } : {}),
@@ -716,6 +723,9 @@ export async function createStayBooking(params: {
       amount: totalAmount,
       platformCommission: commission,
       providerPayout,
+      appliedCommissionPct: resolved.ratePct,
+      commissionSource: resolved.source,
+      verticalKey: resolved.verticalKey,
       status: invoiceStatus,
       billingType: 'rental',
       referenceId: bookingId,
@@ -816,8 +826,9 @@ export async function createCharterBooking(params: {
       : Math.round(charter.pricePerDay * days);
   const safeDiscount = Math.min(Math.max(0, Math.round(discountAmount)), Math.max(0, grossAmount - 1));
   const totalAmount = Math.max(1, grossAmount - safeDiscount);
-  const commission = parseFloat((totalAmount * 0.15).toFixed(2));
-  const providerPayout = parseFloat((totalAmount - commission).toFixed(2));
+  const resolved = resolveCommission({ grossAmount: totalAmount, verticalKey: 'experience_charter' });
+  const commission = resolved.platformCommissionAmount;
+  const providerPayout = resolved.providerPayoutAmount;
   const today = new Date().toISOString().split('T')[0];
   // With the server ledger enforced, the browser only reserves; the server settles escrow.
   const isDeferred = paymentMethod === 'manager_invoice' || ledgerEnforced();
@@ -842,6 +853,12 @@ export async function createCharterBooking(params: {
       status: isDeferred ? 'pending' : 'escrow',
       checkInDate: clampStr(startDate || today, 32),
       notes: clampStr(notes, 1000),
+      appliedCommissionPct: resolved.ratePct,
+      commissionSource: resolved.source,
+      verticalKey: resolved.verticalKey,
+      platformCommission: commission,
+      providerPayout,
+      currencyCode: 'USD',
       ...(relatedBookingId ? { relatedBookingId: sanitizeId(relatedBookingId) } : {}),
       paymentMethod,
       ...(paymentReference ? { paymentReference: clampStr(paymentReference, 128) } : {}),
@@ -861,6 +878,9 @@ export async function createCharterBooking(params: {
       amount: totalAmount,
       platformCommission: commission,
       providerPayout,
+      appliedCommissionPct: resolved.ratePct,
+      commissionSource: resolved.source,
+      verticalKey: resolved.verticalKey,
       status: invoiceStatus,
       billingType: 'rental',
       referenceId: bookingId,
@@ -2643,6 +2663,10 @@ export async function bookPropertyUnitRental(params: {
       partnerConfirmationSlaHours: slaHours,
       appliedCommissionPct: resolved.ratePct,
       commissionSource: resolved.source,
+      verticalKey: resolved.verticalKey,
+      platformCommission: commission,
+      providerPayout,
+      currencyCode: 'USD',
       ...(promoId ? { promoId: sanitizeId(promoId) } : {}),
       ...(safeDiscount > 0 ? { promoDiscountAmount: safeDiscount } : {}),
       ...(promoCode ? { promoCode: clampStr(promoCode, 32) } : {}),
@@ -3022,6 +3046,10 @@ export async function bookCatalogOffering(params: {
         partnerConfirmationSlaHours: slaHours,
         appliedCommissionPct: resolved.ratePct,
         commissionSource: resolved.source,
+        verticalKey: resolved.verticalKey,
+        platformCommission: commission,
+        providerPayout,
+        currencyCode: 'USD',
         paymentMethod,
         ...(paymentReference ? { paymentReference: clampStr(paymentReference, 128) } : {}),
         ...(receiptNumber ? { receiptNumber: clampStr(receiptNumber, 64) } : {}),

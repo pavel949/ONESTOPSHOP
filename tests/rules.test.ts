@@ -92,6 +92,14 @@ describe('server ledger strict mode', () => {
     await assertSucceeds(setDoc(doc(guest(), 'bookings', 'bk_1'), booking('escrow')));
   });
 
+  it('booking keeps a consistent commission snapshot', async () => {
+    const snap = { verticalKey: 'long_term_rental', currencyCode: 'USD', platformCommission: 150, providerPayout: 850 };
+    await assertSucceeds(setDoc(doc(guest(), 'bookings', 'bk_s1'), { ...booking('pending', 'bk_s1'), ...snap }));
+    await assertFails(setDoc(doc(guest(), 'bookings', 'bk_s2'), { ...booking('pending', 'bk_s2'), ...snap, providerPayout: 900 }));
+    await assertFails(setDoc(doc(guest(), 'bookings', 'bk_s3'), { ...booking('pending', 'bk_s3'), ...snap, currencyCode: 'THB' }));
+    await assertFails(setDoc(doc(guest(), 'bookings', 'bk_s4'), { ...booking('pending', 'bk_s4'), ...snap, verticalKey: 'made_up' }));
+  });
+
   it('strict mode: guest cannot self-declare escrow on a booking', async () => {
     await setLedger(true);
     await assertFails(setDoc(doc(guest(), 'bookings', 'bk_1'), booking('escrow')));

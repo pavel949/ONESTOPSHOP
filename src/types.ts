@@ -136,6 +136,13 @@ export interface BookingRecord {
   partnerConfirmationSlaHours?: number;
   appliedCommissionPct?: number;
   commissionSource?: CommissionSource;
+  /** Which revenue vertical this booking belongs to; drives reporting and the commission default. */
+  verticalKey?: CommissionVerticalKey;
+  /** Snapshot of the split at booking time, in `currencyCode`; later rate changes never rewrite history. */
+  platformCommission?: number;
+  providerPayout?: number;
+  /** Currency of every amount on this record. Amounts are stored in USD. */
+  currencyCode?: 'USD';
   promoId?: string;
   promoDiscountAmount?: number;
   promoCode?: string;
