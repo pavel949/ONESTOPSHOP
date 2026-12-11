@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { generateBulkUnits, parseUnitsCsv } from '../src/domain/bulkUnits';
 import { buildListingBody } from '../src/domain/unitListing';
+import { hideMigrated, investmentToProject, migratedProjectId, stayToProject } from '../src/domain/legacyMigration';
 import { test } from 'node:test';
 import {
   canBuyCondoFreehold,
@@ -224,4 +225,42 @@ test('listing: needs a code, an area and at least one offer; id is stable per ow
   const a = buildListingBody({ propertyId: 'p1', uid: 'u1', propertyClass: 'condo', input: { ...listingBase, salePrice: 1 } });
   const b = buildListingBody({ propertyId: 'p1', uid: 'u1', propertyClass: 'condo', input: { ...listingBase, salePrice: 2 } });
   assert.equal(a.body!.id, b.body!.id);
+});
+
+const legacyStay = {
+  id: 'stay_1', destinationId: 'phuket', title: 'Kata Villa', type: 'villa' as const, area: 'Kata' as never,
+  pricePerNight: 3000, pricePerMonth: 60000, rating: 4.8, image: 'x', amenities: ['Pool'], occupancyRate: 70, adr: 3000,
+  description: 'Villa', ownerId: 'owner9', approvalStatus: 'approved' as const,
+};
+
+test('migration: a legacy stay keeps its owner and monthly rent but loses the unlicensed nightly offer', () => {
+  const m = stayToProject(legacyStay);
+  assert.equal(m.project.id, migratedProjectId('stay', 'stay_1'));
+  assert.equal(m.project.ownerId, 'owner9');
+  assert.equal(m.project.approvalStatus, 'approved');
+  assert.equal(m.project.legal?.rentalLicense, 'unknown');
+  assert.equal(m.project.minPricePerNight, 0);
+  assert.equal(m.unitType.pricePerNight, 0);
+  assert.equal(m.unitType.minRentStayDays, 30);
+  assert.ok(m.project.legal?.notes?.includes('3000'));
+  assert.ok(m.unitType.offers.every((o) => o.mode === 'rent' && o.minStayDays >= 30));
+});
+
+test('migration: a legacy investment becomes a resale offer limited to the 30-year lease', () => {
+  const m = investmentToProject({
+    id: 'inv_1', destinationId: 'phuket', title: 'Yield Condo', area: 'Kata' as never, purchasePrice: 6_000_000,
+    projectedYield: 7, occupancyRate: 75, annualRevenue: 1, maintenanceCost: 1, image: 'x', description: 'd',
+    status: 'available', ownerId: 'o1', approvalStatus: 'approved',
+  });
+  const sale = m.unitType.offers[0] as { tenures: string[]; price: number };
+  assert.deepEqual(sale.tenures, ['leasehold_30']);
+  assert.equal(sale.price, 6_000_000);
+  assert.equal(m.project.dealModes[0], 'buy_resale');
+});
+
+test('migration: hideMigrated drops only legacy records that already have a project', () => {
+  const rows = [{ id: 'a' }, { id: 'b' }];
+  const out = hideMigrated(rows, [{ id: migratedProjectId('stay', 'a') }], 'stay');
+  assert.deepEqual(out, [{ id: 'b' }]);
+  assert.equal(hideMigrated(rows, [{ id: migratedProjectId('investment', 'a') }], 'stay').length, 2);
 });

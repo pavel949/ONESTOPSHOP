@@ -1187,7 +1187,7 @@ service cloud.firestore {
       allow list: if resource.data.approvalStatus == 'approved' || (isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin()));
       allow create: if isVerifiedUser() && isValidId(propertyId) && isValidPropertyComplex(incoming())
         && incoming().id == propertyId
-        && incoming().ownerId == request.auth.uid
+        && (incoming().ownerId == request.auth.uid || isAdmin())
         && (incoming().approvalStatus == 'pending' || isAdmin())
         && (isAdmin() || !('legal' in incoming()) || !('reviewedAt' in incoming().legal))
         && incoming().createdAt == request.time

@@ -13,6 +13,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import { collection, deleteDoc, doc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { generateBulkUnits } from '../src/domain/bulkUnits';
+import { investmentToProject, stayToProject } from '../src/domain/legacyMigration';
 import { buildBuildingBody, buildPhaseBody, buildResaleUnitBody, unitExtrasFor } from '../src/domain/propertyBodies';
 
 let env: RulesTestEnvironment;
@@ -416,5 +417,36 @@ describe('units listed by owners inside someone else\'s project', () => {
   it('the owner of the unit can delete it', async () => {
     await assertSucceeds(setDoc(ref(user('seller1')), listing()));
     await assertSucceeds(deleteDoc(ref(user('seller1'))));
+  });
+});
+
+describe('legacy stays and investments migrated into projects', () => {
+  const stay = stayToProject({
+    id: 's1', destinationId: 'phuket', title: 'Kata Villa', type: 'villa', area: 'Kata' as never, pricePerNight: 3000, pricePerMonth: 60000,
+    rating: 4.8, image: 'x', amenities: ['Pool'], occupancyRate: 70, adr: 3000, description: 'Villa', ownerId: 'owner9', approvalStatus: 'approved',
+  });
+  const inv = investmentToProject({
+    id: 'i1', destinationId: 'phuket', title: 'Yield Condo', area: 'Kata' as never, purchasePrice: 6_000_000, projectedYield: 7, occupancyRate: 75,
+    annualRevenue: 1, maintenanceCost: 1, image: 'x', description: 'd', status: 'available', ownerId: 'owner9', approvalStatus: 'approved',
+  });
+  const write = (db: ReturnType<typeof env.authenticatedContext>['firestore'] extends () => infer R ? R : never, m: typeof stay) => {
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'properties', m.project.id), { ...m.project, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    batch.set(doc(db, 'properties', m.project.id, 'unitTypes', m.unitType.id), { ...m.unitType, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    return batch.commit();
+  };
+
+  it('an admin can write migrated projects for their original owners', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'admins', 'adminUid'), { uid: 'adminUid' });
+    });
+    const db = env.authenticatedContext('adminUid', { email: 'a@example.com', email_verified: true }).firestore();
+    await assertSucceeds(write(db, stay));
+    await assertSucceeds(write(db, inv));
+  });
+
+  it('a regular user still cannot create a project in someone else\'s name', async () => {
+    const db = env.authenticatedContext('someone', { email: 's@example.com', email_verified: true }).firestore();
+    await assertFails(write(db, { ...stay, project: { ...stay.project, approvalStatus: 'pending' as const } }));
   });
 });

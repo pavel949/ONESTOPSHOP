@@ -199,6 +199,8 @@ import type { SearchSources } from './utils/federatedSearch';
 import MarketplaceGrid from './components/MarketplaceGrid';
 import SettlementBanner from './components/SettlementBanner';
 import { loadLedgerMode } from './services/ledgerClient';
+import { hideMigrated } from './domain/legacyMigration';
+import { migrateLegacyListings } from './services/legacyMigrationService';
 
 type AppTab =
   | 'home'
@@ -560,14 +562,18 @@ function AppContent() {
             fetchOperationalRecords(user.uid, verifiedAdmin),
           ]);
 
-          setStays(fsStays.length > 0 || seeded ? fsStays : buildSeedStays('catalog_preview'));
+          setStays(hideMigrated(fsStays.length > 0 || seeded ? fsStays : buildSeedStays('catalog_preview'), fsComplexes, 'stay'));
           setServiceProviders(
             fsProviders.length > 0 || seeded ? fsProviders : buildSeedProviders('catalog_preview')
           );
           setInvestmentProperties(
-            fsInvestments.length > 0 || seeded
-              ? fsInvestments
-              : buildSeedInvestments('catalog_preview')
+            hideMigrated(
+              fsInvestments.length > 0 || seeded
+                ? fsInvestments
+                : buildSeedInvestments('catalog_preview'),
+              fsComplexes,
+              'investment'
+            )
           );
           setCharters(
             fsCharters.length > 0 ? fsCharters : buildSeedCharters('catalog_preview')
@@ -631,14 +637,18 @@ function AppContent() {
             fetchReviews().catch(() => []),
           ]);
 
-          setStays(fsStays.length > 0 || seeded ? fsStays : buildSeedStays('catalog_preview'));
+          setStays(hideMigrated(fsStays.length > 0 || seeded ? fsStays : buildSeedStays('catalog_preview'), fsComplexes, 'stay'));
           setServiceProviders(
             fsProviders.length > 0 || seeded ? fsProviders : buildSeedProviders('catalog_preview')
           );
           setInvestmentProperties(
-            fsInvestments.length > 0 || seeded
-              ? fsInvestments
-              : buildSeedInvestments('catalog_preview')
+            hideMigrated(
+              fsInvestments.length > 0 || seeded
+                ? fsInvestments
+                : buildSeedInvestments('catalog_preview'),
+              fsComplexes,
+              'investment'
+            )
           );
           setCharters(
             fsCharters.length > 0 ? fsCharters : buildSeedCharters('catalog_preview')
@@ -725,6 +735,29 @@ function AppContent() {
   const handleSignOut = async () => {
     await signOut(auth);
     setActiveTab('stays');
+  };
+
+  const [migratingLegacy, setMigratingLegacy] = useState(false);
+  const [migrationNote, setMigrationNote] = useState<string | null>(null);
+
+  const handleMigrateLegacy = async () => {
+    if (!firebaseUser || !isAdmin) return;
+    setMigratingLegacy(true);
+    setMigrationNote(null);
+    try {
+      const r = await migrateLegacyListings();
+      setMigrationNote(
+        t(
+          `Перенесено: ${r.migrated}. Уже были перенесены: ${r.alreadyDone}. Старые записи не удалены, на витрине они скрыты.`,
+          `Migrated ${r.migrated}. Already done: ${r.alreadyDone}. Old records are kept but hidden on the storefront.`
+        )
+      );
+      await loadWorkspaceData(firebaseUser, activeDestinationId);
+    } catch {
+      setMigrationNote(t('Не удалось перенести. Проверьте права администратора.', 'Migration failed. Check admin rights.'));
+    } finally {
+      setMigratingLegacy(false);
+    }
   };
 
   const handleSeedCatalog = async () => {
@@ -2619,6 +2652,30 @@ function AppContent() {
                   ? 'Sync New Catalog Modules'
                   : 'Initialize Production Catalog'}
               </button>
+            </div>
+          </div>
+        )}
+
+        {isAdmin && catalogSeeded && (stays.length + investmentProperties.length > 0 || migrationNote) && (
+          <div className="bg-[#EEF4F4] border-b border-[#0F4C4C]/20 px-6 py-3">
+            <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <span className="text-[#14171A]">
+                {migrationNote ??
+                  t(
+                    `Старых записей аренды и инвестиций: ${stays.length + investmentProperties.length}. Их можно перенести в единую модель проектов.`,
+                    `${stays.length + investmentProperties.length} legacy stay and investment records can be moved into the unified project model.`
+                  )}
+              </span>
+              {!migrationNote && (
+                <button
+                  type="button"
+                  disabled={migratingLegacy}
+                  onClick={handleMigrateLegacy}
+                  className="px-4 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-lg shrink-0 cursor-pointer transition-colors disabled:opacity-50"
+                >
+                  {migratingLegacy ? t('Переношу…', 'Migrating…') : t('Перенести в единую модель', 'Migrate to unified model')}
+                </button>
+              )}
             </div>
           </div>
         )}
