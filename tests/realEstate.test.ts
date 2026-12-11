@@ -898,3 +898,15 @@ test('listing input is prefilled from the unit and is rent-only', () => {
   assert.equal(body?.offers.length, 1);
   assert.equal(body?.offers[0].mode, 'rent');
 });
+
+import { describeSignInError } from '../src/domain/authMessages';
+
+test('sign-in errors never leak raw Firebase text and point to a human fallback', () => {
+  for (const code of ['auth/internal-error', 'auth/popup-blocked', 'auth/network-request-failed', 'auth/whatever']) {
+    for (const ru of [true, false]) {
+      const m = describeSignInError(code, ru).message;
+      assert.ok(m.length > 20 && !/firebase|auth\//i.test(m), `${code} ${ru}`);
+    }
+  }
+  assert.match(describeSignInError('auth/internal-error', false).message, /WhatsApp/);
+});

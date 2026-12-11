@@ -2217,8 +2217,8 @@ export default function ProjectProfilePage({
 
                 <p className="text-[11px] text-[#5E666E] text-center">
                   {t(
-                    'Оплата картой или QR · Команда на связи',
-                    'Card or Thai QR payment · Team on call'
+                    'Бронь подтверждает наша команда · на связи',
+                    'Booking confirmed by our team · on call'
                   )}
                 </p>
                   </>

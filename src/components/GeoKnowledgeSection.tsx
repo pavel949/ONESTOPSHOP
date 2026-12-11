@@ -104,7 +104,7 @@ export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSection
         </div>
         <span className="text-xs text-[#5E666E] shrink-0">
           {destination?.localizationKeys?.taxLabel || t('Местный налог', 'Local VAT')} ·{' '}
-          {t('Оплата картой и по QR', 'Card and QR payments')}
+          {t('Бронь подтверждает команда', 'Bookings confirmed by our team')}
         </span>
       </div>
 

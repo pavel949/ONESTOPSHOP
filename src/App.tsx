@@ -24,6 +24,7 @@ import {
   MessageCircle,
   Mail,
 } from 'lucide-react';
+import { describeSignInError } from './domain/authMessages';
 import { User, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 
 import { auth, googleProvider, isBootstrappedAdmin } from './firebase';
@@ -189,6 +190,8 @@ import { PromoSpotlightBand } from './components/MarketplaceTrustAndPromos';
 import { TripBundleProvider, useTripBundle } from './tripBundle';
 import {
   ADMIN_CONTACT_EMAIL,
+  HAS_PUBLIC_CONTACT_EMAIL,
+  ADMIN_WHATSAPP_NUMBER,
   ADMIN_WHATSAPP_DISPLAY,
   buildAdminMailtoUrl,
   buildAdminWhatsAppUrl,
@@ -759,17 +762,7 @@ function AppContent() {
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         return;
       }
-      if (code === 'auth/popup-blocked') {
-        setAuthError(
-          t(
-            'Браузер заблокировал окно входа. Разрешите всплывающие окна и попробуйте снова.',
-            'Your browser blocked the sign-in window. Please allow popups and try again.'
-          )
-        );
-        return;
-      }
-      const msg = err instanceof Error ? err.message : 'Google Sign-In failed.';
-      setAuthError(msg);
+      setAuthError(describeSignInError(code, lang === 'ru').message);
     }
   };
 
@@ -2689,13 +2682,23 @@ function AppContent() {
         {/* ADMIN INITIALIZATION / AUTH ALERT BANNERS */}
         {authError && (
           <div className="bg-[#FDECEC] border-b border-[#C53030]/25 px-6 py-2.5 text-xs text-[#9B2C2C] flex items-center justify-between max-w-7xl mx-auto w-full">
-            <span>Sign-in error: {authError}</span>
+            <span>
+              {authError}{' '}
+              <a
+                href={`https://wa.me/${ADMIN_WHATSAPP_NUMBER}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold underline"
+              >
+                WhatsApp
+              </a>
+            </span>
             <button
               type="button"
               onClick={() => setAuthError(null)}
               className="underline font-medium cursor-pointer"
             >
-              Dismiss
+              {t('Закрыть', 'Dismiss')}
             </button>
           </div>
         )}
@@ -2853,7 +2856,7 @@ function AppContent() {
                         onDestinationSelect={handleDestinationSwitch}
                         staffCountLabel={
                           activeDestinationId === 'phuket'
-                            ? t('40+ специалистов на месте', '40+ specialists on site')
+                            ? t('Команда на месте', 'Local team on site')
                             : t(
                                 `${staffRoster.filter((s) => s.destinationId === activeDestinationId).length || 5}+ местных служб`,
                                 `${staffRoster.filter((s) => s.destinationId === activeDestinationId).length || 5}+ on-island desks`
@@ -2916,7 +2919,7 @@ function AppContent() {
                         stats={marketplaceStats}
                         staffLabel={
                           activeDestinationId === 'phuket'
-                            ? t('40+ специалистов на месте', '40+ specialists on site')
+                            ? t('Команда на месте', 'Local team on site')
                             : t('Команда на месте', 'Local team on site')
                         }
                         onOpenSos={() => setShowSosModal(true)}
@@ -3432,7 +3435,7 @@ function AppContent() {
                 </span>
                 <span className="text-[11px] font-semibold text-[#157F56] bg-[#ECF7F2] border border-[#157F56]/20 rounded-lg px-2.5 py-1.5 inline-flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>{t('Команда на месте · Оплата картой', 'On-island team · Card payment')}</span>
+                  <span>{t('Команда на месте · Бронь подтверждаем вручную', 'On-island team · Bookings confirmed by hand')}</span>
                 </span>
               </div>
             </div>
@@ -3564,13 +3567,15 @@ function AppContent() {
                   <MessageCircle className="w-3.5 h-3.5 text-[#157F56]" />
                   <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
                 </a>
-                <a
-                  href={buildAdminMailtoUrl(`One-Stop Abroad Concierge (${activeDestinationName})`, "")}
-                  className="flex items-center gap-2 text-[#5E666E] hover:text-[#0F4C4C]"
-                >
-                  <Mail className="w-3.5 h-3.5 text-[#0F4C4C]" />
-                  <span>{ADMIN_CONTACT_EMAIL}</span>
-                </a>
+                {HAS_PUBLIC_CONTACT_EMAIL && (
+                  <a
+                    href={buildAdminMailtoUrl(`One-Stop Abroad Concierge (${activeDestinationName})`, "")}
+                    className="flex items-center gap-2 text-[#5E666E] hover:text-[#0F4C4C]"
+                  >
+                    <Mail className="w-3.5 h-3.5 text-[#0F4C4C]" />
+                    <span>{ADMIN_CONTACT_EMAIL}</span>
+                  </a>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center gap-2 pt-1">
