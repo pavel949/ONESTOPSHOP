@@ -51,6 +51,8 @@ npx firebase-tools deploy --only firestore:rules,storage --project gen-lang-clie
 | `GEMINI_API_KEY` | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | AI-гид и инвест-аналитика |
 | `GOOGLE_MAPS_API_KEY` | Google Cloud Console → APIs & Services → Credentials → API key. Включите **Maps JavaScript API** и **Places API (New)**. Ограничение: HTTP referrers = ваш домен | Карты и поиск адресов/районов/мест во всех формах |
 | `APP_URL` | Публичный адрес приложения | Возврат из Stripe после оплаты |
+| `BANK_WIRE_BANK_NAME`, `BANK_WIRE_SWIFT`, `BANK_WIRE_ACCOUNT_NAME`, `BANK_WIRE_ACCOUNT_NUMBER` | Реквизиты вашего расчётного счёта (все четыре) | Способ оплаты «Банк / SWIFT». Пока не заданы, в продакшене способ скрыт |
+| `THB_PER_USD` | Курс, по которому вы реально принимаете оплату | Сумма в батах на экране оплаты (по умолчанию 34.5) |
 | `ALLOW_SIMULATED_PAYMENTS` | `false` после запуска Stripe | Отключает демо-кнопку «Оплатить» |
 
 `GOOGLE_MAPS_API_KEY` — браузерный ключ: сервер отдаёт его фронтенду через `/api/public-config`.
@@ -68,3 +70,28 @@ npm test
 
 Для `npm test` нужна Java 11+ (эмуляторы Firebase). Те же проверки запускает GitHub Actions
 (`.github/workflows/ci.yml`) на каждый pull request.
+
+## 5. Перед внесением реальных данных
+
+Порядок важен. Каждый пункт можно отметить галочкой.
+
+1. [ ] `FIREBASE_SERVICE_ACCOUNT_JSON` задан, в логе есть `[ledger] server-enforced settlement is active`,
+   а `/api/ledger/status` отвечает `serverEnforced: true`. Пока это не так, правила разрешают клиенту
+   самому ставить `escrow`.
+2. [ ] Опубликованы `firestore.rules` и `storage.rules` (раздел 2).
+3. [ ] Включены ежедневные бэкапы: Firebase console → Firestore → **Disaster recovery** → Scheduled backups
+   (и Point-in-time recovery, если доступно).
+4. [ ] Второй администратор: в коллекции `admins` создан документ с id = uid второго человека
+   (поля `uid`, `email`, `createdAt`). Включена двухфакторная защита на всех Google-аккаунтах владельцев.
+5. [ ] Демо-каталог удалён: войдите администратором и нажмите **«Удалить демо-каталог»** (панель вверху).
+   Удаляются только встроенные демо-объекты по их идентификаторам; ваши записи остаются.
+6. [ ] `ALLOW_SIMULATED_PAYMENTS=false`, `NODE_ENV=production`, заданы `PAYMENT_SIGNING_SECRET`, `APP_URL`.
+7. [ ] Реквизиты банка и `THB_PER_USD` заданы или способ «Банк / SWIFT» сознательно оставлен выключенным.
+   PromptPay в продакшене выключен до подключения настоящего QR-кода.
+8. [ ] Ключ `GEMINI_API_KEY` ограничен по квоте в Google Cloud. Сервер требует вход для AI-запросов, когда
+   активен леджер, и ограничивает число запросов (8 в час без входа, 40 с входом).
+9. [ ] Мониторинг: проверка живости `GET /healthz` подключена к uptime-монитору.
+
+Известное ограничение: админ-аккаунт по email (`pavel@ignatevestate.com`) остаётся резервным способом входа
+в `firestore.rules`. Уберите его только после того, как у вас есть рабочий документ `admins/{uid}`
+(пункт 4), иначе можно потерять доступ.

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { authHeaders } from '../services/ledgerClient';
 import MarketplacePageHeader from './MarketplacePageHeader';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -280,7 +281,7 @@ export default function InvestmentRealEstate({
     try {
       const res = await fetch('/api/gemini/investment', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
         body: JSON.stringify({
           propertyTitle: `${selectedComplex.title} (${getPropertyDisplayCode(selectedComplex)})`,
           propertyArea: selectedComplex.area,
@@ -295,6 +296,15 @@ export default function InvestmentRealEstate({
           lang,
         }),
       });
+      if (res.status === 401 || res.status === 429) {
+        setAiReport(
+          res.status === 401
+            ? t('Войдите в аккаунт, чтобы построить отчёт.', 'Sign in to build the report.')
+            : t('Лимит отчётов на этот час исчерпан. Попробуйте позже.', 'Report limit reached for this hour. Try again later.')
+        );
+        return;
+      }
+      if (!res.ok) throw new Error('Report failed');
       const data = await res.json();
       setAiReport(data.text);
     } catch (err) {

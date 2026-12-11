@@ -12,6 +12,11 @@ import {
   writeBatch,
   serverTimestamp,
   increment,
+  orderBy,
+  startAfter,
+  documentId,
+  type QueryConstraint,
+  type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { User } from 'firebase/auth';
 import { db, OperationType, handleFirestoreError, isBootstrappedAdmin } from '../firebase';
@@ -456,25 +461,53 @@ export async function fetchDestinations(): Promise<DestinationConfig[]> {
   }
 }
 
-export async function fetchStays(uid?: string, isAdmin = false): Promise<StayListing[]> {
-  try {
-    if (isAdmin) {
-      const snap = await getDocs(query(collection(db, 'stays'), limit(100)));
-      return snap.docs.map((d) => d.data() as StayListing);
-    }
-    const approvedSnap = await getDocs(
-      query(collection(db, 'stays'), where('approvalStatus', '==', 'approved'), limit(100))
-    );
-    const map = new Map<string, StayListing>();
-    approvedSnap.docs.forEach((d) => map.set(d.id, d.data() as StayListing));
+// Catalog pagination. Firestore returns at most `limit` documents, and a fixed limit(100) silently
+// hides every listing past the hundredth. Pages are walked by document id (served by the built-in
+// index, so no composite index is needed) up to CATALOG_MAX_DOCS per collection.
+const CATALOG_PAGE_SIZE = 200;
+const CATALOG_MAX_DOCS = 2000;
 
-    if (uid) {
-      const ownSnap = await getDocs(
-        query(collection(db, 'stays'), where('ownerId', '==', uid), limit(50))
-      );
-      ownSnap.docs.forEach((d) => map.set(d.id, d.data() as StayListing));
-    }
-    return Array.from(map.values());
+async function getAllPages<T extends { id?: string }>(
+  col: string,
+  ...constraints: QueryConstraint[]
+): Promise<Array<{ id: string; data: T }>> {
+  const out: Array<{ id: string; data: T }> = [];
+  let cursor: QueryDocumentSnapshot | undefined;
+  while (out.length < CATALOG_MAX_DOCS) {
+    const snap = await getDocs(
+      query(
+        collection(db, col),
+        ...constraints,
+        orderBy(documentId()),
+        ...(cursor ? [startAfter(cursor)] : []),
+        limit(CATALOG_PAGE_SIZE)
+      )
+    );
+    snap.docs.forEach((d) => out.push({ id: d.id, data: d.data() as T }));
+    if (snap.docs.length < CATALOG_PAGE_SIZE) return out;
+    cursor = snap.docs[snap.docs.length - 1];
+  }
+  console.warn(`[catalog] ${col} reached the ${CATALOG_MAX_DOCS} document cap; later records are not loaded.`);
+  return out;
+}
+
+/** Admin: everything. Others: approved listings plus their own (any status). */
+async function fetchListed<T extends { id?: string }>(col: string, uid?: string, isAdmin = false): Promise<T[]> {
+  if (isAdmin) return (await getAllPages<T>(col)).map((r) => r.data);
+  const merged = new Map<string, T>();
+  (await getAllPages<T>(col, where('approvalStatus', '==', 'approved'))).forEach((r) => merged.set(r.id, r.data));
+  if (uid) {
+    (await getAllPages<T>(col, where('ownerId', '==', uid))).forEach((r) => merged.set(r.id, r.data));
+  }
+  return Array.from(merged.values());
+}
+
+export async function fetchStays(
+  uid?: string,
+  isAdmin = false
+): Promise<StayListing[]> {
+  try {
+    return await fetchListed<StayListing>('stays', uid, isAdmin);
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'stays');
   }
@@ -485,23 +518,7 @@ export async function fetchServiceProviders(
   isAdmin = false
 ): Promise<ServiceProvider[]> {
   try {
-    if (isAdmin) {
-      const snap = await getDocs(query(collection(db, 'serviceProviders'), limit(100)));
-      return snap.docs.map((d) => d.data() as ServiceProvider);
-    }
-    const approvedSnap = await getDocs(
-      query(collection(db, 'serviceProviders'), where('approvalStatus', '==', 'approved'), limit(100))
-    );
-    const map = new Map<string, ServiceProvider>();
-    approvedSnap.docs.forEach((d) => map.set(d.id, d.data() as ServiceProvider));
-
-    if (uid) {
-      const ownSnap = await getDocs(
-        query(collection(db, 'serviceProviders'), where('ownerId', '==', uid), limit(50))
-      );
-      ownSnap.docs.forEach((d) => map.set(d.id, d.data() as ServiceProvider));
-    }
-    return Array.from(map.values());
+    return await fetchListed<ServiceProvider>('serviceProviders', uid, isAdmin);
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'serviceProviders');
   }
@@ -512,27 +529,7 @@ export async function fetchInvestmentProperties(
   isAdmin = false
 ): Promise<InvestmentProperty[]> {
   try {
-    if (isAdmin) {
-      const snap = await getDocs(query(collection(db, 'investmentProperties'), limit(100)));
-      return snap.docs.map((d) => d.data() as InvestmentProperty);
-    }
-    const approvedSnap = await getDocs(
-      query(
-        collection(db, 'investmentProperties'),
-        where('approvalStatus', '==', 'approved'),
-        limit(100)
-      )
-    );
-    const map = new Map<string, InvestmentProperty>();
-    approvedSnap.docs.forEach((d) => map.set(d.id, d.data() as InvestmentProperty));
-
-    if (uid) {
-      const ownSnap = await getDocs(
-        query(collection(db, 'investmentProperties'), where('ownerId', '==', uid), limit(50))
-      );
-      ownSnap.docs.forEach((d) => map.set(d.id, d.data() as InvestmentProperty));
-    }
-    return Array.from(map.values());
+    return await fetchListed<InvestmentProperty>('investmentProperties', uid, isAdmin);
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'investmentProperties');
   }
@@ -543,23 +540,7 @@ export async function fetchCharters(
   isAdmin = false
 ): Promise<CharterListing[]> {
   try {
-    if (isAdmin) {
-      const snap = await getDocs(query(collection(db, 'charters'), limit(100)));
-      return snap.docs.map((d) => d.data() as CharterListing);
-    }
-    const approvedSnap = await getDocs(
-      query(collection(db, 'charters'), where('approvalStatus', '==', 'approved'), limit(100))
-    );
-    const map = new Map<string, CharterListing>();
-    approvedSnap.docs.forEach((d) => map.set(d.id, d.data() as CharterListing));
-
-    if (uid) {
-      const ownSnap = await getDocs(
-        query(collection(db, 'charters'), where('ownerId', '==', uid), limit(50))
-      );
-      ownSnap.docs.forEach((d) => map.set(d.id, d.data() as CharterListing));
-    }
-    return Array.from(map.values());
+    return await fetchListed<CharterListing>('charters', uid, isAdmin);
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'charters');
   }
@@ -1938,23 +1919,7 @@ export async function fetchPropertyComplexes(
   isAdmin = false
 ): Promise<PropertyComplex[]> {
   try {
-    if (isAdmin) {
-      const snap = await getDocs(query(collection(db, 'properties'), limit(100)));
-      return snap.docs.map((d) => d.data() as PropertyComplex);
-    }
-    const approvedSnap = await getDocs(
-      query(collection(db, 'properties'), where('approvalStatus', '==', 'approved'), limit(100))
-    );
-    const map = new Map<string, PropertyComplex>();
-    approvedSnap.docs.forEach((d) => map.set(d.id, d.data() as PropertyComplex));
-
-    if (uid) {
-      const ownSnap = await getDocs(
-        query(collection(db, 'properties'), where('ownerId', '==', uid), limit(50))
-      );
-      ownSnap.docs.forEach((d) => map.set(d.id, d.data() as PropertyComplex));
-    }
-    return Array.from(map.values());
+    return await fetchListed<PropertyComplex>('properties', uid, isAdmin);
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'properties');
   }
@@ -2850,23 +2815,7 @@ export async function fetchCatalogOfferings(
   isAdmin = false
 ): Promise<CatalogOffering[]> {
   try {
-    if (isAdmin) {
-      const snap = await getDocs(query(collection(db, 'catalogOfferings'), limit(150)));
-      return snap.docs.map((d) => d.data() as CatalogOffering);
-    }
-    const approvedSnap = await getDocs(
-      query(collection(db, 'catalogOfferings'), where('approvalStatus', '==', 'approved'), limit(150))
-    );
-    const map = new Map<string, CatalogOffering>();
-    approvedSnap.docs.forEach((d) => map.set(d.id, d.data() as CatalogOffering));
-
-    if (uid) {
-      const ownSnap = await getDocs(
-        query(collection(db, 'catalogOfferings'), where('ownerId', '==', uid), limit(50))
-      );
-      ownSnap.docs.forEach((d) => map.set(d.id, d.data() as CatalogOffering));
-    }
-    return Array.from(map.values());
+    return await fetchListed<CatalogOffering>('catalogOfferings', uid, isAdmin);
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'catalogOfferings');
   }

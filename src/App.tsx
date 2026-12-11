@@ -201,6 +201,7 @@ import SettlementBanner from './components/SettlementBanner';
 import { loadLedgerMode } from './services/ledgerClient';
 import { hideMigrated } from './domain/legacyMigration';
 import { migrateLegacyListings } from './services/legacyMigrationService';
+import { purgeDemoCatalog } from './services/demoPurge';
 
 type AppTab =
   | 'home'
@@ -756,6 +757,8 @@ function AppContent() {
     setActiveTab('stays');
   };
 
+  const [purgingDemo, setPurgingDemo] = useState(false);
+  const [purgeNote, setPurgeNote] = useState<string | null>(null);
   const [migratingLegacy, setMigratingLegacy] = useState(false);
   const [migrationNote, setMigrationNote] = useState<string | null>(null);
 
@@ -776,6 +779,28 @@ function AppContent() {
       setMigrationNote(t('Не удалось перенести. Проверьте права администратора.', 'Migration failed. Check admin rights.'));
     } finally {
       setMigratingLegacy(false);
+    }
+  };
+
+  const handlePurgeDemo = async () => {
+    if (!firebaseUser || !isAdmin) return;
+    const ok = window.confirm(
+      t(
+        'Удалить демонстрационный каталог? Будут удалены только объекты из встроенного набора (по их идентификаторам). Объекты, добавленные вами, не затрагиваются. Если на демо-объекты уже есть брони, сначала разберитесь с ними.',
+        'Delete the demo catalog? Only records from the built-in set (by their ids) are removed. Records you added yourself are not touched. If demo items already have bookings, resolve those first.'
+      )
+    );
+    if (!ok) return;
+    setPurgingDemo(true);
+    setPurgeNote(null);
+    try {
+      const n = await purgeDemoCatalog();
+      setPurgeNote(t(`Демо-каталог удалён (проверено записей: ${n}).`, `Demo catalog removed (${n} records checked).`));
+      await loadWorkspaceData(firebaseUser, activeDestinationId);
+    } catch {
+      setPurgeNote(t('Не удалось удалить демо-каталог. Проверьте права администратора.', 'Could not remove the demo catalog. Check admin rights.'));
+    } finally {
+      setPurgingDemo(false);
     }
   };
 
@@ -2670,6 +2695,28 @@ function AppContent() {
                   : fleetNeedsSync
                   ? 'Sync New Catalog Modules'
                   : 'Initialize Production Catalog'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {isAdmin && catalogSeeded && (
+          <div className="bg-[#F6F7F8] border-b border-[#14171A]/10 px-6 py-3">
+            <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <span className="text-[#14171A]">
+                {purgeNote ??
+                  t(
+                    'Перед внесением реальных данных уберите демонстрационные объекты. Ваши собственные записи удалены не будут.',
+                    'Before entering real data, remove the demo objects. Records you added yourself are kept.'
+                  )}
+              </span>
+              <button
+                type="button"
+                disabled={purgingDemo}
+                onClick={handlePurgeDemo}
+                className="px-4 py-1.5 bg-white border border-[#C53030]/40 text-[#9B2C2C] hover:bg-[#FDECEC] font-semibold rounded-lg shrink-0 cursor-pointer transition-colors disabled:opacity-50"
+              >
+                {purgingDemo ? t('Удаляю…', 'Removing…') : t('Удалить демо-каталог', 'Remove demo catalog')}
               </button>
             </div>
           </div>

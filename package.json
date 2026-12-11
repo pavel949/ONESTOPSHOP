@@ -14,7 +14,8 @@
     "test:storage": "npx -y firebase-tools@14 emulators:exec --only storage --project demo-onestop \"tsx --test tests/storage.test.ts\"",
     "test:search": "tsx --test tests/search.test.ts",
     "test:domain": "tsx --test tests/realEstate.test.ts",
-    "test": "npm run test:search && npm run test:domain && npm run test:rules && npm run test:storage && npm run test:ledger"
+    "test": "npm run test:search && npm run test:domain && npm run test:server && npm run test:rules && npm run test:storage && npm run test:ledger",
+    "test:server": "tsx --test tests/server.test.ts"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

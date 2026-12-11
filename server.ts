@@ -17,10 +17,15 @@ import firebaseConfig from './firebase-applet-config.json';
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import { getApps as getAdminApps } from 'firebase-admin/app';
 import { initLedger, ledgerActive, recordPaymentSession, registerLedgerRoutes, registerStripeWebhook, startLedger } from './server/ledger';
+import { bankWireDetails, promptPayId, publicPaymentRails, thbPerUsd } from './server/paymentConfig';
+import { clientIp, createRateLimiter, securityHeaders } from './server/security';
 
 dotenv.config();
 
 const app = express();
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+app.use(securityHeaders());
 const PORT = Number(process.env.PORT) || 3000;
 
 initLedger();
@@ -154,7 +159,7 @@ function formatTlv(tag: string, value: string): string {
 }
 
 function buildThaiPromptPayPayload(thbAmount: number): string {
-  const merchantTarget = '0066654243332'; // Platform Thai PromptPay proxy
+  const merchantTarget = promptPayId() || '';
   const merchantInfo =
     formatTlv('00', 'A000000677010111') + formatTlv('01', merchantTarget);
   const formattedAmt = Math.max(1, thbAmount).toFixed(2);
@@ -194,8 +199,22 @@ function getGeminiClient(): GoogleGenAI | null {
 // browser key restricted by HTTP referrer in Google Cloud Console.
 app.get('/api/public-config', (_req, res) => {
   res.set('Cache-Control', 'public, max-age=300');
-  res.json({ mapsApiKey: process.env.GOOGLE_MAPS_API_KEY || '' });
+  res.json({ mapsApiKey: process.env.GOOGLE_MAPS_API_KEY || '', paymentRails: publicPaymentRails() });
 });
+
+// Liveness probe for the host / uptime monitor. Reveals nothing beyond "the process answers".
+app.get('/healthz', (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ ok: true });
+});
+
+const paymentLimiter = createRateLimiter({
+  windowMs: 60_000,
+  max: () => 30,
+  key: (req) => `pay:${clientIp(req)}`,
+  message: 'Too many payment requests. Please wait a minute.',
+});
+app.use('/api/payments', paymentLimiter);
 
 app.post('/api/payments/session', async (req, res) => {
   const {
@@ -220,6 +239,13 @@ app.post('/api/payments/session', async (req, res) => {
   if (!getPaymentSigningSecret()) {
     return res.status(503).json({ error: 'Payments are not configured on this server' });
   }
+  const bankDetails = bankWireDetails();
+  if (method === 'bank_wire' && !bankDetails) {
+    return res.status(400).json({ error: 'Bank transfer is not available yet' });
+  }
+  if (method === 'promptpay_qr' && !promptPayId()) {
+    return res.status(400).json({ error: 'PromptPay is not available yet' });
+  }
 
   const normalizedPromo = String(promoCode || '')
     .trim()
@@ -234,7 +260,7 @@ app.post('/api/payments/session', async (req, res) => {
       ? Math.min(Math.round((grossUsd * appliedDiscountPct) / 100), Math.max(0, grossUsd - 1))
       : 0;
   const netAmountUsd = Math.max(1, grossUsd - discountUsd);
-  const thbAmount = Math.round(netAmountUsd * 34.5);
+  const thbAmount = Math.round(netAmountUsd * thbPerUsd());
   const issuedAt = Date.now();
   const sessionId = `chk_${issuedAt}_${crypto.randomBytes(4).toString('hex')}`;
   const intentToken = signPaymentIntentPayload({
@@ -277,14 +303,8 @@ app.post('/api/payments/session', async (req, res) => {
     promptPayPayload:
       method === 'promptpay_qr' ? buildThaiPromptPayPayload(thbAmount) : undefined,
     bankWireDetails:
-      method === 'bank_wire'
-        ? {
-            bankName: 'Kasikornbank Public Co., Ltd. (Phuket Laguna Branch)',
-            swiftCode: 'KASITHBK',
-            accountName: 'One-Stop Abroad Escrow Co., Ltd.',
-            accountNumber: '088-3-41920-7',
-            referenceCode: sessionId.slice(0, 18).toUpperCase(),
-          }
+      method === 'bank_wire' && bankDetails
+        ? { ...bankDetails, referenceCode: sessionId.slice(0, 18).toUpperCase() }
         : undefined,
     expiresAt: new Date(issuedAt + 15 * 60 * 1000).toISOString(),
   });
@@ -407,6 +427,22 @@ app.get('/api/ical/:propertySlug', (req, res) => {
   return res.send(icsBody);
 });
 
+// The AI routes spend paid quota. With the ledger active they need a signed-in user; anonymous
+// demo traffic (no ledger) is allowed but tightly rate limited per client address.
+const geminiLimiter = createRateLimiter({
+  windowMs: 60 * 60_000,
+  max: (req) => ((req as express.Request & { uid?: string }).uid ? 40 : 8),
+  key: (req) => `ai:${(req as express.Request & { uid?: string }).uid || clientIp(req)}`,
+  message: 'AI request limit reached. Please try again in an hour.',
+});
+
+app.use('/api/gemini', async (req, res, next) => {
+  const uid = await optionalUid(req);
+  if (ledgerActive() && !uid) return res.status(401).json({ error: 'Sign-in required' });
+  (req as express.Request & { uid?: string }).uid = uid || undefined;
+  next();
+}, geminiLimiter);
+
 // One voice for every AI answer: the platform's calm, friendly, competent tone.
 function voiceInstruction(lang: unknown): string {
   const ru = lang === 'ru';
@@ -471,7 +507,7 @@ ${voiceInstruction(lang)}`;
     res.json({ text, groundingSources });
   } catch (error: any) {
     console.error('Gemini chat error:', error);
-    res.status(500).json({ error: 'Failed to generate advisory response.', details: error.message });
+    res.status(500).json({ error: 'Failed to generate advisory response.' });
   }
 });
 
@@ -549,7 +585,7 @@ ${voiceInstruction(lang)}`;
     res.json({ text: response.text || 'Unable to compile investment report.' });
   } catch (error: any) {
     console.error('Gemini investment error:', error);
-    res.status(500).json({ error: 'Failed to generate investment scenario.', details: error.message });
+    res.status(500).json({ error: 'Failed to generate investment scenario.' });
   }
 });
 

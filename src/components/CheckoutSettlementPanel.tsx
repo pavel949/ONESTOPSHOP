@@ -1,5 +1,6 @@
 import { authHeaders } from '../services/ledgerClient';
-import React, { useMemo, useState } from 'react';
+import { usePaymentRails } from '../services/paymentRails';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   CreditCard,
   QrCode,
@@ -192,6 +193,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
 }) => {
   const { t } = useLanguage();
   const { formatPrice, currency } = useCurrency();
+  const paymentRails = usePaymentRails();
   const [promoDraft, setPromoDraft] = useState(promoCode);
   const [promoError, setPromoError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState(false);
@@ -208,14 +210,14 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
       ? Math.min(Math.round((grossAmountUsd * appliedPct) / 100), Math.max(0, grossAmountUsd - 1))
       : 0;
   const netUsd = Math.max(1, Math.round(grossAmountUsd - discountUsd));
-  const thbAmount = Math.round(netUsd * 34.5);
+  const thbAmount = Math.round(netUsd * paymentRails.thbPerUsd);
 
   const qrCells = useMemo(
     () => buildQrCells(`PROMPTPAY:${thbAmount}:${paymentMethod}`),
     [thbAmount, paymentMethod]
   );
 
-  const rails: Array<{
+  const allRails: Array<{
     id: PaymentMethodId;
     label: string;
     sub: string;
@@ -256,6 +258,14 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
         ]
       : []),
   ];
+  // Rails the server has not configured (no bank account, no live PromptPay) are never offered.
+  const rails = allRails.filter(
+    (r) => (r.id !== 'promptpay_qr' || paymentRails.promptPay) && (r.id !== 'bank_wire' || Boolean(paymentRails.bankWire))
+  );
+
+  useEffect(() => {
+    if (!rails.some((r) => r.id === paymentMethod)) onChangePaymentMethod('card');
+  }, [rails, paymentMethod, onChangePaymentMethod]);
 
   const handleApplyPromo = () => {
     setPromoError(null);
@@ -396,9 +406,11 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
           }`}
         >
           <div className="font-sans font-semibold text-[#A57A22]">
-            Kasikornbank · SWIFT: KASITHBK
+            {paymentRails.bankWire?.bankName} · SWIFT: {paymentRails.bankWire?.swiftCode}
           </div>
-          <div>Acc: 088-3-41920-7 · One-Stop Abroad Escrow</div>
+          <div>
+            Acc: {paymentRails.bankWire?.accountNumber} · {paymentRails.bankWire?.accountName}
+          </div>
         </div>
       )}
 
