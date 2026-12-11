@@ -141,6 +141,8 @@ export interface BookingRecord {
   paymentReference?: string;
   receiptNumber?: string;
   cancellationReason?: string;
+  /** Booked unit type (property bookings); the server checks capacity and stay length against it. */
+  unitId?: string;
 }
 
 export interface CharterListing {
@@ -658,6 +660,8 @@ export interface PropertyComplex {
   projectSpecs?: ProjectSpecifications;
   projectDetails?: ProjectAccessDetails;
   facilityGroups?: ProjectFacilityGroup[];
+  /** Legal facts that decide what may be offered to a foreigner. Verified by an admin. */
+  legal?: LegalProfile;
   image: string;
   description: string;
   ownerId: string;
@@ -698,12 +702,105 @@ export interface PropertyUnit {
   pricePerNight: number;
   pricePerMonth: number;
   salePrice: number;
+  /** Inventory: how many identical rooms/units this type stands for (hotel category, layout). */
   availableCount: number;
   availabilityStatus: 'available' | 'reserved' | 'sold';
   photos?: string[];
   floorplanImage?: string;
   videoUrl?: string;
+  /** 'room_category' = hotel/resort room type; 'layout' = developer floor plan. */
+  kind?: 'room_category' | 'layout';
+  buildingId?: string;
+  phaseId?: string;
+  offers?: UnitOffer[];
+  /** Shortest rent stay on offer, derived from `offers`; Firestore rules check it against the licence. */
+  minRentStayDays?: number;
 }
+
+/** A single physical apartment/villa for sale or long rent (condo B304, plot 04). */
+export interface PhysicalUnit {
+  id: string;
+  propertyId: string;
+  ownerId: string;
+  typeId?: string;
+  buildingId?: string;
+  phaseId?: string;
+  unitCode: string;
+  floor?: number;
+  name?: string;
+  bedrooms?: number;
+  bathrooms?: number;
+  areaSqm?: number;
+  viewType?: string;
+  status: 'available' | 'reserved' | 'sold' | 'rented';
+  offers: UnitOffer[];
+  minRentStayDays?: number;
+  photos?: string[];
+}
+
+// --- Legal profile, tenure and offers (Thai market rules) ---
+export type RentalLicense = 'hotel_licensed' | 'residential_only' | 'unknown';
+export type LandTitle = 'chanote' | 'nor_sor_3_gor' | 'nor_sor_3' | 'other' | 'unknown';
+export type Tenure = 'freehold' | 'leasehold_30' | 'thai_company';
+
+export interface LegalProfile {
+  rentalLicense: RentalLicense;
+  landTitle?: LandTitle;
+  condoRegistrationNo?: string;
+  /** ISO date an admin last verified these facts; absent = not verified. */
+  reviewedAt?: string;
+  notes?: string;
+}
+
+export interface ForeignQuota {
+  totalSqm: number;
+  foreignSqm: number;
+  asOf?: string;
+}
+
+export interface ProjectPhase {
+  id: string;
+  propertyId: string;
+  ownerId: string;
+  name: string;
+  order: number;
+  constructionStage: ConstructionStage;
+  handoverQuarter?: string;
+  eiaStatus?: EiaApprovalStatus;
+  downPaymentPct?: number;
+  paymentPlanSteps?: PaymentMilestoneStep[];
+  offPlanUnitsLeft?: number;
+}
+
+export interface ProjectBuilding {
+  id: string;
+  propertyId: string;
+  ownerId: string;
+  name: string;
+  phaseId?: string;
+  floors?: number;
+  /** Quota is counted per registered condominium, which is often one building. */
+  foreignQuota?: ForeignQuota;
+  legal?: LegalProfile;
+}
+
+export interface RentOffer {
+  mode: 'rent';
+  minStayDays: number;
+  maxStayDays?: number;
+  pricePerNight?: number;
+  pricePerMonth?: number;
+  pricePerYear?: number;
+}
+
+export interface SaleOffer {
+  mode: 'sale';
+  kind: 'new' | 'resale';
+  price: number;
+  tenures: Tenure[];
+}
+
+export type UnitOffer = RentOffer | SaleOffer;
 
 // --- EXTENSIBLE VERTICALS & UNIFIED OFFERINGS (Experiences, Sea, Property Care) ---
 export type VerticalGroup = 'experiences' | 'services' | 'mobility' | 'custom';

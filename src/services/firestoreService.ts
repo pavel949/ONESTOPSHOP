@@ -71,7 +71,7 @@ import {
   buildSeedCharters,
   buildDefaultRelocationTasks,
   buildSeedProperties,
-  buildSeedPropertyUnits,
+  buildSeedStructure,
   buildSeedCatalogVerticals,
   buildSeedCatalogOfferings,
   buildSeedStaffRoster,
@@ -153,8 +153,30 @@ export async function seedProductionCatalog(adminUid: string): Promise<void> {
       });
     }
 
-    for (const unit of buildSeedPropertyUnits(adminUid)) {
+    const structure = buildSeedStructure(adminUid);
+    for (const unit of structure.unitTypes) {
       batch.set(doc(db, 'properties', unit.propertyId, 'unitTypes', unit.id), {
+        ...unit,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    for (const phase of structure.phases) {
+      batch.set(doc(db, 'properties', phase.propertyId, 'phases', phase.id), {
+        ...phase,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    for (const building of structure.buildings) {
+      batch.set(doc(db, 'properties', building.propertyId, 'buildings', building.id), {
+        ...building,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    for (const unit of structure.units) {
+      batch.set(doc(db, 'properties', unit.propertyId, 'units', unit.id), {
         ...unit,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -2543,6 +2565,7 @@ export async function bookPropertyUnitRental(params: {
   const initialStatus =
     isDeferred || calendarOwnership !== 'platform_owned' ? 'pending' : 'escrow';
   const today = new Date().toISOString().split('T')[0];
+  const bookedUnit = (complex.unitSummaries || []).find((u) => u.name === unitName);
 
   try {
     const batch = writeBatch(db);
@@ -2562,6 +2585,7 @@ export async function bookPropertyUnitRental(params: {
       status: initialStatus,
       checkInDate: clampStr(checkInDate || today, 32),
       notes: clampStr(notes, 1000),
+      ...(bookedUnit?.unitId && isValidIdFormat(bookedUnit.unitId) ? { unitId: bookedUnit.unitId } : {}),
       ...(relatedBookingId ? { relatedBookingId: sanitizeId(relatedBookingId) } : {}),
       calendarOwnership,
       protectionGuaranteeActive: true,
@@ -2621,10 +2645,10 @@ export async function bookPropertyUnitRental(params: {
       updatedAt: serverTimestamp(),
     });
 
-    const bookedUnit = (complex.unitSummaries || []).find((u) => u.name === unitName);
     await stageInventoryLocks({
       batch,
-      base: inventoryResourceId(complex.id, unitName),
+      // Keyed by the stable unit id, so renaming a room category never splits its calendar.
+      base: inventoryResourceId(complex.id, bookedUnit?.unitId ?? unitName),
       capacity: Math.max(1, bookedUnit?.availableCount || 1),
       nights: nightsFor(checkInDate || today, safeCount, durationUnit),
       bookingId,

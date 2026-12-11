@@ -24,6 +24,8 @@ jobs:
         run: npm run build
       - name: Search tests
         run: npm run test:search
+      - name: Domain rules tests
+        run: npm run test:domain
       - name: Firestore rules tests (emulator)
         run: npm run test:rules
       - name: Storage rules tests (emulator)

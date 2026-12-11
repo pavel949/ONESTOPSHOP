@@ -183,3 +183,95 @@ describe('partner listing assignment', () => {
     await assertFails(updateDoc(doc(guest(), 'serviceProviders', 'sp_1'), { ownerId: 'guestA', updatedAt: serverTimestamp() }));
   });
 });
+
+describe('property structure and the 30-day rule', () => {
+  const admin = () => env.authenticatedContext('adminUid', { email: 'ops@example.com', email_verified: true }).firestore();
+  const owner = () => env.authenticatedContext('ownerA', { email: 'o@example.com', email_verified: true }).firestore();
+
+  function property(legal?: Record<string, unknown>) {
+    return {
+      id: 'prop_1', destinationId: 'phuket', title: 'Layan Residences', propertyClass: 'condo',
+      dealModes: ['rent_long'], area: 'Layan', ownershipType: 'freehold',
+      minPricePerNight: 0, minPricePerMonth: 2000, minSalePrice: 0, projectedYield: 6, occupancyRate: 70, adr: 100,
+      rating: 4.5, amenities: [], unitSummaries: [], managedByTeam: false, image: 'x', description: 'Condo',
+      ownerId: 'ownerA', approvalStatus: 'pending',
+      ...(legal ? { legal } : {}),
+      createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    };
+  }
+
+  function unitType(minRentStayDays: number) {
+    return {
+      id: 'ut_1', propertyId: 'prop_1', ownerId: 'ownerA', name: '1BR Type A', bedrooms: 1, bathrooms: 1,
+      areaSqm: 45, viewType: 'Garden', pricePerNight: 100, pricePerMonth: 2000, salePrice: 0,
+      availableCount: 4, availabilityStatus: 'available', kind: 'layout', minRentStayDays,
+      offers: [{ mode: 'rent', minStayDays: minRentStayDays, pricePerMonth: 2000 }],
+      createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    };
+  }
+
+  async function seedProperty(legal?: Record<string, unknown>) {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'admins', 'adminUid'), { uid: 'adminUid' });
+      await setDoc(doc(ctx.firestore(), 'properties', 'prop_1'), { ...property(legal), createdAt: new Date(), updatedAt: new Date() });
+    });
+  }
+
+  it('owner cannot claim a verified hotel licence when creating a project', async () => {
+    const db = owner();
+    await assertFails(setDoc(doc(db, 'properties', 'prop_1'), property({ rentalLicense: 'hotel_licensed', reviewedAt: '2026-12-11' })));
+    await assertSucceeds(setDoc(doc(db, 'properties', 'prop_1'), property({ rentalLicense: 'residential_only' })));
+  });
+
+  it('owner cannot edit legal facts after creation, admin can', async () => {
+    await seedProperty({ rentalLicense: 'residential_only' });
+    await assertFails(updateDoc(doc(owner(), 'properties', 'prop_1'), { legal: { rentalLicense: 'hotel_licensed', reviewedAt: '2026-12-11' }, updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(doc(admin(), 'properties', 'prop_1'), { legal: { rentalLicense: 'hotel_licensed', reviewedAt: '2026-12-11' }, updatedAt: serverTimestamp() }));
+  });
+
+  it('a residential project cannot publish a rent stay under 30 days', async () => {
+    await seedProperty({ rentalLicense: 'residential_only' });
+    await assertFails(setDoc(doc(owner(), 'properties', 'prop_1', 'unitTypes', 'ut_1'), unitType(3)));
+    await assertSucceeds(setDoc(doc(owner(), 'properties', 'prop_1', 'unitTypes', 'ut_1'), unitType(30)));
+  });
+
+  it('a project with an unverified hotel licence is still treated as residential', async () => {
+    await seedProperty({ rentalLicense: 'hotel_licensed' });
+    await assertFails(setDoc(doc(owner(), 'properties', 'prop_1', 'unitTypes', 'ut_1'), unitType(3)));
+  });
+
+  it('a verified hotel-licensed project may rent by the night', async () => {
+    await seedProperty({ rentalLicense: 'hotel_licensed', reviewedAt: '2026-12-11' });
+    await assertSucceeds(setDoc(doc(owner(), 'properties', 'prop_1', 'unitTypes', 'ut_1'), unitType(1)));
+  });
+
+  it('owner can add buildings, phases and physical units; a stranger cannot', async () => {
+    await seedProperty({ rentalLicense: 'residential_only' });
+    const mine = owner();
+    const building = {
+      id: 'b_1', propertyId: 'prop_1', ownerId: 'ownerA', name: 'Tower A', floors: 12, phaseId: 'ph_1',
+      foreignQuota: { totalSqm: 10000, foreignSqm: 4000 }, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    };
+    const phase = {
+      id: 'ph_1', propertyId: 'prop_1', ownerId: 'ownerA', name: 'Phase 1', order: 1,
+      constructionStage: 'handover_ready', createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    };
+    const unit = {
+      id: 'u_1', propertyId: 'prop_1', ownerId: 'ownerA', unitCode: 'A-204', buildingId: 'b_1', phaseId: 'ph_1',
+      status: 'available', areaSqm: 45, offers: [{ mode: 'sale', kind: 'resale', price: 5000000, tenures: ['freehold'] }],
+      createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    };
+    await assertSucceeds(setDoc(doc(mine, 'properties', 'prop_1', 'buildings', 'b_1'), building));
+    await assertSucceeds(setDoc(doc(mine, 'properties', 'prop_1', 'phases', 'ph_1'), phase));
+    await assertSucceeds(setDoc(doc(mine, 'properties', 'prop_1', 'units', 'u_1'), unit));
+    await assertFails(setDoc(doc(guest(), 'properties', 'prop_1', 'units', 'u_2'), { ...unit, id: 'u_2', ownerId: 'guestA' }));
+  });
+
+  it('foreign quota cannot exceed the building area', async () => {
+    await seedProperty({ rentalLicense: 'residential_only' });
+    await assertFails(setDoc(doc(owner(), 'properties', 'prop_1', 'buildings', 'b_1'), {
+      id: 'b_1', propertyId: 'prop_1', ownerId: 'ownerA', name: 'Tower A',
+      foreignQuota: { totalSqm: 1000, foreignSqm: 2000 }, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    }));
+  });
+});

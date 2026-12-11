@@ -135,4 +135,44 @@ describe('server ledger', () => {
     idToken = saved;
     assert.equal(settled.status, 401);
   });
+
+  async function reserveUnit(opts: { unitId: string; stayId: string; checkInDate: string; days: number; id: string }) {
+    const session = await post('/api/payments/session', { amountUsd: 600, paymentMethod: 'card', itemTitle: 'Condo' });
+    const sessionId = session.json.sessionId as string;
+    const bookingId = `bk_${opts.id}`;
+    await db.doc(`bookings/${bookingId}`).set({
+      id: bookingId, userId: uid, stayId: opts.stayId, unitId: opts.unitId, durationMonths: opts.days, durationUnit: 'days',
+      monthlyRate: 200, status: 'pending', paymentMethod: 'card', checkInDate: opts.checkInDate, createdAt: new Date(),
+    });
+    await db.doc(`invoices/inv_${bookingId}`).set({
+      id: `inv_${bookingId}`, userId: uid, amount: 600, status: 'unpaid', referenceId: bookingId, billingType: 'rental', paymentReference: sessionId,
+    });
+    return { sessionId, bookingId };
+  }
+
+  it('refuses a 3-night stay in a project without a verified hotel licence', async () => {
+    await db.doc('properties/prop_res').set({ id: 'prop_res', legal: { rentalLicense: 'residential_only' } });
+    await db.doc('properties/prop_res/unitTypes/ut_res').set({ id: 'ut_res', availableCount: 2 });
+    const { sessionId, bookingId } = await reserveUnit({ id: 'res3', stayId: 'prop_res', unitId: 'ut_res', checkInDate: '2027-03-01', days: 3 });
+    const settled = await post('/api/ledger/settle', { sessionId });
+    assert.equal(settled.json.state, 'review');
+    assert.match(String(settled.json.message), /30-day minimum/);
+    assert.equal((await db.doc(`invoices/inv_${bookingId}`).get()).data()?.status, 'unpaid');
+  });
+
+  it('refuses a booking when every unit is already taken for those dates', async () => {
+    await db.doc('properties/prop_lic').set({ id: 'prop_lic', legal: { rentalLicense: 'hotel_licensed', reviewedAt: '2026-12-11' } });
+    await db.doc('properties/prop_lic/unitTypes/ut_one').set({ id: 'ut_one', availableCount: 1 });
+    await db.doc('bookings/bk_taken').set({
+      id: 'bk_taken', userId: 'someoneElse', stayId: 'prop_lic', unitId: 'ut_one', durationMonths: 5, durationUnit: 'days',
+      status: 'escrow', checkInDate: '2027-04-01', createdAt: new Date(),
+    });
+    const clash = await reserveUnit({ id: 'clash', stayId: 'prop_lic', unitId: 'ut_one', checkInDate: '2027-04-03', days: 3 });
+    const settled = await post('/api/ledger/settle', { sessionId: clash.sessionId });
+    assert.equal(settled.json.state, 'review');
+    assert.match(String(settled.json.message), /No units left/);
+    const free = await reserveUnit({ id: 'free', stayId: 'prop_lic', unitId: 'ut_one', checkInDate: '2027-04-06', days: 2 });
+    const ok = await post('/api/ledger/settle', { sessionId: free.sessionId });
+    assert.notEqual(ok.json.state, 'review', JSON.stringify(ok.json));
+  });
 });

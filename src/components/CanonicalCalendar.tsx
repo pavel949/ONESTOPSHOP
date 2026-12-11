@@ -121,14 +121,15 @@ export default function CanonicalCalendar({
   useEffect(() => {
     if (mode !== 'guest' || !propertyId) return;
     let alive = true;
-    const base = inventoryResourceId(propertyId, unitName && unitName !== 'default' ? unitName : undefined);
+    const lockKey = unitId && unitId !== 'default' ? unitId : unitName && unitName !== 'default' ? unitName : undefined;
+    const base = inventoryResourceId(propertyId, lockKey);
     fetchFullyBookedNights(base, Math.max(1, unitInventoryCount))
       .then((set) => alive && setLockedNights(set))
       .catch(() => undefined);
     return () => {
       alive = false;
     };
-  }, [mode, propertyId, unitName, unitInventoryCount]);
+  }, [mode, propertyId, unitId, unitName, unitInventoryCount]);
 
   const cells = useMemo(() => buildMonthGrid(viewYear, viewMonth), [viewYear, viewMonth]);
 
