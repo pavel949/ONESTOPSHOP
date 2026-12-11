@@ -109,3 +109,55 @@ test('rate limiter: blocks after the limit, per key, and sets Retry-After', () =
   assert.ok(Number(blocked.res.headers['Retry-After']) > 0);
   assert.equal(call('b').passed, true, 'another client is unaffected');
 });
+
+import { fetchImportSource, ImportFetchError, isAllowedImportHost, resolveImportUrl } from '../server/importFetch';
+
+test('import links: only Google Sheets and Drive over https are accepted', () => {
+  assert.equal(
+    resolveImportUrl('https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOp/edit#gid=123')?.url,
+    'https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOp/export?format=csv&gid=123'
+  );
+  assert.equal(
+    resolveImportUrl('https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/view?usp=sharing')?.url,
+    'https://drive.google.com/uc?export=download&id=1AbCdEfGhIjKlMnOp'
+  );
+  for (const bad of [
+    'http://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOp/edit',
+    'https://evil.example.com/spreadsheets/d/1AbCdEfGhIjKlMnOp',
+    'https://docs.google.com.evil.example.com/spreadsheets/d/1AbCdEfGhIjKlMnOp',
+    'https://user:pw@docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOp',
+    'https://docs.google.com:8443/spreadsheets/d/1AbCdEfGhIjKlMnOp',
+    'https://docs.google.com/spreadsheets/d/x',
+    'http://169.254.169.254/latest/meta-data',
+    'not a url',
+  ]) assert.equal(resolveImportUrl(bad), null, bad);
+  assert.equal(isAllowedImportHost('lh3.googleusercontent.com'), true);
+  assert.equal(isAllowedImportHost('googleusercontent.com.evil.test'), false);
+  assert.equal(isAllowedImportHost('localhost'), false);
+});
+
+test('import fetch: redirects are re-checked, private sheets and oversize files are refused', async () => {
+  const link = 'https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOp/edit';
+  const reply = (status: number, headers: Record<string, string>, body = 'a,b\n1,2') =>
+    (async () => new Response(body, { status, headers })) as unknown as typeof fetch;
+
+  const ok = await fetchImportSource(link, reply(200, { 'content-type': 'text/csv' }));
+  assert.equal(ok.body.toString(), 'a,b\n1,2');
+
+  await assert.rejects(fetchImportSource(link, reply(200, { 'content-type': 'text/html; charset=utf-8' }, '<html>sign in</html>')), (e: unknown) => e instanceof ImportFetchError && e.code === 'not_shared');
+  await assert.rejects(fetchImportSource(link, reply(403, {})), (e: unknown) => e instanceof ImportFetchError && e.code === 'not_shared');
+  await assert.rejects(fetchImportSource(link, reply(302, { location: 'http://169.254.169.254/x' })), (e: unknown) => e instanceof ImportFetchError && e.code === 'bad_redirect');
+  await assert.rejects(fetchImportSource(link, reply(302, { location: 'https://evil.example.com/x' })), (e: unknown) => e instanceof ImportFetchError && e.code === 'bad_redirect');
+  await assert.rejects(fetchImportSource(link, reply(200, { 'content-type': 'text/csv', 'content-length': String(6 * 1024 * 1024) })), (e: unknown) => e instanceof ImportFetchError && e.code === 'too_large');
+  await assert.rejects(fetchImportSource('https://evil.example.com/a', reply(200, {})), (e: unknown) => e instanceof ImportFetchError && e.code === 'bad_link');
+
+  let calls = 0;
+  const hop = (async (u: string) => {
+    calls++;
+    return calls === 1
+      ? new Response(null, { status: 302, headers: { location: 'https://doc-0g.googleusercontent.com/export/x' } })
+      : new Response('c\n9', { status: 200, headers: { 'content-type': 'text/csv' } });
+  }) as unknown as typeof fetch;
+  assert.equal((await fetchImportSource(link, hop)).body.toString(), 'c\n9');
+  assert.equal(calls, 2);
+});

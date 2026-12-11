@@ -853,6 +853,36 @@ export interface PhysicalUnit {
   offers: UnitOffer[];
   minRentStayDays?: number;
   photos?: string[];
+  /** ISO date (yyyy-mm-dd) the availability of this unit was last confirmed by an import; drives "data as of". */
+  syncedAt?: string;
+}
+
+/** Where a project's availability sheet lives and how its columns map; saved once per project. */
+export interface ImportSource {
+  id: string;
+  propertyId: string;
+  ownerId: string;
+  /** Google Sheet or Drive link, empty when the admin uploads files by hand. */
+  url?: string;
+  /** field -> column index, see domain/unitImport. */
+  mapping: Record<string, number>;
+  buildingId?: string;
+  /** Multiplier from sheet currency to USD (1 for USD, 1/35 for baht). */
+  priceToUsd: number;
+  lastRunAt?: unknown;
+}
+
+/** One applied import: what changed, from where, by whom. Never edited, only appended. */
+export interface ImportJournalEntry {
+  id: string;
+  propertyId: string;
+  ownerId: string;
+  appliedBy: string;
+  sourceLabel: string;
+  counts: { new: number; status: number; price: number; details: number; blocked: number; missing: number };
+  /** Short human lines ("B304: available -> sold"), capped. */
+  lines: string[];
+  appliedAt?: unknown;
 }
 
 // --- Legal profile, tenure and offers (Thai market rules) ---

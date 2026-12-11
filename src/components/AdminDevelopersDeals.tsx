@@ -9,6 +9,7 @@ import {
   saveDeveloper,
 } from '../services/projectChain';
 import { DEAL_STAGE_LABEL, DEAL_STAGES, nextDealStages } from '../domain/deals';
+import AdminUnitImport from './AdminUnitImport';
 import AdminProjectPosts from './AdminProjectPosts';
 import type { Deal, DeveloperProfile, PropertyComplex } from '../types';
 
@@ -18,7 +19,7 @@ interface Props {
   currentUid: string;
 }
 
-type Tab = 'developers' | 'deals' | 'feed';
+type Tab = 'developers' | 'deals' | 'feed' | 'units';
 
 const emptyDev = (destinationId: string): Partial<DeveloperProfile> & { name: string } => ({
   name: '',
@@ -84,6 +85,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
           ['developers', t('Застройщики', 'Developers')],
           ['deals', t('Сделки', 'Deals')],
           ['feed', t('Посты и документы', 'Posts & documents')],
+          ['units', t('Наличие юнитов', 'Unit availability')],
         ] as Array<[Tab, string]>).map(([id, label]) => (
           <button
             key={id}
@@ -281,6 +283,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
       )}
 
       {tab === 'feed' && <AdminProjectPosts projects={projects} />}
+      {tab === 'units' && <AdminUnitImport projects={projects} currentUid={currentUid} />}
     </div>
   );
 }

@@ -479,6 +479,28 @@ service cloud.firestore {
         && data.createdAt is timestamp && data.updatedAt is timestamp;
     }
 
+    function isValidImportSource(data) {
+      return data.keys().hasAll(['id', 'propertyId', 'ownerId', 'mapping', 'priceToUsd', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'propertyId', 'ownerId', 'url', 'mapping', 'buildingId', 'priceToUsd', 'lastRunAt', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && isValidId(data.propertyId) && isValidId(data.ownerId)
+        && (!('url' in data) || (data.url is string && data.url.size() <= 500 && (data.url == '' || data.url.matches('https://(docs|drive)[.]google[.]com/.*'))))
+        && data.mapping is map && data.mapping.size() <= 12
+        && (!('buildingId' in data) || isValidId(data.buildingId))
+        && data.priceToUsd is number && data.priceToUsd > 0 && data.priceToUsd <= 1000
+        && data.createdAt is timestamp && data.updatedAt is timestamp;
+    }
+
+    function isValidImportJournal(data) {
+      return data.keys().hasAll(['id', 'propertyId', 'ownerId', 'appliedBy', 'sourceLabel', 'counts', 'lines', 'appliedAt'])
+        && data.keys().hasOnly(['id', 'propertyId', 'ownerId', 'appliedBy', 'sourceLabel', 'counts', 'lines', 'appliedAt'])
+        && isValidId(data.id) && isValidId(data.propertyId) && isValidId(data.ownerId)
+        && data.appliedBy == request.auth.uid
+        && data.sourceLabel is string && data.sourceLabel.size() <= 200
+        && data.counts is map && data.counts.size() <= 10
+        && data.lines is list && data.lines.size() <= 60
+        && data.appliedAt == request.time;
+    }
+
     function isValidProjectOwner(data) {
       return data.keys().hasAll(['uid', 'propertyId', 'since', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly(['uid', 'propertyId', 'dealId', 'unitId', 'since', 'createdAt', 'updatedAt'])
@@ -826,8 +848,9 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id', 'propertyId', 'ownerId', 'typeId', 'buildingId', 'phaseId', 'unitCode', 'floor', 'name',
           'bedrooms', 'bathrooms', 'areaSqm', 'viewType', 'status', 'offers', 'minRentStayDays', 'photos',
-          'approvalStatus', 'createdAt', 'updatedAt'
+          'approvalStatus', 'syncedAt', 'createdAt', 'updatedAt'
         ])
+        && (!('syncedAt' in data) || (data.syncedAt is string && data.syncedAt.size() == 10))
         && (!('approvalStatus' in data) || data.approvalStatus in ['pending', 'approved', 'rejected'])
         && isValidId(data.id) && isValidId(data.propertyId) && isValidId(data.ownerId)
         && (!('typeId' in data) || isValidId(data.typeId))
@@ -1510,6 +1533,32 @@ service cloud.firestore {
           && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
         allow delete: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
           && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
+      }
+
+      match /importSources/{childId} {
+        allow get, list: if isProjectOperator(propertyId);
+        allow create: if isProjectOperator(propertyId) && isValidId(childId)
+          && isValidImportSource(incoming())
+          && incoming().id == childId
+          && incoming().propertyId == propertyId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isProjectOperator(propertyId) && isValidId(childId)
+          && isValidImportSource(incoming())
+          && incoming().id == existing().id
+          && incoming().propertyId == existing().propertyId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+        allow delete: if isProjectOperator(propertyId) && isValidId(childId);
+      }
+
+      match /imports/{childId} {
+        allow get, list: if isProjectOperator(propertyId);
+        allow create: if isProjectOperator(propertyId) && isValidId(childId)
+          && isValidImportJournal(incoming())
+          && incoming().id == childId
+          && incoming().propertyId == propertyId;
       }
 
       match /documents/{childId} {
