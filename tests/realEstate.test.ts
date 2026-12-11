@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { generateBulkUnits, parseUnitsCsv } from '../src/domain/bulkUnits';
+import { buildListingBody } from '../src/domain/unitListing';
 import { test } from 'node:test';
 import {
   canBuyCondoFreehold,
@@ -183,3 +184,44 @@ test('bulk: parses CSV and reports bad rows instead of guessing', () => {
     assert.ok(parseUnitsCsv('B101,1,1,1,0,100', ctx).errors.some((e) => e.includes('area')));
     assert.ok(parseUnitsCsv('B101,1,1,1,40,100\nB101,2,1,1,40,100', ctx).errors.some((e) => e.includes('duplicate')));
   });
+
+const listingBase = {
+  unitCode: 'A-1204', floor: 12, bedrooms: 1, bathrooms: 1, areaSqm: 40, salePrice: 0, tenure: 'leasehold_30' as const,
+  pricePerMonth: 0, minStayDays: 30, pricePerNight: 0,
+};
+
+test('listing: a sale-only apartment gets a resale offer and no rent minimum', () => {
+  const r = buildListingBody({ propertyId: 'p1', uid: 'u1', propertyClass: 'condo', input: { ...listingBase, salePrice: 5_000_000 } });
+  assert.equal(r.errors.length, 0);
+  assert.equal(r.body!.offers.length, 1);
+  assert.equal(r.body!.minRentStayDays, undefined);
+  assert.equal(r.body!.approvalStatus, 'pending');
+});
+
+test('listing: monthly rent is never stored below 30 days', () => {
+  const r = buildListingBody({ propertyId: 'p1', uid: 'u1', propertyClass: 'condo', input: { ...listingBase, pricePerMonth: 30000, minStayDays: 7 } });
+  assert.equal(r.body!.minRentStayDays, 30);
+});
+
+test('listing: a nightly price is refused without a verified hotel licence', () => {
+  const unlicensed = buildListingBody({ propertyId: 'p1', uid: 'u1', propertyClass: 'condo', input: { ...listingBase, pricePerNight: 2000, minStayDays: 1 }, legal: { rentalLicense: 'residential_only' } });
+  assert.deepEqual(unlicensed.errors, ['nightly_not_allowed']);
+  const licensed = buildListingBody({ propertyId: 'p1', uid: 'u1', propertyClass: 'condo', input: { ...listingBase, pricePerNight: 2000, minStayDays: 1 }, legal: { rentalLicense: 'hotel_licensed', reviewedAt: '2026-12-01' } });
+  assert.equal(licensed.errors.length, 0);
+  assert.equal(licensed.body!.minRentStayDays, 1);
+});
+
+test('listing: freehold is refused when the building quota is full or unknown', () => {
+  const r = buildListingBody({ propertyId: 'p1', uid: 'u1', propertyClass: 'condo', input: { ...listingBase, salePrice: 5_000_000, tenure: 'freehold' }, quota: { totalSqm: 1000, foreignSqm: 490 } });
+  assert.deepEqual(r.errors, ['tenure_not_allowed']);
+  const unknown = buildListingBody({ propertyId: 'p1', uid: 'u1', propertyClass: 'condo', input: { ...listingBase, salePrice: 5_000_000, tenure: 'freehold' } });
+  assert.deepEqual(unknown.errors, ['tenure_not_allowed']);
+});
+
+test('listing: needs a code, an area and at least one offer; id is stable per owner and unit', () => {
+  const r = buildListingBody({ propertyId: 'p1', uid: 'u1', propertyClass: 'condo', input: { ...listingBase, unitCode: ' ', areaSqm: 0 } });
+  assert.deepEqual(r.errors.sort(), ['area', 'no_offer', 'unit_code'].sort());
+  const a = buildListingBody({ propertyId: 'p1', uid: 'u1', propertyClass: 'condo', input: { ...listingBase, salePrice: 1 } });
+  const b = buildListingBody({ propertyId: 'p1', uid: 'u1', propertyClass: 'condo', input: { ...listingBase, salePrice: 2 } });
+  assert.equal(a.body!.id, b.body!.id);
+});

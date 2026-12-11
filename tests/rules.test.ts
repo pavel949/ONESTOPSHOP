@@ -11,7 +11,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { deleteDoc, doc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { generateBulkUnits } from '../src/domain/bulkUnits';
 import { buildBuildingBody, buildPhaseBody, buildResaleUnitBody, unitExtrasFor } from '../src/domain/propertyBodies';
 
@@ -348,5 +348,73 @@ describe('bulk units are accepted by the rules', () => {
     };
     await assertSucceeds(write(units.slice(0, 400)));
     await assertSucceeds(write(units.slice(400)));
+  });
+});
+
+describe('units listed by owners inside someone else\'s project', () => {
+  const user = (uid: string) => env.authenticatedContext(uid, { email: `${uid}@example.com`, email_verified: true }).firestore();
+  const listing = (over: Record<string, unknown> = {}) => ({
+    id: 'l1', propertyId: 'prop_ext', ownerId: 'seller1', unitCode: 'A-1204', floor: 12, name: 'A 1204',
+    bedrooms: 1, bathrooms: 1, areaSqm: 40, status: 'available', approvalStatus: 'pending',
+    offers: [{ mode: 'sale', kind: 'resale', price: 5_000_000, tenures: ['leasehold_30'] }],
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...over,
+  });
+  const ref = (db: ReturnType<typeof user>, id = 'l1') => doc(db, 'properties', 'prop_ext', 'listings', id);
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'properties', 'prop_ext'), {
+        id: 'prop_ext', destinationId: 'phuket', title: 'Existing Condo', propertyClass: 'condo', dealModes: ['buy_resale'],
+        area: 'Kata', ownershipType: 'freehold', ownerId: 'developer1', approvalStatus: 'approved',
+        legal: { rentalLicense: 'residential_only' },
+      });
+      await setDoc(doc(db, 'properties', 'prop_draft'), {
+        id: 'prop_draft', destinationId: 'phuket', title: 'Draft', propertyClass: 'condo', dealModes: ['buy_resale'],
+        area: 'Kata', ownershipType: 'freehold', ownerId: 'developer1', approvalStatus: 'pending',
+      });
+    });
+  });
+
+  it('a verified user may add a pending unit to an approved project', async () => {
+    await assertSucceeds(setDoc(ref(user('seller1')), listing()));
+  });
+  it('cannot approve their own unit on creation or later', async () => {
+    await assertFails(setDoc(ref(user('seller1')), listing({ approvalStatus: 'approved' })));
+    await assertSucceeds(setDoc(ref(user('seller1')), listing()));
+    await assertFails(updateDoc(ref(user('seller1')), { approvalStatus: 'approved', updatedAt: serverTimestamp() }));
+  });
+  it('cannot add a unit to a project that is not approved', async () => {
+    await assertFails(setDoc(doc(user('seller1'), 'properties', 'prop_draft', 'listings', 'l1'), listing({ propertyId: 'prop_draft' })));
+  });
+  it('cannot list a unit for someone else', async () => {
+    await assertFails(setDoc(ref(user('seller1')), listing({ ownerId: 'someone_else' })));
+  });
+  it('the project owner approves, and then the public can read it', async () => {
+    await assertSucceeds(setDoc(ref(user('seller1')), listing()));
+    await assertSucceeds(updateDoc(ref(user('developer1')), { approvalStatus: 'approved', updatedAt: serverTimestamp() }));
+    await assertSucceeds(getDocs(query(collection(user('visitor'), 'properties', 'prop_ext', 'listings'), where('approvalStatus', '==', 'approved'))));
+  });
+  it('a pending unit is hidden from other users but visible to its owner and the project owner', async () => {
+    await assertSucceeds(setDoc(ref(user('seller1')), listing()));
+    await assertFails(getDocs(query(collection(user('visitor'), 'properties', 'prop_ext', 'listings'), where('approvalStatus', '==', 'pending'))));
+    await assertSucceeds(getDocs(query(collection(user('seller1'), 'properties', 'prop_ext', 'listings'), where('ownerId', '==', 'seller1'))));
+    await assertSucceeds(getDocs(collection(user('developer1'), 'properties', 'prop_ext', 'listings')));
+  });
+  it('editing an approved unit sends it back to moderation', async () => {
+    await assertSucceeds(setDoc(ref(user('seller1')), listing()));
+    await assertSucceeds(updateDoc(ref(user('developer1')), { approvalStatus: 'approved', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref(user('seller1')), { areaSqm: 41, updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(ref(user('seller1')), { areaSqm: 41, approvalStatus: 'pending', updatedAt: serverTimestamp() }));
+  });
+  it('a nightly rental cannot be offered in a project without a verified hotel licence', async () => {
+    await assertFails(setDoc(ref(user('seller1')), listing({ offers: [{ mode: 'rent', minStayDays: 3, pricePerNight: 2000 }] })));
+    await assertFails(setDoc(ref(user('seller1')), listing({ minRentStayDays: 3, offers: [{ mode: 'rent', minStayDays: 3, pricePerNight: 2000 }] })));
+    await assertFails(setDoc(ref(user('seller1')), listing({ minRentStayDays: 30, offers: [{ mode: 'rent', minStayDays: 3, pricePerNight: 2000 }] })));
+    await assertSucceeds(setDoc(ref(user('seller1')), listing({ minRentStayDays: 30, offers: [{ mode: 'rent', minStayDays: 30, pricePerMonth: 30000 }] })));
+  });
+  it('the owner of the unit can delete it', async () => {
+    await assertSucceeds(setDoc(ref(user('seller1')), listing()));
+    await assertSucceeds(deleteDoc(ref(user('seller1'))));
   });
 });

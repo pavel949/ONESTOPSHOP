@@ -68,6 +68,8 @@ import ProjectInteractiveMap from './ProjectInteractiveMap';
 import CanonicalCalendar from './CanonicalCalendar';
 import ProjectLegalPanel from './ProjectLegalPanel';
 import BulkUnitsModal from './BulkUnitsModal';
+import ProjectListingsPanel from './ProjectListingsPanel';
+import type { PhysicalUnit } from '../types';
 import { fetchPropertyStructure } from '../services/propertyStructure';
 import type { ProjectBuilding, ProjectPhase } from '../types';
 import CurrencyConverterWidget, { InstantPriceConverter } from './CurrencyConverterWidget';
@@ -226,6 +228,7 @@ export default function ProjectProfilePage({
   // Unit filters
   const [phases, setPhases] = useState<ProjectPhase[]>([]);
   const [buildings, setBuildings] = useState<ProjectBuilding[]>([]);
+  const [physicalUnits, setPhysicalUnits] = useState<PhysicalUnit[]>([]);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [phaseFilter, setPhaseFilter] = useState<string>('all');
   const [buildingFilter, setBuildingFilter] = useState<string>('all');
@@ -236,6 +239,7 @@ export default function ProjectProfilePage({
         if (!alive) return;
         setPhases(st.phases);
         setBuildings(st.buildings);
+        setPhysicalUnits(st.units);
       })
       .catch(() => {});
     return () => {
@@ -1211,6 +1215,19 @@ export default function ProjectProfilePage({
           )}
         </section>
       )}
+
+      <ProjectListingsPanel
+        project={project}
+        phases={phases}
+        buildings={buildings}
+        physicalUnits={physicalUnits}
+        phaseFilter={phaseFilter}
+        buildingFilter={buildingFilter}
+        uid={profile?.userId}
+        isOperator={canEdit}
+        isAuthenticated={isAuthenticated}
+        onRequireAuth={onRequireAuth}
+      />
 
       {canEdit && (
         <div className="flex justify-end">
