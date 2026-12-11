@@ -867,3 +867,34 @@ test('readiness: building pointing to a missing phase blocks', () => {
   const r = checkProjectReadiness({ ...READY_BASE, buildings: [{ id: 'b1', phaseId: 'nope' }] });
   assert.equal(r.canPublish, false);
 });
+
+import { canStartRentalOnboarding, listingInputFromUnit, rentalSteps, techPassportFor } from '../src/domain/rentalOnboarding';
+
+test('rental onboarding opens at handover only', () => {
+  assert.equal(canStartRentalOnboarding('paying'), false);
+  assert.equal(canStartRentalOnboarding('handover'), true);
+  assert.equal(canStartRentalOnboarding('closed'), true);
+  assert.equal(canStartRentalOnboarding('lost'), false);
+});
+
+test('tech passport is matched to the unit, not the project', () => {
+  const doc = (id: string, unitId?: string, docType: 'tech_passport' | 'permit' = 'tech_passport') =>
+    ({ id, propertyId: 'p', ownerId: 'o', title: 't', docType, audience: 'owners', url: 'https://x', ...(unitId ? { unitId } : {}) }) as never;
+  assert.equal(techPassportFor([doc('d1'), doc('d2', 'u2'), doc('d3', 'u1', 'permit')], 'u1'), undefined);
+  assert.equal(techPassportFor([doc('d1', 'u1'), doc('d9', 'u1')], 'u1')?.id, 'd9');
+  const steps = rentalSteps({ deal: { stage: 'handover', unitId: 'u1' }, docs: [doc('d1', 'u1')], hasListing: false });
+  assert.deepEqual(steps.map((s) => s.done), [true, true, false]);
+});
+
+test('listing input is prefilled from the unit and is rent-only', () => {
+  const input = listingInputFromUnit(
+    { unitCode: 'A-101', floor: 3, buildingId: 'b1', phaseId: 'p1', bedrooms: 2, bathrooms: 2, areaSqm: 64 },
+    { pricePerMonth: 1500, minStayDays: 90 }
+  );
+  assert.equal(input.salePrice, 0);
+  assert.equal(input.pricePerNight, 0);
+  const { body, errors } = buildListingBody({ propertyId: 'p', uid: 'uid1234567890', input, propertyClass: 'condo' });
+  assert.deepEqual(errors, []);
+  assert.equal(body?.offers.length, 1);
+  assert.equal(body?.offers[0].mode, 'rent');
+});

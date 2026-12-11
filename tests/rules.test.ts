@@ -712,6 +712,12 @@ describe('owners-only content and documents', () => {
     await assertSucceeds(getDocs(query(col, where('audience', '==', 'public'))));
     await assertFails(getDocs(col));
   });
+
+  it('a technical passport is tied to one unit and stays owners-only for owners to read', async () => {
+    await assertSucceeds(setDoc(doc(ownerDb(), 'properties', 'prop_c', 'documents', 'tp1'), document('tp1', 'owners', { docType: 'tech_passport', unitId: 'u_a101' })));
+    await assertFails(setDoc(doc(ownerDb(), 'properties', 'prop_c', 'documents', 'tp2'), document('tp2', 'owners', { docType: 'tech_passport', unitId: 'bad id!' })));
+    await assertFails(setDoc(doc(guest(), 'properties', 'prop_c', 'documents', 'tp3'), document('tp3', 'owners', { docType: 'tech_passport', unitId: 'u_a101', ownerId: 'guestA' })));
+  });
 });
 
 describe('availability import: sources, journal and the sync stamp', () => {

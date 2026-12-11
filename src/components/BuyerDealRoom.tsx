@@ -4,6 +4,7 @@ import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
 import { auth } from '../firebase';
 import ContactActions from './ContactActions';
+import RentalOnboarding from './RentalOnboarding';
 import {
   BUYER_STAGES,
   BUYER_STAGE_HELP,
@@ -292,6 +293,7 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
               </ul>
             </>
           )}
+          <RentalOnboarding deal={deal} uid={uid} projectDocs={projectDocs} />
           <div className="mt-4"><ContactActions topic={{ projectCode: deal.projectCode || deal.projectId, projectTitle: deal.projectTitle, unitName: deal.unitName }} compact /></div>
         </section>
       )}

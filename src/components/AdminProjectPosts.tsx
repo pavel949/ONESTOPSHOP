@@ -73,6 +73,8 @@ export default function AdminProjectPosts({ projects }: { projects: PropertyComp
   const [phases, setPhases] = useState<ProjectPhase[]>([]);
   const [feed, setFeed] = useState<ProjectUpdate[]>([]);
   const [docs, setDocs] = useState<DocumentRecord[]>([]);
+  const [unitChoices, setUnitChoices] = useState<Array<{ id: string; code: string }>>([]);
+  const [docUnitId, setDocUnitId] = useState('');
   const [doc, setDoc] = useState({ title: '', docType: 'brochure' as DocumentType, audience: 'public' as ContentAudience });
 
   const single = selected.length === 1 ? projects.find((p) => p.id === selected[0]) : undefined;
@@ -99,6 +101,7 @@ export default function AdminProjectPosts({ projects }: { projects: PropertyComp
     setFeed(u);
     setDocs(d);
     setPhases(st?.phases ?? []);
+    setUnitChoices((st?.units ?? []).map((x) => ({ id: x.id, code: x.unitCode })).sort((a, b) => a.code.localeCompare(b.code)).slice(0, 500));
   }, []);
 
   useEffect(() => {
@@ -106,6 +109,7 @@ export default function AdminProjectPosts({ projects }: { projects: PropertyComp
       setFeed([]);
       setDocs([]);
       setPhases([]);
+      setUnitChoices([]);
       return;
     }
     void guard(() => reload(single.id));
@@ -316,7 +320,15 @@ export default function AdminProjectPosts({ projects }: { projects: PropertyComp
                 <option value="owners">{t('Только владельцам', 'Owners only')}</option>
               </select>
             </div>
-            <label className={`${btn} inline-block cursor-pointer bg-emerald-600 text-white`}>
+            {doc.docType === 'tech_passport' && (
+              <select className={field} value={docUnitId} onChange={(e) => setDocUnitId(e.target.value)}>
+                <option value="">{t('— юнит (обязательно для техпаспорта) —', '— unit (required for a tech passport) —')}</option>
+                {unitChoices.map((u) => (
+                  <option key={u.id} value={u.id}>{u.code}</option>
+                ))}
+              </select>
+            )}
+            <label className={`${btn} inline-block cursor-pointer bg-emerald-600 text-white ${doc.docType === 'tech_passport' && !docUnitId ? 'pointer-events-none opacity-50' : ''}`}>
               {t('Загрузить файл и добавить', 'Upload a file and add')}
               <input
                 type="file"
@@ -330,6 +342,7 @@ export default function AdminProjectPosts({ projects }: { projects: PropertyComp
                       docType: doc.docType,
                       audience: doc.audience,
                       url: a.url,
+                      ...(doc.docType === 'tech_passport' && docUnitId ? { unitId: docUnitId } : {}),
                     });
                     setDoc({ ...doc, title: '' });
                     await reload(single.id);
