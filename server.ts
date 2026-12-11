@@ -17,8 +17,10 @@ import firebaseConfig from './firebase-applet-config.json';
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import { getApps as getAdminApps } from 'firebase-admin/app';
 import { registerSeoRoutes } from './server/seo';
+import { registerPrerender } from './server/prerender';
+import { readFile } from 'node:fs/promises';
 import { registerAnalyticsRoutes } from './server/analytics';
-import { initLedger, ledgerActive, listApprovedProjectIds, recordAnalyticsEvent, recordPaymentSession, registerLedgerRoutes, registerStripeWebhook, startLedger } from './server/ledger';
+import { initLedger, ledgerActive, getApprovedProjectSummary, listApprovedProjectIds, recordAnalyticsEvent, recordPaymentSession, registerLedgerRoutes, registerStripeWebhook, startLedger } from './server/ledger';
 import { bankWireDetails, promptPayId, publicPaymentRails, thbPerUsd } from './server/paymentConfig';
 import { clientIp, createRateLimiter, securityHeaders } from './server/security';
 
@@ -610,6 +612,13 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
+    let template: string | undefined;
+    registerPrerender(
+      app,
+      async () => (template ??= await readFile(path.join(distPath, 'index.html'), 'utf8')),
+      getApprovedProjectSummary,
+      process.env.APP_URL
+    );
     app.use(express.static(distPath));
     app.get('*', (req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));

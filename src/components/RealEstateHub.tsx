@@ -173,6 +173,8 @@ interface RealEstateHubProps {
   taxonomies?: CanonicalTaxonomiesRegistry;
   externalSearch?: HeroSearchPayload | null;
   externalDealIntent?: 'all' | 'rent_short' | 'rent_long' | 'buy' | null;
+  /** Off-plan projects and developers live in "Покупка и ROI": this opens that tab. */
+  onOpenInvestments?: () => void;
 }
 
 function getClassLabel(
@@ -358,6 +360,7 @@ export default function RealEstateHub({
   taxonomies,
   externalSearch,
   externalDealIntent,
+  onOpenInvestments,
 }: RealEstateHubProps) {
   const { lang, t } = useLanguage();
   const { currency, formatPrice } = useCurrency();
@@ -541,9 +544,9 @@ export default function RealEstateHub({
       } else if (marketMode === 'rent_long') {
         if (!item.dealModes.includes('rent_long') || item.minPricePerMonth <= 0) return false;
       } else if (marketMode === 'buy') {
-        const canBuy =
-          isForSale(item.dealModes);
-        if (!canBuy) return false;
+        // Ready homes only. Off-plan projects are sold from "Покупка и ROI" (audit U2).
+        const readyHome = item.dealModes.some((m) => m === 'buy_resale' || m === 'buy_assignment');
+        if (!isForSale(item.dealModes) || !readyHome) return false;
       }
 
       if (categoryTab === 'hotel_resort') {
@@ -1210,7 +1213,7 @@ export default function RealEstateHub({
                 { id: 'all' as const, label: t('Все', 'All') },
                 { id: 'rent_short' as const, label: t('Пожить', 'Stay'), hint: t('Аренда до месяца', 'Rent for under a month') },
                 { id: 'rent_long' as const, label: t('Переехать', 'Relocate'), hint: t('Аренда от 30 дней', 'Rent for 30+ days') },
-                { id: 'buy' as const, label: t('Купить', 'Buy') },
+                { id: 'buy' as const, label: t('Купить', 'Buy'), hint: t('Готовое жильё. Новостройки: «Покупка и ROI»', 'Ready homes. New builds: "Buy & ROI"') },
               ].map((m) => (
                 <button
                   key={m.id}
@@ -1509,6 +1512,24 @@ export default function RealEstateHub({
       </div>
 
       {/* Results Toolbar: Count, Season Tag & Sort */}
+      {onOpenInvestments && (marketMode === 'buy' || categoryTab === 'buy_new') && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#0F4C4C]/20 bg-[#0F4C4C]/5 px-4 py-3 text-sm">
+          <span className="text-[#14171A]">
+            {t(
+              'Здесь готовое жильё. Новостройки, очереди и застройщики с планом платежей — в разделе «Покупка и ROI».',
+              'This is ready-to-live-in housing. New builds, phases and developers with payment plans are under "Buy & ROI".'
+            )}
+          </span>
+          <button
+            type="button"
+            onClick={onOpenInvestments}
+            className="rounded-lg bg-[#0F4C4C] px-3 py-1.5 text-xs font-semibold text-white"
+          >
+            {t('Открыть «Покупка и ROI»', 'Open "Buy & ROI"')}
+          </button>
+        </div>
+      )}
+
       <div
         id="real-estate-results"
         className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#5E666E] scroll-mt-24"

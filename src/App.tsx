@@ -2979,6 +2979,7 @@ function AppContent() {
                       taxonomies={registries.taxonomies}
                       externalSearch={heroSearchRequest}
                       externalDealIntent={realEstateDealIntent}
+                      onOpenInvestments={() => setActiveTab('investments')}
                     />
                   </div>
                 </motion.div>
