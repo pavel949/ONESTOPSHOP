@@ -308,8 +308,9 @@ service cloud.firestore {
           'calendarOwnership', 'protectionGuaranteeActive', 'partnerConfirmationSlaHours',
           'appliedCommissionPct', 'commissionSource', 'promoId', 'promoDiscountAmount',
           'promoCode', 'paymentMethod', 'paymentReference', 'receiptNumber', 'cancellationReason',
-          'createdAt', 'updatedAt'
+          'unitId', 'createdAt', 'updatedAt'
         ])
+        && (!('unitId' in data) || isValidId(data.unitId))
         && (!('durationUnit' in data) || data.durationUnit in ['months', 'days'])
         && isValidId(data.id)
         && isValidId(data.userId)
@@ -511,7 +512,7 @@ service cloud.firestore {
           'galleryImages', 'highlights', 'houseRules',
           'amenities', 'unitSummaries', 'managedByTeam', 'otaSync',
           'coordinates', 'address', 'googlePlaceId', 'googleMapsUri',
-          'distances', 'videoTours', 'projectSpecs', 'projectDetails', 'facilityGroups',
+          'distances', 'videoTours', 'projectSpecs', 'projectDetails', 'facilityGroups', 'legal',
           'image', 'description', 'ownerId', 'approvalStatus',
           'partnerId', 'calendarOwnership', 'partnerConfirmationSlaHours',
           'commissionOverridePct', 'featuredPriority',
@@ -519,7 +520,7 @@ service cloud.firestore {
         ])
         && isValidId(data.id)
         && (!('propertyCode' in data) || (data.propertyCode is string && data.propertyCode.size() >= 2 && data.propertyCode.size() <= 40))
-        && (!('listingScope' in data) || data.listingScope in ['standalone', 'single_unit_in_project', 'portfolio_in_project', 'full_resort'])
+        && (!('listingScope' in data) || data.listingScope in ['standalone', 'single_unit_in_project', 'portfolio_in_project', 'full_resort', 'hotel'])
         && isValidId(data.destinationId)
         && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
         && data.propertyClass is string && data.propertyClass.size() >= 2 && data.propertyClass.size() <= 40
@@ -560,6 +561,7 @@ service cloud.firestore {
         && (!('projectSpecs' in data) || (data.projectSpecs is map && data.projectSpecs.size() <= 16))
         && (!('projectDetails' in data) || (data.projectDetails is map && data.projectDetails.size() <= 16))
         && (!('facilityGroups' in data) || (data.facilityGroups is list && data.facilityGroups.size() <= 10 && (data.facilityGroups.size() == 0 || data.facilityGroups[0] is map)))
+        && (!('legal' in data) || isValidLegal(data.legal))
         && data.image is string && data.image.size() <= 500
         && data.description is string && data.description.size() >= 1 && data.description.size() <= 2000
         && isValidId(data.ownerId)
@@ -590,10 +592,16 @@ service cloud.firestore {
           'pricePerNight', 'pricePerMonth',
           'salePrice', 'availableCount', 'availabilityStatus',
           'photos', 'floorplanImage', 'videoUrl',
+          'kind', 'buildingId', 'phaseId', 'offers', 'minRentStayDays',
           'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
         && isValidId(data.propertyId)
+        && (!('kind' in data) || data.kind in ['room_category', 'layout'])
+        && (!('buildingId' in data) || isValidId(data.buildingId))
+        && (!('phaseId' in data) || isValidId(data.phaseId))
+        && (!('offers' in data) || (data.offers is list && data.offers.size() <= 12 && (data.offers.size() == 0 || data.offers[0] is map)))
+        && rentStayAllowed(data)
         && isValidId(data.ownerId)
         && (!('unitCode' in data) || (data.unitCode is string && data.unitCode.size() <= 32))
         && (!('building' in data) || (data.building is string && data.building.size() <= 64))
@@ -627,6 +635,89 @@ service cloud.firestore {
         && (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() <= 500))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
+    }
+
+    // Thai Hotel Act: a rental under 30 days needs a hotel licence, so only a project whose licence an
+    // admin has verified (legal.reviewedAt, which owners cannot set) may publish a shorter minimum stay.
+    function rentStayAllowed(data) {
+      return !('minRentStayDays' in data)
+        || (data.minRentStayDays is number && data.minRentStayDays >= 1 && data.minRentStayDays <= 3650
+            && (data.minRentStayDays >= 30
+                || (getAfter(/databases/$(database)/documents/properties/$(data.propertyId)).data.get('legal', {}).get('rentalLicense', 'unknown') == 'hotel_licensed'
+                    && getAfter(/databases/$(database)/documents/properties/$(data.propertyId)).data.get('legal', {}).get('reviewedAt', '') != '')));
+    }
+
+    function isValidLegal(l) {
+      return l is map
+        && l.keys().hasAll(['rentalLicense'])
+        && l.keys().hasOnly(['rentalLicense', 'landTitle', 'condoRegistrationNo', 'reviewedAt', 'notes'])
+        && l.rentalLicense in ['hotel_licensed', 'residential_only', 'unknown']
+        && (!('landTitle' in l) || l.landTitle in ['chanote', 'nor_sor_3_gor', 'nor_sor_3', 'other', 'unknown'])
+        && (!('condoRegistrationNo' in l) || (l.condoRegistrationNo is string && l.condoRegistrationNo.size() <= 60))
+        && (!('reviewedAt' in l) || (l.reviewedAt is string && l.reviewedAt.size() <= 10))
+        && (!('notes' in l) || (l.notes is string && l.notes.size() <= 400));
+    }
+
+    function isValidPhase(data) {
+      return data.keys().hasAll(['id', 'propertyId', 'ownerId', 'name', 'order', 'constructionStage', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'propertyId', 'ownerId', 'name', 'order', 'constructionStage', 'handoverQuarter',
+          'eiaStatus', 'downPaymentPct', 'paymentPlanSteps', 'offPlanUnitsLeft', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && isValidId(data.propertyId) && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.order is number && data.order >= 0 && data.order <= 100
+        && data.constructionStage in ['presale', 'foundation', 'structure', 'finishing', 'handover_ready']
+        && (!('handoverQuarter' in data) || (data.handoverQuarter is string && data.handoverQuarter.size() <= 40))
+        && (!('eiaStatus' in data) || data.eiaStatus in ['approved', 'pending', 'exempt'])
+        && (!('downPaymentPct' in data) || (data.downPaymentPct is number && data.downPaymentPct >= 0 && data.downPaymentPct <= 100))
+        && (!('paymentPlanSteps' in data) || (data.paymentPlanSteps is list && data.paymentPlanSteps.size() <= 20))
+        && (!('offPlanUnitsLeft' in data) || (data.offPlanUnitsLeft is number && data.offPlanUnitsLeft >= 0))
+        && data.createdAt is timestamp && data.updatedAt is timestamp;
+    }
+
+    function isValidBuilding(data) {
+      return data.keys().hasAll(['id', 'propertyId', 'ownerId', 'name', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'propertyId', 'ownerId', 'name', 'phaseId', 'floors', 'foreignQuota', 'legal', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && isValidId(data.propertyId) && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && (!('phaseId' in data) || isValidId(data.phaseId))
+        && (!('floors' in data) || (data.floors is number && data.floors >= 1 && data.floors <= 200))
+        && (!('foreignQuota' in data) || (data.foreignQuota is map
+            && data.foreignQuota.keys().hasAll(['totalSqm', 'foreignSqm'])
+            && data.foreignQuota.keys().hasOnly(['totalSqm', 'foreignSqm', 'asOf'])
+            && data.foreignQuota.totalSqm is number && data.foreignQuota.totalSqm > 0
+            && data.foreignQuota.foreignSqm is number && data.foreignQuota.foreignSqm >= 0
+            && data.foreignQuota.foreignSqm <= data.foreignQuota.totalSqm))
+        && (!('legal' in data) || isValidLegal(data.legal))
+        && data.createdAt is timestamp && data.updatedAt is timestamp;
+    }
+
+    function isValidPhysicalUnit(data) {
+      return data.keys().hasAll(['id', 'propertyId', 'ownerId', 'unitCode', 'status', 'offers', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'propertyId', 'ownerId', 'typeId', 'buildingId', 'phaseId', 'unitCode', 'floor', 'name',
+          'bedrooms', 'bathrooms', 'areaSqm', 'viewType', 'status', 'offers', 'minRentStayDays', 'photos',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && isValidId(data.propertyId) && isValidId(data.ownerId)
+        && (!('typeId' in data) || isValidId(data.typeId))
+        && (!('buildingId' in data) || isValidId(data.buildingId))
+        && (!('phaseId' in data) || isValidId(data.phaseId))
+        && data.unitCode is string && data.unitCode.size() >= 1 && data.unitCode.size() <= 32
+        && (!('floor' in data) || (data.floor is number && data.floor >= 0 && data.floor <= 200))
+        && (!('name' in data) || (data.name is string && data.name.size() <= 120))
+        && (!('bedrooms' in data) || (data.bedrooms is number && data.bedrooms >= 0 && data.bedrooms <= 50))
+        && (!('bathrooms' in data) || (data.bathrooms is number && data.bathrooms >= 0 && data.bathrooms <= 50))
+        && (!('areaSqm' in data) || (data.areaSqm is number && data.areaSqm >= 1 && data.areaSqm <= 100000))
+        && (!('viewType' in data) || (data.viewType is string && data.viewType.size() <= 60))
+        && data.status in ['available', 'reserved', 'sold', 'rented']
+        && data.offers is list && data.offers.size() <= 12 && (data.offers.size() == 0 || data.offers[0] is map)
+        && rentStayAllowed(data)
+        && (!('photos' in data) || (data.photos is list && data.photos.size() <= 10))
+        && data.createdAt is timestamp && data.updatedAt is timestamp;
     }
 
     function isValidCatalogVertical(data) {
@@ -1075,6 +1166,7 @@ service cloud.firestore {
         && incoming().id == propertyId
         && incoming().ownerId == request.auth.uid
         && (incoming().approvalStatus == 'pending' || isAdmin())
+        && (isAdmin() || !('legal' in incoming()) || !('reviewedAt' in incoming().legal))
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser() && isValidId(propertyId) && isValidPropertyComplex(incoming())
@@ -1111,8 +1203,8 @@ service cloud.firestore {
           && isValidPropertyUnit(incoming())
           && incoming().id == unitId
           && incoming().propertyId == propertyId
-          && exists(/databases/$(database)/documents/properties/$(propertyId))
-          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())
+          && existsAfter(/databases/$(database)/documents/properties/$(propertyId))
+          && (getAfter(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())
           && (incoming().ownerId == request.auth.uid || isAdmin())
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
@@ -1125,6 +1217,90 @@ service cloud.firestore {
           && incoming().updatedAt == request.time
           && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
         allow delete: if isVerifiedUser() && isValidId(propertyId) && isValidId(unitId)
+          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
+      }
+
+      match /phases/{childId} {
+        allow get: if isValidId(propertyId) && isValidId(childId)
+          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.approvalStatus == 'approved'
+              || (isVerifiedUser() && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())));
+        allow list: if isValidId(propertyId)
+          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.approvalStatus == 'approved'
+              || (isVerifiedUser() && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())));
+        allow create: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
+          && isValidPhase(incoming())
+          && incoming().id == childId
+          && incoming().propertyId == propertyId
+          && existsAfter(/databases/$(database)/documents/properties/$(propertyId))
+          && (getAfter(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())
+          && (incoming().ownerId == request.auth.uid || isAdmin())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
+          && isValidPhase(incoming())
+          && incoming().id == existing().id
+          && incoming().propertyId == existing().propertyId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
+        allow delete: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
+          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
+      }
+
+      match /buildings/{childId} {
+        allow get: if isValidId(propertyId) && isValidId(childId)
+          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.approvalStatus == 'approved'
+              || (isVerifiedUser() && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())));
+        allow list: if isValidId(propertyId)
+          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.approvalStatus == 'approved'
+              || (isVerifiedUser() && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())));
+        allow create: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
+          && isValidBuilding(incoming())
+          && incoming().id == childId
+          && incoming().propertyId == propertyId
+          && existsAfter(/databases/$(database)/documents/properties/$(propertyId))
+          && (getAfter(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())
+          && (incoming().ownerId == request.auth.uid || isAdmin())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
+          && isValidBuilding(incoming())
+          && incoming().id == existing().id
+          && incoming().propertyId == existing().propertyId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
+        allow delete: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
+          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
+      }
+
+      match /units/{childId} {
+        allow get: if isValidId(propertyId) && isValidId(childId)
+          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.approvalStatus == 'approved'
+              || (isVerifiedUser() && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())));
+        allow list: if isValidId(propertyId)
+          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.approvalStatus == 'approved'
+              || (isVerifiedUser() && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())));
+        allow create: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
+          && isValidPhysicalUnit(incoming())
+          && incoming().id == childId
+          && incoming().propertyId == propertyId
+          && existsAfter(/databases/$(database)/documents/properties/$(propertyId))
+          && (getAfter(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())
+          && (incoming().ownerId == request.auth.uid || isAdmin())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
+          && isValidPhysicalUnit(incoming())
+          && incoming().id == existing().id
+          && incoming().propertyId == existing().propertyId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
+        allow delete: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
           && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
       }
     }

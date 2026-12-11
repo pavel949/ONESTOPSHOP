@@ -971,6 +971,7 @@ function AppContent() {
     await updatePropertyComplex({
       ...params,
       userId: firebaseUser.uid,
+      isAdmin,
     });
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };

@@ -13,6 +13,7 @@ import {
   DeveloperProfile,
   NewDevelopmentSpecs,
 } from '../types';
+import { applySeedStructure, type SeedStructure } from './seedStructure';
 
 export const SEED_DESTINATIONS: DestinationConfig[] = [
   {
@@ -814,7 +815,7 @@ export function buildDefaultRelocationTasks(
   ];
 }
 
-export function buildSeedProperties(ownerId: string): PropertyComplex[] {
+function buildBaseSeedProperties(ownerId: string): PropertyComplex[] {
   return [
     {
       id: 'prop_phuket_resort_1',
@@ -1855,39 +1856,17 @@ export function buildSeedProperties(ownerId: string): PropertyComplex[] {
   ];
 }
 
+export function buildSeedStructure(ownerId: string): SeedStructure {
+  return applySeedStructure(buildBaseSeedProperties(ownerId), ownerId);
+}
+
+export function buildSeedProperties(ownerId: string): PropertyComplex[] {
+  return buildSeedStructure(ownerId).properties;
+}
+
+/** Unit types (room categories and layouts); phases, buildings and units come from buildSeedStructure. */
 export function buildSeedPropertyUnits(ownerId: string): PropertyUnit[] {
-  const complexes = buildSeedProperties(ownerId);
-  const units: PropertyUnit[] = [];
-  for (const complex of complexes) {
-    for (const s of complex.unitSummaries) {
-      units.push({
-        id: s.unitId,
-        propertyId: complex.id,
-        ownerId,
-        unitCode: s.unitCode,
-        building: s.building,
-        floor: s.floor,
-        orientation: s.viewType,
-        furnishing: s.furnishing || 'fully_furnished',
-        availableFrom: s.availableFrom || 'Available Now',
-        minLeaseMonths: s.minLeaseMonths ?? 1,
-        name: s.name,
-        bedrooms: s.bedrooms,
-        bathrooms: s.bathrooms ?? Math.max(1, s.bedrooms),
-        areaSqm: s.areaSqm,
-        viewType: s.viewType || 'Resort View',
-        pricePerNight: s.pricePerNight,
-        pricePerMonth: s.pricePerMonth,
-        salePrice: s.salePrice,
-        availableCount: s.availableCount,
-        availabilityStatus: 'available',
-        photos: s.photos,
-        floorplanImage: s.floorplanImage,
-        videoUrl: s.videoUrl,
-      });
-    }
-  }
-  return units;
+  return buildSeedStructure(ownerId).unitTypes;
 }
 
 const SEED_LOOKUP_MAP: Record<string, PropertyComplex> = Object.fromEntries(

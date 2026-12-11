@@ -14,6 +14,7 @@ import { cert, getApps, initializeApp, applicationDefault, type App } from 'fire
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, FieldValue, type Firestore } from 'firebase-admin/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
+import { minAllowedStayDays, rangesOverlap, stayRange } from '../src/domain/realEstate';
 
 type PaymentMethod = 'card' | 'promptpay_qr' | 'apple_pay' | 'bank_wire' | 'manager_invoice';
 const ONLINE_METHODS: PaymentMethod[] = ['card', 'apple_pay'];
@@ -154,6 +155,51 @@ async function priceFloorFor(inv: InvoiceDoc): Promise<number | null> {
   return null;
 }
 
+/**
+ * Rental rules the browser cannot be trusted with: the Hotel Act minimum stay for the project's
+ * verified licence, and unit capacity across overlapping bookings. Returns a reason or null.
+ */
+async function bookingRuleViolation(inv: InvoiceDoc): Promise<string | null> {
+  const db = adminDb!;
+  const snap = await db.collection('bookings').doc(inv.referenceId).get();
+  if (!snap.exists) return null;
+  const b = snap.data() as {
+    stayId?: string;
+    unitId?: string;
+    checkInDate?: string;
+    durationMonths?: number;
+    durationUnit?: 'months' | 'days';
+  };
+  if (!b.stayId) return null;
+  const propertySnap = await db.collection('properties').doc(b.stayId).get();
+  if (!propertySnap.exists) return null;
+
+  const range = stayRange(b.checkInDate || '', Number(b.durationMonths) || 0, b.durationUnit === 'days' ? 'days' : 'months');
+  if (!range) return null;
+  const minDays = minAllowedStayDays(propertySnap.data()!.legal);
+  if (range.days < minDays) return `Stay is shorter than the ${minDays}-day minimum for this property`;
+
+  if (b.unitId) {
+    const unitSnap = await db.collection('properties').doc(b.stayId).collection('unitTypes').doc(b.unitId).get();
+    const capacity = Math.max(1, Number(unitSnap.data()?.availableCount) || 1);
+    const others = await db
+      .collection('bookings')
+      .where('stayId', '==', b.stayId)
+      .where('unitId', '==', b.unitId)
+      .where('status', 'in', ['pending', 'escrow', 'active'])
+      .limit(500)
+      .get();
+    const overlapping = others.docs.filter((d) => {
+      if (d.id === inv.referenceId) return false;
+      const o = d.data() as { checkInDate?: string; durationMonths?: number; durationUnit?: 'months' | 'days' };
+      const r = stayRange(o.checkInDate || '', Number(o.durationMonths) || 0, o.durationUnit === 'days' ? 'days' : 'months');
+      return r ? rangesOverlap(range, r) : false;
+    }).length;
+    if (overlapping + 1 > capacity) return 'No units left for these dates';
+  }
+  return null;
+}
+
 type SettleState = 'escrow' | 'awaiting_payment' | 'awaiting_transfer' | 'incomplete' | 'review' | 'not_found';
 
 async function loadSessionInvoices(sessionId: string, uid: string) {
@@ -222,6 +268,13 @@ async function settle(sessionId: string, uid: string): Promise<{ state: SettleSt
     if (floor !== null && gross < floor) {
       await db.collection('invoices').doc(inv.id).update({ reviewRequired: true, updatedAt: FieldValue.serverTimestamp() });
       return { state: 'review', message: 'Amount is below the listed price; sent to manual review' };
+    }
+  }
+  for (const inv of invoices) {
+    const violation = await bookingRuleViolation(inv);
+    if (violation) {
+      await db.collection('invoices').doc(inv.id).update({ reviewRequired: true, updatedAt: FieldValue.serverTimestamp() });
+      return { state: 'review', message: violation };
     }
   }
   if (!ONLINE_METHODS.includes(session.paymentMethod)) return { state: 'awaiting_transfer' };

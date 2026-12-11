@@ -66,6 +66,9 @@ import {
 import PropertyMedia from './PropertyMedia';
 import ProjectInteractiveMap from './ProjectInteractiveMap';
 import CanonicalCalendar from './CanonicalCalendar';
+import ProjectLegalPanel from './ProjectLegalPanel';
+import { fetchPropertyStructure } from '../services/propertyStructure';
+import type { ProjectBuilding, ProjectPhase } from '../types';
 import CurrencyConverterWidget, { InstantPriceConverter } from './CurrencyConverterWidget';
 import {
   CheckoutSettlementPanel,
@@ -220,6 +223,23 @@ export default function ProjectProfilePage({
   const [loadingUnits, setLoadingUnits] = useState(false);
 
   // Unit filters
+  const [phases, setPhases] = useState<ProjectPhase[]>([]);
+  const [buildings, setBuildings] = useState<ProjectBuilding[]>([]);
+  const [phaseFilter, setPhaseFilter] = useState<string>('all');
+  const [buildingFilter, setBuildingFilter] = useState<string>('all');
+  useEffect(() => {
+    let alive = true;
+    fetchPropertyStructure(project.id)
+      .then((st) => {
+        if (!alive) return;
+        setPhases(st.phases);
+        setBuildings(st.buildings);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [project.id]);
   const [unitBedFilter, setUnitBedFilter] = useState<'all' | 0 | 1 | 2 | 3>('all');
   const [unitFloorTier, setUnitFloorTier] = useState<'all' | 'low' | 'mid' | 'high'>('all');
   const [unitSort, setUnitSort] = useState<'price_asc' | 'area_desc' | 'floor_desc'>('price_asc');
@@ -363,6 +383,8 @@ export default function ProjectProfilePage({
 
   const filteredUnits = useMemo(() => {
     const list = units.filter((u) => {
+      if (phaseFilter !== 'all' && u.phaseId !== phaseFilter) return false;
+      if (buildingFilter !== 'all' && u.buildingId !== buildingFilter) return false;
       if (unitBedFilter !== 'all') {
         if (unitBedFilter === 3 ? u.bedrooms < 3 : u.bedrooms !== unitBedFilter) return false;
       }
@@ -384,7 +406,7 @@ export default function ProjectProfilePage({
             : x.pricePerMonth || x.pricePerNight * 30 || Number.MAX_SAFE_INTEGER;
       return priceOf(a) - priceOf(b);
     });
-  }, [units, unitBedFilter, unitFloorTier, unitSort, unitTermView]);
+  }, [units, phaseFilter, buildingFilter, unitBedFilter, unitFloorTier, unitSort, unitTermView]);
 
   const selectedUnit = useMemo(() => {
     if (selectedUnitId) {
@@ -1188,6 +1210,14 @@ export default function ProjectProfilePage({
         </section>
       )}
 
+      <ProjectLegalPanel
+        project={project}
+        phases={phases}
+        buildings={buildings}
+        referencePrice={units.filter((u) => u.salePrice > 0).sort((x, y) => x.salePrice - y.salePrice)[0]?.salePrice}
+        referenceSqm={units.filter((u) => u.salePrice > 0).sort((x, y) => x.salePrice - y.salePrice)[0]?.areaSqm}
+      />
+
       {/* SECTION 5: FILTERABLE AVAILABLE UNITS CATALOG + INSTANT BOOKING PANEL */}
       <section
         id="project-available-units"
@@ -1205,6 +1235,37 @@ export default function ProjectProfilePage({
               )}
             </p>
           </div>
+
+          {(phases.length > 1 || buildings.length > 1) && (
+            <div className="flex flex-wrap gap-2 md:order-last md:basis-full">
+              {phases.length > 1 &&
+                [{ id: 'all', name: t('Все фазы', 'All phases') }, ...phases].map((p) => (
+                  <button
+                    key={`ph-${p.id}`}
+                    type="button"
+                    onClick={() => setPhaseFilter(p.id)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer border ${
+                      phaseFilter === p.id ? 'bg-[#14171A] text-white border-[#14171A]' : 'bg-white text-[#14171A] border-[#14171A]/[0.15]'
+                    }`}
+                  >
+                    {p.name}
+                  </button>
+                ))}
+              {buildings.length > 1 &&
+                [{ id: 'all', name: t('Все корпуса', 'All buildings') }, ...buildings].map((b) => (
+                  <button
+                    key={`bd-${b.id}`}
+                    type="button"
+                    onClick={() => setBuildingFilter(b.id)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer border ${
+                      buildingFilter === b.id ? 'bg-[#14171A] text-white border-[#14171A]' : 'bg-white text-[#14171A] border-[#14171A]/[0.15]'
+                    }`}
+                  >
+                    {b.name}
+                  </button>
+                ))}
+            </div>
+          )}
 
           {/* Rate Term Switch */}
           <div className="inline-flex bg-white border border-[#14171A]/[0.1] p-1 rounded-xl shrink-0">

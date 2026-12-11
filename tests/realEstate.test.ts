@@ -1,0 +1,147 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  canBuyCondoFreehold,
+  checkRentOffer,
+  dealModesFromOffers,
+  estimatePurchaseCosts,
+  foreignTenureOptions,
+  leaseNeedsRegistration,
+  minAllowedStayDays,
+  minRentStayDays,
+  offersForIntent,
+  quotaRemainingSqm,
+  rangesOverlap,
+  stayBand,
+  stayRange,
+} from '../src/domain/realEstate';
+import type { UnitOffer } from '../src/types';
+
+test('stay bands follow the 30-day and 1-year lines', () => {
+  assert.equal(stayBand(1), 'short');
+  assert.equal(stayBand(29), 'short');
+  assert.equal(stayBand(30), 'mid');
+  assert.equal(stayBand(364), 'mid');
+  assert.equal(stayBand(365), 'long');
+});
+
+test('only a hotel-licensed project may rent under 30 days', () => {
+  assert.equal(minAllowedStayDays({ rentalLicense: 'hotel_licensed', reviewedAt: '2026-12-11' }), 1);
+  assert.equal(minAllowedStayDays({ rentalLicense: 'hotel_licensed' }), 30, 'unverified licence does not count');
+  assert.equal(minAllowedStayDays({ rentalLicense: 'residential_only' }), 30);
+  assert.equal(minAllowedStayDays(undefined), 30);
+  const daily = { mode: 'rent' as const, minStayDays: 3, pricePerNight: 100 };
+  assert.equal(checkRentOffer(daily, { rentalLicense: 'residential_only' }).code, 'below_hotel_act_minimum');
+  assert.equal(checkRentOffer(daily, { rentalLicense: 'hotel_licensed', reviewedAt: '2026-12-11' }).ok, true);
+  assert.equal(checkRentOffer({ ...daily, minStayDays: 30, pricePerNight: undefined }, undefined).code, 'no_price');
+  assert.equal(checkRentOffer({ ...daily, minStayDays: 30, maxStayDays: 10 }, undefined).code, 'max_below_min');
+});
+
+test('quota is by floor area and unknown quota counts as closed', () => {
+  const q = { totalSqm: 10000, foreignSqm: 4800 };
+  assert.equal(quotaRemainingSqm(q), 100);
+  assert.equal(canBuyCondoFreehold(q, 80), true);
+  assert.equal(canBuyCondoFreehold(q, 120), false);
+  assert.equal(canBuyCondoFreehold(undefined, 40), false);
+  assert.equal(quotaRemainingSqm({ totalSqm: 1000, foreignSqm: 900 }), 0);
+});
+
+test('tenure options differ for condos and villas', () => {
+  assert.deepEqual(foreignTenureOptions('condo', { totalSqm: 10000, foreignSqm: 1000 }, 50), ['freehold', 'leasehold_30']);
+  assert.deepEqual(foreignTenureOptions('condo', { totalSqm: 10000, foreignSqm: 4890 }, 50), ['leasehold_30']);
+  assert.deepEqual(foreignTenureOptions('villa', undefined, 300), ['leasehold_30', 'thai_company']);
+});
+
+test('lease registration is needed only above 3 years', () => {
+  assert.equal(leaseNeedsRegistration(365 * 3), false);
+  assert.equal(leaseNeedsRegistration(365 * 3 + 1), true);
+});
+
+test('purchase costs: freehold splits the transfer fee, seller pays the tax', () => {
+  const c = estimatePurchaseCosts({ price: 10_000_000, tenure: 'freehold', sellerHeldYears: 2 });
+  assert.equal(c.lines.find((l) => l.key === 'transfer_fee')?.amount, 200_000);
+  assert.equal(c.lines.find((l) => l.key === 'seller_tax')?.amount, 330_000);
+  assert.equal(c.buyerTotal, 100_000);
+  assert.equal(c.buyerPct, 1);
+  const old = estimatePurchaseCosts({ price: 10_000_000, tenure: 'freehold', sellerHeldYears: 8 });
+  assert.equal(old.lines.find((l) => l.key === 'seller_tax')?.amount, 50_000);
+});
+
+test('purchase costs: leasehold pays lease registration instead of transfer fee', () => {
+  const c = estimatePurchaseCosts({ price: 10_000_000, tenure: 'leasehold_30' });
+  assert.equal(c.lines.some((l) => l.key === 'transfer_fee'), false);
+  assert.equal(c.lines.find((l) => l.key === 'lease_registration')?.amount, 110_000);
+});
+
+test('offers map to intents and legacy deal modes', () => {
+  const offers: UnitOffer[] = [
+    { mode: 'rent', minStayDays: 1, pricePerNight: 100 },
+    { mode: 'rent', minStayDays: 30, pricePerMonth: 2000 },
+    { mode: 'rent', minStayDays: 365, pricePerYear: 20000 },
+    { mode: 'sale', kind: 'new', price: 1, tenures: ['freehold'] },
+  ];
+  assert.equal(offersForIntent(offers, 'stay').length, 1);
+  assert.equal(offersForIntent(offers, 'relocate').length, 2);
+  assert.equal(offersForIntent(offers, 'buy').length, 1);
+  assert.equal(minRentStayDays(offers), 1);
+  assert.deepEqual(dealModesFromOffers(offers).sort(), ['buy_new', 'rent_long', 'rent_short']);
+});
+
+import { buildSeedStructure } from '../src/data/seedCatalog';
+
+test('seed data obeys its own legal rules', () => {
+  const s = buildSeedStructure('owner');
+  assert.ok(s.phases.length >= 5 && s.buildings.length >= 10 && s.units.length >= 3);
+  for (const p of s.properties) {
+    for (const u of s.unitTypes.filter((t) => t.propertyId === p.id)) {
+      for (const o of u.offers ?? []) {
+        if (o.mode === 'rent') assert.equal(checkRentOffer(o, p.legal).ok, true, `${p.id}/${u.id} rent offer`);
+      }
+      if (u.buildingId) assert.ok(s.buildings.some((b) => b.id === u.buildingId), `${u.id} building exists`);
+      if (u.phaseId) assert.ok(s.phases.some((ph) => ph.id === u.phaseId), `${u.id} phase exists`);
+    }
+  }
+  // Residential condo: no nightly offers at all; licensed resort: has them.
+  const layan = s.unitTypes.filter((u) => u.propertyId === 'prop_phuket_condo_layan');
+  assert.ok(layan.every((u) => (u.minRentStayDays ?? 30) >= 30));
+  const resort = s.unitTypes.filter((u) => u.propertyId === 'prop_phuket_resort_1');
+  assert.ok(resort.some((u) => u.minRentStayDays === 1));
+});
+
+test('seed quotas exercise both outcomes', () => {
+  const s = buildSeedStructure('owner');
+  const bq = (id: string) => s.buildings.find((b) => b.id === id)?.foreignQuota;
+  assert.deepEqual(foreignTenureOptions('condo', bq('prop_phuket_condo_layan_b_wing_b'), 58), ['freehold', 'leasehold_30']);
+  assert.deepEqual(foreignTenureOptions('condo', bq('prop_phuket_condo_layan_b_wing_c'), 112), ['leasehold_30']);
+});
+
+test('stay ranges overlap by night, not by day', () => {
+  const a = stayRange('2027-01-01', 3, 'days')!;
+  assert.deepEqual([a.start, a.end, a.days], ['2027-01-01', '2027-01-04', 3]);
+  const b = stayRange('2027-01-04', 2, 'days')!;
+  assert.equal(rangesOverlap(a, b), false, 'check-out day is free for the next guest');
+  assert.equal(rangesOverlap(a, stayRange('2027-01-03', 2, 'days')!), true);
+  const m = stayRange('2027-01-15', 1, 'months')!;
+  assert.deepEqual([m.end, m.days], ['2027-02-15', 30]);
+  assert.equal(stayRange('nope', 1, 'days'), null);
+});
+
+import { offersFromPrices, unitKindFor } from '../src/domain/realEstate';
+
+test('offersFromPrices never creates a nightly offer without a verified licence', () => {
+  const base = { pricePerNight: 100, pricePerMonth: 2000, salePrice: 0, dealModes: ['rent_short', 'rent_long'] as const, propertyClass: 'condo' as const };
+  const residential = offersFromPrices({ ...base, dealModes: [...base.dealModes], legal: { rentalLicense: 'residential_only' } });
+  assert.equal(residential.length, 1);
+  assert.equal(residential[0].mode === 'rent' && residential[0].minStayDays, 30);
+  const licensed = offersFromPrices({ ...base, dealModes: [...base.dealModes], legal: { rentalLicense: 'hotel_licensed', reviewedAt: '2026-12-11' } });
+  assert.equal(licensed.length, 2);
+});
+
+test('offersFromPrices adds a sale offer with legal tenures', () => {
+  const o = offersFromPrices({
+    pricePerNight: 0, pricePerMonth: 0, salePrice: 5_000_000, dealModes: ['buy_resale'], propertyClass: 'villa',
+  });
+  assert.deepEqual(o, [{ mode: 'sale', kind: 'resale', price: 5_000_000, tenures: ['leasehold_30', 'thai_company'] }]);
+  assert.equal(unitKindFor('hotel'), 'room_category');
+  assert.equal(unitKindFor('condo'), 'layout');
+});

@@ -22,6 +22,7 @@ import {
   ChevronUp,
   Check,
   Sparkles,
+  Scale,
 } from 'lucide-react';
 import {
   BookingRecord,
@@ -32,6 +33,7 @@ import {
   DealMode,
   DistanceCategory,
   EiaApprovalStatus,
+  LegalProfile,
   ListingScope,
   NewDevelopmentSpecs,
   OwnershipType,
@@ -48,6 +50,9 @@ import {
 } from '../types';
 import { CURATED_PHOTO_PRESETS, FLOORPLAN_PRESETS, resolveListingImage } from '../assets/media';
 import { fetchPropertyUnits } from '../services/firestoreService';
+import { fetchPropertyStructure, type BuildingDraft, type PhaseDraft } from '../services/propertyStructure';
+import { minAllowedStayDays } from '../domain/realEstate';
+import { ProjectRulesStep } from './studio/ProjectRulesStep';
 import {
   generateUniquePropertyCode,
   getPropertyDisplayCode,
@@ -94,6 +99,7 @@ export interface StudioUnitDraft {
 export interface AdminPropertyStudioSubmitPayload {
   complex: Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'image' | 'rating'>;
   units: StudioUnitDraft[];
+  structure: { phases: PhaseDraft[]; buildings: BuildingDraft[] };
 }
 
 interface AdminPropertyStudioModalProps {
@@ -108,11 +114,13 @@ interface AdminPropertyStudioModalProps {
   onCreateComplex: (params: {
     complex: Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'image' | 'rating'>;
     units: StudioUnitDraft[];
+    structure: { phases: PhaseDraft[]; buildings: BuildingDraft[] };
   }) => Promise<void>;
   onUpdateComplex?: (params: {
     propertyId: string;
     patch: Partial<Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'rating' | 'image'>>;
     units: StudioUnitDraft[];
+    structure: { phases: PhaseDraft[]; buildings: BuildingDraft[] };
   }) => Promise<void>;
 }
 
@@ -180,7 +188,7 @@ const DEFAULT_HOUSE_RULES = [
   'Passport copy required for local TM30 registration',
 ];
 
-type StudioStep = 'scope_location' | 'project_details' | 'units' | 'rates_calendar' | 'media';
+type StudioStep = 'scope_location' | 'project_details' | 'rules' | 'units' | 'rates_calendar' | 'media';
 
 const DEFAULT_COORDS: Record<string, { lat: number; lng: number }> = {
   phuket: { lat: 7.9912, lng: 98.2945 },
@@ -316,6 +324,9 @@ export default function AdminPropertyStudioModal({
 
   // TAB 3: Units & Unit-Level Details (Airbnb Parity)
   const [units, setUnits] = useState<StudioUnitDraft[]>([createDefaultUnit(0, 220)]);
+  const [legal, setLegal] = useState<LegalProfile>({ rentalLicense: 'residential_only' });
+  const [phases, setPhases] = useState<PhaseDraft[]>([]);
+  const [buildings, setBuildings] = useState<BuildingDraft[]>([]);
   const [unitPhotoDrafts, setUnitPhotoDrafts] = useState<Record<number, string>>({});
 
   // TAB 4: Rates, Discounts & Canonical Calendar
@@ -390,6 +401,15 @@ export default function AdminPropertyStudioModal({
               : 'single_unit_in_project');
 
       setListingScope(inferredScope);
+      setLegal(initialComplex.legal ?? { rentalLicense: 'unknown' });
+      setPhases([]);
+      setBuildings([]);
+      fetchPropertyStructure(initialComplex.id)
+        .then((st) => {
+          setPhases(st.phases.map(({ propertyId: _p, ownerId: _o, ...rest }) => rest));
+          setBuildings(st.buildings.map(({ propertyId: _p, ownerId: _o, ...rest }) => rest));
+        })
+        .catch(() => undefined);
       setPropertyCode(getPropertyDisplayCode(initialComplex));
       setTitle(initialComplex.title);
       setPropertyClass(initialComplex.propertyClass);
@@ -658,6 +678,9 @@ export default function AdminPropertyStudioModal({
         { label: 'International Airport', category: 'airport', distanceKm: 18.0, driveMinutes: 25 },
       ]);
       setUnits([createDefaultUnit(0, 240)]);
+      setLegal({ rentalLicense: 'residential_only' });
+      setPhases([]);
+      setBuildings([]);
       setBaseNightlyRate(240);
       setWeekendNightlyRate(275);
       setPeakNightlyRate(310);
@@ -755,6 +778,9 @@ export default function AdminPropertyStudioModal({
   if (!isOpen) return null;
 
   const isStandalone = listingScope === 'standalone';
+  const isHotelScope = listingScope === 'hotel' || listingScope === 'full_resort';
+  // An admin's save stamps the licence as verified, so for them the declared licence is enough.
+  const nightlyAllowed = isAdmin ? legal.rentalLicense === 'hotel_licensed' : minAllowedStayDays(legal) <= 1;
   const isSingleUnitScope = listingScope === 'standalone' || listingScope === 'single_unit_in_project';
 
   const handleSelectScope = (nextScope: ListingScope) => {
@@ -766,8 +792,13 @@ export default function AdminPropertyStudioModal({
       setTotalUnitsSpec(1);
       setBuildingsSpec(1);
       setFloorsSpec(2);
+    } else if (nextScope === 'hotel') {
+      setPropertyClass('hotel');
+      setOwnershipType('hotel_managed');
+      setDealModes(['rent_short', 'rent_long']);
+      setLegal((l) => ({ ...l, rentalLicense: 'hotel_licensed', reviewedAt: undefined }));
     } else if (nextScope === 'full_resort') {
-      if (propertyClass !== 'resort' && propertyClass !== 'hotel') {
+      if (propertyClass !== 'resort') {
         setPropertyClass('resort');
       }
     } else if (nextScope === 'single_unit_in_project' || nextScope === 'portfolio_in_project') {
@@ -954,9 +985,15 @@ export default function AdminPropertyStudioModal({
       return;
     }
 
-    const supportsNightly = dealModes.includes('rent_short');
-    const supportsMonthly = dealModes.includes('rent_long');
-    const supportsSale = dealModes.includes('buy_new') || dealModes.includes('buy_resale');
+    // Without a verified hotel licence a stay under 30 days is not allowed: nightly rent becomes monthly.
+    const effectiveDealModes: DealMode[] = nightlyAllowed
+      ? dealModes
+      : dealModes.includes('rent_short')
+        ? [...dealModes.filter((m) => m !== 'rent_short'), ...(dealModes.includes('rent_long') ? [] : (['rent_long'] as DealMode[]))]
+        : dealModes;
+    const supportsNightly = effectiveDealModes.includes('rent_short');
+    const supportsMonthly = effectiveDealModes.includes('rent_long');
+    const supportsSale = effectiveDealModes.includes('buy_new') || effectiveDealModes.includes('buy_resale');
 
     const normalizedUnits: StudioUnitDraft[] = units.slice(0, 20).map((u) => ({
       ...u,
@@ -1054,7 +1091,8 @@ export default function AdminPropertyStudioModal({
       destinationId,
       title: title.trim(),
       propertyClass,
-      dealModes,
+      dealModes: effectiveDealModes,
+      legal,
       area: area.trim() || 'Bangtao',
       ownershipType,
       ...(developerOrBrand.trim() ? { developerOrBrand: developerOrBrand.trim() } : {}),
@@ -1152,6 +1190,7 @@ export default function AdminPropertyStudioModal({
           propertyId: initialComplex.id,
           patch: complexPayload,
           units: normalizedUnits,
+          structure: { phases, buildings },
         });
         setSavedMessage(
           t(
@@ -1163,6 +1202,7 @@ export default function AdminPropertyStudioModal({
         await onCreateComplex({
           complex: complexPayload,
           units: normalizedUnits,
+          structure: { phases, buildings },
         });
         setSavedMessage(
           isAdmin
@@ -1196,9 +1236,16 @@ export default function AdminPropertyStudioModal({
       label: isStandalone ? t('2. Территория и доступ', '2. Access & Grounds') : t('2. Комплекс и доступ', '2. Complex & Access'),
       icon: Shield,
     },
-    { id: 'units', label: t(`3. Юниты (${units.length})`, `3. Units (${units.length})`), icon: Layers },
-    { id: 'rates_calendar', label: t('4. Тарифы и Календарь', '4. Rates & Calendar'), icon: DollarSign },
-    { id: 'media', label: t(`5. Медиа (${galleryImages.length})`, `5. Media (${galleryImages.length})`), icon: ImageIcon },
+    { id: 'rules', label: t('3. Правила и структура', '3. Rules & Structure'), icon: Scale },
+    {
+      id: 'units',
+      label: isHotelScope
+        ? t(`4. Категории номеров (${units.length})`, `4. Room categories (${units.length})`)
+        : t(`4. Юниты (${units.length})`, `4. Units (${units.length})`),
+      icon: Layers,
+    },
+    { id: 'rates_calendar', label: t('5. Тарифы и Календарь', '5. Rates & Calendar'), icon: DollarSign },
+    { id: 'media', label: t(`6. Медиа (${galleryImages.length})`, `6. Media (${galleryImages.length})`), icon: ImageIcon },
   ];
 
   const stepIndex = stepsMeta.findIndex((s) => s.id === step);
@@ -1317,13 +1364,13 @@ export default function AdminPropertyStudioModal({
                   <label className="text-[#14171A] font-semibold block">
                     {t('Что именно вы размещаете?', 'What are you listing?')}
                   </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
                     {[
                       {
                         id: 'standalone' as ListingScope,
                         icon: Home,
-                        title: t('Отдельный объект', 'Standalone Property'),
-                        desc: t('Вилла, дом или таунхаус вне ЖК', 'Independent villa, house, or townhouse'),
+                        title: t('Вилла или квартира', 'Villa or Apartment'),
+                        desc: t('Один отдельный объект вне комплекса', 'One independent property outside a complex'),
                       },
                       {
                         id: 'single_unit_in_project' as ListingScope,
@@ -1339,9 +1386,15 @@ export default function AdminPropertyStudioModal({
                       },
                       {
                         id: 'full_resort' as ListingScope,
+                        icon: Building2,
+                        title: t('Комплекс / курорт', 'Complex / Resort'),
+                        desc: t('Фазы, корпуса, планировки и юниты', 'Phases, buildings, layouts and units'),
+                      },
+                      {
+                        id: 'hotel' as ListingScope,
                         icon: Hotel,
-                        title: t('Весь резорт / Отель', 'Full Resort / Hotel'),
-                        desc: t('Категории номеров и весь комплекс', 'Full resort/hotel room categories'),
+                        title: t('Отель', 'Hotel'),
+                        desc: t('Категории номеров с количеством и тарифами', 'Room categories with counts and rates'),
                       },
                     ].map((sc) => {
                       const Icon = sc.icon;
@@ -2199,6 +2252,21 @@ export default function AdminPropertyStudioModal({
             {/* ================================================================= */}
             {/* TAB 3: UNITS & UNIT-LEVEL DETAILS (AIRBNB PARITY)                 */}
             {/* ================================================================= */}
+            {step === 'rules' && (
+              <ProjectRulesStep
+                isAdmin={isAdmin}
+                propertyClass={propertyClass}
+                listingScope={listingScope}
+                legal={legal}
+                legalLocked={isEditMode && !isAdmin}
+                onLegal={setLegal}
+                phases={phases}
+                onPhases={setPhases}
+                buildings={buildings}
+                onBuildings={setBuildings}
+              />
+            )}
+
             {step === 'units' && (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2322,13 +2390,26 @@ export default function AdminPropertyStudioModal({
                               </div>
                               <div className="sm:col-span-2">
                                 <label className="text-[#5E666E] block mb-1">{t('Корпус / Зона', 'Building')}</label>
-                                <input
-                                  type="text"
-                                  value={unit.building || ''}
-                                  onChange={(e) => updateUnitRow(idx, { building: e.target.value })}
-                                  placeholder={t('Корпус A', 'Bldg A')}
-                                  className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
-                                />
+                                {buildings.length > 0 ? (
+                                  <select
+                                    value={unit.building || ''}
+                                    onChange={(e) => updateUnitRow(idx, { building: e.target.value || undefined })}
+                                    className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
+                                  >
+                                    <option value="">{t('Не выбран', 'Not set')}</option>
+                                    {buildings.map((b) => (
+                                      <option key={b.id} value={b.name}>{b.name}</option>
+                                    ))}
+                                  </select>
+                                ) : (
+                                  <input
+                                    type="text"
+                                    value={unit.building || ''}
+                                    onChange={(e) => updateUnitRow(idx, { building: e.target.value })}
+                                    placeholder={t('Корпус A', 'Bldg A')}
+                                    className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
+                                  />
+                                )}
                               </div>
                               <div className="sm:col-span-1">
                                 <label className="text-[#5E666E] block mb-1">{t('Этаж', 'Floor')}</label>
@@ -2506,7 +2587,8 @@ export default function AdminPropertyStudioModal({
                                 <input
                                   type="number"
                                   min={0}
-                                  disabled={!dealModes.includes('rent_short')}
+                                  disabled={!dealModes.includes('rent_short') || !nightlyAllowed}
+                                  title={nightlyAllowed ? undefined : t('Нужна подтверждённая лицензия отеля', 'Needs a verified hotel licence')}
                                   value={unit.pricePerNight}
                                   onChange={(e) => updateUnitRow(idx, { pricePerNight: Number(e.target.value) })}
                                   className="w-full px-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded font-mono text-[#0F4C4C] disabled:opacity-40"
