@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Scale, ShieldCheck, ShieldAlert, Building2 } from 'lucide-react';
 import type { PropertyComplex, ProjectBuilding, ProjectPhase, Tenure } from '../types';
 import {
@@ -9,7 +9,6 @@ import {
   quotaRemainingSqm,
   quotaUsedPct,
 } from '../domain/realEstate';
-import { fetchPropertyStructure } from '../services/propertyStructure';
 import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
 
@@ -20,32 +19,20 @@ import { useCurrency } from '../currency';
  */
 export default function ProjectLegalPanel({
   project,
+  phases,
+  buildings,
   referencePrice,
   referenceSqm,
 }: {
   project: PropertyComplex;
+  phases: ProjectPhase[];
+  buildings: ProjectBuilding[];
   referencePrice?: number;
   referenceSqm?: number;
 }) {
   const { t } = useLanguage();
   const { formatPrice } = useCurrency();
-  const [phases, setPhases] = useState<ProjectPhase[]>([]);
-  const [buildings, setBuildings] = useState<ProjectBuilding[]>([]);
   const [tenure, setTenure] = useState<Tenure | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-    fetchPropertyStructure(project.id)
-      .then((s) => {
-        if (!alive) return;
-        setPhases(s.phases);
-        setBuildings(s.buildings);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [project.id]);
 
   const legal = project.legal;
   const verified = Boolean(legal?.reviewedAt);

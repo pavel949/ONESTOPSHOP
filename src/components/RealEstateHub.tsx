@@ -1174,9 +1174,9 @@ export default function RealEstateHub({
             <div className="inline-flex flex-wrap bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1 rounded-xl">
               {[
                 { id: 'all' as const, label: t('Все объекты', 'All') },
-                { id: 'rent_short' as const, label: t('Жильё для отпуска', 'Holiday Stays') },
-                { id: 'rent_long' as const, label: t('Долгосрочная аренда', 'Long-Term Lease') },
-                { id: 'buy' as const, label: t('Покупка', 'Buy') },
+                { id: 'rent_short' as const, label: t('Пожить (до месяца)', 'Stay (under a month)') },
+                { id: 'rent_long' as const, label: t('Переехать (от 30 дней)', 'Relocate (30+ days)') },
+                { id: 'buy' as const, label: t('Купить', 'Buy') },
               ].map((m) => (
                 <button
                   key={m.id}
