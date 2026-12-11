@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Building2, CalendarClock, HardHat, ShieldCheck } from 'lucide-react';
 import { deriveProjectStatus, unitsLeft } from '../domain/deals';
+import { dataAsOf, daysSince } from '../domain/unitImport';
 import { DOC_TYPE_LABEL, POST_KIND_LABEL, activeOffers, feedWithoutOffers, localizedPost } from '../domain/projectContent';
 import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
@@ -69,6 +70,8 @@ export default function ProjectStatusPanel({
 
   const forSale = project.dealModes.some((m) => m.startsWith('buy'));
   const left = units.length ? unitsLeft(units) : specs?.offPlanUnitsLeft;
+  const asOf = dataAsOf(units);
+  const asOfDays = daysSince(asOf);
   const steps = specs?.paymentPlanSteps ?? [];
   const entryPrice = project.minSalePrice > 0 ? project.minSalePrice : 0;
   const viewer = { seesOwnersContent };
@@ -131,6 +134,12 @@ export default function ProjectStatusPanel({
           <Fact label={t('Квота иностранцев', 'Foreign quota')} value={`${specs.foreignFreeholdQuotaPct}%`} />
         )}
       </dl>
+      {asOf && forSale && (
+        <p className={`text-xs ${asOfDays !== undefined && asOfDays > 14 ? 'text-amber-700' : 'text-[#5E666E]'}`}>
+          {t(`Наличие подтверждено ${asOf}`, `Availability confirmed ${asOf}`)}
+          {asOfDays !== undefined && asOfDays > 14 ? t(' — уточняйте у менеджера', ' — please confirm with our team') : ''}
+        </p>
+      )}
 
       {steps.length > 0 && (
         <div>

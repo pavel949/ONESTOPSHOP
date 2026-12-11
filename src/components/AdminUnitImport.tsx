@@ -1,0 +1,390 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLanguage } from '../i18n';
+import { useCurrency } from '../currency';
+import {
+  IMPORT_FIELDS,
+  IMPORT_FIELD_LABEL,
+  autoMapColumns,
+  dataAsOf,
+  daysSince,
+  detectHeaderRow,
+  diffUnits,
+  heldUnitIdsFrom,
+  rowsFromTable,
+  type ColumnMapping,
+  type ImportDiff,
+  type ImportField,
+  type UnitChange,
+} from '../domain/unitImport';
+import { fetchDeals } from '../services/projectChain';
+import { fetchPropertyStructure } from '../services/propertyStructure';
+import {
+  applyUnitImport,
+  fetchImportJournal,
+  fetchImportSource,
+  saveImportSource,
+  tableFromFile,
+  tableFromLink,
+} from '../services/unitImport';
+import type { PropertyStructure } from '../domain/propertyBodies';
+import type { ImportJournalEntry, PropertyComplex } from '../types';
+
+const field = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900';
+const btn = 'rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50';
+
+const ERROR_TEXT: Record<string, { ru: string; en: string }> = {
+  bad_link: { ru: 'Это не ссылка на Google Таблицу или Drive.', en: 'This is not a Google Sheet or Drive link.' },
+  not_shared: { ru: 'Файл закрыт. Откройте доступ «Все, у кого есть ссылка», либо загрузите файл.', en: 'The file is private. Share it as "anyone with the link", or upload the file.' },
+  too_large: { ru: 'Файл больше 5 МБ.', en: 'File is over 5 MB.' },
+  not_configured: { ru: 'Серверная загрузка по ссылке не настроена. Загрузите файл.', en: 'Server link import is not configured. Upload the file.' },
+  upstream: { ru: 'Google не ответил. Попробуйте ещё раз или загрузите файл.', en: 'Google did not answer. Try again or upload the file.' },
+};
+
+const KIND_LABEL: Record<UnitChange['kind'], { ru: string; en: string }> = {
+  new: { ru: 'Новый', en: 'New' },
+  status: { ru: 'Статус', en: 'Status' },
+  price: { ru: 'Цена', en: 'Price' },
+  details: { ru: 'Параметры', en: 'Details' },
+  blocked: { ru: 'Пропущен', en: 'Skipped' },
+  unchanged: { ru: 'Без изменений', en: 'Unchanged' },
+};
+
+const NOTE_TEXT: Record<string, { ru: string; en: string }> = {
+  held_by_deal: { ru: 'держит сделка: статус не меняем', en: 'held by a deal: status kept' },
+  price_jump: { ru: 'цена изменилась более чем на 25%', en: 'price moved by more than 25%' },
+  ambiguous: { ru: 'несколько юнитов с таким номером: укажите корпус', en: 'several units share this code: pick a building' },
+  no_building: { ru: 'корпус из файла не найден', en: 'building from the file not found' },
+};
+
+/** Availability import: sheet or file in, readable "what will change" out, applied only after the admin agrees. */
+export default function AdminUnitImport({ projects, currentUid }: { projects: PropertyComplex[]; currentUid: string }) {
+  const { t, lang } = useLanguage();
+  const { formatPrice } = useCurrency();
+  const L = lang === 'ru' ? 'ru' : 'en';
+  const [projectId, setProjectId] = useState('');
+  const [structure, setStructure] = useState<PropertyStructure | null>(null);
+  const [heldIds, setHeldIds] = useState<Set<string>>(new Set());
+  const [journal, setJournal] = useState<ImportJournalEntry[]>([]);
+  const [url, setUrl] = useState('');
+  const [buildingId, setBuildingId] = useState('');
+  const [sheetPerUsd, setSheetPerUsd] = useState('1');
+  const [table, setTable] = useState<string[][] | null>(null);
+  const [sourceLabel, setSourceLabel] = useState('');
+  const [headerRow, setHeaderRow] = useState(0);
+  const [mapping, setMapping] = useState<ColumnMapping>({});
+  const [allowNew, setAllowNew] = useState(false);
+  const [updateDetails, setUpdateDetails] = useState(false);
+  const [skipJumps, setSkipJumps] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const project = projects.find((p) => p.id === projectId);
+
+  const guard = useCallback(
+    async (fn: () => Promise<void>) => {
+      setError('');
+      setNotice('');
+      setBusy(true);
+      try {
+        await fn();
+      } catch (e) {
+        const code = e instanceof Error ? e.message : '';
+        const known = ERROR_TEXT[code];
+        setError(known ? known[L] : e instanceof Error && code ? code : t('Не удалось выполнить', 'Could not complete'));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [L, t]
+  );
+
+  const load = useCallback(
+    async (id: string) => {
+      const [st, deals, source, entries] = await Promise.all([
+        fetchPropertyStructure(id),
+        fetchDeals(currentUid, true).catch(() => []),
+        fetchImportSource(id).catch(() => null),
+        fetchImportJournal(id).catch(() => []),
+      ]);
+      setStructure(st);
+      setHeldIds(heldUnitIdsFrom(deals.filter((d) => d.projectId === id)));
+      setJournal(entries);
+      if (source) {
+        setUrl(source.url ?? '');
+        setBuildingId(source.buildingId ?? '');
+        setSheetPerUsd(source.priceToUsd > 0 ? String(Math.round((1 / source.priceToUsd) * 1000) / 1000) : '1');
+      }
+    },
+    [currentUid]
+  );
+
+  useEffect(() => {
+    setTable(null);
+    setStructure(null);
+    setUrl('');
+    setBuildingId('');
+    if (projectId) void guard(() => load(projectId));
+  }, [projectId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const acceptTable = (rows: string[][], label: string) => {
+    if (!rows.length) throw new Error(t('Файл пустой', 'The file is empty'));
+    const h = detectHeaderRow(rows);
+    setTable(rows);
+    setSourceLabel(label);
+    setHeaderRow(h);
+    setMapping(autoMapColumns(rows[h]));
+  };
+
+  const priceToUsd = useMemo(() => {
+    const n = Number(sheetPerUsd.replace(',', '.'));
+    return Number.isFinite(n) && n > 0 ? 1 / n : 1;
+  }, [sheetPerUsd]);
+
+  const headers = table?.[headerRow] ?? [];
+  const parsed = useMemo(
+    () => (table ? rowsFromTable(table.slice(headerRow + 1), mapping, { priceToUsd }) : null),
+    [table, headerRow, mapping, priceToUsd]
+  );
+
+  const buildingByLabel = useMemo(
+    () => Object.fromEntries((structure?.buildings ?? []).map((b) => [b.name.trim().toLowerCase(), b.id])),
+    [structure]
+  );
+
+  const diff: ImportDiff | null = useMemo(() => {
+    if (!parsed || !structure) return null;
+    return diffUnits(parsed.rows, {
+      existing: structure.units,
+      heldUnitIds: heldIds,
+      buildingId: buildingId || undefined,
+      buildingByLabel,
+      allowNew,
+      updateDetails,
+    });
+  }, [parsed, structure, heldIds, buildingId, buildingByLabel, allowNew, updateDetails]);
+
+  const asOf = structure ? dataAsOf(structure.units) : undefined;
+  const age = daysSince(asOf);
+
+  const apply = () =>
+    guard(async () => {
+      if (!diff || !project || !structure) return;
+      const confirmedUnitIds = diff.changes.map((c) => c.unitId).filter(Boolean) as string[];
+      const phaseId = buildingId ? structure.buildings.find((b) => b.id === buildingId)?.phaseId : undefined;
+      const res = await applyUnitImport({
+        propertyId: project.id,
+        ownerId: project.ownerId,
+        diff,
+        existing: structure.units,
+        confirmedUnitIds,
+        buildingId: buildingId || undefined,
+        phaseId,
+        skipPriceJumps: skipJumps,
+        sourceLabel,
+      });
+      await saveImportSource(project.id, project.ownerId, { url, mapping: mapping as Record<string, number>, buildingId: buildingId || undefined, priceToUsd });
+      await load(project.id);
+      setTable(null);
+      setNotice(t(`Применено: записей ${res.written}. Журнал обновлён.`, `Applied: ${res.written} records. Journal updated.`));
+    });
+
+  const changes = diff?.changes.filter((c) => c.kind !== 'unchanged') ?? [];
+  const writes = diff ? diff.counts.new + diff.counts.status + diff.counts.price + diff.counts.details : 0;
+
+  return (
+    <div className="space-y-6 text-slate-900">
+      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {notice && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{notice}</p>}
+
+      <section className="space-y-2">
+        <h3 className="text-base font-semibold">{t('1. Проект', '1. Project')}</h3>
+        <select className={field} value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+          <option value="">{t('Выберите проект', 'Select a project')}</option>
+          {projects.map((p) => (
+            <option key={p.id} value={p.id}>{p.title}</option>
+          ))}
+        </select>
+        {project && structure && (
+          <p className="text-xs text-slate-600">
+            {t(`Юнитов в базе: ${structure.units.length}. `, `Units in the database: ${structure.units.length}. `)}
+            {asOf
+              ? t(`Данные на ${asOf}${age !== undefined ? ` (${age} дн. назад)` : ''}.`, `Data as of ${asOf}${age !== undefined ? ` (${age} days ago)` : ''}.`)
+              : t('Ни разу не сверялось с таблицей застройщика.', 'Never checked against the developer sheet.')}
+            {age !== undefined && age > 14 && <span className="ml-1 font-semibold text-amber-700">{t('Данные устарели.', 'Data is stale.')}</span>}
+          </p>
+        )}
+      </section>
+
+      {project && structure && (
+        <section className="space-y-3">
+          <h3 className="text-base font-semibold">{t('2. Источник', '2. Source')}</h3>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-2">
+              <label className="text-xs font-medium text-slate-600">{t('Ссылка на Google Таблицу или файл Drive (доступ «по ссылке»)', 'Google Sheet or Drive file link (shared "anyone with the link")')}</label>
+              <input className={field} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/…" />
+              <button
+                type="button"
+                disabled={busy || !url.trim()}
+                className={`${btn} bg-slate-900 text-white`}
+                onClick={() => guard(async () => acceptTable(await tableFromLink(url.trim()), url.trim()))}
+              >
+                {t('Загрузить по ссылке', 'Load from link')}
+              </button>
+            </div>
+            <div className="space-y-2">
+              <label className="text-xs font-medium text-slate-600">{t('Или файл Excel / CSV (то, что прислали в Telegram)', 'Or an Excel / CSV file (what was sent in Telegram)')}</label>
+              <input
+                className={field}
+                type="file"
+                accept=".xlsx,.csv,.tsv,.txt"
+                disabled={busy}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void guard(async () => acceptTable(await tableFromFile(f), f.name));
+                  e.target.value = '';
+                }}
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-slate-600">{t('Корпус (если файл про один корпус)', 'Building (if the file covers one building)')}</label>
+              <select className={field} value={buildingId} onChange={(e) => setBuildingId(e.target.value)}>
+                <option value="">{t('Все корпуса / колонка «Корпус» в файле', 'All buildings / building column in the file')}</option>
+                {structure.buildings.map((b) => (
+                  <option key={b.id} value={b.id}>{b.name}</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-slate-600">{t('Валюта файла: сколько единиц в 1 USD (USD = 1, THB ≈ 35)', 'File currency: units per 1 USD (USD = 1, THB ≈ 35)')}</label>
+              <input className={field} inputMode="decimal" value={sheetPerUsd} onChange={(e) => setSheetPerUsd(e.target.value)} />
+            </div>
+          </div>
+        </section>
+      )}
+
+      {table && parsed && diff && (
+        <>
+          <section className="space-y-3">
+            <h3 className="text-base font-semibold">{t('3. Колонки', '3. Columns')}</h3>
+            <p className="text-xs text-slate-500">
+              {t('Сопоставление угадано по заголовкам и сохранится для этого проекта. Строка заголовков: ', 'Mapping is guessed from headers and saved for this project. Header row: ')}
+              <input
+                className="mx-1 w-14 rounded border border-slate-300 px-1 py-0.5 text-slate-900"
+                type="number"
+                min={1}
+                max={Math.min(10, table.length)}
+                value={headerRow + 1}
+                onChange={(e) => {
+                  const h = Math.max(0, Math.min(table.length - 1, Number(e.target.value) - 1));
+                  setHeaderRow(h);
+                  setMapping(autoMapColumns(table[h]));
+                }}
+              />
+            </p>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {IMPORT_FIELDS.map((f: ImportField) => (
+                <label key={f} className="space-y-1 text-xs font-medium text-slate-600">
+                  {IMPORT_FIELD_LABEL[f]}
+                  {f === 'code' ? ' *' : ''}
+                  <select
+                    className={field}
+                    value={mapping[f] ?? ''}
+                    onChange={(e) => {
+                      const next = { ...mapping };
+                      if (e.target.value === '') delete next[f];
+                      else next[f] = Number(e.target.value);
+                      setMapping(next);
+                    }}
+                  >
+                    <option value="">—</option>
+                    {headers.map((h, i) => (
+                      <option key={i} value={i}>{h || `#${i + 1}`}</option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-4 text-sm">
+              <label className="flex items-center gap-2"><input type="checkbox" checked={allowNew} onChange={(e) => setAllowNew(e.target.checked)} />{t('Создавать новые юниты', 'Create new units')}</label>
+              <label className="flex items-center gap-2"><input type="checkbox" checked={updateDetails} onChange={(e) => setUpdateDetails(e.target.checked)} />{t('Обновлять этаж, площадь, спальни, вид', 'Update floor, area, bedrooms, view')}</label>
+              <label className="flex items-center gap-2"><input type="checkbox" checked={skipJumps} onChange={(e) => setSkipJumps(e.target.checked)} />{t('Не применять скачки цены > 25%', 'Skip price jumps over 25%')}</label>
+            </div>
+            {parsed.errors.length > 0 && (
+              <details className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                <summary className="cursor-pointer font-semibold">{t(`Строки с ошибками: ${parsed.errors.length} (они не будут применены)`, `Rows with errors: ${parsed.errors.length} (they will not be applied)`)}</summary>
+                <ul className="mt-1 list-disc pl-4">{parsed.errors.slice(0, 40).map((er) => <li key={er}>{er}</li>)}</ul>
+              </details>
+            )}
+          </section>
+
+          <section className="space-y-3">
+            <h3 className="text-base font-semibold">{t('4. Что изменится', '4. What will change')}</h3>
+            <p className="text-sm text-slate-700">
+              {t(
+                `Новых ${diff.counts.new} · статус ${diff.counts.status} · цена ${diff.counts.price} · параметры ${diff.counts.details} · пропущено ${diff.counts.blocked} · без изменений ${diff.counts.unchanged} · нет в файле ${diff.counts.missing}`,
+                `New ${diff.counts.new} · status ${diff.counts.status} · price ${diff.counts.price} · details ${diff.counts.details} · skipped ${diff.counts.blocked} · unchanged ${diff.counts.unchanged} · not in file ${diff.counts.missing}`
+              )}
+            </p>
+            {changes.length > 0 && (
+              <div className="max-h-80 overflow-auto rounded-lg border border-slate-200">
+                <table className="w-full text-left text-xs">
+                  <thead className="sticky top-0 bg-slate-100 text-slate-600">
+                    <tr><th className="px-2 py-1">{t('Юнит', 'Unit')}</th><th className="px-2 py-1">{t('Что', 'What')}</th><th className="px-2 py-1">{t('Было → стало', 'From → to')}</th><th className="px-2 py-1">{t('Примечание', 'Note')}</th></tr>
+                  </thead>
+                  <tbody>
+                    {changes.slice(0, 300).map((c) => (
+                      <tr key={`${c.code}-${c.line}`} className="border-t border-slate-100">
+                        <td className="px-2 py-1 font-medium">{c.code}</td>
+                        <td className="px-2 py-1">{KIND_LABEL[c.kind][L]}</td>
+                        <td className="px-2 py-1">
+                          {c.statusTo && <span>{c.statusFrom ?? '—'} → {c.statusTo} </span>}
+                          {c.priceTo !== undefined && <span>{c.priceFrom ? formatPrice(c.priceFrom) : '—'} → {formatPrice(c.priceTo)}</span>}
+                          {c.kind === 'new' && c.newPriceUsd !== undefined && <span>{formatPrice(c.newPriceUsd)}</span>}
+                        </td>
+                        <td className="px-2 py-1 text-amber-800">{c.note ? NOTE_TEXT[c.note][L] : ''}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {diff.missing.length > 0 && (
+              <p className="text-xs text-slate-600">
+                {t('Есть в базе, но нет в файле (не трогаем, ничего не удаляется): ', 'In the database but not in the file (untouched, nothing is deleted): ')}
+                {diff.missing.slice(0, 30).join(', ')}{diff.missing.length > 30 ? '…' : ''}
+              </p>
+            )}
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="button" disabled={busy || parsed.rows.length === 0} className={`${btn} bg-emerald-700 text-white`} onClick={apply}>
+                {busy ? t('Применяю…', 'Applying…') : t(`Применить (${writes} изменений)`, `Apply (${writes} changes)`)}
+              </button>
+              <button type="button" disabled={busy} className={`${btn} bg-slate-100 text-slate-700`} onClick={() => setTable(null)}>
+                {t('Отмена', 'Cancel')}
+              </button>
+              <span className="text-xs text-slate-500">{t('Подтверждённые строки получат отметку «данные на сегодня».', 'Confirmed rows get today\'s "data as of" mark.')}</span>
+            </div>
+          </section>
+        </>
+      )}
+
+      {project && journal.length > 0 && (
+        <section className="space-y-2">
+          <h3 className="text-base font-semibold">{t('Журнал импортов', 'Import journal')}</h3>
+          <ul className="space-y-2 text-xs">
+            {journal.map((j) => (
+              <li key={j.id} className="rounded-lg border border-slate-200 p-2">
+                <p className="font-medium">
+                  {j.sourceLabel} · {t('новых', 'new')} {j.counts.new} · {t('статус', 'status')} {j.counts.status} · {t('цена', 'price')} {j.counts.price}
+                </p>
+                {j.lines.length > 0 && (
+                  <details><summary className="cursor-pointer text-slate-500">{t('Подробности', 'Details')}</summary><p className="mt-1 text-slate-600">{j.lines.join(' · ')}</p></details>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}

@@ -707,3 +707,57 @@ describe('owners-only content and documents', () => {
     await assertFails(getDocs(col));
   });
 });
+
+describe('availability import: sources, journal and the sync stamp', () => {
+  const adminDb = () => env.authenticatedContext('adminA', { email: 'pavel@ignatevestate.com', email_verified: true }).firestore();
+  const ownerDb = () => env.authenticatedContext('ownerA', { email: 'o@example.com', email_verified: true }).firestore();
+  const visitor = () => env.unauthenticatedContext().firestore();
+
+  const source = (over: Record<string, unknown> = {}) => ({
+    id: 'main', propertyId: 'prop_i', ownerId: 'ownerA', mapping: { code: 0, status: 2 }, priceToUsd: 1,
+    url: 'https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOp/edit', createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...over,
+  });
+  const journal = (id: string, by: string, over: Record<string, unknown> = {}) => ({
+    id, propertyId: 'prop_i', ownerId: 'ownerA', appliedBy: by, sourceLabel: 'sheet', counts: { new: 0, status: 1 }, lines: ['A1: available -> sold'],
+    appliedAt: serverTimestamp(), ...over,
+  });
+  const unit = (over: Record<string, unknown> = {}) => ({
+    id: 'u_A1', propertyId: 'prop_i', ownerId: 'ownerA', unitCode: 'A1', status: 'available', offers: [],
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...over,
+  });
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'properties', 'prop_i'), {
+        id: 'prop_i', destinationId: 'phuket', title: 'Tower', ownerId: 'ownerA', approvalStatus: 'approved',
+      });
+    });
+  });
+
+  it('only the project operator keeps an import source, and only for Google links', async () => {
+    await assertSucceeds(setDoc(doc(adminDb(), 'properties', 'prop_i', 'importSources', 'main'), source()));
+    await assertFails(setDoc(doc(guest(), 'properties', 'prop_i', 'importSources', 'main'), source()));
+    await assertFails(setDoc(doc(adminDb(), 'properties', 'prop_i', 'importSources', 'main'), source({ url: 'https://evil.example.com/x' })));
+    await assertFails(setDoc(doc(adminDb(), 'properties', 'prop_i', 'importSources', 'main'), source({ url: 'http://docs.google.com/x' })));
+    await assertFails(setDoc(doc(adminDb(), 'properties', 'prop_i', 'importSources', 'main'), source({ priceToUsd: 0 })));
+    await assertFails(getDoc(doc(visitor(), 'properties', 'prop_i', 'importSources', 'main')));
+    await assertSucceeds(getDoc(doc(ownerDb(), 'properties', 'prop_i', 'importSources', 'main')));
+  });
+
+  it('the import journal is append-only and private to the operator', async () => {
+    await assertSucceeds(setDoc(doc(adminDb(), 'properties', 'prop_i', 'imports', 'imp_1'), journal('imp_1', 'adminA')));
+    await assertFails(setDoc(doc(adminDb(), 'properties', 'prop_i', 'imports', 'imp_2'), journal('imp_2', 'someoneElse')));
+    await assertFails(setDoc(doc(guest(), 'properties', 'prop_i', 'imports', 'imp_3'), journal('imp_3', 'guestA')));
+    await assertFails(updateDoc(doc(adminDb(), 'properties', 'prop_i', 'imports', 'imp_1'), { sourceLabel: 'edited' }));
+    await assertFails(deleteDoc(doc(adminDb(), 'properties', 'prop_i', 'imports', 'imp_1')));
+    await assertFails(getDocs(collection(guest(), 'properties', 'prop_i', 'imports')));
+    await assertSucceeds(getDocs(collection(adminDb(), 'properties', 'prop_i', 'imports')));
+  });
+
+  it('a unit carries a ten-character sync date that only the operator can set', async () => {
+    await assertSucceeds(setDoc(doc(adminDb(), 'properties', 'prop_i', 'units', 'u_A1'), unit({ syncedAt: '2027-03-09' })));
+    await assertFails(setDoc(doc(adminDb(), 'properties', 'prop_i', 'units', 'u_A2'), unit({ id: 'u_A2', unitCode: 'A2', syncedAt: 'yesterday!!!' })));
+    await assertSucceeds(updateDoc(doc(adminDb(), 'properties', 'prop_i', 'units', 'u_A1'), { status: 'sold', syncedAt: '2027-03-10', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(guest(), 'properties', 'prop_i', 'units', 'u_A1'), { syncedAt: '2027-03-11', updatedAt: serverTimestamp() }));
+  });
+});

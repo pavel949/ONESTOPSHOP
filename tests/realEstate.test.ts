@@ -573,3 +573,146 @@ test('post and document bodies keep only safe values', () => {
   assert.throws(() => buildDocumentBody('d', 'p1', 'o1', { title: 't', docType: 'brochure', audience: 'public', url: 'http://x.test/a.pdf' }));
   assert.equal(buildDocumentBody('d', 'p1', 'o1', { title: '', docType: 'brochure', audience: 'owners', url: 'https://x.test/a.pdf' }).title, 'Document');
 });
+
+// ---------------------------------------------------------------- C2: unit import
+
+import {
+  applicableChanges, autoMapColumns, dataAsOf, daysSince, detectHeaderRow, diffUnits, heldUnitIdsFrom,
+  normalizeStatus, parseDelimited, parsePrice, rowsFromTable, withSalePrice,
+} from '../src/domain/unitImport';
+
+const unit = (code: string, over: Partial<PhysicalUnit> = {}): PhysicalUnit => ({
+  id: `u_${code}`, propertyId: 'p1', ownerId: 'o1', unitCode: code, status: 'available',
+  offers: [{ mode: 'sale', kind: 'new', price: 100000, tenures: ['freehold'] }], ...over,
+});
+const baseCtx = { heldUnitIds: new Set<string>(), allowNew: false, updateDetails: false };
+
+test('columns are guessed from English and Russian headers, each column once', () => {
+  const m = autoMapColumns(['Unit No', 'Floor', 'Status', 'Price (USD)', 'Area, sqm', 'Вид']);
+  assert.equal(m.code, 0);
+  assert.equal(m.floor, 1);
+  assert.equal(m.status, 2);
+  assert.equal(m.price, 3);
+  assert.equal(m.area, 4);
+  assert.equal(m.view, 5);
+  const ru = autoMapColumns(['Номер', 'Этаж', 'Статус', 'Цена', 'Площадь']);
+  assert.deepEqual([ru.code, ru.floor, ru.status, ru.price, ru.area], [0, 1, 2, 3, 4]);
+});
+
+test('the header row is found below a title block', () => {
+  const t = [['Siam Horizon — availability'], [''], ['Unit', 'Status', 'Price'], ['A101', 'Sold', '100000']];
+  assert.equal(detectHeaderRow(t), 2);
+});
+
+test('csv parsing handles quotes, semicolons and tabs', () => {
+  assert.deepEqual(parseDelimited('code;status\nA1;"Sold; out"\n'), [['code', 'status'], ['A1', 'Sold; out']]);
+  assert.deepEqual(parseDelimited('a\tb\n1\t2'), [['a', 'b'], ['1', '2']]);
+  assert.deepEqual(parseDelimited('﻿a,b\r\n"x ""y""",2\r\n\r\n'), [['a', 'b'], ['x "y"', '2']]);
+});
+
+test('status words in several languages map to one status; unknown words are not guessed', () => {
+  assert.equal(normalizeStatus('Sold'), 'sold');
+  assert.equal(normalizeStatus('Продано'), 'sold');
+  assert.equal(normalizeStatus('Booked'), 'reserved');
+  assert.equal(normalizeStatus('Свободно'), 'available');
+  assert.equal(normalizeStatus('maybe'), undefined);
+  assert.equal(normalizeStatus(''), undefined);
+});
+
+test('prices survive thousands separators, currency marks and m/k suffixes', () => {
+  assert.equal(parsePrice('USD 1,250,000'), 1250000);
+  assert.equal(parsePrice('1 250 000'), 1250000);
+  assert.equal(parsePrice('฿12.5M'), 12500000);
+  assert.equal(parsePrice('1250,50'), 1251);
+  assert.equal(parsePrice('call us'), undefined);
+  assert.equal(parsePrice('0'), undefined);
+});
+
+test('rows become typed rows; bad cells are reported, never silently guessed', () => {
+  const m = { code: 0, status: 1, price: 2, floor: 3 };
+  const { rows, errors } = rowsFromTable(
+    [['A101', 'Sold', '350000', '3'], ['A102', 'perhaps', '1', '4'], ['A103', 'Free', 'x', '5'], ['A101', 'Free', '1', '1'], ['', '', '', ''], ['A104', '', '3,500,000', '300']],
+    m,
+    { priceToUsd: 1 }
+  );
+  assert.deepEqual(rows.map((r) => r.code), ['A101']);
+  assert.equal(errors.length, 4);
+  assert.ok(errors.some((e) => e.includes('status')));
+  assert.ok(errors.some((e) => e.includes('price')));
+  assert.ok(errors.some((e) => e.includes('duplicate')));
+  assert.ok(errors.some((e) => e.includes('floor')));
+  assert.equal(rows[0].priceUsd, 350000);
+  assert.equal(rowsFromTable([['A']], {}).errors[0], 'no_code_column');
+  assert.equal(rowsFromTable([['A1', '3500000']], { code: 0, price: 1 }, { priceToUsd: 1 / 35 }).rows[0].priceUsd, 100000);
+});
+
+test('diff reports status, price and new units and leaves missing units alone', () => {
+  const existing = [unit('A101'), unit('A102'), unit('A103')];
+  const rows = [
+    { line: 1, code: 'A101', status: 'sold' as const },
+    { line: 2, code: 'A102', priceUsd: 105000 },
+    { line: 3, code: 'A104', status: 'available' as const, priceUsd: 90000 },
+  ];
+  const d = diffUnits(rows, { ...baseCtx, existing, allowNew: true });
+  assert.deepEqual(d.counts, { new: 1, status: 1, price: 1, details: 0, blocked: 0, unchanged: 0, missing: 1 });
+  assert.deepEqual(d.missing, ['A103']);
+  assert.equal(d.changes[0].patch?.status, 'sold');
+  assert.equal(d.changes[1].priceFrom, 100000);
+  assert.equal(applicableChanges(d, true).length, 3);
+  const noNew = diffUnits(rows, { ...baseCtx, existing });
+  assert.equal(noNew.counts.new, 0);
+  assert.equal(noNew.counts.blocked, 1);
+});
+
+test('a sheet cannot free a unit that a deal holds, but may mark it sold', () => {
+  const existing = [unit('A101', { status: 'reserved' }), unit('A102', { status: 'reserved' })];
+  const held = new Set(['u_A101', 'u_A102']);
+  const d = diffUnits(
+    [{ line: 1, code: 'A101', status: 'available' }, { line: 2, code: 'A102', status: 'sold' }],
+    { ...baseCtx, existing, heldUnitIds: held }
+  );
+  assert.equal(d.changes[0].kind, 'blocked');
+  assert.equal(d.changes[0].note, 'held_by_deal');
+  assert.equal(d.changes[0].patch, undefined);
+  assert.equal(d.changes[1].kind, 'status');
+  assert.deepEqual([...heldUnitIdsFrom([{ unitId: 'u1', stage: 'contract' }, { unitId: 'u2', stage: 'inquiry' }, { stage: 'paying' }])], ['u1']);
+});
+
+test('large price moves are flagged and can be skipped', () => {
+  const d = diffUnits([{ line: 1, code: 'A101', priceUsd: 1000000 }, { line: 2, code: 'A102', priceUsd: 110000 }], { ...baseCtx, existing: [unit('A101'), unit('A102')] });
+  assert.equal(d.changes[0].note, 'price_jump');
+  assert.equal(d.changes[1].note, undefined);
+  assert.deepEqual(applicableChanges(d, true).map((c) => c.code), ['A102']);
+  assert.equal(applicableChanges(d, false).length, 2);
+});
+
+test('details are only overwritten when asked, and the same code in two buildings needs a building', () => {
+  const existing = [unit('A101', { floor: 1, buildingId: 'b1' }), unit('A101', { id: 'u_b2_A101', floor: 2, buildingId: 'b2' })];
+  const row = { line: 1, code: 'A101', floor: 9 };
+  assert.equal(diffUnits([row], { ...baseCtx, existing }).changes[0].note, 'ambiguous');
+  const scoped = diffUnits([row], { ...baseCtx, existing, buildingId: 'b1' });
+  assert.equal(scoped.changes[0].kind, 'unchanged');
+  const upd = diffUnits([row], { ...baseCtx, existing, buildingId: 'b1', updateDetails: true });
+  assert.equal(upd.changes[0].kind, 'details');
+  assert.equal(upd.changes[0].patch?.floor, 9);
+  const byLabel = diffUnits([{ ...row, building: 'Tower B' }], { ...baseCtx, existing, buildingByLabel: { 'tower b': 'b2' } });
+  assert.equal(byLabel.changes[0].unitId, 'u_b2_A101');
+  assert.equal(diffUnits([{ ...row, building: 'Nope' }], { ...baseCtx, existing }).changes[0].note, 'no_building');
+});
+
+test('setting a price keeps other offers and adds a sale offer when there is none', () => {
+  const rent: UnitOffer = { mode: 'rent', term: 'long', pricePerMonth: 900, minStayDays: 365 } as unknown as UnitOffer;
+  const next = withSalePrice([rent, { mode: 'sale', kind: 'resale', price: 5, tenures: ['freehold'] }], 777);
+  assert.equal(next.length, 2);
+  assert.equal((next[1] as { price: number; kind: string }).price, 777);
+  assert.equal((next[1] as { kind: string }).kind, 'resale');
+  const added = withSalePrice([], 500);
+  assert.equal(added[0].mode, 'sale');
+});
+
+test('"data as of" is the freshest sync date and ages in whole days', () => {
+  assert.equal(dataAsOf([{ syncedAt: '2027-03-01' }, {}, { syncedAt: '2027-03-09' }]), '2027-03-09');
+  assert.equal(dataAsOf([{}]), undefined);
+  assert.equal(daysSince('2027-03-01', new Date('2027-03-11T10:00:00Z')), 10);
+  assert.equal(daysSince(undefined), undefined);
+});

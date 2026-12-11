@@ -14,6 +14,7 @@ import { cert, getApps, initializeApp, applicationDefault, type App } from 'fire
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, FieldValue, type Firestore } from 'firebase-admin/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
+import { fetchImportSource, ImportFetchError } from './importFetch';
 import { minAllowedStayDays, rangesOverlap, stayRange } from '../src/domain/realEstate';
 import { DEFAULT_COMMISSIONS_REGISTRY } from '../src/utils/platformRegistries';
 import { commissionIsSufficient, discountWithinSession, expectedCommissionPct, minimumLongStayTotal, minimumShortStayTotal, rentalVertical, splitIsConsistent } from '../src/domain/pricing';
@@ -598,6 +599,26 @@ export function registerLedgerRoutes(app: Express): void {
     if (!stripeRes.ok || !json.url) return res.status(502).json({ error: json.error?.message || 'Stripe error' });
     await adminDb.collection('paymentSessions').doc(sessionId).update({ stripeSessionId: json.id, updatedAt: FieldValue.serverTimestamp() }).catch(() => undefined);
     return res.json({ url: json.url });
+  });
+
+  /**
+   * Administrator fetch of a developer's availability sheet by Google Sheets / Drive link.
+   * The link is validated and every redirect re-checked (server/importFetch.ts); nothing is stored here,
+   * the browser parses the file and shows the diff before anything is written.
+   */
+  app.post('/api/import/fetch', async (req, res) => {
+    if (!adminDb) return res.status(503).json({ error: 'Server import is not configured', code: 'not_configured' });
+    const user = await requireUser(req);
+    if (!user) return res.status(401).json({ error: 'Sign-in required' });
+    if (!(await isLedgerAdmin(user))) return res.status(403).json({ error: 'Administrator access required' });
+    try {
+      const out = await fetchImportSource(String(req.body?.url || ''));
+      return res.json({ kind: out.kind, contentType: out.contentType, base64: out.body.toString('base64') });
+    } catch (err) {
+      if (err instanceof ImportFetchError) return res.status(err.status).json({ error: err.code, code: err.code });
+      console.warn('[import] fetch failed', (err as Error).message);
+      return res.status(502).json({ error: 'upstream', code: 'upstream' });
+    }
   });
 
   /**
