@@ -16,7 +16,8 @@ import {
 import { db, OperationType, handleFirestoreError } from '../firebase';
 import { advanceDeal, buildDeveloperBody } from '../domain/deals';
 import { becomesOwnerAt, buildDocumentBody, buildOwnerBody, buildPostBody, todayIso, type PostInput } from '../domain/projectContent';
-import type { ConstructionStage, Deal, DealStage, DeveloperProfile, DocumentRecord, ProjectUpdate } from '../types';
+import { buildEntryBody, type EntryInput } from '../domain/dealRoom';
+import type { ConstructionStage, Deal, DealEntry, DealEntryStatus, DealStage, DeveloperProfile, DocumentRecord, ProjectUpdate } from '../types';
 
 /** Developers: visitors read published ones, admins read all. */
 export async function fetchDevelopers(isAdmin = false, destinationId?: string): Promise<DeveloperProfile[]> {
@@ -207,5 +208,46 @@ export async function moveDeal(deal: Deal, to: DealStage, byUid: string, agreedP
     return next;
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `deals/${deal.id}`);
+  }
+}
+
+// ---------------------------------------------------------------- deal room
+
+/** Entries of one deal. A buyer must filter by their own id (the rules check the query); admins read all. */
+export async function fetchDealEntries(dealId: string, uid: string, isAdmin: boolean): Promise<DealEntry[]> {
+  try {
+    const col = collection(db, 'deals', dealId, 'entries');
+    const snap = await getDocs(isAdmin ? query(col, limit(300)) : query(col, where('userId', '==', uid), limit(300)));
+    return snap.docs.map((d) => d.data() as DealEntry);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, `deals/${dealId}/entries`);
+  }
+}
+
+export async function addDealEntry(deal: Deal, input: EntryInput): Promise<DealEntry> {
+  const id = `e_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const body = buildEntryBody(id, deal, input);
+  try {
+    await setDoc(doc(db, 'deals', deal.id, 'entries', body.id), { ...body, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    return body;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `deals/${deal.id}/entries/${body.id}`);
+  }
+}
+
+export async function setDealEntryStatus(entry: DealEntry, status: DealEntryStatus): Promise<DealEntry> {
+  try {
+    await updateDoc(doc(db, 'deals', entry.dealId, 'entries', entry.id), { status, updatedAt: serverTimestamp() });
+    return { ...entry, status };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `deals/${entry.dealId}/entries/${entry.id}`);
+  }
+}
+
+export async function deleteDealEntry(entry: DealEntry): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'deals', entry.dealId, 'entries', entry.id));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `deals/${entry.dealId}/entries/${entry.id}`);
   }
 }

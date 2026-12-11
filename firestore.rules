@@ -501,6 +501,28 @@ service cloud.firestore {
         && data.appliedAt == request.time;
     }
 
+    function isValidDealEntry(data) {
+      return data.keys().hasAll(['id', 'dealId', 'userId', 'ownerId', 'projectId', 'kind', 'title', 'date', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'dealId', 'userId', 'ownerId', 'projectId', 'kind', 'title', 'titleRu', 'body', 'bodyRu', 'date',
+          'amountUsd', 'status', 'url', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && isValidId(data.dealId) && isValidId(data.userId) && isValidId(data.ownerId) && isValidId(data.projectId)
+        && data.kind in ['payment', 'meeting', 'document', 'handover', 'note']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && (!('titleRu' in data) || (data.titleRu is string && data.titleRu.size() <= 120))
+        && (!('body' in data) || (data.body is string && data.body.size() <= 1500))
+        && (!('bodyRu' in data) || (data.bodyRu is string && data.bodyRu.size() <= 1500))
+        && data.date is string && data.date.size() == 10
+        && (data.kind != 'payment' || (('amountUsd' in data) && data.amountUsd is number && data.amountUsd > 0 && data.amountUsd <= 1000000000))
+        && (data.kind == 'payment' || !('amountUsd' in data))
+        && (!('status' in data) || (data.status in ['due', 'paid', 'open', 'done']
+            && (data.kind == 'payment' ? data.status in ['due', 'paid'] : (data.kind == 'handover' && data.status in ['open', 'done']))))
+        && (!('url' in data) || (data.url is string && data.url.matches('https://.*') && data.url.size() <= 500))
+        && (data.kind != 'document' || ('url' in data))
+        && data.createdAt is timestamp && data.updatedAt is timestamp;
+    }
+
     function isValidProjectOwner(data) {
       return data.keys().hasAll(['uid', 'propertyId', 'since', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly(['uid', 'propertyId', 'dealId', 'unitId', 'since', 'createdAt', 'updatedAt'])
@@ -1656,6 +1678,36 @@ service cloud.firestore {
         && incoming().stageHistory.size() >= existing().stageHistory.size()
         && (isAdmin() || existing().ownerId == request.auth.uid);
       allow delete: if isAdmin() && isValidId(dealId);
+
+      match /entries/{entryId} {
+        allow get: if isVerifiedUser() && isValidId(dealId) && isValidId(entryId)
+          && (existing().userId == request.auth.uid || existing().ownerId == request.auth.uid || isAdmin());
+        allow list: if isVerifiedUser()
+          && (resource.data.userId == request.auth.uid || resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser() && isValidId(dealId) && isValidId(entryId)
+          && isValidDealEntry(incoming())
+          && incoming().id == entryId
+          && incoming().dealId == dealId
+          && incoming().userId == get(/databases/$(database)/documents/deals/$(dealId)).data.userId
+          && incoming().ownerId == get(/databases/$(database)/documents/deals/$(dealId)).data.ownerId
+          && incoming().projectId == get(/databases/$(database)/documents/deals/$(dealId)).data.projectId
+          && (isAdmin() || incoming().ownerId == request.auth.uid)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser() && isValidId(dealId) && isValidId(entryId)
+          && isValidDealEntry(incoming())
+          && incoming().id == existing().id
+          && incoming().dealId == existing().dealId
+          && incoming().userId == existing().userId
+          && incoming().ownerId == existing().ownerId
+          && incoming().projectId == existing().projectId
+          && incoming().kind == existing().kind
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (isAdmin() || existing().ownerId == request.auth.uid);
+        allow delete: if isVerifiedUser() && isValidId(dealId) && isValidId(entryId)
+          && (isAdmin() || existing().ownerId == request.auth.uid);
+      }
     }
 
     // 4d. Extensible Catalog Verticals Registry (Admin Builder)

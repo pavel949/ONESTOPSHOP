@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import BuyerDealRoom from './BuyerDealRoom';
 import { motion } from 'motion/react';
 import {
   ShieldCheck,
@@ -206,7 +207,7 @@ export default function CrmProfileHub({
 }: CrmProfileHubProps) {
   const { currency, formatPrice, setCurrency } = useCurrency();
   const { t, lang } = useLanguage();
-  const [hubTab, setHubTab] = useState<'trips' | 'enquiries' | 'saved' | 'documents'>('trips');
+  const [hubTab, setHubTab] = useState<'trips' | 'enquiries' | 'saved' | 'documents' | 'purchase'>('trips');
   const [isEditing, setIsEditing] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileFeedback, setProfileFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -663,6 +664,9 @@ export default function CrmProfileHub({
               `Enquiries & Questions (${myEnquiries.length})`
             ),
           },
+          ...(myInquiries.length > 0
+            ? [{ id: 'purchase' as const, label: t('Моя покупка', 'My purchase') }]
+            : []),
           {
             id: 'saved' as const,
             label: t(
@@ -1703,6 +1707,8 @@ export default function CrmProfileHub({
           </div>
         </div>
       )}
+
+      {hubTab === 'purchase' && <BuyerDealRoom onOpenProject={onOpenProject} />}
 
       {/* TAB 3: SAVED HOMES & PURCHASE INQUIRIES */}
       {hubTab === 'saved' && (

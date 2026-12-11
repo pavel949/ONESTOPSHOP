@@ -716,3 +716,60 @@ test('"data as of" is the freshest sync date and ages in whole days', () => {
   assert.equal(daysSince('2027-03-01', new Date('2027-03-11T10:00:00Z')), 10);
   assert.equal(daysSince(undefined), undefined);
 });
+
+// ---------------------------------------------------------------- C3: deal room
+
+import {
+  buildEntryBody, buyerStageIndex, handoverProgress, localizedEntry, paymentSummary, sortEntries, statusesFor,
+} from '../src/domain/dealRoom';
+import type { DealEntry } from '../src/types';
+
+const room = { id: 'deal_1', userId: 'buyer1', ownerId: 'owner1', projectId: 'prop1' };
+const entry = (over: Partial<DealEntry>): DealEntry => ({
+  id: 'e1', dealId: 'deal_1', userId: 'buyer1', ownerId: 'owner1', projectId: 'prop1', kind: 'payment', title: 'Deposit', date: '2027-03-01', ...over,
+});
+
+test('a deal-room entry is validated and carries the buyer and owner from the deal', () => {
+  const p = buildEntryBody('e1', room, { kind: 'payment', title: ' Deposit ', date: '2027-03-01', amountUsd: 12345.6 });
+  assert.equal(p.userId, 'buyer1');
+  assert.equal(p.amountUsd, 12346);
+  assert.equal(p.status, 'due');
+  assert.throws(() => buildEntryBody('e1', room, { kind: 'payment', title: 'x', date: '2027-03-01' }), /сумм/i);
+  assert.throws(() => buildEntryBody('e1', room, { kind: 'payment', title: '', date: '2027-03-01', amountUsd: 5 }), /назван/i);
+  assert.throws(() => buildEntryBody('e1', room, { kind: 'note', title: 'x', date: 'soon' }), /дат/i);
+  assert.throws(() => buildEntryBody('e1', room, { kind: 'document', title: 'x', date: '2027-03-01' }), /файл/i);
+  assert.throws(() => buildEntryBody('e1', room, { kind: 'document', title: 'x', date: '2027-03-01', url: 'http://x.test/a.pdf' }), /https/);
+  assert.equal(buildEntryBody('e1', room, { kind: 'note', title: 'x', date: '2027-03-01', amountUsd: 99, status: 'paid' }).amountUsd, undefined);
+  assert.equal(buildEntryBody('e1', room, { kind: 'note', title: 'x', date: '2027-03-01', status: 'paid' }).status, undefined);
+  assert.equal(buildEntryBody('e1', room, { kind: 'handover', title: 'Crack', date: '2027-03-01', status: 'paid' as never }).status, 'open');
+  assert.deepEqual(statusesFor('meeting'), []);
+});
+
+test('payment summary counts paid, remaining against the agreed price, next and overdue', () => {
+  const entries = [
+    entry({ id: 'a', amountUsd: 10000, status: 'paid', date: '2027-01-01' }),
+    entry({ id: 'b', amountUsd: 20000, status: 'due', date: '2027-02-01' }),
+    entry({ id: 'c', amountUsd: 20000, status: 'due', date: '2027-06-01' }),
+    entry({ id: 'm', kind: 'meeting', title: 'Site visit' }),
+  ];
+  const s = paymentSummary(entries, 100000, '2027-03-01');
+  assert.equal(s.scheduledUsd, 50000);
+  assert.equal(s.paidUsd, 10000);
+  assert.equal(s.remainingUsd, 90000);
+  assert.equal(s.paidPct, 10);
+  assert.equal(s.next?.id, 'b');
+  assert.deepEqual(s.overdue.map((e) => e.id), ['b']);
+  assert.equal(paymentSummary(entries, undefined, '2027-03-01').paidPct, 20);
+  assert.equal(paymentSummary([], undefined, '2027-03-01').paidPct, 0);
+});
+
+test('handover progress, ordering, localisation and stage steps', () => {
+  const snags = [entry({ id: 's1', kind: 'handover', status: 'done' }), entry({ id: 's2', kind: 'handover', status: 'open' }), entry({ id: 'p', status: 'paid' })];
+  assert.deepEqual(handoverProgress(snags), { done: 1, total: 2 });
+  assert.deepEqual(sortEntries([entry({ id: 'a', date: '2027-01-02' }), entry({ id: 'b', date: '2027-01-01' })], 'soonest').map((e) => e.id), ['b', 'a']);
+  assert.deepEqual(sortEntries([entry({ id: 'a', date: '2027-01-02' }), entry({ id: 'b', date: '2027-01-01' })], 'newest').map((e) => e.id), ['a', 'b']);
+  assert.equal(localizedEntry(entry({ title: 'Deposit', titleRu: 'Задаток' }), 'ru').title, 'Задаток');
+  assert.equal(localizedEntry(entry({ title: 'Deposit' }), 'ru').title, 'Deposit');
+  assert.equal(buyerStageIndex('contract'), 3);
+  assert.equal(buyerStageIndex('lost'), -1);
+});

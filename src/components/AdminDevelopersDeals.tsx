@@ -9,6 +9,7 @@ import {
   saveDeveloper,
 } from '../services/projectChain';
 import { DEAL_STAGE_LABEL, DEAL_STAGES, nextDealStages } from '../domain/deals';
+import AdminDealRoom from './AdminDealRoom';
 import AdminUnitImport from './AdminUnitImport';
 import AdminProjectPosts from './AdminProjectPosts';
 import type { Deal, DeveloperProfile, PropertyComplex } from '../types';
@@ -45,6 +46,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
 
   const [deals, setDeals] = useState<Deal[]>([]);
   const [dealFilter, setDealFilter] = useState<'open' | 'all'>('open');
+  const [roomOpen, setRoomOpen] = useState<string | null>(null);
 
   const projects = useMemo(
     () => propertyComplexes.filter((c) => c.destinationId === activeDestinationId && c.dealModes.some((m) => m.startsWith('buy'))),
@@ -277,6 +279,10 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
                   ))}
                 </div>
               )}
+              <button type="button" className={`${btn} bg-slate-100 text-slate-700`} onClick={() => setRoomOpen(roomOpen === d.id ? null : d.id)}>
+                {roomOpen === d.id ? t('Скрыть комнату сделки', 'Hide deal room') : t('Комната сделки: платежи, встречи, документы', 'Deal room: payments, meetings, documents')}
+              </button>
+              {roomOpen === d.id && <AdminDealRoom deal={d} currentUid={currentUid} />}
             </div>
           ))}
         </div>

@@ -732,6 +732,35 @@ export interface Deal {
   inquiryId?: string;
 }
 
+export type DealEntryKind = 'payment' | 'meeting' | 'document' | 'handover' | 'note';
+export type DealEntryStatus = 'due' | 'paid' | 'open' | 'done';
+
+/**
+ * One line in a deal room (`deals/{id}/entries`): a payment on the schedule, a meeting with the
+ * developer, a document, a handover snag, or a plain note. One model, so the buyer sees one timeline.
+ * The buyer only reads; the admin (or the project owner) writes.
+ */
+export interface DealEntry {
+  id: string;
+  dealId: string;
+  /** The buyer, copied from the deal so the rules can authorise a read without another lookup. */
+  userId: string;
+  ownerId: string;
+  projectId: string;
+  kind: DealEntryKind;
+  title: string;
+  titleRu?: string;
+  body?: string;
+  bodyRu?: string;
+  /** ISO date: due date, meeting day, document date. */
+  date: string;
+  amountUsd?: number;
+  status?: DealEntryStatus;
+  url?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
 export interface PropertyComplex {
   id: string;
   propertyCode?: string;
