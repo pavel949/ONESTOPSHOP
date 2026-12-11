@@ -1,3 +1,4 @@
+import { isForSale } from '../domain/buySearch';
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -1352,7 +1353,7 @@ export default function ProjectProfilePage({
                 {t('Посуточно', 'Short Stay')}
               </button>
             )}
-            {(project.dealModes.includes('buy_new') || project.dealModes.includes('buy_resale')) && (
+            {isForSale(project.dealModes) && (
               <button
                 type="button"
                 onClick={() => setUnitTermView('buy')}

@@ -1,3 +1,4 @@
+import type { BuyCriteria } from './domain/buySearch';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import {
@@ -399,10 +400,12 @@ function AppContent() {
   const [heroBuySearch, setHeroBuySearch] = useState<{
     query: string;
     timestamp: number;
+    criteria?: BuyCriteria;
   } | null>(null);
   const [heroExpSearch, setHeroExpSearch] = useState<{
     query: string;
     timestamp: number;
+    date?: string;
   } | null>(null);
   const [heroServiceSearch, setHeroServiceSearch] = useState<{
     query: string;
@@ -1629,16 +1632,16 @@ function AppContent() {
     const stamp = { query: payload.query, timestamp: payload.timestamp };
     if (payload.marketMode === 'buy') {
       setInvestmentSection('new_builds');
-      setHeroBuySearch(stamp);
+      setHeroBuySearch({ ...stamp, criteria: payload.buy });
       setActiveTab('investments');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (payload.marketMode === 'experiences') {
       setExperienceVerticalFilter('all');
-      setHeroExpSearch(stamp);
+      setHeroExpSearch({ ...stamp, date: payload.checkInDate || undefined });
       setActiveTab('experiences');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (payload.marketMode === 'services') {
-      setServiceCategoryFilter('All');
+      setServiceCategoryFilter(payload.serviceGroup ? (`group:${payload.serviceGroup}` as typeof serviceCategoryFilter) : 'All');
       setHeroServiceSearch(stamp);
       setActiveTab('services');
       window.scrollTo({ top: 0, behavior: 'smooth' });

@@ -423,7 +423,7 @@ export type PropertyClass =
   | 'land'
   | (string & {});
 
-export type DealMode = 'rent_short' | 'rent_long' | 'buy_new' | 'buy_resale';
+export type DealMode = 'rent_short' | 'rent_long' | 'buy_new' | 'buy_resale' | 'buy_assignment';
 
 export type OwnershipType = 'freehold' | 'leasehold' | 'mixed_quota' | 'hotel_managed';
 

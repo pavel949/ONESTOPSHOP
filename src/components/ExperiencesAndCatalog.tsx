@@ -1,3 +1,4 @@
+import { fetchResourcesLockedOn, inventoryResourceId } from '../services/inventory';
 import React, { useState, useMemo, useEffect } from 'react';
 import MarketplacePageHeader from './MarketplacePageHeader';
 import { motion, AnimatePresence } from 'motion/react';
@@ -47,7 +48,7 @@ import {
 } from '../utils/contactRouting';
 
 interface ExperiencesAndCatalogProps {
-  externalSearchQuery?: { query: string; timestamp: number } | null;
+  externalSearchQuery?: { query: string; timestamp: number; date?: string } | null;
   verticals: CatalogVertical[];
   offerings: CatalogOffering[];
   charters: CharterListing[];
@@ -215,7 +216,25 @@ export default function ExperiencesAndCatalog({
   useEffect(() => {
     if (!externalSearchQuery) return;
     setSearchQuery(externalSearchQuery.query || '');
+    setDateFilter(externalSearchQuery.date || '');
   }, [externalSearchQuery]);
+
+  // "Free on this date": yachts with a night already booked that day are hidden.
+  const [dateFilter, setDateFilter] = useState('');
+  const [busyOnDate, setBusyOnDate] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    let live = true;
+    if (!dateFilter) {
+      setBusyOnDate(new Set());
+      return;
+    }
+    fetchResourcesLockedOn(dateFilter)
+      .then((set) => live && setBusyOnDate(set))
+      .catch(() => live && setBusyOnDate(new Set()));
+    return () => {
+      live = false;
+    };
+  }, [dateFilter]);
   const [capacityFilter, setCapacityFilter] = useState<'all' | '1-2' | '3-6' | '7-12' | '12+'>('all');
   const [pricingScopeFilter, setPricingScopeFilter] = useState<'all' | 'private_group' | 'per_guest'>('all');
   const [durationFilter, setDurationFilter] = useState<'all' | 'short' | 'half_day' | 'full_day'>('all');
@@ -357,13 +376,14 @@ export default function ExperiencesAndCatalog({
       if (capacityFilter === '7-12' && c.capacity < 7) return false;
       if (capacityFilter === '12+' && c.capacity < 12) return false;
       if (pricingScopeFilter === 'per_guest') return false;
+      if (dateFilter && busyOnDate.has(inventoryResourceId(c.id))) return false;
       if (q) {
         const hay = `${c.title} ${c.area} ${c.specs} ${c.description}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [charters, destinationId, capacityFilter, pricingScopeFilter, searchQuery]);
+  }, [charters, destinationId, capacityFilter, pricingScopeFilter, searchQuery, dateFilter, busyOnDate]);
 
   const showChartersSection =
     includeFleet &&
@@ -695,6 +715,21 @@ export default function ExperiencesAndCatalog({
                 className="w-full pl-8 pr-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A] placeholder-[#8A929A] focus:outline-none focus:border-[#0F4C4C]"
               />
             </div>
+
+            <label className="flex items-center gap-2 px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A]">
+              <span className="text-[#5E666E] whitespace-nowrap">{t('Свободно в дату', 'Free on')}</span>
+              <input
+                type="date"
+                aria-label={t('Свободно в дату', 'Free on date')}
+                value={dateFilter}
+                min={new Date().toISOString().slice(0, 10)}
+                onChange={(e) => setDateFilter(e.target.value)}
+                className="bg-transparent font-mono outline-none min-w-0 flex-1"
+              />
+              {dateFilter && (
+                <button type="button" onClick={() => setDateFilter('')} className="text-[#8A929A] hover:text-[#14171A] cursor-pointer" aria-label={t('Сбросить дату', 'Clear date')}>×</button>
+              )}
+            </label>
 
             <select
               aria-label={t('Размер группы', 'Group size')}
