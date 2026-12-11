@@ -1,0 +1,31 @@
+import { spawn } from 'node:child_process';
+
+/** Starts the Vite dev server, waits for it, runs the browser tests and stops the server it started. */
+const PORT = process.env.E2E_PORT || '5199';
+const server = spawn('npx', ['vite', '--port', PORT, '--strictPort'], { stdio: 'ignore', detached: false });
+
+async function waitUp(): Promise<void> {
+  for (let i = 0; i < 60; i += 1) {
+    try {
+      const res = await fetch(`http://localhost:${PORT}/`);
+      if (res.ok) return;
+    } catch {
+      /* not up yet */
+    }
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  throw new Error('dev server did not start');
+}
+
+let code = 1;
+try {
+  await waitUp();
+  const test = spawn('npx', ['tsx', '--test', 'tests/e2e/smoke.test.ts'], {
+    stdio: 'inherit',
+    env: { ...process.env, E2E_BASE_URL: `http://localhost:${PORT}` },
+  });
+  code = await new Promise<number>((resolve) => test.on('exit', (c) => resolve(c ?? 1)));
+} finally {
+  server.kill('SIGTERM');
+}
+process.exit(code);

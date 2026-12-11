@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Search,
   MapPin,
@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { PlatformRole, DestinationConfig } from '../types';
 import { useLanguage, localizeDestinationName, localizeDestinationCountry } from '../i18n';
+import { track } from '../utils/analytics';
 import { useCurrency } from '../currency';
 import { SERVICE_GROUPS_META } from '../utils/platformRegistries';
 import { EMPTY_BUY_CRITERIA, isForSale, PRICE_BANDS, type BuyCriteria, type BuyHomeType, type BuyKind } from '../domain/buySearch';
@@ -137,6 +138,15 @@ export default function FirstScreenConcierge({
         : null,
     [query, searchSources, destId, lang]
   );
+
+  // One event per finished search: fired after the visitor stops typing, with the number of hits.
+  useEffect(() => {
+    const text = query.trim();
+    if (text.length < 2 || !federated) return undefined;
+    const total = (Object.values(federated.totals) as number[]).reduce((sum, n) => sum + n, 0);
+    const timer = window.setTimeout(() => track('search_submit', { query: text.toLowerCase(), results: total }), 1200);
+    return () => window.clearTimeout(timer);
+  }, [query, federated]);
 
   // A tab narrows the instant results to its own marketplace.
   const scoped = useMemo(() => {

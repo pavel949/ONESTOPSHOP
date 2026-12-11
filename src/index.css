@@ -77,6 +77,17 @@
     letter-spacing: -0.02em;
   }
 
+  /* Touch screens: every button and field is at least 44px tall (WCAG 2.5.5 / platform guidance).
+     :where() keeps specificity at zero, so a component can still opt out with its own class. */
+  @media (pointer: coarse) {
+    :where(button, select, textarea, input:not([type='checkbox']):not([type='radio']):not([type='range'])) {
+      min-height: 44px;
+    }
+    :where(button:not(:has(*)):not(:empty)) {
+      min-width: 44px;
+    }
+  }
+
   button:focus-visible,
   a:focus-visible,
   input:focus-visible,

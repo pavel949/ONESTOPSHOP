@@ -34,3 +34,7 @@ jobs:
         run: npm run test:storage
       - name: Server ledger tests (emulator)
         run: npm run test:ledger
+      - name: Install browser for end-to-end tests
+        run: npx playwright install --with-deps chromium
+      - name: Browser smoke tests (phone and desktop)
+        run: npm run test:e2e

@@ -1,3 +1,4 @@
+import { track } from '../utils/analytics';
 import {
   collection,
   doc,
@@ -1264,6 +1265,7 @@ export async function createInvestmentInquiry(params: {
     });
 
     await batch.commit();
+    track('enquiry_submit', { kind: 'investment' });
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `investmentInquiries/${inquiryId}`);
   }
@@ -2790,6 +2792,7 @@ export async function createPropertyPurchaseInquiry(params: {
     batch.set(doc(db, 'deals', dealId), { ...dealBody, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
 
     await batch.commit();
+    track('enquiry_submit', { kind: 'purchase' });
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `investmentInquiries/${inquiryId}`);
   }
@@ -3291,6 +3294,7 @@ export async function createCustomerEnquiry(params: {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
+    track('enquiry_submit', { kind: 'enquiry' });
     return enquiryId;
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `enquiries/${enquiryId}`);

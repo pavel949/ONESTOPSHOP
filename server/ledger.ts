@@ -58,6 +58,20 @@ export function initLedger(): boolean {
   }
 }
 
+/** Ids of approved projects, for the sitemap. Empty when the server has no database access. */
+export async function listApprovedProjectIds(): Promise<string[]> {
+  if (!adminDb) return [];
+  const snap = await adminDb.collection('properties').where('approvalStatus', '==', 'approved').select().limit(500).get();
+  return snap.docs.map((d) => d.id);
+}
+
+/** Appends one funnel event. Written by the server only; the rules deny every client read and write. */
+export async function recordAnalyticsEvent(event: { name: string; sessionId: string; lang: string; props: Record<string, unknown> }): Promise<boolean> {
+  if (!adminDb) return false;
+  await adminDb.collection('analyticsEvents').add({ ...event, at: FieldValue.serverTimestamp() });
+  return true;
+}
+
 export function ledgerActive(): boolean {
   return Boolean(adminDb);
 }
