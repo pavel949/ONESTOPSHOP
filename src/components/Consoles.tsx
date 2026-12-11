@@ -473,7 +473,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
         </h2>
         <p className="text-sm text-[#5E666E] max-w-lg mx-auto leading-relaxed">
           {t(
-            'Заявки на объекты, бронирования, расчёты с партнёрами, CRM и финансовые отчёты защищены и доступны для вашего верифицированного аккаунта.',
+            'Заявки на объекты, бронирования, расчёты с партнёрами, CRM и финансовые отчёты доступны только вашему верифицированному аккаунту.',
             'Work orders, incoming rental bookings, service payouts, client inquiries, and financial invoices are protected per verified account.'
           )}
         </p>
@@ -1003,8 +1003,8 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                 </h3>
                 <p className="text-xs text-[#5E666E] mt-0.5">
                   {t(
-                    'Подтверждайте запросы по внешнему календарю в рамках SLA или фиксируйте заселение по защищённым броням.',
-                    'Confirm partner-calendar requests within SLA or release protection funds upon check-in.'
+                    'Подтверждайте запросы по внешнему календарю в рамках SLA или фиксируйте заселение.',
+                    'Confirm partner-calendar requests within SLA or record check-in.'
                   )}
                 </p>
               </div>
@@ -1040,7 +1040,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                               {bk.status === 'pending'
                                 ? t('Ожидает подтверждения', 'Pending SLA')
                                 : bk.status === 'escrow'
-                                  ? t('Забронировано · Защита', 'Protected · Escrow')
+                                  ? t('Оплачено', 'Paid')
                                   : bk.status}
                             </span>
                           </div>

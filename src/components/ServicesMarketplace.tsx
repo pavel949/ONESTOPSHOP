@@ -34,6 +34,7 @@ import {
   EnquiryType,
   UnifiedUserProfile,
 } from '../types';
+import { pickText, pickList } from '../domain/localize';
 import { useLanguage } from '../i18n';
 import GooglePlacesSearchInput from './GooglePlacesSearchInput';
 import { useCurrency } from '../currency';
@@ -776,7 +777,7 @@ export default function ServicesMarketplace({
   return (
     <div className="space-y-8">
       <MarketplacePageHeader
-        eyebrow={<>{destinationName} · {t('40+ специалистов в штате и проверенные партнёры', '40+ Local Staff & Trusted Partner Network')}</>}
+        eyebrow={<>{destinationName} · {t('Своя команда и проверенные партнёры', 'In-house team & vetted partners')}</>}
         title={<>{activeGroupMeta
               ? lang === 'ru'
                 ? activeGroupMeta.labelRu
@@ -898,7 +899,7 @@ export default function ServicesMarketplace({
                 className="px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A] focus:outline-none focus:border-[#0F4C4C] cursor-pointer"
               >
                 <option value="all">{t('Любой исполнитель', 'All teams & partners')}</option>
-                <option value="inhouse">{t('Наша команда', 'Local 40+ Staff')}</option>
+                <option value="inhouse">{t('Наша команда', 'In-house team')}</option>
                 <option value="partner">{t('Проверенные партнёры', 'Verified Partners')}</option>
               </select>
 
@@ -1002,17 +1003,17 @@ export default function ServicesMarketplace({
                         <span aria-hidden="true">·</span>
                         <span className="inline-flex items-center gap-1 font-medium text-[#157F56]">
                           <ShieldCheck className="w-3.5 h-3.5" />
-                          <span>{t('Наша команда', 'Local 40+ Crew')}</span>
+                          <span>{t('Наша команда', 'In-house team')}</span>
                         </span>
                       </>
                     )}
                   </div>
 
                   <h3 className="text-card text-[#14171A] group-hover:text-[#0F4C4C] transition-colors">
-                    {off.title}
+                    {pickText(lang, off.title, off.titleRu)}
                   </h3>
 
-                  <p className="text-sm text-[#5E666E] leading-relaxed">{off.description}</p>
+                  <p className="text-sm text-[#5E666E] leading-relaxed">{pickText(lang, off.description, off.descriptionRu)}</p>
 
                   {off.highlights && off.highlights.length > 0 && (
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-xs text-[#424950]">
@@ -1173,7 +1174,7 @@ export default function ServicesMarketplace({
                           <span aria-hidden="true">·</span>
                           <span className="inline-flex items-center gap-1 font-medium text-[#157F56]">
                             <ShieldCheck className="w-3.5 h-3.5" />
-                            <span>{t('Проверен · Оплата защищена', 'Verified · Order Protection')}</span>
+                            <span>{t('Проверен командой', 'Vetted by our team')}</span>
                           </span>
                         </>
                       )}
@@ -1194,10 +1195,10 @@ export default function ServicesMarketplace({
                     </div>
 
                     <h3 className="text-card text-[#14171A] group-hover:text-[#0F4C4C] transition-colors">
-                      {provider.name}
+                      {pickText(lang, provider.name, provider.nameRu)}
                     </h3>
 
-                    <p className="text-sm text-[#5E666E] leading-relaxed">{provider.description}</p>
+                    <p className="text-sm text-[#5E666E] leading-relaxed">{pickText(lang, provider.description, provider.descriptionRu)}</p>
                     {provReviews[0] && (
                       <p className="text-xs text-[#157F56] italic">
                         «{provReviews[0].comment}» — {provReviews[0].authorName}
@@ -1303,8 +1304,8 @@ export default function ServicesMarketplace({
                   </p>
                   <p className="text-xs text-[#5E666E] mt-1">
                     {t(
-                      'Выберите услугу в списке — оплата будет защищена до подтверждения работы.',
-                      'Book any specialist on the left to schedule with Payment Protection.'
+                      'Выберите услугу в списке — мы подтвердим заказ и сроки.',
+                      'Book any specialist on the left — we will confirm the order and timing.'
                     )}
                   </p>
                 </div>
@@ -1348,7 +1349,7 @@ export default function ServicesMarketplace({
                       )}
 
                       <div className="flex justify-between items-center text-xs pt-2 border-t border-[#14171A]/[0.08]">
-                        <span className="text-[#5E666E]">{t('Защищённая сумма', 'Protected Total')}</span>
+                        <span className="text-[#5E666E]">{t('Итого', 'Total')}</span>
                         <span className="text-[#14171A] font-mono font-semibold tabular-nums">
                           {formatPrice(ticket.price)} {currency}
                         </span>
@@ -1395,7 +1396,7 @@ export default function ServicesMarketplace({
                   {bookingForCar
                     ? t('Бронирование авто', 'Reserve Insured Vehicle')
                     : bookingForOffering
-                      ? t('Вызов нашей команды', 'Dispatch 40+ Team / Care Order')
+                      ? t('Вызов нашей команды', 'Dispatch team / Care order')
                       : t('Заказ услуги', 'Schedule Protected Service')}
                 </span>
                 <button
@@ -1617,7 +1618,7 @@ export default function ServicesMarketplace({
                         ? t('Проверяем оплату…', 'Processing Checkout...')
                         : paymentMethod === 'manager_invoice'
                           ? t('Оформить и выставить счёт', 'Confirm & Issue Invoice')
-                          : t('Оплатить и заказать', 'Pay with Escrow & Order')}
+                          : t('Оплатить и заказать', 'Pay & Order')}
                     </button>
                   </div>
                 </div>

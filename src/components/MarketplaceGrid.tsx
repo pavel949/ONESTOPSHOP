@@ -89,7 +89,7 @@ export default function MarketplaceGrid({ stats, onOpen, onOpenSos, staffLabel }
           </span>
           <span className="inline-flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-[#0F4C4C]" strokeWidth={1.75} />
-            {t('Защищённая оплата', 'Escrow-protected payments')}
+            {t('Оплата картой и по QR', 'Card and QR payments')}
           </span>
           <button
             type="button"

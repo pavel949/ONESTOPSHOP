@@ -7,7 +7,7 @@ type Translate = (ru: string, en: string) => string;
 const LABELS: Record<string, [ru: string, en: string]> = {
   // Lifecycle statuses (bookings, tickets, invoices, enquiries, SOS, partners, KYC)
   pending: ['Ожидает', 'Pending'],
-  escrow: ['Оплата защищена', 'In escrow'],
+  escrow: ['Оплачено', 'Paid'],
   active: ['Активно', 'Active'],
   completed: ['Завершено', 'Completed'],
   cancelled: ['Отменено', 'Cancelled'],

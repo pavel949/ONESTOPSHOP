@@ -164,7 +164,7 @@ export default function EmergencySosModal({
                   <p className="text-[11px] text-[#C53030]/80">
                     {t(
                       `Сейчас на смене дежурных координаторов: ${activeOnDutyCount}`,
-                      `40+ On-Island Team · ${activeOnDutyCount} active dispatch leads on shift now`
+                      `On-Island Team · ${activeOnDutyCount} active dispatch leads on shift now`
                     )}
                   </p>
                 </div>

@@ -60,10 +60,10 @@ export const DEFAULT_TAXONOMIES_REGISTRY: CanonicalTaxonomiesRegistry = {
   ],
   protectionHighlights: [
     {
-      titleEn: 'Escrow Payment Protection',
-      titleRu: 'Защищённая оплата',
-      detailEn: 'Funds are safeguarded by One-Stop Abroad until check-in or service delivery is confirmed.',
-      detailRu: 'Деньги хранятся на защищённом счёте, пока вы не заселитесь или не подтвердите выполнение услуги.',
+      titleEn: 'Card & QR payment',
+      titleRu: 'Оплата картой и по QR',
+      detailEn: 'Pay by card, Apple Pay or Thai PromptPay QR. We confirm every booking and send a receipt.',
+      detailRu: 'Карта, Apple Pay или PromptPay QR. Мы подтверждаем каждую бронь и присылаем квитанцию.',
     },
     {
       titleEn: 'Best-Terms Parity Guarantee',
@@ -91,9 +91,9 @@ export const DEFAULT_COMMISSIONS_REGISTRY: CanonicalCommissionsRegistry = {
   defaultPartnerSlaHours: 4,
   backupAlternativeGuaranteeHours: 6,
   escrowHoldPolicyEn:
-    'Platform escrow holds guest deposits until check-in verification; external partner calendars carry an automatic SLA confirmation deadline and verified backup unit guarantee.',
+    'External partner calendars carry an SLA confirmation deadline; if the owner does not confirm in time, the concierge proposes an equivalent unit. Refund terms follow the listing booking policy.',
   escrowHoldPolicyRu:
-    'Депозит хранится на защищённом счёте до заселения. Если даты подтверждает владелец, мы следим за сроком ответа и при необходимости предложим равноценную замену.',
+    'Если даты подтверждает владелец, мы следим за сроком ответа и при необходимости предложим равноценную замену. Условия возврата — в правилах бронирования объекта.',
 };
 
 export function buildDefaultPlatformRegistries(): PlatformRegistriesState {
@@ -124,9 +124,9 @@ export function buildSeedPromotions(): PlatformPromotion[] {
       targetTitle: 'Laguna Lakelands Residences',
       title: 'Direct Developer Terms & 12% Early-Season Villa Privilege',
       titleRu: 'Прямые условия застройщика и −12% на раннее бронирование вилл',
-      subtitleRu: 'Резиденции в Бангтао под нашим управлением: мгновенная бронь, быстрый проход в аэропорту и защищённая оплата.',
+      subtitleRu: 'Резиденции в Бангтао под нашим управлением: мгновенная бронь и быстрый проход в аэропорту.',
       subtitle:
-        'Platform-managed Bang Tao residences with instant canonical calendar booking, airport fast-track, and full escrow protection.',
+        'Platform-managed Bang Tao residences with instant canonical calendar booking, and airport fast-track.',
       badgeLabel: 'Hero Spotlight · -12%',
       discountPct: 12,
       promoCode: 'PHUKET12',
@@ -163,7 +163,7 @@ export function buildSeedPromotions(): PlatformPromotion[] {
       targetType: 'property',
       targetId: 'prop_bali_canggu_sanctuary',
       targetTitle: 'Canggu & Uluwatu Managed Villa Collection',
-      title: 'Zero-Agency-Fee Winter Stays + Protected Escrow',
+      title: 'Zero-Agency-Fee Winter Stays',
       titleRu: 'Виллы на зиму без агентской комиссии',
       subtitleRu: 'Проверенные виллы с бассейном на Бали: подтверждение сразу или в течение 4 часов, а если не сложится — замена.',
       subtitle:

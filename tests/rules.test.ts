@@ -208,6 +208,12 @@ describe('partner listing assignment', () => {
   it('a non-admin cannot take ownership', async () => {
     await assertFails(updateDoc(doc(guest(), 'serviceProviders', 'sp_1'), { ownerId: 'guestA', updatedAt: serverTimestamp() }));
   });
+
+  it('admin can add the Russian text; an oversized one and a stranger are refused', async () => {
+    await assertSucceeds(updateDoc(doc(admin(), 'serviceProviders', 'sp_1'), { nameRu: 'Визовый центр', descriptionRu: 'Помощь с визой', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(admin(), 'serviceProviders', 'sp_1'), { nameRu: 'я'.repeat(161), updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(guest(), 'serviceProviders', 'sp_1'), { nameRu: 'Чужой', updatedAt: serverTimestamp() }));
+  });
 });
 
 describe('property structure and the 30-day rule', () => {

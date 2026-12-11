@@ -129,7 +129,7 @@ service cloud.firestore {
           'id', 'destinationId', 'name', 'category', 'rating',
           'priceRate', 'priceAmount', 'verifiedBadge', 'description',
           'ownerId', 'approvalStatus', 'partnerId', 'calendarOwnership',
-          'partnerConfirmationSlaHours', 'commissionOverridePct', 'featuredPriority',
+          'partnerConfirmationSlaHours', 'commissionOverridePct', 'featuredPriority', 'nameRu', 'descriptionRu',
           'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
@@ -148,6 +148,8 @@ service cloud.firestore {
         && (!('partnerConfirmationSlaHours' in data) || (data.partnerConfirmationSlaHours is number && data.partnerConfirmationSlaHours >= 1 && data.partnerConfirmationSlaHours <= 72))
         && (!('commissionOverridePct' in data) || (data.commissionOverridePct is number && data.commissionOverridePct >= 0 && data.commissionOverridePct <= 50))
         && (!('featuredPriority' in data) || (data.featuredPriority is number && data.featuredPriority >= 0 && data.featuredPriority <= 999))
+        && (!('nameRu' in data) || (data.nameRu is string && data.nameRu.size() <= 160))
+        && (!('descriptionRu' in data) || (data.descriptionRu is string && data.descriptionRu.size() <= 1500))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -195,7 +197,7 @@ service cloud.firestore {
           'id', 'destinationId', 'title', 'category', 'area',
           'pricePerDay', 'pricePerWeek', 'capacity', 'specs',
           'image', 'description', 'ownerId', 'approvalStatus',
-          'createdAt', 'updatedAt'
+          'titleRu', 'specsRu', 'descriptionRu', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
         && isValidId(data.destinationId)
@@ -210,6 +212,9 @@ service cloud.firestore {
         && data.description is string && data.description.size() >= 1 && data.description.size() <= 2000
         && isValidId(data.ownerId)
         && data.approvalStatus in ['pending', 'approved', 'rejected']
+        && (!('titleRu' in data) || (data.titleRu is string && data.titleRu.size() <= 160))
+        && (!('specsRu' in data) || (data.specsRu is string && data.specsRu.size() <= 200))
+        && (!('descriptionRu' in data) || (data.descriptionRu is string && data.descriptionRu.size() <= 2000))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -961,6 +966,7 @@ service cloud.firestore {
           'image', 'description', 'ownerId', 'approvalStatus',
           'partnerId', 'calendarOwnership', 'partnerConfirmationSlaHours',
           'commissionOverridePct', 'featuredPriority',
+          'titleRu', 'descriptionRu', 'highlightsRu',
           'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
@@ -986,6 +992,9 @@ service cloud.firestore {
         && (!('partnerConfirmationSlaHours' in data) || (data.partnerConfirmationSlaHours is number && data.partnerConfirmationSlaHours >= 1 && data.partnerConfirmationSlaHours <= 72))
         && (!('commissionOverridePct' in data) || (data.commissionOverridePct is number && data.commissionOverridePct >= 0 && data.commissionOverridePct <= 50))
         && (!('featuredPriority' in data) || (data.featuredPriority is number && data.featuredPriority >= 0 && data.featuredPriority <= 999))
+        && (!('titleRu' in data) || (data.titleRu is string && data.titleRu.size() <= 160))
+        && (!('descriptionRu' in data) || (data.descriptionRu is string && data.descriptionRu.size() <= 2000))
+        && (!('highlightsRu' in data) || (data.highlightsRu is list && data.highlightsRu.size() <= 10))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }

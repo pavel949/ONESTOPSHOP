@@ -75,6 +75,8 @@ export interface ServiceProvider {
   priceAmount: number;
   verifiedBadge: boolean;
   description: string;
+  nameRu?: string;
+  descriptionRu?: string;
   ownerId: string;
   approvalStatus: ApprovalStatus;
   partnerId?: string;
@@ -157,6 +159,9 @@ export interface CharterListing {
   specs: string;
   image: string;
   description: string;
+  titleRu?: string;
+  specsRu?: string;
+  descriptionRu?: string;
   ownerId: string;
   approvalStatus: ApprovalStatus;
 }
@@ -1028,6 +1033,9 @@ export interface CatalogOffering {
   managedByInHouseTeam: boolean;
   image: string;
   description: string;
+  titleRu?: string;
+  descriptionRu?: string;
+  highlightsRu?: string[];
   ownerId: string;
   approvalStatus: ApprovalStatus;
   partnerId?: string;

@@ -150,7 +150,7 @@ export default function FirstScreenConcierge({
   }, [federated, ui.group]);
 
   const resolvedStaffLabel =
-    staffCountLabel || t('40+ специалистов на месте', '40+ specialists on site');
+    staffCountLabel || t('Команда на месте', 'On-island team');
 
   const curatedDistricts = (activeDestination?.neighborhoods || []).map((n) => n.name);
 
@@ -254,7 +254,7 @@ export default function FirstScreenConcierge({
                 ·
               </span>
               <span className="text-white/75 hidden sm:inline">
-                {t('Защищённая оплата и поддержка 24/7', 'Escrow Protection & 24/7 Concierge')}
+                {t('Оплата картой и помощь на связи', 'Card payment & concierge on call')}
               </span>
             </div>
 

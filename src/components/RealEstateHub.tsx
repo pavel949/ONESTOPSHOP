@@ -900,12 +900,12 @@ export default function RealEstateHub({
               )
             : calOwnership === 'platform_owned'
               ? t(
-                  `Бронь подтверждена, оплата защищена. Квитанция ${payment.receiptNumber} и регистрация TM30 — в личном кабинете.`,
-                  `Instant Booking confirmed with Escrow Protection! Receipt ${payment.receiptNumber}, check-in details, and TM30 tracking are ready in My Hub.`
+                  `Бронь подтверждена. Квитанция ${payment.receiptNumber} и регистрация TM30 — в личном кабинете.`,
+                  `Instant booking confirmed! Receipt ${payment.receiptNumber}, check-in details, and TM30 tracking are ready in My Hub.`
                 )
               : t(
-                  `Оплата получена и защищена (${payment.receiptNumber}). Владелец подтвердит даты в течение ${slaHours} ч. Если не получится, консьерж подберёт равноценный вариант.`,
-                  `Verified Request secured in Escrow (${payment.receiptNumber})! Partner confirmation SLA is ${slaHours}h, backed by our Verified Backup Alternative Guarantee.`
+                  `Оплата получена (${payment.receiptNumber}). Владелец подтвердит даты в течение ${slaHours} ч. Если не получится, консьерж подберёт равноценный вариант.`,
+                  `Payment received (${payment.receiptNumber}). The owner confirms the dates within ${slaHours}h; if not, our concierge finds an equivalent option.`
                 )
         );
       }
@@ -1019,8 +1019,8 @@ export default function RealEstateHub({
               `Residence reserved! Invoice ${payment.receiptNumber} is ready to settle in My Hub.`
             )
           : t(
-              `Бронирование подтверждено, оплата защищена (${payment.receiptNumber}). Трансфер и уборку можно заказать в личном кабинете.`,
-              `Residence reserved with Escrow Protection (Receipt ${payment.receiptNumber}). Coordinate arrival transfer or cleaning anytime in My Hub.`
+              `Бронирование подтверждено (${payment.receiptNumber}). Трансфер и уборку можно заказать в личном кабинете.`,
+              `Residence reserved (Receipt ${payment.receiptNumber}). Coordinate arrival transfer or cleaning anytime in My Hub.`
             )
       );
     } catch (err: unknown) {
@@ -1147,15 +1147,15 @@ export default function RealEstateHub({
       aria-label={t('Каталог недвижимости', 'Real Estate Marketplace')}
     >
       <MarketplacePageHeader
-        eyebrow={<>{destinationName} · {t('Аренда и проживание', 'Stays & Homes')}</>}
+        eyebrow={<>{destinationName} · {t('Жильё для проживания', 'Homes to stay')}</>}
         title={<>{currentHubView === 'projects'
               ? t(
                   `Жилые комплексы, курорты и виллы: ${destinationName}`,
                   `Residential Projects & Estates in ${destinationName}`
                 )
               : t(
-                  `Проверенная недвижимость и виллы: ${destinationName}`,
-                  `Verified Homes, Resorts & Acquisitions in ${destinationName}`
+                  `Аренда жилья: ${destinationName}`,
+                  `Stays in ${destinationName}`
                 )}</>}
         description={<>{currentHubView === 'projects'
               ? t(
@@ -2077,8 +2077,8 @@ export default function RealEstateHub({
                         <div>
                           <span className="font-semibold text-sm text-[#14171A] block">
                             {t(
-                              'Команда из 40+ специалистов на острове',
-                              'Hosted & Managed by 40+ On-Island Specialists'
+                              'Команда на острове',
+                              'Hosted & managed by our on-island team'
                             )}
                           </span>
                           <p className="text-[#424950] mt-0.5 leading-relaxed">
@@ -3136,15 +3136,15 @@ export default function RealEstateHub({
                                     getEffectiveCalendarOwnership(activeComplex) === 'partner_external'
                                   ? t(
                                       `Оплатить и отправить запрос (ответ до ${activeComplex.partnerConfirmationSlaHours ?? commissionsRegistry?.defaultPartnerSlaHours ?? 4} ч)`,
-                                      `Pay with Escrow · Request (${activeComplex.partnerConfirmationSlaHours ?? commissionsRegistry?.defaultPartnerSlaHours ?? 4}h SLA)`
+                                      `Pay · Request (${activeComplex.partnerConfirmationSlaHours ?? commissionsRegistry?.defaultPartnerSlaHours ?? 4}h SLA)`
                                     )
-                                  : t('Оплатить и забронировать', 'Pay with Escrow · Instant Reserve')}
+                                  : t('Оплатить и забронировать', 'Pay · Instant Reserve')}
                       </button>
 
                       <p className="text-[11px] text-center text-[#5E666E]">
                         {t(
-                          'Оплата картой, Apple Pay или PromptPay QR. Деньги хранятся на защищённом счёте до заселения',
-                          'Protected online checkout (Card, Apple Pay, Thai PromptPay QR) via One-Stop Abroad Escrow'
+                          'Оплата картой, Apple Pay или PromptPay QR через Stripe',
+                          'Online checkout by card, Apple Pay or Thai PromptPay QR via Stripe'
                         )}{' '}
                         ·{' '}
                         {activeComplex?.rateCard?.cancellationPolicy === 'flexible'

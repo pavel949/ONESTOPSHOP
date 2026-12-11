@@ -32,7 +32,7 @@ export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSection
           condoRule?.legalMechanism || 'Freehold Title Deed'
         }), а виллы с землёй оформляются через регистрируемый долгосрочный лизхолд (${
           villaRule?.legalMechanism || '30-year registered leasehold'
-        }). При долгосрочной аренде мы оформляем регистрацию TM30, а депозит хранится на защищённом счёте.`,
+        }). При долгосрочной аренде мы оформляем регистрацию TM30, условия депозита фиксируются в договоре.`,
         `Condominiums allow ${
           condoRule?.quotaPercent ?? 49
         }% foreign freehold ownership (${
@@ -104,7 +104,7 @@ export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSection
         </div>
         <span className="text-xs text-[#5E666E] shrink-0">
           {destination?.localizationKeys?.taxLabel || t('Местный налог', 'Local VAT')} ·{' '}
-          {t('Защищённая оплата', 'Payment Protected')}
+          {t('Оплата картой и по QR', 'Card and QR payments')}
         </span>
       </div>
 

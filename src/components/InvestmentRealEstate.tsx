@@ -507,7 +507,7 @@ export default function InvestmentRealEstate({
             )}</>}
         actions={<><div className="text-left md:text-right">
             <span className="text-xs text-[#5E666E] block">
-              {t('Проверенная доходность', 'Audited gross yield range')}
+              {t('Оценочная доходность (не гарантия)', 'Estimated gross yield (not guaranteed)')}
             </span>
             <span className="font-display font-bold text-xl text-[#A57A22] tabular-nums">
               7.8% – 11.4%
@@ -1001,7 +1001,7 @@ export default function InvestmentRealEstate({
                               )}
                               {typeof devSpecs.expectedAppreciationPct === 'number' && (
                                 <span className="text-[#157F56] font-semibold">
-                                  +{devSpecs.expectedAppreciationPct}% {t('рост цены', 'upside')}
+                                  +{devSpecs.expectedAppreciationPct}% {t('прогноз роста цены', 'forecast upside')}
                                 </span>
                               )}
                             </div>

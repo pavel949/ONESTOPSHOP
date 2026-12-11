@@ -3112,7 +3112,7 @@ export default function AdminPropertyStudioModal({
                       )}
                     </span>
                     <span className="text-[11px] text-[#5E666E]">
-                      {t('Защита эскроу активна всегда', 'Escrow Protection always active')}
+                      {t('Оплата всегда проходит через платформу', 'Payments always go through the platform')}
                     </span>
                   </div>
 

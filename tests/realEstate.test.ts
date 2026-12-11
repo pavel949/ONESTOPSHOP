@@ -6,6 +6,10 @@ import { adviseRank, EMPTY_BUY_CRITERIA, isForSale, matchesBuyCriteria, offersIn
 import { commissionIsSufficient, discountWithinSession, expectedCommissionPct, rentalVertical, minimumLongStayTotal, minimumShortStayTotal, splitIsConsistent } from '../src/domain/pricing';
 import { seedDocumentPaths } from '../src/data/seedPaths';
 import { test } from 'node:test';
+import { lacksRussian, pickList, pickText } from '../src/domain/localize';
+import { pageMeta } from '../src/domain/pageMeta';
+import { SEED_RU, withSeedRu } from '../src/data/seedRu';
+import { buildSeedCatalogOfferings, buildSeedCharters, buildSeedProviders } from '../src/data/seedCatalog';
 import {
   canBuyCondoFreehold,
   checkRentOffer,
@@ -772,4 +776,39 @@ test('handover progress, ordering, localisation and stage steps', () => {
   assert.equal(localizedEntry(entry({ title: 'Deposit' }), 'ru').title, 'Deposit');
   assert.equal(buyerStageIndex('contract'), 3);
   assert.equal(buyerStageIndex('lost'), -1);
+});
+
+
+test('catalog text falls back to the original until a Russian text exists', () => {
+  assert.equal(pickText('ru', 'Private chef', 'Личный повар'), 'Личный повар');
+  assert.equal(pickText('ru', 'Private chef', '  '), 'Private chef');
+  assert.equal(pickText('en', 'Private chef', 'Личный повар'), 'Private chef');
+  assert.deepEqual(pickList('ru', ['a'], ['б']), ['б']);
+  assert.deepEqual(pickList('ru', ['a'], []), ['a']);
+  assert.equal(lacksRussian('Private chef'), true);
+  assert.equal(lacksRussian('Private chef', 'Повар'), false);
+  assert.equal(lacksRussian('Повар'), false);
+});
+
+test('every demo provider, charter and offering has Russian text', () => {
+  const all = [
+    ...buildSeedProviders('x'),
+    ...buildSeedCharters('x'),
+    ...buildSeedCatalogOfferings('x'),
+  ];
+  for (const item of all) {
+    assert.ok(SEED_RU[item.id], `missing Russian text for ${item.id}`);
+    const out = withSeedRu(item) as unknown as Record<string, unknown>;
+    assert.ok(out.descriptionRu, `no descriptionRu on ${item.id}`);
+  }
+});
+
+test('page titles follow the interface language and carry one name per page', () => {
+  const ru = pageMeta('stays', 'ru', 'Пхукет', 'Таиланд');
+  const en = pageMeta('stays', 'en', 'Phuket', 'Thailand');
+  assert.match(ru.title, /Аренда жилья/);
+  assert.doesNotMatch(ru.title, /Stays|Experiences/);
+  assert.match(en.title, /^Stays in Phuket/);
+  assert.doesNotMatch(en.description, /[А-Яа-я]/);
+  assert.match(pageMeta('stays', 'ru', 'Пхукет', 'Таиланд', 'Aria Residences').title, /^Aria Residences/);
 });
