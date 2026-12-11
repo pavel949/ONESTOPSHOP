@@ -688,7 +688,26 @@ function AppContent() {
         }
       } catch (err) {
         console.error('Workspace load failed:', err);
-        throw err;
+        const offline = /offline|unavailable|network|Нет соединения/i.test(
+          err instanceof Error ? err.message : String(err)
+        );
+        if (!offline) throw err;
+        // No connection to Firestore (demo build, or a visitor who is offline): show the preview catalog
+        // from the bundled seed instead of an empty marketplace.
+        const registries = buildDefaultPlatformRegistries();
+        setDestinations(SEED_DESTINATIONS);
+        setRegistries(registries);
+        syncCanonicalCurrencies(registries.currencies);
+        setStays(buildSeedStays('catalog_preview'));
+        setServiceProviders(buildSeedProviders('catalog_preview'));
+        setInvestmentProperties(buildSeedInvestments('catalog_preview'));
+        setCharters(buildSeedCharters('catalog_preview'));
+        setPropertyComplexes(buildSeedProperties('catalog_preview'));
+        setCatalogVerticals(buildSeedCatalogVerticals());
+        setCatalogOfferings(buildSeedCatalogOfferings('catalog_preview'));
+        setStaffRoster(buildSeedStaffRoster());
+        setPromotions(buildSeedPromotions());
+        setReviews([]);
       } finally {
         setDbLoading(false);
       }

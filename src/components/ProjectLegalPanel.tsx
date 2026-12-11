@@ -182,7 +182,7 @@ export default function ProjectLegalPanel({
                 <span className="font-semibold">{b.name}</span>
                 <span>
                   {b.foreignQuota
-                    ? `${t('квота иностранцев занята на', 'foreign quota used')} ${quotaUsedPct(b.foreignQuota).toFixed(0)}% · ${t('свободно', 'left')} ${Math.round(quotaRemainingSqm(b.foreignQuota))} ${t('м²', 'sqm')}`
+                    ? `${t('иностранцам продано', 'sold to foreigners')} ${quotaUsedPct(b.foreignQuota).toFixed(0)}% ${t('площади из 49%', 'of area, cap 49%')} · ${t('осталось', 'left')} ${Math.round(quotaRemainingSqm(b.foreignQuota))} ${t('м²', 'sqm')}`
                     : t('квота не подтверждена', 'quota unconfirmed')}
                 </span>
               </div>
