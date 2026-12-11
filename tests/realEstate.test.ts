@@ -481,3 +481,24 @@ test('developer and progress bodies are clamped and fall back to safe values', (
   assert.equal(u.title, 'Update');
   assert.match(u.date, /^\d{4}-\d{2}-\d{2}$/);
 });
+
+import { buildContactLinks, buildContactMessage } from '../src/domain/contactLinks';
+
+test('a contact message names the project code and the unit so the manager knows what was viewed', () => {
+  const m = buildContactMessage({ projectCode: 'OSA-PKT-0001', projectTitle: 'Tower', unitName: 'A-204', lang: 'en', url: 'https://x.test/p' });
+  assert.match(m, /\[OSA-PKT-0001\] Tower — A-204/);
+  assert.match(m, /https:\/\/x\.test\/p/);
+  assert.match(buildContactMessage({ projectCode: 'C', projectTitle: 'T', lang: 'ru' }), /Здравствуйте/);
+});
+
+test('contact links work without sign-in and telegram appears only when a handle is configured', () => {
+  const topic = { projectCode: 'C1', projectTitle: 'Tower & Co', lang: 'en' as const };
+  const ch = { whatsappNumber: '+66 65 424 3332', email: 'a@example.com' };
+  const l = buildContactLinks(topic, ch);
+  assert.ok(l.whatsapp.startsWith('https://wa.me/66654243332?text='));
+  assert.ok(l.whatsapp.includes(encodeURIComponent('Tower & Co')));
+  assert.equal(l.call, 'tel:+66654243332');
+  assert.ok(l.email.startsWith('mailto:a@example.com?subject='));
+  assert.equal(l.telegram, undefined);
+  assert.ok(buildContactLinks(topic, { ...ch, telegramHandle: '@onestop' }).telegram!.startsWith('https://t.me/onestop?text='));
+});

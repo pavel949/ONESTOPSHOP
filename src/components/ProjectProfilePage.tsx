@@ -74,7 +74,7 @@ import ProjectListingsPanel from './ProjectListingsPanel';
 import type { PhysicalUnit } from '../types';
 import { fetchPropertyStructure } from '../services/propertyStructure';
 import { buildSeedStructure } from '../data/seedCatalog';
-import type { ProjectBuilding, ProjectPhase } from '../types';
+import type { DeveloperProfile, ProjectBuilding, ProjectPhase, ProjectUpdate } from '../types';
 import CurrencyConverterWidget, { InstantPriceConverter } from './CurrencyConverterWidget';
 import {
   CheckoutSettlementPanel,
@@ -82,6 +82,10 @@ import {
   verifyAndConfirmPayment,
 } from './CheckoutSettlementPanel';
 import { AppLang, translateAmenity, useLanguage } from '../i18n';
+import ProjectStatusPanel from './ProjectStatusPanel';
+import ContactActions from './ContactActions';
+import { fetchDevelopers, fetchProjectUpdates } from '../services/projectChain';
+import { buildDeveloperDirectory } from '../data/seedCatalog';
 import { useCurrency } from '../currency';
 import { enumLabel } from '../utils/enumLabels';
 
@@ -226,6 +230,24 @@ export default function ProjectProfilePage({
   const [phases, setPhases] = useState<ProjectPhase[]>([]);
   const [buildings, setBuildings] = useState<ProjectBuilding[]>([]);
   const [physicalUnits, setPhysicalUnits] = useState<PhysicalUnit[]>([]);
+  const [updates, setUpdates] = useState<ProjectUpdate[]>([]);
+  const [storedDevelopers, setStoredDevelopers] = useState<DeveloperProfile[]>([]);
+  useEffect(() => {
+    let alive = true;
+    fetchProjectUpdates(project.id)
+      .then((list) => alive && setUpdates(list))
+      .catch(() => alive && setUpdates([]));
+    fetchDevelopers(false, project.destinationId)
+      .then((list) => alive && setStoredDevelopers(list))
+      .catch(() => alive && setStoredDevelopers([]));
+    return () => {
+      alive = false;
+    };
+  }, [project.id, project.destinationId]);
+  const developer = useMemo(() => {
+    const dir = buildDeveloperDirectory([project], project.destinationId, storedDevelopers);
+    return dir.find((e) => e.projects.some((p) => p.id === project.id))?.profile ?? null;
+  }, [project, storedDevelopers]);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [phaseFilter, setPhaseFilter] = useState<string>('all');
   const [buildingFilter, setBuildingFilter] = useState<string>('all');
@@ -811,6 +833,8 @@ export default function ProjectProfilePage({
           </div>
         </div>
       </div>
+
+      <ProjectStatusPanel projectCode={projectCode} project={project} phases={phases} units={physicalUnits} updates={updates} developer={developer} />
 
       {/* SECTION 1: HERO MEDIA HUB (Photos + Video Walkthroughs) */}
       <section className="space-y-3" aria-label={t('Фото и видео проекта', 'Project Media Hub')}>
@@ -1757,6 +1781,19 @@ export default function ProjectProfilePage({
                     {t(`Этаж ${selectedUnit.floor ?? 1}`, `Floor ${selectedUnit.floor ?? 1}`)} ·{' '}
                     {selectedUnit.areaSqm} {t('м²', 'm²')} · {selectedUnit.viewType}
                   </p>
+                  <div className="pt-2">
+                    <p className="mb-1.5 text-[11px] text-[#5E666E]">
+                      {t('Быстрее — напишите нам, вход не нужен:', 'Faster — message us, no sign-in needed:')}
+                    </p>
+                    <ContactActions
+                      compact
+                      topic={{
+                        projectCode,
+                        projectTitle: project.title,
+                        unitName: selectedUnit.unitCode ? `${selectedUnit.unitCode} · ${selectedUnit.name}` : selectedUnit.name,
+                      }}
+                    />
+                  </div>
                 </div>
 
                 {panelMode === 'question' ? (
