@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { generateBulkUnits, parseUnitsCsv } from '../src/domain/bulkUnits';
 import { buildListingBody } from '../src/domain/unitListing';
 import { hideMigrated, investmentToProject, migratedProjectId, stayToProject } from '../src/domain/legacyMigration';
-import { discountWithinSession, minimumLongStayTotal, minimumShortStayTotal, splitIsConsistent } from '../src/domain/pricing';
+import { commissionIsSufficient, discountWithinSession, expectedCommissionPct, rentalVertical, minimumLongStayTotal, minimumShortStayTotal, splitIsConsistent } from '../src/domain/pricing';
 import { seedDocumentPaths } from '../src/data/seedPaths';
 import { test } from 'node:test';
 import {
@@ -306,4 +306,21 @@ test('pricing: commission and payout must add up and the partner cannot receive 
   assert.equal(splitIsConsistent({ amount: 1000, platformCommission: 0, providerPayout: 1200 }), false);
   assert.equal(splitIsConsistent({ amount: 1000, platformCommission: -50, providerPayout: 1050 }), false);
   assert.equal(splitIsConsistent({ amount: 1000 }), true, 'legacy invoices without a split are left to other checks');
+});
+
+test('commission: listing override beats partner override beats the registry default', () => {
+  assert.equal(expectedCommissionPct({ registryDefaultPct: 15 }), 15);
+  assert.equal(expectedCommissionPct({ registryDefaultPct: 15, partnerOverridePct: 10 }), 10);
+  assert.equal(expectedCommissionPct({ registryDefaultPct: 15, partnerOverridePct: 10, listingOverridePct: 5 }), 5);
+  assert.equal(expectedCommissionPct({ registryDefaultPct: 15, listingOverridePct: 'x' }), 15, 'junk is ignored');
+  assert.equal(expectedCommissionPct({ registryDefaultPct: 15, listingOverridePct: 90 }), 50, 'capped at 50%');
+});
+
+test('commission: the platform may not take less than it is owed', () => {
+  assert.equal(commissionIsSufficient({ amount: 1000, platformCommission: 150, ratePct: 15 }), true);
+  assert.equal(commissionIsSufficient({ amount: 1000, platformCommission: 100, ratePct: 15 }), false);
+  assert.equal(commissionIsSufficient({ amount: 1000, platformCommission: undefined, ratePct: 15 }), true);
+  assert.equal(rentalVertical('months', 1), 'long_term_rental');
+  assert.equal(rentalVertical('days', 27), 'short_term_rental');
+  assert.equal(rentalVertical('days', 28), 'long_term_rental');
 });

@@ -63,3 +63,25 @@ export function splitIsConsistent(inv: { amount: number; platformCommission?: nu
   if (fee < 0 || payout < 0 || payout > amount) return false;
   return Math.abs(fee + payout - amount) <= 0.05;
 }
+
+/** The vertical a rental booking belongs to; mirrors how the browser classifies it. */
+export function rentalVertical(durationUnit: string | undefined, count: number): 'long_term_rental' | 'short_term_rental' {
+  return durationUnit === 'months' || count >= 28 ? 'long_term_rental' : 'short_term_rental';
+}
+
+/**
+ * Which commission rate applies: a listing override beats a partner override, which beats the
+ * registry default for the vertical. Mirrors resolveCommission in the browser, which the server
+ * must not trust for its own answer.
+ */
+export function expectedCommissionPct(p: { registryDefaultPct: number; partnerOverridePct?: unknown; listingOverridePct?: unknown }): number {
+  const ok = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+  const pct = ok(p.listingOverridePct) ? p.listingOverridePct : ok(p.partnerOverridePct) ? p.partnerOverridePct : p.registryDefaultPct;
+  return Math.min(50, Math.max(0, pct));
+}
+
+/** The platform may not take less than the rate it is owed (1 USD of rounding allowed). */
+export function commissionIsSufficient(p: { amount: number; platformCommission: number | undefined; ratePct: number }): boolean {
+  if (p.platformCommission === undefined) return true; // legacy invoice without a split
+  return p.platformCommission >= Math.round((p.amount * p.ratePct) / 100) - 1;
+}

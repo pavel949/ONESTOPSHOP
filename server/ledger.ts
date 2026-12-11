@@ -15,7 +15,8 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, FieldValue, type Firestore } from 'firebase-admin/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 import { minAllowedStayDays, rangesOverlap, stayRange } from '../src/domain/realEstate';
-import { discountWithinSession, minimumLongStayTotal, minimumShortStayTotal, splitIsConsistent } from '../src/domain/pricing';
+import { DEFAULT_COMMISSIONS_REGISTRY } from '../src/utils/platformRegistries';
+import { commissionIsSufficient, discountWithinSession, expectedCommissionPct, minimumLongStayTotal, minimumShortStayTotal, rentalVertical, splitIsConsistent } from '../src/domain/pricing';
 
 type PaymentMethod = 'card' | 'promptpay_qr' | 'apple_pay' | 'bank_wire' | 'manager_invoice';
 const ONLINE_METHODS: PaymentMethod[] = ['card', 'apple_pay'];
@@ -296,6 +297,62 @@ async function flagForReview(invoices: InvoiceDoc[]): Promise<void> {
   await batch.commit();
 }
 
+/**
+ * Commission authority. The browser states a commission on each invoice; the server recomputes
+ * the rate owed from the commissions registry, the partner account and the listing, and refuses
+ * to settle an invoice where the platform would receive less. Invoices without a claimed vertical
+ * (legacy flows) are left to the other checks. Returns a reason string when the invoice fails.
+ */
+async function commissionViolation(inv: InvoiceDoc): Promise<string | null> {
+  const db = adminDb!;
+  const claimed = (inv as { verticalKey?: string }).verticalKey;
+  if (!claimed || inv.platformCommission === undefined) return null;
+  const registrySnap = await db.collection('platformRegistries').doc('commissions').get();
+  const defaults: Record<string, number> = {
+    ...DEFAULT_COMMISSIONS_REGISTRY.verticalDefaults,
+    ...((registrySnap.exists ? registrySnap.data()!.verticalDefaults : {}) || {}),
+  };
+
+  let vertical = claimed;
+  let listingId: string | undefined;
+  const bookingSnap = await db.collection('bookings').doc(inv.referenceId).get();
+  if (bookingSnap.exists) {
+    const b = bookingSnap.data() as { stayId?: string; durationMonths?: number; durationUnit?: string };
+    listingId = b.stayId;
+    if (['short_term_rental', 'long_term_rental'].includes(claimed)) {
+      vertical = rentalVertical(b.durationUnit, Number(b.durationMonths) || 1);
+      if (vertical !== claimed) return 'Commission category does not match the booking';
+    }
+  } else {
+    const t = (await db.collection('serviceTickets').doc(inv.referenceId).get()).data() as { providerId?: string } | undefined;
+    listingId = t?.providerId;
+  }
+  // Experiences take their rate from a vertical registry the server does not hold: not verifiable here.
+  if (vertical === 'experience_charter') return null;
+  if (!(vertical in defaults)) return 'Unknown commission category';
+
+  let listingOverride: unknown;
+  if (listingId) {
+    for (const col of ['properties', 'stays', 'charters', 'catalogOfferings', 'serviceProviders']) {
+      const snap = await db.collection(col).doc(listingId).get();
+      if (snap.exists) {
+        listingOverride = snap.data()!.commissionOverridePct;
+        break;
+      }
+    }
+  }
+  let partnerOverride: unknown;
+  const partnerId = (inv as { partnerId?: string }).partnerId;
+  if (partnerId) {
+    const partner = await db.collection('partnerAccounts').doc(partnerId).get();
+    if (partner.exists && partner.data()!.status === 'approved') partnerOverride = partner.data()!.commissionOverridePct;
+  }
+  const ratePct = expectedCommissionPct({ registryDefaultPct: defaults[vertical], partnerOverridePct: partnerOverride, listingOverridePct: listingOverride });
+  return commissionIsSufficient({ amount: Number(inv.amount) || 0, platformCommission: inv.platformCommission, ratePct })
+    ? null
+    : `Platform commission is below the ${ratePct}% owed; sent to manual review`;
+}
+
 async function settle(sessionId: string, uid: string): Promise<{ state: SettleState; message?: string }> {
   const db = adminDb!;
   const sessionSnap = await db.collection('paymentSessions').doc(sessionId).get();
@@ -331,6 +388,13 @@ async function settle(sessionId: string, uid: string): Promise<{ state: SettleSt
   if (badSplit) {
     await flagForReview([badSplit]);
     return { state: 'review', message: 'Commission and payout do not add up; sent to manual review' };
+  }
+  for (const inv of invoices) {
+    const reason = await commissionViolation(inv);
+    if (reason) {
+      await flagForReview([inv]);
+      return { state: 'review', message: reason };
+    }
   }
   for (const inv of invoices) {
     const floor = await priceFloorFor(inv);
@@ -618,6 +682,74 @@ export function registerLedgerRoutes(app: Express): void {
     } catch (err) {
       console.error('refund failed', err);
       return res.status(500).json({ error: 'Refund failed' });
+    }
+  });
+
+  /**
+   * Releases escrowed funds to the partner. Only the paying guest (confirming the stay or service)
+   * or an administrator may release; the partner cannot release their own funds. The release
+   * creates a `payouts/{invoiceId}` record in state `queued`: the money itself is moved by the
+   * payout run (manual bank transfer today; Stripe Connect when the partner is onboarded).
+   */
+  app.post('/api/ledger/release', async (req, res) => {
+    if (!adminDb) return res.status(503).json({ error: 'Ledger not configured' });
+    const user = await requireUser(req);
+    if (!user) return res.status(401).json({ error: 'Sign-in required' });
+    const invoiceId = String(req.body?.invoiceId || '');
+    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(invoiceId)) return res.status(400).json({ error: 'Invalid invoice' });
+    const db = adminDb;
+    try {
+      const invRef = db.collection('invoices').doc(invoiceId);
+      const invSnap = await invRef.get();
+      if (!invSnap.exists) return res.status(404).json({ error: 'Invoice not found' });
+      const inv = invSnap.data() as InvoiceDoc & { payeeId?: string };
+      const admin = await isLedgerAdmin(user);
+      if (!admin && inv.userId !== user.uid) return res.status(403).json({ error: 'Only the payer or an administrator can release funds' });
+      if (inv.status !== 'escrow') return res.status(409).json({ error: `Only an escrowed invoice can be released (status: ${inv.status})` });
+      if ((inv as { reviewRequired?: boolean }).reviewRequired) return res.status(409).json({ error: 'Invoice is under review' });
+      const payout = Number(inv.providerPayout);
+      if (!Number.isFinite(payout) || payout < 0 || payout > Number(inv.amount)) return res.status(409).json({ error: 'Invoice has no valid payout amount' });
+
+      const batch = db.batch();
+      batch.update(invRef, {
+        status: 'paid',
+        paidAtText: new Date().toISOString().slice(0, 10),
+        releasedBy: user.uid,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      batch.set(db.collection('payouts').doc(invoiceId), {
+        id: invoiceId,
+        invoiceId,
+        payeeId: inv.payeeId || null,
+        amountUsd: payout,
+        platformCommission: inv.platformCommission ?? null,
+        status: 'queued',
+        createdAt: FieldValue.serverTimestamp(),
+      });
+      batch.set(db.collection('auditLog').doc(`release_${invoiceId}`), {
+        action: 'release',
+        invoiceId,
+        amount: inv.amount,
+        payout,
+        by: user.uid,
+        at: FieldValue.serverTimestamp(),
+      });
+      if (inv.payeeId) {
+        batch.set(db.collection('users').doc(inv.payeeId).collection('notifications').doc(`payout_${invoiceId}`), {
+          id: `payout_${invoiceId}`,
+          kind: 'payout_queued',
+          titleRu: 'Выплата поставлена в очередь',
+          titleEn: 'Payout queued',
+          referenceId: inv.referenceId,
+          read: false,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+      }
+      await batch.commit();
+      return res.json({ released: true, payoutUsd: payout });
+    } catch (err) {
+      console.error('release failed', err);
+      return res.status(500).json({ error: 'Release failed' });
     }
   });
 }

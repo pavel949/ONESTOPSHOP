@@ -77,3 +77,16 @@ export async function payWithStripe(sessionId: string): Promise<void> {
   if (!res.ok || !json.url) throw new Error(json.error || 'Payment could not be started');
   window.location.assign(json.url);
 }
+
+/** Server-side money movement for escrowed invoices: refund the payer, or release to the partner. */
+export async function settleEscrowOnServer(invoiceId: string, action: 'refund' | 'release'): Promise<void> {
+  const res = await fetch(`/api/ledger/${action}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
+    body: JSON.stringify({ invoiceId }),
+  });
+  if (!res.ok) {
+    const json = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(json.error || `Could not ${action} the payment`);
+  }
+}
