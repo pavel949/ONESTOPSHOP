@@ -24,6 +24,7 @@ import {
   MessageCircle,
   Mail,
 } from 'lucide-react';
+import { pathToState, stateToPath } from './domain/routes';
 import { describeSignInError } from './domain/authMessages';
 import { User, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 
@@ -281,16 +282,23 @@ function getInitialUrlParams() {
   const rawReMode = params.get('reMode');
   const rawExp = params.get('exp');
   const rawInv = params.get('inv');
+  // A clean path (/experiences/tours) wins over legacy query params (?tab=experiences&exp=…).
+  const fromPath = pathToState(window.location.pathname);
   return {
     dest: rawDest,
-    tab:
-      normalizedTab && VALID_TABS.includes(normalizedTab)
+    tab: fromPath
+      ? (fromPath.tab as AppTab)
+      : normalizedTab && VALID_TABS.includes(normalizedTab)
         ? normalizedTab
         : rawProject
           ? ('stays' as AppTab)
           : ('home' as AppTab),
     role: rawRole && VALID_ROLES.includes(rawRole) ? rawRole : ('tourist' as PlatformRole),
-    svc: rawSvc || ('All' as ServicesFilterKey),
+    svc: (fromPath && fromPath.svc !== 'All'
+      ? fromPath.svc
+      : rawSvc === ('group:business' as ServicesFilterKey)
+        ? 'group:legal_tax'
+        : rawSvc || 'All') as ServicesFilterKey,
     sit: validSit,
     view: (rawView === 'projects' || rawProject ? 'projects' : 'listings') as 'listings' | 'projects',
     project: rawProject || null,
@@ -301,7 +309,7 @@ function getInitialUrlParams() {
       rawReMode === 'buy'
         ? rawReMode
         : null,
-    exp: rawExp || 'all',
+    exp: fromPath && fromPath.exp !== 'all' ? fromPath.exp : rawExp || 'all',
     inv:
       rawInv === 'new_builds' || rawInv === 'resale' || rawInv === 'developers'
         ? rawInv
@@ -385,6 +393,8 @@ function AppContent() {
       setActiveTab(next.tab);
       setActiveProjectId(next.project);
       setRealEstateView(next.view);
+      setExperienceVerticalFilter(next.exp);
+      setServiceCategoryFilter(next.svc);
       window.scrollTo({ top: 0 });
     };
     window.addEventListener('popstate', onPop);
@@ -1819,10 +1829,21 @@ function AppContent() {
     } else {
       params.delete('inv');
     }
-    const nextUrl = `${window.location.pathname}?${params.toString()}`;
-    // A new page (tab or project) gets its own history entry so Back works;
+    // Marketplace pages live on clean paths (/experiences/yachts-fishing). Project pages and
+    // everything else without a path keep the legacy query form.
+    const cleanPath = activeProjectId
+      ? null
+      : stateToPath({ tab: activeTab, exp: experienceVerticalFilter, svc: serviceCategoryFilter });
+    if (cleanPath) {
+      const encoded = pathToState(cleanPath);
+      params.delete('tab');
+      if (encoded && encoded.exp === experienceVerticalFilter) params.delete('exp');
+      if (encoded && encoded.svc === serviceCategoryFilter) params.delete('svc');
+    }
+    const nextUrl = `${cleanPath ?? '/'}?${params.toString()}`;
+    // A new page (tab, sub-marketplace or project) gets its own history entry so Back works;
     // filter tweaks only replace the current one.
-    const pageKey = `${activeTab}|${activeProjectId || ''}`;
+    const pageKey = `${cleanPath ?? activeTab}|${activeProjectId || ''}`;
     if (lastPageKeyRef.current && lastPageKeyRef.current !== pageKey && !restoringHistoryRef.current) {
       window.history.pushState({ pageKey }, '', nextUrl);
     } else {
