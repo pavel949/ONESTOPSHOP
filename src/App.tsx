@@ -99,6 +99,7 @@ import {
   fetchReviews,
   createVerifiedReview,
 } from './services/firestoreService';
+import { fetchDevelopers } from './services/projectChain';
 import {
   SEED_DESTINATIONS,
   buildSeedStays,
@@ -126,6 +127,7 @@ import {
   BookingRecord,
   InvestmentProperty,
   InvestmentInquiry,
+  DeveloperProfile,
   CharterListing,
   WorkOrder,
   CrmLead,
@@ -347,6 +349,7 @@ function AppContent() {
   const [crmLeads, setCrmLeads] = useState<CrmLead[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [enquiries, setEnquiries] = useState<CustomerEnquiry[]>([]);
+  const [storedDevelopers, setStoredDevelopers] = useState<DeveloperProfile[]>([]);
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
   const [pendingKycUsers, setPendingKycUsers] = useState<AdminKycReviewItem[]>([]);
   const [linkedBookingIdForOrder, setLinkedBookingIdForOrder] = useState<string | null>(null);
@@ -415,6 +418,17 @@ function AppContent() {
   useEffect(() => {
     loadLedgerMode();
   }, []);
+
+  // Published developers of the destination; without Firebase the seed directory still works.
+  useEffect(() => {
+    let alive = true;
+    fetchDevelopers(false, activeDestinationId)
+      .then((list) => alive && setStoredDevelopers(list))
+      .catch(() => alive && setStoredDevelopers([]));
+    return () => {
+      alive = false;
+    };
+  }, [activeDestinationId]);
 
   useEffect(() => {
     if (!accountMenuOpen) return;
@@ -1005,8 +1019,12 @@ function AppContent() {
     complex: PropertyComplex;
     unitName: string;
     salePrice: number;
-    dealMode: 'buy_new' | 'buy_resale';
+    dealMode: 'buy_new' | 'buy_resale' | 'buy_assignment';
     notes?: string;
+    unitId?: string;
+    phaseId?: string;
+    buildingId?: string;
+    source?: string;
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified || !profile) {
       await handleSignIn();
@@ -3107,6 +3125,7 @@ function AppContent() {
                   transition={{ duration: 0.16 }}
                 >
                   <InvestmentRealEstate
+                    storedDevelopers={storedDevelopers}
                     complexes={propertyComplexes.filter(
                       (p) => p.destinationId === activeDestinationId
                     )}

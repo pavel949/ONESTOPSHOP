@@ -2683,7 +2683,9 @@ export interface EnrichedDeveloperEntry {
 
 export function buildDeveloperDirectory(
   complexes: PropertyComplex[],
-  destinationId?: string
+  destinationId?: string,
+  /** Developers kept in Firestore; they replace a seed entry with the same name and own projects by developerId. */
+  stored: DeveloperProfile[] = []
 ): EnrichedDeveloperEntry[] {
   const scopedComplexes = destinationId
     ? complexes.filter((c) => c.destinationId === destinationId)
@@ -2696,12 +2698,20 @@ export function buildDeveloperDirectory(
   for (const dev of scopedSeeds) {
     byKey.set(dev.name.toLowerCase(), dev);
   }
+  const keyById = new Map<string, string>();
+  for (const dev of stored) {
+    if (destinationId && dev.destinationId !== destinationId) continue;
+    const key = dev.name.toLowerCase();
+    byKey.set(key, dev);
+    keyById.set(dev.id, key);
+  }
 
   const projectsByDevName = new Map<string, PropertyComplex[]>();
   for (const proj of scopedComplexes) {
+    const linkedKey = proj.newDevelopmentSpecs?.developerId ? keyById.get(proj.newDevelopmentSpecs.developerId) : undefined;
     const devName = (proj.developerOrBrand || '').trim();
-    if (!devName) continue;
-    const key = devName.toLowerCase();
+    if (!devName && !linkedKey) continue;
+    const key = linkedKey || devName.toLowerCase();
     const list = projectsByDevName.get(key) || [];
     list.push(proj);
     projectsByDevName.set(key, list);

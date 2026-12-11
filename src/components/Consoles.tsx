@@ -36,6 +36,7 @@ import { AttachToCaseButton, MessageAttachments } from './CaseAttachments';
 import { useCurrency } from '../currency';
 import AdminPropertyStudioModal, { StudioUnitDraft } from './AdminPropertyStudioModal';
 import AdminPlatformGrowthPanels from './AdminPlatformGrowthPanels';
+import AdminDevelopersDeals from './AdminDevelopersDeals';
 import {
   ADMIN_CONTACT_EMAIL,
   ADMIN_WHATSAPP_DISPLAY,
@@ -328,6 +329,7 @@ export default function Consoles({
     | 'partners'
     | 'promos'
     | 'commissions'
+    | 'developers'
     | 'admin'
     | 'crm'
     | 'finance'
@@ -516,6 +518,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
           ? [
               { id: 'partners' as const, label: t('CRM партнёров', 'Partner CRM'), badge: pendingPartnersCount, icon: Users },
               { id: 'commissions' as const, label: t('Комиссии и SLA', 'Commissions & SLA'), badge: pendingBookingsCount, icon: Percent },
+              { id: 'developers' as const, label: t('Застройщики и сделки', 'Developers & Deals'), icon: Building2 },
             ]
           : []),
         { id: 'crm', label: t('Воронка сделок CRM', 'CRM Pipeline'), icon: Kanban },
@@ -642,6 +645,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
               {consoleView === 'partners' && t('CRM партнёров и условия комиссии', 'Partner CRM & Commission Agreements')}
               {consoleView === 'promos' && t('Промо-менеджер витрины и спецпредложений', 'Storefront Promo & Spotlight Manager')}
               {consoleView === 'commissions' && t('Реестр комиссий и SLA календарей', 'Commission Ledger & Partner Calendar SLA')}
+              {consoleView === 'developers' && t('Застройщики, сделки и ход строительства', 'Developers, Deals & Construction Progress')}
               {consoleView === 'admin' && t('Модерация, комплаенс и обращения', 'Moderation, Compliance & Inquiries')}
               {consoleView === 'crm' && t('Воронка клиентских сделок', 'Lead Lifecycle Pipeline')}
               {consoleView === 'finance' && t('Финансовый реестр и выплаты', 'Finance Ledger & Payouts')}
@@ -1529,6 +1533,14 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
         )}
 
         {/* 3. ADMIN CONSOLE */}
+        {consoleView === 'developers' && isAdmin && currentUid && (
+          <AdminDevelopersDeals
+            propertyComplexes={propertyComplexes}
+            activeDestinationId={activeDestinationId}
+            currentUid={currentUid}
+          />
+        )}
+
         {consoleView === 'admin' && (
           <motion.div
             key="admin"

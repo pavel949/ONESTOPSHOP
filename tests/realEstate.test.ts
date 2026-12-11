@@ -378,3 +378,106 @@ test('buy search: "recommend" ranks by yield, payment plan and near handover, wi
   assert.deepEqual(picks[0].reasons, ['yield', 'installment', 'handover']);
   assert.equal(matchesBuyCriteria(cx({ dealModes: ['rent_short'] }), { ...EMPTY_BUY_CRITERIA, advise: true }, 1), false, 'advice only covers listings for sale');
 });
+
+// --- deals, developers, progress feed ---
+import {
+  advanceDeal,
+  buildDealBody,
+  buildDeveloperBody,
+  buildProjectUpdateBody,
+  canMoveDeal,
+  completeChain,
+  dealHoldsUnit,
+  deriveProjectStatus,
+  nextDealStages,
+  unitsLeft,
+} from '../src/domain/deals';
+import type { PhysicalUnit, ProjectPhase } from '../src/types';
+
+const phase = (id: string, stage: ProjectPhase['constructionStage'], q?: string): ProjectPhase => ({
+  id, propertyId: 'p1', ownerId: 'o1', name: id, order: 0, constructionStage: stage, handoverQuarter: q,
+});
+
+const dealInput = {
+  userId: 'u1', destinationId: 'phuket', dealMode: 'buy_new' as const, projectId: 'p1', projectTitle: 'Tower',
+  ownerId: 'o1', clientName: 'Anna', clientEmail: 'a@example.com', budgetUsd: 250000,
+};
+
+test('a deal moves forward, skips ahead, falls out as lost, and never goes back', () => {
+  assert.equal(canMoveDeal('inquiry', 'viewing'), true);
+  assert.equal(canMoveDeal('inquiry', 'contract'), true);
+  assert.equal(canMoveDeal('contract', 'viewing'), false);
+  assert.equal(canMoveDeal('paying', 'lost'), true);
+  assert.deepEqual(nextDealStages('closed'), []);
+  assert.deepEqual(nextDealStages('lost'), []);
+});
+
+test('advancing a deal grows its history and refuses a step back', () => {
+  const d = buildDealBody('deal_1', dealInput, '2027-01-01T00:00:00Z');
+  const next = advanceDeal(d, 'viewing', 'admin1', '2027-01-02T00:00:00Z');
+  assert.equal(next.stage, 'viewing');
+  assert.equal(next.stageHistory.length, 2);
+  assert.throws(() => advanceDeal(next, 'inquiry', 'admin1', 'x'));
+  assert.equal(dealHoldsUnit('reserved'), true);
+  assert.equal(dealHoldsUnit('inquiry'), false);
+  assert.equal(dealHoldsUnit('lost'), false);
+});
+
+test('a new deal starts as an enquiry and leaves optional links out when empty', () => {
+  const d = buildDealBody('deal_1', dealInput, '2027-01-01T00:00:00Z');
+  assert.equal(d.stage, 'inquiry');
+  assert.equal(d.stageHistory.length, 1);
+  assert.equal('unitId' in d, false);
+  const withChain = buildDealBody('deal_2', { ...dealInput, unitId: 'u_a1', phaseId: 'ph_a', buildingId: 'b_a', developerId: 'dev_x' }, 'x');
+  assert.equal(withChain.unitId, 'u_a1');
+  assert.equal(withChain.developerId, 'dev_x');
+});
+
+test('the chain is completed from the unit when the caller only knew the unit', () => {
+  const unit = { id: 'u1', phaseId: 'ph_a', buildingId: 'b_a' };
+  assert.deepEqual(completeChain({ projectId: 'p1' }, unit), { projectId: 'p1', unitId: 'u1', phaseId: 'ph_a', buildingId: 'b_a' });
+  assert.equal(completeChain({ projectId: 'p1', phaseId: 'ph_b' }, unit).phaseId, 'ph_b');
+});
+
+test('a project is as far along as its slowest phase and hands over with its latest quarter', () => {
+  const s = deriveProjectStatus([phase('a', 'finishing', 'Q2 2027'), phase('b', 'foundation', 'Q4 2028')]);
+  assert.equal(s.kind, 'offplan');
+  assert.equal(s.stage, 'foundation');
+  assert.equal(s.handoverQuarter, 'Q4 2028');
+});
+
+test('a project with every phase handed over is ready; with no phases the status is unknown', () => {
+  assert.equal(deriveProjectStatus([phase('a', 'handover_ready')]).kind, 'ready');
+  assert.equal(deriveProjectStatus([phase('a', 'handover_ready')]).progressPct, 100);
+  assert.equal(deriveProjectStatus([]).kind, 'unknown');
+});
+
+test('the newest progress update sets the percentage, the stage gives a rough figure without one', () => {
+  const upd = (date: string, pct?: number) => ({ id: date, propertyId: 'p1', ownerId: 'o1', date, title: 't', progressPct: pct });
+  const phases = [phase('a', 'structure', 'Q1 2028')];
+  assert.equal(deriveProjectStatus(phases, [upd('2027-01-01', 30), upd('2027-03-01', 55)]).progressPct, 55);
+  assert.equal(deriveProjectStatus(phases).progressPct, 45);
+});
+
+test('units left are counted from the units that are still for sale', () => {
+  const u = (id: string, status: PhysicalUnit['status'], phaseId: string, sale = true): PhysicalUnit => ({
+    id, propertyId: 'p1', ownerId: 'o1', unitCode: id, status, phaseId,
+    offers: sale ? [{ mode: 'sale', kind: 'new', price: 1, tenures: ['freehold'] }] : [{ mode: 'rent', minStayDays: 30 }],
+  });
+  const units = [u('a', 'available', 'ph1'), u('b', 'sold', 'ph1'), u('c', 'available', 'ph2'), u('d', 'available', 'ph2', false)];
+  assert.equal(unitsLeft(units), 2);
+  assert.equal(unitsLeft(units, 'ph2'), 1);
+});
+
+test('developer and progress bodies are clamped and fall back to safe values', () => {
+  const dev = buildDeveloperBody({ id: 'dev x', destinationId: 'phuket', name: '  Siam  ', foundedYear: 1200, avgProjectedYieldPct: 400 });
+  assert.equal(dev.id, 'dev_x');
+  assert.equal(dev.name, 'Siam');
+  assert.equal(dev.foundedYear, 1900);
+  assert.equal(dev.avgProjectedYieldPct, 100);
+  assert.equal(dev.status, 'draft');
+  const u = buildProjectUpdateBody('upd_1', 'p1', 'o1', { date: 'bad', title: '', progressPct: 140 });
+  assert.equal(u.progressPct, 100);
+  assert.equal(u.title, 'Update');
+  assert.match(u.date, /^\d{4}-\d{2}-\d{2}$/);
+});

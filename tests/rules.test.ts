@@ -512,3 +512,116 @@ describe('catalog pagination queries', () => {
     assert.equal(snap.docs.length, 6);
   });
 });
+
+describe('developers, progress feed and deals', () => {
+  const adminDb = () => env.authenticatedContext('adminA', { email: 'pavel@ignatevestate.com', email_verified: true }).firestore();
+  const ownerDb = () => env.authenticatedContext('ownerA', { email: 'o@example.com', email_verified: true }).firestore();
+
+  const developer = (status: string) => ({
+    id: 'dev_1', destinationId: 'phuket', name: 'Siam Horizon', status, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+  });
+
+  const deal = (over: Record<string, unknown> = {}) => ({
+    id: 'deal_1', userId: 'guestA', destinationId: 'phuket', dealMode: 'buy_new', projectId: 'prop_d', projectTitle: 'Tower',
+    ownerId: 'ownerA', clientName: 'Anna', clientEmail: 'a@example.com', budgetUsd: 250000, stage: 'inquiry',
+    stageHistory: [{ stage: 'inquiry', at: '2027-01-01T00:00:00Z', by: 'guestA' }],
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...over,
+  });
+
+  async function seedProject(approvalStatus = 'approved') {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'properties', 'prop_d'), {
+        id: 'prop_d', destinationId: 'phuket', title: 'Tower', ownerId: 'ownerA', approvalStatus,
+      });
+    });
+  }
+
+  it('an admin publishes a developer; visitors see published ones only', async () => {
+    await assertSucceeds(setDoc(doc(adminDb(), 'developers', 'dev_1'), developer('published')));
+    await assertSucceeds(setDoc(doc(adminDb(), 'developers', 'dev_2'), { ...developer('draft'), id: 'dev_2' }));
+    const visitor = env.unauthenticatedContext().firestore();
+    await assertSucceeds(getDocs(query(collection(visitor, 'developers'), where('status', '==', 'published'))));
+    await assertFails(getDocs(collection(visitor, 'developers')));
+  });
+
+  it('a regular user cannot create or change a developer', async () => {
+    await assertFails(setDoc(doc(guest(), 'developers', 'dev_1'), developer('published')));
+  });
+
+  it('the project owner and an admin can post progress; a stranger cannot', async () => {
+    await seedProject();
+    const update = {
+      id: 'upd_1', propertyId: 'prop_d', ownerId: 'ownerA', date: '2027-02-01', title: 'Foundation poured',
+      progressPct: 20, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    };
+    await assertSucceeds(setDoc(doc(ownerDb(), 'properties', 'prop_d', 'updates', 'upd_1'), update));
+    await assertFails(setDoc(doc(guest(), 'properties', 'prop_d', 'updates', 'upd_2'), { ...update, id: 'upd_2', ownerId: 'guestA' }));
+    const visitor = env.unauthenticatedContext().firestore();
+    await assertSucceeds(getDocs(collection(visitor, 'properties', 'prop_d', 'updates')));
+  });
+
+  it('progress of a project that is not approved stays private', async () => {
+    await seedProject('pending');
+    const visitor = env.unauthenticatedContext().firestore();
+    await assertFails(getDocs(collection(visitor, 'properties', 'prop_d', 'updates')));
+  });
+
+  it('a buyer opens a deal on an approved project as an enquiry', async () => {
+    await seedProject();
+    await assertSucceeds(setDoc(doc(guest(), 'deals', 'deal_1'), deal()));
+  });
+
+  it('a buyer cannot open a deal for someone else, at a later stage, or with a price already agreed', async () => {
+    await seedProject();
+    await assertFails(setDoc(doc(guest(), 'deals', 'deal_1'), deal({ userId: 'guestB' })));
+    await assertFails(setDoc(doc(guest(), 'deals', 'deal_1'), deal({ stage: 'reserved' })));
+    await assertFails(setDoc(doc(guest(), 'deals', 'deal_1'), deal({ agreedPriceUsd: 1000 })));
+  });
+
+  it('a deal names the true owner of the project and needs an approved project', async () => {
+    await seedProject();
+    await assertFails(setDoc(doc(guest(), 'deals', 'deal_1'), deal({ ownerId: 'someoneElse' })));
+    await env.clearFirestore();
+    await seedProject('pending');
+    await assertFails(setDoc(doc(guest(), 'deals', 'deal_1'), deal()));
+  });
+
+  it('only the admin or project owner moves a deal; the buyer cannot move their own', async () => {
+    await seedProject();
+    await assertSucceeds(setDoc(doc(guest(), 'deals', 'deal_1'), deal()));
+    const moved = {
+      stage: 'viewing',
+      stageHistory: [
+        { stage: 'inquiry', at: '2027-01-01T00:00:00Z', by: 'guestA' },
+        { stage: 'viewing', at: '2027-01-02T00:00:00Z', by: 'adminA' },
+      ],
+      updatedAt: serverTimestamp(),
+    };
+    await assertFails(updateDoc(doc(guest(), 'deals', 'deal_1'), moved));
+    await assertSucceeds(updateDoc(doc(adminDb(), 'deals', 'deal_1'), moved));
+  });
+
+  it('a deal history cannot be shortened and a closed deal cannot be reopened', async () => {
+    await seedProject();
+    await assertSucceeds(setDoc(doc(guest(), 'deals', 'deal_1'), deal()));
+    await assertFails(updateDoc(doc(adminDb(), 'deals', 'deal_1'), { stageHistory: [], updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(doc(adminDb(), 'deals', 'deal_1'), {
+      stage: 'lost',
+      stageHistory: [
+        { stage: 'inquiry', at: '2027-01-01T00:00:00Z', by: 'guestA' },
+        { stage: 'lost', at: '2027-01-03T00:00:00Z', by: 'adminA' },
+      ],
+      updatedAt: serverTimestamp(),
+    }));
+    await assertFails(updateDoc(doc(adminDb(), 'deals', 'deal_1'), { stage: 'viewing', updatedAt: serverTimestamp() }));
+  });
+
+  it('a deal is private to its buyer, the project owner and admins', async () => {
+    await seedProject();
+    await assertSucceeds(setDoc(doc(guest(), 'deals', 'deal_1'), deal()));
+    await assertSucceeds(getDocs(query(collection(guest(), 'deals'), where('userId', '==', 'guestA'))));
+    await assertFails(getDocs(query(collection(other(), 'deals'), where('userId', '==', 'guestA'))));
+    await assertFails(getDocs(collection(other(), 'deals')));
+    await assertSucceeds(getDocs(collection(adminDb(), 'deals')));
+  });
+});

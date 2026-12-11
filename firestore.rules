@@ -409,6 +409,84 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidDeveloper(data) {
+      return data.keys().hasAll(['id', 'destinationId', 'name', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'destinationId', 'name', 'foundedYear', 'completedProjectsCount', 'activeProjectsCount',
+          'totalUnitsDelivered', 'avgProjectedYieldPct', 'specialtyArea', 'ownershipFocus',
+          'trackRecordSummary', 'trackRecordSummaryRu', 'verifiedTier', 'warrantyYears', 'status',
+          'website', 'whatsapp', 'logoUrl', 'description', 'descriptionRu', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && isValidId(data.destinationId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.status in ['draft', 'published']
+        && (!('foundedYear' in data) || (data.foundedYear is number && data.foundedYear >= 1900 && data.foundedYear <= 2100))
+        && (!('completedProjectsCount' in data) || (data.completedProjectsCount is number && data.completedProjectsCount >= 0))
+        && (!('activeProjectsCount' in data) || (data.activeProjectsCount is number && data.activeProjectsCount >= 0))
+        && (!('totalUnitsDelivered' in data) || (data.totalUnitsDelivered is number && data.totalUnitsDelivered >= 0))
+        && (!('avgProjectedYieldPct' in data) || (data.avgProjectedYieldPct is number && data.avgProjectedYieldPct >= 0 && data.avgProjectedYieldPct <= 100))
+        && (!('verifiedTier' in data) || data.verifiedTier in ['tier_1_public', 'boutique_verified', 'hospitality_group'])
+        && (!('warrantyYears' in data) || (data.warrantyYears is number && data.warrantyYears >= 0 && data.warrantyYears <= 30))
+        && (!('specialtyArea' in data) || (data.specialtyArea is string && data.specialtyArea.size() <= 120))
+        && (!('ownershipFocus' in data) || (data.ownershipFocus is string && data.ownershipFocus.size() <= 160))
+        && (!('trackRecordSummary' in data) || (data.trackRecordSummary is string && data.trackRecordSummary.size() <= 600))
+        && (!('trackRecordSummaryRu' in data) || (data.trackRecordSummaryRu is string && data.trackRecordSummaryRu.size() <= 600))
+        && (!('description' in data) || (data.description is string && data.description.size() <= 2000))
+        && (!('descriptionRu' in data) || (data.descriptionRu is string && data.descriptionRu.size() <= 2000))
+        && (!('website' in data) || (data.website is string && data.website.size() <= 200))
+        && (!('whatsapp' in data) || (data.whatsapp is string && data.whatsapp.size() <= 40))
+        && (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 500))
+        && data.createdAt is timestamp && data.updatedAt is timestamp;
+    }
+
+    function isValidProjectUpdate(data) {
+      return data.keys().hasAll(['id', 'propertyId', 'ownerId', 'date', 'title', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'propertyId', 'ownerId', 'date', 'title', 'body', 'stage', 'progressPct', 'photos', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && isValidId(data.propertyId) && isValidId(data.ownerId)
+        && data.date is string && data.date.size() == 10
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && (!('body' in data) || (data.body is string && data.body.size() <= 2000))
+        && (!('stage' in data) || data.stage in ['presale', 'foundation', 'structure', 'finishing', 'handover_ready'])
+        && (!('progressPct' in data) || (data.progressPct is number && data.progressPct >= 0 && data.progressPct <= 100))
+        && (!('photos' in data) || (data.photos is list && data.photos.size() <= 12))
+        && data.createdAt is timestamp && data.updatedAt is timestamp;
+    }
+
+    function isValidDeal(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'destinationId', 'dealMode', 'projectId', 'projectTitle', 'ownerId',
+          'clientName', 'clientEmail', 'budgetUsd', 'stage', 'stageHistory', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'destinationId', 'dealMode', 'projectId', 'projectCode', 'projectTitle', 'ownerId',
+          'developerId', 'phaseId', 'buildingId', 'unitId', 'unitName', 'clientName', 'clientEmail', 'clientPhone',
+          'budgetUsd', 'agreedPriceUsd', 'source', 'stage', 'stageHistory', 'notes', 'inquiryId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && isValidId(data.userId) && isValidId(data.destinationId)
+        && data.dealMode in ['buy_new', 'buy_resale', 'buy_assignment']
+        && isValidId(data.projectId) && isValidId(data.ownerId)
+        && data.projectTitle is string && data.projectTitle.size() >= 1 && data.projectTitle.size() <= 160
+        && (!('projectCode' in data) || (data.projectCode is string && data.projectCode.size() <= 40))
+        && (!('developerId' in data) || isValidId(data.developerId))
+        && (!('phaseId' in data) || isValidId(data.phaseId))
+        && (!('buildingId' in data) || isValidId(data.buildingId))
+        && (!('unitId' in data) || isValidId(data.unitId))
+        && (!('inquiryId' in data) || isValidId(data.inquiryId))
+        && (!('unitName' in data) || (data.unitName is string && data.unitName.size() <= 120))
+        && data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 120
+        && data.clientEmail is string && data.clientEmail.size() >= 3 && data.clientEmail.size() <= 160
+        && (!('clientPhone' in data) || (data.clientPhone is string && data.clientPhone.size() <= 40))
+        && data.budgetUsd is number && data.budgetUsd > 0
+        && (!('agreedPriceUsd' in data) || (data.agreedPriceUsd is number && data.agreedPriceUsd > 0))
+        && (!('source' in data) || (data.source is string && data.source.size() <= 60))
+        && data.stage in ['inquiry', 'viewing', 'reserved', 'contract', 'paying', 'handover', 'closed', 'lost']
+        && data.stageHistory is list && data.stageHistory.size() >= 1 && data.stageHistory.size() <= 30
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+        && data.createdAt is timestamp && data.updatedAt is timestamp;
+    }
+
     function isValidWorkOrder(data) {
       return data.keys().hasAll(['id', 'ownerId', 'stayId', 'propertyTitle', 'destinationId', 'task', 'priority', 'status', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly(['id', 'ownerId', 'stayId', 'propertyTitle', 'destinationId', 'task', 'priority', 'status', 'createdAt', 'updatedAt'])
@@ -1359,6 +1437,80 @@ service cloud.firestore {
         allow delete: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
           && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
       }
+
+      match /updates/{childId} {
+        allow get: if isValidId(propertyId) && isValidId(childId)
+          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.approvalStatus == 'approved'
+              || (isVerifiedUser() && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())));
+        allow list: if isValidId(propertyId)
+          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.approvalStatus == 'approved'
+              || (isVerifiedUser() && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())));
+        allow create: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
+          && isValidProjectUpdate(incoming())
+          && incoming().id == childId
+          && incoming().propertyId == propertyId
+          && existsAfter(/databases/$(database)/documents/properties/$(propertyId))
+          && (getAfter(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())
+          && (incoming().ownerId == request.auth.uid || isAdmin())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
+          && isValidProjectUpdate(incoming())
+          && incoming().id == existing().id
+          && incoming().propertyId == existing().propertyId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
+        allow delete: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
+          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
+      }
+    }
+
+    // 4c-bis. Developers (managed by admins; published ones are public)
+    match /developers/{developerId} {
+      allow get: if isValidId(developerId) && (existing().status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidId(developerId) && isValidDeveloper(incoming())
+        && incoming().id == developerId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(developerId) && isValidDeveloper(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(developerId);
+    }
+
+    // 4c-ter. Deals: one purchase from enquiry to handover (developer → project → unit → user)
+    match /deals/{dealId} {
+      allow get: if isValidId(dealId) && isVerifiedUser()
+        && (existing().userId == request.auth.uid || existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser()
+        && (resource.data.userId == request.auth.uid || resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() && isValidId(dealId) && isValidDeal(incoming())
+        && incoming().id == dealId
+        && incoming().userId == request.auth.uid
+        && incoming().stage == 'inquiry'
+        && incoming().stageHistory.size() == 1
+        && !('agreedPriceUsd' in incoming())
+        && exists(/databases/$(database)/documents/properties/$(incoming().projectId))
+        && get(/databases/$(database)/documents/properties/$(incoming().projectId)).data.ownerId == incoming().ownerId
+        && get(/databases/$(database)/documents/properties/$(incoming().projectId)).data.approvalStatus == 'approved'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(dealId) && isValidDeal(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().projectId == existing().projectId
+        && incoming().ownerId == existing().ownerId
+        && incoming().dealMode == existing().dealMode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().stage != 'closed' && existing().stage != 'lost'
+        && incoming().stageHistory.size() >= existing().stageHistory.size()
+        && (isAdmin() || existing().ownerId == request.auth.uid);
+      allow delete: if isAdmin() && isValidId(dealId);
     }
 
     // 4d. Extensible Catalog Verticals Registry (Admin Builder)
