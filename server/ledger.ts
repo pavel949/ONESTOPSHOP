@@ -22,6 +22,7 @@ type PaymentMethod = 'card' | 'promptpay_qr' | 'apple_pay' | 'bank_wire' | 'mana
 const ONLINE_METHODS: PaymentMethod[] = ['card', 'apple_pay'];
 const HOLD_MINUTES = 30;
 const MAX_DISCOUNT_RATIO = 0.4;
+const BOOTSTRAPPED_ADMIN_EMAIL = 'pavel@ignatevestate.com';
 
 let adminApp: App | null = null;
 let adminDb: Firestore | null = null;
@@ -757,8 +758,8 @@ export function registerLedgerRoutes(app: Express): void {
 /** Administrators are documents in `admins/{uid}`, plus any email listed in ADMIN_EMAILS. */
 async function isLedgerAdmin(user: { uid: string; email?: string }): Promise<boolean> {
   if ((await adminDb!.collection('admins').doc(user.uid).get()).exists) return true;
-  const listed = (process.env.ADMIN_EMAILS || '')
-    .split(',')
+  // Same bootstrap administrator as firestore.rules; further admins are `admins/{uid}` or ADMIN_EMAILS.
+  const listed = [BOOTSTRAPPED_ADMIN_EMAIL, ...(process.env.ADMIN_EMAILS || '').split(',')]
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);
   return Boolean(user.email && listed.includes(user.email.toLowerCase()));
