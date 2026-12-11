@@ -66,6 +66,7 @@ import {
 import PropertyMedia from './PropertyMedia';
 import ProjectInteractiveMap from './ProjectInteractiveMap';
 import CanonicalCalendar from './CanonicalCalendar';
+import ProjectLegalPanel from './ProjectLegalPanel';
 import CurrencyConverterWidget, { InstantPriceConverter } from './CurrencyConverterWidget';
 import {
   CheckoutSettlementPanel,
@@ -1187,6 +1188,12 @@ export default function ProjectProfilePage({
           )}
         </section>
       )}
+
+      <ProjectLegalPanel
+        project={project}
+        referencePrice={units.filter((u) => u.salePrice > 0).sort((x, y) => x.salePrice - y.salePrice)[0]?.salePrice}
+        referenceSqm={units.filter((u) => u.salePrice > 0).sort((x, y) => x.salePrice - y.salePrice)[0]?.areaSqm}
+      />
 
       {/* SECTION 5: FILTERABLE AVAILABLE UNITS CATALOG + INSTANT BOOKING PANEL */}
       <section
