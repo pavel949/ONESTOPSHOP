@@ -118,6 +118,28 @@ describe('server ledger strict mode', () => {
   });
 });
 
+describe('escrow release (strict ledger mode)', () => {
+  async function seedEscrow() {
+    await setLedger(true);
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'invoices', 'inv_1'), { ...invoice('escrow'), createdAt: new Date(), updatedAt: new Date() });
+    });
+  }
+
+  it('the payer cannot move escrow to paid from the browser', async () => {
+    await seedEscrow();
+    await assertFails(updateDoc(doc(guest(), 'invoices', 'inv_1'), { status: 'paid', paidAtText: '2027-01-02', updatedAt: serverTimestamp() }));
+  });
+
+  it('client mode still allows the payer to release', async () => {
+    await setLedger(false);
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'invoices', 'inv_1'), { ...invoice('escrow'), createdAt: new Date(), updatedAt: new Date() });
+    });
+    await assertSucceeds(updateDoc(doc(guest(), 'invoices', 'inv_1'), { status: 'paid', paidAtText: '2027-01-02', updatedAt: serverTimestamp() }));
+  });
+});
+
 describe('inventory locks (anti-overbooking)', () => {
   it('first booking of a night succeeds, a second one fails atomically', async () => {
     const mine = guest();

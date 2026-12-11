@@ -81,7 +81,7 @@ import {
   buildSeedCatalogOfferings,
   buildSeedStaffRoster,
 } from '../data/seedCatalog';
-import { ledgerEnforced, payWithStripe, settleWithLedger } from './ledgerClient';
+import { ledgerEnforced, payWithStripe, settleEscrowOnServer, settleWithLedger } from './ledgerClient';
 import { inventoryResourceId, nightsFor, releaseInventoryLocks, stageInventoryLocks } from './inventory';
 import {
   cleanLegal,
@@ -1181,6 +1181,11 @@ export async function issueInvoiceRefundOrRelease(params: {
   const { invoice, nextStatus, actingUid, isAdmin = false } = params;
   const dateText = new Date().toISOString().split('T')[0];
   if (!isAdmin && invoice.userId !== actingUid && invoice.payeeId !== actingUid) return;
+  if (ledgerEnforced() && invoice.status === 'escrow') {
+    // With the server ledger on, money leaves escrow only through the server (Stripe refund, audit, payout queue).
+    await settleEscrowOnServer(invoice.id, nextStatus === 'paid' ? 'release' : 'refund');
+    return;
+  }
   try {
     const batch = writeBatch(db);
     batch.update(doc(db, 'invoices', invoice.id), {

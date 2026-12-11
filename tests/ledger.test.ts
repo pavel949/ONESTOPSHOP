@@ -340,3 +340,93 @@ describe('administrator refund', () => {
     assert.equal((await db.doc(`invoices/${invoiceId}`).get()).data()?.status, 'escrow');
   });
 });
+
+describe('commission authority', () => {
+  async function reserve(id: string, o: { amount: number; platformCommission?: number; providerPayout?: number; partnerId?: string; verticalKey?: string; stayId?: string }) {
+    const session = await post('/api/payments/session', { amountUsd: o.amount, paymentMethod: 'card', itemTitle: 'Unit' });
+    const sessionId = session.json.sessionId as string;
+    const bookingId = `bk_${id}`;
+    await db.doc(`bookings/${bookingId}`).set({
+      id: bookingId, userId: uid, stayId: o.stayId || 'prop_cm', unitId: 'ut_cm', durationMonths: 2, durationUnit: 'months',
+      monthlyRate: 1, status: 'pending', paymentMethod: 'card', checkInDate: '2027-05-01', createdAt: new Date(),
+    });
+    await db.doc(`invoices/inv_${bookingId}`).set({
+      id: `inv_${bookingId}`, userId: uid, payeeId: 'owner_1', amount: o.amount, status: 'unpaid', referenceId: bookingId, billingType: 'rental',
+      paymentReference: sessionId, verticalKey: o.verticalKey || 'long_term_rental',
+      ...(o.platformCommission !== undefined ? { platformCommission: o.platformCommission, providerPayout: o.providerPayout } : {}),
+      ...(o.partnerId ? { partnerId: o.partnerId } : {}),
+    });
+    return sessionId;
+  }
+
+  before(async () => {
+    await db.doc('properties/prop_cm').set({ id: 'prop_cm', minPricePerMonth: 1000, legal: { rentalLicense: 'hotel_licensed', reviewedAt: '2026-12-11' } });
+    await db.doc('properties/prop_cm/unitTypes/ut_cm').set({ id: 'ut_cm', availableCount: 5, pricePerMonth: 2000 });
+    await db.doc('partnerAccounts/pa_low').set({ id: 'pa_low', status: 'approved', commissionOverridePct: 2 });
+    await db.doc('partnerAccounts/pa_pending').set({ id: 'pa_pending', status: 'pending', commissionOverridePct: 0 });
+  });
+
+  it('settles when the platform takes the registry rate (8% for a long stay)', async () => {
+    const s = await reserve('c_ok', { amount: 4000, platformCommission: 320, providerPayout: 3680 });
+    assert.equal((await post('/api/ledger/settle', { sessionId: s })).json.state, 'escrow');
+  });
+
+  it('refuses a commission below the registry rate', async () => {
+    const s = await reserve('c_low', { amount: 4000, platformCommission: 40, providerPayout: 3960 });
+    const r = await post('/api/ledger/settle', { sessionId: s });
+    assert.equal(r.json.state, 'review');
+    assert.match(String(r.json.message), /commission is below the 8%/);
+  });
+
+  it('honours an approved partner override, but not one from a pending partner', async () => {
+    const ok = await reserve('c_partner', { amount: 4000, platformCommission: 80, providerPayout: 3920, partnerId: 'pa_low' });
+    assert.equal((await post('/api/ledger/settle', { sessionId: ok })).json.state, 'escrow');
+    const bad = await reserve('c_pending', { amount: 4000, platformCommission: 0, providerPayout: 4000, partnerId: 'pa_pending' });
+    assert.equal((await post('/api/ledger/settle', { sessionId: bad })).json.state, 'review');
+  });
+
+  it('refuses a short stay presented as a long one to get the lower rate', async () => {
+    const s = await reserve('c_cat', { amount: 4000, platformCommission: 320, providerPayout: 3680 });
+    await db.doc('bookings/bk_c_cat').update({ durationUnit: 'days', durationMonths: 5 });
+    const r = await post('/api/ledger/settle', { sessionId: s });
+    assert.equal(r.json.state, 'review');
+    assert.match(String(r.json.message), /category/);
+  });
+});
+
+describe('release to partner', () => {
+  async function escrowed(id: string) {
+    const bookingId = `bk_${id}`;
+    await db.doc(`invoices/inv_${bookingId}`).set({
+      id: `inv_${bookingId}`, userId: uid, payeeId: 'owner_9', amount: 1000, platformCommission: 150, providerPayout: 850,
+      status: 'escrow', referenceId: bookingId, billingType: 'rental',
+    });
+    return `inv_${bookingId}`;
+  }
+
+  it('lets the payer release funds: invoice paid, payout queued, audit written', async () => {
+    const invoiceId = await escrowed('rel_ok');
+    const r = await post('/api/ledger/release', { invoiceId });
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.equal(r.json.payoutUsd, 850);
+    assert.equal((await db.doc(`invoices/${invoiceId}`).get()).data()?.status, 'paid');
+    const payout = (await db.doc(`payouts/${invoiceId}`).get()).data();
+    assert.equal(payout?.status, 'queued');
+    assert.equal(payout?.payeeId, 'owner_9');
+    assert.equal((await db.doc(`auditLog/release_${invoiceId}`).get()).exists, true);
+    assert.equal((await post('/api/ledger/release', { invoiceId })).status, 409, 'cannot release twice');
+  });
+
+  it('refuses a release while the invoice is under review', async () => {
+    const invoiceId = await escrowed('rel_rev');
+    await db.doc(`invoices/${invoiceId}`).update({ reviewRequired: true });
+    assert.equal((await post('/api/ledger/release', { invoiceId })).status, 409);
+  });
+
+  it('refuses a release from someone who is neither the payer nor an administrator', async () => {
+    const invoiceId = await escrowed('rel_other');
+    await db.doc(`invoices/${invoiceId}`).update({ userId: 'somebody_else' });
+    await db.doc(`admins/${uid}`).delete();
+    assert.equal((await post('/api/ledger/release', { invoiceId })).status, 403);
+  });
+});

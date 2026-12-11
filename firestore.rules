@@ -1680,13 +1680,13 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          isAdmin()
+          (isAdmin() && !(ledgerEnforced() && existing().status == 'escrow' && incoming().status in ['paid', 'refunded']))
           || (!(existing().status in ['paid', 'refunded']) && (
               (existing().status == 'unpaid' && incoming().status == 'escrow' && !ledgerEnforced() && existing().userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentMethod', 'paymentReference', 'receiptNumber', 'updatedAt']))
-              || (existing().status == 'escrow' && incoming().status == 'paid' && (existing().userId == request.auth.uid || existing().payeeId == request.auth.uid) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paidAtText', 'updatedAt']))
+              || (existing().status == 'escrow' && incoming().status == 'paid' && !ledgerEnforced() && (existing().userId == request.auth.uid || existing().payeeId == request.auth.uid) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paidAtText', 'updatedAt']))
               || (incoming().status == 'refunded'
                   && ((existing().status == 'unpaid' && existing().userId == request.auth.uid)
-                      || (existing().status == 'escrow' && (existing().payeeId == request.auth.uid || (existing().userId == request.auth.uid && !ledgerEnforced())))) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'refundedAtText', 'updatedAt']))
+                      || (existing().status == 'escrow' && !ledgerEnforced() && (existing().payeeId == request.auth.uid || existing().userId == request.auth.uid))) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'refundedAtText', 'updatedAt']))
           ))
         );
       allow delete: if isAdmin() && isValidId(invoiceId);
