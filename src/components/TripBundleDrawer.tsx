@@ -248,8 +248,8 @@ export default function TripBundleDrawer({
                   </h2>
                   <p className="text-[11px] text-[#5E666E]">
                     {t(
-                      'Жильё, трансфер и впечатления одной защищённой оплатой',
-                      'Combine stays, yacht charters & arrival care in one escrow checkout'
+                      'Жильё, трансфер и впечатления одной оплатой',
+                      'Combine stays, yacht charters & arrival care in one checkout'
                     )}
                   </p>
                 </div>
@@ -273,7 +273,7 @@ export default function TripBundleDrawer({
                     <h3 className="text-card text-[#14171A]">
                       {receiptInfo.invoiceStatus === 'unpaid'
                         ? t('Счёт готов', 'Unified Bundle Invoice Ready')
-                        : t('Маршрут подтверждён, оплата защищена', 'Trip Bundle Confirmed in Escrow')}
+                        : t('Маршрут подтверждён, оплата получена', 'Trip bundle confirmed')}
                     </h3>
                     <p className="text-[#5E666E]">
                       {t(
@@ -423,7 +423,7 @@ export default function TripBundleDrawer({
                     )}
                     <div className="pt-2 border-t border-[#14171A]/[0.08] flex justify-between items-baseline">
                       <span className="font-display font-bold text-sm text-[#14171A]">
-                        {t('Итого к оплате', 'Unified Escrow Total')}
+                        {t('Итого к оплате', 'Total due')}
                       </span>
                       <span className="font-mono font-bold text-lg text-[#0F4C4C] tabular-nums">
                         {formatPrice(netPayableUsd)} {currency}
@@ -480,7 +480,7 @@ export default function TripBundleDrawer({
                       ? t('Оформляем…', 'Confirming Bundle...')
                       : paymentMethod === 'manager_invoice'
                         ? t(`Выставить счёт (${formatPrice(netPayableUsd)})`, `Create Unified Invoice (${formatPrice(netPayableUsd)})`)
-                        : t(`Оплатить ${formatPrice(netPayableUsd)}`, `Pay Bundle via Escrow (${formatPrice(netPayableUsd)})`)}
+                        : t(`Оплатить ${formatPrice(netPayableUsd)}`, `Pay bundle (${formatPrice(netPayableUsd)})`)}
                   </span>
                 </button>
               </div>

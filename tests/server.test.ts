@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import type { Request, Response } from 'express';
 import { bankWireDetails, promptPayId, publicPaymentRails, thbPerUsd } from '../server/paymentConfig';
 import { createRateLimiter } from '../server/security';
+import { sanitizeEvent } from '../server/analytics';
+import { buildRobots, buildSitemap, publicOrigin } from '../server/seo';
 
 function withEnv<T>(vars: Record<string, string | undefined>, fn: () => T): T {
   const saved: Record<string, string | undefined> = {};
@@ -160,4 +162,42 @@ test('import fetch: redirects are re-checked, private sheets and oversize files 
   }) as unknown as typeof fetch;
   assert.equal((await fetchImportSource(link, hop)).body.toString(), 'c\n9');
   assert.equal(calls, 2);
+});
+
+test('sitemap lists public pages and approved projects, and drops unsafe ids', () => {
+  const xml = buildSitemap('https://example.com', ['proj_1', 'bad id<script>', 'a&b'], '2026-01-01');
+  assert.match(xml, /<loc>https:\/\/example.com\/\?tab=stays&amp;project=proj_1<\/loc>/);
+  assert.match(xml, /<loc>https:\/\/example.com\/\?tab=investments<\/loc>/);
+  assert.doesNotMatch(xml, /script|a&b/);
+  assert.doesNotMatch(xml, /tab=consoles|crm-profile/);
+});
+
+test('robots.txt hides the API and private pages and names the sitemap', () => {
+  const txt = buildRobots('https://example.com');
+  assert.match(txt, /Disallow: \/api\//);
+  assert.match(txt, /tab=consoles/);
+  assert.match(txt, /Sitemap: https:\/\/example.com\/sitemap.xml/);
+});
+
+test('public origin prefers APP_URL and refuses odd host headers', () => {
+  assert.equal(publicOrigin('https://shop.example.com/path', 'evil.test', 'http'), 'https://shop.example.com');
+  assert.equal(publicOrigin(undefined, 'shop.example.com', 'https'), 'https://shop.example.com');
+  assert.equal(publicOrigin(undefined, 'a b/<x>', 'http'), 'http://localhost');
+});
+
+test('analytics accepts only known events with a plain session id and drops personal text', () => {
+  assert.equal(sanitizeEvent({ name: 'nope', sessionId: 's1234567890' }), null);
+  assert.equal(sanitizeEvent({ name: 'tab_view', sessionId: 'bad id!' }), null);
+  assert.equal(sanitizeEvent(null), null);
+  const ok = sanitizeEvent({
+    name: 'search_submit',
+    sessionId: 's1234567890',
+    lang: 'en',
+    props: { query: 'villa bangtao', results: 12, email: 'a@b.c', tab: 'stays' },
+  });
+  assert.deepEqual(ok?.props, { query: 'villa bangtao', results: 12, tab: 'stays' });
+  const personal = sanitizeEvent({ name: 'search_submit', sessionId: 's1234567890', props: { query: 'me@mail.com' } });
+  assert.deepEqual(personal?.props, {});
+  const phone = sanitizeEvent({ name: 'search_submit', sessionId: 's1234567890', props: { query: '+66 65 424 3332' } });
+  assert.deepEqual(phone?.props, {});
 });

@@ -36,20 +36,20 @@ export default function SettlementBanner({ onOpenHub }: { onOpenHub: () => void 
   const copy: Record<string, { icon: React.ReactNode; title: string; body: string; tone: string }> = {
     escrow: {
       icon: <CheckCircle2 className="w-5 h-5 text-[#157F56]" />,
-      title: t('Оплата получена и защищена', 'Payment received and held in escrow'),
-      body: t('Исполнитель получит деньги только после того, как услуга будет оказана.', 'The partner is paid only after the service is delivered.'),
+      title: t('Оплата получена', 'Payment received'),
+      body: t('Мы подтвердим бронь и передадим детали исполнителю.', 'We will confirm the booking and pass the details to the partner.'),
       tone: 'border-[#157F56]/25 bg-[#ECF7F2]',
     },
     awaiting_payment: {
       icon: <CreditCard className="w-5 h-5 text-[#0F4C4C]" />,
       title: t('Бронь держится за вами 30 минут — осталось оплатить', 'Reservation held for 30 minutes — complete payment'),
-      body: t('Оплата проходит через защищённую страницу Stripe.', 'Payment is completed on a secure Stripe page.'),
+      body: t('Оплата проходит на странице Stripe.', 'Payment is completed on the Stripe payment page.'),
       tone: 'border-[#0F4C4C]/20 bg-white',
     },
     awaiting_transfer: {
       icon: <Clock className="w-5 h-5 text-[#B7791F]" />,
       title: t('Ожидаем ваш перевод', 'Awaiting your transfer'),
-      body: t('Подтвердим бронь, как только деньги поступят.', 'We confirm the booking as soon as funds reach the escrow account.'),
+      body: t('Подтвердим бронь, как только деньги поступят.', 'We confirm the booking as soon as the transfer arrives.'),
       tone: 'border-[#B7791F]/25 bg-[#FDF6E9]',
     },
     review: {

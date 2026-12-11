@@ -138,7 +138,7 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
             className={`w-3.5 h-3.5 shrink-0 ${isDark ? 'text-[#157F56]' : 'text-[#0F4C4C]'}`}
             strokeWidth={1.6}
           />
-          <span>{t('Защищённая оплата', 'Escrow Protected')}</span>
+          <span>{t('Оплата картой', 'Card payment')}</span>
         </span>
       </div>
     );
@@ -195,8 +195,8 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
             />
             <span>
               {t(
-                'Защита One-Stop Abroad: безопасная оплата и замена объекта, если что-то пойдёт не так',
-                'One-Stop Protection: Escrow Hold · Best-Terms Parity · Verified Backup Guarantee'
+                'One-Stop Abroad: проверяем объекты и подтверждаем бронь вручную',
+                'One-Stop Abroad: we vet listings and confirm every booking by hand'
               )}
             </span>
           </div>
@@ -233,8 +233,8 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
                   commissionsRegistry.escrowHoldPolicyEn
                 )
               : t(
-                  'Мы храним оплату на защищённом счёте до вашего заселения. Если владелец не подтвердит даты вовремя, консьерж предложит равноценный вариант или вернёт деньги полностью.',
-                  'Your deposit is safeguarded in platform escrow until check-in. If an external partner calendar does not confirm within the SLA window, our concierge guarantees an equal-or-better verified replacement or full refund.'
+                  'Если владелец не подтвердит даты вовремя, консьерж предложит равноценный вариант. Условия возврата — в правилах бронирования объекта.',
+                  'If the owner does not confirm the dates in time, our concierge will propose an equivalent option. Refund terms are in the listing\'s booking policy.'
                 )}
           </p>
         </div>

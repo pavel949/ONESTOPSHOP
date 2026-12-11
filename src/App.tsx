@@ -1,5 +1,7 @@
+import { pageMeta, type MetaTab } from './domain/pageMeta';
+import { track } from './utils/analytics';
 import type { BuyCriteria } from './domain/buySearch';
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import {
   RotateCw,
@@ -167,20 +169,21 @@ import FirstScreenConcierge, {
   QuickActionTarget,
   HeroSearchPayload,
 } from './components/FirstScreenConcierge';
-import RealEstateHub from './components/RealEstateHub';
-import { StudioUnitDraft } from './components/AdminPropertyStudioModal';
-import ExperiencesAndCatalog from './components/ExperiencesAndCatalog';
+const RealEstateHub = lazy(() => import('./components/RealEstateHub'));
+import type { StudioUnitDraft } from './components/AdminPropertyStudioModal';
+const ExperiencesAndCatalog = lazy(() => import('./components/ExperiencesAndCatalog'));
 import EmergencySosModal from './components/EmergencySosModal';
-import RelocationHub from './components/RelocationHub';
-import ServicesMarketplace, { ServicesFilterKey } from './components/ServicesMarketplace';
+const RelocationHub = lazy(() => import('./components/RelocationHub'));
+import type { ServicesFilterKey } from './components/ServicesMarketplace';
+const ServicesMarketplace = lazy(() => import('./components/ServicesMarketplace'));
 import LifeSituationsHub, { LIFE_SITUATION_CATEGORIES, LIFE_SITUATIONS_CATALOG } from './components/LifeSituationsHub';
-import InvestmentRealEstate from './components/InvestmentRealEstate';
-import Consoles from './components/Consoles';
-import CrmProfileHub from './components/CrmProfileHub';
-import DestinationConfigLayer from './components/DestinationConfigLayer';
+const InvestmentRealEstate = lazy(() => import('./components/InvestmentRealEstate'));
+const Consoles = lazy(() => import('./components/Consoles'));
+const CrmProfileHub = lazy(() => import('./components/CrmProfileHub'));
+const DestinationConfigLayer = lazy(() => import('./components/DestinationConfigLayer'));
 import GeoKnowledgeSection from './components/GeoKnowledgeSection';
 import { HeaderCurrencySelect } from './components/CurrencyConverterWidget';
-import BecomePartnerPortal from './components/BecomePartnerPortal';
+const BecomePartnerPortal = lazy(() => import('./components/BecomePartnerPortal'));
 import TripBundleDrawer from './components/TripBundleDrawer';
 import { PromoSpotlightBand } from './components/MarketplaceTrustAndPromos';
 import { TripBundleProvider, useTripBundle } from './tripBundle';
@@ -357,6 +360,7 @@ function AppContent() {
   const [activeRole, setActiveRole] = useState<PlatformRole>(initialParams.role);
   const [activeTab, setActiveTab] = useState<AppTab>(initialParams.tab);
   const lastPageKeyRef = useRef<string | null>(null);
+  const lastFilterSigRef = useRef('');
   const restoringHistoryRef = useRef(false);
   const [realEstateView, setRealEstateView] = useState<'listings' | 'projects'>(initialParams.view);
   const [realEstateDealIntent, setRealEstateDealIntent] = useState<
@@ -1831,26 +1835,27 @@ function AppContent() {
     } else {
       window.history.replaceState({ pageKey }, '', nextUrl);
     }
+    if (lastPageKeyRef.current !== pageKey) {
+      track('tab_view', { tab: activeTab, destination: activeDestinationId });
+      if (activeProjectId) track('project_view', { project: activeProjectId });
+    } else {
+      // Same page, different filters: report which filters are set, so we learn which ones are used.
+      const filterKeys = ['svc', 'sit', 'view', 'reMode', 'exp', 'inv'].filter((k) => params.has(k));
+      const filterSig = filterKeys.map((k) => `${k}=${params.get(k)}`).join('&');
+      if (filterSig && filterSig !== lastFilterSigRef.current) track('filter_apply', { tab: activeTab, filter: filterSig });
+      lastFilterSigRef.current = filterSig;
+    }
     lastPageKeyRef.current = pageKey;
     restoringHistoryRef.current = false;
 
-    const tabTitles: Record<AppTab, string> = {
-      home: `${activeDestinationName}: Stays, Experiences, Services & Expat Support | One-Stop Abroad`,
-      stays: `${activeDestinationName} Hotels, Resorts, Villas, Condos & New Builds | One-Stop Abroad`,
-      experiences: `${activeDestinationName} Sea Programs, Yachts, Catamarans & Shows | One-Stop Abroad`,
-      services: `${activeDestinationName} Cleaning, Repairs, Fast-Track & 40+ Phuket Crew | One-Stop Abroad`,
-      situations: `Особые ситуации за рубежом — ${activeDestinationName} | One-Stop Abroad`,
-      relocation: `${activeDestinationName} Visas, TM30 & Relocation Guide | One-Stop Abroad`,
-      investments: `${activeDestinationName} Investment Villas & Freehold Condos | One-Stop Abroad`,
-      'become-partner': `Become a Partner — Property Owners, Services & Experiences | One-Stop Abroad`,
-      consoles: `${activeDestinationName} Operations & Partner Portal | One-Stop Abroad`,
-      'crm-profile': `My Abroad Hub — Stays, Visas & Island Support | One-Stop Abroad`,
-      'destination-config': `${activeDestinationName} Canonical Registries & Destination Rules | One-Stop Abroad`,
-    };
-    const nextTitle = tabTitles[activeTab];
+    const { title: nextTitle, description: nextDesc } = pageMeta(
+      activeTab as MetaTab,
+      lang,
+      activeDestinationName,
+      activeDestinationCountry
+    );
     document.title = nextTitle;
 
-    const nextDesc = `Solve hotels, villas, new-build condos, sea yachts, VIP fast-track, villa maintenance, visas, and 24/7 emergency coordination in ${activeDestinationName}, ${activeDestinationCountry}.`;
     const metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc) metaDesc.setAttribute('content', nextDesc);
     const ogTitle = document.querySelector('meta[property="og:title"]');
@@ -1868,6 +1873,7 @@ function AppContent() {
     activeDestinationId,
     activeDestinationName,
     activeDestinationCountry,
+    lang,
     activeRole,
     activeTab,
     serviceCategoryFilter,
@@ -2189,7 +2195,7 @@ function AppContent() {
                                 }}
                                 className="w-full px-3 py-2 rounded-xl text-left font-semibold text-[#0F4C4C] hover:bg-[#0F4C4C]/[0.06] transition-colors cursor-pointer"
                               >
-                                {t('Все сервисы и 40+ специалистов →', 'All Island Services & Crew →')}
+                                {t('Все сервисы и команда →', 'All Island Services & Crew →')}
                               </button>
                             </div>
                           )}
@@ -2654,7 +2660,7 @@ function AppContent() {
 
           {/* Mobile compact nav row */}
           <nav
-            className="flex lg:hidden items-center gap-5 px-6 pb-2.5 overflow-x-auto border-t border-[#14171A]/[0.06]"
+            className="grid lg:hidden grid-cols-5 gap-1 px-2 pb-1 border-t border-[#14171A]/[0.06]"
             aria-label={t('Мобильная навигация', 'Mobile navigation')}
           >
             {primaryNavItems.map((item) => {
@@ -2667,7 +2673,7 @@ function AppContent() {
                     setActiveTab(item.id);
                     if (item.id === 'stays') setActiveProjectId(null);
                   }}
-                  className={`py-2 text-xs font-medium whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
+                  className={`flex min-h-[44px] items-center justify-center px-1 text-center text-[11px] leading-tight font-medium border-b-2 transition-colors cursor-pointer ${
                     isActive
                       ? 'border-[#0F4C4C] text-[#0F4C4C] font-semibold'
                       : 'border-transparent text-[#5E666E] hover:text-[#14171A]'
@@ -2823,6 +2829,13 @@ function AppContent() {
 
           {/* Active View */}
           <div className="min-h-[540px] space-y-12">
+            <Suspense
+              fallback={
+                <div role="status" aria-live="polite" className="py-24 text-center text-sm text-[#5E666E]">
+                  {t('Загружаем раздел…', 'Loading…')}
+                </div>
+              }
+            >
             <AnimatePresence mode="wait">
               {activeTab === 'home' && (
                 <motion.div
@@ -3345,6 +3358,7 @@ function AppContent() {
                 </motion.div>
               )}
             </AnimatePresence>
+            </Suspense>
 
             {(activeTab === 'home' ||
               activeTab === 'stays' ||
@@ -3402,8 +3416,8 @@ function AppContent() {
                 </div>
                 <p className="text-xs text-[#5E666E] mt-1.5 leading-relaxed max-w-sm">
                   {t(
-                    'Жильё, сервисы, впечатления и покупка недвижимости за рубежом. Наша команда работает на месте, а оплата проходит через защищённый счёт.',
-                    'Managed living, curated stays, home care, private charters, and real estate advisory abroad — backed by our on-island team & escrow protection.'
+                    'Жильё, сервисы, впечатления и покупка недвижимости за рубежом. Наша команда работает на месте и на связи.',
+                    'Managed living, curated stays, home care, private charters, and real estate advisory abroad — backed by our on-island team.'
                   )}
                 </p>
               </div>
@@ -3417,7 +3431,7 @@ function AppContent() {
                 </span>
                 <span className="text-[11px] font-semibold text-[#157F56] bg-[#ECF7F2] border border-[#157F56]/20 rounded-lg px-2.5 py-1.5 inline-flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>{t('40+ человек на месте · Защищённая оплата', '40+ On-Island · Escrow')}</span>
+                  <span>{t('Команда на месте · Оплата картой', 'On-island team · Card payment')}</span>
                 </span>
               </div>
             </div>

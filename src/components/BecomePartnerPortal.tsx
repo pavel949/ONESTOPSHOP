@@ -133,12 +133,12 @@ export default function BecomePartnerPortal({
       ),
       rateSummary: t(
         `Комиссия ${vDefaults.local_service}% · Выплата после выполнения работы`,
-        `Standard ${vDefaults.local_service}% commission · Escrow payout on completion`
+        `Standard ${vDefaults.local_service}% commission · Payout after completion`
       ),
       benefits: [
         t(
           'Заявки приходят уже оплаченными — искать клиентов не нужно',
-          'Pre-qualified escrow-backed orders with zero ad spend'
+          'Pre-paid orders with zero ad spend'
         ),
         t(
           'Сроки ответа и отзывы видны в кабинете',
@@ -169,7 +169,7 @@ export default function BecomePartnerPortal({
         ),
         t(
           'Защита от отмен и понятные условия брони',
-          'Escrow deposit protection with transparent cancellation terms'
+          'Transparent cancellation terms'
         ),
         t(
           'Ваши программы видят гости, которые уже забронировали жильё',
@@ -263,7 +263,7 @@ export default function BecomePartnerPortal({
           <p className="text-sm text-[#5E666E] max-w-2xl leading-relaxed">
             {t(
               'Сдавайте и продавайте виллы и апартаменты, предлагайте местные услуги или морские прогулки. Витрину, расчёты в разных валютах, продвижение и защиту сделок мы берём на себя.',
-              'List villas and condos for short-term rent, long-term lease, or sale, or offer verified local services and sea experiences. We manage storefront demand, multi-currency conversion, promotions, and escrow-backed booking reliability.'
+              'List villas and condos for short-term rent, long-term lease, or sale, or offer verified local services and sea experiences. We manage storefront demand, multi-currency conversion, promotions, and booking confirmation.'
             )}
           </p>
         </div>
@@ -271,12 +271,12 @@ export default function BecomePartnerPortal({
         <div className="lg:col-span-4 bg-white border border-[#14171A]/[0.08] rounded-2xl p-5 space-y-3 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#0F4C4C]">
             <ShieldCheck className="w-4 h-4 shrink-0 text-[#157F56]" />
-            <span>{t('Как мы защищаем сделки', 'Platform Reliability Layer')}</span>
+            <span>{t('Как мы работаем с бронями', 'How bookings work')}</span>
           </div>
           <p className="text-xs text-[#5E666E] leading-relaxed">
             {t(
-              `Можно вести календарь у нас — тогда гости бронируют сразу. Или подтверждать даты по запросу в течение ${registries.commissions.defaultPartnerSlaHours} ч; оплата гостя при этом защищена.`,
-              `Supports both Platform-Owned Calendars (Instant Book) and Partner-Managed Calendars (${registries.commissions.defaultPartnerSlaHours}h confirmation SLA + escrow protection).`
+              `Можно вести календарь у нас — тогда гости бронируют сразу. Или подтверждать даты по запросу в течение ${registries.commissions.defaultPartnerSlaHours} ч.`,
+              `Supports both Platform-Owned Calendars (Instant Book) and Partner-Managed Calendars (${registries.commissions.defaultPartnerSlaHours}h confirmation SLA).`
             )}
           </p>
           <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
@@ -634,8 +634,8 @@ export default function BecomePartnerPortal({
                 </div>
                 <p className="text-[11px] text-[#5E666E]">
                   {t(
-                    'Вы подтверждаете даты по запросу, а мы защищаем оплату гостя и подбираем замену, если даты заняты.',
-                    'You confirm availability on request while the platform safeguards the guest with escrow & backup protection.'
+                    'Вы подтверждаете даты по запросу, а мы подбираем гостю замену, если даты заняты.',
+                    'You confirm availability on request; if the dates are taken, we find the guest a replacement.'
                   )}
                 </p>
               </button>

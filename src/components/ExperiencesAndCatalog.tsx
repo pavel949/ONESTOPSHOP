@@ -31,6 +31,7 @@ import {
 } from '../types';
 import PropertyMedia from './PropertyMedia';
 import { useCurrency } from '../currency';
+import { pickText, pickList } from '../domain/localize';
 import { useLanguage } from '../i18n';
 import GooglePlacesSearchInput from './GooglePlacesSearchInput';
 import CurrencyConverterWidget, { InstantPriceConverter } from './CurrencyConverterWidget';
@@ -568,7 +569,7 @@ export default function ExperiencesAndCatalog({
         priceAmount: Number(newOff.priceAmount) || 150,
         durationLabel: newOff.durationLabel.trim() || '3 Hours',
         capacity: Number(newOff.capacity) || 6,
-        highlights: ['40+ Island Support', 'Instant Booking'],
+        highlights: ['Island support', 'Instant Booking'],
         customAttributes: newOff.customAttributes,
         managedByInHouseTeam: isAdmin,
         description: newOff.description.trim(),
@@ -881,20 +882,20 @@ export default function ExperiencesAndCatalog({
                         <>
                           <span aria-hidden="true">·</span>
                           <span className="text-[#157F56] font-medium">
-                            {t('С нашей командой на месте', 'Local Crew 40+')}
+                            {t('С нашей командой на месте', 'On-island crew')}
                           </span>
                         </>
                       )}
                     </div>
                     <h3 className="text-card text-[#14171A] group-hover:text-[#0F4C4C] transition-colors">
-                      {off.title}
+                      {pickText(lang, off.title, off.titleRu)}
                     </h3>
                     <p className="text-xs text-[#5E666E] leading-relaxed line-clamp-2">
-                      {off.description}
+                      {pickText(lang, off.description, off.descriptionRu)}
                     </p>
                     {off.highlights && off.highlights.length > 0 && (
                       <ul className="space-y-1 pt-0.5 text-[11px] text-[#424950]">
-                        {off.highlights.slice(0, 3).map((hl) => (
+                        {pickList(lang, off.highlights, off.highlightsRu).slice(0, 3).map((hl) => (
                           <li key={hl} className="flex items-start gap-1.5">
                             <CheckCircle className="w-3 h-3 text-[#157F56] shrink-0 mt-0.5" />
                             <span className="line-clamp-1">{hl}</span>
@@ -1022,9 +1023,9 @@ export default function ExperiencesAndCatalog({
                       </span>
                     </div>
                     <h3 className="text-card text-[#14171A] group-hover:text-[#0F4C4C] transition-colors">
-                      {ch.title}
+                      {pickText(lang, ch.title, ch.titleRu)}
                     </h3>
-                    <p className="text-xs text-[#5E666E] line-clamp-2">{ch.specs}</p>
+                    <p className="text-xs text-[#5E666E] line-clamp-2">{pickText(lang, ch.specs, ch.specsRu)}</p>
                   </div>
                 </div>
                 <div className="px-5 py-4 bg-[#FAF8F4] border-t border-[#14171A]/[0.08] rounded-b-2xl flex items-center justify-between gap-3">
@@ -1356,7 +1357,7 @@ export default function ExperiencesAndCatalog({
                             ? t('Проверяем оплату…', 'Processing Checkout...')
                             : paymentMethod === 'manager_invoice'
                               ? t('Забронировать по счёту', 'Reserve & Issue Invoice')
-                              : t('Оплатить и забронировать', 'Pay with Escrow & Book')}
+                              : t('Оплатить и забронировать', 'Pay & Book')}
                         </button>
                       </div>
                     </>
@@ -1500,7 +1501,7 @@ export default function ExperiencesAndCatalog({
                         ? t('Проверяем оплату…', 'Processing Checkout...')
                         : paymentMethod === 'manager_invoice'
                           ? t('Оформить чартер по счёту', 'Reserve Charter Invoice')
-                          : t('Оплатить и забронировать', 'Pay with Escrow & Reserve')}
+                          : t('Оплатить и забронировать', 'Pay & Reserve')}
                     </button>
                   </div>
                 </>

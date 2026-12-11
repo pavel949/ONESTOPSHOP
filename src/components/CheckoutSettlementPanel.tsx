@@ -295,7 +295,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
       <div className="flex items-center justify-between gap-2">
         <span className="font-semibold flex items-center gap-1.5">
           <ShieldCheck className={`w-4 h-4 ${isDark ? 'text-[#157F56]' : 'text-[#157F56]'}`} />
-          <span>{t('Способ оплаты', 'Online Checkout & Escrow Rail')}</span>
+          <span>{t('Способ оплаты', 'Online checkout')}</span>
         </span>
         <span
           className={`font-mono font-bold tabular-nums ${
@@ -486,8 +486,8 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
               'Generates a deferred invoice — settle anytime via Card or PromptPay QR from My Abroad Hub.'
             )
           : t(
-              'Деньги хранятся на защищённом счёте One-Stop Abroad, пока вы не заселитесь или не подтвердите, что услуга оказана.',
-              'Funds remain safeguarded in One-Stop Abroad Escrow until check-in or job completion sign-off.'
+              'Платёж принимает Stripe. Мы подтвердим бронь и пришлём квитанцию.',
+              'The payment is processed by Stripe. We confirm the booking and send a receipt.'
             )}
       </p>
     </div>

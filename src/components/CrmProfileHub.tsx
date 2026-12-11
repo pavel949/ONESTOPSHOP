@@ -453,7 +453,7 @@ export default function CrmProfileHub({
 
   const humanizeStatus = (status: string) => {
     if (status === 'pending') return t('Ждёт подтверждения', 'Pending SLA Confirmation');
-    if (status === 'escrow') return t('Оплачено · оплата защищена', 'Paid · Escrow Protected');
+    if (status === 'escrow') return t('Оплачено', 'Paid');
     if (status === 'active') return t('Проживание', 'Checked In · Active');
     if (status === 'cancelled') return t('Отменено', 'Cancelled');
     if (status === 'assigned') return t('Специалист назначен', 'Specialist Assigned');
@@ -488,7 +488,7 @@ export default function CrmProfileHub({
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[#14171A]/[0.08] pb-6">
         <div>
           <p className="text-xs font-semibold text-[#A57A22]">
-            {destinationName} · {t('Ваш профиль и документы', 'Unified Identity & Member Center · 40+ Local Specialists')}
+            {destinationName} · {t('Ваш профиль и документы', 'Unified identity & member center')}
           </p>
           <h2 className="text-section text-[#14171A] mt-1">
             {t('Личный кабинет', 'My Abroad Hub')}
@@ -576,9 +576,9 @@ export default function CrmProfileHub({
           <span className="hidden sm:inline text-[#14171A]/15">|</span>
 
           <div>
-            <span className="text-[#5E666E] block">{t('Оплата', 'Phase 2 · Online Escrow')}</span>
+            <span className="text-[#5E666E] block">{t('Оплата', 'Online payment')}</span>
             <span className="text-[#14171A] font-medium">
-              {t('Карта, Apple Pay или PromptPay QR. Деньги защищены, возврат — если что-то пойдёт не так', 'Card, Apple Pay, Thai PromptPay QR · Escrow protection & refunds')}
+              {t('Карта, Apple Pay или PromptPay QR', 'Card, Apple Pay or Thai PromptPay QR')}
             </span>
           </div>
         </div>
@@ -621,7 +621,7 @@ export default function CrmProfileHub({
                 <p className="font-semibold text-[#14171A]">
                   {t(
                     `Неоплаченных счетов: ${unpaidInvoicesCount}. Оплатить можно ниже — картой или по PromptPay QR. Бронь сохранится за вами.`,
-                    `You have ${unpaidInvoicesCount} unpaid invoice(s). Settle via Card or Thai PromptPay QR below to lock escrow protection.`
+                    `You have ${unpaidInvoicesCount} unpaid invoice(s). Settle via Card or Thai PromptPay QR below to confirm your booking.`
                   )}
                 </p>
               )}
@@ -936,8 +936,8 @@ export default function CrmProfileHub({
                                     setBookingActionMsg({
                                       type: 'ok',
                                       text: t(
-                                        `Счёт оплачен (${res.receiptNumber}). Деньги на защищённом счёте.`,
-                                        `Invoice paid into Escrow (${res.receiptNumber}).`
+                                        `Счёт оплачен (${res.receiptNumber}).`,
+                                        `Invoice paid (${res.receiptNumber}).`
                                       ),
                                     });
                                   } catch (err) {
@@ -968,7 +968,7 @@ export default function CrmProfileHub({
                               {linkedInv?.status === 'escrow'
                                 ? t(
                                     'Отменить бронирование и вернуть деньги?',
-                                    'Cancel reservation & refund escrowed amount?'
+                                    'Cancel reservation and request a refund?'
                                   )
                                 : t('Подтвердить отмену бронирования?', 'Confirm booking cancellation?')}
                             </span>
@@ -1265,8 +1265,8 @@ export default function CrmProfileHub({
                   </h3>
                   <p className="text-xs text-[#5E666E] mt-0.5">
                     {t(
-                      'Бытовые услуги, Fast Track, юристы и трансферы. Оплата защищена.',
-                      'Home care, fast-track, legal & airport transfers with Payment Protection.'
+                      'Бытовые услуги, Fast Track, юристы и трансферы.',
+                      'Home care, fast-track, legal & airport transfers.'
                     )}
                   </p>
                 </div>

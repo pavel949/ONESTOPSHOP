@@ -1,3 +1,4 @@
+import { track } from '../utils/analytics';
 import {
   collection,
   doc,
@@ -1264,6 +1265,7 @@ export async function createInvestmentInquiry(params: {
     });
 
     await batch.commit();
+    track('enquiry_submit', { kind: 'investment' });
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `investmentInquiries/${inquiryId}`);
   }
@@ -2790,6 +2792,7 @@ export async function createPropertyPurchaseInquiry(params: {
     batch.set(doc(db, 'deals', dealId), { ...dealBody, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
 
     await batch.commit();
+    track('enquiry_submit', { kind: 'purchase' });
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `investmentInquiries/${inquiryId}`);
   }
@@ -3291,6 +3294,7 @@ export async function createCustomerEnquiry(params: {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
+    track('enquiry_submit', { kind: 'enquiry' });
     return enquiryId;
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `enquiries/${enquiryId}`);
@@ -3778,5 +3782,22 @@ export async function createVerifiedReview(params: {
     return reviewId;
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `reviews/${reviewId}`);
+  }
+}
+
+/** Saves the Russian text of a catalog entry (admin only; the rules cap each field's length). */
+export async function saveCatalogTranslation(
+  collectionName: 'serviceProviders' | 'charters' | 'catalogOfferings',
+  docId: string,
+  fields: Partial<Record<'nameRu' | 'titleRu' | 'specsRu' | 'descriptionRu', string>>
+): Promise<void> {
+  const patch: Record<string, unknown> = { updatedAt: serverTimestamp() };
+  for (const [key, value] of Object.entries(fields)) {
+    if (typeof value === 'string') patch[key] = value.trim().slice(0, key === 'descriptionRu' ? 1500 : 160);
+  }
+  try {
+    await updateDoc(doc(db, collectionName, docId), patch);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `${collectionName}/${docId}`);
   }
 }

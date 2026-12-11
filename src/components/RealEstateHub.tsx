@@ -900,12 +900,12 @@ export default function RealEstateHub({
               )
             : calOwnership === 'platform_owned'
               ? t(
-                  `Бронь подтверждена, оплата защищена. Квитанция ${payment.receiptNumber} и регистрация TM30 — в личном кабинете.`,
-                  `Instant Booking confirmed with Escrow Protection! Receipt ${payment.receiptNumber}, check-in details, and TM30 tracking are ready in My Hub.`
+                  `Бронь подтверждена. Квитанция ${payment.receiptNumber} и регистрация TM30 — в личном кабинете.`,
+                  `Instant booking confirmed! Receipt ${payment.receiptNumber}, check-in details, and TM30 tracking are ready in My Hub.`
                 )
               : t(
-                  `Оплата получена и защищена (${payment.receiptNumber}). Владелец подтвердит даты в течение ${slaHours} ч. Если не получится, консьерж подберёт равноценный вариант.`,
-                  `Verified Request secured in Escrow (${payment.receiptNumber})! Partner confirmation SLA is ${slaHours}h, backed by our Verified Backup Alternative Guarantee.`
+                  `Оплата получена (${payment.receiptNumber}). Владелец подтвердит даты в течение ${slaHours} ч. Если не получится, консьерж подберёт равноценный вариант.`,
+                  `Payment received (${payment.receiptNumber}). The owner confirms the dates within ${slaHours}h; if not, our concierge finds an equivalent option.`
                 )
         );
       }
@@ -1019,8 +1019,8 @@ export default function RealEstateHub({
               `Residence reserved! Invoice ${payment.receiptNumber} is ready to settle in My Hub.`
             )
           : t(
-              `Бронирование подтверждено, оплата защищена (${payment.receiptNumber}). Трансфер и уборку можно заказать в личном кабинете.`,
-              `Residence reserved with Escrow Protection (Receipt ${payment.receiptNumber}). Coordinate arrival transfer or cleaning anytime in My Hub.`
+              `Бронирование подтверждено (${payment.receiptNumber}). Трансфер и уборку можно заказать в личном кабинете.`,
+              `Residence reserved (Receipt ${payment.receiptNumber}). Coordinate arrival transfer or cleaning anytime in My Hub.`
             )
       );
     } catch (err: unknown) {
@@ -1147,15 +1147,15 @@ export default function RealEstateHub({
       aria-label={t('Каталог недвижимости', 'Real Estate Marketplace')}
     >
       <MarketplacePageHeader
-        eyebrow={<>{destinationName} · {t('Аренда и проживание', 'Stays & Homes')}</>}
+        eyebrow={<>{destinationName} · {t('Жильё для проживания', 'Homes to stay')}</>}
         title={<>{currentHubView === 'projects'
               ? t(
                   `Жилые комплексы, курорты и виллы: ${destinationName}`,
                   `Residential Projects & Estates in ${destinationName}`
                 )
               : t(
-                  `Проверенная недвижимость и виллы: ${destinationName}`,
-                  `Verified Homes, Resorts & Acquisitions in ${destinationName}`
+                  `Аренда жилья: ${destinationName}`,
+                  `Stays in ${destinationName}`
                 )}</>}
         description={<>{currentHubView === 'projects'
               ? t(
@@ -1166,17 +1166,56 @@ export default function RealEstateHub({
                   'Посуточная и помесячная аренда, новостройки и готовое жильё. Каждый объект мы проверяем сами и сопровождаем вас на месте.',
                   'Book verified short stays and monthly residences, or explore new builds and resale villas backed by our on-site local team.'
                 )}</>}
-        actions={<>{currentHubView === 'listings' && (
+        actions={<>
+              <div className="inline-flex bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1 rounded-xl">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCurrentHubView('listings');
+                        setCurrentProjectId(null);
+                      }}
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                        currentHubView === 'listings'
+                          ? 'bg-[#0F4C4C] text-white shadow-xs'
+                          : 'text-[#5E666E] hover:text-[#14171A]'
+                      }`}
+                    >
+                      <Home className="w-3.5 h-3.5" strokeWidth={1.75} />
+                      <span>{t('Объявления', 'Listings')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCurrentHubView('projects');
+                        setCurrentProjectId(null);
+                      }}
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                        currentHubView === 'projects'
+                          ? 'bg-[#0F4C4C] text-white shadow-xs'
+                          : 'text-[#5E666E] hover:text-[#14171A]'
+                      }`}
+                    >
+                      <Compass className="w-3.5 h-3.5" strokeWidth={1.75} />
+                      <span>
+                        {t(
+                          `Проекты и карта (${destinationProjectsCount})`,
+                          `Projects & map (${destinationProjectsCount})`
+                        )}
+                      </span>
+                    </button>
+                  </div>
+        {currentHubView === 'listings' && (
             <div className="inline-flex flex-wrap bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1 rounded-xl">
               {[
-                { id: 'all' as const, label: t('Все объекты', 'All') },
-                { id: 'rent_short' as const, label: t('Пожить (до месяца)', 'Stay (under a month)') },
-                { id: 'rent_long' as const, label: t('Переехать (от 30 дней)', 'Relocate (30+ days)') },
+                { id: 'all' as const, label: t('Все', 'All') },
+                { id: 'rent_short' as const, label: t('Пожить', 'Stay'), hint: t('Аренда до месяца', 'Rent for under a month') },
+                { id: 'rent_long' as const, label: t('Переехать', 'Relocate'), hint: t('Аренда от 30 дней', 'Rent for 30+ days') },
                 { id: 'buy' as const, label: t('Купить', 'Buy') },
               ].map((m) => (
                 <button
                   key={m.id}
                   type="button"
+                  title={'hint' in m ? m.hint : undefined}
                   onClick={() => setMarketMode(m.id)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                     marketMode === m.id
@@ -1208,44 +1247,6 @@ export default function RealEstateHub({
           </button>
           )}</>}
       />
-      <div className="inline-flex bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1 rounded-xl">
-            <button
-              type="button"
-              onClick={() => {
-                setCurrentHubView('listings');
-                setCurrentProjectId(null);
-              }}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                currentHubView === 'listings'
-                  ? 'bg-[#0F4C4C] text-white shadow-xs'
-                  : 'text-[#5E666E] hover:text-[#14171A]'
-              }`}
-            >
-              <Home className="w-3.5 h-3.5" strokeWidth={1.75} />
-              <span>{t('Аренда и объявления', 'Listings & Stays')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setCurrentHubView('projects');
-                setCurrentProjectId(null);
-              }}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                currentHubView === 'projects'
-                  ? 'bg-[#0F4C4C] text-white shadow-xs'
-                  : 'text-[#5E666E] hover:text-[#14171A]'
-              }`}
-            >
-              <Compass className="w-3.5 h-3.5" strokeWidth={1.75} />
-              <span>
-                {t(
-                  `Каталог проектов и карта (${destinationProjectsCount})`,
-                  `Projects Directory & Map (${destinationProjectsCount})`
-                )}
-              </span>
-            </button>
-          </div>
-
       {currentHubView === 'projects' ? (
         <div className="bg-transparent">
           <ProjectsDirectoryView
@@ -1268,6 +1269,60 @@ export default function RealEstateHub({
 
       {/* Compact District & Filter Toolbar (Hero owns the primary search capsule) */}
       <div className="bg-white border border-[#14171A]/[0.1] rounded-2xl p-3 shadow-[0_2px_14px_rgba(20,23,26,0.04)] space-y-2.5">
+      {/* Category Icon Strip (Editorial Horizontal Ribbon + Canonical Taxonomies) */}
+      <div className="flex items-center gap-1 overflow-x-auto border-b border-[#14171A]/[0.08]">
+        {[
+          { id: 'all' as CategoryTab, label: t('Все объекты', 'All Homes'), icon: Sparkles },
+          {
+            id: 'hotel_resort' as CategoryTab,
+            label: t('Отели и курорты', 'Hotels & Resorts'),
+            icon: Building2,
+          },
+          { id: 'villa' as CategoryTab, label: t('Виллы', 'Private Villas'), icon: Palmtree },
+          { id: 'condo' as CategoryTab, label: t('Кондо и апартаменты', 'Condos & Suites'), icon: Home },
+          { id: 'buy_new' as CategoryTab, label: t('Новостройки', 'New Builds'), icon: KeyRound },
+          { id: 'buy_resale' as CategoryTab, label: t('Вторичный рынок', 'Resale Homes'), icon: Landmark },
+          {
+            id: 'land_townhouse' as CategoryTab,
+            label: t('Таунхаусы и участки', 'Townhouses & Land'),
+            icon: MapPin,
+          },
+          ...(taxonomies?.propertyClasses || [])
+            .filter(
+              (c) =>
+                !['hotel', 'resort', 'villa', 'condo', 'serviced_apartment', 'townhouse', 'land'].includes(
+                  c.id
+                )
+            )
+            .map((c) => ({
+              id: c.id as CategoryTab,
+              label: lang === 'ru' ? c.labelRu : c.labelEn,
+              icon: Building2,
+            })),
+        ].map((cat) => {
+          const Icon = cat.icon;
+          const active = categoryTab === cat.id;
+          return (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => setCategoryTab(cat.id)}
+              className={`px-3.5 py-2.5 flex items-center gap-2 text-xs font-semibold whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
+                active
+                  ? 'border-[#0F4C4C] text-[#14171A]'
+                  : 'border-transparent text-[#5E666E] hover:text-[#14171A]'
+              }`}
+            >
+              <Icon
+                className={`w-4 h-4 ${active ? 'text-[#0F4C4C]' : 'text-[#8A929A]'}`}
+                strokeWidth={1.6}
+              />
+              <span>{cat.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Inline District / Keyword Filter */}
           <div className="flex-1 min-w-[220px] flex items-center gap-2 px-3 py-2 rounded-xl bg-[#FAF8F4] border border-[#14171A]/[0.08] focus-within:border-[#0F4C4C] transition-colors">
@@ -1332,7 +1387,7 @@ export default function RealEstateHub({
         </div>
 
         {/* Neighborhood quick-chips */}
-        {neighborhoodSuggestions.length > 0 && (
+        {showFiltersPanel && neighborhoodSuggestions.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#5E666E]">
             <span className="mr-1">{t('Популярные районы:', 'Popular districts:')}</span>
             {neighborhoodSuggestions.map((areaName) => {
@@ -1451,60 +1506,6 @@ export default function RealEstateHub({
             </motion.div>
           )}
         </AnimatePresence>
-      </div>
-
-      {/* Category Icon Strip (Editorial Horizontal Ribbon + Canonical Taxonomies) */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-0.5 border-b border-[#14171A]/[0.08]">
-        {[
-          { id: 'all' as CategoryTab, label: t('Все объекты', 'All Homes'), icon: Sparkles },
-          {
-            id: 'hotel_resort' as CategoryTab,
-            label: t('Отели и курорты', 'Hotels & Resorts'),
-            icon: Building2,
-          },
-          { id: 'villa' as CategoryTab, label: t('Виллы', 'Private Villas'), icon: Palmtree },
-          { id: 'condo' as CategoryTab, label: t('Кондо и апартаменты', 'Condos & Suites'), icon: Home },
-          { id: 'buy_new' as CategoryTab, label: t('Новостройки', 'New Builds'), icon: KeyRound },
-          { id: 'buy_resale' as CategoryTab, label: t('Вторичный рынок', 'Resale Homes'), icon: Landmark },
-          {
-            id: 'land_townhouse' as CategoryTab,
-            label: t('Таунхаусы и участки', 'Townhouses & Land'),
-            icon: MapPin,
-          },
-          ...(taxonomies?.propertyClasses || [])
-            .filter(
-              (c) =>
-                !['hotel', 'resort', 'villa', 'condo', 'serviced_apartment', 'townhouse', 'land'].includes(
-                  c.id
-                )
-            )
-            .map((c) => ({
-              id: c.id as CategoryTab,
-              label: lang === 'ru' ? c.labelRu : c.labelEn,
-              icon: Building2,
-            })),
-        ].map((cat) => {
-          const Icon = cat.icon;
-          const active = categoryTab === cat.id;
-          return (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => setCategoryTab(cat.id)}
-              className={`px-3.5 py-2.5 flex items-center gap-2 text-xs font-semibold whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
-                active
-                  ? 'border-[#0F4C4C] text-[#14171A]'
-                  : 'border-transparent text-[#5E666E] hover:text-[#14171A]'
-              }`}
-            >
-              <Icon
-                className={`w-4 h-4 ${active ? 'text-[#0F4C4C]' : 'text-[#8A929A]'}`}
-                strokeWidth={1.6}
-              />
-              <span>{cat.label}</span>
-            </button>
-          );
-        })}
       </div>
 
       {/* Results Toolbar: Count, Season Tag & Sort */}
@@ -2077,8 +2078,8 @@ export default function RealEstateHub({
                         <div>
                           <span className="font-semibold text-sm text-[#14171A] block">
                             {t(
-                              'Команда из 40+ специалистов на острове',
-                              'Hosted & Managed by 40+ On-Island Specialists'
+                              'Команда на острове',
+                              'Hosted & managed by our on-island team'
                             )}
                           </span>
                           <p className="text-[#424950] mt-0.5 leading-relaxed">
@@ -3136,15 +3137,15 @@ export default function RealEstateHub({
                                     getEffectiveCalendarOwnership(activeComplex) === 'partner_external'
                                   ? t(
                                       `Оплатить и отправить запрос (ответ до ${activeComplex.partnerConfirmationSlaHours ?? commissionsRegistry?.defaultPartnerSlaHours ?? 4} ч)`,
-                                      `Pay with Escrow · Request (${activeComplex.partnerConfirmationSlaHours ?? commissionsRegistry?.defaultPartnerSlaHours ?? 4}h SLA)`
+                                      `Pay · Request (${activeComplex.partnerConfirmationSlaHours ?? commissionsRegistry?.defaultPartnerSlaHours ?? 4}h SLA)`
                                     )
-                                  : t('Оплатить и забронировать', 'Pay with Escrow · Instant Reserve')}
+                                  : t('Оплатить и забронировать', 'Pay · Instant Reserve')}
                       </button>
 
                       <p className="text-[11px] text-center text-[#5E666E]">
                         {t(
-                          'Оплата картой, Apple Pay или PromptPay QR. Деньги хранятся на защищённом счёте до заселения',
-                          'Protected online checkout (Card, Apple Pay, Thai PromptPay QR) via One-Stop Abroad Escrow'
+                          'Оплата картой, Apple Pay или PromptPay QR через Stripe',
+                          'Online checkout by card, Apple Pay or Thai PromptPay QR via Stripe'
                         )}{' '}
                         ·{' '}
                         {activeComplex?.rateCard?.cancellationPolicy === 'flexible'

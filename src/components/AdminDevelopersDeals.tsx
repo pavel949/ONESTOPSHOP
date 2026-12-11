@@ -10,6 +10,7 @@ import {
 } from '../services/projectChain';
 import { DEAL_STAGE_LABEL, DEAL_STAGES, nextDealStages } from '../domain/deals';
 import AdminDealRoom from './AdminDealRoom';
+import AdminCatalogTexts from './AdminCatalogTexts';
 import AdminUnitImport from './AdminUnitImport';
 import AdminProjectPosts from './AdminProjectPosts';
 import type { Deal, DeveloperProfile, PropertyComplex } from '../types';
@@ -20,7 +21,7 @@ interface Props {
   currentUid: string;
 }
 
-type Tab = 'developers' | 'deals' | 'feed' | 'units';
+type Tab = 'developers' | 'deals' | 'feed' | 'units' | 'texts';
 
 const emptyDev = (destinationId: string): Partial<DeveloperProfile> & { name: string } => ({
   name: '',
@@ -88,6 +89,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
           ['deals', t('Сделки', 'Deals')],
           ['feed', t('Посты и документы', 'Posts & documents')],
           ['units', t('Наличие юнитов', 'Unit availability')],
+          ['texts', t('Переводы каталога', 'Catalog translations')],
         ] as Array<[Tab, string]>).map(([id, label]) => (
           <button
             key={id}
@@ -290,6 +292,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
 
       {tab === 'feed' && <AdminProjectPosts projects={projects} />}
       {tab === 'units' && <AdminUnitImport projects={projects} currentUid={currentUid} />}
+      {tab === 'texts' && <AdminCatalogTexts currentUid={currentUid} />}
     </div>
   );
 }

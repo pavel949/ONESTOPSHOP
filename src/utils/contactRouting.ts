@@ -1,6 +1,12 @@
 import { PropertyComplex } from '../types';
 
-export const ADMIN_CONTACT_EMAIL = 'pavel@ignatevestate.com';
+/**
+ * The address people see and write to. Set VITE_CONTACT_EMAIL to a shared mailbox (hello@…) to
+ * replace the personal address everywhere (footer, buttons, enquiry copy) without touching code.
+ */
+export const ADMIN_CONTACT_EMAIL: string =
+  ((import.meta as { env?: Record<string, string | undefined> }).env?.VITE_CONTACT_EMAIL || '').trim() ||
+  'pavel@ignatevestate.com';
 export const ADMIN_WHATSAPP_DISPLAY = '+66 65 4243332';
 export const ADMIN_WHATSAPP_NUMBER = '66654243332';
 

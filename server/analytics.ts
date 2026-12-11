@@ -1,0 +1,70 @@
+import type { Express, RequestHandler } from 'express';
+
+/** The funnel events the product measures (docs/PRODUCT_AUDIT.md, section 8). Anything else is dropped. */
+export const EVENT_NAMES = [
+  'tab_view', 'search_submit', 'filter_apply', 'project_view', 'contact_click', 'enquiry_submit',
+] as const;
+export type EventName = (typeof EVENT_NAMES)[number];
+
+export interface AnalyticsEvent {
+  name: EventName;
+  sessionId: string;
+  lang: 'ru' | 'en';
+  props: Record<string, string | number | boolean>;
+}
+
+const ALLOWED_PROPS = new Set(['tab', 'query', 'results', 'filter', 'value', 'project', 'channel', 'kind', 'destination']);
+const SESSION = /^[A-Za-z0-9_-]{8,64}$/;
+
+function cleanString(value: string): string {
+  return value.replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 80);
+}
+
+/** Keeps free text out of the record when it looks like contact details. */
+function looksPersonal(value: string): boolean {
+  return /@/.test(value) || (value.match(/\d/g) || []).length >= 7;
+}
+
+/** Validates a client-sent event. Returns null for anything that is not a known event with a plain session id. */
+export function sanitizeEvent(body: unknown): AnalyticsEvent | null {
+  if (!body || typeof body !== 'object') return null;
+  const raw = body as Record<string, unknown>;
+  if (typeof raw.name !== 'string' || !(EVENT_NAMES as readonly string[]).includes(raw.name)) return null;
+  if (typeof raw.sessionId !== 'string' || !SESSION.test(raw.sessionId)) return null;
+  const props: AnalyticsEvent['props'] = {};
+  if (raw.props && typeof raw.props === 'object') {
+    for (const [key, value] of Object.entries(raw.props as Record<string, unknown>)) {
+      if (!ALLOWED_PROPS.has(key)) continue;
+      if (typeof value === 'number' && Number.isFinite(value)) props[key] = value;
+      else if (typeof value === 'boolean') props[key] = value;
+      else if (typeof value === 'string') {
+        const clean = cleanString(value);
+        if (clean && !looksPersonal(clean)) props[key] = clean;
+      }
+    }
+  }
+  return { name: raw.name as EventName, sessionId: raw.sessionId, lang: raw.lang === 'en' ? 'en' : 'ru', props };
+}
+
+export function registerAnalyticsRoutes(
+  app: Express,
+  store: (event: AnalyticsEvent) => Promise<boolean>,
+  limiter: RequestHandler
+): void {
+  app.post('/api/events', limiter, async (req, res) => {
+    const event = sanitizeEvent(req.body);
+    if (!event) {
+      res.status(400).json({ ok: false });
+      return;
+    }
+    let stored = false;
+    try {
+      stored = await store(event);
+    } catch {
+      stored = false;
+    }
+    // Without a database the event still reaches the server log, so the funnel can be read from there.
+    if (!stored) console.info(JSON.stringify({ analytics: event }));
+    res.status(204).end();
+  });
+}

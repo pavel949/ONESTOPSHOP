@@ -646,8 +646,8 @@ export default function ProjectProfilePage({
                 `Unit ${unitLabel} reserved for ${durationNights} nights (check-in ${checkInDate}). Invoice ${payment.receiptNumber} ready to pay in My Hub.`
               )
             : t(
-                `Квартира ${unitLabel} забронирована на ${durationNights} ноч., оплата защищена (квитанция ${payment.receiptNumber}). Детали и TM30 — в личном кабинете.`,
-                `Unit ${unitLabel} reserved for ${durationNights} nights with Escrow Protection (Receipt ${payment.receiptNumber}). Manage check-in in My Hub.`
+                `Квартира ${unitLabel} забронирована на ${durationNights} ноч. (квитанция ${payment.receiptNumber}). Детали и TM30 — в личном кабинете.`,
+                `Unit ${unitLabel} reserved for ${durationNights} nights (Receipt ${payment.receiptNumber}). Manage check-in in My Hub.`
               )
         );
       } else {
@@ -755,7 +755,11 @@ export default function ProjectProfilePage({
   );
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-10 pb-24 md:pb-0">
+      {/* Phone: contact stays one tap away while scrolling; no sign-in needed. */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#14171A]/[0.1] bg-white/95 px-3 py-2 backdrop-blur md:hidden">
+        <ContactActions compact topic={{ projectCode, projectTitle: project.title }} />
+      </div>
       {/* Top Navigation Breadcrumb & Project Header */}
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -836,7 +840,7 @@ export default function ProjectProfilePage({
               {project.managedByTeam && (
                 <span className="inline-flex items-center gap-1.5 text-[#157F56]">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  {t('Наша команда на месте · TM30 и поддержка 24/7', '40+ Local Team · TM30 & 24/7 Care')}
+                  {t('Наша команда на месте · TM30 и поддержка 24/7', 'Local team · TM30 & care')}
                 </span>
               )}
             </div>
@@ -853,8 +857,6 @@ export default function ProjectProfilePage({
           </div>
         </div>
       </div>
-
-      <ProjectStatusPanel projectCode={projectCode} project={project} phases={phases} units={physicalUnits} updates={updates} documents={documents} seesOwnersContent={seesOwnersContent} developer={developer} />
 
       {/* SECTION 1: HERO MEDIA HUB (Photos + Video Walkthroughs) */}
       <section className="space-y-3" aria-label={t('Фото и видео проекта', 'Project Media Hub')}>
@@ -1011,6 +1013,8 @@ export default function ProjectProfilePage({
           </div>
         )}
       </section>
+
+      <ProjectStatusPanel projectCode={projectCode} project={project} phases={phases} units={physicalUnits} updates={updates} documents={documents} seesOwnersContent={seesOwnersContent} developer={developer} />
 
       {/* SECTION 2: PROJECT SPECIFICATIONS & EDITORIAL OVERVIEW */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -2208,13 +2212,13 @@ export default function ProjectProfilePage({
                         ? t('Запросить просмотр и расчёт покупки', 'Request Viewing & Purchase Terms')
                         : paymentMethod === 'manager_invoice'
                           ? t('Оформить бронь по счёту', 'Reserve & Issue Deferred Invoice')
-                          : t('Оплатить и забронировать', 'Pay & Reserve Unit with Escrow')}
+                          : t('Оплатить и забронировать', 'Pay & reserve unit')}
                 </button>
 
                 <p className="text-[11px] text-[#5E666E] text-center">
                   {t(
-                    'Защищённая оплата · Карта или QR · Команда на связи 24/7',
-                    'Escrow Payment Protection · Online Card & Thai QR · 24/7 On-Island Support'
+                    'Оплата картой или QR · Команда на связи',
+                    'Card or Thai QR payment · Team on call'
                   )}
                 </p>
                   </>

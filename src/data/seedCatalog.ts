@@ -1,3 +1,4 @@
+import { withSeedRu } from './seedRu';
 import {
   DestinationConfig,
   StayListing,
@@ -430,7 +431,7 @@ export function buildSeedStays(ownerId: string): StayListing[] {
 }
 
 export function buildSeedProviders(ownerId: string): ServiceProvider[] {
-  return [
+  const items: ServiceProvider[] = [
     {
       id: 'prov_1',
       destinationId: 'phuket',
@@ -601,10 +602,11 @@ export function buildSeedProviders(ownerId: string): ServiceProvider[] {
       approvalStatus: 'approved',
     },
   ];
+  return items.map(withSeedRu);
 }
 
 export function buildSeedCharters(ownerId: string): CharterListing[] {
-  return [
+  const items: CharterListing[] = [
     {
       id: 'ch_yacht_1',
       destinationId: 'phuket',
@@ -696,6 +698,7 @@ export function buildSeedCharters(ownerId: string): CharterListing[] {
       approvalStatus: 'approved',
     },
   ];
+  return items.map(withSeedRu);
 }
 
 export function buildSeedInvestments(ownerId: string): InvestmentProperty[] {
@@ -2134,7 +2137,7 @@ export function buildSeedCatalogVerticals(): CatalogVertical[] {
 }
 
 export function buildSeedCatalogOfferings(ownerId: string): CatalogOffering[] {
-  return [
+  const items: CatalogOffering[] = [
     {
       id: 'off_sea_catamaran_phuket',
       destinationId: 'phuket',
@@ -2260,7 +2263,7 @@ export function buildSeedCatalogOfferings(ownerId: string): CatalogOffering[] {
       priceAmount: 75,
       durationLabel: '4 Hours (3 Crew)',
       capacity: 6,
-      highlights: ['40+ In-House Staff', 'Steam Mattress Hygiene', 'Photo Sign-Off Report', 'Eco-Safe Products'],
+      highlights: ['In-House Staff', 'Steam Mattress Hygiene', 'Photo Sign-Off Report', 'Eco-Safe Products'],
       customAttributes: { serviceFrequency: 'On-Demand or Weekly', inHouseCrew: true },
       managedByInHouseTeam: true,
       image: 'local://stay_1',
@@ -2321,7 +2324,7 @@ export function buildSeedCatalogOfferings(ownerId: string): CatalogOffering[] {
       customAttributes: { serviceFrequency: 'Monthly Retainer', inHouseCrew: true },
       managedByInHouseTeam: true,
       image: 'local://prop_phuket_villa_resale',
-      description: 'Complete asset-preservation retainer for absentee villa and condo owners backed by our 40+ Phuket operations team.',
+      description: 'Complete asset-preservation retainer for absentee villa and condo owners backed by our Phuket operations team.',
       ownerId,
       approvalStatus: 'approved',
     },
@@ -2459,6 +2462,7 @@ export function buildSeedCatalogOfferings(ownerId: string): CatalogOffering[] {
       approvalStatus: 'approved',
     },
   ];
+  return items.map(withSeedRu);
 }
 
 export function buildSeedStaffRoster(): StaffMember[] {

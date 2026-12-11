@@ -16,7 +16,9 @@ import {
 import firebaseConfig from './firebase-applet-config.json';
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import { getApps as getAdminApps } from 'firebase-admin/app';
-import { initLedger, ledgerActive, recordPaymentSession, registerLedgerRoutes, registerStripeWebhook, startLedger } from './server/ledger';
+import { registerSeoRoutes } from './server/seo';
+import { registerAnalyticsRoutes } from './server/analytics';
+import { initLedger, ledgerActive, listApprovedProjectIds, recordAnalyticsEvent, recordPaymentSession, registerLedgerRoutes, registerStripeWebhook, startLedger } from './server/ledger';
 import { bankWireDetails, promptPayId, publicPaymentRails, thbPerUsd } from './server/paymentConfig';
 import { clientIp, createRateLimiter, securityHeaders } from './server/security';
 
@@ -32,6 +34,16 @@ initLedger();
 registerStripeWebhook(app);
 app.use(express.json({ limit: '512kb' }));
 registerLedgerRoutes(app);
+registerSeoRoutes(app, listApprovedProjectIds, process.env.APP_URL);
+registerAnalyticsRoutes(
+  app,
+  recordAnalyticsEvent,
+  createRateLimiter({
+    windowMs: 60_000,
+    max: () => 120,
+    key: (req) => `evt:${clientIp(req)}`,
+  })
+);
 
 async function optionalUid(req: express.Request): Promise<string | null> {
   const header = req.headers.authorization || '';

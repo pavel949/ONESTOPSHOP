@@ -1,0 +1,46 @@
+import type { AppLang } from '../i18n';
+
+export type MetaTab =
+  | 'home' | 'stays' | 'experiences' | 'services' | 'situations' | 'relocation'
+  | 'investments' | 'become-partner' | 'consoles' | 'crm-profile' | 'destination-config';
+
+const SITE = 'One-Stop Abroad';
+
+/** Browser-tab title and description, in the language of the interface and named like the menu item. */
+export function pageMeta(
+  tab: MetaTab,
+  lang: AppLang,
+  place: string,
+  country: string,
+  projectTitle?: string
+): { title: string; description: string } {
+  const ru = lang === 'ru';
+  if (projectTitle && tab === 'stays') {
+    return {
+      title: `${projectTitle} — ${ru ? 'жилой комплекс' : 'residential project'} | ${SITE}`,
+      description: ru
+        ? `${projectTitle}: статус стройки, планировки, наличие квартир и связь с командой. ${place}, ${country}.`
+        : `${projectTitle}: build status, floor plans, availability and direct contact with our team. ${place}, ${country}.`,
+    };
+  }
+  const titles: Record<MetaTab, [string, string]> = {
+    home: [`${place}: жильё, впечатления и сервисы`, `${place}: stays, experiences and services`],
+    stays: [`Аренда жилья — ${place}`, `Stays in ${place}`],
+    experiences: [`Впечатления — ${place}`, `Experiences in ${place}`],
+    services: [`Сервисы — ${place}`, `Services in ${place}`],
+    situations: [`Особые ситуации — ${place}`, `Expat life — ${place}`],
+    relocation: [`Переезд и визы — ${place}`, `Visas & relocation — ${place}`],
+    investments: [`Покупка и ROI — ${place}`, `Buy & ROI — ${place}`],
+    'become-partner': ['Стать партнёром', 'Become a partner'],
+    consoles: [`Кабинет партнёра — ${place}`, `Partner console — ${place}`],
+    'crm-profile': ['Мой кабинет', 'My hub'],
+    'destination-config': [`Настройки направления — ${place}`, `Destination settings — ${place}`],
+  };
+  const [ruTitle, enTitle] = titles[tab];
+  return {
+    title: `${ru ? ruTitle : enTitle} | ${SITE}`,
+    description: ru
+      ? `Жильё, яхты, сервисы, визы и помощь на месте: ${place}, ${country}. Подберём и подтвердим бронь вручную.`
+      : `Stays, yachts, services, visas and on-the-ground help in ${place}, ${country}. We vet and confirm every booking by hand.`,
+  };
+}

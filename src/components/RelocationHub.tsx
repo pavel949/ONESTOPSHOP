@@ -224,9 +224,9 @@ export default function RelocationHub({
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#A57A22]">
             {destinationName} · {t('Визы, документы и переезд на ПМЖ', 'Visas, Documents & Relocation')}
           </p>
-          <h2 className="text-section text-[#14171A]">
-            {t('План переезда', 'Relocation Blueprint & Advisor')}
-          </h2>
+          <h1 className="text-page text-[#14171A]">
+            {t('Переезд и визы', 'Visas & relocation')}
+          </h1>
           <p className="text-sm text-[#5E666E] leading-relaxed">
             {t(
               'Ваш план переезда по шагам и актуальные правила по визам, TM30, банкам и школам.',
