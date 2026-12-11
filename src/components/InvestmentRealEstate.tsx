@@ -1400,7 +1400,7 @@ export default function InvestmentRealEstate({
                           {inquirySuccess === 'reserve'
                             ? t(
                                 `Заявка по объекту ${selectedCode} сохранена. Брокер ответит и расскажет про квоту в личном кабинете.`,
-                                `Reservation inquiry for ${selectedCode} saved. Our advisor (${ADMIN_CONTACT_EMAIL}) will reach out with title & quota details.`
+                                `Reservation inquiry for ${selectedCode} saved. Our advisor will reach out with title & quota details.`
                               )
                             : t(
                                 `Вопрос по объекту ${selectedCode} отправлен. Ответ появится в личном кабинете.`,

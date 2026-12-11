@@ -7,6 +7,8 @@ import { PropertyComplex } from '../types';
 export const ADMIN_CONTACT_EMAIL: string =
   ((import.meta as { env?: Record<string, string | undefined> }).env?.VITE_CONTACT_EMAIL || '').trim() ||
   'pavel@ignatevestate.com';
+/** True only when a shared mailbox is configured; the personal fallback is never shown on screen. */
+export const HAS_PUBLIC_CONTACT_EMAIL: boolean = !!((import.meta as { env?: Record<string, string | undefined> }).env?.VITE_CONTACT_EMAIL || '').trim();
 export const ADMIN_WHATSAPP_DISPLAY = '+66 65 4243332';
 export const ADMIN_WHATSAPP_NUMBER = '66654243332';
 

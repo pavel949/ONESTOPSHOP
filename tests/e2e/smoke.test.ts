@@ -101,3 +101,17 @@ describe('project page', () => {
     await ctx.close();
   });
 });
+
+describe('home page', () => {
+  it('makes no unverifiable claims, shows no personal mailbox, and shows the search button on the first phone screen', async () => {
+    const ctx = await browser.newContext(MOBILE);
+    const page = await ctx.newPage();
+    await open(page, 'tab=home&lang=ru');
+    const body = await page.evaluate(() => document.body.innerText);
+    assert.doesNotMatch(body, /40\+/);
+    assert.doesNotMatch(body, /@ignatevestate/);
+    const find = await page.getByRole('button', { name: 'Найти', exact: true }).first().boundingBox();
+    assert.ok(find && find.y + find.height / 2 <= 844, `search button at y=${find?.y}`);
+    await ctx.close();
+  });
+});

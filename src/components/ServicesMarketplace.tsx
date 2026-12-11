@@ -53,6 +53,7 @@ import {
 } from '../utils/platformRegistries';
 import {
   ADMIN_CONTACT_EMAIL,
+  HAS_PUBLIC_CONTACT_EMAIL,
   ADMIN_WHATSAPP_DISPLAY,
   buildAdminMailtoUrl,
   buildAdminWhatsAppUrl,
@@ -1272,7 +1273,7 @@ export default function ServicesMarketplace({
                 className="w-full py-2 px-3 bg-[#FAF8F4] hover:bg-[#F2EFE9] border border-[#14171A]/[0.12] text-[#14171A] rounded-xl font-medium inline-flex items-center justify-center gap-2 transition-colors"
               >
                 <Mail className="w-3.5 h-3.5 text-[#0F4C4C]" />
-                <span>{ADMIN_CONTACT_EMAIL}</span>
+                <span>{HAS_PUBLIC_CONTACT_EMAIL ? ADMIN_CONTACT_EMAIL : t('Написать по email', 'Email us')}</span>
               </a>
             </div>
           </div>
@@ -1448,7 +1449,7 @@ export default function ServicesMarketplace({
                       className="w-full py-2 px-3 bg-[#FAF8F4] hover:bg-[#F2EFE9] border border-[#14171A]/[0.14] text-[#14171A] font-medium rounded-xl text-xs inline-flex items-center justify-center gap-1.5"
                     >
                       <Mail className="w-3.5 h-3.5 text-[#0F4C4C]" />
-                      <span>{ADMIN_CONTACT_EMAIL}</span>
+                      <span>{HAS_PUBLIC_CONTACT_EMAIL ? ADMIN_CONTACT_EMAIL : t('Написать по email', 'Email us')}</span>
                     </a>
                     <button
                       type="button"
@@ -1666,7 +1667,7 @@ export default function ServicesMarketplace({
                     <p className="text-xs text-[#5E666E] leading-relaxed">
                       {t(
                         `Заявка сохранена в личном кабинете, менеджер уже её видит. Если вопрос срочный, напишите в WhatsApp:`,
-                        `Your enquiry is tracked in My Hub and routed to ${ADMIN_CONTACT_EMAIL}. For instant response, continue in WhatsApp or Email:`
+                        `Your enquiry is tracked in My Hub and routed to our team. For instant response, continue in WhatsApp or Email:`
                       )}
                     </p>
                   </div>
@@ -1687,7 +1688,7 @@ export default function ServicesMarketplace({
                       className="w-full py-2.5 px-3 bg-[#FAF8F4] hover:bg-[#F2EFE9] border border-[#14171A]/[0.14] text-[#14171A] font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5"
                     >
                       <Mail className="w-3.5 h-3.5 text-[#0F4C4C]" />
-                      <span>{ADMIN_CONTACT_EMAIL}</span>
+                      <span>{HAS_PUBLIC_CONTACT_EMAIL ? ADMIN_CONTACT_EMAIL : t('Написать по email', 'Email us')}</span>
                     </a>
                     <button
                       type="button"
@@ -1824,7 +1825,7 @@ export default function ServicesMarketplace({
                         className="text-[#0F4C4C] font-medium hover:underline inline-flex items-center gap-1"
                       >
                         <Mail className="w-3 h-3" />
-                        <span>{ADMIN_CONTACT_EMAIL}</span>
+                        <span>{HAS_PUBLIC_CONTACT_EMAIL ? ADMIN_CONTACT_EMAIL : t('Написать по email', 'Email us')}</span>
                       </a>
                     </div>
                   </div>

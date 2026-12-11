@@ -264,7 +264,7 @@ export default function FirstScreenConcierge({
                 ·
               </span>
               <span className="text-white/75 hidden sm:inline">
-                {t('Оплата картой и помощь на связи', 'Card payment & concierge on call')}
+                {t('Бронь подтверждает наша команда', 'Every booking confirmed by our team')}
               </span>
             </div>
 
@@ -303,7 +303,7 @@ export default function FirstScreenConcierge({
           >
             {/* Top Mini Intent Switcher inside Capsule */}
             <div className="flex flex-wrap items-center justify-between gap-2 px-2 pt-0.5">
-              <div className="inline-flex flex-wrap items-center gap-1">
+              <div className="flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none]">
                 {[
                   { id: 'all' as const, label: t('Везде', 'Everything') },
                   { id: 'rent' as const, label: t('Аренда жилья', 'Rent Homes') },
@@ -318,7 +318,7 @@ export default function FirstScreenConcierge({
                       type="button"
                       aria-pressed={marketMode === tab.id}
                       onClick={() => setMarketMode(tab.id)}
-                      className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                         marketMode === tab.id
                           ? 'bg-[#0F4C4C] text-white'
                           : 'text-[#5E666E] hover:text-[#14171A] hover:bg-[#FAF8F4]'
@@ -581,35 +581,6 @@ export default function FirstScreenConcierge({
               </div>
             )}
           </form>
-          {marketMode === 'all' && query.trim().length < 2 && marketStats && (
-            <div ref={digestRef} className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-              {([
-                ['rent', t('Аренда жилья', 'Rent homes')],
-                ['buy', t('Покупка и ROI', 'Buy & ROI')],
-                ['experiences', t('Яхты и туры', 'Yachts & tours')],
-                ['services', t('Сервисы и авто', 'Services & cars')],
-              ] as Array<['rent' | 'buy' | 'experiences' | 'services', string]>).map(([id, label]) => {
-                const st = marketStats[id];
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => onHeroSearch?.({ query: '', checkInDate, checkOutDate, guests, marketMode: id, timestamp: Date.now(), ...(id === 'buy' ? { buy: EMPTY_BUY_CRITERIA } : {}) })}
-                    className="text-left rounded-2xl bg-white/95 hover:bg-white border border-[#14171A]/[0.08] px-4 py-3 cursor-pointer"
-                  >
-                    <div className="text-xs font-semibold text-[#5E666E]">{label}</div>
-                    <div className="mt-0.5 text-sm text-[#14171A]">
-                      {t('Вариантов:', 'Options:')} <strong className="font-semibold">{st?.count ?? 0}</strong>
-                      {st?.fromUsd ? <span className="text-[#5E666E]"> · {t('от', 'from')} {formatPrice(st.fromUsd)}</span> : null}
-                    </div>
-                    <div className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#0F4C4C]">
-                      {t('Открыть', 'Open')} <ArrowRight className="w-3 h-3" />
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
           {marketMode !== 'all' && query.trim().length < 2 && stat && stat.count > 0 && (
             <button
               type="button"
