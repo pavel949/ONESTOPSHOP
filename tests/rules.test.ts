@@ -761,3 +761,66 @@ describe('availability import: sources, journal and the sync stamp', () => {
     await assertFails(updateDoc(doc(guest(), 'properties', 'prop_i', 'units', 'u_A1'), { syncedAt: '2027-03-11', updatedAt: serverTimestamp() }));
   });
 });
+
+describe('deal room entries', () => {
+  const adminDb = () => env.authenticatedContext('adminA', { email: 'pavel@ignatevestate.com', email_verified: true }).firestore();
+  const ownerDb = () => env.authenticatedContext('ownerA', { email: 'o@example.com', email_verified: true }).firestore();
+
+  // A key set to undefined means "leave the field out"; the Firestore client refuses undefined values.
+  const entry = (id: string, over: Record<string, unknown> = {}) =>
+    Object.fromEntries(Object.entries({
+      id, dealId: 'deal_r', userId: 'guestA', ownerId: 'ownerA', projectId: 'prop_r', kind: 'payment', title: 'Deposit', date: '2027-03-01',
+      amountUsd: 5000, status: 'due', createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...over,
+    }).filter(([, v]) => v !== undefined));
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'properties', 'prop_r'), { id: 'prop_r', destinationId: 'phuket', title: 'Tower', ownerId: 'ownerA', approvalStatus: 'approved' });
+      await setDoc(doc(db, 'deals', 'deal_r'), { id: 'deal_r', userId: 'guestA', ownerId: 'ownerA', projectId: 'prop_r', stage: 'contract' });
+    });
+  });
+
+  it('only an admin or the project owner writes entries, and they copy the deal buyer', async () => {
+    await assertSucceeds(setDoc(doc(adminDb(), 'deals', 'deal_r', 'entries', 'e1'), entry('e1')));
+    await assertSucceeds(setDoc(doc(ownerDb(), 'deals', 'deal_r', 'entries', 'e2'), entry('e2')));
+    await assertFails(setDoc(doc(guest(), 'deals', 'deal_r', 'entries', 'e3'), entry('e3')));
+    await assertFails(setDoc(doc(adminDb(), 'deals', 'deal_r', 'entries', 'e4'), entry('e4', { userId: 'someoneElse' })));
+    await assertFails(setDoc(doc(adminDb(), 'deals', 'deal_r', 'entries', 'e5'), entry('e5', { projectId: 'other' })));
+  });
+
+  it('entry shapes are enforced: payments need an amount, documents need an https link, statuses fit the kind', async () => {
+    const put = (id: string, over: Record<string, unknown>) => setDoc(doc(adminDb(), 'deals', 'deal_r', 'entries', id), entry(id, over));
+    await assertFails(put('x1', { amountUsd: undefined }));
+    await assertFails(put('x2', { amountUsd: 0 }));
+    await assertFails(put('x3', { kind: 'note', amountUsd: 5 }));
+    await assertFails(put('x4', { status: 'open' }));
+    await assertFails(put('x5', { kind: 'document', amountUsd: undefined, status: undefined }));
+    await assertFails(put('x6', { kind: 'document', amountUsd: undefined, status: undefined, url: 'http://x.test/a.pdf' }));
+    await assertSucceeds(put('x7', { kind: 'document', amountUsd: undefined, status: undefined, url: 'https://files.example.com/a.pdf' }));
+    await assertSucceeds(put('x8', { kind: 'handover', amountUsd: undefined, status: 'open' }));
+    await assertFails(put('x9', { kind: 'meeting', amountUsd: undefined, status: 'done' }));
+    await assertFails(put('xa', { date: '2027-3-1' }));
+  });
+
+  it('a buyer reads only their own entries and must filter by their id; strangers read none', async () => {
+    await assertSucceeds(setDoc(doc(adminDb(), 'deals', 'deal_r', 'entries', 'e1'), entry('e1')));
+    const col = (db: ReturnType<typeof guest>) => collection(db, 'deals', 'deal_r', 'entries');
+    await assertSucceeds(getDocs(query(col(guest()), where('userId', '==', 'guestA'))));
+    await assertFails(getDocs(col(guest())));
+    await assertFails(getDocs(query(col(other()), where('userId', '==', 'guestA'))));
+    await assertSucceeds(getDoc(doc(guest(), 'deals', 'deal_r', 'entries', 'e1')));
+    await assertFails(getDoc(doc(other(), 'deals', 'deal_r', 'entries', 'e1')));
+    await assertSucceeds(getDocs(col(adminDb())));
+  });
+
+  it('a buyer cannot mark their own payment paid, edit or delete; the admin can', async () => {
+    await assertSucceeds(setDoc(doc(adminDb(), 'deals', 'deal_r', 'entries', 'e1'), entry('e1')));
+    await assertFails(updateDoc(doc(guest(), 'deals', 'deal_r', 'entries', 'e1'), { status: 'paid', updatedAt: serverTimestamp() }));
+    await assertFails(deleteDoc(doc(guest(), 'deals', 'deal_r', 'entries', 'e1')));
+    await assertSucceeds(updateDoc(doc(adminDb(), 'deals', 'deal_r', 'entries', 'e1'), { status: 'paid', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(adminDb(), 'deals', 'deal_r', 'entries', 'e1'), { userId: 'guestB', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(adminDb(), 'deals', 'deal_r', 'entries', 'e1'), { kind: 'note', updatedAt: serverTimestamp() }));
+    await assertSucceeds(deleteDoc(doc(adminDb(), 'deals', 'deal_r', 'entries', 'e1')));
+  });
+});
