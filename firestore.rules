@@ -520,7 +520,7 @@ service cloud.firestore {
         ])
         && isValidId(data.id)
         && (!('propertyCode' in data) || (data.propertyCode is string && data.propertyCode.size() >= 2 && data.propertyCode.size() <= 40))
-        && (!('listingScope' in data) || data.listingScope in ['standalone', 'single_unit_in_project', 'portfolio_in_project', 'full_resort'])
+        && (!('listingScope' in data) || data.listingScope in ['standalone', 'single_unit_in_project', 'portfolio_in_project', 'full_resort', 'hotel'])
         && isValidId(data.destinationId)
         && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
         && data.propertyClass is string && data.propertyClass.size() >= 2 && data.propertyClass.size() <= 40
@@ -643,8 +643,8 @@ service cloud.firestore {
       return !('minRentStayDays' in data)
         || (data.minRentStayDays is number && data.minRentStayDays >= 1 && data.minRentStayDays <= 3650
             && (data.minRentStayDays >= 30
-                || (get(/databases/$(database)/documents/properties/$(data.propertyId)).data.get('legal', {}).get('rentalLicense', 'unknown') == 'hotel_licensed'
-                    && get(/databases/$(database)/documents/properties/$(data.propertyId)).data.get('legal', {}).get('reviewedAt', '') != '')));
+                || (getAfter(/databases/$(database)/documents/properties/$(data.propertyId)).data.get('legal', {}).get('rentalLicense', 'unknown') == 'hotel_licensed'
+                    && getAfter(/databases/$(database)/documents/properties/$(data.propertyId)).data.get('legal', {}).get('reviewedAt', '') != '')));
     }
 
     function isValidLegal(l) {
@@ -1203,8 +1203,8 @@ service cloud.firestore {
           && isValidPropertyUnit(incoming())
           && incoming().id == unitId
           && incoming().propertyId == propertyId
-          && exists(/databases/$(database)/documents/properties/$(propertyId))
-          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())
+          && existsAfter(/databases/$(database)/documents/properties/$(propertyId))
+          && (getAfter(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())
           && (incoming().ownerId == request.auth.uid || isAdmin())
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
@@ -1231,8 +1231,8 @@ service cloud.firestore {
           && isValidPhase(incoming())
           && incoming().id == childId
           && incoming().propertyId == propertyId
-          && exists(/databases/$(database)/documents/properties/$(propertyId))
-          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())
+          && existsAfter(/databases/$(database)/documents/properties/$(propertyId))
+          && (getAfter(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())
           && (incoming().ownerId == request.auth.uid || isAdmin())
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
@@ -1259,8 +1259,8 @@ service cloud.firestore {
           && isValidBuilding(incoming())
           && incoming().id == childId
           && incoming().propertyId == propertyId
-          && exists(/databases/$(database)/documents/properties/$(propertyId))
-          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())
+          && existsAfter(/databases/$(database)/documents/properties/$(propertyId))
+          && (getAfter(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())
           && (incoming().ownerId == request.auth.uid || isAdmin())
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
@@ -1287,8 +1287,8 @@ service cloud.firestore {
           && isValidPhysicalUnit(incoming())
           && incoming().id == childId
           && incoming().propertyId == propertyId
-          && exists(/databases/$(database)/documents/properties/$(propertyId))
-          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())
+          && existsAfter(/databases/$(database)/documents/properties/$(propertyId))
+          && (getAfter(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())
           && (incoming().ownerId == request.auth.uid || isAdmin())
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;

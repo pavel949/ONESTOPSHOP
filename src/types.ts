@@ -431,7 +431,8 @@ export type ListingScope =
   | 'standalone'
   | 'single_unit_in_project'
   | 'portfolio_in_project'
-  | 'full_resort';
+  | 'full_resort'
+  | 'hotel';
 
 export type DistanceCategory =
   | 'beach'

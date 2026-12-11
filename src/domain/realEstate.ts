@@ -201,3 +201,46 @@ export function offersForIntent(offers: UnitOffer[], intent: Intent): UnitOffer[
 export function saleOfferTenures(o: SaleOffer): Tenure[] {
   return o.tenures.length ? o.tenures : ['leasehold_30'];
 }
+
+/**
+ * Builds the offers of one unit type from the plain price fields the studio edits.
+ * A nightly offer is created only when the project's licence allows stays under 30 days,
+ * so a residential condo can never end up with one by accident.
+ */
+export function offersFromPrices(p: {
+  pricePerNight: number;
+  pricePerMonth: number;
+  salePrice: number;
+  minLeaseMonths?: number;
+  dealModes: DealMode[];
+  legal?: LegalProfile;
+  propertyClass: PropertyClass;
+  unitSqm?: number;
+  quota?: ForeignQuota;
+}): UnitOffer[] {
+  const offers: UnitOffer[] = [];
+  const wantsShort = p.dealModes.includes('rent_short');
+  const wantsLong = p.dealModes.includes('rent_long');
+  if (wantsShort && p.pricePerNight > 0 && minAllowedStayDays(p.legal) <= 1) {
+    offers.push({ mode: 'rent', minStayDays: 1, maxStayDays: 29, pricePerNight: p.pricePerNight });
+  }
+  if ((wantsShort || wantsLong) && p.pricePerMonth > 0) {
+    const months = Math.max(1, p.minLeaseMonths ?? 1);
+    offers.push({ mode: 'rent', minStayDays: Math.max(THAI_RULES.hotelActMinStayDays, months * 30), pricePerMonth: p.pricePerMonth });
+  }
+  const wantsNew = p.dealModes.includes('buy_new');
+  if ((wantsNew || p.dealModes.includes('buy_resale')) && p.salePrice > 0) {
+    offers.push({
+      mode: 'sale',
+      kind: wantsNew ? 'new' : 'resale',
+      price: p.salePrice,
+      tenures: foreignTenureOptions(p.propertyClass, p.quota, p.unitSqm ?? 0),
+    });
+  }
+  return offers;
+}
+
+/** Room categories (hotel-like classes) versus developer layouts. */
+export function unitKindFor(propertyClass: PropertyClass): 'room_category' | 'layout' {
+  return ['hotel', 'resort', 'serviced_apartment'].includes(propertyClass) ? 'room_category' : 'layout';
+}

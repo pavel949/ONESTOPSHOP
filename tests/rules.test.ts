@@ -2,6 +2,7 @@
  * Firestore rules invariants for money states and inventory.
  * Run: npm run test:rules   (starts the Firestore emulator via firebase-tools)
  */
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import {
@@ -11,6 +12,7 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import { deleteDoc, doc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
+import { buildBuildingBody, buildPhaseBody, buildResaleUnitBody, unitExtrasFor } from '../src/domain/propertyBodies';
 
 let env: RulesTestEnvironment;
 
@@ -273,5 +275,44 @@ describe('property structure and the 30-day rule', () => {
       id: 'b_1', propertyId: 'prop_1', ownerId: 'ownerA', name: 'Tower A',
       foreignQuota: { totalSqm: 1000, foreignSqm: 2000 }, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
     }));
+  });
+});
+
+describe('structure written by the studio is accepted by the rules', () => {
+  const owner = () => env.authenticatedContext('ownerA', { email: 'o@example.com', email_verified: true }).firestore();
+
+  it('owner creates a condo project with phases, buildings, a layout and a resale unit in one batch', async () => {
+    const db = owner();
+    const structure = {
+      phases: [{ id: 'ph_a', name: 'Phase 1', order: 1, constructionStage: 'handover_ready' as const }],
+      buildings: [{ id: 'b_a', name: 'Tower A', phaseId: 'ph_a', floors: 10, foreignQuota: { totalSqm: 9000, foreignSqm: 3000 } }],
+    };
+    const legal = { rentalLicense: 'residential_only' as const, condoRegistrationNo: 'KR-1' };
+    const unitFields = { building: 'Tower A', areaSqm: 48, pricePerNight: 0, pricePerMonth: 2500, salePrice: 150000, minLeaseMonths: 1 };
+    const extras = unitExtrasFor({ unit: unitFields, dealModes: ['rent_long', 'buy_resale'], propertyClass: 'condo', legal, structure });
+    assert.equal(extras.minRentStayDays, 30);
+
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'properties', 'prop_s'), {
+      id: 'prop_s', destinationId: 'phuket', title: 'Tower Residences', propertyClass: 'condo', dealModes: ['rent_long', 'buy_resale'],
+      area: 'Kata', ownershipType: 'freehold', minPricePerNight: 0, minPricePerMonth: 2500, minSalePrice: 150000,
+      projectedYield: 6, occupancyRate: 70, adr: 100, rating: 4.9, amenities: [], unitSummaries: [], managedByTeam: true,
+      legal, listingScope: 'full_resort', image: 'x', description: 'Condo', ownerId: 'ownerA', approvalStatus: 'pending',
+      createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    });
+    batch.set(doc(db, 'properties', 'prop_s', 'unitTypes', 'unit_1'), {
+      id: 'unit_1', propertyId: 'prop_s', ownerId: 'ownerA', unitCode: 'A-204', ...unitFields, name: '1BR Layout', bedrooms: 1, bathrooms: 1,
+      viewType: 'Pool', availableCount: 6, availabilityStatus: 'available', ...extras, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    });
+    for (const [i, p] of structure.phases.entries()) {
+      batch.set(doc(db, 'properties', 'prop_s', 'phases', p.id), { ...buildPhaseBody('prop_s', 'ownerA', p, i), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    }
+    for (const [i, b] of structure.buildings.entries()) {
+      batch.set(doc(db, 'properties', 'prop_s', 'buildings', b.id), { ...buildBuildingBody('prop_s', 'ownerA', b, i, new Set(['ph_a'])), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    }
+    const sale = extras.offers.find((o) => o.mode === 'sale')!;
+    const resale = buildResaleUnitBody('prop_s', 'ownerA', { typeId: 'unit_1', unitCode: 'A-204', name: '1BR Layout', bedrooms: 1, bathrooms: 1, areaSqm: 48, extras }, sale);
+    batch.set(doc(db, 'properties', 'prop_s', 'units', resale.id), { ...resale, status: 'available', createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    await assertSucceeds(batch.commit());
   });
 });

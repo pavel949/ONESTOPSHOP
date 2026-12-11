@@ -78,6 +78,13 @@ import {
 } from '../data/seedCatalog';
 import { ledgerEnforced, payWithStripe, settleWithLedger } from './ledgerClient';
 import { inventoryResourceId, nightsFor, releaseInventoryLocks, stageInventoryLocks } from './inventory';
+import {
+  cleanLegal,
+  stageResaleUnits,
+  stageStructure,
+  unitExtrasFor,
+  type PropertyStructureInput,
+} from './propertyStructure';
 
 export function sanitizeId(raw: string): string {
   const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
@@ -1969,10 +1976,13 @@ export async function createPropertyComplex(params: {
   complex: Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'image' | 'rating'>;
   initialUnit?: Omit<PropertyUnit, 'id' | 'propertyId' | 'ownerId' | 'availabilityStatus'>;
   units?: Array<Omit<PropertyUnit, 'id' | 'propertyId' | 'ownerId' | 'availabilityStatus'>>;
+  structure?: PropertyStructureInput;
   userId: string;
   isAdmin: boolean;
 }): Promise<string> {
   const { complex, initialUnit, units, userId, isAdmin } = params;
+  const structure: PropertyStructureInput = params.structure ?? { phases: [], buildings: [] };
+  const legalClean = complex.legal ? cleanLegal(complex.legal, isAdmin) : undefined;
   const uid = sanitizeId(userId);
   const stamp = Date.now();
   const propertyId = sanitizeId(`prop_${stamp}`);
@@ -2035,6 +2045,19 @@ export async function createPropertyComplex(params: {
       },
     };
   });
+
+  for (const cu of createdUnits) {
+    Object.assign(
+      cu.data,
+      unitExtrasFor({
+        unit: cu.data,
+        dealModes: complex.dealModes,
+        propertyClass: complex.propertyClass,
+        legal: legalClean,
+        structure,
+      })
+    );
+  }
 
   const unitSummaries =
     complex.unitSummaries && complex.unitSummaries.length > 0
@@ -2161,6 +2184,7 @@ export async function createPropertyComplex(params: {
       ...(complex.facilityGroups && complex.facilityGroups.length > 0
         ? { facilityGroups: complex.facilityGroups.slice(0, 10) }
         : {}),
+      ...(legalClean ? { legal: legalClean } : {}),
       amenities: (complex.amenities || []).slice(0, 32).map((a) => clampStr(a, 60)),
       unitSummaries,
       managedByTeam: Boolean(complex.managedByTeam),
@@ -2203,6 +2227,24 @@ export async function createPropertyComplex(params: {
         updatedAt: serverTimestamp(),
       });
     }
+
+    await stageStructure(batch, propertyId, uid, structure);
+    await stageResaleUnits(
+      batch,
+      propertyId,
+      uid,
+      createdUnits.map((cu) => ({
+        typeId: cu.unitId,
+        unitCode: cu.data.unitCode,
+        name: cu.data.name,
+        bedrooms: cu.data.bedrooms,
+        bathrooms: cu.data.bathrooms,
+        areaSqm: cu.data.areaSqm,
+        floor: cu.data.floor,
+        viewType: cu.data.viewType,
+        extras: cu.data as unknown as ReturnType<typeof unitExtrasFor>,
+      }))
+    );
 
     await batch.commit();
     return propertyId;
@@ -2248,6 +2290,8 @@ export async function updatePropertyComplex(params: {
     floorplanImage?: string;
     videoUrl?: string;
   }>;
+  structure?: PropertyStructureInput;
+  isAdmin?: boolean;
   userId: string;
 }): Promise<void> {
   const { propertyId, patch, units, userId } = params;
@@ -2257,6 +2301,15 @@ export async function updatePropertyComplex(params: {
 
   try {
     const batch = writeBatch(db);
+    const currentSnap = await getDoc(doc(db, 'properties', cleanPropId));
+    const current = (currentSnap.data() ?? {}) as Partial<PropertyComplex>;
+    const structure: PropertyStructureInput = params.structure ?? { phases: [], buildings: [] };
+    const effectiveDealModes = patch.dealModes ?? current.dealModes ?? ['rent_long'];
+    const effectiveClass = patch.propertyClass ?? current.propertyClass ?? 'condo';
+    // Only an admin can change legal facts; for an owner the stored (verified) profile stays in force.
+    const effectiveLegal =
+      patch.legal !== undefined && params.isAdmin ? cleanLegal(patch.legal, true) : current.legal;
+    const resaleRows: Parameters<typeof stageResaleUnits>[3] = [];
     const updateBody: Record<string, unknown> = {
       updatedAt: serverTimestamp(),
     };
@@ -2350,6 +2403,9 @@ export async function updatePropertyComplex(params: {
     if (patch.description !== undefined) {
       updateBody.description = clampStr(patch.description, 2000, 'Curated residence');
     }
+    if (patch.legal !== undefined && params.isAdmin) {
+      updateBody.legal = cleanLegal(patch.legal, true);
+    }
     if (patch.partnerId !== undefined && patch.partnerId.trim().length > 0) {
       updateBody.partnerId = sanitizeId(patch.partnerId);
     }
@@ -2419,6 +2475,25 @@ export async function updatePropertyComplex(params: {
           ...(u.floorplanImage ? { floorplanImage: clampStr(u.floorplanImage, 500) } : {}),
           ...(u.videoUrl ? { videoUrl: clampStr(u.videoUrl, 500) } : {}),
         };
+        const extras = unitExtrasFor({
+          unit: cleanUnit,
+          dealModes: effectiveDealModes,
+          propertyClass: effectiveClass,
+          legal: effectiveLegal,
+          structure,
+        });
+        Object.assign(cleanUnit, extras);
+        resaleRows.push({
+          typeId: unitId,
+          unitCode: cleanUnit.unitCode,
+          name: cleanUnit.name,
+          bedrooms: cleanUnit.bedrooms,
+          bathrooms: cleanUnit.bathrooms,
+          areaSqm: cleanUnit.areaSqm,
+          floor: cleanUnit.floor,
+          viewType: cleanUnit.viewType,
+          extras,
+        });
         summaries.push({
           unitId,
           ...(cleanUnit.unitCode ? { unitCode: cleanUnit.unitCode } : {}),
@@ -2475,6 +2550,9 @@ export async function updatePropertyComplex(params: {
     } else if (patch.unitSummaries !== undefined) {
       updateBody.unitSummaries = patch.unitSummaries.slice(0, 24);
     }
+
+    if (params.structure) await stageStructure(batch, cleanPropId, uid, structure);
+    if (units && units.length > 0) await stageResaleUnits(batch, cleanPropId, uid, resaleRows);
 
     batch.update(doc(db, 'properties', cleanPropId), updateBody);
     await batch.commit();

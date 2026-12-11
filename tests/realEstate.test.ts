@@ -125,3 +125,23 @@ test('stay ranges overlap by night, not by day', () => {
   assert.deepEqual([m.end, m.days], ['2027-02-15', 30]);
   assert.equal(stayRange('nope', 1, 'days'), null);
 });
+
+import { offersFromPrices, unitKindFor } from '../src/domain/realEstate';
+
+test('offersFromPrices never creates a nightly offer without a verified licence', () => {
+  const base = { pricePerNight: 100, pricePerMonth: 2000, salePrice: 0, dealModes: ['rent_short', 'rent_long'] as const, propertyClass: 'condo' as const };
+  const residential = offersFromPrices({ ...base, dealModes: [...base.dealModes], legal: { rentalLicense: 'residential_only' } });
+  assert.equal(residential.length, 1);
+  assert.equal(residential[0].mode === 'rent' && residential[0].minStayDays, 30);
+  const licensed = offersFromPrices({ ...base, dealModes: [...base.dealModes], legal: { rentalLicense: 'hotel_licensed', reviewedAt: '2026-12-11' } });
+  assert.equal(licensed.length, 2);
+});
+
+test('offersFromPrices adds a sale offer with legal tenures', () => {
+  const o = offersFromPrices({
+    pricePerNight: 0, pricePerMonth: 0, salePrice: 5_000_000, dealModes: ['buy_resale'], propertyClass: 'villa',
+  });
+  assert.deepEqual(o, [{ mode: 'sale', kind: 'resale', price: 5_000_000, tenures: ['leasehold_30', 'thai_company'] }]);
+  assert.equal(unitKindFor('hotel'), 'room_category');
+  assert.equal(unitKindFor('condo'), 'layout');
+});
