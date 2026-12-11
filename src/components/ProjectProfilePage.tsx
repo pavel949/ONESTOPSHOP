@@ -71,6 +71,7 @@ import BulkUnitsModal from './BulkUnitsModal';
 import ProjectListingsPanel from './ProjectListingsPanel';
 import type { PhysicalUnit } from '../types';
 import { fetchPropertyStructure } from '../services/propertyStructure';
+import { buildSeedStructure } from '../data/seedCatalog';
 import type { ProjectBuilding, ProjectPhase } from '../types';
 import CurrencyConverterWidget, { InstantPriceConverter } from './CurrencyConverterWidget';
 import {
@@ -234,14 +235,31 @@ export default function ProjectProfilePage({
   const [buildingFilter, setBuildingFilter] = useState<string>('all');
   useEffect(() => {
     let alive = true;
+    // Preview catalog (nothing seeded in Firestore yet): show the seed structure so the page is complete.
+    const previewStructure = () => {
+      if (project.ownerId !== 'catalog_preview') return null;
+      const seed = buildSeedStructure('catalog_preview');
+      return {
+        phases: seed.phases.filter((x) => x.propertyId === project.id).sort((a, b) => a.order - b.order),
+        buildings: seed.buildings.filter((x) => x.propertyId === project.id),
+        units: seed.units.filter((x) => x.propertyId === project.id),
+      };
+    };
+    const apply = (st: { phases: ProjectPhase[]; buildings: ProjectBuilding[]; units: PhysicalUnit[] }) => {
+      if (!alive) return;
+      setPhases(st.phases);
+      setBuildings(st.buildings);
+      setPhysicalUnits(st.units);
+    };
     fetchPropertyStructure(project.id)
       .then((st) => {
-        if (!alive) return;
-        setPhases(st.phases);
-        setBuildings(st.buildings);
-        setPhysicalUnits(st.units);
+        const empty = st.phases.length + st.buildings.length + st.units.length === 0;
+        apply(empty ? previewStructure() ?? st : st);
       })
-      .catch(() => {});
+      .catch(() => {
+        const fallback = previewStructure();
+        if (fallback) apply(fallback);
+      });
     return () => {
       alive = false;
     };
