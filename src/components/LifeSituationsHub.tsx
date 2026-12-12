@@ -1100,7 +1100,7 @@ export default function LifeSituationsHub({
               initial={{ scale: 0.97, y: 10 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
-              className="bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-md w-full overflow-hidden my-6 shadow-2xl"
+              className="bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain shadow-2xl"
             >
               <div className="px-6 py-4 bg-[#FAF8F4] border-b border-[#14171A]/[0.08] flex items-center justify-between gap-3">
                 <span className="font-display font-semibold text-sm text-[#14171A] line-clamp-1">
@@ -1170,7 +1170,7 @@ export default function LifeSituationsHub({
                     {t(activeSituation.problemRu, activeSituation.problemEn)}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-[#5E666E] block mb-1">
                         {t('Ваше имя', 'Your name')}
@@ -1196,7 +1196,7 @@ export default function LifeSituationsHub({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-[#5E666E] block mb-1">Email</label>
                       <input

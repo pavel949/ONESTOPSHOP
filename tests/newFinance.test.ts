@@ -231,3 +231,15 @@ test('SLA count follows only external calendar requests and unresolved refusals'
   assert.equal(needsCalendarReview({...row,calendarDecision:'unavailable',status:'escrow'}),true);
   assert.equal(needsCalendarReview({...row,calendarDecision:'unavailable',status:'cancelled'}),false);
 });
+
+import { findDateRangeOverlap, getCanonicalDayInfo, calculateAirbnbStayQuote } from '../src/utils/pricingCalendar';
+
+test('zero inventory stays unavailable across guest calendar, stay quote and conflict check', () => {
+  const date='2029-04-02';
+  const options={baseNightlyRate:120,unitInventoryCount:0};
+  assert.equal(getCanonicalDayInfo(date,options).status,'blocked');
+  assert.equal(getCanonicalDayInfo(date,{baseNightlyRate:120}).status,'available');
+  assert.equal(findDateRangeOverlap({targetId:'property58',startDate:date,bookings:[],daysOrNights:1,unitInventoryCount:0}).hasConflict,true);
+  const quote=calculateAirbnbStayQuote({...options,checkInDate:date,nights:1,guestsCount:2});
+  assert.deepEqual(quote.unavailableDates,[date]);
+});

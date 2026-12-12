@@ -251,6 +251,7 @@ export default function AdminPropertyStudioModal({
   const [saving, setSaving] = useState(false);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [structureReady, setStructureReady] = useState(false);
   const [loadingUnits, setLoadingUnits] = useState(false);
   const [expandedUnitIdx, setExpandedUnitIdx] = useState<number>(0);
 
@@ -411,6 +412,8 @@ export default function AdminPropertyStudioModal({
 
   useEffect(() => {
     if (!isOpen) return;
+    let cancelled = false;
+    setStructureReady(!initialComplex);
     setStep('scope_location');
     setSavedMessage(null);
     setFormError(null);
@@ -436,10 +439,14 @@ export default function AdminPropertyStudioModal({
       setBuildings([]);
       fetchPropertyStructure(initialComplex.id)
         .then((st) => {
+          if (cancelled) return;
+          setStructureReady(true);
           setPhases(st.phases.map(({ propertyId: _p, ownerId: _o, ...rest }) => rest));
           setBuildings(st.buildings.map(({ propertyId: _p, ownerId: _o, ...rest }) => rest));
         })
-        .catch(() => undefined);
+        .catch(() => {
+          if (!cancelled) setFormError(t('Структура не загружена. Откройте объект заново.', 'Structure unavailable. Reopen the listing.'));
+        });
       setPropertyCode(getPropertyDisplayCode(initialComplex));
       setTitle(initialComplex.title);
       setPropertyClass(initialComplex.propertyClass);
@@ -750,6 +757,7 @@ export default function AdminPropertyStudioModal({
       ]);
       setVideoTours([]);
     }
+    return () => { cancelled = true; };
   }, [isOpen, initialComplex, destinationId]);
 
   const liveRateCardDraft = useMemo<PropertyRateCard>(
@@ -985,6 +993,7 @@ export default function AdminPropertyStudioModal({
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving || loadingUnits || !structureReady) return;
     setFormError(null);
     if (!title.trim()) {
       setStep('scope_location');
@@ -1027,6 +1036,11 @@ export default function AdminPropertyStudioModal({
     const supportsMonthly = effectiveDealModes.includes('rent_long');
     const supportsSale = isForSale(effectiveDealModes);
 
+    if (units.some(u => !Number.isSafeInteger(u.availableCount ?? 1) || u.availableCount < 0)) {
+      setStep("units");
+      setFormError(t("Количество должно быть целым и неотрицательным.", "Quantity must be a non-negative integer."));
+      return;
+    }
     const normalizedUnits: StudioUnitDraft[] = units.slice(0, 20).map((u) => ({
       ...u,
       bedrooms: Math.max(0, Number(u.bedrooms) || 0),
@@ -1036,7 +1050,7 @@ export default function AdminPropertyStudioModal({
       pricePerNight: supportsNightly ? Math.max(0, Number(u.pricePerNight) || baseNightlyRate) : 0,
       pricePerMonth: supportsMonthly ? Math.max(0, Number(u.pricePerMonth) || 0) : 0,
       salePrice: supportsSale ? Math.max(0, Number(u.salePrice) || 0) : 0,
-      availableCount: Math.max(0, Number(u.availableCount) || 1),
+      availableCount: Math.max(0, Number(u.availableCount ?? 1)),
     }));
 
     const nightlyValues = normalizedUnits.map((u) => u.pricePerNight).filter((n) => n > 0);
@@ -1382,7 +1396,7 @@ export default function AdminPropertyStudioModal({
             </div>
 
             {formError && (
-              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/35 text-[#C53030] font-medium">
+              <div role="alert" ref={node => { if (node) node.scrollIntoView({block: "nearest"}); }} className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/35 text-[#C53030] font-medium">
                 {formError}
               </div>
             )}
@@ -1488,6 +1502,7 @@ export default function AdminPropertyStudioModal({
                           ? 'e.g. Villa Ananda Private Pool Layan'
                           : 'e.g. Laguna Lakelands Residence Phuket'
                       }
+                      aria-label={t("Название объекта", "Property title")}
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
                       className="w-full px-3.5 py-2.5 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A] focus:border-[#0F4C4C] outline-none"
@@ -1502,6 +1517,7 @@ export default function AdminPropertyStudioModal({
                         type="text"
                         required
                         maxLength={32}
+                        aria-label={t("Код объекта", "Property code")}
                         value={propertyCode}
                         onChange={(e) => setPropertyCode(e.target.value.toUpperCase())}
                         className="w-full px-3 py-2.5 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg font-mono text-[#0F4C4C] focus:border-[#0F4C4C] outline-none"
@@ -1898,6 +1914,7 @@ export default function AdminPropertyStudioModal({
                   <textarea
                     required
                     rows={3}
+                    aria-label={t("Описание объекта", "Property description")}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder={t(
@@ -2489,6 +2506,7 @@ export default function AdminPropertyStudioModal({
                                 <input
                                   type="number"
                                   min={0}
+                                  aria-label={t("Количество", "Quantity")}
                                   value={unit.availableCount}
                                   onChange={(e) => updateUnitRow(idx, { availableCount: Number(e.target.value) })}
                                   className="w-full px-2 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
@@ -3328,7 +3346,7 @@ export default function AdminPropertyStudioModal({
                   rateCard={liveRateCardDraft}
                   bookings={bookings}
                   unitName={activeCalendarUnit?.name}
-                  unitInventoryCount={activeCalendarUnit?.availableCount || 1}
+                  unitInventoryCount={activeCalendarUnit?.availableCount ?? 1}
                   unitOptions={calendarUnitOptions}
                   activeScopeUnitId={calendarScopeUnitId}
                   onChangeScopeUnitId={setCalendarScopeUnitId}
@@ -3622,7 +3640,7 @@ export default function AdminPropertyStudioModal({
 
                 <button
                   type="submit"
-                  disabled={saving}
+                  disabled={saving || loadingUnits || !structureReady}
                   className="px-5 py-2.5 rounded-lg bg-[#0F4C4C] hover:bg-[#0B3A3A] disabled:opacity-50 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-lg"
                 >
                   <CheckCircle className="w-4 h-4" />

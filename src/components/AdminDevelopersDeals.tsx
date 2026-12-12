@@ -77,9 +77,9 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
   const devName = (id?: string) => developers.find((d) => d.id === id)?.name || id || '—';
   const shownDeals = deals
     .filter((d) => (dealFilter === 'open' ? d.stage !== 'closed' && d.stage !== 'lost' : true))
-    .sort((a, b) => b.stageHistory[b.stageHistory.length - 1].at.localeCompare(a.stageHistory[a.stageHistory.length - 1].at));
+    .sort((a, b) => (b.stageHistory?.at(-1)?.at ?? '').localeCompare(a.stageHistory?.at(-1)?.at ?? ''));
 
-  const countByStage = (stage: Deal['stage']) => deals.filter((d) => d.stage === stage).length;
+  const countByStage = (stage: Deal['stage']) => shownDeals.filter((d) => d.stage === stage).length;
 
   return (
     <div className="space-y-6 text-slate-900">
@@ -217,9 +217,9 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
 
       {tab === 'deals' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-3 gap-2 md:grid-cols-7">
-            {DEAL_STAGES.map((s) => (
-              <div key={s} className="rounded-lg bg-slate-100 p-2 text-center">
+          <div className="grid grid-cols-3 gap-2 md:grid-cols-8">
+            {[...DEAL_STAGES, 'lost' as const].map((s) => (
+              <div key={s} data-stage={s} className="rounded-lg bg-slate-100 p-2 text-center">
                 <p className="text-lg font-bold">{countByStage(s)}</p>
                 <p className="text-[11px] text-slate-600">{DEAL_STAGE_LABEL[s][lang === 'ru' ? 'ru' : 'en']}</p>
               </div>

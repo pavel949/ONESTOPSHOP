@@ -529,7 +529,7 @@ export default function ProjectProfilePage({
       propertyId: project.id,
       unitName: selectedUnit.name,
       bookings,
-      unitInventoryCount: selectedUnit.availableCount || 1,
+      unitInventoryCount: selectedUnit.availableCount ?? 1,
     });
     return {
       totalUsd: q.totalUsd,
@@ -2059,7 +2059,7 @@ export default function ProjectProfilePage({
                     bookings={bookings}
                     unitId={selectedUnit.id}
                     unitName={selectedUnit.name}
-                    unitInventoryCount={selectedUnit.availableCount || 1}
+                    unitInventoryCount={selectedUnit.availableCount ?? 1}
                     selectedCheckIn={checkInDate}
                     selectedCheckOut={addDaysIso(checkInDate, durationNights)}
                     onSelectGuestRange={(startIso, endIso) => {

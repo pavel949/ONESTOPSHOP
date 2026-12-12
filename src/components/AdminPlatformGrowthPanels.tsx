@@ -1,3 +1,4 @@
+import { isPromoActiveNow } from '../utils/platformRegistries';
 import { needsCalendarReview, financialSummary, invoiceReportingStatus, invoiceUsd, reportableInvoice, invoicePeriod, type MonthBasis } from '../domain/financialSummary';
 import React, { useMemo, useState } from 'react';
 import {
@@ -29,7 +30,7 @@ import {
 import { useLanguage } from '../i18n';
 import type { ListingAssignment } from '../services/firestoreService';
 import { useCurrency } from '../currency';
-import { buildWhatsAppUrl } from '../utils/contactRouting';
+
 import { enumLabel } from '../utils/enumLabels';
 
 interface AdminPlatformGrowthPanelsProps {
@@ -96,6 +97,7 @@ export default function AdminPlatformGrowthPanels({
       }
     >
   >({});
+  const [partnerError, setPartnerError] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [assignByPartner, setAssignByPartner] = useState<Record<string, string[]>>({});
 
@@ -118,14 +120,15 @@ export default function AdminPlatformGrowthPanels({
     targetId: propertyComplexes[0]?.id || 'all',
     title: '',
     subtitle: '',
-    badgeLabel: 'Featured Offer · -10%',
+    badgeLabel: '',
     discountPct: 10,
     promoCode: '',
     ctaLabel: 'Inspect Offer',
     priority: 90,
     startDate: new Date().toISOString().split('T')[0],
-    endDate: '2026-12-31',
+    endDate: '',
   });
+  const [promoError, setPromoError] = useState('');
   const [savingPromo, setSavingPromo] = useState(false);
 
   const targetOptions = useMemo(() => {
@@ -147,23 +150,21 @@ export default function AdminPlatformGrowthPanels({
   ) => {
     const draft = partnerEdits[acc.id];
     const rawRate = draft?.commissionOverridePct;
-    const parsedRate =
-      rawRate !== undefined && rawRate.trim() !== ''
-        ? Math.min(50, Math.max(0, Number(rawRate)))
-        : acc.commissionOverridePct;
-    const tier =
-      draft?.verificationTier ||
-      (nextStatus === 'approved' && acc.verificationTier === 'pending_review'
-        ? 'verified_partner'
-        : acc.verificationTier);
+    setPartnerError('');
+    const parsedRate = rawRate === undefined ? undefined : rawRate.trim() === '' ? null : Number(rawRate);
+    if (typeof parsedRate === 'number' && (!Number.isFinite(parsedRate) || parsedRate < 0 || parsedRate > 50)) {
+      setPartnerError(t('Укажите комиссию от 0 до 50%.', 'Enter a commission between 0 and 50%.'));
+      return;
+    }
+    const selectedTier = draft?.verificationTier ?? acc.verificationTier;
+    const tier = nextStatus === 'approved' && selectedTier === 'pending_review' ? 'verified_partner' : selectedTier;
     setBusyId(acc.id);
     try {
       await onUpdatePartner({
         partnerId: acc.id,
         status: nextStatus,
         verificationTier: tier,
-        commissionOverridePct:
-          typeof parsedRate === 'number' && Number.isFinite(parsedRate) ? parsedRate : undefined,
+        commissionOverridePct: parsedRate,
         adminNotes: draft?.adminNotes ?? acc.adminNotes,
         assignListings:
           nextStatus === 'approved'
@@ -174,6 +175,8 @@ export default function AdminPlatformGrowthPanels({
             : undefined,
       });
       setAssignByPartner((prev) => ({ ...prev, [acc.id]: [] }));
+    } catch {
+      setPartnerError(t('Не удалось подтвердить изменение условий. Обновите список.', 'Change not confirmed. Refresh the list.'));
     } finally {
       setBusyId(null);
     }
@@ -181,7 +184,11 @@ export default function AdminPlatformGrowthPanels({
 
   const handleCreatePromo = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!promoDraft.title.trim()) return;
+    setPromoError('');
+    if (!promoDraft.title.trim() || !promoDraft.endDate || promoDraft.endDate < promoDraft.startDate) {
+      setPromoError(t('Проверьте название и даты акции.', 'Check campaign headline and dates.'));
+      return;
+    }
     const matchedTarget = targetOptions.find((o) => o.id === promoDraft.targetId);
     setSavingPromo(true);
     try {
@@ -194,7 +201,7 @@ export default function AdminPlatformGrowthPanels({
         title: promoDraft.title.trim(),
         subtitle:
           promoDraft.subtitle.trim() ||
-          'Curated platform privilege backed by One-Stop Abroad escrow & best-terms guarantee.',
+          promoDraft.title.trim(),
         badgeLabel: promoDraft.badgeLabel.trim() || 'Featured',
         discountPct: Math.max(0, Number(promoDraft.discountPct) || 0),
         promoCode: promoDraft.promoCode.trim().toUpperCase() || undefined,
@@ -205,6 +212,8 @@ export default function AdminPlatformGrowthPanels({
         isActive: true,
       });
       setPromoDraft((prev) => ({ ...prev, title: '', subtitle: '', promoCode: '' }));
+    } catch {
+      setPromoError(t('Публикация не подтверждена. Проверьте список акций.', 'Publication not confirmed. Check campaigns.'));
     } finally {
       setSavingPromo(false);
     }
@@ -235,7 +244,7 @@ export default function AdminPlatformGrowthPanels({
             </p>
           </div>
 
-          <div className="inline-flex items-center gap-1 bg-[#FAF8F4] p-1 rounded-lg border border-[#14171A]/[0.08] text-xs">
+          <div className="inline-flex flex-wrap items-center gap-1 bg-[#FAF8F4] p-1 rounded-lg border border-[#14171A]/[0.08] text-xs">
             {(['all', 'pending', 'approved', 'rejected'] as const).map((st) => (
               <button
                 key={st}
@@ -258,6 +267,7 @@ export default function AdminPlatformGrowthPanels({
           <input type="search" value={partnerSearch} onChange={e => setPartnerSearch(e.target.value)}
             className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2" />
         </label>
+        {partnerError && <p role="alert">{partnerError}</p>}
         {filteredPartners.length === 0 ? (
           <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-10 text-center space-y-2">
             <p className="text-sm font-medium text-[#14171A]">
@@ -282,6 +292,8 @@ export default function AdminPlatformGrowthPanels({
                 adminNotes: acc.adminNotes || '',
               };
               const isBusy = busyId === acc.id;
+              const phone = (acc.whatsapp || acc.phone || '').replace(/[ ()-]/g, '');
+              const validPhone = /^\+?[1-9]\d{7,14}$/.test(phone);
 
               return (
                 <div
@@ -318,17 +330,15 @@ export default function AdminPlatformGrowthPanels({
                       </div>
                     </div>
 
-                    <a
-                      href={buildWhatsAppUrl(
-                        `Hello ${acc.contactName}, regarding your One-Stop Abroad partner account (${acc.companyName}).`
-                      )}
+                    {validPhone && <a
+                      href={`https://wa.me/${phone.replace(/^\+/, '')}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="px-3 py-1.5 rounded-md border border-emerald-500/30 text-[#157F56] hover:bg-emerald-500/10 text-xs inline-flex items-center gap-1.5"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>WhatsApp</span>
-                    </a>
+                    </a>}
                   </div>
 
                   <p className="text-xs text-[#424950] bg-white border border-[#14171A]/[0.06] rounded-lg p-3 leading-relaxed">
@@ -477,6 +487,7 @@ export default function AdminPlatformGrowthPanels({
           </p>
         </div>
 
+        {promoError && <p role="alert">{promoError}</p>}
         {/* Create Campaign Form */}
         <form
           onSubmit={handleCreatePromo}
@@ -583,7 +594,7 @@ export default function AdminPlatformGrowthPanels({
             </label>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-3 items-end">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
             <label className="space-y-1">
               <span className="text-[#5E666E] block">{t('Скидка %', 'Discount %')}</span>
               <input
@@ -610,7 +621,7 @@ export default function AdminPlatformGrowthPanels({
             <label className="space-y-1">
               <span className="text-[#5E666E] block">{t('Старт', 'Start Date')}</span>
               <input
-                type="date"
+                type="date" required
                 value={promoDraft.startDate}
                 onChange={(e) => setPromoDraft({ ...promoDraft, startDate: e.target.value })}
                 className="w-full bg-white border border-[#14171A]/[0.1] rounded-md px-2.5 py-2 font-mono"
@@ -619,7 +630,7 @@ export default function AdminPlatformGrowthPanels({
             <label className="space-y-1">
               <span className="text-[#5E666E] block">{t('Финиш', 'End Date')}</span>
               <input
-                type="date"
+                type="date" required min={promoDraft.startDate}
                 value={promoDraft.endDate}
                 onChange={(e) => setPromoDraft({ ...promoDraft, endDate: e.target.value })}
                 className="w-full bg-white border border-[#14171A]/[0.1] rounded-md px-2.5 py-2 font-mono"
@@ -674,7 +685,7 @@ export default function AdminPlatformGrowthPanels({
                   }`}
                 >
                   <Power className="w-3.5 h-3.5" />
-                  <span>{promo.isActive ? t('Активна', 'Active') : t('Пауза', 'Paused')}</span>
+                  <span>{!promo.isActive ? t('Пауза', 'Paused') : isPromoActiveNow(promo) ? t('Активна', 'Active') : promo.startDate > new Date().toISOString().slice(0, 10) ? t('Запланирована', 'Scheduled') : t('Завершена', 'Ended')}</span>
                 </button>
                 <button
                   type="button"

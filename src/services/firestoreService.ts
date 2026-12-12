@@ -12,6 +12,7 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
+  deleteField,
   query,
   where,
   limit,
@@ -3659,6 +3660,7 @@ export async function updatePartnerAccountAdmin(params: {
       verificationTier: params.verificationTier,
       updatedAt: serverTimestamp(),
     };
+    if (params.commissionOverridePct === null) patch.commissionOverridePct = deleteField();
     if (typeof params.commissionOverridePct === 'number' && Number.isFinite(params.commissionOverridePct)) {
       patch.commissionOverridePct = Math.min(50, Math.max(0, Number(params.commissionOverridePct)));
     }
@@ -3698,7 +3700,9 @@ export async function updatePartnerAccountAdmin(params: {
           });
         }
         const assigned = params.assignListings?.length || 0;
-        batch.set(doc(db, 'users', targetUid, 'notifications', `partner_${cleanId}_approved`), {
+        // A saved agreement must never overwrite an existing read-only notification.
+        const note = doc(db, 'users', targetUid, 'notifications', `partner_${cleanId}_approved`);
+        if (partnerData.status !== 'approved' && !(await getDocFromServer(note)).exists()) batch.set(note, {
           id: `partner_${cleanId}_approved`,
           kind: 'partner_approved',
           titleRu: 'Партнёрский кабинет активирован',

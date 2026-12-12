@@ -234,8 +234,8 @@ export default function EmergencySosModal({
                   <CheckCircle className="w-5 h-5 text-[#157F56] shrink-0" />
                   <span>
                     {t(
-                      `Мы получили ваш запрос. Дежурный координатор уже видит данные и сейчас свяжется с вами.`,
-                      `SOS alert received. Our ${destinationName} duty dispatcher has been alerted for immediate callback.`
+                      `Запрос записан. Если есть угроза жизни, немедленно позвоните в местную экстренную службу.`,
+                      `Request recorded. For life-threatening emergencies, call local emergency services immediately.`
                     )}
                   </span>
                 </div>

@@ -131,11 +131,13 @@ interface RealEstateHubProps {
     complex: Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'image' | 'rating'>;
     initialUnit?: Omit<PropertyUnit, 'id' | 'propertyId' | 'ownerId' | 'availabilityStatus'>;
     units?: Array<Omit<PropertyUnit, 'id' | 'propertyId' | 'ownerId' | 'availabilityStatus'>>;
+    structure?: import('../services/propertyStructure').PropertyStructureInput;
   }) => Promise<void>;
   onUpdateComplex?: (params: {
     propertyId: string;
     patch: Partial<Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'rating' | 'image'>>;
     units?: StudioUnitDraft[];
+    structure?: import('../services/propertyStructure').PropertyStructureInput;
   }) => Promise<void>;
   onBookStay?: (params: {
     stay: StayListing;
@@ -762,7 +764,7 @@ export default function RealEstateHub({
       propertyId: activeComplex?.id || activeStay?.id,
       unitName: selectedUnit.name,
       bookings,
-      unitInventoryCount: selectedUnit.availableCount || 1,
+      unitInventoryCount: selectedUnit.availableCount ?? 1,
     });
   }, [activeComplex, activeStay, selectedUnit, nightlyUsd, checkInDate, durationCount, guestsCount, modalActionMode, bookings]);
 
@@ -1143,17 +1145,17 @@ export default function RealEstateHub({
               initialComplex={editingComplex}
               bookings={bookings}
               taxonomies={taxonomies}
-              onCreateComplex={async ({ complex, units }) => {
+              onCreateComplex={async ({ complex, units, structure }) => {
                 await onCreateComplex({
                   complex,
                   units,
-                  initialUnit: units[0],
+                  structure, initialUnit: units[0],
                 });
               }}
               onUpdateComplex={
                 onUpdateComplex
-                  ? async ({ propertyId, patch, units }) => {
-                      await onUpdateComplex({ propertyId, patch, units });
+                  ? async ({ propertyId, patch, units, structure }) => {
+                      await onUpdateComplex({ propertyId, patch, units, structure });
                     }
                   : undefined
               }
@@ -2272,7 +2274,7 @@ export default function RealEstateHub({
                             bookings={bookings}
                             unitId={selectedUnit.id !== 'default' ? selectedUnit.id : undefined}
                             unitName={selectedUnit.name}
-                            unitInventoryCount={selectedUnit.availableCount || 1}
+                            unitInventoryCount={selectedUnit.availableCount ?? 1}
                             selectedCheckIn={checkInDate}
                             selectedCheckOut={addDaysIso(checkInDate, durationCount)}
                             onSelectGuestRange={(startIso, endIso) => {
@@ -3258,17 +3260,17 @@ export default function RealEstateHub({
             initialComplex={editingComplex}
             bookings={bookings}
             taxonomies={taxonomies}
-            onCreateComplex={async ({ complex, units }) => {
+            onCreateComplex={async ({ complex, units, structure }) => {
               await onCreateComplex({
                 complex,
                 units,
-                initialUnit: units[0],
+                structure, initialUnit: units[0],
               });
             }}
             onUpdateComplex={
               onUpdateComplex
-                ? async ({ propertyId, patch, units }) => {
-                    await onUpdateComplex({ propertyId, patch, units });
+                ? async ({ propertyId, patch, units, structure }) => {
+                    await onUpdateComplex({ propertyId, patch, units, structure });
                   }
                 : undefined
             }

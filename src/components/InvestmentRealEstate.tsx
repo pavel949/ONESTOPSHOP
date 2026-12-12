@@ -75,6 +75,7 @@ interface InvestmentRealEstateProps {
     complex: Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'image' | 'rating'>;
     initialUnit?: Omit<PropertyUnit, 'id' | 'propertyId' | 'ownerId' | 'availabilityStatus'>;
     units?: Array<Omit<PropertyUnit, 'id' | 'propertyId' | 'ownerId' | 'availabilityStatus'>>;
+    structure?: import('../services/propertyStructure').PropertyStructureInput;
   }) => Promise<void>;
   onUpdateComplex?: (params: {
     propertyId: string;
@@ -82,6 +83,7 @@ interface InvestmentRealEstateProps {
       Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'rating' | 'image'>
     >;
     units?: StudioUnitDraft[];
+    structure?: import('../services/propertyStructure').PropertyStructureInput;
   }) => Promise<void>;
   onCreateEnquiry?: (params: {
     enquiryType: EnquiryType;
@@ -99,6 +101,7 @@ interface InvestmentRealEstateProps {
 }
 
 function getEffectiveAdr(c: PropertyComplex): number {
+  if (Number.isFinite(c.adr) && c.adr >= 0) return c.adr;
   if (c.minPricePerNight > 0) return c.minPricePerNight;
   if (c.minPricePerMonth > 0) return Math.max(85, Math.round(c.minPricePerMonth / 22));
   return Math.max(140, Math.round(getEffectiveSalePrice(c) / 1800));
@@ -263,7 +266,7 @@ export default function InvestmentRealEstate({
     setSelectedComplex(complex);
     setSelectedUnitIdx(0);
     setCustomPrice(salePrice);
-    setOccupancyProj(complex.occupancyRate || 80);
+    setOccupancyProj(complex.occupancyRate ?? 80);
     setAdrProj(adr);
     setModalActionMode('reserve');
     setInquiryNotes('');
@@ -284,8 +287,10 @@ export default function InvestmentRealEstate({
 
   const selectedUnit = selectedComplex?.unitSummaries?.[selectedUnitIdx];
   const activeUnitName = selectedUnit?.name || `${selectedComplex?.title || 'Unit'} — Standard Plan`;
-  const activeDealMode: 'buy_new' | 'buy_resale' = selectedComplex?.dealModes.includes('buy_new')
-    ? 'buy_new'
+  const modes = selectedComplex?.dealModes ?? [];
+  const activeDealMode: PurchaseInquiryParams['dealMode'] =
+    modes.includes('buy_new') && activeSection !== 'resale' ? 'buy_new'
+    : modes.includes('buy_assignment') && !modes.includes('buy_resale') ? 'buy_assignment'
     : 'buy_resale';
 
   const simulatedGrossRevenue = Math.round(adrProj * 365 * (occupancyProj / 100));
@@ -1178,9 +1183,10 @@ export default function InvestmentRealEstate({
                   </div>
                   <input
                     type="range"
-                    min={40}
+                    aria-label={t("Загрузка в год", "Occupancy rate")}
+                    min={0}
                     max={100}
-                    step={2}
+                    step={1}
                     value={occupancyProj}
                     onChange={(e) => setOccupancyProj(Number(e.target.value))}
                     className="w-full h-1.5 bg-[#F2EFE9] cursor-pointer accent-[#0F4C4C]"
@@ -1198,9 +1204,10 @@ export default function InvestmentRealEstate({
                   </div>
                   <input
                     type="range"
-                    min={50}
-                    max={1200}
-                    step={10}
+                    aria-label={t("Средняя цена за сутки", "Average daily rate")}
+                    min={0}
+                    max={Math.max(1200, adrProj)}
+                    step={1}
                     value={adrProj}
                     onChange={(e) => setAdrProj(Number(e.target.value))}
                     className="w-full h-1.5 bg-[#F2EFE9] cursor-pointer accent-[#0F4C4C]"
@@ -1529,17 +1536,17 @@ export default function InvestmentRealEstate({
             isAdmin={isAdmin}
             taxonomies={taxonomies}
             initialComplex={editingComplex}
-            onCreateComplex={async ({ complex, units }) => {
+            onCreateComplex={async ({ complex, units, structure }) => {
               await onCreateComplex({
                 complex,
                 units,
-                initialUnit: units[0],
+                structure, initialUnit: units[0],
               });
             }}
             onUpdateComplex={
               onUpdateComplex
-                ? async ({ propertyId, patch, units }) => {
-                    await onUpdateComplex({ propertyId, patch, units });
+                ? async ({ propertyId, patch, units, structure }) => {
+                    await onUpdateComplex({ propertyId, patch, units, structure });
                   }
                 : undefined
             }

@@ -1,0 +1,46 @@
+{
+  "base": "79106a8",
+  "environment": "local demo-onestop, synthetic, Chromium mobile 360x740",
+  "finalMobileChecks": {
+    "forms58": [
+      "PASS situations",
+      "PASS dispatch",
+      "PASS stays",
+      "PASS investments",
+      "PASS developer",
+      "PASS deals",
+      "PASS promos",
+      "PASS campaign",
+      "PASS partner",
+      "PASS concierge",
+      "PASS tour",
+      "PASS service"
+    ],
+    "buyer58": [
+      "PASS experience enquiry",
+      "PASS advisor",
+      "PASS assignment"
+    ],
+    "dashboard57": [
+      "PASS CRM [ 3, 1, 1, 1 ]",
+      "PASS dispatch 2 active / 3 total",
+      "PASS commissions and refund periods",
+      "PASS service tickets and moderation 1",
+      "PASS supplier 1",
+      "PASS supplier 2"
+    ]
+  },
+  "otherPassed": {
+    "domain": 159,
+    "releaseAndSEO": 8,
+    "e2e": 9,
+    "server": 58,
+    "search": 121,
+    "admin51": 18,
+    "projects51": 11,
+    "ops53": 7
+  },
+  "build": "PASS",
+  "typecheck": "PASS",
+  "productionVerified": false
+}

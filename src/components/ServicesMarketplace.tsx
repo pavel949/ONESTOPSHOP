@@ -1731,7 +1731,7 @@ export default function ServicesMarketplace({
               initial={{ scale: 0.97, y: 10 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
-              className="bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-md w-full overflow-hidden my-6 shadow-2xl"
+              className="bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain shadow-2xl"
             >
               <div className="px-6 py-4 bg-[#FAF8F4] border-b border-[#14171A]/[0.08] flex items-center justify-between">
                 <span className="font-display font-semibold text-sm text-[#14171A]">
@@ -1811,7 +1811,7 @@ export default function ServicesMarketplace({
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-[#5E666E] block mb-1">
                         {t('Ваше имя', 'Your name')}
@@ -1838,7 +1838,7 @@ export default function ServicesMarketplace({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-[#5E666E] block mb-1">Email</label>
                       <input
@@ -1940,7 +1940,7 @@ export default function ServicesMarketplace({
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
               transition={{ duration: 0.16 }}
-              className="bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-md w-full overflow-hidden shadow-2xl"
+              role="dialog" aria-label={t('Добавить сервис', 'Publish listing')} className="overscroll-contain [&_input]:min-h-11 [&_select]:min-h-11 [&_button]:min-h-11 [&_input]:text-base [&_textarea]:text-base [&_select]:text-base bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-2xl"
             >
               <div className="px-6 py-4 bg-[#FAF8F4] border-b border-[#14171A]/[0.08] flex items-center justify-between">
                 <span className="font-display font-semibold text-sm text-[#14171A]">
@@ -1951,7 +1951,7 @@ export default function ServicesMarketplace({
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="text-[#5E666E] hover:text-[#14171A] cursor-pointer"
+                  aria-label={t('Закрыть форму', 'Close form')} className="grid place-items-center w-11 shrink-0 text-[#5E666E] hover:text-[#14171A] cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -2007,7 +2007,7 @@ export default function ServicesMarketplace({
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-[#5E666E] block mb-1">{t('Категория', 'Category')}</label>
                       <select

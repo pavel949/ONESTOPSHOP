@@ -1,3 +1,4 @@
+import { isPromoActiveNow } from '../utils/platformRegistries';
 import SupplierPublications from './SupplierPublications';
 import { availableExperiences, buildExperience, emptyExperience, experienceCategories } from '../domain/supplierExperience';
 import StripeReviews from './StripeReviews';
@@ -109,11 +110,13 @@ interface ConsolesProps {
     complex: Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'image' | 'rating'>;
     initialUnit?: Omit<PropertyUnit, 'id' | 'propertyId' | 'ownerId' | 'availabilityStatus'>;
     units?: Array<Omit<PropertyUnit, 'id' | 'propertyId' | 'ownerId' | 'availabilityStatus'>>;
+    structure?: import('../services/propertyStructure').PropertyStructureInput;
   }) => Promise<void>;
   onUpdateComplex?: (params: {
     propertyId: string;
     patch: Partial<Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'rating' | 'image'>>;
     units?: StudioUnitDraft[];
+    structure?: import('../services/propertyStructure').PropertyStructureInput;
   }) => Promise<void>;
   onCreateProvider?: (input: {
     destinationId: string;
@@ -500,7 +503,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
   }
 
   const pendingPartnersCount = partnerAccounts.filter((p) => p.status === 'pending').length;
-  const activePromosCount = promotions.filter((p) => p.isActive).length;
+  const activePromosCount = promotions.filter(p => isPromoActiveNow(p)).length;
   const pendingBookingsCount = bookings.filter(needsCalendarReview).length;
 
   type ConsoleNavItem = {
@@ -1850,11 +1853,15 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 {/* Catalog Summary KPI */}
                 <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 text-xs">
                   <h3 className="text-card text-[#14171A]">
-                    Platform Inventory KPIs
+                    {t('Каталог и заявки', 'Inventory and inquiries')}
                   </h3>
                   <div className="space-y-3">
                     <div className="flex justify-between border-b border-[#14171A]/[0.06] pb-2.5">
-                      <span className="text-[#5E666E]">{t('Опубликованные объекты', 'Published residences')}</span>
+                      <span>{t('Одобренные проекты', 'Approved projects')}</span>
+                      <span>{propertyComplexes.filter(p => p.approvalStatus === 'approved').length}</span>
+                    </div>
+                    <div className="flex justify-between border-b border-[#14171A]/[0.06] pb-2.5">
+                      <span className="text-[#5E666E]">{t('Отдельные объекты аренды', 'Standalone stays')}</span>
                       <span className="text-[#14171A] font-mono font-semibold tabular-nums">
                         {stays.filter((s) => s.approvalStatus === 'approved').length}
                       </span>
@@ -3285,17 +3292,17 @@ Internal statement only. Not a tax receipt or proof of transfer.
             initialComplex={editingComplex}
             bookings={bookings}
             taxonomies={registries?.taxonomies}
-            onCreateComplex={async ({ complex, units }) => {
+            onCreateComplex={async ({ complex, units, structure }) => {
               await onCreateComplex({
                 complex,
                 units,
-                initialUnit: units[0],
+                structure, initialUnit: units[0],
               });
             }}
             onUpdateComplex={
               onUpdateComplex
-                ? async ({ propertyId, patch, units }) => {
-                    await onUpdateComplex({ propertyId, patch, units });
+                ? async ({ propertyId, patch, units, structure }) => {
+                    await onUpdateComplex({ propertyId, patch, units, structure });
                   }
                 : undefined
             }

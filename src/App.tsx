@@ -885,6 +885,7 @@ function AppContent() {
     discountAmount?: number;
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified || !profile) {
+      if (firebaseUser?.emailVerified) throw new Error(t('Профиль загружается. Повторите через несколько секунд.', 'Profile loading. Try again in a few seconds.'));
       await handleSignIn();
       throw new Error(t('Заказ не создан. Войдите и подтвердите почту.', 'Order not created. Sign in and verify your email.'));
     }
@@ -943,6 +944,7 @@ function AppContent() {
     discountAmount?: number;
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified || !profile) {
+      if (firebaseUser?.emailVerified) throw new Error(t('Профиль загружается. Повторите через несколько секунд.', 'Profile loading. Try again in a few seconds.'));
       await handleSignIn();
       throw new Error(t('Заказ не создан. Войдите и подтвердите почту.', 'Order not created. Sign in and verify your email.'));
     }
@@ -985,6 +987,7 @@ function AppContent() {
     receiptNumber?: string;
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified || !profile) {
+      if (firebaseUser?.emailVerified) throw new Error(t('Профиль загружается. Повторите через несколько секунд.', 'Profile loading. Try again in a few seconds.'));
       await handleSignIn();
       throw new Error(t('Заказ не создан. Войдите и подтвердите почту.', 'Order not created. Sign in and verify your email.'));
     }
@@ -1018,8 +1021,8 @@ function AppContent() {
     source?: string;
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified || !profile) {
-      await handleSignIn();
-      return;
+      if (!firebaseUser?.emailVerified) await handleSignIn();
+      throw new Error(t('Заявка не отправлена. Проверьте вход и повторите.', 'Request not sent. Check sign-in and retry.'));
     }
     await createPropertyPurchaseInquiry({
       ...params,
@@ -1033,10 +1036,11 @@ function AppContent() {
     complex: Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'image' | 'rating'>;
     initialUnit?: Omit<PropertyUnit, 'id' | 'propertyId' | 'ownerId' | 'availabilityStatus'>;
     units?: Array<Omit<PropertyUnit, 'id' | 'propertyId' | 'ownerId' | 'availabilityStatus'>>;
+    structure?: import('./services/propertyStructure').PropertyStructureInput;
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified) {
       await handleSignIn();
-      return;
+      throw new Error(t("Войдите и повторите сохранение.", "Sign in and save again."));
     }
     await createPropertyComplex({
       ...params,
@@ -1052,10 +1056,11 @@ function AppContent() {
       Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'rating' | 'image'>
     >;
     units?: StudioUnitDraft[];
+    structure?: import('./services/propertyStructure').PropertyStructureInput;
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified) {
       await handleSignIn();
-      return;
+      throw new Error(t("Войдите и повторите сохранение.", "Sign in and save again."));
     }
     await updatePropertyComplex({
       ...params,
@@ -1079,6 +1084,7 @@ function AppContent() {
     discountAmount?: number;
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified || !profile) {
+      if (firebaseUser?.emailVerified) throw new Error(t('Профиль загружается. Повторите через несколько секунд.', 'Profile loading. Try again in a few seconds.'));
       await handleSignIn();
       throw new Error(t('Заказ не создан. Войдите и подтвердите почту.', 'Order not created. Sign in and verify your email.'));
     }
@@ -1127,15 +1133,16 @@ function AppContent() {
     locationText: string;
     description: string;
   }) => {
-    if (!firebaseUser || !firebaseUser.emailVerified || !profile) {
+    if (!firebaseUser || !firebaseUser.emailVerified) {
       await handleSignIn();
-      return;
+      throw new Error(t("Запрос не отправлен. Войдите и повторите.", "Request not sent. Sign in and try again."));
     }
+    const current = profile?.userId === firebaseUser.uid ? profile : null;
     await createEmergencyRequest({
       ...params,
       userId: firebaseUser.uid,
       destinationId: activeDestinationId,
-      clientName: profile.name,
+      clientName: current?.name || firebaseUser.displayName || 'Guest',
     });
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
@@ -1178,6 +1185,7 @@ function AppContent() {
     discountAmount?: number;
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified || !profile) {
+      if (firebaseUser?.emailVerified) throw new Error(t('Профиль загружается. Повторите через несколько секунд.', 'Profile loading. Try again in a few seconds.'));
       await handleSignIn();
       throw new Error(t('Заказ не создан. Войдите и подтвердите почту.', 'Order not created. Sign in and verify your email.'));
     }
@@ -1312,8 +1320,8 @@ function AppContent() {
     notes?: string;
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified || !profile) {
-      await handleSignIn();
-      return;
+      if (!firebaseUser?.emailVerified) await handleSignIn();
+      throw new Error(t('Заявка не отправлена. Проверьте вход и повторите.', 'Request not sent. Check sign-in and retry.'));
     }
     await createInvestmentInquiry({
       ...params,
@@ -1470,17 +1478,18 @@ function AppContent() {
     guests?: number;
     message: string;
   }) => {
-    if (!firebaseUser || !firebaseUser.emailVerified || !profile) {
+    if (!firebaseUser || !firebaseUser.emailVerified) {
       await handleSignIn();
       throw new Error(t('Заявка не отправлена. Войдите, подтвердите почту и повторите отправку.', 'Enquiry not sent. Sign in, verify your email and submit again.'));
     }
+    const current = profile?.userId === firebaseUser.uid ? profile : null;
     await createCustomerEnquiry({
       ...params,
       userId: firebaseUser.uid,
       destinationId: activeDestinationId,
-      clientName: params.clientName || profile.name,
-      clientEmail: params.clientEmail || profile.email,
-      clientPhone: params.clientPhone || profile.phone || '',
+      clientName: params.clientName || current?.name || firebaseUser.displayName || 'Guest',
+      clientEmail: params.clientEmail || current?.email || firebaseUser.email || '',
+      clientPhone: params.clientPhone || current?.phone || '',
     });
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
@@ -1607,7 +1616,7 @@ function AppContent() {
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified) {
       await handleSignIn();
-      return;
+      throw new Error(t("Войдите и повторите отправку.", "Sign in and submit again."));
     }
     await submitPartnerApplication({
       ...input,

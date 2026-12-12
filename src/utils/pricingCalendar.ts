@@ -286,6 +286,7 @@ export function getCanonicalDayInfo(
     }
   }
   if (lockedNights?.has(iso)) status = 'booked';
+  if (unitInventoryCount <= 0) status = "blocked";
 
   return {
     iso,
@@ -499,9 +500,9 @@ export function findDateRangeOverlap(params: {
     bookings,
     propertyId: targetId,
     unitName: params.unitName,
-    unitInventoryCount: params.unitInventoryCount || 1,
+    unitInventoryCount: params.unitInventoryCount ?? 1,
   });
-  const cap = Math.max(1, params.unitInventoryCount || 1);
+  const cap = Math.max(0, params.unitInventoryCount ?? 1);
   const dates = enumerateNights(startDate, daysOrDays);
   const conflictingDates: string[] = [];
   for (const d of dates) {
