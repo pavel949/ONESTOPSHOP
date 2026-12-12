@@ -1,4 +1,4 @@
-import { financialSummary, invoiceReportingStatus, invoiceUsd, reportableInvoice, invoicePeriod, type MonthBasis } from '../domain/financialSummary';
+import { needsCalendarReview, financialSummary, invoiceReportingStatus, invoiceUsd, reportableInvoice, invoicePeriod, type MonthBasis } from '../domain/financialSummary';
 import React, { useMemo, useState } from 'react';
 import {
   Megaphone,
@@ -700,12 +700,7 @@ export default function AdminPlatformGrowthPanels({
   const { paid: grossVolume, commission: totalCommission, payable: totalPartnerPayout, unpaid, escrow, refunded } = financialSummary(periodInvoices);
   const effectiveTakeRate = grossVolume > 0 ? ((totalCommission / grossVolume) * 100).toFixed(1) : '0.0';
 
-  const pendingPartnerBookings = bookings.filter(
-    (b) => b.calendarOwnership === 'partner_external' && !b.directOrderId && (
-      (b.status === 'pending' && !b.calendarDecision) ||
-      (b.calendarDecision === 'unavailable' && !['completed', 'cancelled'].includes(b.status))
-    )
-  );
+  const pendingPartnerBookings = bookings.filter(needsCalendarReview);
   const reviewDates = async (bookingId: string, decision: 'available' | 'unavailable') => {
     setCalendarError(false);
     setBusyId(bookingId);

@@ -6,7 +6,7 @@ import DirectDesk from './DirectDesk';
 import ServiceFulfillment from './ServiceFulfillment';
 import { authHeaders as offlineHeaders } from '../services/ledgerClient';
 import OfflineDesk from './OfflineDesk';
-import { financialSummary, invoiceReportingStatus, invoiceUsd, reportableInvoice } from '../domain/financialSummary';
+import { needsCalendarReview, bookingCommitments, financialSummary, invoiceReportingStatus, invoiceUsd, reportableInvoice } from '../domain/financialSummary';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -288,6 +288,7 @@ export default function Consoles({
 
   // Admin / Partner quick Service & Experience publisher modals
   const [serviceModalOpen, setServiceModalOpen] = useState(false);
+  const [serviceError, setServiceError] = useState('');
   const [savingService, setSavingService] = useState(false);
   const [serviceFormMsg, setServiceFormMsg] = useState<string | null>(null);
   const [serviceForm, setServiceForm] = useState({
@@ -380,9 +381,10 @@ export default function Consoles({
 
   const ownerBookings = bookings.filter(b => !b.directOrderId && (isAdmin || Boolean(currentUid && b.stayOwnerId === currentUid)));
 
+  const commitments = bookingCommitments(ownerBookings);
   const providerTickets = isAdmin
     ? tickets
-    : tickets.filter((t) => Boolean(currentUid && (t.providerOwnerId === currentUid || t.userId === currentUid)));
+    : tickets.filter((t) => Boolean(currentUid && t.providerOwnerId === currentUid));
 
   // Pending moderation items (real records from Firestore)
   const pendingStays = stays.filter((s) => s.approvalStatus === 'pending');
@@ -463,9 +465,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
   };
 
   const otaSync = primaryStay?.otaSync || {
-    airbnb: true,
+    airbnb: false,
     booking: false,
-    expedia: true,
+    expedia: false,
   };
 
   if (!isAuthenticated) {
@@ -499,7 +501,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
 
   const pendingPartnersCount = partnerAccounts.filter((p) => p.status === 'pending').length;
   const activePromosCount = promotions.filter((p) => p.isActive).length;
-  const pendingBookingsCount = bookings.filter((b) => !b.directOrderId && b.status === 'pending').length;
+  const pendingBookingsCount = bookings.filter(needsCalendarReview).length;
 
   type ConsoleNavItem = {
     id: typeof consoleView;
@@ -740,13 +742,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   {ownerBookings.length}
                 </span>
                 <p className="text-xs text-[#5E666E] mt-1 font-mono tabular-nums">
-                  {formatPrice(ownerBookings.reduce((s, b) => s + b.totalAmount, 0))} {currency} · {t('общий объём', 'total commitment')}
+                  {t('Подтверждены, включая завершённые', 'Confirmed, including completed')} · {commitments.count} · {invoiceUsd(commitments.usd)}
+                  {commitments.excluded > 0 && <span role="alert"> · {t('Исключено до проверки', 'Excluded for review')} {commitments.excluded}</span>}
                 </p>
               </div>
               <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
-                <span className="text-xs text-[#5E666E] block">{t('Активные OTA-каналы', 'Active distribution channels')}</span>
+                <span className="text-xs text-[#5E666E] block">{t('Включено в настройках объекта', 'Enabled in property settings')}</span>
                 <span className="text-2xl font-display font-bold text-[#14171A] font-mono tabular-nums mt-1 block">
-                  {Object.values(otaSync).filter(Boolean).length} / 3
+                  {[otaSync.airbnb, otaSync.booking, otaSync.expedia].filter(value => value === true).length} / 3
                 </span>
                 <p className="text-xs text-[#5E666E] mt-1">
                   {otaSync.airbnb ? t('Airbnb: вкл', 'Airbnb Active') : t('Airbnb: пауза', 'Airbnb Paused')} ·{' '}
@@ -1383,6 +1386,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       type="button"
                       onClick={() => {
                         setServiceFormMsg(null);
+                        setServiceError('');
                         setServiceModalOpen(true);
                       }}
                       className="min-h-11 w-full py-2 px-3 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#14171A] font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
@@ -1410,7 +1414,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
 
               <div className="space-y-3 pt-3 border-t border-[#14171A]/[0.08]">
                 <h4 className="text-subhead text-[#14171A]">
-                  {t('Показатели SLA по сервисам', 'Service SLAs')}
+                  {t('Заказы услуг без прямых расчётов', 'Service tickets excluding direct orders')}
                 </h4>
                 <div className="flex justify-between border-b border-[#14171A]/[0.06] pb-2.5">
                   <span className="text-[#5E666E]">{t('Всего заказов', 'Orders logged')}</span>
@@ -1425,8 +1429,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#5E666E]">{t('Базовая комиссия', 'Platform fee')}</span>
-                  <span className="text-[#14171A] font-mono tabular-nums">{t('10% после сдачи', '10% on release')}</span>
+                  <span className="text-[#5E666E]">{t('Комиссия', 'Platform fee')}</span>
+                  <span className="text-[#14171A] font-mono tabular-nums">{t('См. условия заказа', 'See order terms')}</span>
                 </div>
               </div>
             </div>
@@ -1649,6 +1653,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         type="button"
                         onClick={() => {
                           setServiceFormMsg(null);
+                          setServiceError('');
                           setServiceModalOpen(true);
                         }}
                         className="p-4 bg-[#F5F2EC] hover:bg-[#E9E4DA] border border-[#14171A]/[0.1] hover:border-[#0F4C4C]/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
@@ -1861,7 +1866,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       </span>
                     </div>
                     <div className="flex justify-between border-b border-[#14171A]/[0.06] pb-2.5">
-                      <span className="text-[#5E666E]">{t('Проверенные партнёры', 'Verified partners')}</span>
+                      <span className="text-[#5E666E]">{t('Одобренные услуги', 'Approved services')}</span>
                       <span className="text-[#14171A] font-mono font-semibold tabular-nums">
                         {providers.filter((p) => p.approvalStatus === 'approved').length}
                       </span>
@@ -1873,7 +1878,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-[#5E666E]">{t('Открытые запросы', 'Open inquiries')}</span>
+                      <span className="text-[#5E666E]">{t('Открытые заявки на покупку', 'Open purchase inquiries')}</span>
                       <span className="text-[#0F4C4C] font-mono font-semibold tabular-nums">
                         {inquiries.filter((i) => i.status !== 'closed').length}
                       </span>
@@ -3336,7 +3341,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 <form
                   onSubmit={async (e) => {
                     e.preventDefault();
-                    if (!serviceForm.name.trim() || !serviceForm.description.trim()) return;
+                    if (savingService) return;
+                    if (!serviceForm.name.trim() || !serviceForm.description.trim()) {
+                      setServiceError(t('Заполните название и описание.', 'Enter a name and description.'));
+                      return;
+                    }
+                    setServiceError('');
                     setSavingService(true);
                     try {
                       await onCreateProvider({
@@ -3348,7 +3358,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         description: serviceForm.description.trim(),
                       });
                       setServiceFormMsg(
-                        isAdmin ? 'Service published live to public catalog.' : 'Application submitted for Admin review.'
+                        isAdmin ? t('Услуга опубликована.', 'Service published live to public catalog.') : t('Заявка отправлена на модерацию.', 'Application submitted for Admin review.')
                       );
                       setServiceForm({
                         name: '',
@@ -3361,6 +3371,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         setServiceModalOpen(false);
                         setServiceFormMsg(null);
                       }, 1500);
+                    } catch {
+                      setServiceError(t('Сохранение не подтверждено. Проверьте вход и список услуг перед повторной отправкой.',
+                        'Save not confirmed. Check sign-in and your service list before retrying.'));
                     } finally {
                       setSavingService(false);
                     }
@@ -3368,6 +3381,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   className="p-6 space-y-3.5"
                 >
                   <div>
+                    {serviceError && <p role="alert" className="text-red-700">{serviceError}</p>}
                     <label htmlFor="service-name" className="text-[#5E666E] block mb-1">{t('Название услуги / исполнителя *', 'Service / Provider Name *')}</label>
                     <input id="service-name"
                       type="text"

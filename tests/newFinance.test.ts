@@ -212,3 +212,22 @@ test('a malformed receipt cannot quarantine a different valid ASCII bank transfe
   assert.equal(report.invalidOrders, 1);
   assert.equal(report.matchedCents, 501);
 });
+
+import { bookingCommitments, needsCalendarReview } from '../src/domain/financialSummary';
+
+test('owner dollar commitments exclude cancellations, requests, direct payments and corrupt amounts', () => {
+  const active = {status:'active', totalAmount: 0.1} as const;
+  assert.deepEqual(bookingCommitments([active, {status:'completed',totalAmount:0.2},
+    {status:'escrow',totalAmount:100},{...active,status:'pending'},{...active,status:'cancelled'},
+    {...active,directOrderId:'direct'},{...active,totalAmount:NaN},{...active,totalAmount:-5}]),
+    {count:3,usd:100.3,excluded:2});
+});
+
+test('SLA count follows only external calendar requests and unresolved refusals', () => {
+  const row = {calendarOwnership:'partner_external',status:'pending'} as const;
+  assert.equal(needsCalendarReview(row),true);
+  assert.equal(needsCalendarReview({...row,directOrderId:'direct'}),false);
+  assert.equal(needsCalendarReview({...row,calendarDecision:'available'}),false);
+  assert.equal(needsCalendarReview({...row,calendarDecision:'unavailable',status:'escrow'}),true);
+  assert.equal(needsCalendarReview({...row,calendarDecision:'unavailable',status:'cancelled'}),false);
+});

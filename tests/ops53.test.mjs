@@ -1,3 +1,4 @@
+import { needsCalendarReview } from '../src/domain/financialSummary.ts';
 import assert from 'node:assert/strict';
 import { after, before, it } from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -150,7 +151,8 @@ function selector(file, names) {
 }
 const search = selector('AdminPlatformGrowthPanels', ['filteredPartners']);
 const rating = selector('ServicesMarketplace', ['provReviews', 'avgReview']);
-const queue = selector('AdminPlatformGrowthPanels', ['pendingPartnerBookings']);
+const selectQueue = selector('AdminPlatformGrowthPanels', ['pendingPartnerBookings']);
+const queue = ({ bookings }) => selectQueue({ bookings, needsCalendarReview });
 const panel = (mode, props) =>
   renderToStaticMarkup(
     createElement(

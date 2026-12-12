@@ -1,0 +1,45 @@
+import {createServer} from 'vite';
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+const base='http://127.0.0.1:5385';
+export async function mobileRun(check){
+const vite=await createServer({
+  cacheDir:'/tmp/oss-mobile55',
+  server:{host:'127.0.0.1',port:5385,strictPort:true,hmr:false,watch:null},
+    plugins: [
+      {
+        name: 'local-sdk',
+        enforce: 'pre',
+        transform(code, id) {
+          if (!id.endsWith('/src/firebase.ts')) return;
+          const local = code
+            .replace(
+              'initializeApp(firebaseConfig)',
+              "initializeApp({projectId:'demo-onestop',apiKey:'demo',authDomain:'demo-onestop.firebaseapp.com',appId:'demo'})",
+            )
+            .replace(
+              'getFirestore(app, firebaseConfig.firestoreDatabaseId)',
+              "getFirestore(app);connectFirestoreEmulator(db,'127.0.0.1',8585)",
+            )
+            .replace(
+              'getAuth(app);',
+              "getAuth(app);connectAuthEmulator(auth,'http://127.0.0.1:9595',{disableWarnings:true});",
+            );
+          assert.ok(local.includes('8585') && local.includes('9595') && local.includes('demo-onestop'));
+          return (
+            local +
+            "\nimport {connectFirestoreEmulator} from 'firebase/firestore'; import {connectAuthEmulator,signInWithEmailAndPassword,signInWithCredential} from 'firebase/auth'; export {signInWithEmailAndPassword,signInWithCredential,GoogleAuthProvider};"
+          );
+        },
+      },
+    ],
+});
+await vite.listen();
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
+try {
+const ctx=await browser.newContext({isMobile:true,hasTouch:true,viewport:{width:360,height:740},locale:'ru-RU',serviceWorkers:'block'});
+await ctx.route('**/*',r=>[base,'http://127.0.0.1:8585','http://127.0.0.1:9595'].includes(new URL(r.request().url()).origin)?r.continue():r.abort());
+const p=await ctx.newPage();
+await check(p,base);
+} finally {await browser.close();await vite.close()}
+}

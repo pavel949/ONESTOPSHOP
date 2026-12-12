@@ -3,7 +3,7 @@ import ts from 'typescript';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { financialSummary, invoicePeriod, reportableInvoice, canDownloadBookingReceipt, invoiceUsd } from '../../src/domain/financialSummary.ts';
+import { needsCalendarReview, financialSummary, invoicePeriod, reportableInvoice, canDownloadBookingReceipt, invoiceUsd } from '../../src/domain/financialSummary.ts';
 
 function extract(file, names, scope) {
   const path = 'src/' + (file === 'App' ? '' : 'components/') + file + '.tsx';
@@ -80,7 +80,7 @@ test('OSS-24 zero, one, two reviews and unrelated provider',()=>{
 test('OSS-25 completed external item leaves queue without deleting history',()=>{
   const bookings=['pending','cancelled','completed'].map(status=>({status,calendarOwnership:'partner_external'}));
   bookings.push({status:'pending',calendarOwnership:'internal'});
-  const queue=()=>extract('AdminPlatformGrowthPanels',['pendingPartnerBookings'],{bookings});
+  const queue=()=>extract('AdminPlatformGrowthPanels',['pendingPartnerBookings'],{bookings,needsCalendarReview});
   assert.deepEqual(queue(),[bookings[0]]);
   bookings[0].status='completed';
   assert.equal(queue().length,0);

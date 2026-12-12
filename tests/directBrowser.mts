@@ -187,6 +187,75 @@ try {
   );
   console.log('PASS buyer creation');
   await Promise.all([login('supplier'), login('admin')]);
+  if (phone && process.env.PUBLISH_ACCEPTANCE === '1') {
+    const publisher = pages.get('supplier')!;
+    const admin = pages.get('admin')!;
+    const name = 'Mobile Legal ' + stamp;
+    await show('supplier');
+    await publisher.getByRole('button',{name:'Добавить сервис / услугу'}).tap();
+    const modal = publisher.getByRole('dialog');
+    await modal.locator('#service-name').fill('   ');
+    await modal.locator('#service-category').selectOption('legal');
+    await modal.locator('#service-price').fill('135');
+    await modal.locator('#service-description').fill('Synthetic mobile publication');
+    await modal.locator('button[type=submit]').tap();
+    await modal.getByRole('alert').waitFor();
+    await modal.locator('#service-name').fill(name);
+    await modal.locator('button[type=submit]').tap();
+    await publisher.locator('article').filter({hasText:name}).first().waitFor();
+    const rows = await db.collection('serviceProviders').where('name','==',name).get();
+    assert.equal(rows.size,1);
+    const row = rows.docs[0];
+    assert.deepEqual([row.get('approvalStatus'),row.get('ownerId'),row.get('priceAmount')],['pending',users.supplier,135]);
+    console.log('PASS submission and validation');
+    async function catalog(visible:boolean) {
+      await buyer.goto(base+'services');
+      await buyer.getByText(requestTitle,{exact:true}).first().waitFor();
+      const listing = buyer.getByText(name,{exact:true});
+      if (visible) await listing.first().waitFor();
+      else assert.equal(await listing.count(),0);
+    }
+    await catalog(false);
+    await admin.goto(base+'consoles&role=admin');
+    await admin.locator('select[aria-label*="консоли"]').selectOption('admin');
+    const entry = admin.locator('article').filter({hasText:name});
+    await entry.getByRole('button',{name:'Verify & Publish'}).tap();
+    await admin.getByText('Изменение сохранено.',{exact:true}).first().waitFor();
+    assert.equal((await row.ref.get()).get('approvalStatus'),'approved');
+    await catalog(true);
+    console.log('PASS approval and catalog');
+    await admin.getByLabel('Статус публикации').selectOption('approved');
+    admin.once('dialog', d=>void d.accept());
+    await entry.getByRole('button',{name:'Снять с публикации'}).tap();
+    await entry.waitFor({state:'hidden'});
+    assert.equal((await row.ref.get()).get('approvalStatus'),'rejected');
+    await catalog(false);
+    console.log('PASS withdrawal and catalog');
+    await show('buyer');
+    const batch = db.batch();
+    const common = {userId:users.buyer, destinationId:'phuket',clientName:'Demo'};
+    for (const [i,status] of ['active','completed','escrow','cancelled','pending'].entries()) {
+      const id = 'sampleBooking'+i;
+      batch.set(db.doc('bookings/'+id),{...common,id,status,stayOwnerId:users.supplier,stayTitle:'Demo stay',
+        stayId:'demo',durationMonths:1,monthlyRate:100,checkInDate:'2028-01-01',totalAmount:100+i});
+    }
+    for (const [i,status] of ['paid','refunded','escrow','unpaid'].entries()) {
+      const id='sampleInvoice'+i;
+      batch.set(db.doc('invoices/'+id),{...common,id,status,payeeId:users.supplier,referenceId:'sampleBooking'+i,
+        dateCreated:'2027-12-31',dueDate:'2028-01-01',billingType:'rental',amount:100+i,providerPayout:88+i,platformCommission:12});
+    }
+    await batch.commit();
+    await admin.goto(base+'consoles&role=admin');
+    const choose=admin.locator('select[aria-label*="консоли"]');
+    await choose.selectOption('owner');
+    await admin.getByText(/Подтверждены, включая завершённые · 3 · USD 303.00/).waitFor();
+    await choose.selectOption('finance');
+    for (const [key,usd] of [['Оплачено (paid)','100'],['Комиссия платформы','12'],['Начислено партнёрам','88'],['Средства на защите','102']]) {
+      await admin.getByText(key,{exact:true}).locator('..').getByText('USD '+usd+'.00',{exact:true}).waitFor();
+    }
+    await admin.getByText(/Ожидают оплаты USD 103.00 · Удержано USD 102.00 · Возвращено USD 101.00/).waitFor();
+    console.log('PASS dashboard owner and finance reconciliation');
+  }
   if (phone) {
     for (const actor of ['supplier','admin'] as const) {
       const page = pages.get(actor)!;

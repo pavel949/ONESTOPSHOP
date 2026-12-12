@@ -1108,7 +1108,7 @@ function AppContent() {
   ) => {
     if (!firebaseUser || !firebaseUser.emailVerified) {
       await handleSignIn();
-      return;
+      throw new Error('verified-session-required');
     }
     await createCatalogOffering(input, firebaseUser.uid, isAdmin);
     await loadWorkspaceData(firebaseUser, activeDestinationId);
@@ -1217,7 +1217,7 @@ function AppContent() {
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified) {
       await handleSignIn();
-      return;
+      throw new Error('verified-session-required');
     }
     await createServiceProviderListing(input, firebaseUser.uid, isAdmin);
     await loadWorkspaceData(firebaseUser, activeDestinationId);

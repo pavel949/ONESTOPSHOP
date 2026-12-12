@@ -1,0 +1,86 @@
+// Dedicated demo-onestop emulator. No browser access to external hosts.
+import {mobileRun} from './mobileHarness.mjs';
+import {initializeApp,deleteApp} from 'firebase-admin/app';
+import {getFirestore} from 'firebase-admin/firestore';
+import {getAuth} from 'firebase-admin/auth';
+import assert from 'node:assert/strict';
+assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8585');
+assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:9595');
+const app=initializeApp({projectId:'demo-onestop'});
+try {
+  const db=getFirestore(app);
+  const email='qa'+Date.now()+'@example.test', password=crypto.randomUUID();
+  const {uid}=await getAuth(app).createUser({email,password,emailVerified:true});
+  const batch=db.batch();
+  batch.set(db.doc('admins/'+uid),{uid});
+  batch.set(db.doc('appMeta/seedState'),{seeded:true});
+  const common={userId:uid,destinationId:'phuket',clientName:'QA'};
+  for(const [i,pipelineStage] of ['lead','lead','contacted','negotiation','closed'].entries()){
+    const id='qaLead'+i;
+    batch.set(db.doc('crmLeads/'+id),{id,...common,name:id,pipelineStage,lifecycleStage:'lead',dealSize:50});
+  }
+  for(const [i,status] of ['new','resolved','dispatched'].entries()){
+    const id='qaSos'+i;
+    batch.set(db.doc('emergencyRequests/'+id),{id,...common,status,category:'medical',locationText:'Synthetic',slaTargetMinutes:15});
+  }
+  for(const [i,status] of ['paid','refunded','escrow','unpaid'].entries()){
+    const id='sampleInvoice'+i;
+    batch.set(db.doc('invoices/'+id),{...common,id,status,payeeId:uid,referenceId:'demo'+i,
+      dateCreated:'2027-12-31',dueDate:'2028-01-01',paidAtText:'2028-01-03',refundedAtText:'2028-02-05',
+      billingType:'rental',amount:100+i,providerPayout:88+i,platformCommission:12});
+  }
+  for(const [i,status] of ['pending','completed','completed'].entries()){
+    const id='sampleTicket'+i;
+    batch.set(db.doc('serviceTickets/'+id),{...common,id,status,providerOwnerId:uid,providerId:'qa',
+      providerName:'Demo supplier',category:'legal',dateScheduled:'2028-01-01',price:100});
+  }
+  for(const [i,approvalStatus] of ['approved','pending'].entries()){
+    const id='sampleProvider'+i;
+    batch.set(db.doc('serviceProviders/'+id),{id,approvalStatus,ownerId:uid,destinationId:'phuket',
+      name:'QA '+i,category:'legal',description:'Synthetic',rating:0,priceRate:'$70',priceAmount:70,verifiedBadge:i===0});
+  }
+  await batch.commit();
+  await mobileRun(async(p,base)=>{
+    p.setDefaultTimeout(30000);
+    await p.goto(base+'/?lang=ru');
+    await p.locator('header button').first().waitFor();
+    await p.evaluate(async({email,password})=>{
+      const sdk=await import('/src/firebase.ts');
+      if(sdk.auth.emulatorConfig?.port!==9595) throw Error('Expected local emulator');
+      await sdk.signInWithEmailAndPassword(sdk.auth,email,password);
+    },{email,password});
+    await p.goto(base+'/?lang=ru&tab=consoles&role=admin');
+    const choose=p.locator('select[aria-label*="консоли"]');
+    await choose.locator('option[value=commissions]').waitFor({state:'attached'});
+    await choose.selectOption('crm');
+    const check=async(key,value)=>p.getByText(key,{exact:true}).locator('..').getByText(value,{exact:true}).waitFor();
+    await p.getByText('qaLead4',{exact:true}).waitFor();
+    const leads=(await db.collection('crmLeads').get()).docs;
+    const counts=['lead','contacted','negotiation','closed'].map(stage=>leads.filter(doc=>doc.get('pipelineStage')===stage).length);
+    assert.ok(counts[0]>=2 && counts.slice(1).every(n=>n>=1));
+    assert.equal(counts.reduce((x,y)=>x+y,0),leads.length);
+    for(const [i,key] of ['Новые лиды','Квалифицированы','Оформление','Активный клиент'].entries()) await check(key,String(counts[i]));
+    console.log('PASS CRM',counts);
+    await choose.selectOption('dispatch');
+    await p.getByText(/Live 24\/7 Emergency SOS Queue \(3\)/).waitFor();
+    assert.match(await choose.locator('option[value=dispatch]').innerText(),/\(2\)/);
+    console.log('PASS dispatch 2 active / 3 total');
+    await choose.selectOption('commissions');
+    await check('Эффективная ставка','12.0%');
+    await check('Комиссия платформы','USD 12.00');
+    await p.getByLabel('Событие').selectOption('paidAtText');
+    await check('Оплачено (paid)','USD 100.00');
+    await p.getByLabel('Событие').selectOption('refundedAtText');
+    await check('Комиссия платформы','USD 0.00');
+    await p.getByText(/Возвращено USD 101.00/).waitFor();
+    console.log('PASS commissions and refund periods');
+    await choose.selectOption('provider');
+    await check('Всего заказов','3');
+    await check('Выполнено','2');
+    await choose.selectOption('admin');
+    const services=await db.collection('serviceProviders').where('approvalStatus','==','approved').get();
+    assert.ok(services.size>0);
+    await check('Одобренные услуги',String(services.size));
+    console.log('PASS service tickets and moderation',services.size);
+  });
+} finally {await deleteApp(app)}

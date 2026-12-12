@@ -64,3 +64,27 @@ export function financialSummary(invoices: readonly LedgerLine[]) {
   for (const key of Object.keys(totals) as (keyof typeof totals)[]) totals[key] /= 100;
   return totals;
 }
+
+// Historic commitments include completed stays, never cancelled or unconfirmed requests.
+export function bookingCommitments(rows: readonly Pick<BookingRecord, 'status' | 'totalAmount' | 'directOrderId' | 'currencyCode'>[]) {
+  let cents = 0, count = 0, excluded = 0;
+  for (const row of rows) {
+    if (row.directOrderId || !['active', 'escrow', 'completed'].includes(row.status)) continue;
+    const next = cents + Math.round(row.totalAmount * 100);
+    if ((row.currencyCode !== undefined && row.currencyCode !== 'USD') ||
+        !validAmount(row.totalAmount) || !Number.isSafeInteger(next)) {
+      excluded++;
+      continue;
+    }
+    count++;
+    cents = next;
+  }
+  return { count, usd: cents / 100, excluded };
+}
+
+export function needsCalendarReview(b: Pick<BookingRecord,'calendarOwnership'|'directOrderId'|'status'|'calendarDecision'>) {
+  return b.calendarOwnership === 'partner_external' && !b.directOrderId && (
+    (b.status === 'pending' && !b.calendarDecision) ||
+    (b.calendarDecision === 'unavailable' && !['completed', 'cancelled'].includes(b.status))
+  );
+}
