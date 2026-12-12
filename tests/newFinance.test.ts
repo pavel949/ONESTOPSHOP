@@ -156,3 +156,59 @@ test('conflicting deposit returns also quarantine otherwise unique commission pa
   assert.equal(result.matchedCents, 0);
   assert.equal(result.invalidOrders, 2);
 });
+
+test('an invalid short ledger reference cannot suppress a valid matching credit after space removal', () => {
+  const ok = { ...service, payments: [{ ...installment, reference: 'AB C' }] };
+  const bad = { ...service, id: 'broken', payments: [{ ...installment, reference: 'ABC' }] };
+  const statement = parseCredits(csv.replace('TRX-001', 'AB C'));
+  const report = reconcileCredits([ok, bad], statement);
+  assert.equal(report.invalidOrders, 1);
+  assert.equal(report.matchedCents, 501);
+  assert.deepEqual(report.differences.map(d => d.state), ['invalid']);
+  assert.equal(report.differences[0].ledger[0].id, 'broken');
+});
+
+test('missing and malformed ledger references remain individually traceable without echoing untrusted text', () => {
+  const rows = [null, undefined, 123, ' ', '=bad()', '=bad()'].map((value, i) => ({
+    ...service, id: 'invalid-' + i, payments: [{ ...installment, reference: value as string }],
+  }));
+  const report = reconcileCredits(rows, [], '2028-03');
+  assert.equal(report.invalidOrders, rows.length);
+  assert.equal(report.differences.length, rows.length);
+  assert.ok(report.differences.every(d => d.state === 'invalid' && d.ledger.length === 1 && d.reference));
+  assert.equal(new Set(report.differences.map(d => d.reference)).size, rows.length);
+  assert.doesNotMatch(JSON.stringify(report), /bad\(\)/);
+});
+
+test('unvalidated statement references are refused before building the reconciliation index', () => {
+  const [entry] = parseCredits(csv);
+  for (const reference of ['', ' ', 'A', '=input', 'ABC\n123']) {
+    assert.throws(() => reconcileCredits([service], [{ ...entry, reference }]), { line: 2 });
+  }
+});
+
+test('non-ASCII lookalikes cannot turn into valid statement identifiers during uppercasing', () => {
+  for (const ref of ['Aß01', 'TRı-001', 'ABſC']) {
+    assert.throws(() => parseCredits(csv.replace('TRX-001', ref)), { line: 2 });
+  }
+});
+
+test('a claim with no valid reference remains visible in all-time review even without a statement entry', () => {
+  const row = { ...service, payments: [], collectedUsd: 0, claim: { reference: '', amountUsd: 1 } };
+  const report = reconcileCredits([row], []);
+  assert.equal(report.invalidOrders, 1);
+  assert.deepEqual(report.differences.map(d => d.state), ['invalid']);
+  assert.equal(report.differences[0].ledger[0].claim, true);
+  assert.equal(report.matchedCents, 0);
+  assert.equal(reconcileCredits([{ ...row, claim: { reference: 'VALID-1', amountUsd: 1 } }], []).differences.length, 0);
+});
+
+test('a malformed receipt cannot quarantine a different valid ASCII bank transfer', () => {
+  const row = (reference: string) => ({ ...service, id: reference, payments: [{ ...installment, reference }] });
+  const valid = row('ASS01');
+  const malformed = row('Aß01');
+  assert.equal(reconciles(malformed), false);
+  const report = reconcileCredits([valid, malformed], parseCredits(csv.replace('TRX-001', 'ASS01')));
+  assert.equal(report.invalidOrders, 1);
+  assert.equal(report.matchedCents, 501);
+});

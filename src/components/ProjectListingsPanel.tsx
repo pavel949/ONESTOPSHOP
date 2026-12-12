@@ -53,6 +53,43 @@ export default function ProjectListingsPanel({
   const [shown, setShown] = useState(PAGE);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [removal, setRemoval] = useState<UnitListing | null>(null);
+  const [confirmation, setConfirmation] = useState('');
+  const [deleteError, setDeleteError] = useState(false);
+  const deleteLock = React.useRef(false);
+  const myListings = isAuthenticated && uid
+    ? mine.filter(row => row.propertyId === project.id && row.ownerId === uid)
+    : [];
+
+  const selectRemoval = (row: UnitListing | null) => {
+    setRemoval(row);
+    setConfirmation('');
+    setDeleteError(false);
+  };
+
+  const canRemove = (row: UnitListing) => !busy && row === removal && myListings.includes(row) &&
+    !!row.unitCode.trim() && confirmation.trim() === row.unitCode.trim();
+
+  const confirmRemoval = async (row: UnitListing) => {
+    if (!canRemove(row) || deleteLock.current) return;
+    deleteLock.current = true;
+    setBusy(true);
+    setDeleteError(false);
+    try {
+      await removeListing(row.propertyId, row.id);
+      const retain = (item: UnitListing) => item.propertyId !== row.propertyId || item.id !== row.id;
+      setMine(list => list.filter(retain));
+      setApproved(list => list.filter(retain));
+      setAll(list => list.filter(retain));
+      selectRemoval(null);
+    } catch {
+      setConfirmation('');
+      setDeleteError(true);
+    } finally {
+      setBusy(false);
+      deleteLock.current = false;
+    }
+  };
 
   const [f, setF] = useState({
     unitCode: '', floor: '', buildingId: '', bedrooms: '1', bathrooms: '1', areaSqm: '', viewType: '',
@@ -70,6 +107,7 @@ export default function ProjectListingsPanel({
   }, [project.id, uid, isOperator]);
 
   useEffect(() => {
+    selectRemoval(null);
     void reload();
   }, [reload]);
 
@@ -234,15 +272,52 @@ export default function ProjectListingsPanel({
         </div>
       )}
 
-      {mine.length > 0 && (
+      {myListings.length > 0 && (
         <div className="rounded-2xl border border-[#14171A]/[0.1] bg-white p-4 space-y-2">
           <div className="text-sm font-semibold">{t('Мои квартиры здесь', 'My apartments here')}</div>
-          {mine.map((l) => (
-            <div key={l.id} className="flex justify-between gap-3 text-xs">
-              <span>{l.unitCode} · {priceLine(l)} · <b>{status(l.approvalStatus)}</b></span>
-              <button type="button" className="underline cursor-pointer" onClick={async () => { await removeListing(project.id, l.id); await reload(); }}>
-                {t('Удалить', 'Remove')}
-              </button>
+          {myListings.map((l) => (
+            <div key={l.id} className="space-y-2 text-xs">
+              <div className="flex justify-between items-center gap-3">
+                <span>{l.unitCode} · {priceLine(l)} · <b>{status(l.approvalStatus)}</b></span>
+                <button type="button" disabled={busy} aria-expanded={removal === l}
+                  className="underline cursor-pointer py-2 disabled:opacity-50"
+                  onClick={() => selectRemoval(removal === l ? null : l)}>
+                  {t('Удалить', 'Remove')}
+                </button>
+              </div>
+              {removal === l && (
+                <fieldset disabled={busy} className="space-y-3 rounded-xl border border-red-300 bg-red-50 p-3 text-red-950"
+                  onKeyDown={event => {
+                    if (event.key === 'Escape' && !busy) {
+                      event.stopPropagation();
+                      selectRemoval(null);
+                    }
+                  }}>
+                  <legend className="font-semibold">{t('Удалить объявление навсегда?', 'Permanently delete this listing?')}</legend>
+                  <p className="break-words">
+                    {project.title} · {buildings.find(b => b.id === l.buildingId)?.name ?? l.buildingId} · {l.unitCode}
+                  </p>
+                  <p>{t('Все предложения продажи и аренды из этого объявления будут удалены. Отменить удаление нельзя.',
+                    'All sale and rental offers in this listing will be deleted. This cannot be undone.')}</p>
+                  <label className="block space-y-1">
+                    <span>{t('Для подтверждения введите номер квартиры', 'Enter the unit code to confirm')} <b>{l.unitCode}</b></span>
+                    <input type="text" className={inputCls} autoComplete="off" value={confirmation}
+                      onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }}
+                      onChange={event => setConfirmation(event.target.value)} />
+                  </label>
+                  {deleteError && <p role="alert">{t('Не удалось подтвердить удаление. Обновите список и проверьте права доступа перед повтором.',
+                    'Deletion could not be confirmed. Refresh the list and check your permissions before retrying.')}</p>}
+                  <div className="flex flex-wrap gap-3">
+                    <button type="button" className="rounded-lg border px-4 py-3 bg-white" onClick={() => selectRemoval(null)}>
+                      {t('Отмена', 'Cancel')}
+                    </button>
+                    <button type="button" disabled={!canRemove(l)} className="rounded-lg bg-red-800 text-white px-4 py-3 disabled:opacity-50"
+                      onClick={() => void confirmRemoval(l)}>
+                      {busy ? t('Подождите…', 'Please wait…') : t('Удалить навсегда', 'Delete permanently')}
+                    </button>
+                  </div>
+                </fieldset>
+              )}
             </div>
           ))}
         </div>

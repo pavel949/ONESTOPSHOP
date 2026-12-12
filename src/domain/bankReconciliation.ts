@@ -14,8 +14,6 @@ type State =
 export type Difference = { reference: string; state: State; bank: BankCredit[]; ledger: LedgerEntry[] };
 
 const normalize = (v: string) => v.trim().replace(/ +/g, ' ').toUpperCase();
-const validReference = /^[A-Z0-9][A-Z0-9 ./_:-]{3,127}$/;
-
 // Narrow statement format: no narrative or personal columns. A quoted field may
 // not contain separators or quotes because none of the four values can.
 export function parseCredits(text: string): BankCredit[] {
@@ -41,7 +39,7 @@ export function parseCredits(text: string): BankCredit[] {
     const values = fields(raw);
     const get = (key: string) => values[keys.indexOf(key)] ?? '';
     const date = get('date');
-    const reference = normalize(get('reference'));
+    const rawReference = get('reference');
     const value = get('amount');
     const [whole, fraction = ''] = value.split('.');
     const amount = Number(whole + fraction.padEnd(2, '0'));
@@ -50,14 +48,14 @@ export function parseCredits(text: string): BankCredit[] {
       !/^\d{4}-\d\d-\d\d$/.test(date) ||
       !Number.isFinite(Date.parse(date)) ||
       new Date(date).toISOString().slice(0, 10) !== date ||
-      !validReference.test(reference) ||
+      !directReference(rawReference) ||
       get('currency').toUpperCase() !== 'USD' ||
       !/^\d+(?:\.\d{1,2})?$/.test(value) ||
       !Number.isSafeInteger(amount) ||
       amount <= 0
     )
       throw new StatementError(line);
-    return { reference, date, amount, line };
+    return { reference: normalize(rawReference), date, amount, line };
   });
 }
 
@@ -67,25 +65,34 @@ export function reconcileCredits(rows: DirectOrder[], credits: BankCredit[], mon
     if (!index.has(key)) index.set(key, { bank: [], ledger: [] });
     return index.get(key)!;
   }
-  for (const c of credits) bucket(directReference(c.reference)).bank.push(c);
+  for (const c of credits) {
+    const key = directReference(c.reference);
+    if (!key) throw new StatementError(c.line);
+    bucket(key).bank.push(c);
+  }
   const { excluded } = directReviews(rows);
   let invalidOrders = 0;
+  let invalidReference = 0;
   for (const r of rows) {
-    const invalid = excluded.has(r);
+    const invalid = excluded.has(r) ||
+      r.payments.some(p => !directReference(p?.reference)) ||
+      (!!r.claim && !directReference(r.claim.reference));
     if (invalid) invalidOrders++;
-    const add = (receipt: DirectOrder['claim'], at?: string) => {
-      if (typeof receipt?.reference !== 'string') return;
+    const add = (receipt: DirectOrder['claim'], at?: string, claim = false) => {
+      // Each invalid entry needs a distinct, non-bank key. Never merge its raw text
+      // with the canonical identifier of another payment or display that text.
+      const key = directReference(receipt?.reference) || '#invalid-' + (++invalidReference);
       const date = at && Number.isFinite(Date.parse(at)) ? new Date(at).toISOString().slice(0, 10) : '';
-      bucket(directReference(receipt.reference) || normalize(receipt.reference)).ledger.push({
+      bucket(key).ledger.push({
         id: r.id,
-        amount: invalid ? 0 : cents(receipt.amountUsd),
+        amount: invalid ? 0 : cents(receipt!.amountUsd),
         date,
-        claim: !at,
+        claim,
         invalid,
       });
     };
     if (Array.isArray(r.payments)) for (const p of r.payments) add(p, p?.at);
-    if (r.claim) add(r.claim);
+    if (r.claim) add(r.claim, undefined, true);
   }
   const differences: Difference[] = [];
   let matched = 0,
@@ -94,7 +101,7 @@ export function reconcileCredits(rows: DirectOrder[], credits: BankCredit[], mon
     // Resolve duplicates across the entire snapshot before filtering by month.
     if (
       !bank.some((b) => b.date.startsWith(month)) &&
-      !ledger.some((l) => !l.claim && l.date.startsWith(month))
+      !ledger.some((l) => (!l.claim && l.date.startsWith(month)) || (!month && l.invalid && reference.startsWith('#invalid-')))
     )
       continue;
     const state: State =

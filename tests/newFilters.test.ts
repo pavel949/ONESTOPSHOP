@@ -170,3 +170,33 @@ cases('situations',situations,[
   ['category + urgency mismatch',{selectedCategory:'family_kids',urgencyFilter:'urgent'},[]],
   ['English title + category',{searchQuery:'help',selectedCategory:'health_safety'},['sos']],
 ]);
+
+const transferCases: [string, boolean][] = [
+  ['Optional transfer available for a fee', false],
+  ['Hotel transfer is not included', false],
+  ['Bank transfer accepted', false],
+  ['No complimentary hotel pickup', false],
+  ['Трансфер оплачивается отдельно', false],
+  ['Hotel Transfer Included', true],
+  ['Complimentary airport pickup', true],
+  ['Трансфер включён', true],
+];
+for (const [description, expected] of transferCases) {
+  test('legacy transfer / ' + description, () => {
+    const scopedOfferings = [{...base, id:'test', description, capacity:2}];
+    assert.deepEqual(tours({transferOnly:true, scopedOfferings}), expected ? ['test'] : []);
+  });
+}
+cases('yacht filter compatibility',tours,[
+  ['no evidence of transfer',{transferOnly:true},[],'scopedCharters'],
+  ['unknown team',{inHouseOnly:true},[],'scopedCharters'],
+  ['daily charter is not a short guided trip',{durationFilter:'short'},[],'scopedCharters'],
+  ['unrelated subcategory',{selectedSubcategory:'kayak'},[],'scopedCharters'],
+]);
+const durations = ['90 Mins', '150 минут', '3,5 часа', '6 hours', 'Unspecified', '0 hours', '5.75 hours'].map((durationLabel,i) =>
+  ({...base,id:'d'+i,durationLabel,capacity:4}));
+cases('duration units', tours, [
+  ['minutes and valid positive duration',{durationFilter:'short',scopedOfferings:durations},['d0','d1']],
+  ['fractional hours and unknown duration',{durationFilter:'half_day',scopedOfferings:durations},['d2','d6']],
+  ['minimum full day is six hours',{durationFilter:'full_day',scopedOfferings:durations},['d3']],
+]);

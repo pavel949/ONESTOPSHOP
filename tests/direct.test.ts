@@ -691,6 +691,7 @@ it('direct rental race: one confirmed hold and no double refund after deposit re
   await override.set({ownerId:users.supplier.uid,recipient:'platform'});
   await command('supplier',{id,action:'accept',depositUsd:30});
   await command(buyer,{id,action:'agreeDeposit',depositUsd:30});
+  await command('supplier',{id,action:'receive',amountUsd:130,reference:'Aß01'},400);
   await command('supplier',{id,action:'receive',amountUsd:130,reference:'race-pay-'+id});
   const back = {id,action:'returnDeposit',amountUsd:30,reference:'race-deposit-'+id} as const;
   await command('supplier',back);

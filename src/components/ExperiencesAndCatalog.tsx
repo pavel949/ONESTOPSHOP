@@ -159,17 +159,23 @@ const SUBCATEGORY_RU_TITLES: Record<string, string> = {
 function parseDurationHours(label: string): number {
   const lower = (label || '').toLowerCase();
   if (lower.includes('18 holes')) return 4.5;
-  const match = lower.match(/(\d+(?:\.\d+)?)/);
-  if (!match) return 4;
-  return parseFloat(match[1]);
+  const match = lower.match(/(\d+(?:[.,]\d+)?)\s*(minutes?|mins?|мин[а-я]*|hours?|hrs?|h|час[а-я]*|ч)(?!\p{L})/u);
+  if (!match) return NaN;
+  const value = Number(match[1].replace(',', '.'));
+  return /^(min|мин)/.test(match[2]) ? value / 60 : value;
 }
 
 function hasIncludedTransfer(off: CatalogOffering): boolean {
   const included = off.customAttributes?.transferIncluded;
   if (included != null) return included === true || included === 'true';
-  const text = `${off.highlights?.join(' ') || ''} ${off.description}`.toLowerCase();
-  if (/(?:no|without|без)\s+(?:hotel\s+)?(?:transfer|pickup|трансфер)|(?:transfer|pickup|трансфер)\s+(?:not included|extra|не включ|за доп)/i.test(text)) return false;
-  return /(?:transfer|pickup|трансфер)/i.test(text);
+  // Older listings lack a structured flag. Require an explicit inclusion claim.
+  const fields = [...(off.highlights || []), ...(off.highlightsRu || []), off.description, off.descriptionRu];
+  const clauses = fields.flatMap(value => (value || '').toLowerCase().split(/[.!?;\n]/))
+    .filter(text => /\b(?:transfers?|pick[- ]?up)\b|трансфер/.test(text));
+  const excluded = /\b(?:no|not|without|optional|extra|bank|fee|excluded)\b|не\s+включ|без\s+|отдельно|за доп/;
+  if (clauses.some(text => excluded.test(text))) return false;
+  const positive = /\b(?:transfer|pickup|pick[- ]up)s?\s+(?:is |are )?included\b|\b(?:includes?|complimentary|free)\s+(?:(?:hotel|airport|return|roundtrip|private)\s+)*(?:transfers?|pick[- ]?up)\b|трансфер\s+включ[её]н|(?:включ[её]н|бесплатный)\s+трансфер/;
+  return clauses.some(text => positive.test(text));
 }
 
 export default function ExperiencesAndCatalog({
@@ -325,9 +331,10 @@ export default function ExperiencesAndCatalog({
 
       if (durationFilter !== 'all') {
         const hrs = parseDurationHours(o.durationLabel);
+        if (!Number.isFinite(hrs) || hrs <= 0) return false;
         if (durationFilter === 'short' && hrs > 3) return false;
-        if (durationFilter === 'half_day' && (hrs <= 3 || hrs > 5.5)) return false;
-        if (durationFilter === 'full_day' && hrs <= 5.5) return false;
+        if (durationFilter === 'half_day' && (hrs <= 3 || hrs >= 6)) return false;
+        if (durationFilter === 'full_day' && hrs < 6) return false;
       }
 
       if (q) {
@@ -357,6 +364,9 @@ export default function ExperiencesAndCatalog({
   // Keep Experiences fleet strictly marine (yachts); everyday & chauffeur cars live exclusively in Services -> Аренда авто.
   const scopedCharters = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    // Fleet records lack guided-tour subcategories, operator and inclusion flags.
+    if (selectedSubcategory !== 'All' || inHouseOnly || transferOnly ||
+        (durationFilter !== 'all' && durationFilter !== 'full_day')) return [];
     return charters.filter((c) => {
       if (c.destinationId !== destinationId || c.category !== 'yacht') return false;
       if (c.capacity < minGuests) return false;
@@ -371,7 +381,8 @@ export default function ExperiencesAndCatalog({
       }
       return true;
     });
-  }, [charters, destinationId, capacityFilter, minGuests, pricingScopeFilter, searchQuery, dateFilter, busyOnDate]);
+  }, [charters, destinationId, capacityFilter, minGuests, pricingScopeFilter, searchQuery, dateFilter,
+    busyOnDate, selectedSubcategory, inHouseOnly, transferOnly, durationFilter]);
 
   const showChartersSection =
     includeFleet &&
@@ -763,7 +774,7 @@ export default function ExperiencesAndCatalog({
                 [
                   { id: 'all', ru: 'Любая', en: 'Any' },
                   { id: 'short', ru: 'До 3 ч', en: '≤ 3h' },
-                  { id: 'half_day', ru: '3–5 ч', en: '3–5h' },
+                  { id: 'half_day', ru: 'Более 3, менее 6 ч', en: 'Over 3h, under 6h' },
                   { id: 'full_day', ru: 'Весь день (6+ ч)', en: 'Full day (6h+)' },
                 ] as const
               ).map((d) => (

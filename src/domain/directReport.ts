@@ -1,3 +1,4 @@
+import { paymentReference } from './paymentReference';
 import type { DirectOrder } from './direct';
 
 export const cents = (x: number) => Math.round(x * 100);
@@ -29,9 +30,7 @@ function instant(value?: string): value is string {
 const utc = (value?: string) => (instant(value) ? new Date(value).toISOString() : '');
 // server/direct.ts validates the normalized text, then removes spaces for its uniqueness key.
 export function directReference(value: unknown) {
-  if (typeof value !== 'string') return '';
-  const normalized = value.trim().replace(/ +/g, ' ').toUpperCase();
-  return /^[A-Z0-9][A-Z0-9 ./_:-]{3,127}$/.test(normalized) ? normalized.replaceAll(' ', '') : '';
+  return paymentReference(value).replaceAll(' ', '');
 }
 
 // Supplier-held customer funds never form part of turnover or the commission base.
