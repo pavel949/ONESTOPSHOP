@@ -2927,6 +2927,14 @@ function AppContent() {
               </button>
             </div>
           )}
+          {!canPublish && ['services','experiences','stays','investments'].includes(activeTab) && (
+            <div className="flex justify-end mb-2">
+              <a className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-900 underline underline-offset-4"
+                href={`?tab=become-partner&lang=${lang}&dest=${encodeURIComponent(activeDestinationId)}&track=${activeTab === 'services' ? 'service_provider' : activeTab === 'experiences' ? 'experience_operator' : 'property_owner'}`}>
+                {t('Разместить предложение','List your offer')}
+              </a>
+            </div>
+          )}
           {activeTab !== 'home' && catalogNotice}
           {/* Active View */}
           <div className="min-h-[540px] space-y-12">
@@ -3365,7 +3373,12 @@ function AppContent() {
                     profile={profile}
                     isAuthenticated={isAuthenticated}
                     onRequireAuth={handleSignIn}
-                    onOpenPartnerConsole={() => setActiveTab('consoles')}
+                    onOpenPartnerConsole={async account => {
+                      if (account.destinationId !== activeDestinationId) await handleDestinationSwitch(account.destinationId);
+                      setActiveRole(account.track === 'property_owner' ? 'owner' : 'provider');
+                      setActiveTab('consoles');
+                      window.scrollTo(0,0);
+                    }}
                     onSubmitApplication={handleSubmitPartnerApplication}
                   />
                 </motion.div>

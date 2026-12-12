@@ -441,3 +441,28 @@ test('96,97 invalid property fields are rejected even from admin', async () => {
   await denied(setDoc(ref, { ...partial, updatedAt: serverTimestamp() }));
   assert.equal((await read('properties', propertyId)).title, listing.title);
 });
+
+test('partner link is atomic, scoped to the destination, track and reviewed owner', async () => {
+  const partnerId = await user.submitPartnerApplication({
+    userId, companyName:'Fixture', contactName:'QA', email:profile.email, phone:'+12025550123',
+    destinationId, districtsServed:[], track:'service_provider', calendarPreference:'platform_owned',
+    portfolioSummary:'Test service', unitOrServiceCount:1,
+  });
+  const create = destinationId => user.createServiceProviderListing({
+    destinationId, name:'Test desk', category:'legal', priceRate:'$90 / visit', priceAmount:90, description:'Test service',
+  },userId,false);
+  const local = await create(destinationId);
+  const other = await create('other');
+  const item = {collection:'serviceProviders',id:local,expectedOwnerId:userId};
+  const link = assignListings => admin.updatePartnerAccountAdmin({
+    partnerId, status:'approved', verificationTier:'verified_partner', commissionOverridePct:12.5, assignListings,
+  });
+  await assert.rejects(link([item,{...item,id:other}]),/stale listing/);
+  await assert.rejects(link([{...item,expectedOwnerId:adminId}]),/stale listing/);
+  await assert.rejects(link([{...item,collection:'properties'}]),/wrong market/);
+  assert.equal((await read('serviceProviders',local)).partnerId,undefined);
+  assert.equal((await read('partnerAccounts',partnerId)).status,'pending');
+  await link([item]);
+  assert.equal((await read('serviceProviders',local)).partnerId,partnerId);
+  assert.equal((await read('serviceProviders',other)).partnerId,undefined);
+});

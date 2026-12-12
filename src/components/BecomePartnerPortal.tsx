@@ -37,7 +37,7 @@ interface BecomePartnerPortalProps {
   profile: UnifiedUserProfile | null;
   isAuthenticated: boolean;
   onRequireAuth: () => void;
-  onOpenPartnerConsole: () => void;
+  onOpenPartnerConsole: (account: PartnerAccount) => void;
   onSubmitApplication: (input: {
     companyName: string;
     contactName: string;
@@ -65,7 +65,10 @@ export default function BecomePartnerPortal({
   onSubmitApplication,
 }: BecomePartnerPortalProps) {
   const { lang, t } = useLanguage();
-  const [selectedTrack, setSelectedTrack] = useState<PartnerTrack>('property_owner');
+  const [selectedTrack, setSelectedTrack] = useState<PartnerTrack>(() => {
+    const track = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('track');
+    return track === 'experience_operator' || track === 'service_provider' ? track : 'property_owner';
+  });
   const [destinationId, setDestinationId] = useState<string>(activeDestinationId);
   const [selectedDistricts, setSelectedDistricts] = useState<string[]>([]);
   const [calendarPreference, setCalendarPreference] =
@@ -74,8 +77,7 @@ export default function BecomePartnerPortal({
   const [contactName, setContactName] = useState(profile?.name || '');
   const [email, setEmail] = useState(profile?.email || '');
   const [phone, setPhone] = useState(profile?.phone || '');
-  const [whatsapp, setWhatsapp] = useState(profile?.phone || '');
-  const [unitOrServiceCount, setUnitOrServiceCount] = useState(3);
+  const [unitOrServiceCount, setUnitOrServiceCount] = useState(1);
   const [portfolioSummary, setPortfolioSummary] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submittedNotice, setSubmittedNotice] = useState<string | null>(null);
@@ -137,16 +139,16 @@ export default function BecomePartnerPortal({
       ),
       benefits: [
         t(
-          'Заявки приходят уже оплаченными — искать клиентов не нужно',
-          'Pre-paid orders with zero ad spend'
+          'Получайте обращения и проверяйте статус оплаты каждого заказа',
+          'Receive enquiries and check payment status for each order'
         ),
         t(
           'Сроки ответа и отзывы видны в кабинете',
           'Verified Partner badge with SLA tracking and repeat client retention'
         ),
         t(
-          'Расчёты в USD, THB, EUR и RUB',
-          'Multi-currency pricing visibility across USD, THB, EUR & RUB'
+          'Цены в разных валютах, учёт в USD',
+          'Display prices in multiple currencies with USD accounting'
         ),
       ],
     },
@@ -164,16 +166,16 @@ export default function BecomePartnerPortal({
       ),
       benefits: [
         t(
-          'Показ на главной и в сезонных подборках',
+          'Возможность попасть в подборку на главной',
           'Eligible for Hero Spotlight merchandising & seasonal member deals'
         ),
         t(
-          'Защита от отмен и понятные условия брони',
+          'Условия отмены и бронирования',
           'Transparent cancellation terms'
         ),
         t(
-          'Ваши программы видят гости, которые уже забронировали жильё',
-          'Cross-sold directly to confirmed villa & resort guests on-island'
+          'Клиенты могут найти программу через общий поиск',
+          'Guests can discover your offers through marketplace search'
         ),
       ],
     },
@@ -195,7 +197,8 @@ export default function BecomePartnerPortal({
       return;
     }
 
-    if (!companyName.trim() || !contactName.trim() || !email.trim() || !phone.trim() || !portfolioSummary.trim()) {
+    if (submitting) return;
+    if (companyName.trim().length < 2 || !contactName.trim() || !email.trim() || phone.trim().length < 3 || portfolioSummary.trim().length < 2) {
       setErrorMsg(
         t(
           'Заполните название, контакты и описание ваших объектов или услуг.',
@@ -212,12 +215,9 @@ export default function BecomePartnerPortal({
         contactName: contactName.trim(),
         email: email.trim(),
         phone: phone.trim(),
-        whatsapp: whatsapp.trim() || phone.trim(),
+        whatsapp: phone.trim(),
         destinationId,
-        districtsServed:
-          selectedDistricts.length > 0
-            ? selectedDistricts
-            : [selectedDest?.neighborhoods?.[0]?.name || 'Island-wide'],
+        districtsServed: selectedDistricts,
         track: selectedTrack,
         calendarPreference,
         portfolioSummary: portfolioSummary.trim(),
@@ -229,6 +229,7 @@ export default function BecomePartnerPortal({
           'Partner application submitted for Admin review. We will confirm your commission terms and activate your Partner Console.'
         )
       );
+      document.getElementById('partner-form')?.scrollIntoView({block:'start'});
       setCompanyName('');
       setPortfolioSummary('');
     } catch (err) {
@@ -256,16 +257,25 @@ export default function BecomePartnerPortal({
           </p>
           <h1 className="text-page text-[#14171A]">
             {t(
-              'Станьте партнёром — к вам придут клиенты, которые нам доверяют',
-              'Become a Partner — reach international visitors under one trusted marketplace'
+              'Разместите своё предложение',
+              'List your property, service or experience'
             )}
           </h1>
           <p className="text-sm text-[#5E666E] max-w-2xl leading-relaxed">
             {t(
-              'Сдавайте и продавайте виллы и апартаменты, предлагайте местные услуги или морские прогулки. Витрину, расчёты в разных валютах, продвижение и защиту сделок мы берём на себя.',
-              'List villas and condos for short-term rent, long-term lease, or sale, or offer verified local services and sea experiences. We manage storefront demand, multi-currency conversion, promotions, and booking confirmation.'
+              'Выберите направление и отправьте анкету. После одобрения откройте кабинет, добавьте предложение и отправьте его на модерацию. После публикации оно появится в поиске.',
+              'Choose a category and apply. Once approved, open your workspace, add a listing and submit it for review. Published listings appear in search.'
             )}
           </p>
+          <div className="flex flex-wrap gap-2">
+            {!isAuthenticated && <button type="button" onClick={onRequireAuth} className="min-h-11 px-4 rounded-xl bg-teal-900 text-white text-sm">
+              {t('Войти через Google','Sign in with Google')}
+            </button>}
+            <button type="button" className="min-h-11 px-4 rounded-xl border border-teal-800 text-teal-900 text-sm"
+              onClick={()=>document.getElementById('partner-form')?.scrollIntoView({block:'start'})}>
+              {t('Перейти к анкете','Go to application')}
+            </button>
+          </div>
         </div>
 
         <div className="lg:col-span-4 bg-white border border-[#14171A]/[0.08] rounded-2xl p-5 space-y-3 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
@@ -316,16 +326,6 @@ export default function BecomePartnerPortal({
                 )}
               </p>
             </div>
-            {myPartnerAccounts.some((p) => p.status === 'approved') && (
-              <button
-                type="button"
-                onClick={onOpenPartnerConsole}
-                className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-              >
-                <span>{t('Открыть кабинет партнёра', 'Open Partner Console')}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -367,6 +367,16 @@ export default function BecomePartnerPortal({
                       : t('Стандартная комиссия', 'Standard vertical rate')}
                   </span>
                 </div>
+            {acc.status === 'approved' && (
+              <button
+                type="button"
+                onClick={() => onOpenPartnerConsole(acc)}
+                className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <span>{t('Открыть кабинет партнёра', 'Open Partner Console')}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
                 {acc.adminNotes && (
                   <p className="text-[11px] text-[#424950] pt-1">
                     {t('Комментарий админа', 'Admin note')}: {acc.adminNotes}
@@ -386,6 +396,7 @@ export default function BecomePartnerPortal({
             <button
               key={track.id}
               type="button"
+              aria-pressed={isSelected}
               onClick={() => setSelectedTrack(track.id)}
               className={`text-left p-6 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-5 ${
                 isSelected
@@ -431,6 +442,7 @@ export default function BecomePartnerPortal({
       {/* Structured Partner Application Form */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <form
+          id="partner-form" style={{scrollMarginTop:150}}
           onSubmit={handleSubmit}
           className="lg:col-span-8 bg-white border border-[#14171A]/[0.08] rounded-2xl p-6 space-y-6 shadow-[0_2px_14px_rgba(20,23,26,0.04)]"
         >
@@ -446,20 +458,25 @@ export default function BecomePartnerPortal({
                 )}
               </p>
             </div>
-            <span className="text-xs font-mono font-semibold text-[#0F4C4C]">
-              {tracks.find((tr) => tr.id === selectedTrack)?.title}
-            </span>
+            <label className="text-xs font-semibold text-teal-900 w-full">
+              {t('Направление партнёрства','Partner category')}
+              <select className="block mt-1 w-full rounded-xl border p-3" value={selectedTrack}
+                onChange={e=>setSelectedTrack(e.target.value as PartnerTrack)}>
+                {tracks.map(track=><option key={track.id} value={track.id}>{track.title}</option>)}
+              </select>
+              <span className="block mt-2">{tracks.find(track=>track.id===selectedTrack)?.rateSummary}</span>
+            </label>
           </div>
 
           {submittedNotice && (
-            <div className="p-3.5 rounded-xl bg-[#ECF7F2] border border-[#157F56]/25 text-xs text-[#157F56] flex items-center gap-2 font-medium">
+            <div role="status" className="p-3.5 rounded-xl bg-[#ECF7F2] border border-[#157F56]/25 text-xs text-[#157F56] flex items-center gap-2 font-medium">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{submittedNotice}</span>
             </div>
           )}
 
           {errorMsg && (
-            <div className="p-3.5 rounded-xl bg-[#FDECEC] border border-[#C53030]/25 text-xs text-[#C53030] font-medium">
+            <div role="alert" className="p-3.5 rounded-xl bg-[#FDECEC] border border-[#C53030]/25 text-xs text-[#C53030] font-medium">
               {errorMsg}
             </div>
           )}
@@ -472,7 +489,7 @@ export default function BecomePartnerPortal({
               <input
                 type="text"
                 required
-                value={companyName}
+                maxLength={160} value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
                 placeholder={t('Напр., Andaman Luxury Villas', 'e.g. Andaman Luxury Villas')}
                 className="w-full bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl px-3 py-2 text-[#14171A] placeholder:text-[#7C848D] focus:border-[#0F4C4C] outline-none"
@@ -486,7 +503,7 @@ export default function BecomePartnerPortal({
               <input
                 type="text"
                 required
-                value={contactName}
+                maxLength={120} value={contactName}
                 onChange={(e) => setContactName(e.target.value)}
                 placeholder={t('Имя и фамилия', 'Full name')}
                 className="w-full bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl px-3 py-2 text-[#14171A] placeholder:text-[#7C848D] focus:border-[#0F4C4C] outline-none"
@@ -498,7 +515,7 @@ export default function BecomePartnerPortal({
               <input
                 type="email"
                 required
-                value={email}
+                maxLength={160} value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="partner@domain.com"
                 className="w-full bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl px-3 py-2 text-[#14171A] placeholder:text-[#7C848D] focus:border-[#0F4C4C] outline-none"
@@ -512,10 +529,10 @@ export default function BecomePartnerPortal({
               <input
                 type="text"
                 required
-                value={phone}
+                inputMode="tel" autoComplete="tel" maxLength={60} value={phone}
                 onChange={(e) => {
                   setPhone(e.target.value);
-                  if (!whatsapp) setWhatsapp(e.target.value);
+
                 }}
                 placeholder="+66 80 000 0000"
                 className="w-full bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl px-3 py-2 text-[#14171A] placeholder:text-[#7C848D] font-mono focus:border-[#0F4C4C] outline-none"
@@ -563,7 +580,7 @@ export default function BecomePartnerPortal({
           {selectedDest && selectedDest.neighborhoods.length > 0 && (
             <div className="space-y-2 text-xs">
               <span className="text-[#5E666E] font-medium block">
-                {t('Районы работы', 'Districts Served (Canonical Registry)')}
+                {t('Районы работы (необязательно)', 'Districts served (optional)')}
               </span>
               <div className="flex flex-wrap gap-2">
                 {selectedDest.neighborhoods.map((n) => {
@@ -572,6 +589,8 @@ export default function BecomePartnerPortal({
                     <button
                       key={n.name}
                       type="button"
+                      disabled={!active && selectedDistricts.length >= 15}
+                      aria-pressed={active}
                       onClick={() => toggleDistrict(n.name)}
                       className={`px-3 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer ${
                         active
@@ -649,7 +668,7 @@ export default function BecomePartnerPortal({
             <textarea
               required
               rows={4}
-              value={portfolioSummary}
+              maxLength={1500} value={portfolioSummary}
               onChange={(e) => setPortfolioSummary(e.target.value)}
               placeholder={t(
                 'Какие у вас объекты, планировки, что сдаётся или продаётся, ссылки на фото или лицензии',
@@ -681,7 +700,7 @@ export default function BecomePartnerPortal({
                 {submitting
                   ? t('Отправляем…', 'Submitting...')
                   : !isAuthenticated
-                    ? t('Войти и отправить заявку', 'Sign In & Submit Application')
+                    ? t('Войти, затем подтвердить заявку', 'Sign in, then confirm application')
                     : t('Отправить заявку партнёра', 'Submit Partner Application')}
               </span>
             </button>

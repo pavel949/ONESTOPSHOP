@@ -3641,6 +3641,7 @@ export async function submitPartnerApplication(params: {
 export interface ListingAssignment {
   collection: 'properties' | 'catalogOfferings' | 'serviceProviders' | 'stays' | 'charters';
   id: string;
+  expectedOwnerId?: string;
 }
 
 export async function updatePartnerAccountAdmin(params: {
@@ -3655,70 +3656,84 @@ export async function updatePartnerAccountAdmin(params: {
   const cleanId = sanitizeId(params.partnerId);
   try {
     const partnerRef = doc(db, 'partnerAccounts', cleanId);
-    const partnerSnap = await getDoc(partnerRef);
-    const batch = writeBatch(db);
-
-    const patch: Record<string, unknown> = {
-      status: params.status,
-      verificationTier: params.verificationTier,
-      updatedAt: serverTimestamp(),
-    };
-    if (params.commissionOverridePct === null) patch.commissionOverridePct = deleteField();
-    if (typeof params.commissionOverridePct === 'number' && Number.isFinite(params.commissionOverridePct)) {
-      patch.commissionOverridePct = Math.min(50, Math.max(0, Number(params.commissionOverridePct)));
-    }
-    if (params.adminNotes !== undefined) {
-      patch.adminNotes = clampStr(params.adminNotes, 1000);
-    }
-    batch.update(partnerRef, patch);
-
-    if (params.status === 'approved' && partnerSnap.exists()) {
-      const partnerData = partnerSnap.data() as PartnerAccount;
-      if (partnerData.userId) {
-        const targetUid = sanitizeId(partnerData.userId);
-        const profRef = doc(db, 'users', targetUid, 'private', 'profile');
-        const profSnap = await getDoc(profRef);
-        if (profSnap.exists()) {
-          const prof = profSnap.data() as UnifiedUserProfile;
-          const grantedRole: PlatformRole =
-            partnerData.track === 'property_owner' ? 'owner' : 'provider';
-          const currentRoles = Array.isArray(prof.activeRoles) ? prof.activeRoles : ['tourist'];
-          const nextRoles = currentRoles.includes(grantedRole)
-            ? currentRoles
-            : [...currentRoles, grantedRole].slice(0, 8);
-          const currentTags = Array.isArray(prof.segmentationTags) ? prof.segmentationTags : [];
-          const nextTags = currentTags.includes('Verified Partner')
-            ? currentTags
-            : [...currentTags, 'Verified Partner'].slice(0, 15);
-          batch.update(profRef, {
-            activeRoles: nextRoles,
-            segmentationTags: nextTags,
-            updatedAt: serverTimestamp(),
-          });
+    await runTransaction(db, async batch => {
+      const partnerSnap = await batch.get(partnerRef);
+      if (!partnerSnap.exists()) throw new Error('missing partner');
+      const account = partnerSnap.data() as PartnerAccount;
+      const assignments = params.assignListings || [];
+      if (assignments.length > 100) throw new Error('too many assignments');
+      const targetCollection = account.track === 'property_owner' ? 'properties'
+        : account.track === 'service_provider' ? 'serviceProviders' : 'catalogOfferings';
+      const targetUid = sanitizeId(account.userId);
+      const profRef = doc(db, 'users', targetUid, 'private', 'profile');
+      const note = doc(db, 'users', targetUid, 'notifications', `partner_${cleanId}_approved`);
+      const approved = params.status === 'approved';
+      const profSnap = approved ? await batch.get(profRef) : null;
+      const notify = approved && account.status !== 'approved' && !(await batch.get(note)).exists();
+      if (approved) {
+        for (const item of assignments) {
+          if (item.collection !== targetCollection || item.id !== sanitizeId(item.id)) throw new Error('wrong market');
+          const listing = await batch.get(doc(db, item.collection, item.id));
+          if (!listing.exists() || listing.get('destinationId') !== account.destinationId ||
+            (item.expectedOwnerId && listing.get('ownerId') !== item.expectedOwnerId) ||
+            (listing.get('partnerId') && listing.get('partnerId') !== cleanId)) throw new Error('stale listing');
         }
-        for (const item of (params.assignListings || []).slice(0, 100)) {
-          batch.update(doc(db, item.collection, sanitizeId(item.id)), {
-            ownerId: targetUid,
-            updatedAt: serverTimestamp(),
-          });
-        }
-        const assigned = params.assignListings?.length || 0;
-        // A saved agreement must never overwrite an existing read-only notification.
-        const note = doc(db, 'users', targetUid, 'notifications', `partner_${cleanId}_approved`);
-        if (partnerData.status !== 'approved' && !(await getDocFromServer(note)).exists()) batch.set(note, {
-          id: `partner_${cleanId}_approved`,
-          kind: 'partner_approved',
-          titleRu: 'Партнёрский кабинет активирован',
-          titleEn: 'Your partner account is active',
-          bodyRu: assigned ? `Вам передано объектов: ${assigned}. Заявки будут приходить в кабинет.` : 'Добавьте объекты, чтобы получать заявки.',
-          bodyEn: assigned ? `${assigned} listing(s) assigned to you. Requests will arrive in your cabinet.` : 'Add your listings to start receiving requests.',
-          read: false,
-          createdAt: serverTimestamp(),
-        });
       }
-    }
 
-    await batch.commit();
+      const patch: Record<string, unknown> = {
+        status: params.status,
+        verificationTier: params.verificationTier,
+        updatedAt: serverTimestamp(),
+      };
+      if (params.commissionOverridePct === null) patch.commissionOverridePct = deleteField();
+      if (typeof params.commissionOverridePct === 'number' && Number.isFinite(params.commissionOverridePct)) {
+        patch.commissionOverridePct = Math.min(50, Math.max(0, Number(params.commissionOverridePct)));
+      }
+      if (params.adminNotes !== undefined) {
+        patch.adminNotes = clampStr(params.adminNotes, 1000);
+      }
+      batch.update(partnerRef, patch);
+
+      if (approved) {
+          if (profSnap?.exists()) {
+            const prof = profSnap.data() as UnifiedUserProfile;
+            const grantedRole: PlatformRole =
+              account.track === 'property_owner' ? 'owner' : 'provider';
+            const currentRoles = Array.isArray(prof.activeRoles) ? prof.activeRoles : ['tourist'];
+            const nextRoles = currentRoles.includes(grantedRole)
+              ? currentRoles
+              : [...currentRoles, grantedRole].slice(0, 8);
+            const currentTags = Array.isArray(prof.segmentationTags) ? prof.segmentationTags : [];
+            const nextTags = currentTags.includes('Verified Partner')
+              ? currentTags
+              : [...currentTags, 'Verified Partner'].slice(0, 15);
+            batch.update(profRef, {
+              activeRoles: nextRoles,
+              segmentationTags: nextTags,
+              updatedAt: serverTimestamp(),
+            });
+          }
+          for (const item of assignments) {
+            batch.update(doc(db, item.collection, sanitizeId(item.id)), {
+              ownerId: targetUid,
+              partnerId: cleanId,
+              updatedAt: serverTimestamp(),
+            });
+          }
+          const assigned = params.assignListings?.length || 0;
+          // A saved agreement must never overwrite an existing read-only notification.
+          if (notify) batch.set(note, {
+            id: `partner_${cleanId}_approved`,
+            kind: 'partner_approved',
+            titleRu: 'Партнёрский кабинет активирован',
+            titleEn: 'Your partner account is active',
+            bodyRu: assigned ? `Вам передано объектов: ${assigned}. Заявки будут приходить в кабинет.` : 'Добавьте объекты, чтобы получать заявки.',
+            bodyEn: assigned ? `${assigned} listing(s) assigned to you. Requests will arrive in your cabinet.` : 'Add your listings to start receiving requests.',
+            read: false,
+            createdAt: serverTimestamp(),
+          });
+      }
+    });
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `partnerAccounts/${cleanId}`);
   }

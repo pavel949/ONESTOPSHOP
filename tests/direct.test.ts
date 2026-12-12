@@ -888,3 +888,19 @@ it('OSS-01: a public-looking seed cannot create a supplier order or expose calen
   await db.doc('stays/stay_1').set({approvalStatus:'approved'});
   assert.equal((await fetch(origin+'/api/ical/stay_1.ics')).status,404);
 });
+
+it('linked supplier terms price a new service order and preserve the original snapshot', async () => {
+  const contract = db.collection('partnerAccounts').doc();
+  await contract.set({userId:users.supplier.uid,status:'approved',commissionOverridePct:12.5,destinationId:'phuket',track:'service_provider'});
+  const listing = db.collection('serviceProviders').doc();
+  await listing.set({id:listing.id,ownerId:users.supplier.uid,partnerId:contract.id,approvalStatus:'approved',
+    destinationId:'phuket',name:'QA legal',category:'legal',priceAmount:135});
+  const id = await create({...input(),listingId:listing.id,amountUsd:135});
+  const snapshot = await order(id,'admin');
+  assert.equal((await db.doc('directOrders/' + id).get()).get('commissionRatePct'),12.5);
+  assert.equal(snapshot.commissionUsd,17); // existing whole-USD commission policy
+  assert.equal(snapshot.collectedUsd,0);
+  await contract.update({commissionOverridePct:10});
+  assert.equal((await order(id,'admin')).commissionUsd,17);
+  await command('buyer',{id,action:'cancel',reason:'End test'});
+});

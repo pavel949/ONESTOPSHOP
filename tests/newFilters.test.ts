@@ -142,6 +142,9 @@ cases('services', services, [
   ['unknown area resets',{areaFilter:'missing'},['care','visa']],
   ['5 seats maximum',{carCapacityFilter:'up_to_5'},['sedan'],'scopedCars'],
   ['6 seats minimum + location',{carCapacityFilter:'mpv_6_plus',areaFilter:'Kata'},['van'],'scopedCars'],
+  ['district excludes providers with unknown coverage',{areaFilter:'Kata'},[],'filteredProviders'],
+  ['in-house excludes vehicles without team assignment',{teamFilter:'inhouse'},[],'scopedCars'],
+  ['district is exact for cars',{areaFilter:'Kata',carCharters:[{...base,id:'near',category:'car',area:'Kata Noi'}]},[],'scopedCars'],
   ['monthly excludes cars',{billingFilter:'monthly'},[],'scopedCars'],
 ]);
 

@@ -47,7 +47,7 @@ import { matchesBilingualQuery, useLanguage } from '../i18n';
 import GooglePlacesSearchInput from './GooglePlacesSearchInput';
 import { useCurrency } from '../currency';
 import { InstantPriceConverter } from './CurrencyConverterWidget';
-import PropertyMedia from './PropertyMedia';
+import MarketplaceMedia from './MarketplaceMedia';
 import {
   CheckoutSettlementPanel,
   resolvePromoDiscountPct,
@@ -465,7 +465,8 @@ export default function ServicesMarketplace({
   }, [direct, canSubmitDirect, canSubmitPlatform, submittedReference, submittingPayment]);
 
   const filteredProviders = scopedProviders.filter((prov) => {
-    if (teamFilter === 'inhouse') return false;
+    // Provider records have no district. Only offers with confirmed coverage match a specific district.
+    if (effectiveAreaFilter !== 'All' || teamFilter === 'inhouse') return false;
     const isMonthlyProvider =
       /(?:^|[^\p{L}])(?:mo|months?|monthly|мес|месяц|ежемесячно)(?!\p{L})/iu.test(prov.priceRate || '');
     if (billingFilter === 'monthly' && !isMonthlyProvider) return false;
@@ -491,8 +492,8 @@ export default function ServicesMarketplace({
   const hasInventory = scopedProviders.length > 0 || scopedOfferings.length > 0 || carCharters.some(c => c.destinationId === destinationId && c.category === "car");
   const scopedCars = carCharters.filter((c) => {
     if (c.destinationId !== destinationId || c.category !== 'car') return false;
-    if (billingFilter === 'monthly') return false;
-    if (effectiveAreaFilter !== 'All' && !c.area.toLowerCase().includes(effectiveAreaFilter.toLowerCase())) {
+    if (teamFilter === 'inhouse' || billingFilter === 'monthly') return false;
+    if (effectiveAreaFilter !== 'All' && c.area !== effectiveAreaFilter) {
       return false;
     }
     if (carCapacityFilter === 'up_to_5' && c.capacity > 5) return false;
@@ -809,7 +810,7 @@ export default function ServicesMarketplace({
       setCreateMsg(
         isAdmin
           ? t('Сервис опубликован в каталоге.', 'Service published live to the marketplace.')
-          : t('Заявка партнёра отправлена на проверку администратору.', 'Partner application submitted for Admin review.')
+          : t('Услуга отправлена на модерацию.', 'Service submitted for review.')
       );
       setNewProv({
         name: '',
@@ -893,7 +894,7 @@ export default function ServicesMarketplace({
             className="px-4 py-2.5 bg-white border border-[#14171A]/[0.14] hover:border-[#0F4C4C] text-[#14171A] hover:text-[#0F4C4C] rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>{isAdmin ? t('Добавить сервис', 'Add Service') : t('Стать партнёром', 'Register Partner')}</span>
+            <span>{isAdmin ? t('Добавить сервис', 'Add Service') : t('Добавить услугу', 'Add a service')}</span>
           </button>
           )}</>}
       />
@@ -1021,7 +1022,10 @@ export default function ServicesMarketplace({
                   ))}
                 </select>
 
-                {showCarsSection && (
+                {effectiveAreaFilter !== 'All' && scopedProviders.length > 0 && (
+                  <span>{t('Услуги без указанного района скрыты.', 'Services without a district are hidden.')}</span>
+                )}
+                {showCarsSection && carCharters.some(c=>c.destinationId===destinationId && c.category==="car") && (
                   <select
                     aria-label={t('Вместимость авто', 'Vehicle seats')}
                     value={carCapacityFilter}
@@ -1147,16 +1151,7 @@ export default function ServicesMarketplace({
                       key={car.id}
                       className="bg-white border border-[#14171A]/[0.08] rounded-2xl overflow-hidden hover:border-[#0F4C4C]/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] flex flex-col justify-between group"
                     >
-                      <div className="aspect-[16/9] bg-[#F2EFE9] overflow-hidden">
-                        <PropertyMedia
-                          id={car.id}
-                          imageSrc={car.image}
-                          title={car.title}
-                          area={car.area}
-                          destinationId={destinationId}
-                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                        />
-                      </div>
+                      <MarketplaceMedia kind="car" listing={car} />
                       <div className="p-4 space-y-2.5">
                         <div className="flex items-center justify-between text-xs text-[#5E666E]">
                           <span className="text-[#A57A22] font-semibold">{car.area}</span>
@@ -1949,7 +1944,7 @@ export default function ServicesMarketplace({
                 <span className="font-display font-semibold text-sm text-[#14171A]">
                   {isAdmin
                     ? t(`Добавить сервис (${destinationName})`, `Publish Service in ${destinationName}`)
-                    : t(`Заявка партнёра (${destinationName})`, `Register Partner in ${destinationName}`)}
+                    : t(`Новая услуга (${destinationName})`, `New service in ${destinationName}`)}
                 </span>
                 <button
                   type="button"

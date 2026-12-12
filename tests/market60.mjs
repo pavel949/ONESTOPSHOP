@@ -22,7 +22,47 @@ try {
       else await p.getByText(({services:"Legal QA",stays:"Rental QA",experiences:"Kayak QA",investments:"Assignment QA"})[tab],{exact:true}).first().waitFor();
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       console.log('PASS',tab,state);
-      await p.screenshot({path:'/tmp/market60/'+tab+state+'.png',fullPage:true});
+      await p.screenshot({path:'/tmp/market60/'+tab+state+'.png',fullPage:true,animations:'disabled'});
+      if(state!=='published') return;
+      const controls={
+        services:[/Уборка, кондиционер/,'Legal QA'],
+        experiences:[/Катамаран, гольф/,'Kayak QA'],
+        investments:[/Номер, название/,'Assignment QA'],
+        stays:[/Район, название/,'Rental QA'],
+      };
+      const [placeholder,title]=controls[tab];
+      const field=p.getByPlaceholder(placeholder).first();
+      const card=p.getByText(title,{exact:true}).first();
+      await field.fill('NoSuchListing61');
+      await card.waitFor({state:'hidden'});
+      await field.fill(title.split(' ')[0]);
+      await card.waitFor();
+      await field.fill('');
+      if(tab==='experiences'){
+        await p.getByText('Фото пока нет',{exact:true}).first().waitFor();
+        const size=p.getByLabel('Размер группы',{exact:true});
+        await size.selectOption('12+');
+        await card.waitFor({state:'hidden'});
+        await size.selectOption('7-12');
+        await card.waitFor();
+        const pricing=p.getByLabel('Формат оплаты',{exact:true});
+        await pricing.selectOption('private_group');
+        await card.waitFor({state:'hidden'});
+        await pricing.selectOption('per_guest');
+        await card.waitFor();
+      }
+      for(const width of [360,390,430,768,1024,1280,1440,1920]){
+        await p.setViewportSize({width,height:850});
+        assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),tab+' '+width);
+      }
+      await p.setViewportSize({width:360,height:740});
+      console.log('PASS search and eight widths',tab);
+      await p.getByRole('link',{name:'Разместить предложение'}).tap();
+      await p.getByRole('button',{name:'Перейти к анкете'}).tap();
+      const track=p.getByLabel('Направление партнёрства');
+      assert.equal(await track.inputValue(),tab==='services'?'service_provider':tab==='experiences'?'experience_operator':'property_owner');
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      console.log('PASS partner navigation',tab);
     };
     for(const tab of ['services','experiences','stays','investments'])await visit(tab,'empty');
   const batch=db.batch(), destinationId='phuket';

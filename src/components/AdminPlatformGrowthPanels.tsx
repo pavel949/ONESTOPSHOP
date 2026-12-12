@@ -104,12 +104,12 @@ export default function AdminPlatformGrowthPanels({
   /** Listings a partner of this track can take over; key = `${collection}:${id}`. */
   const listingsForTrack = (acc: PartnerAccount) => {
     if (acc.track === 'property_owner') {
-      return propertyComplexes.map((p) => ({ key: `properties:${p.id}`, title: `${p.title} · ${p.area}`, ownerId: p.ownerId }));
+      return propertyComplexes.filter(row => row.destinationId === acc.destinationId && (!row.partnerId || row.partnerId === acc.id)).map((p) => ({ key: `properties:${p.id}`, title: `${p.title} · ${p.area}`, ownerId: p.ownerId, partnerId: p.partnerId }));
     }
     if (acc.track === 'experience_operator') {
-      return catalogOfferings.map((o) => ({ key: `catalogOfferings:${o.id}`, title: `${o.title} · ${o.area}`, ownerId: o.ownerId }));
+      return catalogOfferings.filter(row => row.destinationId === acc.destinationId && (!row.partnerId || row.partnerId === acc.id)).map((o) => ({ key: `catalogOfferings:${o.id}`, title: `${o.title} · ${o.area}`, ownerId: o.ownerId, partnerId: o.partnerId }));
     }
-    return serviceProviders.map((sp) => ({ key: `serviceProviders:${sp.id}`, title: sp.name, ownerId: sp.ownerId }));
+    return serviceProviders.filter(row => row.destinationId === acc.destinationId && (!row.partnerId || row.partnerId === acc.id)).map((sp) => ({ key: `serviceProviders:${sp.id}`, title: sp.name, ownerId: sp.ownerId, partnerId: sp.partnerId }));
   };
 
   // Promo Creator state
@@ -170,7 +170,9 @@ export default function AdminPlatformGrowthPanels({
           nextStatus === 'approved'
             ? (assignByPartner[acc.id] || []).map((key) => {
                 const [collection, id] = key.split(':');
-                return { collection: collection as ListingAssignment['collection'], id };
+                const listing = listingsForTrack(acc).find(item => item.key === key);
+                if (!listing) throw new Error('stale listing');
+                return { collection: collection as ListingAssignment['collection'], id, expectedOwnerId: listing.ownerId };
               })
             : undefined,
       });
@@ -325,7 +327,7 @@ export default function AdminPlatformGrowthPanels({
                       </div>
                       <div className="text-xs text-[#5E666E]">
                         {acc.contactName} · {acc.email} · {acc.phone} · {acc.destinationId} (
-                        {acc.districtsServed.join(', ')}) · {acc.unitOrServiceCount}{' '}
+                        {acc.districtsServed.join(', ') || t('район не указан','district unspecified')}) · {acc.unitOrServiceCount}{' '}
                         {t('позиций', 'listings')}
                       </div>
                     </div>
@@ -408,11 +410,11 @@ export default function AdminPlatformGrowthPanels({
 
                     <div className="space-y-1 sm:col-span-2">
                       <span className="text-[#5E666E] block">
-                        {t('Передать объекты партнёру (заявки пойдут ему)', 'Assign listings (their requests route to this partner)')}
+                        {t('Привязать к договору. Сохранение передаст выбранные позиции партнёру и применит его условия к новым заказам.', 'Link to agreement. Saving transfers selected listings to this partner and applies their terms to future orders.')}
                       </span>
                       <div className="max-h-36 overflow-y-auto rounded-md border border-[#14171A]/[0.1] divide-y divide-[#14171A]/[0.06]">
                         {listingsForTrack(acc).map((item) => {
-                          const owned = item.ownerId === acc.userId;
+                          const owned = item.ownerId === acc.userId && item.partnerId === acc.id;
                           const picked = (assignByPartner[acc.id] || []).includes(item.key);
                           return (
                             <label key={item.key} className="flex items-center gap-2 px-2.5 py-1.5 cursor-pointer">
@@ -431,6 +433,7 @@ export default function AdminPlatformGrowthPanels({
                                 }
                               />
                               <span className="truncate">{item.title}</span>
+                              {!owned && item.ownerId === acc.userId && <span>{t('Без договора','Unlinked')}</span>}
                               {owned && <span className="ml-auto text-[11px] text-emerald-500">{t('Уже у партнёра', 'Assigned')}</span>}
                             </label>
                           );

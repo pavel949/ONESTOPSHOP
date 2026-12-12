@@ -522,7 +522,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
         ...(isAdmin
           ? [{ id: 'promos' as const, label: t('Промо-менеджер', 'Promo Manager'), badge: activePromosCount, icon: Megaphone }]
           : []),
-        { id: 'verticals', label: t('Конструктор вертикалей', 'Vertical Builder'), icon: Layers },
+        { id: 'verticals', label: isAdmin ? t('Конструктор вертикалей', 'Vertical Builder') : t('Категории каталога', 'Catalog categories'), icon: Layers },
       ],
     },
     {
@@ -542,15 +542,15 @@ Internal statement only. Not a tax receipt or proof of transfer.
     {
       title: t('Операции и 24/7', 'Operations & 24/7'),
       items: [
-        {
-          id: 'admin',
+        ...(isAdmin ? [{
+          id: 'admin' as const,
           label: t('Модерация и заявки', 'Moderation & Enquiries'),
           badge: pendingTotal + openEnquiriesCount,
           icon: ShieldAlert,
-        },
+        }] : []),
         {
           id: 'dispatch',
-          label: t('Диспетчер 24/7 SOS', '24/7 SOS Dispatch'),
+          label: isAdmin ? t('Диспетчер 24/7 SOS', '24/7 SOS Dispatch') : t('Мои обращения SOS', 'My SOS requests'),
           badge: openSosCount,
           icon: AlertTriangle,
         },
@@ -3479,7 +3479,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       disabled={savingService}
                       className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md cursor-pointer"
                     >
-                      {savingService ? 'Saving...' : isAdmin ? 'Publish Live' : 'Submit Application'}
+                      {savingService ? t('Сохранение…','Saving…') : isAdmin ? t('Опубликовать','Publish Live') : t('Отправить на модерацию','Submit for review')}
                     </button>
                   </div>
                 </form>

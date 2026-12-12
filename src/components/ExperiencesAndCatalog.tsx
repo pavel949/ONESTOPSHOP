@@ -34,7 +34,7 @@ import {
   PlatformPromotion,
   ReviewRecord,
 } from '../types';
-import PropertyMedia from './PropertyMedia';
+import MarketplaceMedia from './MarketplaceMedia';
 import { useCurrency } from '../currency';
 import { pickText, pickList } from '../domain/localize';
 import { matchesBilingualQuery, useLanguage } from '../i18n';
@@ -869,15 +869,7 @@ export default function ExperiencesAndCatalog({
                 className="bg-white border border-[#14171A]/[0.08] hover:border-[#0F4C4C]/35 rounded-2xl overflow-visible flex flex-col justify-between transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_28px_rgba(20,23,26,0.07)] group"
               >
                 <div>
-                  <div className="aspect-[4/3] w-full bg-[#F2EFE9] overflow-hidden rounded-t-2xl">
-                    <PropertyMedia
-                      id={off.id}
-                      title={off.title}
-                      area={off.area}
-                      destinationId={off.destinationId}
-                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                    />
-                  </div>
+                  <MarketplaceMedia kind="experience" listing={off} />
                   <div className="p-5 space-y-2.5">
                     <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#5E666E]">
                       <span className="text-[#A57A22] font-semibold">
@@ -1010,15 +1002,7 @@ export default function ExperiencesAndCatalog({
                 className="bg-white border border-[#14171A]/[0.08] hover:border-[#0F4C4C]/35 rounded-2xl overflow-visible flex flex-col justify-between transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_28px_rgba(20,23,26,0.07)] group"
               >
                 <div>
-                  <div className="aspect-[4/3] w-full bg-[#F2EFE9] overflow-hidden rounded-t-2xl">
-                    <PropertyMedia
-                      id={ch.id}
-                      title={ch.title}
-                      area={ch.area}
-                      destinationId={ch.destinationId}
-                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                    />
-                  </div>
+                  <MarketplaceMedia kind="yacht" listing={ch} />
                   <div className="p-5 space-y-2">
                     <div className="flex items-center gap-1.5 text-xs text-[#5E666E]">
                       <span className="text-[#A57A22] font-semibold inline-flex items-center gap-1">
