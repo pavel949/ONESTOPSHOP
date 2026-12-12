@@ -1,3 +1,4 @@
+import { validateDestination } from '../domain/destinationPolicy';
 import { isDemoDocument } from '../data/seedPaths';
 import { commitCrmReply } from './crmThread';
 import { fingerprint, operation } from '../domain/intent';
@@ -1941,6 +1942,7 @@ export async function updateCrmLeadPipelineStage(
 }
 
 export async function saveDestinationPreset(config: DestinationConfig): Promise<void> {
+  validateDestination(config);
   const destId = sanitizeId(config.id);
   try {
     await setDoc(doc(db, 'destinations', destId), {
@@ -1950,6 +1952,7 @@ export async function saveDestinationPreset(config: DestinationConfig): Promise<
       currencyCode: clampStr(config.currencyCode || 'USD', 10),
       currencySymbol: clampStr(config.currencySymbol || '$', 8),
       flagUrl: clampStr(config.flagUrl || '', 32),
+      ...(config.policy ? { policy: config.policy } : {}),
       visas: (config.visas || []).slice(0, 20),
       ownershipRules: (config.ownershipRules || []).slice(0, 10),
       paymentMethods: (config.paymentMethods || []).slice(0, 15),

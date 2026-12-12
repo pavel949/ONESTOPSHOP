@@ -1,3 +1,4 @@
+import { policyFor } from '../domain/destinationPolicy';
 import React from 'react';
 import { DestinationConfig } from '../types';
 import { useLanguage, localizeDestinationName, localizeDestinationCountry } from '../i18n';
@@ -11,6 +12,8 @@ export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSection
   const destId = destination?.id || 'phuket';
   const name = localizeDestinationName(destId, destination?.name || 'Phuket', lang);
   const country = localizeDestinationCountry(destId, destination?.country || 'Thailand', lang);
+  const policy = destination && policyFor(destination);
+  const rental = policy?.str;
   const topVisa = destination?.visas?.[0];
   const condoRule = destination?.ownershipRules?.find((r) => r.assetType === 'condo');
   const villaRule = destination?.ownershipRules?.find((r) => r.assetType === 'villa');
@@ -57,18 +60,24 @@ export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSection
         `С какими визами и бытовыми вопросами мы помогаем (${name})?`,
         `Which visa pathways and everyday household services are supported in ${name}?`
       ),
-      a: t(
-        `Основные визовые программы: ${
-          topVisa?.label || 'DTV / Виза цифрового кочевника'
-        } (${topVisa?.duration || '180 дней'}, ориентировочная пошлина $${
-          topVisa?.costUsd || 350
-        }). Через каталог также можно вызвать клининг, ремонт кондиционеров, повара, водителя или русскоговорящих юристов.`,
-        `Primary residency streams include ${
-          topVisa?.label || 'Digital Nomad & Long-Stay Visas'
-        } (${topVisa?.duration || '180 days'}, est. filing $${
-          topVisa?.costUsd || 350
-        }). Residents can also dispatch deep housekeeping, AC maintenance, private chefs, drivers, and vetted immigration/legal counsel.`
-      ),
+      a: [
+        topVisa && topVisa.label,
+        t('Уточните сроки, требования и сборы в консульстве.', 'Confirm eligibility, duration and fees with the consulate.'),
+        policy?.visaSource,
+      ].filter(Boolean).join(' '),
+    },
+    {
+      q: t('Какие правила краткосрочной аренды действуют?', 'What are the short-term rental rules?'),
+      a: !rental || rental.status === 'review'
+        ? t('Уточните разрешение на аренду и минимальный срок у местных властей.',
+            'Confirm rental permissions and minimum stay with local authorities.')
+        : [
+            rental.status === 'prohibited' ? t('Запрещена.', 'Prohibited.') :
+              rental.status === 'licensed' ? t('Нужна лицензия.', 'Licence required.') : t('Есть ограничения.', 'Restrictions apply.'),
+            rental.status !== 'prohibited' && rental.minimumNights &&
+              t(`Минимум ночей — ${rental.minimumNights}.`, `Minimum nights — ${rental.minimumNights}.`),
+            rental.requirements, rental.source,
+          ].filter(Boolean).join(' '),
     },
     {
       q: t(

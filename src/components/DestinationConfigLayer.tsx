@@ -1,3 +1,5 @@
+import RegionalPolicyFields from './RegionalPolicyFields';
+import { defaultPolicy, policyFor, validateDestination } from '../domain/destinationPolicy';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -69,6 +71,7 @@ export default function DestinationConfigLayer({
   const [neighborhoods, setNeighborhoods] = useState<NeighborhoodConfig[]>([]);
   const [pointsOfInterest, setPointsOfInterest] = useState<string[]>([]);
   const [languages, setLanguages] = useState<string[]>([]);
+  const [policy, setPolicy] = useState(() => defaultPolicy(activeDestinationId));
   const [partners, setPartners] = useState<PartnerEcosystemConfig[]>([]);
 
   const [tempPoi, setTempPoi] = useState('');
@@ -83,12 +86,12 @@ export default function DestinationConfigLayer({
   });
 
   const [newVisa, setNewVisa] = useState({
-    type: 'nomad',
+    type: 'other',
     label: '',
-    duration: '180 days',
-    costUsd: 350,
-    renewalTerms: 'Extendable in-country',
-    popularFor: 'Remote Workers',
+    duration: '',
+    costUsd: 0,
+    renewalTerms: '',
+    popularFor: '',
     requirementText: '',
   });
 
@@ -104,6 +107,7 @@ export default function DestinationConfigLayer({
   const currentDest = destinations.find((d) => d.id === selectedDestId) || destinations[0];
 
   const syncEditStates = (dest: DestinationConfig) => {
+    setPolicy(policyFor(dest));
     setVisas(dest.visas || []);
     setOwnershipRules(dest.ownershipRules || []);
     setPaymentMethods(dest.paymentMethods || []);
@@ -139,64 +143,14 @@ export default function DestinationConfigLayer({
     setNewDestName('');
     setNewCountry('Thailand');
 
-    setVisas([
-      {
-        type: 'nomad',
-        label: 'Remote Worker Residency',
-        requirements: ['Remote income contract', 'Savings ledger'],
-        duration: '1 Year',
-        costUsd: 250,
-        renewalTerms: 'Annual review',
-        popularFor: 'Freelancers',
-      },
-    ]);
-    setOwnershipRules([
-      {
-        assetType: 'condo',
-        quotaPercent: 49,
-        leaseLimitYears: 30,
-        renewalsAllowed: true,
-        legalMechanism: 'Foreign Freehold Title Deed',
-      },
-      {
-        assetType: 'villa',
-        leaseLimitYears: 30,
-        renewalsAllowed: true,
-        legalMechanism: 'Registered Leasehold Deed',
-      },
-    ]);
-    setPaymentMethods([
-      {
-        id: 'bank_wire',
-        name: 'Standard Bank Wire',
-        type: 'bank_transfer',
-        provider: 'Local Central Bank',
-        settlementTime: '1-2 Days',
-        commissionRate: 0.01,
-        escrowSla: 'Released on SLA proof',
-      },
-    ]);
-    setNeighborhoods([
-      {
-        name: 'Sunrise Bay',
-        description: 'Scenic coast with luxury condominiums.',
-        airportDistanceKm: 15,
-        vibe: 'Quiet/Premium',
-        nearbySchools: ['International Academy'],
-        averagePricePerMonth: 2500,
-      },
-    ]);
-    setPointsOfInterest(['Local Central Hospital', 'Marina Club']);
+    setPolicy(defaultPolicy(''));
+    setVisas([]);
+    setOwnershipRules([]);
+    setPaymentMethods([]);
+    setNeighborhoods([]);
+    setPointsOfInterest([]);
     setLanguages(['English']);
-    setPartners([
-      {
-        id: 'partner_legal_1',
-        name: 'Sovereign Law Chamber',
-        category: 'legal',
-        commissionRate: 0.12,
-        slaResponseMin: 20,
-      },
-    ]);
+    setPartners([]);
   };
 
   const handleSaveDestination = async (e: React.FormEvent) => {
@@ -213,7 +167,7 @@ export default function DestinationConfigLayer({
 
     const destinationId = isCreatingNew
       ? newDestId.toLowerCase().trim().replace(/\s+/g, '-')
-      : selectedDestId;
+      : currentDest?.id;
     const destinationName = isCreatingNew ? newDestName.trim() : currentDest?.name;
 
     if (!destinationId || !destinationName) {
@@ -221,37 +175,41 @@ export default function DestinationConfigLayer({
       return;
     }
 
+    if (!/^[a-zA-Z0-9_-]{1,120}$/.test(destinationId) ||
+        (isCreatingNew && destinations.some(d=>d.id===destinationId))) {
+      setSaveStatus({type:'error',message:t('Нужен уникальный ключ направления','Use a unique destination key')});
+      return;
+    }
+    const existing = isCreatingNew ? undefined : currentDest;
     const payload: DestinationConfig = {
+      policy,
       id: destinationId,
       name: destinationName,
       country: isCreatingNew ? newCountry : currentDest?.country || 'Thailand',
-      currencyCode: 'USD',
-      currencySymbol: '$',
-      flagUrl: '',
+      currencyCode: existing?.currencyCode || 'USD',
+      currencySymbol: existing?.currencySymbol || '$',
+      flagUrl: existing?.flagUrl || '',
       visas,
       ownershipRules,
       paymentMethods,
       neighborhoods,
       pointsOfInterest,
       languages,
-      localizationKeys: currentDest?.localizationKeys || {
-        taxLabel: 'Local VAT (7%)',
-        taxRate: 0.07,
+      localizationKeys: existing?.localizationKeys || {
+        taxLabel: 'Tax review required',
+        taxRate: 0,
         disclaimerText: 'Subject to local real estate ownership laws.',
       },
-      partners:
-        partners.length > 0
-          ? partners
-          : [
-              {
-                id: `law_${destinationId}`,
-                name: 'Verified Legal Partners',
-                category: 'legal',
-                commissionRate: 0.1,
-                slaResponseMin: 30,
-              },
-            ],
+      partners,
     };
+    try {
+      validateDestination(payload);
+    } catch {
+      setSaveStatus({ type:'error', message:t(
+        'Проверьте валюты, ссылки HTTPS, визы, партнёров и требования аренды.',
+        'Check currency codes, HTTPS sources, visas, partners and rental requirements.') });
+      return;
+    }
 
     setSaving(true);
     try {
@@ -311,13 +269,13 @@ export default function DestinationConfigLayer({
   };
 
   const addVisaItem = () => {
-    if (!newVisa.label.trim()) return;
+    if (!newVisa.label.trim() || !newVisa.duration.trim()) return;
     setVisas([
       ...visas,
       {
         type: newVisa.type,
         label: newVisa.label.trim(),
-        requirements: newVisa.requirementText ? [newVisa.requirementText.trim()] : ['Official vetting'],
+        requirements: newVisa.requirementText.split(';').map(v=>v.trim()).filter(Boolean),
         duration: newVisa.duration,
         costUsd: newVisa.costUsd,
         renewalTerms: newVisa.renewalTerms,
@@ -325,12 +283,12 @@ export default function DestinationConfigLayer({
       },
     ]);
     setNewVisa({
-      type: 'nomad',
+      type: 'other',
       label: '',
-      duration: '180 days',
-      costUsd: 350,
-      renewalTerms: 'Extendable in-country',
-      popularFor: 'Remote Workers',
+      duration: '',
+      costUsd: 0,
+      renewalTerms: '',
+      popularFor: '',
       requirementText: '',
     });
   };
@@ -557,6 +515,8 @@ export default function DestinationConfigLayer({
               </div>
             )}
 
+            <RegionalPolicyFields policy={policy} change={setPolicy} partners={partners}
+              setPartners={setPartners} editable={isAdmin && !saving}/>
             {/* 1. Visas */}
             <div className="space-y-4">
               <div className="flex gap-2 items-center text-[#14171A] border-b border-[#14171A]/[0.06] pb-2">
@@ -583,6 +543,7 @@ export default function DestinationConfigLayer({
                       )}
                     </div>
 
+                    <p>{rule.requirements.join(" · ")}</p>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                       <div>
                         <span className="text-[#5E666E] block">{t('Длительность', 'Duration')}</span>
@@ -610,6 +571,12 @@ export default function DestinationConfigLayer({
                   <div className="bg-[#FAF8F4] p-4 rounded-lg border border-[#14171A]/[0.06] text-xs space-y-3">
                     <span className="font-medium text-[#5E666E] block">{t('Добавить визу', 'Add visa definition')}</span>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <label>{t('Сбор, USD','Fee in USD')}
+                        <input className="w-full border p-2" type="number" min="0" step="0.01" value={newVisa.costUsd}
+                          onChange={e=>setNewVisa({...newVisa,costUsd:e.target.valueAsNumber})}/></label>
+                      <label>{t('Продление','Renewal terms')}
+                        <input className="w-full border p-2" value={newVisa.renewalTerms}
+                          onChange={e=>setNewVisa({...newVisa,renewalTerms:e.target.value})}/></label>
                       <input
                         type="text"
                         placeholder={t('Название визы (напр. Non-O пенсионная)', 'Visa label (e.g. Non-O Retiree)')}

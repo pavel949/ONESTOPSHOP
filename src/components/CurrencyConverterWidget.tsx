@@ -1,3 +1,5 @@
+import { regionalCurrencies } from "../domain/destinationPolicy";
+import type { DestinationConfig } from "../types";
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeftRight, Check, ChevronDown } from 'lucide-react';
 import { CurrencyCode, useCurrency } from '../currency';
@@ -352,7 +354,7 @@ export const InstantPriceConverter: React.FC<InstantPriceConverterProps> = ({
 export default CurrencyConverterWidget;
 
 /** The one app-wide currency control (header). */
-export const HeaderCurrencySelect: React.FC = () => {
+export const HeaderCurrencySelect: React.FC<{destination?: DestinationConfig}> = ({destination}) => {
   const { currency, availableCurrencies, setCurrency } = useCurrency();
   const { t } = useLanguage();
   return (
@@ -363,7 +365,7 @@ export const HeaderCurrencySelect: React.FC = () => {
         onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
         className="h-9 pl-3 pr-7 bg-white border border-[#14171A]/[0.12] hover:border-[#0F4C4C]/40 rounded-full text-xs font-mono font-semibold text-[#14171A] appearance-none cursor-pointer outline-none"
       >
-        {availableCurrencies.map((c) => (
+        {regionalCurrencies(availableCurrencies, destination).map((c) => (
           <option key={c.code} value={c.code}>
             {c.code}
           </option>

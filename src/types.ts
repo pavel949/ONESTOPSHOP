@@ -413,6 +413,7 @@ export interface PartnerEcosystemConfig {
 }
 
 export interface DestinationConfig {
+  policy?: import("./domain/destinationPolicy").DestinationPolicy;
   id: string;
   name: string;
   country: string;

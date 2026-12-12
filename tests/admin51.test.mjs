@@ -224,6 +224,14 @@ test('92 destination admin write only', async () => {
   await denied(user.saveDestinationPreset(config));
   await admin.saveDestinationPreset(config);
   assert.equal((await read('destinations', destinationId)).currencyCode, 'EUR');
+  const policy = {version:1, visaSource:'', str:{status:'review',minimumNights:null,source:'',requirements:''},
+    payments:{localCurrency:'EUR',presentment:['EUR','USD'],settlement:'USD'}};
+  await denied(user.saveDestinationPreset({...config, policy}));
+  await admin.saveDestinationPreset({...config, policy});
+  assert.deepEqual((await read('destinations', destinationId)).policy, policy);
+  const stored = await read("destinations", destinationId);
+  await denied(setDoc(doc(db,"destinations",destinationId),{...stored,updatedAt:serverTimestamp(),
+    policy:{...policy,payments:{...policy.payments,settlement:"EUR"}}}));
 });
 
 test('96,97 property create and edit', async () => {

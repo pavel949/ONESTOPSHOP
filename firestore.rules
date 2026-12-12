@@ -62,6 +62,26 @@ service cloud.firestore {
     }
 
     // --- VALIDATION BLUEPRINTS ---
+    function validLocalPolicy(p) {
+      let r = p.str;
+      let m = p.payments;
+      return p.keys().hasOnly(['version','str','payments','visaSource']) && p.version == 1
+        && p.visaSource is string && p.visaSource.size() <= 500
+        && (p.visaSource == '' || p.visaSource.matches('https://.+'))
+        && r.keys().hasOnly(['status','minimumNights','source','requirements'])
+        && r.status in ['review','licensed','restricted','prohibited']
+        && (r.minimumNights == null || (r.minimumNights is int && r.minimumNights >= 1 && r.minimumNights <= 365))
+        && r.requirements is string && r.requirements.size() <= 1000
+        && r.source is string && r.source.size() <= 500
+        && (r.source == '' || r.source.matches('https://.+'))
+        && (r.status == 'review' || (r.source != '' && r.requirements != ''))
+        && m.keys().hasOnly(['localCurrency','presentment','settlement'])
+        && m.settlement == 'USD' && m.localCurrency.matches('[A-Z]{3}')
+        && m.presentment is list && m.presentment.size() <= 12
+        && m.presentment.toSet().size() == m.presentment.size()
+        && m.presentment.hasAll(['USD',m.localCurrency]);
+    }
+
     function isValidDestination(data) {
       return data.keys().hasAll([
           'id', 'name', 'country', 'currencyCode', 'currencySymbol',
@@ -69,7 +89,7 @@ service cloud.firestore {
           'pointsOfInterest', 'languages', 'localizationKeys', 'partners', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'id', 'name', 'country', 'currencyCode', 'currencySymbol', 'flagUrl',
+          'id', 'name', 'country', 'currencyCode', 'currencySymbol', 'flagUrl', 'policy',
           'visas', 'ownershipRules', 'paymentMethods', 'neighborhoods',
           'pointsOfInterest', 'languages', 'localizationKeys', 'partners', 'updatedAt'
         ])
@@ -79,6 +99,7 @@ service cloud.firestore {
         && data.currencyCode is string && data.currencyCode.size() >= 1 && data.currencyCode.size() <= 10
         && data.currencySymbol is string && data.currencySymbol.size() >= 1 && data.currencySymbol.size() <= 8
         && (!('flagUrl' in data) || (data.flagUrl is string && data.flagUrl.size() <= 32))
+        && (!('policy' in data) || validLocalPolicy(data.policy))
         && data.visas is list && data.visas.size() <= 20
         && data.ownershipRules is list && data.ownershipRules.size() <= 10
         && data.paymentMethods is list && data.paymentMethods.size() <= 15

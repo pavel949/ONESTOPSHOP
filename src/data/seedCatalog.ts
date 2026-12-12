@@ -1,3 +1,4 @@
+import { defaultPolicy } from '../domain/destinationPolicy';
 import { withSeedRu } from './seedRu';
 import {
   DestinationConfig,
@@ -19,6 +20,7 @@ import { applySeedStructure, type SeedStructure } from './seedStructure';
 export const SEED_DESTINATIONS: DestinationConfig[] = [
   {
     id: 'phuket',
+    policy: defaultPolicy('phuket'),
     name: 'Phuket',
     country: 'Thailand',
     currencyCode: 'USD',

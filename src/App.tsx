@@ -2390,7 +2390,7 @@ function AppContent() {
               </button>
 
               <span className="hidden sm:inline-flex">
-                <HeaderCurrencySelect />
+                <HeaderCurrencySelect destination={activeDestination} />
               </span>
 
               {liveUid && (
