@@ -462,8 +462,7 @@ export async function ensureUserAccount(
 // 4. Fetch Catalogs (ABAC-compliant: public approved + owner's own + all for admin)
 export async function fetchDestinations(): Promise<DestinationConfig[]> {
   try {
-    const snap = await getDocs(query(collection(db, 'destinations'), limit(25)));
-    return snap.docs.map((d) => d.data() as DestinationConfig);
+    return (await getAllPages<DestinationConfig>('destinations')).map(row => row.data);
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'destinations');
   }
@@ -2000,10 +1999,7 @@ export async function fetchPropertyComplexes(
 export async function fetchPropertyUnits(propertyId: string): Promise<PropertyUnit[]> {
   const cleanId = sanitizeId(propertyId);
   try {
-    const snap = await getDocs(
-      query(collection(db, 'properties', cleanId, 'unitTypes'), limit(30))
-    );
-    return snap.docs.map((d) => d.data() as PropertyUnit);
+    return (await getAllPages<PropertyUnit>(`properties/${cleanId}/unitTypes`)).map(row => row.data);
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, `properties/${cleanId}/unitTypes`);
   }
@@ -3704,12 +3700,9 @@ export async function updatePartnerAccountAdmin(params: {
 // --- 18. ADMIN PROMO MANAGER & MERCHANDISING CAMPAIGNS ---
 export async function fetchPromotions(isAdmin = false): Promise<PlatformPromotion[]> {
   try {
-    const qRef = isAdmin
-      ? query(collection(db, 'promotions'), limit(100))
-      : query(collection(db, 'promotions'), where('isActive', '==', true), limit(60));
-    const snap = await getDocs(qRef);
-    return snap.docs
-      .map((d) => d.data() as PlatformPromotion)
+    const rows = await getAllPages<PlatformPromotion>('promotions',
+      ...(isAdmin ? [] : [where('isActive', '==', true)]));
+    return rows.map(row => row.data)
       .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
   } catch {
     return [];
