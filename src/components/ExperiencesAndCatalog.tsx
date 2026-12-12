@@ -162,7 +162,10 @@ function parseDurationHours(label: string): number {
   const match = lower.match(/(\d+(?:[.,]\d+)?)\s*(minutes?|mins?|мин[а-я]*|hours?|hrs?|h|час[а-я]*|ч)(?!\p{L})/u);
   if (!match) return NaN;
   const value = Number(match[1].replace(',', '.'));
-  return /^(min|мин)/.test(match[2]) ? value / 60 : value;
+  if (/^(min|мин)/.test(match[2])) return value / 60;
+  const rest = lower.slice((match.index ?? 0) + match[0].length);
+  const minutes = rest.match(/^\s*(\d+)\s*(?:minutes?|mins?|мин[а-я]*)(?!\p{L})/u);
+  return value + Number(minutes?.[1] || 0) / 60;
 }
 
 function hasIncludedTransfer(off: CatalogOffering): boolean {
@@ -367,7 +370,7 @@ export default function ExperiencesAndCatalog({
     // Fleet records lack guided-tour subcategories, operator and inclusion flags.
     if (selectedSubcategory !== 'All' || inHouseOnly || transferOnly ||
         (durationFilter !== 'all' && durationFilter !== 'full_day')) return [];
-    return charters.filter((c) => {
+    const fleet = charters.filter((c) => {
       if (c.destinationId !== destinationId || c.category !== 'yacht') return false;
       if (c.capacity < minGuests) return false;
       if (capacityFilter === '3-6' && c.capacity < 3) return false;
@@ -381,7 +384,11 @@ export default function ExperiencesAndCatalog({
       }
       return true;
     });
-  }, [charters, destinationId, capacityFilter, minGuests, pricingScopeFilter, searchQuery, dateFilter,
+    if (sortBy === 'price_asc') return fleet.sort((a, b) => a.pricePerDay - b.pricePerDay);
+    if (sortBy === 'price_desc') return fleet.sort((a, b) => b.pricePerDay - a.pricePerDay);
+    if (sortBy === 'capacity_desc') return fleet.sort((a, b) => b.capacity - a.capacity);
+    return fleet;
+  }, [charters, sortBy, destinationId, capacityFilter, minGuests, pricingScopeFilter, searchQuery, dateFilter,
     busyOnDate, selectedSubcategory, inHouseOnly, transferOnly, durationFilter]);
 
   const showChartersSection =
@@ -389,6 +396,7 @@ export default function ExperiencesAndCatalog({
     (selectedVerticalId === 'all' || selectedVerticalId === 'sea_programs');
 
   const hasActiveFilters =
+    selectedVerticalId !== 'all' || !includeFleet || Boolean(dateFilter) ||
     Boolean(searchQuery.trim()) ||
     minGuests > 0 || capacityFilter !== 'all' ||
     pricingScopeFilter !== 'all' ||
@@ -399,6 +407,8 @@ export default function ExperiencesAndCatalog({
     selectedSubcategory !== 'All';
 
   const resetAllFilters = () => {
+    setSelectedVerticalId('all');
+    setIncludeFleet(true);
     setSelectedSubcategory('All');
     setSearchQuery('');
     setMinGuests(0);

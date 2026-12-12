@@ -25,7 +25,10 @@ const app = initializeApp({ projectId }, 'offline-test'),
 const clients = ['buyer', 'owner', 'admin'].map((name) => init({ projectId, apiKey: 'demo-test' }, name));
 const store = clientDb(clients[0]);
 connectFirestoreEmulator(store, host.split(':')[0], Number(host.split(':')[1]));
-const base = 'http://127.0.0.1:3177/api/';
+const port = process.env.OFFLINE_TEST_PORT || '3177';
+assert.match(port, /^\d{4,5}$/);
+const origin = 'http://127.0.0.1:' + port;
+const base = origin + '/api/';
 let server: ChildProcess;
 const passwords: string[] = [];
 const ids: string[] = [],
@@ -57,7 +60,7 @@ before(async () => {
   server = spawn('node', ['--import', 'tsx', 'server.ts'], {
     env: {
       ...process.env,
-      PORT: '3177',
+      PORT: port,
       NODE_ENV: 'production',
       LEDGER_PROJECT_ID: projectId,
       PAYMENT_SIGNING_SECRET: crypto.randomUUID(),
@@ -68,7 +71,7 @@ before(async () => {
   });
   for (let j = 0; j < 70; j++) {
     if (
-      await fetch('http://127.0.0.1:3177/readyz')
+      await fetch(origin + '/readyz')
         .then((r) => r.ok)
         .catch(() => false)
     )
@@ -210,7 +213,7 @@ if (process.env.OFFLINE_CHROMIUM)
         port: 5397,
         host: '127.0.0.1',
         strictPort: true,
-        proxy: { '/api': 'http://127.0.0.1:3177' },
+        proxy: { '/api': origin },
       },
       plugins: [
         {
@@ -312,4 +315,54 @@ it('different UTC accounting periods for collection, release and payout', () => 
   assert.equal(offlineSummary([row],'2026-02').earned,1200);
   assert.equal(offlineSummary([row],'2026-02').sent,0);
   assert.equal(offlineSummary([row],'2026-03').sent,8800);
+});
+
+async function queuedPayout() {
+  const { invoiceId, ticketId, receipt } = await order();
+  await call(2, 'ledger/confirm-transfer', receipt);
+  await call(1, 'ledger/fulfill', { invoiceId, ticketId, action: 'accept' });
+  await call(1, 'ledger/fulfill', { invoiceId, ticketId, action: 'complete' });
+  await call(0, 'ledger/release', { invoiceId });
+  return { invoiceId, amountUsd: 88, currency: 'USD', payeeId: ids[1], reference: 'WIRE-' + ticketId };
+}
+
+it('reference integrity: malformed payout numbers cannot claim a document', async () => {
+  const payment = await queuedPayout();
+  for (const reference of ['A  B', 'aß23', '=INVALID', 'A'.repeat(129)]) {
+    await call(2, 'ledger/record-payout', { ...payment, reference }, 409);
+  }
+  assert.equal((await db.doc('payouts/' + payment.invoiceId).get()).get('status'), 'queued');
+  const sent = await call(2, 'ledger/record-payout', payment);
+  assert.equal(sent.duplicate, false);
+  const retry = { ...payment, reference: payment.reference.toLowerCase().replace('-', ' - ') };
+  assert.equal((await call(2, 'ledger/record-payout', retry)).duplicate, true);
+  const second = await queuedPayout();
+  await call(2, 'ledger/record-payout', { ...retry, invoiceId: second.invoiceId }, 409);
+  await call(2, 'ledger/record-payout', second);
+});
+
+it('reference integrity: altered receipt prevents payout and removes the invoice from totals', async () => {
+  const payment = await queuedPayout();
+  const inv = await db.doc('invoices/' + payment.invoiceId).get();
+  const proof = db.doc('auditLog/' + inv.get('confirmationId'));
+  await proof.update({ reference: 'OTHER-PROOF' });
+  assert.equal((await report()).find(row => row.id === payment.invoiceId)?.state, 'review');
+  await call(2, 'ledger/record-payout', payment, 409);
+});
+
+it('reference integrity: tampered refund proof does not qualify as a reconciled return', async () => {
+  const { invoiceId, receipt } = await order();
+  await call(2, 'ledger/confirm-transfer', receipt);
+  await call(2, 'ledger/refund', { invoiceId, refundReference: 'RF-' + invoiceId });
+  await db.doc('auditLog/refund_' + invoiceId).update({ reference: receipt.cashReceipt });
+  assert.equal((await report()).find(row => row.id === invoiceId)?.state, 'review');
+});
+
+it('reference integrity: corrupted disbursement cannot pass as an idempotent retry or sent money', async () => {
+  const payment = await queuedPayout();
+  await call(2, 'ledger/record-payout', payment);
+  const payout = await db.doc('payouts/' + payment.invoiceId).get();
+  await db.doc('offlineDisbursements/' + payout.get('disbursementId')).update({ reference: 'OTHER-DOC' });
+  assert.equal((await report()).find(row => row.id === payment.invoiceId)?.state, 'review');
+  await call(2, 'ledger/record-payout', payment, 409);
 });

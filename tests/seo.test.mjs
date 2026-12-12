@@ -1,0 +1,91 @@
+// After npm run build, run node tests/seo.test.mjs
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { readFileSync, statSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { require } from 'tsx/cjs/api';
+
+const { renderPage } = require('../server/prerender.ts', import.meta.url);
+const { PUBLIC_TABS, buildRobots, buildSitemap } = require('../server/seo.ts', import.meta.url);
+const dist = resolve(process.env.SEO_BUILD_DIR || 'dist');
+const template = readFileSync(resolve(dist, 'index.html'), 'utf8');
+const origin = 'http://localhost:3000';
+
+function one(html, pattern) {
+  const matches = [...html.matchAll(pattern)];
+  assert.equal(matches.length, 1, String(pattern));
+  assert.ok(matches[0][1].trim());
+  return matches[0][1];
+}
+
+test('built fallback metadata does not promise unconfigured payments or promote a preview host', () => {
+  assert.match(template, /<html lang="en">/);
+  assert.doesNotMatch(template, /ais-pre-|FAQPage|PromptPay|Apple Pay|high-yield|vetted/i);
+  assert.match(template, /name="viewport" content="width=device-width/);
+  assert.match(template, /name="robots" content="index, follow"/);
+  assert.match(template, /<title>One-Stop Abroad/);
+  one(template, /name="description" content="([^"]+)"/g);
+  assert.equal(JSON.parse(one(template, /<script type="application\/ld\+json">([\s\S]+?)<\/script>/g))['@type'], 'WebSite');
+});
+
+test('built entrypoint, styles, hero and vendor references resolve to real public assets', () => {
+  for (const ext of ['js', 'css', 'webp']) assert.ok(template.includes('.' + ext + '"'), ext);
+  const assets = [...template.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)];
+  assert.ok(assets.length >= 3);
+  for (const [, asset] of assets) {
+    assert.match(asset, /^\/assets\/[\w.-]+$/);
+    assert.ok(statSync(dist + asset).size > 0, asset);
+  }
+});
+
+for (const lang of ['en', 'ru']) {
+  test('production renderer replaces actual build metadata for all public tabs in ' + lang, () => {
+    for (const tab of ['home', ...PUBLIC_TABS]) {
+      const html = renderPage(template, origin, { lang, tab });
+      assert.equal(one(html, /<html lang="([^"]+)"/g), lang);
+      one(html, /<h1>([^<]+)<\/h1>/g);
+      const title = one(html, /<title>([^<]+)<\/title>/g);
+      const desc = one(html, /name="description" content="([^"]+)"/g);
+      if (lang === 'ru') assert.match(title, /[А-Яа-яЁё]/);
+      for (const prefix of ['og', 'twitter']) {
+        assert.ok(html.includes('"' + prefix + ':title" content="' + title + '"'));
+        assert.ok(html.includes('"' + prefix + ':description" content="' + desc + '"'));
+      }
+      const canonical = one(html, /rel="canonical" href="([^"]+)"/g);
+      assert.equal(canonical, origin + '/?' + (tab === 'home' ? '' : 'tab=' + tab + '&amp;') + 'lang=' + lang);
+      assert.equal(one(html, /property="og:url" content="([^"]+)"/g), canonical);
+      for (const other of ['en', 'ru']) assert.ok(html.includes('hreflang="' + other + '" href="' + canonical.replace('lang=' + lang, 'lang=' + other) + '"'));
+    }
+  });
+}
+
+test('runtime crawler assets use the supplied origin and exclude private tabs', () => {
+  const robots = buildRobots(origin);
+  const xml = buildSitemap(origin, []);
+  assert.ok(robots.includes('Sitemap: ' + origin + '/sitemap.xml'));
+  for (const tab of ['consoles', 'crm-profile', 'destination-config']) {
+    assert.ok(robots.includes('Disallow: /*?*tab=' + tab));
+    assert.ok(!xml.includes('tab=' + tab));
+  }
+  for (const tab of PUBLIC_TABS) assert.ok(xml.includes('<loc>' + origin + '/?tab=' + tab + '</loc>'));
+});
+
+test('first visit matches server language and explicit URL overrides saved preference', () => {
+  const { detectInitialLang } = require('../src/i18n.tsx', import.meta.url);
+  const choose = (search, stored) => detectInitialLang({
+    location: { search },
+    localStorage: { getItem: key => key === 'osa_lang' ? stored : null },
+  });
+  const serverLang = one(renderPage(template, origin, {}), /<html lang="([^"]+)"/g);
+  assert.equal(choose('', null), serverLang);
+  assert.equal(detectInitialLang({location:{search:''}, localStorage:{getItem:()=>null}, navigator:{language:'ru-RU'}}), 'ru');
+  assert.equal(choose('?lang=unknown', null), serverLang);
+  assert.equal(choose('', 'ru'), 'ru');
+  assert.equal(choose('', 'en'), 'en');
+  assert.equal(choose('?lang=en', 'ru'), 'en');
+  assert.equal(choose('?lang=ru', 'en'), 'ru');
+  assert.equal(detectInitialLang({
+    location: { search: '' },
+    get localStorage() { throw Error('storage disabled'); },
+  }), serverLang);
+});

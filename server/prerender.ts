@@ -175,7 +175,11 @@ export function registerPrerender(
   app.get(['/', '/index.html'], async (req: Request, res: Response, next) => {
     try {
       const origin = publicOrigin(appUrl, req.get('host'), req.protocol);
-      const q = { dest: String(req.query.dest ?? ''), tab: String(req.query.tab ?? ''), lang: String(req.query.lang ?? 'ru'), project: String(req.query.project ?? '') };
+      const explicitLang = req.query.lang === 'ru' || req.query.lang === 'en';
+      if (!explicitLang) res.vary('Accept-Language');
+      const firstLanguage = req.get('accept-language')?.split(/[,;]/)[0].trim();
+      const preferred = /^ru(?:-|$)/i.test(firstLanguage ?? '') ? 'ru' : 'en';
+      const q = { dest: String(req.query.dest ?? ''), tab: String(req.query.tab ?? ''), lang: explicitLang ? String(req.query.lang) : preferred, project: String(req.query.project ?? '') };
       const { projectId } = normalizeRequest(q);
       const isPrivate = PRIVATE_TABS.has(q.tab) || Boolean(req.query.checkout || req.query.session_id);
       if ((q.tab && !KNOWN_TABS.has(q.tab) && !PRIVATE_TABS.has(q.tab)) || (q.project && !projectId)) {

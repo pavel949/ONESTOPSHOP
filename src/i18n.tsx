@@ -16,25 +16,22 @@ const LanguageContext = createContext<LanguageContextValue>({
 
 const STORAGE_KEY = 'osa_lang';
 
-function detectInitialLang(): AppLang {
-  if (typeof window === 'undefined') return 'ru';
+// Keep the first visit in sync with server/prerender.ts and the static HTML.
+// Explicit links take priority over this browser's saved language.
+export function detectInitialLang(
+  browser: (Pick<Window, 'location' | 'localStorage'> & {navigator?: Pick<Navigator, 'language'>}) | undefined = typeof window === 'undefined' ? undefined : window
+): AppLang {
+  if (!browser) return 'en';
   try {
-    const urlParams = new URLSearchParams(window.location.search);
-    const paramLang = urlParams.get('lang');
+    const paramLang = new URLSearchParams(browser.location.search).get('lang');
     if (paramLang === 'ru' || paramLang === 'en') return paramLang;
 
-    const stored = window.localStorage.getItem(STORAGE_KEY);
+    const stored = browser.localStorage.getItem(STORAGE_KEY);
     if (stored === 'ru' || stored === 'en') return stored;
-
-    const navLang = (window.navigator.language || '').toLowerCase();
-    if (navLang.startsWith('ru') || navLang.startsWith('uk') || navLang.startsWith('be') || navLang.startsWith('kk')) {
-      return 'ru';
-    }
-    // Platform primary audience is Russian-speaking foreigners abroad; default to RU when ambiguous
-    return 'ru';
   } catch {
-    return 'ru';
+    // Storage may be disabled in embedded previews.
   }
+  return /^ru(?:-|$)/i.test(browser.navigator?.language ?? '') ? 'ru' : 'en';
 }
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {

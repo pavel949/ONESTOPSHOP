@@ -402,7 +402,7 @@ if(mode==='backoffice'){
  const {createdAt,updatedAt,...record}=(await ref.get()).data()!
  const ok=await p.evaluate(async row=>{
  const m=await import('/src/services/unitListings.ts' as string)
- try{await m.saveUnitListing({...row,areaSqm:42});return true}catch{return false}
+ try{const original=(await m.fetchMyListings(row.propertyId,row.ownerId)).find((item:any)=>item.id===row.id);if(!original)return false;await m.saveUnitListing({...row,areaSqm:42},original);return true}catch{return false}
  },record)
  check('edit '+id,[ok,(await ref.get()).get('areaSqm')],[true,42])
  }

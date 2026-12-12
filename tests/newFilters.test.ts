@@ -1,12 +1,12 @@
-import { SERVICE_GROUPS_META } from '../src/utils/platformRegistries';
+import { getBestPromoForTarget, SERVICE_GROUPS_META } from '../src/utils/platformRegistries';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { matchesBilingualQuery } from '../src/i18n';
-import { EMPTY_BUY_CRITERIA, isForSale } from '../src/domain/buySearch';
-import { matchesSaleSearch } from '../src/utils/federatedSearch';
+import { adviseRank, EMPTY_BUY_CRITERIA, isForSale } from '../src/domain/buySearch';
+import { matchesSaleSearch, publishedSalePrice } from '../src/utils/federatedSearch';
 import { getPropertyDisplayCode } from '../src/utils/contactRouting';
 
 // The catalog predicates live inside React components. Execute those declarations verbatim,
@@ -39,8 +39,11 @@ function catalog(component: string, names: string[], defaults: Inputs, extra = '
     assert.ok(names.includes(target));
     const result = runInNewContext(code + '\n' + target, {
       SERVICE_GROUPS_META, promotions: [], destinationId:'phuket', useMemo: (compute: () => unknown) => compute(), matchesBilingualQuery,
-      isForSale, matchesSaleSearch, getPropertyDisplayCode, ...defaults, ...criteria,
+      isForSale, matchesSaleSearch, getPropertyDisplayCode, adviseRank, getEffectiveSalePrice: publishedSalePrice, getBestPromoForTarget, ...defaults, ...criteria,
     }, { timeout: 1000, contextCodeGeneration: {strings:false, wasm:false} });
+    if (typeof result === 'boolean') return [String(result)];
+    if (target === 'advised') return Array.from(result as {item:{id:string}}[], row => row.item.id);
+    if (!Array.isArray(result)) throw new Error('Unexpected result from ' + target);
     return Array.from(result as {id:string}[], row => row.id);
   };
 }
@@ -89,14 +92,14 @@ cases('rentals', rentals, [
 const base = {title:'Beach trip',destinationId:'phuket',area:'Kata',description:'',verticalId:'sea',subcategory:'boat',pricingUnit:'per_person'};
 const inventory = declarations('services/inventory.ts', ['safeKey','inventoryResourceId']);
 const tours = catalog('ExperiencesAndCatalog',
-  ['parseDurationHours','hasIncludedTransfer','scopedCharters','filteredOfferings'], {
+  ['parseDurationHours','hasIncludedTransfer','scopedCharters','showChartersSection','hasActiveFilters','filteredOfferings'], {
     scopedOfferings:[
       {...base,id:'x',capacity:3,durationLabel:'3 h',priceAmount:40,managedByInHouseTeam:true,customAttributes:{transferIncluded:true}},
       {...base,id:'y',capacity:7,durationLabel:'5.5 h',priceAmount:25,description:'No transfer',customAttributes:{transferIncluded:false}},
       {...base,id:'z',capacity:12,durationLabel:'6 h',priceAmount:250,pricingUnit:'per_trip',titleRu:'Круиз'},
     ],
     charters:[{...base,id:'boat',category:'yacht',capacity:7},{...base,id:'car',category:'car',capacity:8}],
-    destinationId:'phuket',selectedVerticalId:'all',selectedSubcategory:'All',inHouseOnly:false,transferOnly:false,
+    destinationId:'phuket',includeFleet:true,selectedVerticalId:'all',selectedSubcategory:'All',inHouseOnly:false,transferOnly:false,
     pricingScopeFilter:'all',dateFilter:'',busyOnDate:null,minGuests:0,capacityFilter:'all',
     durationFilter:'all',searchQuery:'',sortBy:'featured',
   },inventory);
@@ -200,3 +203,97 @@ cases('duration units', tours, [
   ['fractional hours and unknown duration',{durationFilter:'half_day',scopedOfferings:durations},['d2','d6']],
   ['minimum full day is six hours',{durationFilter:'full_day',scopedOfferings:durations},['d3']],
 ]);
+
+// Acceptance matrix 185–218. Exercise the previously unresolved IDs with explicit oracles.
+const ready = ['unknown','high','low'].map((id,index)=>({
+  ...home, id, dealModes:['buy_resale'], minSalePrice:[0,450000,250000][index],
+}));
+const promoted = ['local','foreign','featured','inactive'].map((id,index)=>({
+  ...home,id,kind:'complex',complex:{featuredPriority:index},
+}));
+cases('195 rental sorting', rentals, [
+  ['featured priority without campaigns',{unifiedItems:promoted,sortBy:'recommended'},['inactive','featured','foreign','local']],
+  ['active local promo only',{unifiedItems:promoted,sortBy:'recommended',promotions:[
+    {isActive:true,destinationId:'phuket',targetId:'local',priority:1},
+    {isActive:true,destinationId:'bali',targetId:'foreign',priority:100},
+    {isActive:false,destinationId:'phuket',targetId:'inactive',priority:101},
+  ]},['local','inactive','featured','foreign']],
+  ['night descending',{marketMode:'rent_short',sortBy:'price_desc'},['a','b','c']],
+  ['unknown prices last ascending',{marketMode:'buy',unifiedItems:ready,sortBy:'price_asc'},['low','high','unknown']],
+  ['unknown prices last descending',{marketMode:'buy',unifiedItems:ready,sortBy:'price_desc'},['high','low','unknown']],
+]);
+
+const classes = ['villa','townhouse','condo','resort','serviced_apartment','land'].map((propertyClass,index)=>({
+  ...home,id:propertyClass,propertyClass,dealModes:['buy_resale'],minSalePrice:110000+index*50000,
+}));
+cases('198 property classes', sales, [
+  ['villa includes townhouse',{saleComplexes:classes,criteria:{...EMPTY_BUY_CRITERIA,homeTypes:['villa']}},['villa','townhouse']],
+  ['condo includes resort and serviced apartment',{saleComplexes:classes,criteria:{...EMPTY_BUY_CRITERIA,homeTypes:['condo']}},['condo','resort','serviced_apartment']],
+  ['both classes exclude land',{saleComplexes:classes,criteria:{...EMPTY_BUY_CRITERIA,homeTypes:['condo','villa']}},['villa','townhouse','condo','resort','serviced_apartment']],
+  ['class plus second price band',{saleComplexes:classes,criteria:{...EMPTY_BUY_CRITERIA,homeTypes:['villa'],priceBands:['b2']}},['townhouse']],
+  ['incompatible area',{saleComplexes:classes,criteria:{...EMPTY_BUY_CRITERIA,homeTypes:['condo'],areas:['Rawai']}},[]],
+]);
+
+const recommendations = catalog('InvestmentRealEstate',['filteredProperties','advised'],{
+  saleComplexes: [
+    {...classes[0],id:'yield',projectedYield:9},
+    {...classes[1],id:'plan',projectedYield:8,newDevelopmentSpecs:{downPaymentPct:25}},
+    {...classes[2],id:'ready',projectedYield:7,newDevelopmentSpecs:{constructionStage:'handover_ready'}},
+    {...classes[3],id:'other',area:'Rawai',projectedYield:10},
+    {...classes[4],id:'no-price',minSalePrice:0,projectedYield:15},
+  ],
+  criteriaActive:true,criteria:{...EMPTY_BUY_CRITERIA,advise:true},activeSection:'all',searchIdOrTitle:'',
+  effectiveSelectedArea:'All',selectedDeveloperFilter:'All',
+});
+cases('201 recommendations',recommendations,[
+  ['published prices and weighted rank',{},['other','plan','yield','ready']],
+  ['area applied before ranking',{effectiveSelectedArea:'Kata'},['plan','yield','ready']],
+  ['no recommendations outside requested section',{activeSection:'new_builds'},[]],
+  ['off by default',{criteria:EMPTY_BUY_CRITERIA,criteriaActive:false},[]],
+  ['unmatched query',{searchIdOrTitle:'not-a-property'},[]],
+]);
+
+const tracks=[
+  {...base,id:'sea',verticalId:'sea_programs',subcategory:'Sail',capacity:8,managedByInHouseTeam:true,durationLabel:'3 Hours',customAttributes:{transferIncluded:true}},
+  {...base,id:'sail',verticalId:'sports',subcategory:'Sail',capacity:4,durationLabel:'3 h 30 min',customAttributes:{transferIncluded:false}},
+  {...base,id:'dive',verticalId:'sports',subcategory:'Dive',capacity:7,managedByInHouseTeam:true,durationLabel:'6 ч',customAttributes:{transferIncluded:true}},
+];
+cases('202-211 tracks',tours,[
+  ['202 single vertical',{scopedOfferings:tracks,selectedVerticalId:'sports'},['sail','dive']],
+  ['202 unknown vertical',{scopedOfferings:tracks,selectedVerticalId:'unknown'},[]],
+  ['203 same subcategory in two tracks',{scopedOfferings:tracks,selectedVerticalId:'sports',selectedSubcategory:'Sail'},['sail']],
+  ['203 incompatible subcategory',{scopedOfferings:tracks,selectedVerticalId:'sea_programs',selectedSubcategory:'Dive'},[]],
+  ['204 default visible',{},['true'],'showChartersSection'],
+  ['204 fleet off',{includeFleet:false},['false'],'showChartersSection'],
+  ['204 fleet in marine track',{selectedVerticalId:'sea_programs'},['true'],'showChartersSection'],
+  ['204 fleet not in unrelated category',{selectedVerticalId:'sports'},['false'],'showChartersSection'],
+  ['209 compound hours plus minutes',{scopedOfferings:tracks,durationFilter:'half_day'},['sail']],
+  ['209 fractional hour beyond short duration',{scopedOfferings:tracks,durationFilter:'short'},['sea']],
+  ['210 transfer with subcategory',{scopedOfferings:tracks,selectedSubcategory:'Sail',transferOnly:true},['sea']],
+  ['211 in-house only',{scopedOfferings:tracks,inHouseOnly:true},['sea','dive']],
+  ['211 in-house plus category plus duration',{scopedOfferings:tracks,selectedVerticalId:'sports',inHouseOnly:true,durationFilter:'full_day'},['dive']],
+  ['204 fleet only exposes reset',{includeFleet:false},['true'],'hasActiveFilters'],
+  ['202 vertical only exposes reset',{selectedVerticalId:'sports'},['true'],'hasActiveFilters'],
+  ['206 day only exposes reset',{dateFilter},['true'],'hasActiveFilters'],
+  ['no filters hides reset',{},['false'],'hasActiveFilters'],
+]);
+const yachts = [700,200,500].map((pricePerDay,i)=>({...base,category:'yacht',id:'y'+i,pricePerDay,capacity:[5,9,7][i]}));
+cases('212 yacht sorting',tours,[
+  ['daily price ascending',{charters:yachts,sortBy:'price_asc'},['y1','y2','y0'],'scopedCharters'],
+  ['daily price descending',{charters:yachts,sortBy:'price_desc'},['y0','y2','y1'],'scopedCharters'],
+  ['capacity after booking filter',{charters:yachts,sortBy:'capacity_desc',dateFilter,busyOnDate:new Set(['y1'])},['y2','y0'],'scopedCharters'],
+]);
+
+test('202/204/206 reset restores the default track, fleet, day and all secondary filters', () => {
+  const expected: Inputs = {
+    SelectedVerticalId:'all', IncludeFleet:true, SelectedSubcategory:'All', SearchQuery:'',
+    MinGuests:0, CapacityFilter:'all', DateFilter:'', PricingScopeFilter:'all',
+    DurationFilter:'all', TransferOnly:false, InHouseOnly:false, SortBy:'featured',
+  };
+  const changes: Inputs = {};
+  const setters = Object.fromEntries(Object.keys(expected).map(key =>
+    ['set'+key, (value: unknown) => { changes[key] = value; }]));
+  const code = declarations('components/ExperiencesAndCatalog.tsx', ['resetAllFilters']);
+  runInNewContext(code+'\nresetAllFilters();', setters, {timeout:1000});
+  assert.deepEqual(changes, expected);
+});
