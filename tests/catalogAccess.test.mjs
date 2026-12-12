@@ -184,3 +184,30 @@ test('inactive vertical visible only to admin', async () => {
   assert.equal((await guest.fetchCatalogVerticals()).length, 3);
   assert.equal((await admin.fetchCatalogVerticals(true)).length, 4);
 });
+
+test('OSS-01: persisted samples are hidden, publication 0/0/1/0, stale cache rejected and reconnect recovers', async () => {
+  const {disableNetwork, enableNetwork} = await import('firebase/firestore');
+  const id='stay_1_real_'+crypto.randomUUID();
+  const visible = async () => (await guest.fetchStays()).filter(row=>row.id===id || row.id==='stay_1');
+  async function publish(status) {
+    await env.withSecurityRulesDisabled(async ctx=>{
+      const store=ctx.firestore();
+      const batch=writeBatch(store);
+      batch.set(doc(store,'stays/stay_1'), {id:'stay_1',ownerId:'owner',approvalStatus:'approved'});
+      if (status) batch.set(doc(store,'stays',id), {id,ownerId:'owner',approvalStatus:status});
+      await batch.commit();
+    });
+  }
+  await publish(null);
+  assert.deepEqual(await visible(), []);
+  await publish('pending');
+  assert.deepEqual(await visible(), []);
+  await publish('approved');
+  assert.deepEqual((await visible()).map(row=>row.id), [id]);
+  await disableNetwork(guest.store);
+  try {
+    await publish('pending');
+    await assert.rejects(visible, /offline|unavailable/i);
+  } finally { await enableNetwork(guest.store); }
+  assert.deepEqual(await visible(), []);
+});

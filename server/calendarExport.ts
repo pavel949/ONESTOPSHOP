@@ -1,3 +1,4 @@
+import { isDemoDocument } from '../src/data/seedPaths';
 import { FieldPath, type Firestore } from 'firebase-admin/firestore';
 import { createHash } from 'node:crypto';
 
@@ -8,6 +9,7 @@ const next = (date:string) => new Date(Date.parse(date)+86400000).toISOString().
 // Only export public lock dates. No booking IDs, client details, prices or user-supplied event text.
 export async function calendarExport(db:Firestore, id:string, property:boolean, unitId?:string) {
   const ref = db.collection(property ? 'properties':'stays').doc(id);
+  if (isDemoDocument(ref.parent.id, id)) return null;
   const listing = await ref.get();
   if (listing.get('approvalStatus') !== 'approved') return null;
   let resource = clean(id);

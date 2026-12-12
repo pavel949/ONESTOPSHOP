@@ -82,11 +82,9 @@ import {
   bookCatalogOffering,
   fetchStaffRoster,
   updateStaffShiftStatus,
-  fetchEmergencyRequests,
   createEmergencyRequest,
   dispatchEmergencyRequest,
   cancelOwnEmergencyRequest,
-  fetchCustomerEnquiries,
   createCustomerEnquiry,
   replyToCustomerEnquiry,
   appendEnquiryMessage,
@@ -525,10 +523,18 @@ function AppContent() {
   const canPublish =
     isAdmin || Boolean(profile?.activeRoles?.some((r) => r === 'owner' || r === 'provider'));
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [queueReady, setQueueReady] = useState(false);
+  const [queueRetry, setQueueRetry] = useState(0);
   const liveUid = isAuthenticated ? firebaseUser!.uid : null;
 
   // Live updates: statuses, replies and payments appear without a reload.
   useEffect(() => {
+    setQueueReady(false);
+    setEnquiries([]);
+    setBookings([]);
+    setInvoices([]);
+    setServiceTickets([]);
+    setEmergencyRequests([]);
     if (!liveUid) {
       setNotifications([]);
       return;
@@ -538,10 +544,11 @@ function AppContent() {
       invoices: (rows) => setInvoices(rows.filter((invoice) => !invoice.cancelledAt)),
       serviceTickets: setServiceTickets,
       enquiries: setEnquiries,
+      enquiriesSynced: setQueueReady,
       emergencyRequests: setEmergencyRequests,
       notifications: setNotifications,
     });
-  }, [liveUid, isAdmin]);
+  }, [liveUid, isAdmin, queueRetry]);
 
   const loadGeneration = useRef(0);
   const loadWorkspaceData = useCallback(
@@ -606,8 +613,6 @@ function AppContent() {
             fsVerticals,
             fsOfferings,
             fsStaff,
-            fsSos,
-            fsEnquiries,
             fsPartners,
             fsPromos,
             fsReviews,
@@ -622,26 +627,19 @@ function AppContent() {
             fetchCatalogVerticals(verifiedAdmin),
             fetchCatalogOfferings(user.uid, verifiedAdmin),
             fetchStaffRoster(),
-            fetchEmergencyRequests(user.uid, verifiedAdmin),
-            fetchCustomerEnquiries(user.uid, verifiedAdmin),
             fetchPartnerAccounts(user.uid, verifiedAdmin).catch(() => []),
             fetchPromotions(verifiedAdmin).catch(() => []),
             fetchReviews().catch(() => []),
             verifiedAdmin ? fetchPendingKycUsers().catch(() => []) : Promise.resolve([]),
-            fetchOperationalRecords(user.uid, verifiedAdmin),
+            fetchOperationalRecords(user.uid, verifiedAdmin, true),
           ]);
 
           if (generation !== loadGeneration.current) return;
           applyCatalog(fsStays, fsProviders, fsInvestments, fsCharters, fsComplexes, fsVerticals, fsOfferings, fsStaff, fsPromos);
-          setEmergencyRequests(fsSos);
-          setEnquiries(fsEnquiries);
           setPartnerAccounts(fsPartners);
           setReviews(fsReviews);
           setPendingKycUsers(fsPendingKyc);
-          setBookings(ops.bookings);
-          setServiceTickets(ops.serviceTickets);
           setInvestmentInquiries(ops.investmentInquiries);
-          setInvoices(ops.invoices.filter((invoice) => !invoice.cancelledAt));
           setWorkOrders(ops.workOrders);
           setCrmLeads(ops.crmLeads);
         } else {
@@ -2869,6 +2867,14 @@ function AppContent() {
             onCancelRequest={handleCancelEmergency}
           />
 
+          {liveUid && !queueReady && (
+            <div role="status" className="p-3 text-center">
+              {t('Заявки синхронизируются. Список может быть неполным.', 'Syncing enquiries. The list may be incomplete.')}
+              <button className="ml-3 underline" onClick={() => setQueueRetry(n => n + 1)}>
+                {t('Обновить', 'Refresh')}
+              </button>
+            </div>
+          )}
           {activeTab !== 'home' && catalogNotice}
           {/* Active View */}
           <div className="min-h-[540px] space-y-12">

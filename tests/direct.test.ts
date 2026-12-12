@@ -879,3 +879,12 @@ it('stale offline bookings cannot hide a later expired checkout or cancel an ope
   assert.equal((await open.get()).get('status'),'pending');
   assert.equal((await db.doc('bookings/olderOffline0').get()).get('status'),'pending');
 });
+
+it('OSS-01: a public-looking seed cannot create a supplier order or expose calendar dates', async () => {
+  const sample=db.doc('serviceProviders/prov_1');
+  await sample.set({...(await provider.get()).data(), id:sample.id});
+  await call('buyer','/create',{...input(),listingId:sample.id},409);
+  assert.equal((await db.collection('directOrders').where('listingId','==',sample.id).get()).size,0);
+  await db.doc('stays/stay_1').set({approvalStatus:'approved'});
+  assert.equal((await fetch(origin+'/api/ical/stay_1.ics')).status,404);
+});

@@ -1,3 +1,4 @@
+import { isDemoDocument } from '../src/data/seedPaths';
 import { paymentReference as normalizeReceipt } from '../src/domain/paymentReference';
 /**
  * Server-side settlement ledger.
@@ -73,7 +74,7 @@ export async function listApprovedProjectIds(): Promise<string[]> {
   for (;;) {
     const page = await (ids.length ? base.startAfter(ids[ids.length - 1]) : base).get();
     ids.push(...page.docs.map(project => project.id));
-    if (page.size < pageSize) return ids;
+    if (page.size < pageSize) return ids.filter(id => !isDemoDocument('properties', id));
   }
 }
 
@@ -81,7 +82,7 @@ export async function listApprovedProjectIds(): Promise<string[]> {
 export async function getApprovedProjectSummary(id: string): Promise<{
   id: string; title: string; destinationId?: string; description?: string; area?: string; developer?: string; completionQuarter?: string; minSalePriceUsd?: number; image?: string;
 } | null> {
-  if (!adminDb) return null;
+  if (!adminDb || isDemoDocument('properties', id)) return null;
   const snap = await adminDb.collection('properties').doc(id).get();
   const d = snap.data();
   if (!d || d.approvalStatus !== 'approved' || typeof d.title !== 'string') return null;

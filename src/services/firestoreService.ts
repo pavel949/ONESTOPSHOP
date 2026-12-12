@@ -1,3 +1,4 @@
+import { isDemoDocument } from '../data/seedPaths';
 import { commitCrmReply } from './crmThread';
 import { fingerprint, operation } from '../domain/intent';
 import { track } from '../utils/analytics';
@@ -507,11 +508,17 @@ export async function getAllPages<T extends { id?: string }>(
 
 /** Admin: everything. Others: approved listings plus their own (any status). */
 async function fetchListed<T extends { id?: string }>(col: string, uid?: string, isAdmin = false): Promise<T[]> {
-  if (isAdmin) return (await getAllPages<T>(col)).map((r) => r.data);
+  const preview = import.meta.env?.DEV && import.meta.env?.VITE_CATALOG_PREVIEW === 'true';
   const merged = new Map<string, T>();
-  (await getAllPages<T>(col, where('approvalStatus', '==', 'approved'))).forEach((r) => merged.set(r.id, r.data));
-  if (uid) {
-    (await getAllPages<T>(col, where('ownerId', '==', uid))).forEach((r) => merged.set(r.id, r.data));
+  const add = ({id, data}: {id: string; data: T}) => {
+    if (!preview && (isDemoDocument(col, id) || (data.id && isDemoDocument(col, data.id)))) return;
+    merged.set(id, data);
+  };
+  if (isAdmin) {
+    (await getAllPages<T>(col)).forEach(add);
+  } else {
+    (await getAllPages<T>(col, where('approvalStatus', '==', 'approved'))).forEach(add);
+    if (uid) (await getAllPages<T>(col, where('ownerId', '==', uid))).forEach(add);
   }
   return Array.from(merged.values());
 }
@@ -561,7 +568,7 @@ export async function fetchCharters(
 }
 
 // 5. Fetch Scoped Operational Records
-export async function fetchOperationalRecords(uid: string, isAdmin: boolean) {
+export async function fetchOperationalRecords(uid: string, isAdmin: boolean, liveQueues = false) {
   try {
     const [
       bookingsUser,
@@ -575,16 +582,16 @@ export async function fetchOperationalRecords(uid: string, isAdmin: boolean) {
       workOrdersSnap,
       leadsSnap,
     ] = await Promise.all([
-      isAdmin
+      liveQueues ? null : isAdmin
         ? getDocs(query(collection(db, 'bookings')))
         : getDocs(query(collection(db, 'bookings'), where('userId', '==', uid))),
-      isAdmin
+      liveQueues ? null : isAdmin
         ? Promise.resolve(null)
         : getDocs(query(collection(db, 'bookings'), where('stayOwnerId', '==', uid))),
-      isAdmin
+      liveQueues ? null : isAdmin
         ? getDocs(query(collection(db, 'serviceTickets')))
         : getDocs(query(collection(db, 'serviceTickets'), where('userId', '==', uid))),
-      isAdmin
+      liveQueues ? null : isAdmin
         ? Promise.resolve(null)
         : getDocs(
             query(collection(db, 'serviceTickets'), where('providerOwnerId', '==', uid))
@@ -603,10 +610,10 @@ export async function fetchOperationalRecords(uid: string, isAdmin: boolean) {
               limit(50)
             )
           ),
-      isAdmin
+      liveQueues ? null : isAdmin
         ? getDocs(query(collection(db, 'invoices')))
         : getDocs(query(collection(db, 'invoices'), where('userId', '==', uid))),
-      isAdmin
+      liveQueues ? null : isAdmin
         ? Promise.resolve(null)
         : getDocs(query(collection(db, 'invoices'), where('payeeId', '==', uid))),
       isAdmin
@@ -3288,20 +3295,16 @@ export async function fetchCustomerEnquiries(
   if (!uid) return [];
   try {
     if (isAdmin) {
-      const snap = await getDocs(query(collection(db, 'enquiries')));
+      const snap = await getDocsFromServer(query(collection(db, 'enquiries')));
       return snap.docs.map((d) => d.data() as CustomerEnquiry);
     }
     const [ownSnap, targetSnap] = await Promise.all([
-      getDocs(query(collection(db, 'enquiries'), where('userId', '==', uid))),
-      getDocs(query(collection(db, 'enquiries'), where('targetOwnerId', '==', uid))).catch(
-        () => null
-      ),
+      getDocsFromServer(query(collection(db, 'enquiries'), where('userId', '==', uid))),
+      getDocsFromServer(query(collection(db, 'enquiries'), where('targetOwnerId', '==', uid))),
     ]);
     const map = new Map<string, CustomerEnquiry>();
     ownSnap.docs.forEach((d) => map.set(d.id, d.data() as CustomerEnquiry));
-    if (targetSnap) {
-      targetSnap.docs.forEach((d) => map.set(d.id, d.data() as CustomerEnquiry));
-    }
+    targetSnap.docs.forEach((d) => map.set(d.id, d.data() as CustomerEnquiry));
     return Array.from(map.values());
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'enquiries');

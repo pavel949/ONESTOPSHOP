@@ -1,3 +1,4 @@
+import { isDemoDocument } from '../src/data/seedPaths';
 import { FieldPath, type DocumentData, type Firestore, type Transaction } from 'firebase-admin/firestore';
 import type { DirectInput } from '../src/domain/direct';
 import { charterGrossUsd } from '../src/domain/checkoutPrice';
@@ -134,7 +135,7 @@ export async function rentalQuote(db: Firestore, tx: Transaction, body: DirectIn
   check(
     listing &&
       (listing.id === undefined || listing.id === listingId) &&
-      listing.approvalStatus === 'approved' &&
+      !isDemoDocument(item.ref.parent.id, listingId) && listing.approvalStatus === 'approved' &&
       !listing.managedByTeam &&
       !listing.managedByInHouseTeam &&
       validId(listing.ownerId) &&

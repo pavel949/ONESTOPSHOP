@@ -1,3 +1,4 @@
+import { isDemoDocument } from '../src/data/seedPaths';
 import { rentalQuote } from './rentalQuote';
 import { FieldValue } from 'firebase-admin/firestore';
 import { createHash } from 'node:crypto';
@@ -99,7 +100,7 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
     check(
       listing &&
         (!('id' in listing) || listing.id === listingId) &&
-        listing.approvalStatus === 'approved' &&
+        !isDemoDocument(item.ref.parent.id, listingId) && listing.approvalStatus === 'approved' &&
         listing.managedByInHouseTeam !== true &&
         validId(listing.ownerId) &&
         listing.ownerId !== uid,
