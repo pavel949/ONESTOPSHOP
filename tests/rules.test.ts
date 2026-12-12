@@ -1090,3 +1090,43 @@ describe('payment recipient policies', () => {
     });
   }
 });
+
+describe('rental recipient and protected inventory', () => {
+  for (const source of ['properties','stays','charters','mobility']) {
+    it(source + ': platform default, supplier restriction and listing override', async () => {
+      const collectionName = source === 'mobility' ? 'catalogOfferings' : source;
+      const id = 'rent_item';
+      await env.withSecurityRulesDisabled(async ctx => {
+        const store = ctx.firestore();
+        await setDoc(doc(store,'admins','guestB'),{active:true});
+        await setDoc(doc(store,'catalogVerticals','transport'),{group:'mobility',isActive:true});
+        await setDoc(doc(store,collectionName,id),{
+          id,ownerId:'owner_1',approvalStatus:'approved',verticalId:'transport',dealModes:['rent_long']
+        });
+        await setDoc(doc(store,'bookings','direct_x'),{...booking('pending','direct_x'),directOrderId:'direct_x'});
+        await setDoc(doc(store,'inventoryLocks','rent_item__2027-01-01'),{direct:true,bookingId:'direct_x'});
+      });
+      const buyer = guest(), admin = other();
+      const buy = (key:string) => setDoc(doc(buyer,'bookings',key),{...booking('pending',key),stayId:id});
+      await assertSucceeds(buy('initial'));
+      const path = 'paymentPolicies/'+source;
+      const write = (store:typeof admin, by:string, individual:boolean) => {
+        const policy = individual ? path+'/items/'+id : path;
+        const fields = {recipient:individual?'platform':'supplier',updatedAt:serverTimestamp(),
+          ...(individual ? {ownerId:'owner_1'} : {})};
+        const batch = writeBatch(store);
+        batch.set(doc(store,policy),{...fields,revision:'first'});
+        batch.set(doc(store,policy+'/changes/first'),{...fields,by,previous:individual?'inherit':'platform'});
+        return batch.commit();
+      };
+      await assertFails(write(buyer,'guestA',false));
+      await assertSucceeds(write(admin,'guestB',false));
+      await assertFails(buy('denied'));
+      await assertFails(write(buyer,'guestA',true));
+      await assertSucceeds(write(admin,'guestB',true));
+      await assertSucceeds(buy('restored'));
+      await assertFails(deleteDoc(doc(admin,'bookings','direct_x')));
+      await assertFails(deleteDoc(doc(admin,'inventoryLocks','rent_item__2027-01-01')));
+    });
+  }
+});

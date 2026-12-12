@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { collection, doc, onSnapshot, runTransaction, serverTimestamp, type Firestore } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 
-export type Source = 'serviceProviders' | 'catalogOfferings';
+export type Source = 'serviceProviders' | 'catalogOfferings' | 'stays' | 'properties' | 'charters' | 'mobility';
 export type Recipient = 'both' | 'supplier' | 'platform' | 'inherit';
 type Item = {id:string; ownerId:string};
 type Mode = Exclude<Recipient,'inherit'>;
@@ -13,8 +13,8 @@ export function policyRef(store: Firestore, source: Source, item?: Item) {
   return item ? doc(base,'items',item.id) : base;
 }
 
-export function readMode(data?: Data, item?: Item): Recipient | null {
-  if (!data || (item && item.ownerId !== data.ownerId)) return item ? 'inherit' : 'both';
+export function readMode(data?: Data, item?: Item, source:Source = 'serviceProviders'): Recipient | null {
+  if (!data || (item && item.ownerId !== data.ownerId)) return item ? 'inherit' : (source === 'serviceProviders' || source === 'catalogOfferings' ? 'both' : 'platform');
   const value = data.recipient;
   if (item && value === 'inherit') return value;
   return value === 'supplier' || value === 'platform' || value === 'both' ? value : null;
@@ -27,7 +27,7 @@ export function usePaymentPolicy(source: Source) {
     const ref = policyRef(db,source);
     const options = {includeMetadataChanges:true};
     const stopBase = onSnapshot(ref,options,
-      snap => setBase(snap.metadata.fromCache || snap.metadata.hasPendingWrites ? null : readMode(snap.data())),
+      snap => setBase(snap.metadata.fromCache || snap.metadata.hasPendingWrites ? null : readMode(snap.data(),undefined,source)),
       () => setBase(null));
     const stopItems = onSnapshot(collection(ref,'items'),options,
       snap => setItems(snap.metadata.fromCache || snap.metadata.hasPendingWrites ? null :
@@ -48,7 +48,7 @@ export async function updatePaymentPolicy(store: Firestore, source: Source, next
   const ref = policyRef(store,source,item);
   const log = doc(collection(ref, 'changes'));
   await runTransaction(store, async tx => {
-    if (readMode((await tx.get(ref)).data(),item) !== previous) throw Error('Policy changed');
+    if (readMode((await tx.get(ref)).data(),item,source) !== previous) throw Error('Policy changed');
     const fields = {recipient:next, updatedAt:serverTimestamp(), ...(item ? {ownerId:item.ownerId} : {})};
     tx.set(ref, {...fields, revision:log.id});
     tx.set(log, {...fields, previous, by:uid});

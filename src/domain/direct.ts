@@ -1,6 +1,8 @@
 export type DirectRole = 'buyer' | 'supplier' | 'admin';
 export type DirectAction =
   | 'accept'
+  | 'agreeDeposit'
+  | 'returnDeposit'
   | 'cancel'
   | 'receive'
   | 'complete'
@@ -15,7 +17,10 @@ export type DirectAction =
   | 'message';
 export interface DirectInput {
   requestId: string;
-  source: 'serviceProviders' | 'catalogOfferings';
+  source: 'serviceProviders' | 'catalogOfferings' | 'stays' | 'properties' | 'charters' | 'mobility';
+  durationUnit?: 'days' | 'months';
+  unitId?: string;
+  guestsCount?: number;
   listingId: string;
   quantity: number;
   date: string;
@@ -23,6 +28,19 @@ export interface DirectInput {
   notes?: string;
 }
 export interface DirectOrder {
+  rental?: boolean;
+  lockIds?: string[];
+  endDate?: string;
+  durationUnit?: 'days' | 'months';
+  unitId?: string;
+  guestsCount?: number;
+  depositUsd?: number;
+  depositAgreedAt?: string;
+  depositReceivedAt?: string;
+  depositReturnedAt?: string;
+  depositReturnReference?: string;
+  receivedTotalUsd?: number;
+  refundedTotalUsd?: number;
   quantity: number;
   id: string;
   buyerId: string;
@@ -47,6 +65,7 @@ export interface DirectOrder {
   messages?: { id: string; sender: DirectRole; text: string; at: string }[];
 }
 export interface DirectCommand {
+  depositUsd?: number;
   id: string;
   action: DirectAction;
   messageId?: string;

@@ -211,6 +211,15 @@ interface ConsolesProps {
   }) => Promise<void>;
 }
 
+function eligibleForPaymentPolicy(row: {
+  approvalStatus: string;
+  ownerId: string;
+  managedByTeam?: boolean;
+  managedByInHouseTeam?: boolean;
+}) {
+  return row.approvalStatus === 'approved' && !!row.ownerId && !row.managedByTeam && !row.managedByInHouseTeam;
+}
+
 export default function Consoles({
   stays,
   providers,
@@ -370,9 +379,7 @@ export default function Consoles({
   const primaryStay =
     ownerStays.find((s) => s.id === selectedStayId) || ownerStays[0] || null;
 
-  const ownerBookings = isAdmin
-    ? bookings
-    : bookings.filter((b) => Boolean(currentUid && b.stayOwnerId === currentUid));
+  const ownerBookings = bookings.filter(b => !b.directOrderId && (isAdmin || Boolean(currentUid && b.stayOwnerId === currentUid)));
 
   const providerTickets = isAdmin
     ? tickets
@@ -495,7 +502,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
 
   const pendingPartnersCount = partnerAccounts.filter((p) => p.status === 'pending').length;
   const activePromosCount = promotions.filter((p) => p.isActive).length;
-  const pendingBookingsCount = bookings.filter((b) => b.status === 'pending').length;
+  const pendingBookingsCount = bookings.filter((b) => !b.directOrderId && b.status === 'pending').length;
 
   type ConsoleNavItem = {
     id: typeof consoleView;
@@ -2513,13 +2520,30 @@ Internal statement only. Not a tax receipt or proof of transfer.
           >
             {isAdmin && <StripeReviews />}
             {isAdmin && currentUid && <PaymentPolicySettings listings={[
-              ...providers.filter(p=>p.approvalStatus==='approved').map(p=>({
-                source:'serviceProviders' as const, id:p.id, ownerId:p.ownerId, title:p.name
+              ...providers.filter(eligibleForPaymentPolicy).map(p => ({
+                source: 'serviceProviders' as const, id: p.id, ownerId: p.ownerId,
+                title: lang === 'ru' && p.nameRu || p.name,
               })),
-              ...catalogOfferings.filter(o=>o.approvalStatus==='approved' && !o.managedByInHouseTeam &&
-                catalogVerticals.some(v=>v.id===o.verticalId && v.group==='services' && v.isActive)).map(o=>({
-                source:'catalogOfferings' as const, id:o.id, ownerId:o.ownerId, title:o.title
-              }))
+              ...catalogOfferings.filter(eligibleForPaymentPolicy)
+                .flatMap(o => {
+                  const group = catalogVerticals.find(v => v.id === o.verticalId && v.isActive)?.group;
+                  if (group !== 'services' && group !== 'mobility') return [];
+                  return [{
+                    source: group === 'mobility' ? 'mobility' as const : 'catalogOfferings' as const,
+                    id: o.id, ownerId: o.ownerId, title: lang === 'ru' && o.titleRu || o.title,
+                  }];
+                }),
+              ...propertyComplexes.filter(p => eligibleForPaymentPolicy(p) &&
+                p.dealModes?.some(mode => mode === 'rent_short' || mode === 'rent_long')).map(p => ({
+                source: 'properties' as const, id: p.id, ownerId: p.ownerId, title: p.title,
+              })),
+              ...stays.filter(eligibleForPaymentPolicy).map(s => ({
+                source: 'stays' as const, id: s.id, ownerId: s.ownerId, title: s.title,
+              })),
+              ...charters.filter(eligibleForPaymentPolicy).map(c => ({
+                source: 'charters' as const, id: c.id, ownerId: c.ownerId,
+                title: lang === 'ru' && c.titleRu || c.title,
+              })),
             ]} />}
             {isAdmin && <DirectDesk role="admin" account={currentUid} />}
             {isAdmin && <OfflineDesk onRefresh={onRefresh} t={t} account={currentUid} />}

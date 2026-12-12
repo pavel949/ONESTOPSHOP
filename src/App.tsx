@@ -3037,6 +3037,7 @@ function AppContent() {
                   transition={{ duration: 0.16 }}
                 >
                   <ExperiencesAndCatalog
+                    profile={profile}
                     verticals={catalogVerticals}
                     offerings={market.tours}
                     charters={market.yachts}
@@ -3421,6 +3422,7 @@ function AppContent() {
 
         {/* PHASE 3: CROSS-VERTICAL TRIP BUNDLE DRAWER */}
         <TripBundleDrawer
+          verticals={catalogVerticals}
           isAuthenticated={isAuthenticated}
           customerEmail={profile?.email || firebaseUser?.email || undefined}
           promotions={promotions}

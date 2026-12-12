@@ -413,7 +413,7 @@ export default function CrmProfileHub({
     }
   };
 
-  const myBookings = bookings.filter((b) => b.userId === profile.userId);
+  const myBookings = bookings.filter((b) => !b.directOrderId && b.userId === profile.userId);
   const myTickets = serviceTickets.filter((tk) => tk.userId === profile.userId);
   const myInquiries = inquiries.filter((i) => i.userId === profile.userId);
   const myEnquiries = enquiries.filter((e) => e.userId === profile.userId);

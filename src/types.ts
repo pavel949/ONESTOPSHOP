@@ -115,6 +115,7 @@ export interface ServiceTicket {
 }
 
 export interface BookingRecord {
+  directOrderId?: string;
   id: string;
   userId: string;
   stayId: string;

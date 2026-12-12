@@ -3072,6 +3072,15 @@ export async function bookCatalogOffering(params: {
       }
     } else {
       referenceId = sanitizeId(`expbk_${Date.now()}`);
+      if (vertical?.group === 'mobility') {
+        await stageInventoryLocks({
+          batch, base: inventoryResourceId(offering.id),
+          nights: nightsFor(scheduledDate || today,
+            ['per_day','monthly'].includes(offering.pricingUnit) ? qty : 1,
+            offering.pricingUnit === 'monthly' ? 'months' : 'days'),
+          bookingId: referenceId, userId: uid,
+        });
+      }
       batch.set(doc(db, 'bookings', referenceId), {
         id: referenceId,
         userId: uid,

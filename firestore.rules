@@ -1921,6 +1921,17 @@ service cloud.firestore {
     }
 
     // 6. Real Stay Bookings & Lease Applications
+    function bookingPlatformAllowed(id) {
+      return exists(/databases/$(database)/documents/stays/$(id)) ? platformAllowed('stays',id)
+        : exists(/databases/$(database)/documents/charters/$(id)) ? platformAllowed('charters',id)
+        : exists(/databases/$(database)/documents/properties/$(id)) ? platformAllowed('properties',id)
+        : catalogPlatformAllowed(id);
+    }
+    function catalogPlatformAllowed(id) {
+      let listing = get(/databases/$(database)/documents/catalogOfferings/$(id)).data;
+      let group = get(/databases/$(database)/documents/catalogVerticals/$(listing.verticalId)).data.group;
+      return group != 'services' && (group != 'mobility' || platformAllowed('mobility',id));
+    }
     match /bookings/{bookingId} {
       allow get: if isValidId(bookingId) && isVerifiedUser()
         && (existing().userId == request.auth.uid || existing().stayOwnerId == request.auth.uid || isAdmin());
@@ -1930,15 +1941,10 @@ service cloud.firestore {
         && incoming().id == bookingId
         && incoming().userId == request.auth.uid
         && (incoming().status == 'pending' || (incoming().status == 'escrow' && !ledgerEnforced() && !serverPayment(incoming())))
-        && (
-          exists(/databases/$(database)/documents/stays/$(incoming().stayId))
-          || exists(/databases/$(database)/documents/charters/$(incoming().stayId))
-          || exists(/databases/$(database)/documents/properties/$(incoming().stayId))
-          || exists(/databases/$(database)/documents/catalogOfferings/$(incoming().stayId))
-        )
+        && bookingPlatformAllowed(incoming().stayId)
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
-      allow update: if isVerifiedUser() && isValidId(bookingId) && isValidBooking(incoming())
+      allow update: if isVerifiedUser() && !('directOrderId' in existing()) && isValidId(bookingId) && isValidBooking(incoming())
         && incoming().id == existing().id
         && incoming().userId == existing().userId
         && incoming().stayId == existing().stayId
@@ -1955,12 +1961,12 @@ service cloud.firestore {
               || (existing().stayOwnerId == request.auth.uid && incoming().status in ['escrow', 'active', 'completed', 'cancelled'] && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'cancellationReason', 'updatedAt']))
           ))
         );
-      allow delete: if isAdmin() && isValidId(bookingId) && !ledgerEnforced() && !serverPayment(existing());
+      allow delete: if isAdmin() && !('directOrderId' in existing()) && isValidId(bookingId) && !ledgerEnforced() && !serverPayment(existing());
     }
 
     // 7. Real Service Tickets & Escrow
     match /paymentPolicies/{source} {
-      function supported() { return source in ['serviceProviders', 'catalogOfferings']; }
+      function supported() { return source in ['serviceProviders', 'catalogOfferings','properties','stays','charters','mobility']; }
       function paired(data) {
         let change = /databases/$(database)/documents/paymentPolicies/$(source)/changes/$(data.revision);
         return !exists(change) && getAfter(change).data.recipient == data.recipient;
@@ -1973,11 +1979,15 @@ service cloud.firestore {
         && paired(incoming());
       match /items/{itemId} {
         function listingValid(data) {
-          let listing = get(/databases/$(database)/documents/$(source)/$(itemId)).data;
+          let col = source == 'mobility' ? 'catalogOfferings' : source;
+          let listing = get(/databases/$(database)/documents/$(col)/$(itemId)).data;
           return listing.ownerId == data.ownerId && listing.approvalStatus == 'approved'
             && listing.get('managedByInHouseTeam', false) == false
-            && (source == 'serviceProviders' ||
-              get(/databases/$(database)/documents/catalogVerticals/$(listing.verticalId)).data.group == 'services');
+            && listing.get('managedByTeam',false) == false
+            && (source in ['serviceProviders','stays','charters'] ||
+              (source == 'properties' && listing.dealModes.hasAny(['rent_short','rent_long'])) ||
+              (col == 'catalogOfferings' && get(/databases/$(database)/documents/catalogVerticals/$(listing.verticalId)).data.group ==
+                (source == 'mobility' ? 'mobility' : 'services')));
         }
         function hasLog(data) {
           let log = /databases/$(database)/documents/paymentPolicies/$(source)/items/$(itemId)/changes/$(data.revision);
@@ -2009,7 +2019,7 @@ service cloud.firestore {
           let policy = /databases/$(database)/documents/paymentPolicies/$(source);
           return getAfter(policy).data.revision == revision
             && getAfter(policy).data.recipient == incoming().recipient
-            && incoming().previous == (exists(policy) ? get(policy).data.recipient : 'both');
+            && incoming().previous == (exists(policy) ? get(policy).data.recipient : (source in ['serviceProviders','catalogOfferings'] ? 'both' : 'platform'));
         }
         allow read: if isAdmin();
         allow create: if supported() && isAdmin()
@@ -2020,11 +2030,12 @@ service cloud.firestore {
 
     function platformAllowed(source, id) {
       let policy = /databases/$(database)/documents/paymentPolicies/$(source);
-      let item = /databases/$(database)/documents/$(source)/$(id);
+      let col = source == 'mobility' ? 'catalogOfferings' : source;
+      let item = /databases/$(database)/documents/$(col)/$(id);
       let custom = /databases/$(database)/documents/paymentPolicies/$(source)/items/$(id);
       let mode = exists(custom) && get(custom).data.ownerId == get(item).data.ownerId
         ? get(custom).data.recipient : 'inherit';
-      return exists(item) && (get(item).data.get('managedByInHouseTeam', false) == true
+      return exists(item) && (get(item).data.get('managedByInHouseTeam', false) == true || get(item).data.get('managedByTeam',false) == true
         || (mode == 'inherit' ? (!exists(policy) || get(policy).data.recipient in ['platform','both'])
           : mode in ['platform','both']));
     }
@@ -2298,9 +2309,9 @@ service cloud.firestore {
         && lockId == incoming().resourceId + '__' + incoming().slot
         && incoming().createdAt == request.time;
       allow update: if false;
-      allow delete: if isAdmin()
+      allow delete: if !('direct' in existing()) && (isAdmin()
         || (isVerifiedUser() && existing().userId == request.auth.uid
-            && getAfter(/databases/$(database)/documents/bookings/$(existing().bookingId)).data.status == 'cancelled');
+            && getAfter(/databases/$(database)/documents/bookings/$(existing().bookingId)).data.status == 'cancelled'));
     }
 
     // 18. Per-user notification inbox (written by the server ledger; the user may only mark read).

@@ -1,0 +1,118 @@
+import React, { useRef, useState } from 'react';
+import { useLanguage } from '../i18n';
+import { createDirect } from '../services/directClient';
+import { usePaymentPolicy } from '../services/paymentPolicy';
+import { usePaymentRails } from '../services/paymentRails';
+
+type Props = {
+  source?: 'properties' | 'stays' | 'charters' | 'mobility';
+  item?: { id: string; ownerId: string; approvalStatus?: string; managedByInHouseTeam?: boolean; managedByTeam?: boolean } | null;
+  buyerId?: string;
+  signedIn: boolean;
+  onSignIn: () => void;
+  unitId?: string;
+  guestsCount?: number;
+  date: string;
+  quantity: number;
+  durationUnit?: 'days' | 'months';
+  amountUsd: number;
+  notes?: string;
+  invalid?: boolean;
+  busy: boolean;
+  children?: React.ReactNode;
+};
+
+// Unrelated workflows (viewings, tours, service tickets) keep their own controls.
+export default function RentalCheckout(props: Props) {
+  if (!props.source) return <>{props.children}</>;
+  if (!props.item) return null;
+  const id = JSON.stringify([props.source, props.item.id, props.item.ownerId, props.buyerId]);
+  return <React.Fragment key={id}>
+    <RecipientChoice {...props} source={props.source} item={props.item} />
+  </React.Fragment>;
+}
+
+function RecipientChoice(props: Props & Required<Pick<Props, 'source'>> & {item: NonNullable<Props['item']>}) {
+  const { source, item, buyerId, date, quantity, amountUsd, unitId, guestsCount, durationUnit = 'days' } = props;
+  const { t } = useLanguage();
+  const rails = usePaymentRails();
+  const mode = usePaymentPolicy(source)(item);
+  const internal = item.managedByInHouseTeam || item.managedByTeam;
+  const platform = !!mode && (mode !== 'supplier' || internal) &&
+    !!(rails.bankWire || rails.managerInvoice || rails.card);
+  const supplier = !!mode && mode !== 'platform' && !internal &&
+    rails.directSupplier && item.approvalStatus === 'approved' && !!item.ownerId && item.ownerId !== buyerId;
+  const [chooseSupplier, setChooseSupplier] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+  const [receipt, setReceipt] = useState<{id: string; date: string; amount: number}>();
+  const locked = useRef(false);
+  const retry = useRef<{ key: string; id: string } | null>(null);
+  const direct = supplier && (chooseSupplier || !platform);
+  const notesTooLong = (props.notes?.trim().length ?? 0) > 1000;
+  const invalid = props.invalid || notesTooLong || !Number.isSafeInteger(quantity) || quantity < 1 ||
+    !Number.isSafeInteger(amountUsd) || amountUsd < 1 || !date || date < new Date().toISOString().slice(0, 10);
+  const busy = props.busy || sending;
+
+  async function submit() {
+    if (!direct || invalid || locked.current || busy || receipt) return;
+    if (!props.signedIn) return props.onSignIn();
+    if (!buyerId) return;
+    locked.current = true;
+    setSending(true);
+    setError('');
+    try {
+      const key = JSON.stringify(['rental', buyerId, source, item.id, unitId, guestsCount, date, quantity, durationUnit, amountUsd]);
+      let requestId = retry.current?.key === key ? retry.current.id : crypto.randomUUID();
+      try {
+        requestId = sessionStorage.getItem(key) || requestId;
+        sessionStorage.setItem(key, requestId);
+      } catch { /* Keep the retry ID in memory when storage is disabled. */ }
+      retry.current = { key, id: requestId };
+      const result = await createDirect({
+        source, listingId: item.id, requestId, unitId, guestsCount, quantity, durationUnit, date, amountUsd,
+        notes: props.notes?.trim(),
+      });
+      if (!result.id) throw Error();
+      setReceipt({id: result.id, date, amount: amountUsd});
+      window.dispatchEvent(new Event('direct-orders-changed'));
+      try { sessionStorage.removeItem(key); } catch { /* Storage disabled. */ }
+    } catch {
+      setError(t('Не удалось подтвердить заявку. Проверьте заказы в профиле, доступность и цену перед повтором.',
+        'Request unconfirmed. Check your profile orders, availability and price before retrying.'));
+      locked.current = false;
+    } finally {
+      setSending(false);
+    }
+  }
+
+  if (receipt) return <p role="status" className="break-all rounded-xl bg-teal-50 p-4 text-teal-950">
+    {t('Заявка поставщику зарегистрирована. Дождитесь принятия в профиле. Номер', 'Request registered. Check your profile for acceptance. Order')} {receipt.id}<br />{receipt.date} · {receipt.amount} USD
+  </p>;
+  if (!platform && !supplier) return <p role="status">{t('Оплата пока недоступна.', 'Payment unavailable right now.')}</p>;
+  return <>
+    <div className="flex flex-wrap gap-2 text-sm font-medium">
+      {platform && <button type="button" aria-pressed={!direct} disabled={busy || !supplier}
+        className="rounded-xl border p-3 aria-pressed:bg-teal-800 aria-pressed:text-white"
+        onClick={() => setChooseSupplier(false)}>{t('Оплата платформе', 'Pay the platform')}</button>}
+      {supplier && <button type="button" aria-pressed={direct} disabled={busy || !platform}
+        className="rounded-xl border p-3 aria-pressed:bg-teal-800 aria-pressed:text-white"
+        onClick={() => setChooseSupplier(true)}>{t('Оплата поставщику', 'Pay the supplier')}</button>}
+    </div>
+    {direct ? <div className="space-y-3 rounded-xl bg-teal-50 p-4 text-sm text-teal-950">
+      <strong>{t('Без промокодов', 'No promo codes')} · {invalid ? '—' : amountUsd} USD</strong>
+      {rails.demo && <p>{t('Тестовый режим. Не переводите деньги.', 'Demo mode. Do not send money.')}</p>}
+      <p>{t('При принятии поставщик укажет возвратный залог, если он нужен. Он не входит в цену. Согласуйте залог в профиле перед оплатой поставщику. Платформа деньги не принимает.',
+        'At acceptance the supplier may specify a refundable deposit in addition to the price. Agree to it in your profile before paying the supplier. The platform does not collect payment.')}</p>
+      {notesTooLong && <p role="alert">{t('Сократите адрес и комментарий до 1000 символов.', 'Shorten the address and notes to 1,000 characters.')}</p>}
+      {invalid && !notesTooLong && <p role="alert">{t('Проверьте дату, количество и доступность.', 'Check date, quantity and availability.')}</p>}
+      {(source === 'charters' || source === 'mobility') && <p>{t('Прямая заявка оформляется отдельно от брони жилья.', 'Direct orders are separate from accommodation bookings.')}</p>}
+      {props.signedIn && !buyerId && <p role="status">{t('Ожидаем профиль.', 'Waiting for profile.')}</p>}
+      {error && <p role="alert">{error}</p>}
+      <button type="button" disabled={invalid || busy || (props.signedIn && !buyerId)} onClick={() => void submit()}
+        className="w-full rounded-xl bg-teal-800 p-3 font-semibold text-white disabled:opacity-50">
+        {sending ? t('Отправляем…', 'Sending…') : props.signedIn ? t('Отправить заявку поставщику', 'Request from supplier') : t('Войти', 'Sign in')}
+      </button>
+    </div> : props.children}
+  </>;
+}

@@ -1,3 +1,4 @@
+import RentalCheckout from './RentalCheckout';
 import { charterGrossUsd } from '../domain/checkoutPrice';
 import { usePaymentPolicy } from '../services/paymentPolicy';
 import { servicePaymentOptions } from './servicePaymentOptions';
@@ -1659,6 +1660,16 @@ export default function ServicesMarketplace({
                     {t('Получатель оплаты — платформа. Не переводите деньги поставщику отдельно.',
                       'Pay the platform. Do not pay the supplier separately.')}
                   </p>}
+                  <RentalCheckout
+                    source={bookingForCar ? 'charters' : undefined} item={bookingForCar}
+                    buyerId={profile?.userId} signedIn={isAuthenticated} onSignIn={onRequireAuth}
+                    busy={submittingPayment || !!loading}
+                    date={targetDate} quantity={carRentalDays} notes={fullOrderNotes}
+                    amountUsd={bookingForCar ? charterGrossUsd(bookingForCar, carRentalDays) : 0}
+                    invalid={!!bookingForCar && carRentalDays > 0 && carRentalDays <= 60 && findDateRangeOverlap({
+                      bookings: userBookings, targetId: bookingForCar.id, startDate: targetDate, daysOrNights: carRentalDays
+                    }).hasConflict}
+                  >
                   <CheckoutSettlementPanel
                     tone="light"
                     grossAmountUsd={
@@ -1699,6 +1710,7 @@ export default function ServicesMarketplace({
                         : t('Отправить заявку', 'Submit request')}
                     </button>
                   </div>
+                  </RentalCheckout>
                 </fieldset>
               )}
             </motion.div>

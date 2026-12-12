@@ -501,7 +501,7 @@ async function releaseBookingHold(bookingId: string, reason: string): Promise<bo
   const db = adminDb!;
   const bookingRef = db.collection('bookings').doc(bookingId);
   const bookingSnap = await bookingRef.get();
-  if (!bookingSnap.exists || bookingSnap.data()!.status !== 'pending') return false;
+  if (!bookingSnap.exists || bookingSnap.get('directOrderId') || bookingSnap.data()!.status !== 'pending') return false;
   const invSnap = await db.collection('invoices').where('referenceId', '==', bookingId).get();
   if (invSnap.docs.some((d) => d.data().status !== 'unpaid')) return false;
   const locks = await db.collection('inventoryLocks').where('bookingId', '==', bookingId).get();

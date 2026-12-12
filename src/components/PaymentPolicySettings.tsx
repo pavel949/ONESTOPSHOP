@@ -5,6 +5,16 @@ import { useLanguage } from '../i18n';
 import { usePaymentRails } from '../services/paymentRails';
 import { policyRef, readMode, updatePaymentPolicy, type Source, type Recipient } from '../services/paymentPolicy';
 
+const sourceNames: Record<Source, [string, string]> = {
+  serviceProviders: ['Услуги поставщиков', 'Provider services'],
+  catalogOfferings: ['Услуги из каталога', 'Catalog services'],
+  properties: ['Аренда в проектах недвижимости', 'Property project rentals'],
+  stays: ['Отдельные объявления об аренде', 'Standalone stays'],
+  charters: ['Аренда автомобилей и яхт', 'Car and yacht charters'],
+  mobility: ['Транспорт из каталога', 'Catalog transport'],
+};
+const sources = Object.keys(sourceNames) as Source[];
+
 type Listing = { source: Source; id: string; ownerId: string; title: string };
 type Selection = { previous: Recipient; next: Recipient };
 
@@ -22,9 +32,8 @@ function RecipientEditor({ source, direct, item }: { source: Source; direct: boo
     supplier: t('Только поставщик', 'Supplier only'),
     platform: t('Только платформа', 'Platform only'),
   };
-  const title = item ? item.title : source === 'serviceProviders'
-    ? t('Услуги поставщиков', 'Provider services')
-    : t('Предложения каталога', 'Catalog offerings');
+  const group = t(...sourceNames[source]);
+  const title = item ? `${group} · ${item.title} · ${item.id}` : group;
 
   useEffect(() => {
     setReadState('loading');
@@ -33,7 +42,7 @@ function RecipientEditor({ source, direct, item }: { source: Source; direct: boo
         setReadState('offline');
         return;
       }
-      const value = readMode(snapshot.data(),item);
+      const value = readMode(snapshot.data(), item, source);
       if (!value) {
         setReadState('error');
         return;
@@ -63,7 +72,7 @@ function RecipientEditor({ source, direct, item }: { source: Source; direct: boo
 
   return (
     <fieldset className="min-w-0 rounded-xl border border-slate-200 p-4 space-y-3">
-      <legend className="px-1 font-semibold">{title}</legend>
+      <legend className="max-w-full break-words px-1 font-semibold">{title}</legend>
       {readState === 'loading' && <p role="status">{t('Загрузка…', 'Loading…')}</p>}
       {readState === 'offline' && !saving && (
         <p role="status">{t('Ждём подтверждения сервера. Редактирование приостановлено.',
@@ -121,38 +130,58 @@ function RecipientEditor({ source, direct, item }: { source: Source; direct: boo
 export default function PaymentPolicySettings({listings}: {listings: Listing[]}) {
   const [selection,setSelection] = useState('');
   const [query,setQuery] = useState('');
+  const [group, setGroup] = useState('');
+  const term = query.trim().toLowerCase();
   const key = (row:Listing) => JSON.stringify([row.source,row.id,row.ownerId]);
-  const selected = listings.find(row => key(row) === selection);
-  const matches = listings.filter(row => (row.title+' '+row.id).toLowerCase().includes(query.trim().toLowerCase()));
+  const matches = listings.filter(row => row.ownerId && (!group || row.source === group)
+    && (row.title + ' ' + row.id).toLowerCase().includes(term));
+  const selected = matches.find(row => key(row) === selection);
   const { t } = useLanguage();
   const { directSupplier } = usePaymentRails();
   return (
     <section aria-labelledby="payment-policy-heading" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-900">
       <h3 id="payment-policy-heading" className="text-base font-semibold">{t('Получатель оплаты', 'Payment recipient')}</h3>
       <p className="text-slate-600">
-        {t('Только для новых заказов услуг сторонних поставщиков. Услуги собственной команды всегда оплачиваются через платформу. Бронирования, транспорт, существующие заказы и счета не меняются.',
-          'Only new third-party service orders are affected. In-house services always use platform payments. Bookings, transport, existing orders and invoices stay unchanged.')}
+        {t('Правила действуют для новых заказов и бронирований. Существующие заказы, бронирования и счета не меняются. Услуги собственной команды оплачиваются через платформу.',
+          'Rules apply to new orders and bookings. Existing orders, bookings and invoices stay unchanged. In-house services use platform payments.')}
+      </p>
+      <p className="text-slate-600">
+        {t('Для аренды жилья, автомобилей, яхт и транспорта из каталога по умолчанию оплату принимает платформа. При прямом бронировании поставщик согласует с клиентом возвратный залог при принятии заявки. Автоматического списания залога нет.',
+          'The platform receives payment by default for rentals, stays, charters and catalog transport. For direct bookings, the supplier agrees the refundable deposit with the customer when accepting the request. The deposit is never charged automatically.')}
       </p>
       {!directSupplier && <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-950">
-        {t('Прямая оплата недоступна или ещё не проверена. Если она отключена, режим «Только поставщик» блокирует новые заказы этих услуг.',
-          'Direct payments are unavailable or still being checked. When disabled, supplier-only mode blocks new orders for these services.')}
+        {t('Прямая оплата недоступна или ещё не проверена. Если она отключена, режим «Только поставщик» блокирует новые заказы и бронирования.',
+          'Direct payments are unavailable or still being checked. When disabled, supplier-only mode blocks new orders and bookings.')}
       </p>}
       <div className="grid gap-3 lg:grid-cols-2">
-        <RecipientEditor direct={!!directSupplier} source="serviceProviders" />
-        <RecipientEditor direct={!!directSupplier} source="catalogOfferings" />
+        {sources.map(source => (
+          <div key={source} className="min-w-0">
+            <RecipientEditor direct={!!directSupplier} source={source} />
+          </div>
+        ))}
       </div>
       <details>
-        <summary className="cursor-pointer font-semibold">{t('Настройка отдельной услуги','Individual service setting')}</summary>
+        <summary className="cursor-pointer font-semibold">{t('Правило для отдельного предложения','Individual listing setting')}</summary>
         <p className="my-2">{t('Индивидуальное правило важнее общего. Для сброса выберите «По общему правилу».',
           'This setting takes priority. Choose “Use group setting” to reset it.')}</p>
-        <input type="search" aria-label={t('Поиск услуги','Search services')} placeholder={t('Название или ID','Name or ID')}
-          className="w-full border rounded-lg p-2" value={query}
-          onChange={e=>{setQuery(e.target.value);setSelection('');}} />
-        <select className="w-full my-2 border rounded-lg p-2" aria-label={t('Услуга','Service')}
+        <div className="grid gap-2 sm:grid-cols-2">
+          <label className="min-w-0">{t('Раздел', 'Category')}
+            <select className="mt-1 block w-full rounded-lg border bg-white p-2" value={group}
+              onChange={e => { setGroup(e.target.value); setSelection(''); }}>
+              <option value="">{t('Все разделы', 'All categories')}</option>
+              {sources.map(source => <option key={source} value={source}>{t(...sourceNames[source])}</option>)}
+            </select>
+          </label>
+          <label className="min-w-0">{t('Поиск по названию или ID','Search by name or ID')}
+            <input type="search" className="mt-1 block w-full rounded-lg border p-2" value={query}
+              onChange={e=>{setQuery(e.target.value);setSelection('');}} />
+          </label>
+        </div>
+        <select className="w-full my-2 border rounded-lg p-2" aria-label={t('Предложение','Listing')}
           value={selected ? selection : ''} onChange={e=>setSelection(e.target.value)}>
-          <option value="">{matches.length ? t('Выберите услугу','Choose a service') : t('Нет совпадений','No matches')}</option>
+          <option value="">{matches.length ? t('Выберите предложение','Choose a listing') : t('Нет совпадений','No matches')}</option>
           {matches.map(row=><option key={key(row)} value={key(row)}>
-            {row.source==='serviceProviders' ? t('Поставщик','Provider') : t('Каталог','Catalog')} · {row.title} · {row.id}
+            {t(...sourceNames[row.source])} · {row.title} · {row.id}
           </option>)}
         </select>
         {selected && <div key={selection}><RecipientEditor item={selected} source={selected.source} direct={!!directSupplier} /></div>}

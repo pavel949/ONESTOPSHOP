@@ -1,3 +1,4 @@
+import { directTotals } from '../src/domain/directReport';
 import { connectFirestoreEmulator, doc, getDocFromServer, getFirestore as clientDb, serverTimestamp, setDoc } from 'firebase/firestore';
 import { changePublication, type SupplierListing } from '../src/services/supplierPublication';
 import { parseCredits, reconcileCredits } from '../src/domain/bankReconciliation';
@@ -22,7 +23,9 @@ const actors = ['buyer', 'supplier', 'admin', 'other'] as const;
 type Actor = (typeof actors)[number];
 const clients = actors.map((name) => init({ projectId, apiKey: 'demo-test' }, 'direct-' + name));
 const users = {} as Record<Actor, { uid: string; token: string }>;
-const origin = 'http://127.0.0.1:3178';
+const port = process.env.DIRECT_TEST_PORT ?? '3178';
+assert.match(port, /^[0-9]{4,5}$/);
+const origin = 'http://127.0.0.1:' + port;
 let server: ChildProcess;
 const provider = db.collection('serviceProviders').doc();
 const offering = db.collection('catalogOfferings').doc();
@@ -61,7 +64,7 @@ before(async () => {
   server = spawn('node', ['--import', 'tsx', 'server.ts'], {
     env: {
       ...process.env,
-      PORT: '3178',
+      PORT: port,
       DIRECT_COMMISSION_DAYS: '7',
       NODE_ENV: 'production',
       LEDGER_PROJECT_ID: projectId,
@@ -90,7 +93,7 @@ after(async () => {
 });
 
 async function call(actor: Actor | 'guest', path: string, body?: DirectInput | DirectCommand, status = 200) {
-  const res = await fetch(origin + '/api/ledger/direct' + path, {
+  const request = () => fetch(origin + '/api/ledger/direct' + path, {
     method: body ? 'POST' : 'GET',
     headers: {
       'Content-Type': 'application/json',
@@ -98,6 +101,13 @@ async function call(actor: Actor | 'guest', path: string, body?: DirectInput | D
     },
     body: JSON.stringify(body),
   });
+  let res = await request();
+  // Respect the API's 180 requests/minute quota during the combined integration run.
+  if (res.status === 429 && status !== 429) {
+    await res.text();
+    await new Promise((resolve) => setTimeout(resolve, 61_000));
+    res = await request();
+  }
   const text = await res.text();
   assert.equal(
     res.status,
@@ -485,4 +495,208 @@ it('a listing override follows its supplier and cannot reroute earlier orders', 
     await override.delete();
     await base.delete();
   }
+});
+
+for (const [source, kind, quantity, durationUnit, amountUsd, expectedFee] of [
+  ['properties', 'nightly unit', 2, 'days', 100, 15],
+  ['properties', 'monthly unit', 1, 'months', 1000, 80],
+  ['stays', 'nightly stay', 2, 'days', 100, 15],
+  ['stays', 'monthly stay', 1, 'months', 1000, 80],
+  ['charters', 'weekly car', 7, 'days', 280, 50],
+  ['charters', 'daily charter', 2, 'days', 100, 18],
+  ['charters', 'weekly charter', 7, 'days', 280, 50],
+  ['mobility', 'mobility', 2, 'days', 100, 10],
+] as const) {
+  it(
+    'direct rental ' + kind + ': lock, cancellation, refund, deposit return and commission collection',
+    async () => {
+      const listing = db.collection(source === 'mobility' ? 'catalogOfferings' : source).doc();
+      const policy = db.doc('paymentPolicies/' + source);
+      const previousPolicy = await policy.get();
+      const ownerId = users.supplier.uid;
+      const unit = listing.collection('unitTypes').doc();
+      const category = db.collection('catalogVerticals').doc();
+      const common = {
+        id: listing.id,
+        ownerId,
+        approvalStatus: 'approved',
+        destinationId: 'phuket',
+        title: 'Synthetic ' + kind,
+      };
+      const batch = db.batch();
+      if (source === 'properties') {
+        batch.create(listing, {
+          ...common,
+          propertyClass: 'condo',
+          dealModes: ['rent_short', 'rent_long'],
+          legal: { rentalLicense: 'hotel_licensed', reviewedAt: '2026-01-01' },
+          minPricePerNight: 40,
+          minPricePerMonth: 800,
+        });
+        batch.create(unit, {
+          id: unit.id,
+          propertyId: listing.id,
+          name: 'Test unit',
+          ownerId,
+          pricePerNight: 50,
+          pricePerMonth: 1000,
+          availableCount: 1,
+          availabilityStatus: 'available',
+        });
+      } else if (source === 'stays') {
+        batch.create(listing, { ...common, pricePerNight: 50, pricePerMonth: 1000 });
+      } else if (source === 'charters') {
+        batch.create(listing, {
+          ...common,
+          category: kind === 'weekly car' ? 'car' : 'yacht',
+          pricePerDay: 50,
+          pricePerWeek: 280,
+          capacity: 4,
+        });
+      } else {
+        batch.create(category, { id: category.id, isActive: true, group: 'mobility', commissionRate: 0.1 });
+        batch.create(listing, {
+          ...common,
+          verticalId: category.id,
+          subcategory: 'car',
+          pricingUnit: 'per_day',
+          priceAmount: 50,
+          capacity: 1,
+          managedByInHouseTeam: false,
+        });
+      }
+      batch.set(policy, { recipient: 'supplier' });
+      await batch.commit();
+      try {
+        const request = (): DirectInput => ({
+          source,
+          listingId: listing.id,
+          ...(source === 'properties' ? { unitId: unit.id } : {}),
+          requestId: crypto.randomUUID(),
+          quantity,
+          durationUnit,
+          date,
+          amountUsd,
+        });
+        const locks = async (id: string) =>
+          (await db.collection('inventoryLocks').where('bookingId', '==', id).get()).size;
+        const row = async (id: string) => (await db.doc('directOrders/' + id).get()).data() as DirectOrder;
+        const depositUsd = 25;
+        const total = amountUsd + depositUsd;
+        await call('buyer', '/create', { ...request(), amountUsd: amountUsd - 1 }, 409);
+        const original = request();
+        const first = await create(original);
+        assert.deepEqual(await call('buyer', '/create', original), {id: first, duplicate: true});
+        const blocked = await locks(first);
+        if (durationUnit === 'months') assert.ok(blocked >= 28 && blocked <= 31);
+        else assert.equal(blocked, quantity);
+        const overlap = new Date(Date.parse(date) + 86400000).toISOString().slice(0, 10);
+        await call('other', '/create', { ...request(), date: overlap }, 409);
+        await command('buyer', { id: first, action: 'cancel', reason: 'Trip cancelled' });
+        assert.equal(await locks(first), 0);
+        assert.equal((await db.doc('bookings/' + first).get()).get('status'), 'cancelled');
+
+        const accept = async (id: string) => {
+          await command('supplier', { id, action: 'accept', depositUsd });
+          if (durationUnit === 'months') {
+            await command('supplier', { id, action: 'receive', amountUsd: total, reference: 'paid-' + id }, 409);
+            await command('buyer', { id, action: 'agreeDeposit', depositUsd: depositUsd - 1 }, 409);
+            assert.equal((await row(id)).status, 'accepted');
+          }
+          await command('buyer', { id, action: 'agreeDeposit', depositUsd });
+          await command('supplier', { id, action: 'receive', amountUsd: total, reference: 'paid-' + id });
+          const received = await row(id);
+          assert.equal(received.receivedTotalUsd, total);
+          assert.equal(directTotals([received]).depositHeld, depositUsd * 100);
+          assert.equal(received.amountUsd, amountUsd);
+          assert.ok(received.depositReceivedAt && received.depositAgreedAt);
+        };
+        const cancelled = await create(request());
+        await accept(cancelled);
+        const refund: DirectCommand = {
+          id: cancelled,
+          action: 'refund',
+          reference: 'refund-' + cancelled,
+          amountUsd: total,
+        };
+        await command('admin', { ...refund, amountUsd }, 409);
+        await command('admin', refund);
+        const refunded = await row(cancelled);
+        assert.equal(refunded.status, 'refunded');
+        assert.equal(refunded.refundedTotalUsd, total);
+        assert.ok(refunded.depositReturnedAt);
+        assert.equal(refunded.collectedUsd, 0);
+        assert.equal(await locks(cancelled), 0);
+        assert.equal((await db.doc('bookings/' + cancelled).get()).get('directStatus'), 'refunded');
+
+        const id = await create(request());
+        assert.equal(await locks(id), blocked);
+        await accept(id);
+        await command('supplier', { id, action: 'complete' });
+        await command('buyer', { id, action: 'approve' }, 409);
+        const back: DirectCommand = {
+          id,
+          action: 'returnDeposit',
+          amountUsd: depositUsd,
+          reference: 'deposit-' + id,
+        };
+        await command('buyer', back, 403);
+        await command('supplier', back);
+        assert.ok((await row(id)).depositReturnedAt);
+        await command('buyer', { id, action: 'approve' });
+        const { commissionUsd } = await row(id);
+        assert.equal(commissionUsd, expectedFee, 'deposit excluded from commission base');
+        const money = { id, amountUsd: commissionUsd, reference: 'bank-' + id };
+        await command('supplier', { ...money, action: 'claim' });
+        assert.equal((await row(id)).collectedUsd, 0);
+        await command('admin', { ...money, action: 'collect' });
+        const final = await row(id);
+        assert.equal(final.status, 'approved');
+        const booking = await db.doc('bookings/' + id).get();
+        assert.equal(booking.get('status'), 'completed');
+        assert.equal(booking.get('directStatus'), 'approved');
+        assert.equal(final.collectedUsd, commissionUsd);
+        const report = directTotals([final, refunded]);
+        assert.equal(report.excluded,0);
+        assert.equal(report.volume,amountUsd*100);
+        assert.equal(report.collected,commissionUsd*100);
+        assert.equal(report.depositHeld,0);
+        assert.equal(report.depositReturned,depositUsd*200);
+        assert.equal(final.payments.length, 1);
+        assert.equal((await db.collection('invoices').where('referenceId', '==', id).get()).size, 0);
+      } finally {
+        if (previousPolicy.exists) await policy.set(previousPolicy.data()!);
+        else await policy.delete();
+      }
+    },
+  );
+}
+
+it('direct rental race: one confirmed hold and no double refund after deposit return', async () => {
+  const listing = db.collection('charters').doc();
+  await listing.set({id:listing.id, ownerId:users.supplier.uid, destinationId:'phuket',title:'Race',
+    approvalStatus:'approved',pricePerDay:100,pricePerWeek:600,capacity:1});
+  const request = (): DirectInput => ({...input(),source:'charters',listingId:listing.id,durationUnit:'days'});
+  await call('buyer','/create',request(),409);
+  const override = db.doc('paymentPolicies/charters/items/'+listing.id);
+  await override.set({ownerId:users.supplier.uid,recipient:'supplier'});
+  const attempts = await Promise.all(['buyer','other'].map(actor=>fetch(origin+'/api/ledger/direct/create',{
+    method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+users[actor as Actor].token},
+    body:JSON.stringify(request())
+  })));
+  assert.deepEqual(attempts.map(r=>r.status).sort(),[200,409]);
+  const winner = attempts.findIndex(r=>r.ok);
+  const {id} = await attempts[winner].json();
+  const buyer = winner === 0 ? 'buyer' : 'other';
+  await override.set({ownerId:users.supplier.uid,recipient:'platform'});
+  await command('supplier',{id,action:'accept',depositUsd:30});
+  await command(buyer,{id,action:'agreeDeposit',depositUsd:30});
+  await command('supplier',{id,action:'receive',amountUsd:130,reference:'race-pay-'+id});
+  const back = {id,action:'returnDeposit',amountUsd:30,reference:'race-deposit-'+id} as const;
+  await command('supplier',back);
+  assert.equal((await command('supplier',back)).duplicate,true);
+  await command('admin',{id,action:'refund',amountUsd:130,reference:'race-all-'+id},409);
+  await command('admin',{id,action:'refund',amountUsd:100,reference:'race-net-'+id});
+  assert.equal((await db.doc('directOrders/'+id).get()).get('refundedTotalUsd'),100);
+  assert.equal((await db.collection('inventoryLocks').where('bookingId','==',id).get()).size,0);
 });

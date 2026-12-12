@@ -1,0 +1,302 @@
+import { FieldPath, type DocumentData, type Firestore, type Transaction } from 'firebase-admin/firestore';
+import type { DirectInput } from '../src/domain/direct';
+import { charterGrossUsd } from '../src/domain/checkoutPrice';
+import { minAllowedStayDays, stayRange } from '../src/domain/realEstate';
+import { rentalVertical } from '../src/domain/pricing';
+import { DEFAULT_COMMISSIONS_REGISTRY, resolveCommission } from '../src/utils/platformRegistries';
+import { addDaysToIso, calculateAirbnbStayQuote, findOverrideForDate } from '../src/utils/pricingCalendar';
+import type { PartnerAccount } from '../src/types';
+
+function check(ok: unknown, message: string): asserts ok {
+  if (!ok) throw new Error(message);
+}
+const validId = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(v);
+const validRate = (value: unknown) =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 50;
+const price = (value: unknown): number => {
+  check(typeof value === 'number' && Number.isFinite(value) && value > 0, 'Rate unavailable');
+  return value;
+};
+
+// Keep document IDs identical to src/services/inventory.ts. Clients and direct
+// orders must compete for the same create-only documents, never separate calendars.
+function inventoryBase(listingId: string, unit?: string) {
+  const clean = (s: string) => s.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80);
+  return unit ? clean(listingId) + '_' + clean(unit).slice(0, 30) : clean(listingId);
+}
+
+async function availableLocks(
+  db: Firestore,
+  tx: Transaction,
+  body: DirectInput,
+  base: string,
+  capacity: number,
+  dates: string[],
+  buffer: number,
+) {
+  const series =
+    capacity === 1 ? [base] : Array.from({ length: Math.min(20, capacity) }, (_, i) => base + '_u' + (i + 1));
+  const from = addDaysToIso(dates[0], -buffer);
+  const through = addDaysToIso(dates[dates.length - 1], buffer);
+  const occupied = new Map<string, Map<string, string>>();
+  // Range reads avoid issuing a separate request per empty room-night.
+  const locks = await Promise.all(
+    series.map((resource) =>
+      tx.get(
+        db
+          .collection('inventoryLocks')
+          .orderBy(FieldPath.documentId())
+          .startAt(resource + '__' + from)
+          .endAt(resource + '__' + through),
+      ),
+    ),
+  );
+  for (const [i, snapshot] of locks.entries()) {
+    const slots = new Map<string, string>();
+    for (const row of snapshot.docs)
+      slots.set(row.id.slice(series[i].length + 2), row.get('bookingId') || row.id);
+    occupied.set(series[i], slots);
+  }
+
+  // Older reservations may predate locks. Count each active booking only once
+  // even when it is represented both in bookings and in inventoryLocks.
+  const bookings = await tx.get(
+    db
+      .collection('bookings')
+      .where('stayId', '==', body.listingId)
+      .where('status', 'in', ['pending', 'escrow', 'active']),
+  );
+  const active = bookings.docs.flatMap((row) => {
+    const data = row.data();
+    if (data.unitId && body.unitId && data.unitId !== body.unitId) return [];
+    const range = stayRange(
+      data.checkInDate,
+      data.durationMonths,
+      data.durationUnit === 'days' ? 'days' : 'months',
+    );
+    check(range, 'Invalid existing booking');
+    return [{ id: row.id, from: addDaysToIso(range.start, -buffer), until: addDaysToIso(range.end, buffer) }];
+  });
+  // A multi-night stay must fit one physical unit for the whole interval.
+  const candidates = new Set(series);
+  for (const date of dates) {
+    const used = new Set(active.filter((row) => row.from <= date && row.until > date).map((row) => row.id));
+
+    for (const [resource, slots] of occupied) {
+      let taken = false;
+      for (let offset = -buffer; offset <= buffer; offset++) {
+        const id = slots.get(offset ? addDaysToIso(date, offset) : date);
+        if (id) {
+          used.add(id);
+          taken = true;
+        }
+      }
+      if (taken) candidates.delete(resource);
+    }
+    check(candidates.size > 0 && used.size < capacity, 'Dates unavailable');
+  }
+  const resource = [...candidates][0];
+  return dates.map(date => resource + '__' + date);
+}
+
+/** Read-only phase. The caller must tx.create every lock before committing the order. */
+export async function rentalQuote(db: Firestore, tx: Transaction, body: DirectInput, uid: string) {
+  const { listingId, source, quantity, date, unitId, amountUsd } = body;
+  const durationUnit = body.durationUnit ?? 'days';
+  const monthly = durationUnit === 'months';
+  const guests = body.guestsCount ?? 1;
+  const accommodation = source === 'properties' || source === 'stays';
+  check(accommodation || source === 'charters' || source === 'mobility', 'Invalid rental source');
+  check(
+    validId(listingId) &&
+      validId(uid) &&
+      (unitId === undefined || (source === 'properties' && validId(unitId))),
+    'Invalid rental reference',
+  );
+  check(durationUnit === 'days' || monthly, 'Invalid rental unit');
+  check(
+    Number.isSafeInteger(quantity) && quantity > 0 && quantity <= (monthly ? 12 : accommodation ? 180 : 60),
+    'Invalid rental duration',
+  );
+  check(
+    Number.isSafeInteger(guests) && guests > 0 && Number.isSafeInteger(amountUsd) && amountUsd > 0,
+    'Invalid rental amount or guests',
+  );
+  check(
+    typeof date === 'string' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+      date >= new Date().toISOString().slice(0, 10),
+    'Invalid start date',
+  );
+  const ref = db.collection(source === 'mobility' ? 'catalogOfferings' : source).doc(listingId);
+  const [item, registry] = await tx.getAll(ref, db.doc('platformRegistries/commissions'));
+  const listing = item.data();
+  check(
+    listing &&
+      (listing.id === undefined || listing.id === listingId) &&
+      listing.approvalStatus === 'approved' &&
+      !listing.managedByTeam &&
+      !listing.managedByInHouseTeam &&
+      validId(listing.ownerId) &&
+      listing.ownerId !== uid,
+    'Rental unavailable',
+  );
+  const supplierId = listing.ownerId;
+  check(
+    typeof listing.title === 'string' && listing.title.trim() && listing.title.length <= 160,
+    'Invalid listing title',
+  );
+  const title = listing.title.trim();
+  let count = quantity;
+  let override = listing.commissionOverridePct;
+  let capacity = 1;
+  let unit: DocumentData | undefined;
+  let key = inventoryBase(listingId);
+  let expected: number;
+  if (source === 'charters') {
+    check(!monthly && (listing.capacity == null || guests <= listing.capacity), 'Charter unavailable');
+    expected = charterGrossUsd(
+      { pricePerDay: listing.pricePerDay, pricePerWeek: listing.pricePerWeek },
+      quantity,
+    );
+  } else if (source === 'mobility') {
+    check(validId(listing.verticalId), 'Missing mobility category');
+    const category = (await tx.get(db.collection('catalogVerticals').doc(listing.verticalId))).data();
+    check(category?.isActive === true && category.group === 'mobility', 'Mobility category unavailable');
+    if (override == null && category.commissionRate != null) {
+      check(
+        typeof category.commissionRate === 'number' && validRate(category.commissionRate * 100),
+        'Invalid mobility commission',
+      );
+      override = Math.round(category.commissionRate * 1000) / 10;
+    }
+    const pricing = listing.pricingUnit;
+    check(monthly === (pricing === 'monthly'), 'Mobility duration mismatch');
+    if (!monthly && pricing !== 'per_day') {
+      count = 1;
+      if (pricing === 'per_person')
+        check(Number.isSafeInteger(listing.capacity) && quantity <= listing.capacity, 'Capacity exceeded');
+      else if (pricing === 'per_hour') check(quantity <= 24, 'Invalid hours');
+      else check(['per_trip', 'per_visit'].includes(pricing) && quantity === 1, 'Invalid trip quantity');
+    }
+    expected = Math.round(price(listing.priceAmount) * quantity);
+  } else {
+    if (source === 'properties') {
+      check(
+        Array.isArray(listing.dealModes) && listing.dealModes.includes(monthly ? 'rent_long' : 'rent_short'),
+        'Rental mode unavailable',
+      );
+      if (unitId) {
+        unit = (await tx.get(ref.collection('unitTypes').doc(unitId))).data();
+        check(
+          unit &&
+            (!unit.id || unit.id === unitId) &&
+            (!unit.propertyId || unit.propertyId === listingId) &&
+            (!unit.ownerId || unit.ownerId === supplierId) &&
+            (!unit.availabilityStatus || unit.availabilityStatus === 'available'),
+          'Unit unavailable',
+        );
+        capacity = unit.availableCount;
+        check(Number.isSafeInteger(capacity) && capacity > 0, 'Unit sold out');
+        const summary = listing.unitSummaries?.find((entry: DocumentData) => entry.unitId === unitId);
+        check(!summary || summary.availableCount === capacity, 'Unit inventory changed');
+        check(!unit.availableFrom || unit.availableFrom <= date, 'Unit not yet available');
+        if (monthly) check(!unit.minLeaseMonths || unit.minLeaseMonths <= quantity, 'Lease too short');
+      } else {
+        check(
+          !listing.unitSummaries?.length && (await tx.get(ref.collection('unitTypes').limit(1))).empty,
+          'Choose a unit',
+        );
+      }
+      key = inventoryBase(listingId, unitId ?? listing.title);
+    }
+    const maxGuests = unit?.maxGuests ?? listing.maxGuests;
+    check(maxGuests == null || guests <= maxGuests, 'Too many guests');
+    const rate = price(
+      unit
+        ? monthly
+          ? unit.pricePerMonth
+          : unit.pricePerNight
+        : source === 'properties'
+          ? monthly
+            ? listing.minPricePerMonth
+            : listing.minPricePerNight
+          : monthly
+            ? listing.pricePerMonth
+            : listing.pricePerNight,
+    );
+    expected = Math.round(rate * quantity);
+    if (source === 'properties' && !monthly) {
+      const quote = calculateAirbnbStayQuote({
+        checkInDate: date,
+        nights: quantity,
+        guestsCount: guests,
+        baseNightlyRate: rate,
+        rateCard: listing.rateCard,
+        unitId,
+      });
+      check(
+        !quote.belowMinNights &&
+          !quote.aboveMaxNights &&
+          !quote.violatesAdvanceNotice &&
+          !quote.unavailableDates.length,
+        'Stay unavailable',
+      );
+      expected = quote.totalUsd;
+    }
+  }
+  check(expected === amountUsd, 'Rental price changed');
+  const range = stayRange(date, count, durationUnit);
+  check(range && range.days <= 480 && range.end > date, 'Invalid inventory interval');
+  const dates = Array.from({ length: range.days }, (_, i) => addDaysToIso(date, i));
+  if (source === 'properties') {
+    check(
+      range.days >= minAllowedStayDays(listing.legal) && range.days >= (unit?.minRentStayDays ?? 1),
+      'Stay too short',
+    );
+    check(
+      !dates.some((day) => findOverrideForDate(listing.rateCard?.dateOverrides, day, unitId)?.blocked),
+      'Blocked calendar dates',
+    );
+  }
+  const verticalKey = accommodation ? rentalVertical(durationUnit, quantity) : 'experience_charter';
+  const defaults = DEFAULT_COMMISSIONS_REGISTRY.verticalDefaults;
+  const rate = registry.data()?.verticalDefaults?.[verticalKey] ?? defaults[verticalKey];
+  let partnerAccount: PartnerAccount | undefined;
+  if (listing.partnerId != null) {
+    check(validId(listing.partnerId), 'Invalid partner');
+    const partner = (await tx.get(db.collection('partnerAccounts').doc(listing.partnerId))).data();
+    check(partner?.status === 'approved' && partner.userId === supplierId, 'Partner unavailable');
+    partnerAccount = partner as PartnerAccount;
+  }
+  check(
+    validRate(rate) &&
+      (override == null || validRate(override)) &&
+      (partnerAccount?.commissionOverridePct == null || validRate(partnerAccount.commissionOverridePct)),
+    'Invalid rental commission',
+  );
+  const commission = resolveCommission({
+    grossAmount: amountUsd,
+    verticalKey,
+    listingOverridePct: override,
+    partnerAccount,
+    commissionsRegistry: {
+      ...DEFAULT_COMMISSIONS_REGISTRY,
+      verticalDefaults: { ...defaults, [verticalKey]: rate },
+    },
+  });
+  const buffer = Math.max(0, Math.min(3, Math.floor(listing.rateCard?.prepBufferDays ?? 0)));
+  check(Number.isFinite(buffer), 'Invalid calendar buffer');
+  const lockIds = await availableLocks(db, tx, body, key, capacity, dates, buffer);
+  return {
+    listing,
+    supplierId,
+    title,
+    commissionRatePct: commission.ratePct,
+    commissionSource: commission.source,
+    verticalKey,
+    lockIds,
+    endDate: range.end,
+    durationDays: range.days,
+  };
+}

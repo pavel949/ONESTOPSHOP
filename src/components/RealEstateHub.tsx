@@ -1,3 +1,4 @@
+import RentalCheckout from './RentalCheckout';
 import { listedUsd } from '../domain/checkoutPrice';
 import { minAllowedStayDays, stayRange } from '../domain/realEstate';
 import { isForSale } from '../domain/buySearch';
@@ -3031,6 +3032,23 @@ export default function RealEstateHub({
                         />
                       </div>
 
+                      <RentalCheckout
+                        source={modalActionMode === 'buy' ? undefined : activeComplex ? 'properties' : 'stays'}
+                        item={activeComplex ?? activeStay}
+                        buyerId={profile?.userId} signedIn={isAuthenticated} onSignIn={onRequireAuth}
+                        busy={actionLoading || Boolean(activeStay && bookingLoading === activeStay.id)}
+                        unitId={activeComplex && selectedUnit.id !== 'default' ? selectedUnit.id : undefined}
+                        guestsCount={guestsCount} date={checkInDate} notes={actionNotes}
+                        durationUnit={modalActionMode === 'rent_short' ? 'days' : 'months'}
+                        quantity={modalActionMode === 'rent_short' || activeComplex ? durationCount : stayDurationMonths}
+                        amountUsd={modalActionMode === 'rent_short'
+                          ? activeComplex ? nightlyFinalTotal : Math.round(nightlyUsd * durationCount)
+                          : Math.round(monthlyUsd * (activeStay ? stayDurationMonths : durationCount))}
+                        invalid={!hasQuote || belowMinNights || aboveMaxNights || violatesAdvanceNotice ||
+                          hasUnavailableDates || (exceedsGuests && (activeComplex?.maxGuests != null ||
+                            ('maxGuests' in selectedUnit && selectedUnit.maxGuests != null))) || (modalActionMode === 'rent_short'
+                            ? durationCount > 180 : (activeStay ? stayDurationMonths : durationCount) > 12)}
+                      >
                       {/* Itemized Breakdown (synced with Canonical Calendar) */}
                       {hasQuote && modalActionMode === 'rent_short' && (
                         <div className="space-y-2 pt-2 border-t border-[#14171A]/[0.08] text-[#424950]">
@@ -3206,19 +3224,7 @@ export default function RealEstateHub({
                                   : t('Оплатить и забронировать', 'Pay · Instant Reserve')}
                       </button>
 
-                      <p className="text-[11px] text-center text-[#5E666E]">
-                        {t(
-                          'Оплата картой, Apple Pay или PromptPay QR через Stripe',
-                          'Online checkout by card, Apple Pay or Thai PromptPay QR via Stripe'
-                        )}{' '}
-                        ·{' '}
-                        {activeComplex?.rateCard?.cancellationPolicy === 'flexible'
-                          ? t('Бесплатная отмена за 24 часа', 'Flexible 24h cancellation')
-                          : t(
-                              'Гарантированное заселение и регистрация TM30',
-                              'Verified check-in guarantee & TM30 support'
-                            )}
-                      </p>
+                      </RentalCheckout>
                         </>
                       )}
                     </div>
