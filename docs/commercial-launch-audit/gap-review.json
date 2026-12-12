@@ -1,0 +1,510 @@
+{
+  "repository": "ONESTOPSHOP",
+  "base": "42d517a7aa8ebe73f56fcf931ec3371bca6a3be1",
+  "method": "Git evidence review only, no tests rerun",
+  "verdict": "NO-GO",
+  "currentScore": null,
+  "historicalScore": {
+    "source": "readiness-after-p1.json",
+    "lower": 75.5,
+    "upper": 100,
+    "checked": 82,
+    "total": 112
+  },
+  "counts": {
+    "PARTIAL": 30,
+    "HISTORICAL": 4,
+    "DOCUMENTED": 3
+  },
+  "priorities": {
+    "A": "До допуска",
+    "B": "До повторной оценки",
+    "C": "Сопровождение"
+  },
+  "sections": [
+    {
+      "section": 1,
+      "topic": "Цель аудита",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "00-EXECUTIVE-SUMMARY.md",
+        "22-DEEP-ACCEPTANCE.md",
+        "31-DIRECT-COMMISSIONS.md"
+      ],
+      "finding": "Несколько циклов приёмки с исправлениями",
+      "nextStep": "Провести независимый повтор на замороженном кандидате"
+    },
+    {
+      "section": 2,
+      "topic": "Продукт",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "01-ARCHITECTURE-MAP.md",
+        "02-FUNCTIONAL-INVENTORY.md",
+        "31-DIRECT-COMMISSIONS.md"
+      ],
+      "finding": "Прямой расчёт относится к услугам",
+      "nextStep": "Определить страны, роли и способы оплаты для каждого рынка"
+    },
+    {
+      "section": 3,
+      "topic": "Исходное состояние",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "01-ARCHITECTURE-MAP.md",
+        "evidence/files.csv",
+        "31-DIRECT-COMMISSIONS.md"
+      ],
+      "finding": "Стек и инвентаризация исходной версии",
+      "nextStep": "Обновить граф API, ролей и сущностей после финансовых изменений"
+    },
+    {
+      "section": 4,
+      "topic": "Бизнес-модель",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "29-OFFLINE-OPERATIONS.md",
+        "31-DIRECT-COMMISSIONS.md"
+      ],
+      "finding": "Прямой долг 20 USD погашен двумя тестовыми платежами 5 и 15",
+      "nextStep": "Согласовать налоги, договоры, округление и закрытие смены"
+    },
+    {
+      "section": 5,
+      "topic": "Главная",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "03-HOMEPAGE-AUDIT.md",
+        "23-PLATFORM-REASSESSMENT.md",
+        "24-UX.md"
+      ],
+      "finding": "Счётчики 5/5/7 в выборке, пять режимов видны на трёх узких экранах",
+      "nextStep": "Обойти блоки, карту, подсказки, возврат с фильтрами, пустые состояния и заказ"
+    },
+    {
+      "section": 6,
+      "topic": "Маркетплейсы",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "04-MARKETPLACE-AUDIT.md",
+        "23-PLATFORM-REASSESSMENT.md",
+        "evidence/after-p1/dates.json"
+      ],
+      "finding": "Русский поиск и занятость двух судов проверены",
+      "nextStep": "Сверить все фильтры и комбинации по ID, пагинацию, цены и последний слот"
+    },
+    {
+      "section": 7,
+      "topic": "Пути ролей",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "05-USER-JOURNEY-AUDIT.md",
+        "27-history.md",
+        "31-DIRECT-COMMISSIONS.md"
+      ],
+      "finding": "История 63/63 сравнений, отдельный цикл трёх ролей с входом через SDK",
+      "nextStep": "Обновить 21 сценарий, пройти восстановление, вход через UI и доставку уведомлений"
+    },
+    {
+      "section": 8,
+      "topic": "UX",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "06-UX-UI-AUDIT.md",
+        "24-UX.md",
+        "31-DIRECT-COMMISSIONS.md"
+      ],
+      "finding": "Проверяли смену языка, гостей и неверную сумму",
+      "nextStep": "Восстановить черновики и проверить повтор после обрыва на каждой форме"
+    },
+    {
+      "section": 9,
+      "topic": "UI",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "evidence/renders.json",
+        "24-UX.md",
+        "31-DIRECT-COMMISSIONS.md"
+      ],
+      "finding": "Новый цикл проверял разные роли на 390/768/1280 px",
+      "nextStep": "Повторить каждую роль на 360/390/430/768/1024/1280/1440/1920 px"
+    },
+    {
+      "section": 10,
+      "topic": "Ввод данных",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "07-DATA-ENTRY-AUDIT.md",
+        "28-SUPPLIER.md"
+      ],
+      "finding": "Импорт 351 восстановлен, 1001 лот прочитан SDK, предел файла 2000 строк",
+      "nextStep": "Пройти UI от создания до архива с фото, переводами, одинаковыми номерами разных корпусов и 10000 строк партиями"
+    },
+    {
+      "section": 11,
+      "topic": "Администрирование",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "08-ADMIN-CRM-DASHBOARD-AUDIT.md",
+        "23-PLATFORM-REASSESSMENT.md",
+        "31-DIRECT-COMMISSIONS.md"
+      ],
+      "finding": "152 партнёра, исправление двух лотов, сверка сотрудником",
+      "nextStep": "Проверить отзыв ролей, историю, отмену ошибки и публикацию всех типов"
+    },
+    {
+      "section": 12,
+      "topic": "CRM и отчётность",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "evidence/after-p1/crm.json",
+        "evidence/after-p1/metrics.json",
+        "31-DIRECT-COMMISSIONS.md"
+      ],
+      "finding": "Переписка, показатели и разделение долга и поступлений",
+      "nextStep": "Сверить все источники, SLA, назначение, дубли и экспорт на стыке месяцев"
+    },
+    {
+      "section": 13,
+      "topic": "Архитектура",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "01-ARCHITECTURE-MAP.md",
+        "12-CODE-QUALITY-AUDIT.md",
+        "31-DIRECT-COMMISSIONS.md"
+      ],
+      "finding": "Старые объекты, новые проекты, счета и прямые заказы сосуществуют",
+      "nextStep": "Проверить циклы, дубли запросов, владельцев данных и недостижимые маршруты"
+    },
+    {
+      "section": 14,
+      "topic": "Firebase",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "09-FIREBASE-AUDIT.md",
+        "26-FINANCE.md",
+        "evidence/direct-tests.json"
+      ],
+      "finding": "Эмулятор, 74 проверки правил, 3 Storage, предупреждение о публичном чтении",
+      "nextStep": "Проверить именованную БД, изоляцию файлов, индексы, лимиты правил и затраты при 1/10/100 тыс. MAU"
+    },
+    {
+      "section": 15,
+      "topic": "Безопасность",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "10-SECURITY-AUDIT.md",
+        "26-FINANCE.md",
+        "31-DIRECT-COMMISSIONS.md"
+      ],
+      "finding": "Проверялись роли, повторы и запрет сверки своей сделки",
+      "nextStep": "Подтвердить фактические права стенда, отзыв сессий, защиту журналов и зависимости"
+    },
+    {
+      "section": 16,
+      "topic": "Секреты",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "11-SECRETS-AND-INTEGRATIONS.md",
+        "30-OWNER-SETUP.md",
+        "evidence/direct-tests.json"
+      ],
+      "finding": "Локальная проверка формата. Коммерческая конфигурация BLOCKED",
+      "nextStep": "На staging проверить Firebase Admin, ключ подписи, банковский счёт и check:settlement с --url"
+    },
+    {
+      "section": 17,
+      "topic": "AI",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "25-OPS.md",
+        "27-ai-results.json"
+      ],
+      "finding": "Проверены ответы без ключа. Живая модель BLOCKED",
+      "nextStep": "Проверить качество, затраты, персональные данные и тайм-ауты либо отключить"
+    },
+    {
+      "section": 18,
+      "topic": "Код",
+      "status": "PARTIAL",
+      "priority": "C",
+      "evidence": [
+        "12-CODE-QUALITY-AUDIT.md",
+        "26-FINANCE.md",
+        "evidence/direct-tests.json"
+      ],
+      "finding": "Типизация и сборка проходили. ESLint покрывал не все TS-модули",
+      "nextStep": "Обновить анализ предупреждений, сложности, дублирования и зависимостей"
+    },
+    {
+      "section": 19,
+      "topic": "Скорость",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "13-PERFORMANCE-AUDIT.md",
+        "evidence/after-p1/performance.json",
+        "31-DIRECT-COMMISSIONS.md"
+      ],
+      "finding": "В последней исторической серии медиана LCP 2,05 с. Полное чтение реестра",
+      "nextStep": "Измерить память, нагрузку, рост стоимости и полевые p75 LCP, INP, CLS"
+    },
+    {
+      "section": 20,
+      "topic": "Международность",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "14-SEO-GEO-INTERNATIONALIZATION.md",
+        "24-UX.md",
+        "31-DIRECT-COMMISSIONS.md"
+      ],
+      "finding": "RU/EN сохранялись, прямые расчёты в USD",
+      "nextStep": "Проверить валюты, адреса, локальные даты, часовые пояса и возвраты"
+    },
+    {
+      "section": 21,
+      "topic": "SEO и GEO",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "14-SEO-GEO-INTERNATIONALIZATION.md",
+        "25-OPS.md",
+        "evidence/ops-after.json"
+      ],
+      "finding": "Express различал 404 и 503, выдавал языковые ссылки",
+      "nextStep": "На хостинге проверить снятые записи, индексацию, превью и URL городов"
+    },
+    {
+      "section": 22,
+      "topic": "Доступность",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "06-UX-UI-AUDIT.md",
+        "24-UX.md"
+      ],
+      "finding": "Повтор axe охватил два правила на шести страницах в деморежиме",
+      "nextStep": "Полный axe, клавиатура, фокус, диктор и ошибки новых кабинетов"
+    },
+    {
+      "section": 23,
+      "topic": "Финансы",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "26-FINANCE.md",
+        "29-OFFLINE-OPERATIONS.md",
+        "31-DIRECT-COMMISSIONS.md",
+        "evidence/offline-tests.json",
+        "evidence/direct-tests.json"
+      ],
+      "finding": "Тестовые возврат, спор, дубли и два погашения без внешних денег",
+      "nextStep": "Сверить первичные документы, округление, частичный возврат и сторно. Для карт отдельно проверить тестовые webhooks"
+    },
+    {
+      "section": 24,
+      "topic": "Отказы",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "25-OPS.md",
+        "26-FINANCE.md",
+        "31-DIRECT-COMMISSIONS.md"
+      ],
+      "finding": "Есть проверки конкуренции. Новый ID может создать повтор",
+      "nextStep": "Проверить потерю ответа после записи, истечение токена, смену цены и повтор из другой сессии"
+    },
+    {
+      "section": 25,
+      "topic": "Эксплуатация",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "19-LAUNCH-CHECKLIST.md",
+        "25-OPS.md",
+        "31-DIRECT-COMMISSIONS.md"
+      ],
+      "finding": "Есть CI и проверка готовности",
+      "nextStep": "Подтвердить CI кандидата, оповещения, квоты, восстановление копии с RPO/RTO и откат"
+    },
+    {
+      "section": 26,
+      "topic": "Правовые процессы",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "19-LAUNCH-CHECKLIST.md",
+        "27-MASTER-COVERAGE.md",
+        "30-OWNER-SETUP.md",
+        "31-DIRECT-COMMISSIONS.md"
+      ],
+      "finding": "Есть вопросы юристу и сценарий спора",
+      "nextStep": "Подтвердить условия, согласия, возвраты, копию и удаление данных, жалобы по юрисдикциям"
+    },
+    {
+      "section": 27,
+      "topic": "Тесты",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "15-TEST-RESULTS.md",
+        "evidence/direct-tests.json"
+      ],
+      "finding": "255 тестов и отдельный цикл Chromium до изменения smoke",
+      "nextStep": "Повторить комплект на одном SHA, сохранить журнал с отказными проверками"
+    },
+    {
+      "section": 28,
+      "topic": "Общий балл",
+      "status": "HISTORICAL",
+      "priority": "B",
+      "evidence": [
+        "18-COMMERCIAL-READINESS-SCORECARD.md",
+        "23-PLATFORM-REASSESSMENT.md",
+        "readiness-after-p1.json"
+      ],
+      "finding": "75,5 при 82 проверенных критериях из 112 на прежней версии",
+      "nextStep": "Пересчитать границы и уверенность с учётом обеих финансовых моделей"
+    },
+    {
+      "section": 29,
+      "topic": "Частные оценки",
+      "status": "HISTORICAL",
+      "priority": "B",
+      "evidence": [
+        "18-COMMERCIAL-READINESS-SCORECARD.md",
+        "23-PLATFORM-REASSESSMENT.md"
+      ],
+      "finding": "16 прежних индексов",
+      "nextStep": "Обновить по регрессии и разделить две схемы оплаты"
+    },
+    {
+      "section": 30,
+      "topic": "Дефекты",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "16-DEFECT-REGISTER.md",
+        "defects.csv",
+        "deep-defects.csv",
+        "23-PLATFORM-REASSESSMENT.md"
+      ],
+      "finding": "OSS-18–25 перепроверены локально",
+      "nextStep": "Свести статусы по ID и версии, повторить P0/P1 на кандидате"
+    },
+    {
+      "section": 31,
+      "topic": "Матрица функций",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "functional-matrix.csv",
+        "27-evidence-matrix.csv",
+        "27-history.md",
+        "31-DIRECT-COMMISSIONS.md"
+      ],
+      "finding": "История проверена после исходного реестра",
+      "nextStep": "Обновить 218 строк и добавить платёжные сценарии с отдельными статусами UI, API, БД и прав"
+    },
+    {
+      "section": 32,
+      "topic": "Полномочия",
+      "status": "DOCUMENTED",
+      "priority": "C",
+      "evidence": [
+        "27-MASTER-COVERAGE.md",
+        "31-DIRECT-COMMISSIONS.md",
+        "evidence/direct-tests.json"
+      ],
+      "finding": "В протоколах указаны эмуляторы и синтетические операции",
+      "nextStep": "Сохранить раздельные доступы и отдельное согласование публикации"
+    },
+    {
+      "section": 33,
+      "topic": "Материалы",
+      "status": "DOCUMENTED",
+      "priority": "C",
+      "evidence": [
+        "00-EXECUTIVE-SUMMARY.md",
+        "20-FINAL-GO-NO-GO.md",
+        "test-results.json",
+        "readiness-scorecard.json"
+      ],
+      "finding": "Документы 00–20, четыре реестра и evidence присутствуют",
+      "nextStep": "Архивировать новые результаты отдельно с SHA"
+    },
+    {
+      "section": 34,
+      "topic": "План",
+      "status": "HISTORICAL",
+      "priority": "B",
+      "evidence": [
+        "17-REMEDIATION-ROADMAP.md",
+        "30-OWNER-SETUP.md",
+        "31-DIRECT-COMMISSIONS.md"
+      ],
+      "finding": "Шесть стадий для предыдущей версии",
+      "nextStep": "Уточнить сроки, ответственных и зависимости с учётом новых расчётов"
+    },
+    {
+      "section": 35,
+      "topic": "Решение",
+      "status": "DOCUMENTED",
+      "priority": "A",
+      "evidence": [
+        "19-LAUNCH-CHECKLIST.md",
+        "20-FINAL-GO-NO-GO.md",
+        "23-PLATFORM-REASSESSMENT.md",
+        "31-DIRECT-COMMISSIONS.md"
+      ],
+      "finding": "NO-GO по обязательным условиям",
+      "nextStep": "Не открывать продажи до подтверждения всех условий и минимума 90/100"
+    },
+    {
+      "section": 36,
+      "topic": "Отчёт владельцу",
+      "status": "HISTORICAL",
+      "priority": "B",
+      "evidence": [
+        "00-EXECUTIVE-SUMMARY.md",
+        "23-PLATFORM-REASSESSMENT.md",
+        "30-OWNER-SETUP.md",
+        "31-DIRECT-COMMISSIONS.md"
+      ],
+      "finding": "Исторический итог и отдельные инструкции",
+      "nextStep": "Собрать новый отчёт с числами открытых дефектов и ограничениями рынков"
+    },
+    {
+      "section": 37,
+      "topic": "Завершение",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "21-P0-P1-RETEST.md",
+        "22-DEEP-ACCEPTANCE.md",
+        "23-PLATFORM-REASSESSMENT.md",
+        "31-DIRECT-COMMISSIONS.md"
+      ],
+      "finding": "Последовательные циклы исправлений",
+      "nextStep": "Подписать акт после независимой регрессии на одном стенде"
+    }
+  ]
+}

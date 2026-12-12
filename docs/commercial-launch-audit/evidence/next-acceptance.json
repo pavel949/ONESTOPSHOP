@@ -1,0 +1,55 @@
+{
+  "revision": "75567656e21c0b8330edc174c973fdb6b6140e61",
+  "date": "2026-12-12",
+  "sets": [
+    {
+      "group": "search",
+      "passed": 11,
+      "failed": 0
+    },
+    {
+      "group": "domain",
+      "passed": 103,
+      "failed": 0
+    },
+    {
+      "group": "server",
+      "passed": 24,
+      "failed": 0
+    },
+    {
+      "group": "directReport + checkSettlement",
+      "passed": 6,
+      "failed": 0
+    },
+    {
+      "group": "firestore",
+      "passed": 74,
+      "failed": 0
+    },
+    {
+      "group": "storage",
+      "passed": 3,
+      "failed": 0
+    },
+    {
+      "group": "direct + offline + fulfillment",
+      "passed": 12,
+      "failed": 0
+    },
+    {
+      "group": "ledger + stripe + fulfillment",
+      "passed": 41,
+      "failed": 0
+    }
+  ],
+  "duplicate": "fulfillment.test.ts counted once, repeated after refund lock",
+  "uniquePassed": 273,
+  "failed": 0,
+  "browser": "PAUSED",
+  "stripeProvider": "NOT TESTED",
+  "production": "NOT TESTED",
+  "tsc": "PASS",
+  "build": "PASS",
+  "eslintWarnings": 1
+}
