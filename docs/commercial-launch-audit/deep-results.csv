@@ -1,0 +1,155 @@
+suite,case,comparison,assessment,reference
+backoffice,continuous contacted,True,PASS,
+backoffice,continuous negotiation,True,PASS,
+backoffice,continuous closed,True,PASS,
+backoffice,edit u0,True,PASS,
+backoffice,edit u99,False,FAIL,OSS-22
+backoffice,pending only,False,FAIL,OSS-25
+control,html lang after switch,True,PASS,
+control,html lang after reload,False,FAIL,OSS-27
+control,mobile summary,False,FAIL,OSS-28
+control,desktop after resize,True,PASS,
+control,favorite retained,True,PASS,
+control,gallery next,False,FAIL,OSS-31
+control,reviews in database,True,PASS,
+control,no invented rating,False,FAIL,OSS-24
+crm,automatic CRM entry,True,PASS,
+crm,contacted,True,PASS,
+crm,negotiation,True,PASS,
+crm,closed,True,PASS,
+crm,approved,True,PASS,
+dates,2027-06-01 yacht,True,PASS,
+dates,2027-06-01 catamaran,True,PASS,
+dates,2027-06-02 yacht,True,PASS,
+dates,2027-06-02 catamaran,False,FAIL,OSS-20
+dates,2027-06-03 yacht,True,PASS,
+dates,2027-06-03 catamaran,True,PASS,
+dates,distinct gallery images,False,FAIL,OSS-31
+extra,monthly 2500,False,FAIL,OSS-26
+extra,monthly 4500,False,FAIL,OSS-26
+extra,monthly 8000,False,FAIL,OSS-26
+extra,monthly 15000,False,FAIL,OSS-26
+extra,freehold,True,PASS,
+extra,leasehold,True,PASS,
+extra,instant,True,PASS,
+extra,reset,True,PASS,
+extra,beds 1,True,PASS,
+extra,beds 2,True,PASS,
+extra,beds 3,True,PASS,
+extra,beds 4,True,PASS,
+extra,title or developer,True,PASS,
+extra,up_to_5 visible brand,True,PASS,
+extra,mpv_6_plus visible brand,True,PASS,
+extra,no preset zzTestNoMatch,True,PASS,
+extra,no preset TM30,True,PASS,
+extra,no preset ,True,PASS,
+extra,menu opens,True,PASS,
+extra,menu closes,True,PASS,
+extra,language,False,FAIL,OSS-27
+extra,english reload,False,FAIL,OSS-27
+extra,rent criteria direct,False,FAIL,OSS-28
+extra,rent group direct,True,PASS,
+extra,rent criteria reload,False,FAIL,OSS-28
+extra,rent group reload,True,PASS,
+extra,mobile width home,True,PASS,
+extra,mobile width stays,True,PASS,
+extra,mobile width investments,True,PASS,
+extra,mobile width experiences,True,PASS,
+extra,mobile width services,True,PASS,
+extra,mobile width situations,True,PASS,
+extra,mobile width relocation,True,PASS,
+extra,mobile width become-partner,True,PASS,
+follow,reply inside thread,True,PASS,
+follow,close,True,PASS,
+follow,no repeated close,True,PASS,
+journey,form creates one,True,PASS,
+journey,routing,True,PASS,
+journey,supplier inbox,True,PASS,
+journey,reply stored,True,PASS,
+journey,admin thread,True,PASS,
+journey,reply on profile landing,False,REVIEW,follow.json / reply inside thread
+markets,home H1,True,PASS,
+markets,count 1,False,FAIL,OSS-18
+markets,count 2,False,FAIL,OSS-18
+markets,count 3,False,FAIL,OSS-18
+markets,currency THB,True,PASS,
+markets,currency EUR,True,PASS,
+markets,currency RUB,True,PASS,
+markets,currency USD,True,PASS,
+markets,one char stays,True,PASS,
+markets,suggestion,True,PASS,
+markets,dismiss,False,REVIEW,FederatedResults is inline
+markets,stays H1,True,PASS,
+markets,rent initial,True,PASS,
+markets,Виллы,True,PASS,
+markets,Кондо,True,PASS,
+markets,Отели,True,PASS,
+markets,Таунхаусы,True,PASS,
+markets,Пожить,True,PASS,
+markets,Переехать,True,PASS,
+markets,Купить,True,PASS,
+markets,rent text,False,TEST EXPECTATION,"extra.json / title or developer, visible brand"
+markets,rent empty,True,PASS,
+markets,investments H1,True,PASS,
+markets,buy new,True,PASS,
+markets,buy area,True,PASS,
+markets,resale,True,PASS,
+markets,resale name,False,TEST EXPECTATION,"extra.json / title or developer, visible brand"
+markets,experiences H1,True,PASS,
+markets,tours initial,True,PASS,
+markets,1-2,True,PASS,
+markets,3-6,True,PASS,
+markets,7-12,True,PASS,
+markets,12+,True,PASS,
+markets,12+ tickets,True,PASS,
+markets,per_guest,True,PASS,
+markets,private_group,True,PASS,
+markets,price_asc,True,PASS,
+markets,price_desc,True,PASS,
+markets,capacity_desc,True,PASS,
+markets,катамаран,False,FAIL,OSS-19
+markets,Catamaran,True,PASS,
+markets,zzNoTour,True,PASS,
+markets,services H1,True,PASS,
+markets,services initial,True,PASS,
+markets,partner,True,PASS,
+markets,inhouse,True,PASS,
+markets,monthly,True,PASS,
+markets,one_off,True,PASS,
+markets,Cherngtalay,True,PASS,
+markets,Bangtao,True,PASS,
+markets,Rawai,True,PASS,
+markets,Генеральная уборка,False,FAIL,OSS-19
+markets,Alphard,True,PASS,
+markets,zzNoService,True,PASS,
+markets,up_to_5,False,TEST EXPECTATION,"extra.json / title or developer, visible brand"
+markets,mpv_6_plus,True,PASS,
+markets,situations H1,True,PASS,
+markets,relocation H1,True,PASS,
+markets,Семья content changes,False,FAIL,OSS-29
+markets,Пенсия content changes,False,FAIL,OSS-29
+markets,Удалёнка content changes,False,FAIL,OSS-29
+markets,become-partner H1,True,PASS,
+metrics,lead visible,True,PASS,
+metrics,contacted,True,PASS,
+metrics,negotiation,False,INTERMITTENT,crm.json + backoffice.json
+metrics,closed,False,INTERMITTENT,crm.json + backoffice.json
+metrics,persisted,False,INTERMITTENT,crm.json + backoffice.json
+metrics,finance,True,PASS,
+metrics,commissions,True,PASS,
+metrics,2026-11,True,PASS,
+metrics,2026-12,True,PASS,
+partner,partner status,True,PASS,
+partner,admin application,True,PASS,
+supplier,blank invalid,True,PASS,
+supplier,below minimum,True,PASS,
+supplier,written,True,PASS,
+supplier,stored fields,True,PASS,
+supplier,pending hidden,True,PASS,
+supplier,published,True,PASS,
+supplier,searchable,True,PASS,
+volume,published units,False,FAIL,OSS-21
+volume,owner units,False,FAIL,OSS-21
+volume,operator units,False,FAIL,OSS-21
+volume,partners,False,FAIL,OSS-23
+volume,verticals,False,FAIL,OSS-30

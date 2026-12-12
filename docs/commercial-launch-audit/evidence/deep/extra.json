@@ -1,0 +1,352 @@
+[
+  {
+    "id": "monthly 2500",
+    "actual": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_newbuild_1",
+      "prop_phuket_newbuild_2"
+    ],
+    "expected": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_newbuild_1"
+    ],
+    "pass": false
+  },
+  {
+    "id": "monthly 4500",
+    "actual": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_newbuild_1",
+      "prop_phuket_newbuild_2",
+      "prop_phuket_resort_1"
+    ],
+    "expected": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_newbuild_1",
+      "prop_phuket_resort_1"
+    ],
+    "pass": false
+  },
+  {
+    "id": "monthly 8000",
+    "actual": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_newbuild_1",
+      "prop_phuket_newbuild_2",
+      "prop_phuket_resort_1",
+      "prop_phuket_villa_resale"
+    ],
+    "expected": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_newbuild_1",
+      "prop_phuket_resort_1",
+      "prop_phuket_villa_resale"
+    ],
+    "pass": false
+  },
+  {
+    "id": "monthly 15000",
+    "actual": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_newbuild_1",
+      "prop_phuket_newbuild_2",
+      "prop_phuket_resort_1",
+      "prop_phuket_villa_resale"
+    ],
+    "expected": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_newbuild_1",
+      "prop_phuket_resort_1",
+      "prop_phuket_villa_resale"
+    ],
+    "pass": false
+  },
+  {
+    "id": "freehold",
+    "actual": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_newbuild_1",
+      "prop_phuket_newbuild_2"
+    ],
+    "expected": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_newbuild_1",
+      "prop_phuket_newbuild_2"
+    ],
+    "pass": true
+  },
+  {
+    "id": "leasehold",
+    "actual": [
+      "prop_phuket_newbuild_1",
+      "prop_phuket_newbuild_2",
+      "prop_phuket_villa_resale"
+    ],
+    "expected": [
+      "prop_phuket_newbuild_1",
+      "prop_phuket_newbuild_2",
+      "prop_phuket_villa_resale"
+    ],
+    "pass": true
+  },
+  {
+    "id": "instant",
+    "actual": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_resort_1",
+      "prop_phuket_villa_resale"
+    ],
+    "expected": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_resort_1",
+      "prop_phuket_villa_resale"
+    ],
+    "pass": true
+  },
+  {
+    "id": "reset",
+    "actual": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_newbuild_1",
+      "prop_phuket_newbuild_2",
+      "prop_phuket_resort_1",
+      "prop_phuket_villa_resale"
+    ],
+    "expected": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_newbuild_1",
+      "prop_phuket_newbuild_2",
+      "prop_phuket_resort_1",
+      "prop_phuket_villa_resale"
+    ],
+    "pass": true
+  },
+  {
+    "id": "beds 1",
+    "actual": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_newbuild_1",
+      "prop_phuket_newbuild_2",
+      "prop_phuket_resort_1",
+      "prop_phuket_villa_resale"
+    ],
+    "expected": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_newbuild_1",
+      "prop_phuket_newbuild_2",
+      "prop_phuket_resort_1",
+      "prop_phuket_villa_resale"
+    ],
+    "pass": true
+  },
+  {
+    "id": "beds 2",
+    "actual": [
+      "prop_phuket_resort_1",
+      "prop_phuket_villa_resale"
+    ],
+    "expected": [
+      "prop_phuket_resort_1",
+      "prop_phuket_villa_resale"
+    ],
+    "pass": true
+  },
+  {
+    "id": "beds 3",
+    "actual": [
+      "prop_phuket_villa_resale"
+    ],
+    "expected": [
+      "prop_phuket_villa_resale"
+    ],
+    "pass": true
+  },
+  {
+    "id": "beds 4",
+    "actual": [
+      "prop_phuket_villa_resale"
+    ],
+    "expected": [
+      "prop_phuket_villa_resale"
+    ],
+    "pass": true
+  },
+  {
+    "id": "title or developer",
+    "actual": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_villa_resale"
+    ],
+    "expected": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_villa_resale"
+    ],
+    "pass": true
+  },
+  {
+    "id": "up_to_5 visible brand",
+    "actual": [
+      true,
+      false
+    ],
+    "expected": [
+      true,
+      false
+    ],
+    "pass": true
+  },
+  {
+    "id": "mpv_6_plus visible brand",
+    "actual": [
+      false,
+      true
+    ],
+    "expected": [
+      false,
+      true
+    ],
+    "pass": true
+  },
+  {
+    "id": "no preset zzTestNoMatch",
+    "actual": true,
+    "expected": true,
+    "pass": true
+  },
+  {
+    "id": "no preset TM30",
+    "actual": false,
+    "expected": false,
+    "pass": true
+  },
+  {
+    "id": "no preset ",
+    "actual": false,
+    "expected": false,
+    "pass": true
+  },
+  {
+    "id": "menu opens",
+    "actual": "true",
+    "expected": "true",
+    "pass": true
+  },
+  {
+    "id": "menu closes",
+    "actual": "false",
+    "expected": "false",
+    "pass": true
+  },
+  {
+    "id": "language",
+    "actual": "ru",
+    "expected": "en",
+    "pass": false
+  },
+  {
+    "id": "english reload",
+    "actual": 0,
+    "expected": 1,
+    "pass": false
+  },
+  {
+    "id": "rent criteria direct",
+    "actual": [
+      "stays",
+      false,
+      false
+    ],
+    "expected": [
+      "stays",
+      true,
+      true
+    ],
+    "pass": false
+  },
+  {
+    "id": "rent group direct",
+    "actual": [
+      "prop_phuket_resort_1",
+      "prop_phuket_villa_resale"
+    ],
+    "expected": [
+      "prop_phuket_resort_1",
+      "prop_phuket_villa_resale"
+    ],
+    "pass": true
+  },
+  {
+    "id": "rent criteria reload",
+    "actual": [
+      "stays",
+      false,
+      false
+    ],
+    "expected": [
+      "stays",
+      true,
+      true
+    ],
+    "pass": false
+  },
+  {
+    "id": "rent group reload",
+    "actual": [
+      "prop_phuket_resort_1",
+      "prop_phuket_villa_resale"
+    ],
+    "expected": [
+      "prop_phuket_resort_1",
+      "prop_phuket_villa_resale"
+    ],
+    "pass": true
+  },
+  {
+    "id": "mobile width home",
+    "actual": 390,
+    "expected": 390,
+    "pass": true
+  },
+  {
+    "id": "mobile width stays",
+    "actual": 390,
+    "expected": 390,
+    "pass": true
+  },
+  {
+    "id": "mobile width investments",
+    "actual": 390,
+    "expected": 390,
+    "pass": true
+  },
+  {
+    "id": "mobile width experiences",
+    "actual": 390,
+    "expected": 390,
+    "pass": true
+  },
+  {
+    "id": "mobile width services",
+    "actual": 390,
+    "expected": 390,
+    "pass": true
+  },
+  {
+    "id": "mobile width situations",
+    "actual": 390,
+    "expected": 390,
+    "pass": true
+  },
+  {
+    "id": "mobile width relocation",
+    "actual": 390,
+    "expected": 390,
+    "pass": true
+  },
+  {
+    "id": "mobile width become-partner",
+    "actual": 390,
+    "expected": 390,
+    "pass": true
+  }
+]

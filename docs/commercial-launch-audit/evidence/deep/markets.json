@@ -1,0 +1,670 @@
+[
+  {
+    "id": "home H1",
+    "actual": 1,
+    "expected": 1,
+    "pass": true
+  },
+  {
+    "id": "count 1",
+    "actual": 8,
+    "expected": 5,
+    "pass": false
+  },
+  {
+    "id": "count 2",
+    "actual": 2,
+    "expected": 5,
+    "pass": false
+  },
+  {
+    "id": "count 3",
+    "actual": 17,
+    "expected": 7,
+    "pass": false
+  },
+  {
+    "id": "currency THB",
+    "actual": "THB",
+    "expected": "THB",
+    "pass": true
+  },
+  {
+    "id": "currency EUR",
+    "actual": "EUR",
+    "expected": "EUR",
+    "pass": true
+  },
+  {
+    "id": "currency RUB",
+    "actual": "RUB",
+    "expected": "RUB",
+    "pass": true
+  },
+  {
+    "id": "currency USD",
+    "actual": "USD",
+    "expected": "USD",
+    "pass": true
+  },
+  {
+    "id": "one char stays",
+    "actual": "home",
+    "expected": "home",
+    "pass": true
+  },
+  {
+    "id": "suggestion",
+    "actual": true,
+    "expected": true,
+    "pass": true
+  },
+  {
+    "id": "dismiss",
+    "actual": true,
+    "expected": false,
+    "pass": false
+  },
+  {
+    "id": "stays H1",
+    "actual": 1,
+    "expected": 1,
+    "pass": true
+  },
+  {
+    "id": "rent initial",
+    "actual": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_newbuild_1",
+      "prop_phuket_newbuild_2",
+      "prop_phuket_resort_1",
+      "prop_phuket_villa_resale"
+    ],
+    "expected": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_newbuild_1",
+      "prop_phuket_newbuild_2",
+      "prop_phuket_resort_1",
+      "prop_phuket_villa_resale"
+    ],
+    "pass": true
+  },
+  {
+    "id": "Виллы",
+    "actual": [
+      "prop_phuket_villa_resale"
+    ],
+    "expected": [
+      "prop_phuket_villa_resale"
+    ],
+    "pass": true
+  },
+  {
+    "id": "Кондо",
+    "actual": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_newbuild_1"
+    ],
+    "expected": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_newbuild_1"
+    ],
+    "pass": true
+  },
+  {
+    "id": "Отели",
+    "actual": [
+      "prop_phuket_newbuild_2",
+      "prop_phuket_resort_1"
+    ],
+    "expected": [
+      "prop_phuket_newbuild_2",
+      "prop_phuket_resort_1"
+    ],
+    "pass": true
+  },
+  {
+    "id": "Таунхаусы",
+    "actual": [],
+    "expected": [],
+    "pass": true
+  },
+  {
+    "id": "Пожить",
+    "actual": [
+      "prop_phuket_resort_1",
+      "prop_phuket_villa_resale"
+    ],
+    "expected": [
+      "prop_phuket_resort_1",
+      "prop_phuket_villa_resale"
+    ],
+    "pass": true
+  },
+  {
+    "id": "Переехать",
+    "actual": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_newbuild_1"
+    ],
+    "expected": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_newbuild_1"
+    ],
+    "pass": true
+  },
+  {
+    "id": "Купить",
+    "actual": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_resort_1",
+      "prop_phuket_villa_resale"
+    ],
+    "expected": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_resort_1",
+      "prop_phuket_villa_resale"
+    ],
+    "pass": true
+  },
+  {
+    "id": "rent text",
+    "actual": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_villa_resale"
+    ],
+    "expected": [
+      "prop_phuket_condo_layan"
+    ],
+    "pass": false
+  },
+  {
+    "id": "rent empty",
+    "actual": [],
+    "expected": [],
+    "pass": true
+  },
+  {
+    "id": "investments H1",
+    "actual": 1,
+    "expected": 1,
+    "pass": true
+  },
+  {
+    "id": "buy new",
+    "actual": [
+      "prop_phuket_newbuild_1",
+      "prop_phuket_newbuild_2"
+    ],
+    "expected": [
+      "prop_phuket_newbuild_1",
+      "prop_phuket_newbuild_2"
+    ],
+    "pass": true
+  },
+  {
+    "id": "buy area",
+    "actual": [
+      "prop_phuket_newbuild_2"
+    ],
+    "expected": [
+      "prop_phuket_newbuild_2"
+    ],
+    "pass": true
+  },
+  {
+    "id": "resale",
+    "actual": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_resort_1",
+      "prop_phuket_villa_resale"
+    ],
+    "expected": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_resort_1",
+      "prop_phuket_villa_resale"
+    ],
+    "pass": true
+  },
+  {
+    "id": "resale name",
+    "actual": [
+      "prop_phuket_condo_layan",
+      "prop_phuket_villa_resale"
+    ],
+    "expected": [
+      "prop_phuket_condo_layan"
+    ],
+    "pass": false
+  },
+  {
+    "id": "experiences H1",
+    "actual": 1,
+    "expected": 1,
+    "pass": true
+  },
+  {
+    "id": "tours initial",
+    "actual": [
+      "off_food_chef_phuket",
+      "off_nature_golf_phuket",
+      "off_sea_catamaran_phuket",
+      "off_sea_yacht_phuket",
+      "off_show_carnival_phuket",
+      "off_wellness_villa_phuket"
+    ],
+    "expected": [
+      "off_food_chef_phuket",
+      "off_nature_golf_phuket",
+      "off_sea_catamaran_phuket",
+      "off_sea_yacht_phuket",
+      "off_show_carnival_phuket",
+      "off_wellness_villa_phuket"
+    ],
+    "pass": true
+  },
+  {
+    "id": "1-2",
+    "actual": [
+      "off_food_chef_phuket",
+      "off_nature_golf_phuket",
+      "off_sea_catamaran_phuket",
+      "off_sea_yacht_phuket",
+      "off_show_carnival_phuket",
+      "off_wellness_villa_phuket"
+    ],
+    "expected": [
+      "off_food_chef_phuket",
+      "off_nature_golf_phuket",
+      "off_sea_catamaran_phuket",
+      "off_sea_yacht_phuket",
+      "off_show_carnival_phuket",
+      "off_wellness_villa_phuket"
+    ],
+    "pass": true
+  },
+  {
+    "id": "3-6",
+    "actual": [
+      "off_food_chef_phuket",
+      "off_nature_golf_phuket",
+      "off_sea_catamaran_phuket",
+      "off_sea_yacht_phuket",
+      "off_show_carnival_phuket",
+      "off_wellness_villa_phuket"
+    ],
+    "expected": [
+      "off_food_chef_phuket",
+      "off_nature_golf_phuket",
+      "off_sea_catamaran_phuket",
+      "off_sea_yacht_phuket",
+      "off_show_carnival_phuket",
+      "off_wellness_villa_phuket"
+    ],
+    "pass": true
+  },
+  {
+    "id": "7-12",
+    "actual": [
+      "off_food_chef_phuket",
+      "off_nature_golf_phuket",
+      "off_sea_catamaran_phuket",
+      "off_sea_yacht_phuket",
+      "off_show_carnival_phuket"
+    ],
+    "expected": [
+      "off_food_chef_phuket",
+      "off_nature_golf_phuket",
+      "off_sea_catamaran_phuket",
+      "off_sea_yacht_phuket",
+      "off_show_carnival_phuket"
+    ],
+    "pass": true
+  },
+  {
+    "id": "12+",
+    "actual": [
+      "off_sea_catamaran_phuket",
+      "off_sea_yacht_phuket",
+      "off_show_carnival_phuket"
+    ],
+    "expected": [
+      "off_sea_catamaran_phuket",
+      "off_sea_yacht_phuket",
+      "off_show_carnival_phuket"
+    ],
+    "pass": true
+  },
+  {
+    "id": "12+ tickets",
+    "actual": [
+      "off_show_carnival_phuket"
+    ],
+    "expected": [
+      "off_show_carnival_phuket"
+    ],
+    "pass": true
+  },
+  {
+    "id": "per_guest",
+    "actual": [
+      "off_nature_golf_phuket",
+      "off_show_carnival_phuket"
+    ],
+    "expected": [
+      "off_nature_golf_phuket",
+      "off_show_carnival_phuket"
+    ],
+    "pass": true
+  },
+  {
+    "id": "private_group",
+    "actual": [
+      "off_food_chef_phuket",
+      "off_sea_catamaran_phuket",
+      "off_sea_yacht_phuket",
+      "off_wellness_villa_phuket"
+    ],
+    "expected": [
+      "off_food_chef_phuket",
+      "off_sea_catamaran_phuket",
+      "off_sea_yacht_phuket",
+      "off_wellness_villa_phuket"
+    ],
+    "pass": true
+  },
+  {
+    "id": "price_asc",
+    "actual": [
+      115,
+      195,
+      210,
+      320,
+      1650,
+      3400
+    ],
+    "expected": [
+      115,
+      195,
+      210,
+      320,
+      1650,
+      3400
+    ],
+    "pass": true
+  },
+  {
+    "id": "price_desc",
+    "actual": [
+      3400,
+      1650,
+      320,
+      210,
+      195,
+      115
+    ],
+    "expected": [
+      3400,
+      1650,
+      320,
+      210,
+      195,
+      115
+    ],
+    "pass": true
+  },
+  {
+    "id": "capacity_desc",
+    "actual": [
+      40,
+      18,
+      14,
+      10,
+      8,
+      4
+    ],
+    "expected": [
+      40,
+      18,
+      14,
+      10,
+      8,
+      4
+    ],
+    "pass": true
+  },
+  {
+    "id": "катамаран",
+    "actual": [],
+    "expected": [
+      "off_sea_catamaran_phuket"
+    ],
+    "pass": false
+  },
+  {
+    "id": "Catamaran",
+    "actual": [
+      "off_sea_catamaran_phuket"
+    ],
+    "expected": [
+      "off_sea_catamaran_phuket"
+    ],
+    "pass": true
+  },
+  {
+    "id": "zzNoTour",
+    "actual": [],
+    "expected": [],
+    "pass": true
+  },
+  {
+    "id": "services H1",
+    "actual": 1,
+    "expected": 1,
+    "pass": true
+  },
+  {
+    "id": "services initial",
+    "actual": [
+      "off_biz_company_phuket",
+      "off_biz_tax_phuket",
+      "off_care_clean_phuket",
+      "off_care_pest_phuket",
+      "off_care_repair_phuket",
+      "off_care_turnkey_phuket",
+      "off_concierge_fasttrack_phuket",
+      "off_concierge_transfer_phuket"
+    ],
+    "expected": [
+      "off_biz_company_phuket",
+      "off_biz_tax_phuket",
+      "off_care_clean_phuket",
+      "off_care_pest_phuket",
+      "off_care_repair_phuket",
+      "off_care_turnkey_phuket",
+      "off_concierge_fasttrack_phuket",
+      "off_concierge_transfer_phuket"
+    ],
+    "pass": true
+  },
+  {
+    "id": "partner",
+    "actual": [],
+    "expected": [],
+    "pass": true
+  },
+  {
+    "id": "inhouse",
+    "actual": [
+      "off_biz_company_phuket",
+      "off_biz_tax_phuket",
+      "off_care_clean_phuket",
+      "off_care_pest_phuket",
+      "off_care_repair_phuket",
+      "off_care_turnkey_phuket",
+      "off_concierge_fasttrack_phuket",
+      "off_concierge_transfer_phuket"
+    ],
+    "expected": [
+      "off_biz_company_phuket",
+      "off_biz_tax_phuket",
+      "off_care_clean_phuket",
+      "off_care_pest_phuket",
+      "off_care_repair_phuket",
+      "off_care_turnkey_phuket",
+      "off_concierge_fasttrack_phuket",
+      "off_concierge_transfer_phuket"
+    ],
+    "pass": true
+  },
+  {
+    "id": "monthly",
+    "actual": [
+      "off_biz_tax_phuket",
+      "off_care_turnkey_phuket"
+    ],
+    "expected": [
+      "off_biz_tax_phuket",
+      "off_care_turnkey_phuket"
+    ],
+    "pass": true
+  },
+  {
+    "id": "one_off",
+    "actual": [
+      "off_biz_company_phuket",
+      "off_care_clean_phuket",
+      "off_care_pest_phuket",
+      "off_care_repair_phuket",
+      "off_concierge_fasttrack_phuket",
+      "off_concierge_transfer_phuket"
+    ],
+    "expected": [
+      "off_biz_company_phuket",
+      "off_care_clean_phuket",
+      "off_care_pest_phuket",
+      "off_care_repair_phuket",
+      "off_concierge_fasttrack_phuket",
+      "off_concierge_transfer_phuket"
+    ],
+    "pass": true
+  },
+  {
+    "id": "Cherngtalay",
+    "actual": [
+      "off_biz_company_phuket",
+      "off_care_repair_phuket",
+      "off_concierge_transfer_phuket"
+    ],
+    "expected": [
+      "off_biz_company_phuket",
+      "off_care_repair_phuket",
+      "off_concierge_transfer_phuket"
+    ],
+    "pass": true
+  },
+  {
+    "id": "Bangtao",
+    "actual": [
+      "off_biz_tax_phuket",
+      "off_care_clean_phuket",
+      "off_care_turnkey_phuket",
+      "off_concierge_fasttrack_phuket"
+    ],
+    "expected": [
+      "off_biz_tax_phuket",
+      "off_care_clean_phuket",
+      "off_care_turnkey_phuket",
+      "off_concierge_fasttrack_phuket"
+    ],
+    "pass": true
+  },
+  {
+    "id": "Rawai",
+    "actual": [
+      "off_care_pest_phuket"
+    ],
+    "expected": [
+      "off_care_pest_phuket"
+    ],
+    "pass": true
+  },
+  {
+    "id": "Генеральная уборка",
+    "actual": [],
+    "expected": [
+      "off_care_clean_phuket"
+    ],
+    "pass": false
+  },
+  {
+    "id": "Alphard",
+    "actual": [
+      "off_concierge_transfer_phuket"
+    ],
+    "expected": [
+      "off_concierge_transfer_phuket"
+    ],
+    "pass": true
+  },
+  {
+    "id": "zzNoService",
+    "actual": [],
+    "expected": [],
+    "pass": true
+  },
+  {
+    "id": "up_to_5",
+    "actual": [],
+    "expected": [
+      "ch_car_1"
+    ],
+    "pass": false
+  },
+  {
+    "id": "mpv_6_plus",
+    "actual": [
+      "ch_car_2"
+    ],
+    "expected": [
+      "ch_car_2"
+    ],
+    "pass": true
+  },
+  {
+    "id": "situations H1",
+    "actual": 1,
+    "expected": 1,
+    "pass": true
+  },
+  {
+    "id": "relocation H1",
+    "actual": 1,
+    "expected": 1,
+    "pass": true
+  },
+  {
+    "id": "Семья content changes",
+    "actual": false,
+    "expected": true,
+    "pass": false
+  },
+  {
+    "id": "Пенсия content changes",
+    "actual": false,
+    "expected": true,
+    "pass": false
+  },
+  {
+    "id": "Удалёнка content changes",
+    "actual": false,
+    "expected": true,
+    "pass": false
+  },
+  {
+    "id": "become-partner H1",
+    "actual": 1,
+    "expected": 1,
+    "pass": true
+  }
+]

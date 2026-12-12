@@ -1,0 +1,32 @@
+[
+  {
+    "id": "published units",
+    "actual": 200,
+    "expected": 401,
+    "pass": false
+  },
+  {
+    "id": "owner units",
+    "actual": 50,
+    "expected": 401,
+    "pass": false
+  },
+  {
+    "id": "operator units",
+    "actual": 400,
+    "expected": 401,
+    "pass": false
+  },
+  {
+    "id": "partners",
+    "actual": 150,
+    "expected": 152,
+    "pass": false
+  },
+  {
+    "id": "verticals",
+    "actual": 50,
+    "expected": 58,
+    "pass": false
+  }
+]

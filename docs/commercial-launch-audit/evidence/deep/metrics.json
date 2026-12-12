@@ -1,0 +1,112 @@
+[
+  {
+    "id": "lead visible",
+    "actual": 1,
+    "expected": 1,
+    "pass": true
+  },
+  {
+    "id": "contacted",
+    "actual": "contacted",
+    "expected": "contacted",
+    "pass": true
+  },
+  {
+    "id": "negotiation",
+    "actual": "contacted",
+    "expected": "negotiation",
+    "pass": false
+  },
+  {
+    "id": "closed",
+    "actual": "contacted",
+    "expected": "closed",
+    "pass": false
+  },
+  {
+    "id": "persisted",
+    "actual": "contacted",
+    "expected": "closed",
+    "pass": false
+  },
+  {
+    "id": "finance",
+    "actual": [
+      "$600",
+      "$400",
+      "$200",
+      "$300",
+      "$60",
+      "$540"
+    ],
+    "expected": [
+      "$600",
+      "$400",
+      "$200",
+      "$300",
+      "$60",
+      "$540"
+    ],
+    "pass": true
+  },
+  {
+    "id": "commissions",
+    "actual": [
+      "$600",
+      "$400",
+      "$200",
+      "$300",
+      "$60",
+      "$540"
+    ],
+    "expected": [
+      "$600",
+      "$400",
+      "$200",
+      "$300",
+      "$60",
+      "$540"
+    ],
+    "pass": true
+  },
+  {
+    "id": "2026-11",
+    "actual": [
+      "$500",
+      "$0",
+      "$0",
+      "$0",
+      "$50",
+      "$450"
+    ],
+    "expected": [
+      "$500",
+      "$0",
+      "$0",
+      "$0",
+      "$50",
+      "$450"
+    ],
+    "pass": true
+  },
+  {
+    "id": "2026-12",
+    "actual": [
+      "$100",
+      "$400",
+      "$200",
+      "$300",
+      "$10",
+      "$90"
+    ],
+    "expected": [
+      "$100",
+      "$400",
+      "$200",
+      "$300",
+      "$10",
+      "$90"
+    ],
+    "pass": true
+  }
+]

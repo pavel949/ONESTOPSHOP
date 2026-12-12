@@ -1,0 +1,52 @@
+[
+  {
+    "id": "blank invalid",
+    "actual": false,
+    "expected": false,
+    "pass": true
+  },
+  {
+    "id": "below minimum",
+    "actual": 0,
+    "expected": 0,
+    "pass": true
+  },
+  {
+    "id": "written",
+    "actual": 1,
+    "expected": 1,
+    "pass": true
+  },
+  {
+    "id": "stored fields",
+    "actual": [
+      137,
+      "pending",
+      "supplierx"
+    ],
+    "expected": [
+      137,
+      "pending",
+      "supplierx"
+    ],
+    "pass": true
+  },
+  {
+    "id": "pending hidden",
+    "actual": false,
+    "expected": false,
+    "pass": true
+  },
+  {
+    "id": "published",
+    "actual": "approved",
+    "expected": "approved",
+    "pass": true
+  },
+  {
+    "id": "searchable",
+    "actual": true,
+    "expected": true,
+    "pass": true
+  }
+]

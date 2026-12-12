@@ -1,0 +1,36 @@
+[
+  {
+    "id": "automatic CRM entry",
+    "actual": "lead",
+    "expected": "lead",
+    "pass": true
+  },
+  {
+    "id": "contacted",
+    "actual": "contacted",
+    "expected": "contacted",
+    "pass": true
+  },
+  {
+    "id": "negotiation",
+    "actual": "negotiation",
+    "expected": "negotiation",
+    "pass": true
+  },
+  {
+    "id": "closed",
+    "actual": "closed",
+    "expected": "closed",
+    "pass": true
+  },
+  {
+    "id": "approved",
+    "actual": [
+      "approved"
+    ],
+    "expected": [
+      "approved"
+    ],
+    "pass": true
+  }
+]

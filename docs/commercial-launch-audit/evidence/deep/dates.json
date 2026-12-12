@@ -1,0 +1,44 @@
+[
+  {
+    "id": "2027-06-01 yacht",
+    "actual": true,
+    "expected": true,
+    "pass": true
+  },
+  {
+    "id": "2027-06-01 catamaran",
+    "actual": true,
+    "expected": true,
+    "pass": true
+  },
+  {
+    "id": "2027-06-02 yacht",
+    "actual": false,
+    "expected": false,
+    "pass": true
+  },
+  {
+    "id": "2027-06-02 catamaran",
+    "actual": true,
+    "expected": false,
+    "pass": false
+  },
+  {
+    "id": "2027-06-03 yacht",
+    "actual": true,
+    "expected": true,
+    "pass": true
+  },
+  {
+    "id": "2027-06-03 catamaran",
+    "actual": true,
+    "expected": true,
+    "pass": true
+  },
+  {
+    "id": "distinct gallery images",
+    "actual": 3,
+    "expected": 5,
+    "pass": false
+  }
+]

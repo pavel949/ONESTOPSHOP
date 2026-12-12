@@ -1,0 +1,46 @@
+[
+  {
+    "id": "form creates one",
+    "actual": 1,
+    "expected": 1,
+    "pass": true
+  },
+  {
+    "id": "routing",
+    "actual": [
+      "supplierx",
+      "new",
+      "AuditCoralVIP"
+    ],
+    "expected": [
+      "supplierx",
+      "new",
+      "AuditCoralVIP"
+    ],
+    "pass": true
+  },
+  {
+    "id": "supplier inbox",
+    "actual": true,
+    "expected": true,
+    "pass": true
+  },
+  {
+    "id": "reply stored",
+    "actual": true,
+    "expected": true,
+    "pass": true
+  },
+  {
+    "id": "admin thread",
+    "actual": true,
+    "expected": true,
+    "pass": true
+  },
+  {
+    "id": "reply on profile landing",
+    "actual": false,
+    "expected": true,
+    "pass": false
+  }
+]

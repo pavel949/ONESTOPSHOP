@@ -1,0 +1,56 @@
+[
+  {
+    "id": "continuous contacted",
+    "actual": "contacted",
+    "expected": "contacted",
+    "pass": true
+  },
+  {
+    "id": "continuous negotiation",
+    "actual": "negotiation",
+    "expected": "negotiation",
+    "pass": true
+  },
+  {
+    "id": "continuous closed",
+    "actual": "closed",
+    "expected": "closed",
+    "pass": true
+  },
+  {
+    "id": "edit u0",
+    "actual": [
+      true,
+      42
+    ],
+    "expected": [
+      true,
+      42
+    ],
+    "pass": true
+  },
+  {
+    "id": "edit u99",
+    "actual": [
+      false,
+      40
+    ],
+    "expected": [
+      true,
+      42
+    ],
+    "pass": false
+  },
+  {
+    "id": "pending only",
+    "actual": [
+      "pending",
+      "cancelled",
+      "completed"
+    ],
+    "expected": [
+      "pending"
+    ],
+    "pass": false
+  }
+]
