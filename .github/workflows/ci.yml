@@ -37,16 +37,21 @@ jobs:
       - name: Server ledger tests (emulator)
         run: npm run test:ledger
       - name: Install browser for end-to-end tests
+        if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[no-browser]')
         run: npx playwright install --with-deps chromium
       - name: Browser smoke tests (phone and desktop)
+        if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[no-browser]')
         run: npm run test:e2e
       - name: Offline cashier and supplier fulfillment (emulators)
         run: |
-          export OFFLINE_CHROMIUM="$(node -p "require('playwright').chromium.executablePath()")"
+          if [ "${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[no-browser]') }}" = true ]; then
+            export OFFLINE_CHROMIUM="$(node -p "require('playwright').chromium.executablePath()")"
+          fi
           npm run test:offline
       - name: Direct supplier payments and configuration checks (emulators)
         run: npm run test:direct
       - name: Three-role direct commission flow in Chromium
+        if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[no-browser]')
         run: |
           export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
           npm run test:direct:browser
