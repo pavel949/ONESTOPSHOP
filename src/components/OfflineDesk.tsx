@@ -1,0 +1,324 @@
+import React, { useEffect, useState } from 'react';
+import type { OfflineRow } from '../../server/offline';
+import { offlineSummary, offlineCsv } from '../domain/offlineReport';
+import { authHeaders } from '../services/ledgerClient';
+
+const usd = (v: number) => (v < 0 ? '—' : (v / 100).toFixed(2) + ' USD');
+const button = 'rounded-lg px-3 py-2 bg-teal-900 text-white disabled:opacity-50';
+const input = 'rounded-lg border border-slate-300 p-2 max-w-full';
+type Props = { account: string; t: (ru: string, en: string) => string; onRefresh: () => Promise<void> };
+export default function OfflineDesk({ t, onRefresh, account }: Props) {
+  const [rows, setRows] = useState<OfflineRow[]>();
+  const [active, setActive] = useState<OfflineRow>();
+  const [busy, setBusy] = useState(false);
+  const [month, setMonth] = useState('');
+  const [query, setQuery] = useState('');
+  const [notice, setNotice] = useState('');
+  const [failure, setFailure] = useState(false);
+
+  async function load() {
+    setFailure(false);
+    try {
+      const res = await fetch('/api/ledger/offline-report', { headers: await authHeaders(), cache: 'no-store' });
+      if (!res.ok) throw Error();
+      const data = await res.json();
+      if (!Array.isArray(data)) throw Error();
+      setRows(data);
+    } catch {
+      setRows(undefined);
+      setFailure(true);
+    }
+  }
+  useEffect(() => {
+    setRows(undefined);
+    setActive(undefined);
+    void load();
+    const refresh = () => { setActive(undefined); void load(); };
+    window.addEventListener('offline-ledger-updated',refresh);
+    return () => window.removeEventListener('offline-ledger-updated',refresh);
+  }, [account]);
+  const total = offlineSummary(rows ?? [], month);
+  const labels: Record<string, string> = {
+    cash: t('Получено в кассу', 'Cash received'),
+    bank: t('Получено в банк', 'Bank receipts'),
+    refunds: t('Возвращено', 'Refunds'),
+    gmv: t('Исполнено и принято', 'Accepted volume'),
+    earned: t('Заработанная комиссия', 'Earned commission'),
+    sent: t('Выплачено', 'Disbursed'),
+    held: t('Удержано сейчас', 'Held now'),
+    due: t('К выплате сейчас', 'Due now'),
+  };
+  const states: Record<string, string> = {
+    disputed: t('Спор', 'Disputed'),
+    waiting: t('Ждём оплату', 'Awaiting payment'),
+    held: t('Получено, удержано', 'Held'),
+    queued: t('Начислено', 'Queued'),
+    closed: t('Закрыто', 'Closed'),
+    sent: t('Выплачено', 'Sent'),
+    refunded: t('Возвращено', 'Refunded'),
+    cancelled: t('Отменено', 'Cancelled'),
+    review: t('Нужна сверка', 'Review'),
+  };
+  const rail = (r: OfflineRow) => (r.rail === 'bank_wire' ? t('Банк', 'Bank') : t('Касса', 'Cash'));
+  const exportCsv = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([offlineCsv(rows!)], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'offline-all-usd.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  async function resolve(r: OfflineRow) {
+    const reason = window.prompt(
+      t(
+        'Укажите итог разбора (5–500 символов). Блокировка будет снята. Возврат или начисление оформляются отдельно.',
+        'Enter resolution (5–500 characters). Unlock only. Refund or release separately.',
+      ),
+    );
+    if (!reason?.trim()) return;
+    setBusy(true);
+    try {
+      const response = await fetch('/api/ledger/resolve-review', {
+        method: 'POST',
+        headers: { ...(await authHeaders()), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ invoiceId: r.id, reason: reason.trim() }),
+      });
+      if (!response.ok || (await response.json()).reviewRequired !== false) throw Error();
+      setNotice(
+        t(
+          'Разбор зарегистрирован. Средства удерживаются до следующего действия.',
+          'Resolution recorded. Funds remain held.',
+        ),
+      );
+      await load();
+      await onRefresh();
+    } catch {
+      setNotice(
+        t('Проверьте состояние спора и права администратора.', 'Check dispute status and administrator access.'),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  const expected = (r: OfflineRow) =>
+    r.state === 'queued'
+      ? r.net
+      : rows!.filter((x) => x.session === r.session && x.state === 'waiting').reduce((a, x) => a + x.amount, 0);
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!active || busy) return;
+    const form = new FormData(event.currentTarget);
+    const amount = String(form.get('amount')).trim().replace(',', '.');
+    const reference = String(form.get('reference')).trim();
+    if (!/^\d+(\.\d{1,2})?$/.test(amount) || Math.round(Number(amount) * 100) !== expected(active)) {
+      setNotice(t('Сумма не совпадает. Проверьте документ.', 'Amount mismatch. Check the document.'));
+      return;
+    }
+    const outgoing = active.state === 'queued';
+    const payload = {
+      amountUsd: Number(amount),
+      currency: 'USD',
+      ...(outgoing
+        ? { invoiceId: active.id, payeeId: active.payee, reference }
+        : {
+            sessionId: active.session,
+            [active.rail === 'bank_wire' ? 'bankReference' : 'cashReceipt']: reference,
+          }),
+    };
+    setBusy(true);
+    setNotice('');
+    try {
+      const res = await fetch('/api/ledger/' + (outgoing ? 'record-payout' : 'confirm-transfer'), {
+        method: 'POST',
+        headers: { ...(await authHeaders()), 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw Error();
+      const answer = await res.json();
+      if (typeof answer.duplicate !== 'boolean') throw Error();
+      setNotice(
+        answer.duplicate
+          ? t('Уже зарегистрировано', 'Already recorded')
+          : t('Операция зарегистрирована', 'Recorded'),
+      );
+      setActive(undefined);
+      await load();
+      await onRefresh().catch(() =>
+        setNotice(t('Запись сохранена. Обновите страницу.', 'Saved. Reload the page.')),
+      );
+    } catch {
+      setNotice(
+        t(
+          'Проверьте реестр, права, сумму и уникальность документа. Не повторяйте перевод.',
+          'Check the ledger, access, amount and reference. Do not send money again.',
+        ),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="rounded-xl border bg-white p-4 space-y-3 text-sm text-slate-800">
+      <div className="flex gap-2 flex-wrap items-center">
+        <h2 className="text-lg font-semibold mr-auto">{t('Офлайн-расчёты платформы', 'Offline settlement')}</h2>
+        <button
+          className={button}
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            setActive(undefined);
+            setNotice('');
+            void load();
+          }}
+        >
+          {t('Обновить', 'Refresh')}
+        </button>
+        {rows && (
+          <button className={button} type="button" onClick={exportCsv}>
+            {t('CSV за всё время', 'All-time CSV')}
+          </button>
+        )}
+      </div>
+      <p>
+        {t(
+          'Только деньги, полученные платформой. Прямые расчёты с поставщиком сюда не входят. Месяц применяется к дате каждой операции в UTC. Остатки и реестр показаны на текущий момент.',
+          'Platform collections only. Direct supplier payments excluded. Month filters each event in UTC. Balances and ledger are current.',
+        )}
+      </p>
+      {failure ? (
+        <p role="alert">{t('Сверка недоступна. Итоги скрыты.', 'Reconciliation unavailable. Totals hidden.')}</p>
+      ) : !rows ? (
+        <p>{t('Загрузка…', 'Loading…')}</p>
+      ) : (
+        <>
+          <label>
+            {t('Месяц', 'Month')}{' '}
+            <input className={input} type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
+          </label>
+          <button className="p-2 underline" type="button" onClick={() => setMonth('')}>
+            {t('Всё время', 'All time')}
+          </button>
+          {total.review > 0 && (
+            <p role="alert" className="text-red-800">
+              {t('Итоги неполные. Исключено до сверки', 'Incomplete. Excluded pending review')} · {total.review}
+            </p>
+          )}
+          <dl className="grid grid-cols-2 md:grid-cols-4 gap-2">
+            {Object.entries(labels).map(([key, label]) => (
+              <div key={key} className="bg-slate-50 p-2 rounded-lg">
+                <dt>{label}</dt>
+                <dd className="font-semibold break-words">{usd(total[key])}</dd>
+              </div>
+            ))}
+          </dl>
+          <input
+            className={input + ' w-full'}
+            aria-label={t('Найти операцию', 'Find transaction')}
+            placeholder={t(
+              'Счёт, заказ, поставщик, статус или код платежа',
+              'Invoice, order, supplier, state or payment code',
+            )}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {notice && (
+            <p role="status" className="font-semibold">
+              {notice}
+            </p>
+          )}
+          {active && (
+            <form key={active.id} onSubmit={submit} className="space-y-3 bg-teal-50 p-4 rounded-lg break-all">
+              <p>
+                {active.state === 'queued'
+                  ? t('Выплата поставщику', 'Supplier disbursement') + ' ' + active.payee
+                  : rail(active) + ' ' + active.session}{' '}
+                · {usd(expected(active))} · {active.id}
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <label>
+                  {t('По документу, USD', 'Document amount, USD')}{' '}
+                  <input className={input} name="amount" inputMode="decimal" required />
+                </label>
+                <label>
+                  {t('№ перевода или кассового документа', 'Bank or cash receipt ID')}{' '}
+                  <input
+                    className={input}
+                    name="reference"
+                    minLength={4}
+                    maxLength={128}
+                    placeholder="AB-1234"
+                    required
+                  />
+                </label>
+              </div>
+              <label className="block">
+                <input type="checkbox" required />{' '}
+                {t(
+                  'Сверил получателя и фактическое движение денег по выписке или кассе. Запись не переводит деньги.',
+                  'I verified the recipient and funds against the bank or cash ledger. This does not move funds.',
+                )}
+              </label>
+              <button className={button} disabled={busy}>
+                {t('Зарегистрировать', 'Record')}
+              </button>
+              <button
+                className="ml-4 underline"
+                disabled={busy}
+                type="button"
+                onClick={() => setActive(undefined)}
+              >
+                {t('Отмена', 'Cancel')}
+              </button>
+            </form>
+          )}
+          <div className="max-h-80 overflow-auto divide-y">
+            {rows
+              .filter((r) =>
+                [r.id, r.order, r.session, r.payee, states[r.state]]
+                  .join(' ')
+                  .toLowerCase()
+                  .includes(query.trim().toLowerCase()),
+              )
+              .map((r) => (
+                <div key={r.id} className="flex flex-wrap items-center gap-2 py-3 break-all">
+                  <div className="mr-auto">
+                    <strong>
+                      {states[r.state]} · {rail(r)} · {usd(r.amount)}
+                    </strong>
+                    <p>
+                      {r.id} · {r.order} · {r.session}
+                    </p>
+                    <small>
+                      {t('Поставщик', 'Supplier')} {r.payee} · {usd(r.net)}
+                    </small>
+                  </div>
+                  {r.state === 'disputed' && (
+                    <div>
+                      <p>{r.reviewReason}</p>
+                      <button className={button} disabled={busy} type="button" onClick={() => resolve(r)}>
+                        {t('Зафиксировать решение', 'Record resolution')}
+                      </button>
+                    </div>
+                  )}
+                  {['waiting', 'queued'].includes(r.state) && (
+                    <button
+                      type="button"
+                      className={button}
+                      disabled={busy}
+                      onClick={() => {
+                        setActive(r);
+                        setNotice('');
+                      }}
+                    >
+                      {r.state === 'queued'
+                        ? t('Сверить выплату', 'Verify payout')
+                        : t('Сверить поступление', 'Verify receipt')}
+                    </button>
+                  )}
+                </div>
+              ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

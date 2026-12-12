@@ -1,3 +1,6 @@
+import ServiceFulfillment from './ServiceFulfillment';
+import { authHeaders as offlineHeaders } from '../services/ledgerClient';
+import OfflineDesk from './OfflineDesk';
 import { financialSummary } from '../domain/financialSummary';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -123,6 +126,7 @@ interface ConsolesProps {
     status: CustomerEnquiry['status'];
     adminReply?: string;
   }) => Promise<void>;
+  onRefresh: () => Promise<void>;
   onCompleteTicket: (ticket: ServiceTicket) => Promise<void>;
   onReleaseBookingEscrow: (booking: BookingRecord) => Promise<void>;
   onCreateWorkOrder: (params: {
@@ -231,6 +235,7 @@ export default function Consoles({
   onCreateProvider,
   onCreateOffering,
   onReplyEnquiry,
+  onRefresh,
   onCompleteTicket,
   onReleaseBookingEscrow,
   onCreateWorkOrder,
@@ -425,7 +430,7 @@ export default function Consoles({
     const printContent = `
 =========================================
       ONE-STOP ABROAD PLATFORM
-          TAX INVOICE / RECEIPT
+          ACCOUNT STATEMENT
 =========================================
 Invoice ID: ${inv.id}
 Reference: ${inv.referenceId}
@@ -436,18 +441,18 @@ Due Date: ${inv.dueDate}
 Status: ${enumLabel(inv.status, t).toUpperCase()}
 
 -----------------------------------------
-Amount Due: $${inv.amount.toLocaleString()} USD
+Invoice amount: $${inv.amount.toLocaleString()} USD
 Platform Commission: $${inv.platformCommission.toLocaleString()} USD
 Partner Net Payout: $${inv.providerPayout.toLocaleString()} USD
 -----------------------------------------
-Payment Status: FIRESTORE ESCROW LEDGER RECORD
+Internal statement only. Not a tax receipt or proof of transfer.
 =========================================
     `;
     const blob = new Blob([printContent], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `tax_invoice_${inv.id}.txt`;
+    a.download = `statement_${inv.id}.txt`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -657,8 +662,8 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                 )}
               {consoleView === 'provider' &&
                 t(
-                  'Отслеживайте заказы на услуги и подтверждайте выполнение для разблокировки выплат.',
-                  'Track scheduled service orders and release protected payouts upon verified completion.'
+                  'Отслеживайте оплаченные заказы и подтверждайте оказание услуг.',
+                  'Track paid service orders and confirm delivery.'
                 )}
               {consoleView === 'dispatch' &&
                 t(
@@ -1014,6 +1019,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {ownerBookings.map((bk) => {
+                    const offlineStay = ['manager_invoice','bank_wire'].includes(bk.paymentMethod);
                     const canManageBooking = isAdmin || bk.stayOwnerId === currentUid;
                     return (
                       <div
@@ -1061,7 +1067,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                         </div>
 
                         <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[#14171A]/[0.06]">
-                          {bk.status === 'pending' && onConfirmPartnerBooking && canManageBooking && (
+                          {!offlineStay && bk.status === 'pending' && onConfirmPartnerBooking && canManageBooking && (
                             <>
                               <button
                                 type="button"
@@ -1106,7 +1112,20 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                             </>
                           )}
 
-                          {bk.status === 'escrow' && canManageBooking && (
+                          {offlineStay && bk.stayOwnerId===currentUid && ['escrow','active'].includes(bk.status) && (
+                            <button type="button" disabled={!!busyBookingId} className="p-2 rounded bg-teal-900 text-white"
+                              onClick={async()=>{
+                                if(!window.confirm(t('Подтверждаете, что услуга оказана полностью?', 'Confirm that the stay is complete?'))) return;
+                                setBusyBookingId(bk.id);
+                                try {
+                                  const r=await fetch('/api/ledger/complete-stay',{method:'POST',headers:{...await offlineHeaders(),'Content-Type':'application/json'},body:JSON.stringify({bookingId:bk.id})});
+                                  if(!r.ok) throw Error();
+                                  window.alert(t('Исполнение зарегистрировано','Completion recorded'));
+                                } catch {window.alert(t('Не удалось подтвердить исполнение','Unable to confirm completion'))}
+                                finally {setBusyBookingId(null)}
+                              }}>{t('Подтвердить исполнение','Mark complete')}</button>
+                          )}
+                          {!offlineStay && bk.status === 'escrow' && canManageBooking && (
                             <button
                               type="button"
                               onClick={() => onReleaseBookingEscrow(bk)}
@@ -1268,8 +1287,8 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                 </h3>
                 <p className="text-xs text-[#5E666E] mt-0.5">
                   {t(
-                    'Выполняйте закреплённые сервисные заказы и подтверждайте завершение для перечисления выплаты.',
-                    'Deliver assigned client services and sign off completion to release funds.'
+                    'Примите оплаченный заказ и отметьте исполнение. Выплату подтверждает клиент или администратор.',
+                    'Accept a paid order and mark it delivered. The customer or administrator confirms the payout.'
                   )}
                 </p>
               </div>
@@ -1297,23 +1316,15 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                         </p>
                       </div>
 
-                      <div>
-                        {ticket.status === 'completed' ? (
-                          <span className="text-[#157F56] text-xs font-medium inline-flex items-center gap-1">
-                            <CheckCircle className="w-3.5 h-3.5" /> {t('Выполнено', 'Completed')}
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => onCompleteTicket(ticket)}
-                            className="px-3.5 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white rounded-md text-xs font-semibold transition-colors cursor-pointer"
-                          >
-                            {isAdmin || ticket.userId === currentUid
-                              ? t('Завершить и выплатить', 'Complete & Release Payout')
-                              : t('Отметить выполненным', 'Mark Delivered')}
-                          </button>
-                        )}
-                      </div>
+                      <ServiceFulfillment
+                        ticket={ticket}
+                        invoice={invoices.find(i => i.referenceId === ticket.id && i.billingType === 'service')}
+                        currentUid={currentUid}
+                        isAdmin={isAdmin}
+                        t={t}
+                        onCompleteTicket={onCompleteTicket}
+                        onRefresh={onRefresh}
+                      />
                     </div>
                   ))
                 )}
@@ -2524,6 +2535,7 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
             transition={{ duration: 0.16 }}
             className="space-y-6"
           >
+            {isAdmin && <OfflineDesk onRefresh={onRefresh} t={t} account={currentUid} />}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
                 <span className="text-xs text-[#5E666E] block">{t('Оплачено (paid)', 'Paid volume')}</span>
@@ -2595,9 +2607,14 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                     </thead>
                     <tbody className="divide-y divide-[#14171A]/[0.05]">
                       {invoices.map((inv) => {
-                        const canManageInv =
-                          Boolean(onReleaseOrRefundInvoice) &&
-                          (isAdmin || inv.payeeId === currentUid || inv.userId === currentUid);
+                        const canManageInv = Boolean(onReleaseOrRefundInvoice) && !inv.reviewRequired && !inv.cancelledAt &&
+                          inv.payeeId !== currentUid && (isAdmin || inv.userId === currentUid);
+                        const service = inv.billingType === 'service';
+                        const order = service ? tickets.find(ticket => ticket.id === inv.referenceId) : undefined;
+                        const offlineBooking = !service && ['bank_wire','manager_invoice'].includes(inv.paymentMethod);
+                        const canRelease = offlineBooking ? bookings.some(b=>b.id===inv.referenceId && b.status==='completed') : !service || order?.status === 'completed';
+                        const canRefund = !service || order?.status === 'pending' || order?.status === 'assigned' ||
+                          (order?.status === 'completed' && Boolean(inv.serviceReviewResolvedAt));
                         return (
                           <tr key={inv.id} className="hover:bg-[#14171A]/[0.02] transition-colors">
                             <td className="py-3.5 pr-4 font-mono text-[#14171A] tabular-nums">
@@ -2639,51 +2656,64 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
                             <td className="py-3.5 pr-4 capitalize text-[#5E666E]">{enumLabel(inv.billingType, t)}</td>
                             <td className="py-3.5 text-right">
                               <div className="inline-flex items-center justify-end gap-1.5">
-                                {canManageInv && inv.status === 'escrow' && (
+                                {inv.reviewRequired && <span>{t('На проверке', 'Under review')}</span>}
+                                {canManageInv && canRelease && inv.status === 'escrow' && (
                                   <button
                                     type="button"
                                     disabled={busyInvoiceId === inv.id}
                                     onClick={async () => {
+                                      if (!window.confirm(inv.status==='unpaid'
+                                        ? t('Отменить все заказы этого платежа?', 'Cancel the entire checkout?')
+                                        : t('Проверьте счёт и подтверждающий документ. Продолжить?', 'Verify the invoice and supporting record. Continue?'))) return;
                                       setBusyInvoiceId(inv.id);
                                       try {
                                         await onReleaseOrRefundInvoice?.({
                                           invoice: inv,
                                           nextStatus: 'paid',
                                         });
+                                      window.dispatchEvent(new Event('offline-ledger-updated'));
+                                      } catch {
+                                        window.alert(t('Операция не подтверждена. Обновите реестр и проверьте статус.', 'Operation unconfirmed. Refresh the ledger and check status.'));
                                       } finally {
                                         setBusyInvoiceId(null);
                                       }
                                     }}
                                     className="px-2 py-1 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[#157F56] text-[11px] font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
                                   >
-                                    {t('Выплатить', 'Release')}
+                                    {t('Начислить поставщику', 'Queue payout')}
                                   </button>
                                 )}
-                                {canManageInv && (inv.status === 'escrow' || inv.status === 'unpaid') && (
+                                {canManageInv && canRefund && isAdmin && (inv.status === 'escrow' || inv.status === 'unpaid') && (
                                   <button
                                     type="button"
                                     disabled={busyInvoiceId === inv.id}
                                     onClick={async () => {
+                                      if (!window.confirm(inv.status==='unpaid'
+                                        ? t('Отменить все заказы этого платежа?', 'Cancel the entire checkout?')
+                                        : t('Проверьте счёт и подтверждающий документ. Продолжить?', 'Verify the invoice and supporting record. Continue?'))) return;
                                       setBusyInvoiceId(inv.id);
                                       try {
                                         await onReleaseOrRefundInvoice?.({
                                           invoice: inv,
                                           nextStatus: 'refunded',
                                         });
+                                      window.dispatchEvent(new Event('offline-ledger-updated'));
+                                      } catch {
+                                        window.alert(t('Операция не подтверждена. Обновите реестр и проверьте статус.', 'Operation unconfirmed. Refresh the ledger and check status.'));
                                       } finally {
                                         setBusyInvoiceId(null);
                                       }
                                     }}
                                     className="px-2 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-[#C53030] text-[11px] font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
                                   >
-                                    {t('Возврат', 'Refund')}
+                                    {inv.status==='unpaid'?t('Отменить заказ','Cancel order'):t('Возврат','Refund')}
                                   </button>
                                 )}
                                 <button
                                   type="button"
                                   onClick={() => handleDownloadInvoice(inv)}
                                   className="p-2 border border-[#14171A]/[0.1] hover:border-[#14171A]/25 hover:bg-[#14171A]/[0.04] text-[#14171A] rounded-md transition-colors cursor-pointer"
-                                  title={t('Скачать налоговый счёт-квитанцию', 'Download tax invoice receipt')}
+                                  title={t('Скачать выписку', 'Download statement')}
                                   aria-label={`Download invoice ${inv.id}`}
                                 >
                                   <Download className="w-3.5 h-3.5" />

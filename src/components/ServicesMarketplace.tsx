@@ -1,3 +1,4 @@
+import { ledgerEnforced } from '../services/ledgerClient';
 import { serviceOfferings, uniqueProviders } from '../domain/market';
 import React, { useState, useEffect } from 'react';
 import MarketplacePageHeader from './MarketplacePageHeader';
@@ -229,9 +230,13 @@ export default function ServicesMarketplace({
   const [bookingForProvider, setBookingForProvider] = useState<ServiceProvider | null>(null);
   const [bookingForOffering, setBookingForOffering] = useState<CatalogOffering | null>(null);
   const [bookingForCar, setBookingForCar] = useState<CharterListing | null>(null);
-  const [successBookingId, setSuccessBookingId] = useState<string | null>(null);
+  const [submittedReference, setSubmittedReference] = useState<string | null>(null);
   const [bookingError, setBookingError] = useState<string | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>('card');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>('bank_wire');
+  const [checkoutReady, setCheckoutReady] = useState(false);
+  const checkoutLock = React.useRef(false);
+  const now = new Date();
+  const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const [promoCode, setPromoCode] = useState('');
   const [submittingPayment, setSubmittingPayment] = useState(false);
 
@@ -440,8 +445,10 @@ export default function ServicesMarketplace({
     setBookingForCar(null);
     setBookingForProvider(provider);
     setOrderNotes('');
+    setPromoCode('');
+    setCheckoutReady(false);
     setBookingError(null);
-    setSuccessBookingId(null);
+    setSubmittedReference(null);
   };
 
   const handleOpenOfferingBooking = (offering: CatalogOffering) => {
@@ -453,8 +460,10 @@ export default function ServicesMarketplace({
     setBookingForCar(null);
     setBookingForOffering(offering);
     setOrderNotes('');
+    setPromoCode('');
+    setCheckoutReady(false);
     setBookingError(null);
-    setSuccessBookingId(null);
+    setSubmittedReference(null);
   };
 
   const handleOpenCarBooking = (car: CharterListing) => {
@@ -467,8 +476,10 @@ export default function ServicesMarketplace({
     setBookingForCar(car);
     setCarRentalDays(3);
     setOrderNotes('');
+    setPromoCode('');
+    setCheckoutReady(false);
     setBookingError(null);
-    setSuccessBookingId(null);
+    setSubmittedReference(null);
   };
 
   const handleOpenEnquiry = (
@@ -499,7 +510,12 @@ export default function ServicesMarketplace({
 
   const handleConfirmBooking = async () => {
     setBookingError(null);
-    if (!targetDate) {
+    if (checkoutLock.current || submittingPayment || !checkoutReady || loading) return;
+    if (bookingForCar && (!Number.isInteger(carRentalDays) || carRentalDays < 1 || carRentalDays > 60)) {
+      setBookingError(t('Укажите от 1 до 60 полных дней.', 'Enter 1 to 60 whole days.'));
+      return;
+    }
+    if (!targetDate || targetDate < today) {
       setBookingError(t('Выберите дату оказания услуги.', 'Please select a preferred date.'));
       return;
     }
@@ -524,6 +540,7 @@ export default function ServicesMarketplace({
         );
         return;
       }
+      checkoutLock.current = true;
       setSubmittingPayment(true);
       try {
         const gross = bookingForCar.pricePerDay * days;
@@ -548,20 +565,20 @@ export default function ServicesMarketplace({
           ...(payment.promoCode ? { promoCode: payment.promoCode } : {}),
           ...(payment.discountUsd > 0 ? { discountAmount: payment.discountUsd } : {}),
         });
-        setSuccessBookingId(bookingForCar.id);
-      } catch (err) {
-        console.error(err);
-        setBookingError(
-          err instanceof Error
-            ? err.message
-            : t('Не удалось забронировать авто. Повторите попытку.', 'Failed to reserve vehicle. Please try again.')
-        );
+        setSubmittedReference(payment.paymentReference);
+      } catch {
+        setBookingError(t(
+          'Не удалось проверить заказ. Перед повторной попыткой проверьте вход, цену, промокод и историю заявок в кабинете.',
+          'Unable to verify the order. Check sign-in, price, promo code and order history before retrying.'
+        ));
       } finally {
+        checkoutLock.current = false;
         setSubmittingPayment(false);
       }
       return;
     }
     if (bookingForOffering && onBookOffering) {
+      checkoutLock.current = true;
       setSubmittingPayment(true);
       try {
         const vert = catalogVerticals.find((v) => v.id === bookingForOffering.verticalId);
@@ -587,25 +604,25 @@ export default function ServicesMarketplace({
           ...(payment.promoCode ? { promoCode: payment.promoCode } : {}),
           ...(payment.discountUsd > 0 ? { discountAmount: payment.discountUsd } : {}),
         });
-        setSuccessBookingId(bookingForOffering.id);
-      } catch (err) {
-        console.error(err);
-        setBookingError(
-          err instanceof Error
-            ? err.message
-            : t('Не удалось оформить заказ. Повторите попытку.', 'Failed to schedule service. Please try again.')
-        );
+        setSubmittedReference(payment.paymentReference);
+      } catch {
+        setBookingError(t(
+          'Не удалось проверить заказ. Перед повторной попыткой проверьте вход, цену, промокод и историю заявок в кабинете.',
+          'Unable to verify the order. Check sign-in, price, promo code and order history before retrying.'
+        ));
       } finally {
+        checkoutLock.current = false;
         setSubmittingPayment(false);
       }
       return;
     }
 
     if (!bookingForProvider) return;
+    checkoutLock.current = true;
     setSubmittingPayment(true);
     try {
       const payment = await verifyAndConfirmPayment({
-        grossAmountUsd: bookingForProvider.priceAmount || 150,
+        grossAmountUsd: bookingForProvider.priceAmount || 0,
         paymentMethod,
         itemTitle: bookingForProvider.name,
         promoCode,
@@ -624,15 +641,14 @@ export default function ServicesMarketplace({
         ...(payment.promoCode ? { promoCode: payment.promoCode } : {}),
         ...(payment.discountUsd > 0 ? { discountAmount: payment.discountUsd } : {}),
       });
-      setSuccessBookingId(bookingForProvider.id);
-    } catch (err) {
-      console.error(err);
-      setBookingError(
-        err instanceof Error
-          ? err.message
-          : t('Не удалось оформить заказ. Повторите попытку.', 'Failed to schedule service. Please try again.')
-      );
+      setSubmittedReference(payment.paymentReference);
+    } catch {
+      setBookingError(t(
+        'Не удалось проверить заказ. Перед повторной попыткой проверьте вход, цену, промокод и историю заявок в кабинете.',
+        'Unable to verify the order. Check sign-in, price, promo code and order history before retrying.'
+      ));
     } finally {
+      checkoutLock.current = false;
       setSubmittingPayment(false);
     }
   };
@@ -1254,17 +1270,17 @@ export default function ServicesMarketplace({
           <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-2xl space-y-5 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
             <div>
               <h3 className="text-card text-[#14171A]">
-                {t('Мои заказы', 'Scheduled Services & Protection')}
+                {t('Мои заказы', 'My service orders')}
               </h3>
               <p className="text-xs text-[#5E666E] mt-1">
                 {isAuthenticated
                   ? t(
-                      'Здесь видно, что в работе, и здесь же вы подтверждаете выполнение.',
+                      'Здесь можно проверить статус заявки. Подтверждайте выполнение только после оказания услуги.',
                       'Review your active requests and confirm job completion once work is delivered.'
                     )
                   : t(
                       'Войдите через Google, чтобы просматривать и заказывать сервисы.',
-                      'Sign in with Google to view or book protected home and island services.'
+                      'Sign in with Google to view or request services.'
                     )}
               </p>
             </div>
@@ -1278,8 +1294,8 @@ export default function ServicesMarketplace({
                   </p>
                   <p className="text-xs text-[#5E666E] mt-1">
                     {t(
-                      'Выберите услугу в списке — мы подтвердим заказ и сроки.',
-                      'Book any specialist on the left — we will confirm the order and timing.'
+                      'Выберите услугу и отправьте заявку на удобную дату.',
+                      'Select a service and request a preferred date.'
                     )}
                   </p>
                 </div>
@@ -1329,7 +1345,12 @@ export default function ServicesMarketplace({
                         </span>
                       </div>
 
-                      {!isCompleted && (
+                      {!isCompleted && ticket.status !== 'cancelled' && (ledgerEnforced() ? (
+                        <p className="text-xs text-[#5E666E]">
+                          {t('После оказания услуги подтвердите выполнение в личном кабинете.',
+                             'Confirm completion in your profile after the service is delivered.')}
+                        </p>
+                      ) : (
                         <button
                           type="button"
                           onClick={() => onCompleteTicket(ticket)}
@@ -1338,7 +1359,7 @@ export default function ServicesMarketplace({
                           <FileCheck className="w-3.5 h-3.5" />
                           <span>{t('Подтвердить выполнение', 'Confirm Job Completed')}</span>
                         </button>
-                      )}
+                      ))}
                     </div>
                   );
                 })
@@ -1363,18 +1384,21 @@ export default function ServicesMarketplace({
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
               transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-              className="bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-md w-full overflow-hidden shadow-2xl"
+              className="bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-2xl"
+              role="dialog" aria-modal="true" aria-label={t('Заявка', 'Order request')}
             >
               <div className="px-6 py-4 bg-[#FAF8F4] border-b border-[#14171A]/[0.08] flex items-center justify-between">
                 <span className="font-display font-semibold text-sm text-[#14171A]">
                   {bookingForCar
-                    ? t('Бронирование авто', 'Reserve Insured Vehicle')
+                    ? t('Бронирование авто', 'Request a vehicle')
                     : bookingForOffering
-                      ? t('Вызов нашей команды', 'Dispatch team / Care order')
-                      : t('Заказ услуги', 'Schedule Protected Service')}
+                      ? t('Вызов нашей команды', 'Request a service')
+                      : t('Заказ услуги', 'Request a service')}
                 </span>
                 <button
                   type="button"
+                  disabled={submittingPayment}
+                  aria-label={t('Закрыть', 'Close')}
                   onClick={() => {
                     setBookingForProvider(null);
                     setBookingForOffering(null);
@@ -1386,51 +1410,27 @@ export default function ServicesMarketplace({
                 </button>
               </div>
 
-              {successBookingId ? (
+              {submittedReference ? (
                 <div className="p-7 text-center space-y-4">
                   <div className="w-12 h-12 rounded-xl bg-[#ECF7F2] border border-[#157F56]/30 text-[#157F56] flex items-center justify-center mx-auto">
                     <CheckCircle className="w-6 h-6" />
                   </div>
                   <h4 className="text-subhead text-[#14171A]">
-                    {t('Сервис запланирован', 'Service Scheduled')}
+                    {t('Заявка отправлена', 'Request submitted')}
                   </h4>
-                  <p className="text-xs text-[#5E666E] leading-relaxed">
-                    {t(
-                      'Заказ подтверждён. Детали можно уточнить у менеджера в WhatsApp или по почте.',
-                      'Your booking is confirmed and protected until completion. You can also share arrival or access details directly with our desk.'
-                    )}
-                  </p>
+                  <div role="status" className="text-sm text-[#5E666E] leading-relaxed">
+                    {t('Заявка требует подтверждения. Проверьте статус счёта в кабинете. Не оплачивайте повторно.',
+                       'Your request requires confirmation. Check your invoice in your account. Do not pay twice.')}
+                    <code className="block mt-2 break-all select-all">{submittedReference}</code>
+                  </div>
                   <div className="flex flex-col gap-2 pt-1">
-                    <a
-                      href={buildAdminWhatsAppUrl(
-                        `Booked Service: ${bookedItemTitle} on ${targetDate} (${destinationName}). Notes: ${fullOrderNotes || 'none'}`
-                      )}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full py-2.5 px-3 bg-[#157F56] hover:bg-[#116846] text-white font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
-                    </a>
-                    <a
-                      href={buildAdminMailtoUrl(
-                        `Service Booking: ${bookedItemTitle} (${targetDate})`,
-                        `Service: ${bookedItemTitle}\nDate: ${targetDate}\nNotes: ${fullOrderNotes || 'none'}`
-                      )}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full py-2 px-3 bg-[#FAF8F4] hover:bg-[#F2EFE9] border border-[#14171A]/[0.14] text-[#14171A] font-medium rounded-xl text-xs inline-flex items-center justify-center gap-1.5"
-                    >
-                      <Mail className="w-3.5 h-3.5 text-[#0F4C4C]" />
-                      <span>{HAS_PUBLIC_CONTACT_EMAIL ? ADMIN_CONTACT_EMAIL : t('Написать по email', 'Email us')}</span>
-                    </a>
                     <button
                       type="button"
                       onClick={() => {
                         setBookingForProvider(null);
                         setBookingForOffering(null);
                         setBookingForCar(null);
-                        setSuccessBookingId(null);
+                        setSubmittedReference(null);
                       }}
                       className="w-full py-2 text-xs text-[#5E666E] hover:text-[#14171A] cursor-pointer"
                     >
@@ -1439,7 +1439,7 @@ export default function ServicesMarketplace({
                   </div>
                 </div>
               ) : (
-                <div className="p-6 space-y-4 text-sm">
+                <fieldset disabled={submittingPayment} className="p-6 space-y-4 text-sm min-w-0">
                   <div>
                     <h4 className="text-subhead text-[#14171A]">
                       {bookedItemTitle}
@@ -1467,7 +1467,7 @@ export default function ServicesMarketplace({
                   </div>
 
                   {bookingError && (
-                    <div className="p-2.5 rounded-lg bg-[#FDECEC] border border-[#C53030]/35 text-[#C53030] text-xs flex items-center gap-2">
+                    <div role="alert" className="p-2.5 rounded-lg bg-[#FDECEC] border border-[#C53030]/35 text-[#C53030] text-xs flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       <span>{bookingError}</span>
                     </div>
@@ -1481,6 +1481,8 @@ export default function ServicesMarketplace({
                       </label>
                       <input
                         type="date"
+                        min={today}
+                        aria-label={t('Дата начала', 'Preferred date')}
                         value={targetDate}
                         onChange={(e) => setTargetDate(e.target.value)}
                         className="w-full p-2.5 border border-[#14171A]/[0.14] bg-[#FAF8F4] text-[#14171A] rounded-xl text-sm font-mono tabular-nums focus:outline-none focus:border-[#0F4C4C] [color-scheme:light]"
@@ -1493,6 +1495,7 @@ export default function ServicesMarketplace({
                         </label>
                         <input
                           type="number"
+                          aria-label={t('Количество дней', 'Rental days')}
                           min={1}
                           max={60}
                           value={carRentalDays}
@@ -1561,9 +1564,10 @@ export default function ServicesMarketplace({
                         ? bookingForCar.pricePerDay * Math.max(1, carRentalDays)
                         : bookingForOffering
                           ? bookingForOffering.priceAmount
-                          : bookingForProvider?.priceAmount || 150
+                          : bookingForProvider?.priceAmount || 0
                     }
                     paymentMethod={paymentMethod}
+                    onReadyChange={setCheckoutReady}
                     onChangePaymentMethod={setPaymentMethod}
                     promoCode={promoCode}
                     onPromoChange={(code) => setPromoCode(code)}
@@ -1585,17 +1589,15 @@ export default function ServicesMarketplace({
                     <button
                       type="button"
                       onClick={() => void handleConfirmBooking()}
-                      disabled={loading || submittingPayment}
+                      disabled={loading || submittingPayment || !checkoutReady}
                       className="px-4 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl cursor-pointer disabled:opacity-60"
                     >
                       {loading || submittingPayment
-                        ? t('Проверяем оплату…', 'Processing Checkout...')
-                        : paymentMethod === 'manager_invoice'
-                          ? t('Оформить и выставить счёт', 'Confirm & Issue Invoice')
-                          : t('Оплатить и заказать', 'Pay & Order')}
+                        ? t('Отправляем…', 'Submitting…')
+                        : t('Отправить заявку', 'Submit request')}
                     </button>
                   </div>
-                </div>
+                </fieldset>
               )}
             </motion.div>
           </motion.div>

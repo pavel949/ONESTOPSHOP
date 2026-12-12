@@ -48,6 +48,7 @@ import {
   settleUnpaidInvoice,
   cancelBookingAndProcessRefund,
   issueInvoiceRefundOrRelease,
+  offlinePayment,
   createInvestmentInquiry,
   updateInvestmentInquiryStatus,
   createStayListing,
@@ -534,7 +535,7 @@ function AppContent() {
     }
     return subscribeUserOps(liveUid, isAdmin, {
       bookings: setBookings,
-      invoices: setInvoices,
+      invoices: (rows) => setInvoices(rows.filter((invoice) => !invoice.cancelledAt)),
       serviceTickets: setServiceTickets,
       enquiries: setEnquiries,
       emergencyRequests: setEmergencyRequests,
@@ -640,7 +641,7 @@ function AppContent() {
           setBookings(ops.bookings);
           setServiceTickets(ops.serviceTickets);
           setInvestmentInquiries(ops.investmentInquiries);
-          setInvoices(ops.invoices);
+          setInvoices(ops.invoices.filter((invoice) => !invoice.cancelledAt));
           setWorkOrders(ops.workOrders);
           setCrmLeads(ops.crmLeads);
         } else {
@@ -877,7 +878,7 @@ function AppContent() {
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified || !profile) {
       await handleSignIn();
-      return;
+      throw new Error(t('Заказ не создан. Войдите и подтвердите почту.', 'Order not created. Sign in and verify your email.'));
     }
     setBookingLoading(params.stay.id);
     try {
@@ -935,7 +936,7 @@ function AppContent() {
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified || !profile) {
       await handleSignIn();
-      return;
+      throw new Error(t('Заказ не создан. Войдите и подтвердите почту.', 'Order not created. Sign in and verify your email.'));
     }
     setCharterBookingLoading(params.charter.id);
     try {
@@ -977,14 +978,12 @@ function AppContent() {
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified || !profile) {
       await handleSignIn();
-      return;
+      throw new Error(t('Заказ не создан. Войдите и подтвердите почту.', 'Order not created. Sign in and verify your email.'));
     }
     setBookingLoading(params.complex.id);
     try {
       const matchedPartner = partnerAccounts.find(
-        (p) =>
-          (params.complex.partnerId && p.id === params.complex.partnerId) ||
-          p.userId === params.complex.ownerId
+        (p) => p.status === 'approved' && p.id === params.complex.partnerId
       );
       await bookPropertyUnitRental({
         ...params,
@@ -1073,17 +1072,18 @@ function AppContent() {
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified || !profile) {
       await handleSignIn();
-      return;
+      throw new Error(t('Заказ не создан. Войдите и подтвердите почту.', 'Order not created. Sign in and verify your email.'));
     }
     setCharterBookingLoading(params.offering.id);
     try {
       const matchedPartner = partnerAccounts.find(
-        (p) =>
-          (params.offering.partnerId && p.id === params.offering.partnerId) ||
-          p.userId === params.offering.ownerId
+        (p) => p.status === 'approved' && p.id === params.offering.partnerId
       );
+      const vertical = catalogVerticals.find((v) => v.id === params.offering.verticalId);
+      if (!vertical?.isActive) throw new Error(t('Категория недоступна.', 'Category unavailable.'));
       await bookCatalogOffering({
         ...params,
+        vertical,
         profile,
         userId: firebaseUser.uid,
         partnerAccount: matchedPartner || null,
@@ -1171,14 +1171,12 @@ function AppContent() {
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified || !profile) {
       await handleSignIn();
-      return;
+      throw new Error(t('Заказ не создан. Войдите и подтвердите почту.', 'Order not created. Sign in and verify your email.'));
     }
     setServiceLoading(true);
     try {
       const matchedPartner = partnerAccounts.find(
-        (p) =>
-          (params.provider.partnerId && p.id === params.provider.partnerId) ||
-          p.userId === params.provider.ownerId
+        (p) => p.status === 'approved' && p.id === params.provider.partnerId
       );
       await createServiceOrder({
         provider: params.provider,
@@ -1218,7 +1216,7 @@ function AppContent() {
   };
 
   const handleCompleteTicket = async (ticket: ServiceTicket) => {
-    if (!firebaseUser || !firebaseUser.emailVerified) return;
+    if (!firebaseUser || !firebaseUser.emailVerified) throw new Error(t('Войдите и подтвердите почту.', 'Sign in and verify your email.'));
     const matchingInvoice = invoices.find((inv) => inv.referenceId === ticket.id);
     await completeServiceOrderAndReleaseEscrow({
       ticket,
@@ -1230,7 +1228,7 @@ function AppContent() {
   };
 
   const handleReleaseBookingEscrow = async (booking: BookingRecord) => {
-    if (!firebaseUser || !firebaseUser.emailVerified) return;
+    if (!firebaseUser || !firebaseUser.emailVerified) throw new Error(t('Войдите и подтвердите почту.', 'Sign in and verify your email.'));
     const matchingInvoice = invoices.find((inv) => inv.referenceId === booking.id);
     await releaseBookingEscrow(booking, matchingInvoice, firebaseUser.uid, isAdmin);
     await loadWorkspaceData(firebaseUser, activeDestinationId);
@@ -1242,7 +1240,7 @@ function AppContent() {
     paymentReference: string;
     receiptNumber: string;
   }) => {
-    if (!firebaseUser || !firebaseUser.emailVerified) return;
+    if (!firebaseUser || !firebaseUser.emailVerified) throw new Error(t('Войдите и подтвердите почту.', 'Sign in and verify your email.'));
     await settleUnpaidInvoice({
       ...params,
       actingUid: firebaseUser.uid,
@@ -1250,18 +1248,32 @@ function AppContent() {
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
 
+  const requestRefundReference = (invoice?: Invoice) => {
+    if (invoice?.status !== 'escrow' || !offlinePayment(invoice.paymentMethod)) return;
+    if (!isAdmin) throw new Error(t('Обратитесь к администратору для возврата.', 'Contact the administrator for a refund.'));
+    const reference = window.prompt(t(
+      'Укажите номер фактически выполненного возврата. Эта запись не переводит деньги.',
+      'Enter the reference of a completed refund. Recording it does not transfer money.'
+    ))?.trim();
+    if (!reference || !/^[A-Za-z0-9 ./_:-]{4,128}$/.test(reference)) {
+      throw new Error(t('Возврат не записан. Нужен номер из 4–128 символов.', 'Refund not recorded. A reference of 4–128 characters is required.'));
+    }
+    return reference;
+  };
+
   const handleCancelBookingRefund = async (params: {
     booking: BookingRecord;
     invoice?: Invoice;
     reason?: string;
   }) => {
-    if (!firebaseUser || !firebaseUser.emailVerified) return;
+    if (!firebaseUser || !firebaseUser.emailVerified) throw new Error(t('Войдите и подтвердите почту.', 'Sign in and verify your email.'));
     const matchingInvoice =
       params.invoice || invoices.find((inv) => inv.referenceId === params.booking.id);
     await cancelBookingAndProcessRefund({
       booking: params.booking,
       invoice: matchingInvoice,
       reason: params.reason,
+      refundReference: requestRefundReference(matchingInvoice),
       actingUid: firebaseUser.uid,
       isAdmin,
     });
@@ -1272,10 +1284,11 @@ function AppContent() {
     invoice: Invoice;
     nextStatus: 'paid' | 'refunded';
   }) => {
-    if (!firebaseUser || !firebaseUser.emailVerified) return;
+    if (!firebaseUser || !firebaseUser.emailVerified) throw new Error(t('Войдите и подтвердите почту.', 'Sign in and verify your email.'));
     await issueInvoiceRefundOrRelease({
       invoice: params.invoice,
       nextStatus: params.nextStatus,
+      refundReference: params.nextStatus === 'refunded' ? requestRefundReference(params.invoice) : undefined,
       actingUid: firebaseUser.uid,
       isAdmin,
     });
@@ -3248,6 +3261,7 @@ function AppContent() {
                       invoices={invoices}
                       onSettleInvoice={handleSettleInvoice}
                       onCancelBooking={handleCancelBookingRefund}
+                      onReleaseOrRefundInvoice={handleReleaseOrRefundInvoice}
                     />
                   ) : (
                     <div className="bg-white border border-[#14171A]/[0.08] shadow-[0_2px_14px_rgba(20,23,26,0.05)] rounded-2xl p-10 text-center space-y-4">
@@ -3332,6 +3346,7 @@ function AppContent() {
                   transition={{ duration: 0.16 }}
                 >
                   <Consoles
+                    onRefresh={() => loadWorkspaceData(firebaseUser, activeDestinationId)}
                     stays={stays}
                     providers={serviceProviders}
                     properties={investmentProperties}

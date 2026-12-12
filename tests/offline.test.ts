@@ -1,0 +1,315 @@
+import { it, after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn, type ChildProcess } from 'node:child_process';
+import { initializeApp, deleteApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+import { getAuth } from 'firebase-admin/auth';
+import { initializeApp as init, deleteApp as close } from 'firebase/app';
+import { getAuth as clientAuth, connectAuthEmulator, signInWithEmailAndPassword } from 'firebase/auth';
+import {
+  getFirestore as clientDb,
+  connectFirestoreEmulator,
+  writeBatch,
+  doc,
+  serverTimestamp,
+} from 'firebase/firestore';
+import { offlineSummary, offlineCsv } from '../src/domain/offlineReport';
+import type { OfflineRow } from '../server/offline';
+
+const projectId = 'demo-onestop';
+const host = process.env.FIRESTORE_EMULATOR_HOST!,
+  authHost = process.env.FIREBASE_AUTH_EMULATOR_HOST!;
+for (const target of [host, authHost]) assert.match(target, /^(localhost|127\.0\.0\.1):\d+$/);
+const app = initializeApp({ projectId }, 'offline-test'),
+  db = getFirestore(app);
+const clients = ['buyer', 'owner', 'admin'].map((name) => init({ projectId, apiKey: 'demo-test' }, name));
+const store = clientDb(clients[0]);
+connectFirestoreEmulator(store, host.split(':')[0], Number(host.split(':')[1]));
+const base = 'http://127.0.0.1:3177/api/';
+let server: ChildProcess;
+const passwords: string[] = [];
+const ids: string[] = [],
+  tokens: string[] = [];
+async function call(actor: number, path: string, body?: object, status = 200) {
+  const res = await fetch(base + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { Authorization: 'Bearer ' + tokens[actor], 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const txt = await res.text();
+  assert.equal(res.status, status, path + ' ' + txt.slice(0, 140));
+  return res.ok ? JSON.parse(txt) : null;
+}
+before(async () => {
+  for (const c of clients) {
+    const email = c.name + Date.now() + '@example.test',
+      password = crypto.randomUUID();
+    passwords.push(password);
+    ids.push((await getAuth(app).createUser({ email, password, emailVerified: true })).uid);
+    const a = clientAuth(c);
+    connectAuthEmulator(a, 'http://' + authHost, { disableWarnings: true });
+    tokens.push(await (await signInWithEmailAndPassword(a, email, password)).user.getIdToken());
+  }
+  await db.doc('admins/' + ids[2]).set({ uid: ids[2] });
+  await db
+    .doc('serviceProviders/cleaning')
+    .set({ id: 'cleaning', ownerId: ids[1], approvalStatus: 'approved', priceAmount: 100 });
+  server = spawn('node', ['--import', 'tsx', 'server.ts'], {
+    env: {
+      ...process.env,
+      PORT: '3177',
+      NODE_ENV: 'production',
+      LEDGER_PROJECT_ID: projectId,
+      PAYMENT_SIGNING_SECRET: crypto.randomUUID(),
+      STRIPE_SECRET_KEY: '',
+      ALLOW_SIMULATED_PAYMENTS: 'false',
+    },
+    stdio: 'inherit',
+  });
+  for (let j = 0; j < 70; j++) {
+    if (
+      await fetch('http://127.0.0.1:3177/readyz')
+        .then((r) => r.ok)
+        .catch(() => false)
+    )
+      return;
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  throw Error('Ledger unavailable');
+});
+after(async () => {
+  server?.kill();
+  await Promise.all(clients.map((c) => close(c)));
+  await deleteApp(app);
+});
+async function order() {
+  const paymentMethod = 'manager_invoice';
+  const quote = await call(0, 'payments/session', { amountUsd: 100, paymentMethod, itemTitle: 'Cleaning' });
+  const sessionId = quote.sessionId,
+    ticketId = 't_' + sessionId,
+    invoiceId = 'i_' + sessionId;
+  const common = {
+    userId: ids[0],
+    paymentMethod,
+    paymentReference: sessionId,
+    clientName: 'Demo',
+    destinationId: 'phuket',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  const batch = writeBatch(store);
+  batch.set(doc(store, 'serviceTickets', ticketId), {
+    ...common,
+    id: ticketId,
+    providerId: 'cleaning',
+    providerOwnerId: ids[1],
+    providerName: 'Demo',
+    category: 'cleaning',
+    price: 100,
+    quantity: 1,
+    status: 'pending',
+    dateScheduled: '2027-07-01',
+  });
+  batch.set(doc(store, 'invoices', invoiceId), {
+    ...common,
+    id: invoiceId,
+    payeeId: ids[1],
+    amount: 100,
+    platformCommission: 12,
+    providerPayout: 88,
+    status: 'unpaid',
+    billingType: 'service',
+    verticalKey: 'local_service',
+    referenceId: ticketId,
+    dateCreated: '2027-06-01',
+    dueDate: '2027-07-01',
+  });
+  await batch.commit();
+  return {
+    invoiceId,
+    ticketId,
+    receipt: { sessionId, amountUsd: 100, currency: 'USD', cashReceipt: 'R-' + sessionId },
+  };
+}
+async function report() {
+  return (await call(2, 'ledger/offline-report')) as OfflineRow[];
+}
+it('cash collection → service delivery → buyer acceptance → supplier payment, separated by role', async () => {
+  const { invoiceId, ticketId, receipt } = await order();
+  const confirm = 'ledger/confirm-transfer',
+    work = 'ledger/fulfill',
+    release = 'ledger/release',
+    send = 'ledger/record-payout';
+  await call(1, 'ledger/offline-report', undefined, 403);
+  await call(0, confirm, receipt, 403);
+  await call(2, confirm, receipt);
+  assert.equal(offlineSummary(await report()).held, 10000);
+  await call(0, release, { invoiceId }, 409);
+  await call(1, work, { invoiceId, ticketId, action: 'accept' });
+  await call(1, work, { invoiceId, ticketId, action: 'complete' });
+  await call(1, release, { invoiceId }, 403);
+  await call(0, 'ledger/service-review', { invoiceId, reason: 'Unexpected result' });
+  await call(0, release, { invoiceId }, 409);
+  assert.equal((await report()).find((r) => r.id === invoiceId)?.state, 'disputed');
+  await call(1, 'ledger/resolve-review', { invoiceId, reason: 'Test resolution' }, 403);
+  await call(2, 'ledger/resolve-review', { invoiceId, reason: 'Buyer accepted remedy' });
+  assert.equal(offlineSummary(await report()).earned, 0);
+  await call(0, release, { invoiceId });
+  const before = offlineSummary(await report());
+  assert.equal(before.due, 8800);
+  assert.equal(before.sent, 0);
+  const payout = { invoiceId, amountUsd: 88, currency: 'USD', payeeId: ids[1], reference: 'P-' + ticketId };
+  await call(1, send, payout, 403);
+  await call(2, send, { ...payout, amountUsd: 87 }, 409);
+  const results = await Promise.all([call(2, send, payout), call(2, send, payout)]);
+  assert.deepEqual(results.map((r) => r.duplicate).sort(), [false, true]);
+  await call(2, send, { ...payout, reference: 'other' }, 409);
+  const allRows = await report();
+  for (const row of allRows.filter((r) => r.session === 'checkout_synthetic')) assert.equal(row.state, 'review');
+  const rows = allRows.filter((r) => r.id === invoiceId);
+  assert.deepEqual(offlineSummary(rows), {
+    cash: 10000,
+    bank: 0,
+    refunds: 0,
+    gmv: 10000,
+    earned: 1200,
+    sent: 8800,
+    held: 0,
+    due: 0,
+    review: 0,
+  });
+  assert.equal(offlineSummary(rows, '2001-01').earned, 0);
+  assert.ok(offlineCsv(rows).includes('"88.00"'));
+});
+it('unpaid cancellation never becomes refund or revenue', async () => {
+  const { invoiceId, receipt } = await order();
+  await call(1, 'ledger/cancel-unpaid', { invoiceId }, 409);
+  await call(0, 'ledger/cancel-unpaid', { invoiceId });
+  await call(0, 'ledger/cancel-unpaid', { invoiceId });
+  await call(2, 'ledger/confirm-transfer', receipt, 409);
+  assert.equal((await report()).find((r) => r.id === invoiceId)?.state, 'cancelled');
+});
+it('documented refund preserves receipt but excludes commission', async () => {
+  const { invoiceId, receipt } = await order();
+  await call(2, 'ledger/confirm-transfer', receipt);
+  await call(2, 'ledger/refund', { invoiceId, refundReference: 'RF-' + invoiceId });
+  const r = offlineSummary((await report()).filter((r) => r.id === invoiceId));
+  assert.equal(r.refunds, 10000);
+  assert.equal(r.cash, 10000);
+  assert.equal(r.earned, 0);
+});
+
+if (process.env.OFFLINE_CHROMIUM)
+  it('Chromium checkout modules → real cashier desk → held invoice', async () => {
+    const { createServer } = await import('vite');
+    const { chromium } = await import('playwright');
+    const vite = await createServer({
+      server: {
+        hmr: false,
+        watch: null,
+        port: 5397,
+        host: '127.0.0.1',
+        strictPort: true,
+        proxy: { '/api': 'http://127.0.0.1:3177' },
+      },
+      plugins: [
+        {
+          name: 'emulators-only',
+          enforce: 'pre',
+          transform(code, id) {
+            if (id.endsWith('/src/firebase.ts'))
+              return (
+                code
+                  .replace(
+                    'initializeApp(firebaseConfig)',
+                    "initializeApp({projectId:'demo-onestop',apiKey:'demo',appId:'demo'})",
+                  )
+                  .replace(
+                    'getFirestore(app, firebaseConfig.firestoreDatabaseId)',
+                    "getFirestore(app);connectFirestoreEmulator(db,'127.0.0.1'," + host.split(':')[1] + ')',
+                  )
+                  .replace('getAuth(app);', "getAuth(app);connectAuthEmulator(auth,'http://" + authHost + "');") +
+                "\nimport {connectFirestoreEmulator} from 'firebase/firestore';import {connectAuthEmulator,signInWithEmailAndPassword} from 'firebase/auth';export {signInWithEmailAndPassword};"
+              );
+          },
+        },
+      ],
+    });
+    await vite.listen();
+    const browser = await chromium.launch({ executablePath: process.env.OFFLINE_CHROMIUM });
+    try {
+      const page = await browser.newPage({ serviceWorkers: 'block', viewport: { width: 768, height: 940 } });
+      await page.route('**/*', (r) =>
+        new URL(r.request().url()).hostname === '127.0.0.1' ? r.continue() : r.abort(),
+      );
+      await page.goto('http://127.0.0.1:5397/?lang=ru');
+      const login = async (index: number) => {
+        const password = passwords[index];
+        const { email } = await getAuth(app).getUser(ids[index]);
+        await page.evaluate(
+          async ({ email, password }) => {
+            const f = await import('/src/firebase.ts' as string);
+            await f.auth.signOut();
+            await f.signInWithEmailAndPassword(f.auth, email, password);
+          },
+          { email, password },
+        );
+        await page.waitForTimeout(1400);
+      };
+      await login(0);
+      const session = await page.evaluate(
+        async ({ uid, ownerId }) => {
+          const { verifyAndConfirmPayment } = await import(
+            '/src/components/CheckoutSettlementPanel.tsx' as string
+          );
+          const { createServiceOrder } = await import('/src/services/firestoreService.ts' as string);
+          const q = await verifyAndConfirmPayment({
+            grossAmountUsd: 100,
+            paymentMethod: 'manager_invoice',
+            itemTitle: 'Cleaning',
+          });
+          await createServiceOrder({
+            provider: {
+              id: 'cleaning',
+              ownerId,
+              priceAmount: 100,
+              category: 'cleaning',
+              name: 'Demo',
+              destinationId: 'phuket',
+            },
+            dateScheduled: '2027-07-07',
+            profile: { name: 'Buyer' },
+            userId: uid,
+            ...q,
+          });
+          return q.paymentReference;
+        },
+        { uid: ids[0], ownerId: ids[1] },
+      );
+      await login(2);
+      await page.goto('http://127.0.0.1:5397/?lang=ru&tab=consoles&role=admin');
+      await page.locator('select[aria-label*="консоли"]').selectOption('finance');
+      await page.getByPlaceholder('Счёт, заказ, поставщик, статус или код платежа').fill(session);
+      await page.getByRole('button', { name: 'Сверить поступление' }).click();
+      const form = page.locator('form:has(input[name="reference"])');
+      await form.locator('input[name="amount"]').fill('100');
+      await form.locator('input[name="reference"]').fill('C-' + session);
+      await form.locator('input[type="checkbox"]').check();
+      await form.getByRole('button', { name: 'Зарегистрировать' }).click();
+      await page.getByText('Получено, удержано', { exact: false }).first().waitFor();
+      assert.equal((await report()).find((r) => r.session === session)?.state, 'held');
+    } finally {
+      await browser.close();
+      await vite.close();
+    }
+  });
+
+it('different UTC accounting periods for collection, release and payout', () => {
+  const row = {state:'sent',rail:'bank_wire',received:'2026-01-31T23:59:59Z',released:'2026-02-01T00:00:01Z',
+    returned:'',sent:'2026-03-10T00:00:00Z',amount:10000,fee:1200,net:8800} as OfflineRow;
+  assert.equal(offlineSummary([row],'2026-01').bank,10000);
+  assert.equal(offlineSummary([row],'2026-01').earned,0);
+  assert.equal(offlineSummary([row],'2026-02').earned,1200);
+  assert.equal(offlineSummary([row],'2026-02').sent,0);
+  assert.equal(offlineSummary([row],'2026-03').sent,8800);
+});

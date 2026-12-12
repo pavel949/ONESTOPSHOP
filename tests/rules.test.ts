@@ -74,7 +74,7 @@ async function setLedger(enforced: boolean) {
 before(async () => {
   env = await initializeTestEnvironment({
     projectId: 'demo-onestop',
-    firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 },
+    firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: Number(process.env.FIRESTORE_EMULATOR_HOST?.split(':').pop() || 8080) },
   });
 });
 
@@ -842,5 +842,129 @@ describe('deal room entries', () => {
     await assertFails(updateDoc(doc(adminDb(), 'deals', 'deal_r', 'entries', 'e1'), { userId: 'guestB', updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(doc(adminDb(), 'deals', 'deal_r', 'entries', 'e1'), { kind: 'note', updatedAt: serverTimestamp() }));
     await assertSucceeds(deleteDoc(doc(adminDb(), 'deals', 'deal_r', 'entries', 'e1')));
+  });
+});
+
+describe('offline settlement authority', () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'admins', 'guestB'), { uid: 'guestB' });
+      await setDoc(doc(db, 'serviceProviders', 'provider_1'), { ownerId: 'owner_1' });
+    });
+  });
+
+  for (const enforced of [undefined, false, true]) {
+    for (const paymentMethod of ['bank_wire', 'manager_invoice']) {
+      it(`${paymentMethod}: only unpaid from clients, ledger=${enforced}`, async () => {
+        if (enforced !== undefined) await setLedger(enforced);
+        const admin = other();
+        const db = guest();
+        const mine = doc(db, 'invoices', 'inv_1');
+        const managed = doc(admin, 'invoices', 'inv_1');
+        const draft = { ...invoice('unpaid'), paymentMethod, paymentReference: 'session_1', currencyCode: 'USD' };
+        await assertFails(setDoc(mine, { ...draft, status: 'escrow' }));
+        await assertFails(setDoc(managed, { ...draft, userId: 'guestB', status: 'paid' }));
+        await assertFails(setDoc(mine, { ...draft, settledVia: paymentMethod }));
+        await assertFails(setDoc(mine, { ...draft, providerPayout: 1000 }));
+        await assertSucceeds(setDoc(mine, draft));
+        await assertSucceeds(getDoc(managed));
+        for (const status of ['paid', 'refunded', 'escrow']) {
+          await assertFails(updateDoc(managed, { status, updatedAt: serverTimestamp() }));
+        }
+        await assertFails(updateDoc(mine, { status: 'escrow', paymentMethod: 'card', updatedAt: serverTimestamp() }));
+        await assertFails(updateDoc(managed, { paymentMethod: 'card', updatedAt: serverTimestamp() }));
+        await assertFails(deleteDoc(managed));
+        const reservation = doc(db, 'bookings', 'bk_1');
+        await assertFails(setDoc(reservation, { ...booking('escrow'), paymentMethod }));
+        await assertSucceeds(setDoc(reservation, { ...booking('pending'), paymentMethod }));
+        await assertFails(updateDoc(doc(admin, 'bookings', 'bk_1'), { status: 'completed', updatedAt: serverTimestamp() }));
+      });
+    }
+  }
+
+  it('without a ledger flag, server-managed service and booking completion still require server authority', async () => {
+    const db = guest();
+    const admin = other();
+    const owner = env.authenticatedContext('owner_1', { email: 'owner@example.com', email_verified: true }).firestore();
+    const methods = [
+      { paymentMethod: 'bank_wire' },
+      { paymentMethod: 'manager_invoice' },
+      { paymentMethod: 'card', paymentReference: 'chk_example1' },
+    ];
+    for (const [index, payment] of methods.entries()) {
+      const id = 'order_' + index;
+      const ticket = {
+        id, userId: 'guestA', providerId: 'provider_1', providerOwnerId: 'owner_1',
+        providerName: 'Care', destinationId: 'phuket', category: 'cleaning', clientName: 'Guest',
+        status: 'pending', dateScheduled: '2027-01-01', price: 100, quantity: 1,
+        createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...payment,
+      };
+      await assertSucceeds(setDoc(doc(db, 'serviceTickets', id), ticket));
+      await assertSucceeds(setDoc(doc(db, 'bookings', id), { ...booking('pending', id), ...payment }));
+      for (const actor of [db, admin, owner]) {
+        const completion = { status: 'completed', updatedAt: serverTimestamp() };
+        await assertFails(updateDoc(doc(actor, 'serviceTickets', id), completion));
+        await assertFails(updateDoc(doc(actor, 'bookings', id), completion));
+      }
+      await assertFails(deleteDoc(doc(admin, 'serviceTickets', id)));
+      await assertFails(deleteDoc(doc(admin, 'bookings', id)));
+    }
+  });
+
+  it('checkout references cannot enter legacy escrow before ledger bootstrap', async () => {
+    const ref = doc(guest(), 'invoices', 'inv_1');
+    const session = { ...invoice('unpaid'), paymentReference: 'chk_test123', paymentMethod: 'card' };
+    await assertFails(setDoc(ref, { ...session, status: 'escrow' }));
+    await assertSucceeds(setDoc(ref, session));
+    await assertFails(updateDoc(ref, { status: 'escrow', paymentReference: 'other', updatedAt: serverTimestamp() }));
+  });
+
+  it('server confirmation and private ledger records remain immutable even without a bootstrap flag', async () => {
+    const admin = other();
+    const collections = ['auditLog', 'paymentSessions', 'payouts', 'offlineRefunds', 'offlineDisbursements'];
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'invoices', 'inv_1'), { ...invoice('escrow'), settledVia: 'bank_wire' });
+      for (const path of collections) await setDoc(doc(db, path, 'inv_1'), { state: 'queued' });
+    });
+    const managed = doc(admin, 'invoices', 'inv_1');
+    await assertFails(updateDoc(doc(guest(), 'invoices', 'inv_1'), { status: 'paid', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(managed, { status: 'paid', updatedAt: serverTimestamp() }));
+    await assertFails(deleteDoc(managed));
+    for (const path of collections) {
+      const record = doc(admin, path, 'inv_1');
+      await assertFails(getDoc(record));
+      await assertFails(setDoc(doc(admin, path, 'inv_2'), { state: 'queued' }));
+      await assertFails(updateDoc(record, { state: 'paid' }));
+      await assertFails(deleteDoc(record));
+    }
+  });
+
+  it('strict ledger prevents browser-admin overwrite, invoice payment and service fulfilment', async () => {
+    await setLedger(true);
+    const admin = other();
+    const db = guest();
+    await assertFails(setDoc(doc(admin, 'appMeta', 'ledger'), { seeded: true, seededAt: serverTimestamp() }));
+    await assertSucceeds(setDoc(doc(db, 'invoices', 'inv_1'), invoice('unpaid')));
+    await assertFails(updateDoc(doc(admin, 'invoices', 'inv_1'), { status: 'paid', updatedAt: serverTimestamp() }));
+    const ticket = {
+      id: 'ticket_1', userId: 'guestA', providerId: 'provider_1', providerOwnerId: 'owner_1',
+      providerName: 'Care', destinationId: 'phuket', category: 'cleaning', clientName: 'Guest',
+      status: 'pending', dateScheduled: '2027-01-01', price: 100, quantity: 60,
+      createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    };
+    const ref = doc(db, 'serviceTickets', ticket.id);
+    for (const quantity of [0, 1.5, 61]) await assertFails(setDoc(ref, { ...ticket, quantity }));
+    for (const key of ['acceptedInvoiceId', 'acceptedBy', 'acceptedAt', 'fulfilledBy', 'fulfilledAt']) {
+      await assertFails(setDoc(ref, { ...ticket, [key]: 'fake' }));
+    }
+    await assertSucceeds(setDoc(ref, ticket));
+    const managed = doc(admin, 'serviceTickets', ticket.id);
+    await assertFails(updateDoc(managed, { status: 'completed', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { status: 'completed', updatedAt: serverTimestamp() }));
+    await assertFails(deleteDoc(managed));
+    await setLedger(false);
+    await assertSucceeds(updateDoc(managed, { status: 'assigned', updatedAt: serverTimestamp() }));
   });
 });

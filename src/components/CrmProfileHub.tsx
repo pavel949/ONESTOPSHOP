@@ -1,3 +1,5 @@
+import { usePaymentRails } from '../services/paymentRails';
+import ServiceFulfillment from './ServiceFulfillment';
 import React, { useState } from 'react';
 import BuyerDealRoom from './BuyerDealRoom';
 import { motion } from 'motion/react';
@@ -127,6 +129,7 @@ interface CrmProfileHubProps {
     comment: string;
   }) => Promise<void>;
   invoices?: Invoice[];
+  onReleaseOrRefundInvoice?: (params: { invoice: Invoice; nextStatus: 'paid' | 'refunded' }) => Promise<void>;
   onSettleInvoice?: (params: {
     invoice: Invoice;
     paymentMethod: PaymentMethodId;
@@ -202,11 +205,13 @@ export default function CrmProfileHub({
   onAppendEnquiryMessage,
   onCreateReview,
   invoices = [],
+  onReleaseOrRefundInvoice,
   onSettleInvoice,
   onCancelBooking,
 }: CrmProfileHubProps) {
   const { currency, formatPrice, setCurrency } = useCurrency();
   const { t, lang } = useLanguage();
+  const availableRails = usePaymentRails();
   const [hubTab, setHubTab] = useState<'trips' | 'enquiries' | 'saved' | 'documents' | 'purchase'>('trips');
   const [isEditing, setIsEditing] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
@@ -410,7 +415,7 @@ export default function CrmProfileHub({
   const myInquiries = inquiries.filter((i) => i.userId === profile.userId);
   const myEnquiries = enquiries.filter((e) => e.userId === profile.userId);
   const myInvoices = invoices.filter((inv) => inv.userId === profile.userId);
-  const unpaidInvoicesCount = myInvoices.filter((inv) => inv.status === 'unpaid').length;
+  const unpaidInvoicesCount = myInvoices.filter((inv) => inv.status === 'unpaid' && !inv.cancelledAt).length;
   const passportReady = Boolean(
     profile.kycDocuments?.some(
       (d) => d.type === 'passport' && (d.status === 'verified' || d.status === 'uploaded')
@@ -577,9 +582,9 @@ export default function CrmProfileHub({
           <span className="hidden sm:inline text-[#14171A]/15">|</span>
 
           <div>
-            <span className="text-[#5E666E] block">{t('Оплата', 'Online payment')}</span>
+            <span className="text-[#5E666E] block">{t('Оплата', 'Payment')}</span>
             <span className="text-[#14171A] font-medium">
-              {t('Карта, Apple Pay или PromptPay QR', 'Card, Apple Pay or Thai PromptPay QR')}
+              {t('Способ оплаты указан в заказе', 'See the order for payment method')}
             </span>
           </div>
         </div>
@@ -621,8 +626,8 @@ export default function CrmProfileHub({
               {unpaidInvoicesCount > 0 && (
                 <p className="font-semibold text-[#14171A]">
                   {t(
-                    `Неоплаченных счетов: ${unpaidInvoicesCount}. Оплатить можно ниже — картой или по PromptPay QR. Бронь сохранится за вами.`,
-                    `You have ${unpaidInvoicesCount} unpaid invoice(s). Settle via Card or Thai PromptPay QR below to confirm your booking.`
+                    `Неоплаченных счетов: ${unpaidInvoicesCount}. Проверьте способ оплаты в заказе. Если уже оплатили, дождитесь подтверждения.`,
+                    `You have ${unpaidInvoicesCount} unpaid invoice(s). Check the payment method on your order. If you already paid, wait for confirmation.`
                   )}
                 </p>
               )}
@@ -770,8 +775,11 @@ export default function CrmProfileHub({
                     const isReviewOpen = reviewFormTargetId === bk.id;
                     const isPayingHere = payingInvoiceBookingId === bk.id && linkedInv?.status === 'unpaid';
                     const isCancellingHere = cancellingBookingId === bk.id;
+                    const offlineOrder = linkedInv?.paymentMethod === 'bank_wire' || linkedInv?.paymentMethod === 'manager_invoice';
+                    const cancelCheckout = offlineOrder && linkedInv?.status === 'unpaid';
                     const canCancel =
-                      Boolean(onCancelBooking) &&
+                      Boolean(onCancelBooking) && !linkedInv?.cancelledAt && !linkedInv?.reviewRequired &&
+                      (!offlineOrder || cancelCheckout || isAdmin) &&
                       (bk.status === 'pending' || bk.status === 'escrow');
                     const linkedTickets = myTickets.filter((tk) => tk.relatedBookingId === bk.id);
                     const hasTransferBooked = linkedTickets.some((tk) =>
@@ -966,7 +974,10 @@ export default function CrmProfileHub({
                         {isCancellingHere && onCancelBooking && (
                           <div className="p-3 bg-white border border-[#C53030]/35 rounded-xl space-y-2.5">
                             <span className="font-semibold text-[#C53030] block">
-                              {linkedInv?.status === 'escrow'
+                              {cancelCheckout ? t(
+                                'Отменить все заказы этого платежа? Если деньги уже отправлены, обратитесь в поддержку.',
+                                'Cancel all orders in this checkout? If you already sent money, contact support instead.'
+                              ) : linkedInv?.status === 'escrow'
                                 ? t(
                                     'Отменить бронирование и вернуть деньги?',
                                     'Cancel reservation and request a refund?'
@@ -1004,7 +1015,8 @@ export default function CrmProfileHub({
                                     setCancelReason('');
                                     setBookingActionMsg({
                                       type: 'ok',
-                                      text: t(
+                                      text: cancelCheckout ? t('Заказы этого платежа отменены.', 'Orders in this checkout cancelled.')
+                                        : linkedInv?.status !== 'escrow' ? t('Бронирование отменено.', 'Booking cancelled.') : t(
                                         'Бронирование отменено. Статус возврата виден в списке броней.',
                                         'Booking cancelled and refund ledger entry recorded.'
                                       ),
@@ -1025,7 +1037,9 @@ export default function CrmProfileHub({
                               >
                                 {submittingCancelId === bk.id
                                   ? t('Отменяем…', 'Cancelling...')
-                                  : t('Да, отменить и вернуть', 'Confirm Cancel & Refund')}
+                                  : cancelCheckout ? t('Отменить все заказы платежа', 'Cancel all orders in this checkout')
+                                  : linkedInv?.status === 'escrow' ? t('Да, отменить и вернуть', 'Confirm Cancel & Refund')
+                                  : t('Да, отменить', 'Confirm cancellation')}
                               </button>
                             </div>
                           </div>
@@ -1119,7 +1133,15 @@ export default function CrmProfileHub({
                         )}
 
                         <div className="pt-2.5 border-t border-[#14171A]/[0.06] flex flex-wrap gap-2">
-                          {linkedInv && linkedInv.status === 'unpaid' && onSettleInvoice && (
+                          {offlineOrder && linkedInv && !linkedInv.cancelledAt && linkedInv.status === 'unpaid' && (
+                            <span className="break-all">
+                              {t('Ожидаем подтверждение платежа. Номер платежа для связи с поддержкой', 'Awaiting payment confirmation. Payment reference for support')} · {linkedInv.paymentReference}
+                            </span>
+                          )}
+                          {offlineOrder && linkedInv?.status === 'escrow' && !isAdmin && (
+                            <span>{t('Для отмены оплаченной брони обратитесь в поддержку.', 'Contact support to cancel a paid booking.')}</span>
+                          )}
+                          {availableRails.card && !offlineOrder && linkedInv && !linkedInv.cancelledAt && linkedInv.status === 'unpaid' && onSettleInvoice && (
                             <button
                               type="button"
                               onClick={() => {
@@ -1411,23 +1433,18 @@ export default function CrmProfileHub({
                         )}
 
                         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#14171A]/[0.06]">
-                          <span
-                            className={`font-semibold ${
-                              tk.status === 'completed' ? 'text-[#157F56]' : 'text-[#A57A22]'
-                            }`}
-                          >
-                            {humanizeStatus(tk.status)}
-                          </span>
                           <div className="flex flex-wrap gap-2">
-                            {tk.status !== 'completed' && onCompleteTicket && (
-                              <button
-                                type="button"
-                                onClick={() => void onCompleteTicket(tk)}
-                                className="px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-lg cursor-pointer transition-colors"
-                              >
-                                {t('Подтвердить выполнение', 'Confirm Job Completed')}
-                              </button>
-                            )}
+                            {onCompleteTicket ? (
+                              <ServiceFulfillment
+                                ticket={tk}
+                                invoice={myInvoices.find(i => i.referenceId === tk.id && i.billingType === 'service')}
+                                currentUid={profile.userId}
+                                isAdmin={false}
+                                t={t}
+                                onCompleteTicket={onCompleteTicket}
+                                onCancel={onReleaseOrRefundInvoice ? invoice => onReleaseOrRefundInvoice({ invoice, nextStatus: 'refunded' }) : undefined}
+                              />
+                            ) : <span>{humanizeStatus(tk.status)}</span>}
                             {tk.status === 'completed' &&
                               onCreateReview &&
                               !existingTicketRev &&

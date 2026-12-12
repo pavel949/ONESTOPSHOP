@@ -108,7 +108,9 @@ export function ledgerActive(): boolean {
   return Boolean(adminDb);
 }
 
-async function requireUser(req: Request): Promise<{ uid: string; email?: string } | null> {
+export function ledgerDb(): Firestore | null { return adminDb; }
+
+export async function requireUser(req: Request): Promise<{ uid: string; email?: string } | null> {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : '';
   if (!token || !adminApp) return null;
@@ -154,6 +156,13 @@ export async function recordPaymentSession(session: {
 }
 
 interface InvoiceDoc {
+  confirmationId?: string;
+  confirmedBy?: string;
+  cancelledAt?: FirebaseFirestore.Timestamp;
+  serviceReviewResolvedAt?: FirebaseFirestore.Timestamp;
+  reviewRequired?: boolean;
+  currencyCode?: string;
+  settledVia?: string;
   id: string;
   userId: string;
   amount: number;
@@ -249,9 +258,10 @@ async function priceFloorFor(inv: InvoiceDoc): Promise<number | null> {
  * Rental rules the browser cannot be trusted with: the Hotel Act minimum stay for the project's
  * verified licence, and unit capacity across overlapping bookings. Returns a reason or null.
  */
-async function bookingRuleViolation(inv: InvoiceDoc): Promise<string | null> {
+async function bookingRuleViolation(inv: InvoiceDoc, tx?: FirebaseFirestore.Transaction): Promise<string | null> {
   const db = adminDb!;
-  const snap = await db.collection('bookings').doc(inv.referenceId).get();
+  const read = (ref: FirebaseFirestore.DocumentReference) => tx ? tx.get(ref) : ref.get();
+  const snap = await read(db.collection('bookings').doc(inv.referenceId));
   if (!snap.exists) return null;
   const b = snap.data() as {
     stayId?: string;
@@ -261,7 +271,7 @@ async function bookingRuleViolation(inv: InvoiceDoc): Promise<string | null> {
     durationUnit?: 'months' | 'days';
   };
   if (!b.stayId) return null;
-  const propertySnap = await db.collection('properties').doc(b.stayId).get();
+  const propertySnap = await read(db.collection('properties').doc(b.stayId));
   if (!propertySnap.exists) return null;
 
   const range = stayRange(b.checkInDate || '', Number(b.durationMonths) || 0, b.durationUnit === 'days' ? 'days' : 'months');
@@ -270,15 +280,14 @@ async function bookingRuleViolation(inv: InvoiceDoc): Promise<string | null> {
   if (range.days < minDays) return `Stay is shorter than the ${minDays}-day minimum for this property`;
 
   if (b.unitId) {
-    const unitSnap = await db.collection('properties').doc(b.stayId).collection('unitTypes').doc(b.unitId).get();
+    const unitSnap = await read(db.collection('properties').doc(b.stayId).collection('unitTypes').doc(b.unitId));
     const capacity = Math.max(1, Number(unitSnap.data()?.availableCount) || 1);
-    const others = await db
+    const othersQuery = db
       .collection('bookings')
       .where('stayId', '==', b.stayId)
       .where('unitId', '==', b.unitId)
-      .where('status', 'in', ['pending', 'escrow', 'active'])
-      .limit(500)
-      .get();
+      .where('status', 'in', ['pending', 'escrow', 'active']);
+    const others = await (tx ? tx.get(othersQuery) : othersQuery.get());
     const overlapping = others.docs.filter((d) => {
       if (d.id === inv.referenceId) return false;
       const o = d.data() as { checkInDate?: string; durationMonths?: number; durationUnit?: 'months' | 'days' };
@@ -313,7 +322,7 @@ async function moveToEscrow(invoices: InvoiceDoc[], sessionId: string, via: stri
     });
     const bookingRef = db.collection('bookings').doc(inv.referenceId);
     const bookingSnap = await bookingRef.get();
-    if (bookingSnap.exists && bookingSnap.data()!.status === 'pending') {
+    if (bookingSnap?.exists && bookingSnap.data()!.status === 'pending') {
       batch.update(bookingRef, { status: 'escrow', updatedAt: FieldValue.serverTimestamp() });
     }
     batch.set(
@@ -413,9 +422,12 @@ async function settle(sessionId: string, uid: string): Promise<{ state: SettleSt
     status: string;
   };
   if (session.uid && session.uid !== uid) return { state: 'not_found' };
-  if (session.status === 'paid') return { state: 'escrow' };
-
+  if (session.status === 'cancelled') return { state: 'review', message: 'Session cancelled' };
   const invoices = await loadSessionInvoices(sessionId, uid);
+  if (invoices.some(i => i.cancelledAt || i.status === 'refunded')) {
+    return { state: 'review', message: 'Order cancelled or refunded' };
+  }
+  if (session.status === 'paid') return { state: 'escrow' };
   if (!invoices.length) return { state: 'incomplete', message: 'Waiting for invoices' };
   if (invoices.some(i => i.status !== 'unpaid' || !Number.isFinite(i.amount) || i.amount <= 0)) {
     return { state: 'review', message: 'Check invoice amounts and statuses before settlement' };
@@ -538,6 +550,7 @@ export async function handleStripeEvent(event: StripeEvent): Promise<string> {
   let outcome = 'ignored';
 
   if (sessionId && uid) {
+    if (offlineMethod((await db.collection('paymentSessions').doc(sessionId).get()).get('paymentMethod'))) return 'ignored';
     if (event.type === 'checkout.session.completed' && obj.payment_status === 'paid') {
       const unpaid = (await loadSessionInvoices(sessionId, uid)).filter((i) => i.status === 'unpaid');
       if (unpaid.length === 0) {
@@ -590,7 +603,168 @@ export function registerStripeWebhook(app: Express): void {
   });
 }
 
+const offlineMethod = (method: unknown) => method === 'bank_wire' || method === 'manager_invoice';
+
+function receipt(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const normalized = value.trim().replace(/ +/g, ' ').toUpperCase();
+  return /^[A-Z0-9][A-Z0-9 ._:/-]{3,127}$/.test(normalized) ? normalized : null;
+}
+
+function receiptId(value: string) {
+  return 'offline_' + crypto.createHash('sha256').update(value.replace(/ /g, '')).digest('hex');
+}
+
+function cents(amount: unknown): number {
+  if (typeof amount !== 'number' || amount < 0) return NaN;
+  const value = Math.round(amount * 100);
+  return Number.isSafeInteger(value) && value / 100 === amount ? value : NaN;
+}
+
+class TransferConflict extends Error {}
+
+function checkTransfer(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new TransferConflict(message);
+}
+
+/** Reconcile an administrator's statement/receipt against server data. No bank calls. */
+async function confirmTransfer(req: Request, res: Response) {
+  const db = adminDb;
+  if (!db || !settlementReady()) return res.status(503).json({ error: 'Ledger unavailable' });
+  const actor = await requireUser(req);
+  if (!actor) return res.status(401).json({ error: 'Sign-in required' });
+  if (!(await isLedgerAdmin(actor))) return res.status(403).json({ error: 'Administrator access required' });
+  const { sessionId, amountUsd, currency, bankReference, cashReceipt } = req.body || {};
+  const method = bankReference !== undefined ? 'bank_wire' : 'manager_invoice';
+  const reference = receipt(method === 'bank_wire' ? bankReference : cashReceipt);
+  const amount = cents(amountUsd);
+  if (!reference || (bankReference !== undefined && cashReceipt !== undefined) ||
+      !(amount > 0) || currency !== 'USD' || typeof sessionId !== 'string' || !/^chk_[a-zA-Z0-9_]{6,60}$/.test(sessionId)) {
+    return res.status(400).json({ error: 'Supply a session, USD amount and exactly one bank reference or cash receipt' });
+  }
+  const confirmationId = receiptId(reference);
+  const audit = db.collection('auditLog').doc(confirmationId);
+  const sessionRef = db.collection('paymentSessions').doc(sessionId);
+  try {
+    const result = await db.runTransaction(async tx => {
+      const [sessionDoc, proof, priorRefund] = await tx.getAll(sessionRef, audit, db.collection('offlineRefunds').doc(confirmationId));
+      const session = sessionDoc.data();
+      if (!session) return null;
+      checkTransfer(session.paymentMethod === method && session.uid && cents(session.netAmountUsd) === amount &&
+        (session.currency == null || session.currency === currency), 'Quote does not match receipt');
+      if (proof.exists) {
+        checkTransfer(proof.get('sessionId') === sessionId && proof.get('paymentMethod') === method &&
+          proof.get('amount') === amountUsd && session.confirmationId === confirmationId && session.status === 'paid',
+          'Reference already in use');
+        return { state: 'escrow', duplicate: true };
+      }
+      checkTransfer(!priorRefund.exists && session.status === 'open', 'Receipt or session already used');
+      const invoices = await tx.get(db.collection('invoices').where('paymentReference', '==', sessionId)
+        .where('userId', '==', session.uid));
+      checkTransfer(!invoices.empty, 'Waiting for invoices');
+      const registry = (await tx.get(db.doc('platformRegistries/commissions'))).data();
+      const rates = { ...DEFAULT_COMMISSIONS_REGISTRY.verticalDefaults, ...registry?.verticalDefaults };
+      const orders = new Set<string>();
+      const bookings: FirebaseFirestore.DocumentReference[] = [];
+      let total = 0;
+      let gross = 0;
+      for (const doc of invoices.docs) {
+        const i = doc.data();
+        checkTransfer(i.id === doc.id && i.payeeId !== session.uid && i.paymentMethod === method && i.status === 'unpaid' && !i.cancelledAt && !i.reviewRequired &&
+          (!i.currencyCode || i.currencyCode === currency) && cents(i.amount) > 0 &&
+          cents(i.platformCommission) + cents(i.providerPayout) === cents(i.amount) &&
+          !orders.has(i.referenceId), 'Invoice requires review');
+        orders.add(i.referenceId);
+        const service = i.billingType === 'service';
+        checkTransfer(service || i.billingType === 'rental', 'Unsupported invoice');
+        const orderRef = db.collection(service ? 'serviceTickets' : 'bookings').doc(i.referenceId);
+        const order = (await tx.get(orderRef)).data();
+        checkTransfer(order && !order.cancelledAt && order.userId === session.uid && order.paymentReference === sessionId &&
+          order.paymentMethod === method && (order.status === 'pending' || (service && order.status === 'assigned')) &&
+          cents(service ? order.price : order.totalAmount) === cents(i.amount) &&
+          (service ? order.providerOwnerId : order.stayOwnerId) === i.payeeId, 'Order unavailable or inconsistent');
+        const listingId = service ? order.providerId : order.stayId;
+        const sources = service ? ['serviceProviders', 'catalogOfferings'] : ['properties', 'stays', 'charters', 'catalogOfferings'];
+        const snapshots = await tx.getAll(...sources.map(col => db.collection(col).doc(listingId)));
+        const matches = snapshots.filter(s => s.exists);
+        const listing = matches[0]?.data();
+        checkTransfer(matches.length === 1 && listing && listing.approvalStatus === 'approved' && listing.ownerId &&
+          listing.ownerId === i.payeeId, 'Listing or payee requires review');
+        const col = matches[0].ref.parent.id;
+        const qty = service ? (order.quantity ?? 1) : order.durationMonths;
+        checkTransfer(Number.isSafeInteger(qty) && qty > 0 && (!service || qty <= 60), 'Invalid quantity');
+        const base = cents(i.amount) + cents(i.discountAmount ?? 0);
+        let override = listing.commissionOverridePct;
+        let vertical = service ? 'local_service' : 'experience_charter';
+        if (col === 'properties' || col === 'stays') {
+          vertical = rentalVertical(order.durationUnit ?? 'months', qty);
+          const nightly = order.durationUnit === 'days';
+          const unit = order.unitId ? (await tx.get(matches[0].ref.collection('unitTypes').doc(order.unitId))).data() : null;
+          const rate = nightly ? unit?.pricePerNight ?? listing.minPricePerNight ?? listing.pricePerNight :
+            unit?.pricePerMonth ?? listing.minPricePerMonth ?? listing.pricePerMonth;
+          checkTransfer(rate > 0 && (!order.unitId || unit), 'Unverified accommodation rate');
+          if (col === 'properties' && nightly) {
+            const floor = minimumShortStayTotal({ checkInDate: order.checkInDate, nights: qty, baseNightlyRate: rate,
+              rateCard: listing.rateCard, unitId: order.unitId });
+            checkTransfer(floor > 0 && base >= cents(floor), 'Stay below server price floor');
+          } else {
+            checkTransfer(base === cents(Math.round(rate * qty)), 'Accommodation price changed');
+          }
+        } else {
+          if (col === 'catalogOfferings') {
+            const category = (await tx.get(db.collection('catalogVerticals').doc(listing.verticalId))).data();
+            checkTransfer(category?.isActive && (category.group === 'services') === service, 'Invalid catalog category');
+            if (typeof category.commissionRate === 'number') override ??= Math.round(category.commissionRate * 1000) / 10;
+          }
+          const price = col === 'charters' ? (qty >= 7 ? listing.pricePerWeek / 7 : listing.pricePerDay) : listing.priceAmount;
+          checkTransfer(base === cents(Math.round(price * qty)), 'Listing price changed');
+        }
+        const partner = listing.partnerId ? (await tx.get(db.collection('partnerAccounts').doc(listing.partnerId))).data() : null;
+        const rate = expectedCommissionPct({ registryDefaultPct: rates[vertical], listingOverridePct: override,
+          partnerOverridePct: partner?.status === 'approved' ? partner.commissionOverridePct : undefined });
+        checkTransfer(i.verticalKey === vertical && i.platformCommission === Math.round(i.amount * (Number(rate.toFixed(2)) / 100)),
+          'Commission mismatch');
+        if (!service) {
+          checkTransfer(!(await bookingRuleViolation(i as InvoiceDoc, tx)), 'Stay requires review');
+          bookings.push(orderRef);
+        }
+        total += cents(i.amount);
+        gross += base;
+      }
+      checkTransfer(total === amount && gross === cents(session.grossAmountUsd), 'Invoice totals do not match quote');
+      const at = FieldValue.serverTimestamp();
+      tx.create(audit, { action: 'confirm_transfer', sessionId, invoiceIds: invoices.docs.map(d => d.id),
+        amount: amountUsd, currency, reference, paymentMethod: method, by: actor.uid, at });
+      for (const booking of bookings) tx.update(booking, { status: 'escrow', updatedAt: at });
+      for (const invoice of invoices.docs) {
+        tx.update(invoice.ref, { status: 'escrow', settledVia: method, confirmedAt: at,
+          confirmedBy: actor.uid, confirmationId, currencyCode: currency, updatedAt: at });
+        const id = 'pay_' + invoice.id;
+        tx.create(db.collection('users').doc(session.uid).collection('notifications').doc(id), {
+          id, kind: 'payment_escrow', titleRu: 'Платформа подтвердила получение оплаты',
+          titleEn: 'Platform confirmed payment receipt', referenceId: invoice.get('referenceId'), read: false, createdAt: at,
+        });
+      }
+      tx.update(sessionRef, { status: 'paid', paidVia: method, confirmationId, paidAt: at });
+      return { state: 'escrow', duplicate: false };
+    });
+    return result ? res.json(result) : res.status(404).json({ error: 'Unknown session' });
+  } catch (error) {
+    if (error instanceof TransferConflict) return res.status(409).json({ error: error.message });
+    return res.status(503).json({ error: 'Unable to reconcile payment' });
+  }
+}
+
+async function offlineConfirmed(db: Firestore, inv: InvoiceDoc): Promise<boolean> {
+  if (!inv.confirmationId || !inv.paymentReference || inv.settledVia !== inv.paymentMethod) return false;
+  const proof = (await db.collection('auditLog').doc(inv.confirmationId).get()).data();
+  return Boolean(proof && proof.action === 'confirm_transfer' && proof.sessionId === inv.paymentReference &&
+    proof.paymentMethod === inv.paymentMethod && proof.currency === 'USD' && inv.currencyCode === proof.currency &&
+    proof.by && proof.by === inv.confirmedBy && Array.isArray(proof.invoiceIds) && proof.invoiceIds.includes(inv.id));
+}
+
 export function registerLedgerRoutes(app: Express): void {
+  app.post('/api/ledger/confirm-transfer', confirmTransfer);
   app.get('/api/ledger/status', (_req, res) => {
     res.json({
       serverEnforced: process.env.NODE_ENV === 'production' ? settlementReady() : ledgerActive(),
@@ -699,6 +873,22 @@ export function registerLedgerRoutes(app: Express): void {
 
       const sessionSnap = inv.paymentReference ? await db.collection('paymentSessions').doc(inv.paymentReference).get() : null;
       const paymentIntent = sessionSnap?.exists ? (sessionSnap.data()!.stripePaymentIntent as string | undefined) : undefined;
+      const offline = offlineMethod(inv.paymentMethod);
+      const reference = offline ? receipt(req.body?.refundReference) : null;
+      if (offline && !reference) return res.status(400).json({ error: 'Refund document required' });
+      const refundId = reference ? receiptId(reference) : null;
+      if (offline && (paymentIntent || !(await offlineConfirmed(db, inv)) ||
+          (await db.collection('auditLog').doc(refundId!).get()).exists)) {
+        return res.status(409).json({ error: 'Check payment and refund references' });
+      }
+      const service = inv.billingType === 'service';
+      const ticket = offline && service ? await db.collection('serviceTickets').doc(inv.referenceId).get() : null;
+      const resolved = ticket?.get('status') === 'completed' && inv.reviewRequired === false &&
+        inv.serviceReviewResolvedAt?.toMillis?.() && ticket.get('acceptedInvoiceId') === invoiceId;
+      if (ticket && ((!resolved && !['pending', 'assigned'].includes(ticket.get('status'))) ||
+          ticket.get('paymentReference') !== inv.paymentReference || ticket.get('userId') !== inv.userId)) {
+        return res.status(409).json({ error: 'Service is no longer refundable' });
+      }
       let mode: 'stripe' | 'manual' = 'manual';
       if (paymentIntent) {
         const key = stripeKey();
@@ -724,22 +914,35 @@ export function registerLedgerRoutes(app: Express): void {
       }
 
       const bookingRef = db.collection('bookings').doc(inv.referenceId);
-      const bookingSnap = await bookingRef.get();
-      const locks = await db.collection('inventoryLocks').where('bookingId', '==', inv.referenceId).get();
+      const bookingSnap = service ? null : await bookingRef.get();
+      if (offline && !service && (bookingSnap?.get('status') !== 'escrow' ||
+          bookingSnap.get('paymentReference') !== inv.paymentReference || bookingSnap.get('userId') !== inv.userId)) {
+        return res.status(409).json({ error: 'Booking is no longer refundable' });
+      }
+      const locks = service ? null : await db.collection('inventoryLocks').where('bookingId', '==', inv.referenceId).get();
       const batch = db.batch();
+      if (ticket) batch.update(ticket.ref, { ...(resolved ? { refundedAt: FieldValue.serverTimestamp() } : { status: 'cancelled' }), updatedAt: FieldValue.serverTimestamp() }, { lastUpdateTime: ticket.updateTime! });
+      if (refundId) {
+        // Reserve the same reference namespace as receipts, even on simultaneous requests.
+        const marker = { invoiceId, by: user.uid, at: FieldValue.serverTimestamp() };
+        batch.create(db.collection('offlineRefunds').doc(refundId), marker);
+        batch.create(db.collection('auditLog').doc(refundId), { ...marker, action: 'reserve_refund_reference' });
+      }
       batch.update(invRef, {
+        ...(refundId ? { refundConfirmationId: refundId } : {}),
         status: 'refunded',
         refundMode: mode,
         refundedAtText: new Date().toISOString().slice(0, 10),
         refundedBy: user.uid,
         updatedAt: FieldValue.serverTimestamp(),
       }, { lastUpdateTime: invSnap.updateTime! });
-      if (bookingSnap.exists && !['completed', 'cancelled'].includes(bookingSnap.data()!.status)) {
-        batch.update(bookingRef, { status: 'cancelled', cancellationReason: 'Refunded by administrator', updatedAt: FieldValue.serverTimestamp() });
+      if (bookingSnap?.exists && !['completed', 'cancelled'].includes(bookingSnap.data()!.status)) {
+        batch.update(bookingRef, { status: 'cancelled', cancellationReason: 'Refunded by administrator', updatedAt: FieldValue.serverTimestamp() }, { lastUpdateTime: bookingSnap.updateTime! });
       }
-      locks.docs.forEach((l) => batch.delete(l.ref, { lastUpdateTime: l.updateTime }));
+      locks?.docs.forEach((l) => batch.delete(l.ref, { lastUpdateTime: l.updateTime }));
       batch.set(db.collection('auditLog').doc(`refund_${invoiceId}`), {
         action: 'refund',
+        ...(reference ? { reference, paymentMethod: inv.paymentMethod, currency: 'USD' } : {}),
         invoiceId,
         amount: inv.amount,
         mode,
@@ -785,9 +988,20 @@ export function registerLedgerRoutes(app: Express): void {
       if (!invSnap.exists) return res.status(404).json({ error: 'Invoice not found' });
       const inv = invSnap.data() as InvoiceDoc & { payeeId?: string };
       const admin = await isLedgerAdmin(user);
+      if (inv.payeeId === user.uid) return res.status(403).json({ error: 'Cannot release your own payout' });
       if (!admin && inv.userId !== user.uid) return res.status(403).json({ error: 'Only the payer or an administrator can release funds' });
       if (inv.status !== 'escrow') return res.status(409).json({ error: `Only an escrowed invoice can be released (status: ${inv.status})` });
       if ((inv as { reviewRequired?: boolean }).reviewRequired) return res.status(409).json({ error: 'Invoice is under review' });
+      if (offlineMethod(inv.paymentMethod)) {
+        const service = inv.billingType === 'service';
+        const work = (await db.collection(service ? 'serviceTickets' : 'bookings').doc(inv.referenceId).get()).data();
+        if (!(await offlineConfirmed(db, inv)) || !work || work.status !== 'completed' ||
+            work.userId !== inv.userId || work.paymentReference !== inv.paymentReference ||
+            work.fulfilledBy !== inv.payeeId || !work.fulfilledAt?.toMillis?.() ||
+            (service ? work.acceptedInvoiceId !== invoiceId || work.providerOwnerId !== inv.payeeId : work.stayOwnerId !== inv.payeeId)) {
+          return res.status(409).json({ error: 'Payment and fulfillment confirmation required' });
+        }
+      }
       const payout = Number(inv.providerPayout);
       if (!Number.isFinite(payout) || payout < 0 || payout > Number(inv.amount)) return res.status(409).json({ error: 'Invoice has no valid payout amount' });
 
@@ -839,7 +1053,7 @@ export function registerLedgerRoutes(app: Express): void {
 }
 
 /** Administrators are documents in `admins/{uid}`, plus any email listed in ADMIN_EMAILS. */
-async function isLedgerAdmin(user: { uid: string; email?: string }): Promise<boolean> {
+export async function isLedgerAdmin(user: { uid: string; email?: string }): Promise<boolean> {
   if ((await adminDb!.collection('admins').doc(user.uid).get()).exists) return true;
   // Same bootstrap administrator as firestore.rules; further admins are `admins/{uid}` or ADMIN_EMAILS.
   const listed = [BOOTSTRAPPED_ADMIN_EMAIL, ...(process.env.ADMIN_EMAILS || '').split(',')]

@@ -85,7 +85,7 @@ import {
   buildSeedCatalogOfferings,
   buildSeedStaffRoster,
 } from '../data/seedCatalog';
-import { ledgerEnforced, payWithStripe, settleEscrowOnServer, settleWithLedger } from './ledgerClient';
+import { loadLedgerMode, ledgerEnforced, payWithStripe, settleEscrowOnServer, settleWithLedger } from './ledgerClient';
 import { inventoryResourceId, nightsFor, releaseInventoryLocks, stageInventoryLocks } from './inventory';
 import {
   cleanLegal,
@@ -681,7 +681,7 @@ export async function createStayBooking(params: {
   const today = new Date().toISOString().split('T')[0];
   const dueDate = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
   // With the server ledger enforced, the browser only reserves; the server settles escrow.
-  const isDeferred = paymentMethod === 'manager_invoice' || ledgerEnforced();
+  const isDeferred = offlinePayment(paymentMethod) || paymentReference?.startsWith('chk_') || ledgerEnforced();
   const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
 
   try {
@@ -834,7 +834,7 @@ export async function createCharterBooking(params: {
   const providerPayout = resolved.providerPayoutAmount;
   const today = new Date().toISOString().split('T')[0];
   // With the server ledger enforced, the browser only reserves; the server settles escrow.
-  const isDeferred = paymentMethod === 'manager_invoice' || ledgerEnforced();
+  const isDeferred = offlinePayment(paymentMethod) || paymentReference?.startsWith('chk_') || ledgerEnforced();
   const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
 
   try {
@@ -925,6 +925,20 @@ export async function createCharterBooking(params: {
 }
 
 // 7. Real Service Order & Escrow Release
+export function offlinePayment(method?: PaymentMethodId): boolean {
+  return method === 'bank_wire' || method === 'manager_invoice';
+}
+
+// One immutable ticket/invoice pair per service line and checkout session.
+// A retry targets the same documents. Firestore rejects replacement of createdAt.
+async function serviceLineKey(uid: string, kind: string, listing: string, owner: string,
+  method: PaymentMethodId, reference?: string): Promise<string> {
+  if (!owner?.trim() || !listing?.trim()) throw new Error('Missing service provider');
+  if (!reference && !offlinePayment(method) && !(await loadLedgerMode())) return crypto.randomUUID();
+  if (!reference || !/^chk_[a-zA-Z0-9_]{6,60}$/.test(reference)) throw new Error('Missing verified checkout session');
+  return fingerprint([uid, reference, kind, listing]);
+}
+
 export async function createServiceOrder(params: {
   provider: ServiceProvider;
   dateScheduled: string;
@@ -956,9 +970,12 @@ export async function createServiceOrder(params: {
     discountAmount = 0,
   } = params;
   const uid = sanitizeId(userId);
-  const ticketId = sanitizeId(`tix_${Date.now()}`);
-  const invoiceId = sanitizeId(`inv_${Date.now()}`);
-  const grossAmount = provider.priceAmount > 0 ? provider.priceAmount : 150;
+  const key = await serviceLineKey(uid, 'provider', provider.id, provider.ownerId, paymentMethod, paymentReference);
+  const ticketId = `tix_${key}`;
+  const invoiceId = `inv_${key}`;
+  // Match the whole-USD checkout quote and the server's price verification.
+  const grossAmount = Math.round(provider.priceAmount);
+  if (!Number.isFinite(provider.priceAmount) || provider.priceAmount < 1) throw new Error('Invalid service price');
   const safeDiscount = Math.min(Math.max(0, Math.round(discountAmount)), Math.max(0, grossAmount - 1));
   const amount = Math.max(1, grossAmount - safeDiscount);
   const resolved = resolveCommission({
@@ -972,7 +989,7 @@ export async function createServiceOrder(params: {
   const providerPayout = resolved.providerPayoutAmount;
   const today = new Date().toISOString().split('T')[0];
   // With the server ledger enforced, the browser only reserves; the server settles escrow.
-  const isDeferred = paymentMethod === 'manager_invoice' || ledgerEnforced();
+  const isDeferred = offlinePayment(paymentMethod) || paymentReference?.startsWith('chk_') || ledgerEnforced();
   const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
 
   try {
@@ -982,6 +999,7 @@ export async function createServiceOrder(params: {
       id: ticketId,
       userId: uid,
       providerId: provider.id,
+      quantity: 1,
       providerOwnerId: provider.ownerId,
       providerName: clampStr(provider.name, 160),
       destinationId: provider.destinationId,
@@ -1049,6 +1067,12 @@ export async function completeServiceOrderAndReleaseEscrow(params: {
   isAdmin?: boolean;
 }): Promise<void> {
   const { ticket, invoice, actingUid, isAdmin = false } = params;
+  if (invoice?.paymentReference?.startsWith('chk_') || offlinePayment(invoice?.paymentMethod) || await loadLedgerMode()) {
+    if (!invoice || invoice.referenceId !== ticket.id || ticket.status !== 'completed') {
+      throw new Error('The supplier must complete the service before release');
+    }
+    return issueInvoiceRefundOrRelease({ invoice, actingUid, isAdmin, nextStatus: 'paid' });
+  }
   const paidAtText = new Date().toISOString().split('T')[0];
   try {
     const batch = writeBatch(db);
@@ -1087,6 +1111,10 @@ export async function releaseBookingEscrow(
   actingUid?: string,
   isAdmin = false
 ): Promise<void> {
+  if (invoice?.paymentReference?.startsWith('chk_') || offlinePayment(invoice?.paymentMethod) || await loadLedgerMode()) {
+    if (!invoice || invoice.referenceId !== booking.id || !actingUid) throw new Error('Missing booking invoice');
+    return issueInvoiceRefundOrRelease({ invoice, actingUid, isAdmin, nextStatus: 'paid' });
+  }
   const paidAtText = new Date().toISOString().split('T')[0];
   try {
     const batch = writeBatch(db);
@@ -1119,12 +1147,14 @@ export async function settleUnpaidInvoice(params: {
   actingUid: string;
 }): Promise<void> {
   const { invoice, paymentMethod, paymentReference, receiptNumber, actingUid } = params;
-  if (invoice.status !== 'unpaid') return;
-  if (ledgerEnforced()) {
+  if (invoice.status !== 'unpaid' || invoice.cancelledAt) throw new Error('Invoice is not payable');
+  if (offlinePayment(invoice.paymentMethod) || offlinePayment(paymentMethod) || invoice.paymentReference?.startsWith('chk_') || await loadLedgerMode()) {
     // The original reservation session carries the server-held quote for this invoice.
-    const sessionId = invoice.paymentReference || paymentReference;
+    const sessionId = invoice.paymentReference;
+    if (!sessionId?.startsWith('chk_')) throw new Error('Missing original checkout session');
     const result = await settleWithLedger(sessionId);
-    if (result.state === 'awaiting_payment') await payWithStripe(sessionId);
+    if (result.state === 'awaiting_payment' && !offlinePayment(invoice.paymentMethod)) return payWithStripe(sessionId);
+    if (result.state !== 'escrow') throw new Error('Payment is not confirmed. Check your invoice.');
     return;
   }
   try {
@@ -1156,8 +1186,13 @@ export async function cancelBookingAndProcessRefund(params: {
   reason?: string;
   actingUid: string;
   isAdmin?: boolean;
+  refundReference?: string;
 }): Promise<void> {
   const { booking, invoice, reason, actingUid, isAdmin = false } = params;
+  if (invoice?.paymentReference?.startsWith('chk_') || offlinePayment(invoice?.paymentMethod) || await loadLedgerMode()) {
+    if (!invoice || invoice.referenceId !== booking.id) throw new Error('Missing booking invoice');
+    return issueInvoiceRefundOrRelease({ invoice, actingUid, isAdmin, nextStatus: 'refunded', refundReference: params.refundReference });
+  }
   const refundedAtText = new Date().toISOString().split('T')[0];
   try {
     const batch = writeBatch(db);
@@ -1202,14 +1237,19 @@ export async function issueInvoiceRefundOrRelease(params: {
   nextStatus: 'paid' | 'refunded';
   actingUid: string;
   isAdmin?: boolean;
+  refundReference?: string;
 }): Promise<void> {
   const { invoice, nextStatus, actingUid, isAdmin = false } = params;
   const dateText = new Date().toISOString().split('T')[0];
-  if (!isAdmin && invoice.userId !== actingUid && invoice.payeeId !== actingUid) return;
-  if (ledgerEnforced() && invoice.status === 'escrow') {
-    // With the server ledger on, money leaves escrow only through the server (Stripe refund, audit, payout queue).
-    await settleEscrowOnServer(invoice.id, nextStatus === 'paid' ? 'release' : 'refund');
-    return;
+  if (!isAdmin && invoice.userId !== actingUid && invoice.payeeId !== actingUid) throw new Error('Invoice access denied');
+  if (invoice.paymentReference?.startsWith('chk_') || offlinePayment(invoice.paymentMethod) || await loadLedgerMode()) {
+    if (!isAdmin && invoice.userId !== actingUid) throw new Error('Only the payer or administrator may proceed');
+    if (invoice.status === 'unpaid' && nextStatus === 'refunded') return settleEscrowOnServer(invoice.id, 'cancel-unpaid');
+    if (invoice.status !== 'escrow') throw new Error('Payment is not in escrow');
+    if (nextStatus === 'refunded' && offlinePayment(invoice.paymentMethod) && (!isAdmin || !params.refundReference)) {
+      throw new Error('A verified refund reference from an administrator is required');
+    }
+    return settleEscrowOnServer(invoice.id, nextStatus === 'paid' ? 'release' : 'refund', params.refundReference);
   }
   try {
     const batch = writeBatch(db);
@@ -2634,7 +2674,7 @@ export async function bookPropertyUnitRental(params: {
     commissionsRegistry?.defaultPartnerSlaHours ||
     4;
   // With the server ledger enforced, the browser only reserves; the server settles escrow.
-  const isDeferred = paymentMethod === 'manager_invoice' || ledgerEnforced();
+  const isDeferred = offlinePayment(paymentMethod) || paymentReference?.startsWith('chk_') || ledgerEnforced();
   const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
   const initialStatus =
     isDeferred || calendarOwnership !== 'platform_owned' ? 'pending' : 'escrow';
@@ -2958,7 +2998,9 @@ export async function bookCatalogOffering(params: {
     discountAmount = 0,
   } = params;
   const uid = sanitizeId(userId);
-  const qty = Math.max(1, Math.min(60, Math.round(quantity)));
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 60 ||
+      !Number.isFinite(offering.priceAmount) || offering.priceAmount <= 0) throw new Error('Invalid quantity or price');
+  const qty = quantity;
   const grossAmount = Math.round(offering.priceAmount * qty);
   const safeDiscount = Math.min(Math.max(0, Math.round(discountAmount)), Math.max(0, grossAmount - 1));
   const totalAmount = Math.max(1, grossAmount - safeDiscount);
@@ -2983,9 +3025,12 @@ export async function bookCatalogOffering(params: {
     commissionsRegistry?.defaultPartnerSlaHours ||
     4;
   const today = new Date().toISOString().split('T')[0];
-  const invoiceId = sanitizeId(`inv_${Date.now()}`);
+  const key = isServiceTrack
+    ? await serviceLineKey(uid, 'offering', offering.id, offering.ownerId, paymentMethod, paymentReference)
+    : crypto.randomUUID();
+  const invoiceId = `inv_${key}`;
   // With the server ledger enforced, the browser only reserves; the server settles escrow.
-  const isDeferred = paymentMethod === 'manager_invoice' || ledgerEnforced();
+  const isDeferred = offlinePayment(paymentMethod) || paymentReference?.startsWith('chk_') || ledgerEnforced();
   const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
 
   try {
@@ -2993,11 +3038,12 @@ export async function bookCatalogOffering(params: {
     let referenceId = '';
 
     if (isServiceTrack) {
-      referenceId = sanitizeId(`tix_${Date.now()}`);
+      referenceId = `tix_${key}`;
       batch.set(doc(db, 'serviceTickets', referenceId), {
         id: referenceId,
         userId: uid,
         providerId: offering.id,
+        quantity: qty,
         providerOwnerId: offering.ownerId,
         providerName: clampStr(offering.title, 160),
         destinationId: offering.destinationId,

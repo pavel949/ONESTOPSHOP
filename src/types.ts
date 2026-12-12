@@ -235,6 +235,11 @@ export interface CrmLead {
 }
 
 export interface Invoice {
+  reviewRequired?: boolean;
+  serviceReviewId?: string;
+  serviceReviewResolvedAt?: unknown;
+  serviceReviewReason?: string;
+  cancelledAt?: unknown;
   id: string;
   userId: string;
   payeeId: string;

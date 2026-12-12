@@ -54,19 +54,23 @@ export function onSettlement(cb: (sessionId: string, result: SettlementResult) =
 
 /** Asks the server to settle every invoice written under a payment session. Idempotent. */
 export async function settleWithLedger(sessionId?: string): Promise<SettlementResult> {
-  if (!enforced || !sessionId || !sessionId.startsWith('chk_')) return { state: 'client_mode' };
+  if (!sessionId || !sessionId.startsWith('chk_')) return { state: 'client_mode' };
+  let result: SettlementResult;
   try {
     const res = await fetch('/api/ledger/settle', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
       body: JSON.stringify({ sessionId }),
     });
-    const result = (await res.json()) as SettlementResult;
-    if (result.state !== 'incomplete') listeners.forEach((cb) => cb(sessionId, result));
-    return result;
+    result = (await res.json()) as SettlementResult;
+    if (!res.ok || !['escrow', 'awaiting_payment', 'awaiting_transfer', 'incomplete', 'review'].includes(result.state)) {
+      throw new Error('Invalid settlement response');
+    }
   } catch {
-    return { state: 'review', message: 'Settlement service unreachable' };
+    result = { state: 'review', message: 'Order saved. Payment has not been confirmed. Check your invoices before retrying.' };
   }
+  if (result.state !== 'incomplete') listeners.forEach((cb) => cb(sessionId, result));
+  return result;
 }
 
 /** Opens Stripe Checkout created server-side from the stored invoices. */
@@ -82,14 +86,15 @@ export async function payWithStripe(sessionId: string): Promise<void> {
 }
 
 /** Server-side money movement for escrowed invoices: refund the payer, or release to the partner. */
-export async function settleEscrowOnServer(invoiceId: string, action: 'refund' | 'release'): Promise<void> {
+export async function settleEscrowOnServer(invoiceId: string, action: 'refund' | 'release' | 'cancel-unpaid', refundReference?: string): Promise<void> {
   const res = await fetch(`/api/ledger/${action}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
-    body: JSON.stringify({ invoiceId }),
+    body: JSON.stringify({ invoiceId, ...(action === 'refund' && refundReference ? { refundReference } : {}) }),
   });
-  if (!res.ok) {
-    const json = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(json.error || `Could not ${action} the payment`);
+  const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+  const flag = { refund: 'refunded', release: 'released', 'cancel-unpaid': 'cancelled' }[action];
+  if (!res.ok || json?.[flag] !== true) {
+    throw new Error(typeof json?.error === 'string' ? json.error : 'Payment operation not confirmed. Refresh your invoices.');
   }
 }

@@ -10,7 +10,7 @@ import { deleteApp, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 
-const PORT = 3100;
+const PORT = Number(process.env.LEDGER_TEST_PORT || 3100);
 const BASE = `http://127.0.0.1:${PORT}`;
 const AUTH_HOST = process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099';
 const app = initializeApp({ projectId: 'demo-onestop' }, 'ledger-test');
@@ -78,6 +78,8 @@ before(async () => {
       ALLOW_SIMULATED_PAYMENTS: 'true',
       STRIPE_SECRET_KEY: '',
       STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
+      BANK_WIRE_BANK_NAME: 'Demo', BANK_WIRE_SWIFT: 'TESTSWFT',
+      BANK_WIRE_ACCOUNT_NAME: 'Demo', BANK_WIRE_ACCOUNT_NUMBER: 'TEST0000',
     },
     stdio: 'inherit',
     detached: true,
@@ -292,24 +294,24 @@ describe('stripe webhook', () => {
 
   it('rejects a bad signature', async () => {
     const { sessionId } = await open(1000, 'wh_sig');
-    const r = await webhook(completed('evt_sig', sessionId, 100000), 'whsec_wrong');
+    const r = await webhook(completed('evt_sig_' + sessionId, sessionId, 100000), 'whsec_wrong');
     assert.equal(r.status, 400);
   });
 
   it('moves a fully paid session to escrow once, and ignores a replayed event', async () => {
     const { sessionId, bookingId } = await open(1000, 'wh_ok');
-    const first = await webhook(completed('evt_ok_1', sessionId, 100000));
+    const first = await webhook(completed('evt_ok_1_' + sessionId, sessionId, 100000));
     assert.equal(first.status, 200);
     assert.match(first.text, /"outcome":"escrow"/);
     assert.equal((await db.doc(`invoices/inv_${bookingId}`).get()).data()?.status, 'escrow');
     assert.equal((await db.doc(`paymentSessions/${sessionId}`).get()).data()?.stripePaymentIntent, 'pi_test_1');
-    const again = await webhook(completed('evt_ok_1', sessionId, 100000));
+    const again = await webhook(completed('evt_ok_1_' + sessionId, sessionId, 100000));
     assert.match(again.text, /"outcome":"duplicate"/);
   });
 
   it('does not accept a payment whose amount differs from the invoices', async () => {
     const { sessionId, bookingId } = await open(1000, 'wh_short');
-    const r = await webhook(completed('evt_short', sessionId, 5000));
+    const r = await webhook(completed('evt_short_' + sessionId, sessionId, 5000));
     assert.match(r.text, /amount_mismatch/);
     const inv = (await db.doc(`invoices/inv_${bookingId}`).get()).data();
     assert.equal(inv?.status, 'unpaid');
@@ -321,7 +323,7 @@ describe('stripe webhook', () => {
     const batch = db.batch();
     for (let n = 0; n < 480; n++) batch.set(db.doc(`inventoryLocks/long_${n}`), { bookingId });
     await batch.commit();
-    const event = { id: 'evt_long_exp', type: 'checkout.session.expired', data: { object: { metadata: { sessionId, uid } } } };
+    const event = { id: 'evt_long_exp_' + sessionId, type: 'checkout.session.expired', data: { object: { metadata: { sessionId, uid } } } };
     const result = await webhook(event);
     assert.match(result.text, /"outcome":"released"/);
     assert.equal((await db.collection('inventoryLocks').where('bookingId', '==', bookingId).get()).size, 0);
@@ -329,7 +331,7 @@ describe('stripe webhook', () => {
 
   it('releases the hold when a checkout session expires', async () => {
     const { sessionId, bookingId } = await open(1000, 'wh_exp');
-    const r = await webhook({ id: 'evt_exp', type: 'checkout.session.expired', data: { object: { metadata: { sessionId, uid } } } });
+    const r = await webhook({ id: 'evt_exp_' + sessionId, type: 'checkout.session.expired', data: { object: { metadata: { sessionId, uid } } } });
     assert.match(r.text, /"outcome":"released"/);
     assert.equal((await db.doc(`bookings/${bookingId}`).get()).data()?.status, 'cancelled');
   });
@@ -431,7 +433,7 @@ describe('commission authority', () => {
 
 describe('release to partner', () => {
   async function escrowed(id: string) {
-    const bookingId = `bk_${id}`;
+    const bookingId = `bk_${uid}_${id}`;
     await db.doc(`invoices/inv_${bookingId}`).set({
       id: `inv_${bookingId}`, userId: uid, payeeId: 'owner_9', amount: 1000, platformCommission: 150, providerPayout: 850,
       status: 'escrow', referenceId: bookingId, billingType: 'rental',
@@ -467,8 +469,109 @@ describe('release to partner', () => {
 
   it('refuses a release from someone who is neither the payer nor an administrator', async () => {
     const invoiceId = await escrowed('rel_other');
+    await db.doc('admins/' + uid).set({ active: true });
+    await db.doc('invoices/' + invoiceId).update({ payeeId: uid });
+    assert.equal((await post('/api/ledger/release', { invoiceId })).status, 403);
+    await db.doc('invoices/' + invoiceId).update({ payeeId: 'owner_9' });
     await db.doc(`invoices/${invoiceId}`).update({ userId: 'somebody_else' });
     await db.doc(`admins/${uid}`).delete();
     assert.equal((await post('/api/ledger/release', { invoiceId })).status, 403);
+  });
+});
+
+describe('platform bank and cash receipts', () => {
+  const confirm = '/api/ledger/confirm-transfer';
+  async function open(service = true) {
+    const paymentMethod = service ? 'manager_invoice' : 'bank_wire';
+    const create = () => post('/api/payments/session', { paymentMethod, amountUsd: 100, itemTitle: 'Demo' });
+    let session = await create();
+    // A full test run can legitimately exceed the 30 sessions/minute IP quota.
+    if (session.status === 429) {
+      await new Promise(resolve => setTimeout(resolve, 61_000));
+      session = await create();
+    }
+    assert.equal(session.status, 200, JSON.stringify(session.json));
+    const sessionId = session.json.sessionId as string;
+    const invoiceId = 'i_' + sessionId;
+    const referenceId = 'o_' + sessionId;
+    const listing = db.doc((service ? 'serviceProviders/' : 'stays/') + sessionId);
+    const order = db.doc((service ? 'serviceTickets/' : 'bookings/') + referenceId);
+    const invoice = db.doc('invoices/' + invoiceId);
+    const common = { paymentMethod, paymentReference: sessionId, userId: uid };
+    await listing.set({ id: sessionId, ownerId: 'providerx', approvalStatus: 'approved', priceAmount: 100, pricePerMonth: 100 });
+    await order.set({ ...common, id: referenceId, status: 'pending', ...(service ?
+      { providerId: sessionId, providerOwnerId: 'providerx', quantity: 1, price: 100 } :
+      { stayId: sessionId, stayOwnerId: 'providerx', durationMonths: 1, totalAmount: 100 }) });
+    const platformCommission = service ? 12 : 8;
+    await invoice.set({ ...common, id: invoiceId, amount: 100, status: 'unpaid', referenceId,
+      payeeId: 'providerx', billingType: service ? 'service' : 'rental', platformCommission,
+      providerPayout: 100 - platformCommission, verticalKey: service ? 'local_service' : 'long_term_rental' });
+    const proof = { sessionId, amountUsd: 100, currency: 'USD', ...(service ? { cashReceipt: sessionId } : { bankReference: sessionId }) };
+    return { invoiceId, proof, order, invoice, listing };
+  }
+
+  it('checks administrator, amount, currency, rail, price, commission and cancellation', async () => {
+    const { proof, invoice, listing } = await open();
+    assert.equal((await post(confirm, proof)).status, 403);
+    await db.doc('admins/' + uid).set({ active: true });
+    for (const [change, expected] of [
+      [{ currency: 'THB' }, 400], [{ amountUsd: 99 }, 409], [{ amountUsd: 100.001 }, 400],
+      [{ cashReceipt: '' }, 400], [{ bankReference: 'wire' }, 400],
+      [{ bankReference: 'wire', cashReceipt: undefined }, 409],
+    ] as const) assert.equal((await post(confirm, { ...proof, ...change })).status, expected);
+    await listing.update({ priceAmount: 101 });
+    assert.equal((await post(confirm, proof)).status, 409);
+    await listing.update({ priceAmount: 100 });
+    await invoice.update({ platformCommission: 1, providerPayout: 99 });
+    assert.equal((await post(confirm, proof)).status, 409);
+    await invoice.update({ platformCommission: 12, providerPayout: 88, cancelledAt: new Date() });
+    assert.equal((await post(confirm, proof)).status, 409);
+    assert.equal((await invoice.get()).get('status'), 'unpaid');
+  });
+
+  it('records one bank receipt across concurrent retries and requires completed booking', async () => {
+    const { invoiceId, proof, invoice, order } = await open(false);
+    const results = await Promise.all([post(confirm, proof), post(confirm, proof)]);
+    assert.deepEqual(results.map(r => r.json.duplicate).sort(), [false, true], JSON.stringify(results));
+    const audit = await db.doc('auditLog/' + (await invoice.get()).get('confirmationId')).get();
+    assert.deepEqual(audit.get('invoiceIds'), [invoiceId]);
+    assert.equal(audit.get('amount'), 100);
+    assert.equal((await order.get()).get('status'), 'escrow');
+    const other = await open(false);
+    assert.equal((await post(confirm, { ...other.proof, bankReference: proof.sessionId.toUpperCase() })).status, 409);
+    assert.equal((await post('/api/ledger/release', { invoiceId })).status, 409);
+    await order.update({ status: 'completed', fulfilledBy: 'providerx', fulfilledAt: new Date() });
+    assert.equal((await post('/api/ledger/release', { invoiceId })).status, 200);
+  });
+
+  it('holds cash until the right provider completes the accepted job', async () => {
+    const { invoiceId, proof, order } = await open();
+    const r = await post(confirm, proof);
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.equal((await post('/api/ledger/release', { invoiceId })).status, 409);
+    await order.update({ status: 'completed', fulfilledBy: 'providerx', fulfilledAt: new Date() });
+    assert.equal((await post('/api/ledger/release', { invoiceId })).status, 409);
+    await order.update({ acceptedInvoiceId: invoiceId });
+    assert.equal((await post('/api/ledger/release', { invoiceId })).status, 200);
+  });
+
+  it('requires distinct refund documentation and cancels pending jobs atomically', async () => {
+    const { invoiceId, proof, order } = await open();
+    assert.equal((await post(confirm, proof)).status, 200);
+    assert.equal((await post('/api/ledger/refund', { invoiceId })).status, 400);
+    const refundReference = 'REF-' + proof.sessionId;
+    assert.equal((await post('/api/ledger/refund', { invoiceId, refundReference })).status, 200);
+    assert.equal((await order.get()).get('status'), 'cancelled');
+    const next = await open();
+    assert.equal((await post(confirm, next.proof)).status, 200);
+    assert.equal((await post('/api/ledger/refund', { invoiceId: next.invoiceId, refundReference })).status, 409);
+    assert.equal((await next.order.get()).get('status'), 'pending');
+    assert.equal((await post('/api/ledger/settle', { sessionId: proof.sessionId })).json.state, 'review');
+    await next.order.update({ status: 'completed', acceptedInvoiceId: next.invoiceId });
+    const reviewedRefund = { invoiceId: next.invoiceId, refundReference: 'REV-' + next.proof.sessionId };
+    assert.equal((await post('/api/ledger/refund', reviewedRefund)).status, 409);
+    await next.invoice.update({ serviceReviewResolvedAt: new Date(), reviewRequired: false });
+    assert.equal((await post('/api/ledger/refund', reviewedRefund)).status, 200);
+    assert.equal((await next.order.get()).get('status'), 'completed');
   });
 });

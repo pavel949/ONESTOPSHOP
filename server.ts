@@ -21,6 +21,8 @@ import { registerSeoRoutes } from './server/seo';
 import { notFound, registerPrerender } from './server/prerender';
 import { readFile } from 'node:fs/promises';
 import { registerAnalyticsRoutes } from './server/analytics';
+import { registerFulfillment } from './server/fulfillment';
+import { registerOffline } from './server/offline';
 import { initLedger, settlementReady, ledgerActive, getApprovedProjectSummary, listApprovedProjectIds, recordAnalyticsEvent, recordPaymentSession, registerLedgerRoutes, registerStripeWebhook, startLedger } from './server/ledger';
 import { bankWireDetails, promptPayId, publicPaymentRails, thbPerUsd } from './server/paymentConfig';
 import { clientIp, createRateLimiter, securityHeaders } from './server/security';
@@ -52,6 +54,8 @@ app.use(['/api/payments', '/api/ledger'], (req, res, next) => {
   next();
 });
 registerLedgerRoutes(app);
+registerOffline(app);
+registerFulfillment(app);
 registerSeoRoutes(app, listApprovedProjectIds, process.env.APP_URL);
 registerAnalyticsRoutes(
   app,
@@ -231,7 +235,12 @@ function getGeminiClient(): GoogleGenAI | null {
 // browser key restricted by HTTP referrer in Google Cloud Console.
 app.get('/api/public-config', (_req, res) => {
   res.set('Cache-Control', 'public, max-age=300');
-  res.json({ mapsApiKey: process.env.GOOGLE_MAPS_API_KEY || '', paymentRails: publicPaymentRails() });
+  res.json({ mapsApiKey: process.env.GOOGLE_MAPS_API_KEY || '', paymentRails: {
+    ...publicPaymentRails(),
+    managerInvoice: paymentBackendReady(),
+    bankWire: paymentBackendReady() ? bankWireDetails() : null,
+    card: paymentBackendReady() && Boolean(process.env.STRIPE_SECRET_KEY?.startsWith('sk_')),
+  } });
 });
 
 // Liveness probe for the host / uptime monitor. Reveals nothing beyond "the process answers".
@@ -336,7 +345,7 @@ app.post('/api/payments/session', async (req, res) => {
       method === 'promptpay_qr' ? buildThaiPromptPayPayload(thbAmount) : undefined,
     bankWireDetails:
       method === 'bank_wire' && bankDetails
-        ? { ...bankDetails, referenceCode: sessionId.slice(0, 18).toUpperCase() }
+        ? { ...bankDetails, referenceCode: sessionId }
         : undefined,
     expiresAt: new Date(issuedAt + 15 * 60 * 1000).toISOString(),
   });

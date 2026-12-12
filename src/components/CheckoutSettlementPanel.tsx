@@ -1,16 +1,12 @@
 import { authHeaders } from '../services/ledgerClient';
-import { usePaymentRails } from '../services/paymentRails';
+import { usePaymentRails, type BankWireDetails } from '../services/paymentRails';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   CreditCard,
-  QrCode,
-  Smartphone,
   Landmark,
   FileText,
   ShieldCheck,
   Tag,
-  Check,
-  Copy,
   X,
 } from 'lucide-react';
 import { PaymentMethodId, PlatformPromotion } from '../types';
@@ -26,6 +22,7 @@ export interface VerifiedCheckoutResult {
   promoCode?: string;
   invoiceStatus: 'unpaid' | 'escrow';
   checkoutUrl?: string;
+  bankWireDetails?: BankWireDetails;
 }
 
 const KNOWN_PROMO_RATES: Record<string, number> = {
@@ -60,11 +57,16 @@ export async function verifyAndConfirmPayment(params: {
   customerEmail?: string;
   referenceType?: string;
 }): Promise<VerifiedCheckoutResult> {
+  if (!Number.isFinite(params.grossAmountUsd) || params.grossAmountUsd < 1) {
+    throw new Error('Price unavailable');
+  }
+  const gross = Math.round(params.grossAmountUsd);
+  const expectedDiscount = Math.min(Math.round(gross * (params.promoDiscountPct || 0) / 100), gross - 1);
   const sessionRes = await fetch('/api/payments/session', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify({
-      amountUsd: Math.max(1, Math.round(params.grossAmountUsd)),
+      amountUsd: gross,
       paymentMethod: params.paymentMethod,
       itemTitle: params.itemTitle,
       promoCode: params.promoCode || undefined,
@@ -78,13 +80,15 @@ export async function verifyAndConfirmPayment(params: {
     const errBody = (await sessionRes.json().catch(() => ({}))) as { error?: string };
     throw new Error(
       sessionRes.status === 503
-        ? 'Online payment is not switched on yet. Your request can still be sent to our team, who will confirm the booking and send a payment link.'
+        ? 'This payment method is unavailable. No payment was taken.'
         : errBody.error || 'We could not start the payment. Please try again in a moment.'
     );
   }
 
   const sessionData = (await sessionRes.json()) as {
     sessionId: string;
+    settlement: string;
+    bankWireDetails?: BankWireDetails & { referenceCode: string };
     issuedAt: number;
     intentToken: string;
     paymentMethod: PaymentMethodId;
@@ -94,9 +98,15 @@ export async function verifyAndConfirmPayment(params: {
     checkoutUrl?: string;
   };
 
+  if (sessionData.settlement !== 'server' || !sessionData.sessionId?.startsWith('chk_') ||
+      sessionData.paymentMethod !== params.paymentMethod || !sessionData.intentToken ||
+      sessionData.netAmountUsd !== gross - expectedDiscount || sessionData.discountUsd !== expectedDiscount ||
+      (params.paymentMethod === 'bank_wire' && sessionData.bankWireDetails?.referenceCode !== sessionData.sessionId)) {
+    throw new Error('Cannot verify the price or payment method. Please review the order.');
+  }
   const confirmRes = await fetch('/api/payments/confirm', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify({
       sessionId: sessionData.sessionId,
       netAmountUsd: sessionData.netAmountUsd,
@@ -120,7 +130,13 @@ export async function verifyAndConfirmPayment(params: {
     invoiceStatus: 'unpaid' | 'escrow';
   };
 
-  return {
+  if (!confirmData.verified || confirmData.paymentReference !== sessionData.sessionId ||
+      confirmData.invoiceStatus !== 'unpaid' || confirmData.paymentMethod !== params.paymentMethod ||
+      confirmData.netAmountUsd !== sessionData.netAmountUsd || !confirmData.receiptNumber) {
+    throw new Error('Unable to verify invoice');
+  }
+  const quote: VerifiedCheckoutResult = {
+    bankWireDetails: sessionData.bankWireDetails,
     paymentMethod: confirmData.paymentMethod,
     paymentReference: confirmData.paymentReference,
     receiptNumber: confirmData.receiptNumber,
@@ -130,46 +146,17 @@ export async function verifyAndConfirmPayment(params: {
     invoiceStatus: confirmData.invoiceStatus,
     checkoutUrl: sessionData.checkoutUrl,
   };
+  if (pendingQuotes.size >= 20) pendingQuotes.delete(pendingQuotes.keys().next().value!);
+  pendingQuotes.set(quote.paymentReference, quote);
+  return quote;
 }
 
-// Deterministic decorative matrix for Thai PromptPay QR display (backed by real EMV payload string)
-function buildQrCells(seedText: string): boolean[][] {
-  const size = 21;
-  const grid: boolean[][] = Array.from({ length: size }, () => Array(size).fill(false));
-  const drawFinder = (ox: number, oy: number) => {
-    for (let y = 0; y < 7; y++) {
-      for (let x = 0; x < 7; x++) {
-        const border = x === 0 || x === 6 || y === 0 || y === 6;
-        const inner = x >= 2 && x <= 4 && y >= 2 && y <= 4;
-        grid[oy + y][ox + x] = border || inner;
-      }
-    }
-  };
-  drawFinder(0, 0);
-  drawFinder(size - 7, 0);
-  drawFinder(0, size - 7);
-
-  let hash = 2166136261;
-  for (let i = 0; i < seedText.length; i++) {
-    hash ^= seedText.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const inFinder =
-        (x < 8 && y < 8) || (x >= size - 8 && y < 8) || (x < 8 && y >= size - 8);
-      if (inFinder) continue;
-      if (x === 6 || y === 6) {
-        grid[y][x] = (x + y) % 2 === 0;
-        continue;
-      }
-      hash ^= (x + 1) * 31 + (y + 1) * 17;
-      hash = Math.imul(hash, 16777619);
-      grid[y][x] = (Math.abs(hash) % 10) < 5;
-    }
-  }
-  return grid;
+// Only the matching ledger event can release instructions for a quote.
+const pendingQuotes = new Map<string, VerifiedCheckoutResult>();
+export function takePendingQuote(sessionId: string) {
+  const quote = pendingQuotes.get(sessionId);
+  pendingQuotes.delete(sessionId);
+  return quote;
 }
 
 interface CheckoutSettlementPanelProps {
@@ -182,6 +169,7 @@ interface CheckoutSettlementPanelProps {
   tone?: 'light' | 'dark';
   allowDeferredInvoice?: boolean;
   hidePromoInput?: boolean;
+  onReadyChange?: (ready: boolean) => void;
 }
 
 export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = ({
@@ -194,14 +182,13 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
   tone = 'light',
   allowDeferredInvoice = true,
   hidePromoInput = false,
+  onReadyChange,
 }) => {
   const { t } = useLanguage();
   const { formatPrice, currency } = useCurrency();
   const paymentRails = usePaymentRails();
   const [promoDraft, setPromoDraft] = useState(promoCode);
   const [promoError, setPromoError] = useState<string | null>(null);
-  const [copiedId, setCopiedId] = useState(false);
-
   const isDark = tone === 'dark';
 
   const appliedPct = useMemo(
@@ -209,18 +196,9 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
     [promoCode, promotions]
   );
 
-  const discountUsd =
-    appliedPct > 0
-      ? Math.min(Math.round((grossAmountUsd * appliedPct) / 100), Math.max(0, grossAmountUsd - 1))
-      : 0;
-  const netUsd = Math.max(1, Math.round(grossAmountUsd - discountUsd));
-  const thbAmount = Math.round(netUsd * paymentRails.thbPerUsd);
-
-  const qrCells = useMemo(
-    () => buildQrCells(`PROMPTPAY:${thbAmount}:${paymentMethod}`),
-    [thbAmount, paymentMethod]
-  );
-
+  const gross = Math.round(grossAmountUsd);
+  const discountUsd = Math.min(Math.round(gross * appliedPct / 100), Math.max(0, gross - 1));
+  const netUsd = gross - discountUsd;
   const allRails: Array<{
     id: PaymentMethodId;
     label: string;
@@ -230,46 +208,38 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
     {
       id: 'card',
       label: t('Карта онлайн', 'Card Online'),
-      sub: 'Visa / MC / UnionPay',
+      sub: 'Stripe · USD',
       icon: CreditCard,
-    },
-    {
-      id: 'promptpay_qr',
-      label: 'PromptPay QR',
-      sub: t('0% · Тайский QR', '0% · Thai Bank QR'),
-      icon: QrCode,
-    },
-    {
-      id: 'apple_pay',
-      label: 'Apple / GPay',
-      sub: t('В 1 касание', 'Instant Express'),
-      icon: Smartphone,
     },
     {
       id: 'bank_wire',
       label: t('Банк / SWIFT', 'Bank Wire'),
-      sub: 'THB / USD Escrow',
+      sub: t('На счёт платформы · USD', 'Platform account · USD'),
       icon: Landmark,
     },
     ...(allowDeferredInvoice
       ? [
           {
             id: 'manager_invoice' as const,
-            label: t('Счёт на оплату', 'Pay Later Invoice'),
-            sub: t('Оплата позже', 'Settle in Hub'),
+            label: t('Через менеджера', 'Via manager'),
+            sub: t('Касса платформы · USD', 'Platform cashier · USD'),
             icon: FileText,
           },
         ]
       : []),
   ];
   // Rails the server has not configured (no bank account, no live PromptPay) are never offered.
-  const rails = allRails.filter(
-    (r) => (r.id !== 'promptpay_qr' || paymentRails.promptPay) && (r.id !== 'bank_wire' || Boolean(paymentRails.bankWire))
+  const rails = allRails.filter((r) =>
+    r.id === 'bank_wire' ? !!paymentRails.bankWire :
+    r.id === 'manager_invoice' ? paymentRails.managerInvoice === true : paymentRails.card === true
   );
-
+  const selected = rails.some((r) => r.id === paymentMethod);
+  const first = rails[0]?.id;
+  const validPrice = Number.isFinite(grossAmountUsd) && grossAmountUsd >= 1;
   useEffect(() => {
-    if (!rails.some((r) => r.id === paymentMethod)) onChangePaymentMethod('card');
-  }, [rails, paymentMethod, onChangePaymentMethod]);
+    if (!selected && first) onChangePaymentMethod(first);
+    onReadyChange?.(selected && validPrice);
+  }, [first, selected, validPrice, onChangePaymentMethod, onReadyChange]);
 
   const handleApplyPromo = () => {
     setPromoError(null);
@@ -281,7 +251,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
     const pct = resolvePromoDiscountPct(cleaned, promotions);
     if (pct <= 0) {
       setPromoError(
-        t('Такого промокода нет. Проверьте, нет ли опечатки.', 'Code not active (try PHUKET12 or YACHT10)')
+        t('Такого промокода нет. Проверьте, нет ли опечатки.', 'Invalid promo code')
       );
       return;
     }
@@ -299,14 +269,15 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
       <div className="flex items-center justify-between gap-2">
         <span className="font-semibold flex items-center gap-1.5">
           <ShieldCheck className={`w-4 h-4 ${isDark ? 'text-[#157F56]' : 'text-[#157F56]'}`} />
-          <span>{t('Способ оплаты', 'Online checkout')}</span>
+          <span>{t('Способ оплаты', 'Payment method')}</span>
         </span>
         <span
           className={`font-mono font-bold tabular-nums ${
             isDark ? 'text-[#0F4C4C]' : 'text-[#0F4C4C]'
           }`}
         >
-          {formatPrice(netUsd)} {currency}
+          {validPrice ? `${netUsd} USD` : t('Цена недоступна', 'Price unavailable')}
+          {validPrice && currency !== 'USD' && <small className="block">≈ {formatPrice(netUsd)} {currency}</small>}
         </span>
       </div>
 
@@ -318,6 +289,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
           return (
             <button
               key={rail.id}
+              aria-pressed={active}
               type="button"
               onClick={() => onChangePaymentMethod(rail.id)}
               className={`p-2 rounded-lg border text-left transition-all cursor-pointer ${
@@ -330,12 +302,12 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
                     : 'border-[#14171A]/[0.12] bg-white text-[#14171A] hover:border-[#0F4C4C]/40'
               }`}
             >
-              <div className="flex items-center gap-1.5 font-semibold truncate">
+              <div className="flex items-center gap-1.5 font-semibold">
                 <Icon className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">{rail.label}</span>
+                <span className="break-words">{rail.label}</span>
               </div>
               <span
-                className={`text-[10px] block truncate mt-0.5 ${
+                className={`text-[10px] block mt-0.5 ${
                   active
                     ? isDark
                       ? 'text-[#0F4C4C]'
@@ -352,71 +324,8 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
         })}
       </div>
 
-      {/* PromptPay QR Interactive Box */}
-      {paymentMethod === 'promptpay_qr' && (
-        <div
-          className={`p-3 rounded-lg border flex items-center gap-3 ${
-            isDark
-              ? 'bg-white border-[#14171A]/[0.1]'
-              : 'bg-white border-[#14171A]/[0.12]'
-          }`}
-        >
-          <div className="bg-white p-1.5 rounded-md border border-[#14171A]/10 shrink-0">
-            <svg width="64" height="64" viewBox="0 0 21 21" aria-label={t('QR-код Thai PromptPay', 'Thai PromptPay QR')}>
-              {qrCells.map((row, y) =>
-                row.map((on, x) =>
-                  on ? <rect key={`${x}_${y}`} x={x} y={y} width="1" height="1" fill="#14171A" /> : null
-                )
-              )}
-            </svg>
-          </div>
-          <div className="min-w-0 flex-1 space-y-1">
-            <span className="font-semibold block">
-              {t('Оплата по Thai PromptPay QR', 'Scan Thai PromptPay QR')}
-            </span>
-            <p className={`font-mono text-[11px] tabular-nums ${isDark ? 'text-[#0F4C4C]' : 'text-[#0F4C4C]'}`}>
-              ฿{thbAmount.toLocaleString()} THB · ≈ {formatPrice(netUsd)} {currency}
-            </p>
-            <div className="flex items-center gap-2">
-              <span className={`text-[10px] font-mono ${isDark ? 'text-[#5E666E]' : 'text-[#5E666E]'}`}>
-                ID: 065-424-3332
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  navigator.clipboard?.writeText('0654243332');
-                  setCopiedId(true);
-                  setTimeout(() => setCopiedId(false), 1800);
-                }}
-                className={`text-[10px] inline-flex items-center gap-0.5 underline cursor-pointer ${
-                  isDark ? 'text-[#0F4C4C]' : 'text-[#0F4C4C]'
-                }`}
-              >
-                {copiedId ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                <span>{copiedId ? t('Скопировано', 'Copied') : t('Копировать', 'Copy')}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Bank Wire Preview */}
-      {paymentMethod === 'bank_wire' && (
-        <div
-          className={`p-2.5 rounded-lg border text-[11px] space-y-0.5 font-mono ${
-            isDark
-              ? 'bg-white border-[#14171A]/[0.1] text-[#424950]'
-              : 'bg-white border-[#14171A]/[0.12] text-[#424950]'
-          }`}
-        >
-          <div className="font-sans font-semibold text-[#A57A22]">
-            {paymentRails.bankWire?.bankName} · SWIFT: {paymentRails.bankWire?.swiftCode}
-          </div>
-          <div>
-            Acc: {paymentRails.bankWire?.accountNumber} · {paymentRails.bankWire?.accountName}
-          </div>
-        </div>
-      )}
+      {paymentRails.demo && <p role="alert">{t('Тестовый режим. Не вносите деньги.', 'Test mode. Do not send money.')}</p>}
+      {!first && <p role="status">{t('Нет доступных способов оплаты.', 'No payment methods available.')}</p>}
 
       {/* Promo Code Input */}
       {!hidePromoInput && onPromoChange && (
@@ -432,7 +341,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
                 type="text"
                 value={promoDraft}
                 onChange={(e) => setPromoDraft(e.target.value.toUpperCase())}
-                placeholder={t('Промокод (напр. PHUKET12)', 'Promo code (e.g. PHUKET12)')}
+                placeholder={t('Промокод', 'Promo code')}
                 className={`w-full pl-8 pr-2.5 py-1.5 rounded-lg border font-mono text-xs outline-none ${
                   isDark
                     ? 'bg-white border-[#14171A]/[0.12] text-[#14171A] focus:border-[#0F4C4C]'
@@ -484,15 +393,14 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
       )}
 
       <p className={`text-[11px] leading-relaxed ${isDark ? 'text-[#5E666E]' : 'text-[#5E666E]'}`}>
-        {paymentMethod === 'manager_invoice'
-          ? t(
-              'Мы выставим счёт, а оплатить его картой или по QR можно позже в личном кабинете.',
-              'Generates a deferred invoice — settle anytime via Card or PromptPay QR from My Abroad Hub.'
-            )
-          : t(
-              'Платёж принимает Stripe. Мы подтвердим бронь и пришлём квитанцию.',
-              'The payment is processed by Stripe. We confirm the booking and send a receipt.'
-            )}
+        {selected && (paymentMethod === 'manager_invoice'
+          ? t('После регистрации счёта согласуйте с менеджером оплату в кассе платформы в USD. Заявка требует подтверждения.',
+              'Once invoiced, arrange payment in USD at the platform cashier with a manager. Your request requires confirmation.')
+          : paymentMethod === 'bank_wire'
+            ? t('Дождитесь регистрации счёта и реквизитов платформы. Перевод в USD проверяется отдельно. Бронь пока не подтверждена.',
+                'Wait for invoice registration and platform bank details. USD transfers require verification. Booking is pending.')
+            : t('Оплата картой доступна после проверки заявки. Бронь требует подтверждения.',
+                'Card payment follows order validation. Booking requires confirmation.'))}
       </p>
     </div>
   );

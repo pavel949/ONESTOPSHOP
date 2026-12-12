@@ -1,0 +1,61 @@
+{
+  "branch": "feature/offline-settlement",
+  "base": "21718c5",
+  "environment": "demo-onestop, separate runs, synthetic data, no actual funds",
+  "suites": {
+    "search": {
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "skipped": 0
+    },
+    "domain": {
+      "tests": 95,
+      "pass": 95,
+      "fail": 0,
+      "skipped": 0
+    },
+    "server": {
+      "tests": 16,
+      "pass": 16,
+      "fail": 0,
+      "skipped": 0
+    },
+    "firestore": {
+      "tests": 72,
+      "pass": 72,
+      "fail": 0,
+      "skipped": 0
+    },
+    "ledger": {
+      "tests": 34,
+      "pass": 34,
+      "fail": 0,
+      "skipped": 0
+    },
+    "offlineWithChromium": {
+      "tests": 6,
+      "pass": 6,
+      "fail": 0,
+      "skipped": 0
+    },
+    "browser": {
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "skipped": 0
+    },
+    "storage": {
+      "tests": 3,
+      "pass": 3,
+      "fail": 0,
+      "skipped": 0
+    }
+  },
+  "build": "PASS",
+  "typecheck": "PASS",
+  "warnings": [
+    "storage.rules:27 public read",
+    "Vite chunk size"
+  ]
+}

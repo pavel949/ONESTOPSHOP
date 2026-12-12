@@ -1,3 +1,5 @@
+import { takePendingQuote, type VerifiedCheckoutResult } from './CheckoutSettlementPanel';
+import { usePaymentRails } from '../services/paymentRails';
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Clock, CreditCard, ShieldAlert, X } from 'lucide-react';
 import { useLanguage } from '../i18n';
@@ -9,11 +11,16 @@ import { onSettlement, payWithStripe, settleWithLedger, SettlementResult } from 
  */
 export default function SettlementBanner({ onOpenHub }: { onOpenHub: () => void }) {
   const { t } = useLanguage();
-  const [current, setCurrent] = useState<{ sessionId: string; result: SettlementResult } | null>(null);
+  const rails = usePaymentRails();
+  const [current, setCurrent] = useState<{ sessionId: string; result: SettlementResult; quote?: VerifiedCheckoutResult } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => onSettlement((sessionId, result) => setCurrent({ sessionId, result })), []);
+  useEffect(() => onSettlement((sessionId, result) => {
+    const quote = takePendingQuote(sessionId);
+    setError(null);
+    setCurrent((prior) => ({ sessionId, result, quote: quote ?? (prior?.sessionId === sessionId ? prior.quote : undefined) }));
+  }), []);
 
   // Returning from Stripe Checkout: re-check the session the webhook settles.
   useEffect(() => {
@@ -21,56 +28,89 @@ export default function SettlementBanner({ onOpenHub }: { onOpenHub: () => void 
     const sessionId = params.get('session_id');
     const outcome = params.get('checkout');
     if (!sessionId || !outcome) return;
-    window.history.replaceState({}, '', window.location.pathname + window.location.hash);
+    const clearCheckout = () => {
+      params.delete('checkout');
+      params.delete('session_id');
+      window.history.replaceState(window.history.state, '', window.location.pathname + (params.size ? '?' + params : '') + window.location.hash);
+    };
     if (outcome === 'cancelled') {
+      clearCheckout();
       setCurrent({ sessionId, result: { state: 'awaiting_payment' } });
       return;
     }
-    const timer = window.setTimeout(() => settleWithLedger(sessionId), 1500);
+    const timer = window.setTimeout(() => { clearCheckout(); void settleWithLedger(sessionId); }, 1500);
     return () => window.clearTimeout(timer);
   }, []);
 
   if (!current || current.result.state === 'client_mode' || current.result.state === 'not_found') return null;
   const { state } = current.result;
 
+  const { quote } = current;
+  const bank = quote?.bankWireDetails;
+  const wire = quote?.paymentMethod === 'bank_wire' && bank && rails.bankWire &&
+    bank.bankName === rails.bankWire.bankName && bank.swiftCode === rails.bankWire.swiftCode &&
+    bank.accountNumber === rails.bankWire.accountNumber && bank.accountName === rails.bankWire.accountName;
+  const cash = quote?.paymentMethod === 'manager_invoice' && rails.managerInvoice;
   const copy: Record<string, { icon: React.ReactNode; title: string; body: string; tone: string }> = {
     escrow: {
       icon: <CheckCircle2 className="w-5 h-5 text-[#157F56]" />,
       title: t('Оплата получена', 'Payment received'),
-      body: t('Мы подтвердим бронь и передадим детали исполнителю.', 'We will confirm the booking and pass the details to the partner.'),
+      body: t('Проверьте статус брони в кабинете.', 'Check booking status in your account.'),
       tone: 'border-[#157F56]/25 bg-[#ECF7F2]',
     },
     awaiting_payment: {
       icon: <CreditCard className="w-5 h-5 text-[#0F4C4C]" />,
-      title: t('Бронь держится за вами 30 минут — осталось оплатить', 'Reservation held for 30 minutes — complete payment'),
-      body: t('Оплата проходит на странице Stripe.', 'Payment is completed on the Stripe payment page.'),
+      title: t('Ожидается оплата', 'Payment pending'),
+      body: rails.card ? t('Оплата картой на странице Stripe.', 'Card payment via Stripe.') : t('Проверьте счёт в кабинете.', 'Check the invoice in your account.'),
       tone: 'border-[#0F4C4C]/20 bg-white',
     },
     awaiting_transfer: {
       icon: <Clock className="w-5 h-5 text-[#B7791F]" />,
-      title: t('Ожидаем ваш перевод', 'Awaiting your transfer'),
-      body: t('Подтвердим бронь, как только деньги поступят.', 'We confirm the booking as soon as the transfer arrives.'),
+      title: t('Счёт не оплачен. Заявка ожидает подтверждения.', 'Unpaid invoice. Request pending confirmation.'),
+      body: rails.demo
+        ? t('Тестовый режим. Не вносите деньги.', 'Test mode. Do not send money.')
+        : cash
+          ? t('Согласуйте с менеджером оплату в кассе платформы в USD. Назовите код счёта и сохраните чек.',
+              'Arrange payment in USD at the platform cashier with a manager. Provide the reference and keep your receipt.')
+          : wire
+            ? t('Переведите сумму на счёт платформы в USD. В назначении платежа укажите весь код счёта. Дождитесь сверки.',
+                'Transfer USD to the platform account. Include the full reference in the transfer memo. Allow time for verification.')
+            : t('Не платите до уточнения способа оплаты в кабинете.', 'Verify payment details in your account before paying.'),
       tone: 'border-[#B7791F]/25 bg-[#FDF6E9]',
     },
     review: {
       icon: <ShieldAlert className="w-5 h-5 text-[#C53030]" />,
       title: t('Заказ на проверке у менеджера', 'Order is under manager review'),
-      body: current.result.message || t('Мы свяжемся с вами в течение часа.', 'We will contact you within an hour.'),
+      body: t('Проверьте статус в кабинете перед повторной заявкой или оплатой.', 'Check your account before submitting again or paying.'),
       tone: 'border-[#C53030]/20 bg-[#FDECEC]',
     },
   };
   const view = copy[state] || copy.review;
 
   return (
-    <div role="status" className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] w-[min(560px,calc(100vw-32px))]">
+    <div role="status" className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[90] max-h-[80dvh] overflow-y-auto w-[min(560px,calc(100vw-32px))]">
       <div className={`rounded-2xl border shadow-[0_12px_36px_rgba(20,23,26,0.12)] p-4 flex gap-3 items-start ${view.tone}`}>
         <div className="mt-0.5 shrink-0">{view.icon}</div>
         <div className="flex-1 min-w-0 space-y-1">
           <p className="text-subhead text-[#14171A]">{view.title}</p>
           <p className="text-sm text-[#5E666E]">{view.body}</p>
+          {state === 'awaiting_transfer' && (
+            <div className="break-all text-sm text-[#14171A]">
+              {quote && <strong>{quote.netAmountUsd} USD</strong>}
+              <p>{t('Код счёта', 'Reference')} <code className="select-all">{current.sessionId}</code></p>
+              {wire && bank && !rails.demo && (
+                <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-2">
+                  <dt>{t('Получатель', 'Beneficiary')}</dt><dd>{bank.accountName}</dd>
+                  <dt>{t('Банк', 'Bank')}</dt><dd>{bank.bankName}</dd>
+                  <dt>SWIFT</dt><dd>{bank.swiftCode}</dd>
+                  <dt>{t('Счёт', 'Account')}</dt><dd className="select-all">{bank.accountNumber}</dd>
+                </dl>
+              )}
+            </div>
+          )}
           {error && <p className="text-sm text-[#C53030]">{error}</p>}
           <div className="flex flex-wrap gap-2 pt-2">
-            {state === 'awaiting_payment' && (
+            {state === 'awaiting_payment' && rails.card && (
               <button
                 type="button"
                 disabled={busy}

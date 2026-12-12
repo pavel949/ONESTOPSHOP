@@ -42,6 +42,12 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/appMeta/ledger).data.serverEnforced == true;
     }
 
+    // Offline methods and checkout sessions need server confirmation even before ledger bootstrap.
+    function serverPayment(data) {
+      return data.get('paymentMethod', '') in ['bank_wire', 'manager_invoice']
+        || data.get('paymentReference', '').matches('^chk_.*');
+    }
+
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -363,7 +369,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id', 'userId', 'providerId', 'providerOwnerId', 'providerName',
           'destinationId', 'category', 'clientName', 'status', 'dateScheduled',
-          'price', 'notes', 'relatedBookingId',
+          'price', 'quantity', 'notes', 'relatedBookingId',
           'paymentMethod', 'paymentReference', 'receiptNumber', 'promoCode', 'discountAmount',
           'createdAt', 'updatedAt'
         ])
@@ -378,6 +384,7 @@ service cloud.firestore {
         && data.status in ['pending', 'assigned', 'in_progress', 'completed', 'cancelled']
         && data.dateScheduled is string && data.dateScheduled.size() <= 32
         && data.price is number && data.price > 0 && data.price <= 1000000
+        && (!('quantity' in data) || (data.quantity is int && data.quantity >= 1 && data.quantity <= 60))
         && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
         && (!('relatedBookingId' in data) || isValidId(data.relatedBookingId))
         && (!('paymentMethod' in data) || data.paymentMethod in ['card', 'promptpay_qr', 'apple_pay', 'bank_wire', 'manager_invoice'])
@@ -617,7 +624,7 @@ service cloud.firestore {
           'referenceId', 'dateCreated', 'dueDate',
           'appliedCommissionPct', 'commissionSource', 'verticalKey', 'partnerId',
           'paymentMethod', 'paymentReference', 'receiptNumber', 'promoCode', 'discountAmount',
-          'paidAtText', 'refundedAtText', 'settledVia', 'reviewRequired',
+          'paidAtText', 'refundedAtText', 'currencyCode',
           'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
@@ -628,6 +635,9 @@ service cloud.firestore {
         && data.amount is number && data.amount > 0
         && data.platformCommission is number && data.platformCommission >= 0
         && data.providerPayout is number && data.providerPayout >= 0
+        && (!('currencyCode' in data) || data.currencyCode == 'USD')
+        && data.platformCommission + data.providerPayout >= data.amount - 0.01
+        && data.platformCommission + data.providerPayout <= data.amount + 0.01
         && data.status in ['unpaid', 'escrow', 'paid', 'refunded']
         && data.billingType in ['rental', 'service', 'subscription', 'investment']
         && isValidId(data.referenceId)
@@ -1226,7 +1236,7 @@ service cloud.firestore {
     match /appMeta/{docId} {
       allow get: if isValidId(docId);
       allow list: if false;
-      allow create, update: if isAdmin() && isValidId(docId)
+      allow create, update: if docId != 'ledger' && isAdmin() && isValidId(docId)
         && incoming().keys().hasAll(['seeded', 'seededAt'])
         && incoming().keys().hasOnly(['seeded', 'seededAt'])
         && incoming().seeded is bool
@@ -1913,7 +1923,7 @@ service cloud.firestore {
       allow create: if isVerifiedUser() && isValidId(bookingId) && isValidBooking(incoming())
         && incoming().id == bookingId
         && incoming().userId == request.auth.uid
-        && (incoming().status == 'pending' || (incoming().status == 'escrow' && !ledgerEnforced()))
+        && (incoming().status == 'pending' || (incoming().status == 'escrow' && !ledgerEnforced() && !serverPayment(incoming())))
         && (
           exists(/databases/$(database)/documents/stays/$(incoming().stayId))
           || exists(/databases/$(database)/documents/charters/$(incoming().stayId))
@@ -1927,6 +1937,9 @@ service cloud.firestore {
         && incoming().userId == existing().userId
         && incoming().stayId == existing().stayId
         && incoming().stayOwnerId == existing().stayOwnerId
+        && ((!ledgerEnforced() && !serverPayment(existing()) && !serverPayment(incoming()))
+          || (existing().status in ['pending', 'escrow', 'active'] && incoming().status == 'cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'cancellationReason', 'updatedAt'])))
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
@@ -1936,7 +1949,7 @@ service cloud.firestore {
               || (existing().stayOwnerId == request.auth.uid && incoming().status in ['escrow', 'active', 'completed', 'cancelled'] && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'cancellationReason', 'updatedAt']))
           ))
         );
-      allow delete: if isAdmin() && isValidId(bookingId);
+      allow delete: if isAdmin() && isValidId(bookingId) && !ledgerEnforced() && !serverPayment(existing());
     }
 
     // 7. Real Service Tickets & Escrow
@@ -1955,7 +1968,9 @@ service cloud.firestore {
         )
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
-      allow update: if isVerifiedUser() && isValidId(ticketId) && isValidServiceTicket(incoming())
+      allow update: if isVerifiedUser() && !ledgerEnforced() && isValidId(ticketId) && isValidServiceTicket(incoming())
+        && !serverPayment(existing()) && !serverPayment(incoming())
+        && !existing().keys().hasAny(['acceptedBy', 'acceptedAt', 'acceptedInvoiceId', 'fulfilledBy', 'fulfilledAt'])
         && incoming().id == existing().id
         && incoming().userId == existing().userId
         && incoming().providerId == existing().providerId
@@ -1969,7 +1984,8 @@ service cloud.firestore {
               || (existing().providerOwnerId == request.auth.uid && incoming().status in ['assigned', 'in_progress', 'completed'] && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt']))
           ))
         );
-      allow delete: if isAdmin() && isValidId(ticketId);
+      allow delete: if isAdmin() && isValidId(ticketId) && !ledgerEnforced() && !serverPayment(existing())
+        && !existing().keys().hasAny(['acceptedBy', 'acceptedAt', 'acceptedInvoiceId', 'fulfilledBy', 'fulfilledAt']);
     }
 
     // 8. Investment Inquiries & Reservations
@@ -2033,28 +2049,28 @@ service cloud.firestore {
       allow create: if isVerifiedUser() && isValidId(invoiceId) && isValidInvoice(incoming())
         && incoming().id == invoiceId
         && incoming().userId == request.auth.uid
-        && (incoming().status == 'unpaid' || (incoming().status == 'escrow' && !ledgerEnforced()) || isAdmin())
+        && !incoming().keys().hasAny(['paidAtText', 'refundedAtText'])
+        && (incoming().status == 'unpaid' || (incoming().status == 'escrow' && !ledgerEnforced() && !serverPayment(incoming())))
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser() && isValidId(invoiceId) && isValidInvoice(incoming())
-        && incoming().id == existing().id
-        && incoming().userId == existing().userId
-        && incoming().payeeId == existing().payeeId
-        && incoming().amount == existing().amount
-        && incoming().createdAt == existing().createdAt
+        && !ledgerEnforced() && !serverPayment(existing()) && !serverPayment(incoming())
+        && !existing().keys().hasAny(['settledVia', 'reviewRequired', 'confirmationId', 'refundConfirmationId', 'confirmedBy', 'confirmedAt'])
         && incoming().updatedAt == request.time
+        && (existing().userId == request.auth.uid || (existing().status == 'escrow' && existing().payeeId == request.auth.uid))
         && (
-          (isAdmin() && !(ledgerEnforced() && existing().status == 'escrow' && incoming().status in ['paid', 'refunded']))
-          || (!(existing().status in ['paid', 'refunded']) && (
-              (existing().status == 'unpaid' && incoming().status == 'escrow' && !ledgerEnforced() && existing().userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentMethod', 'paymentReference', 'receiptNumber', 'updatedAt']))
-              || (existing().status == 'escrow' && incoming().status == 'paid' && !ledgerEnforced() && (existing().userId == request.auth.uid || existing().payeeId == request.auth.uid) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paidAtText', 'updatedAt']))
-              || (incoming().status == 'refunded'
-                  && ((existing().status == 'unpaid' && existing().userId == request.auth.uid)
-                      || (existing().status == 'escrow' && !ledgerEnforced() && (existing().payeeId == request.auth.uid || existing().userId == request.auth.uid))) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'refundedAtText', 'updatedAt']))
-          ))
+          (existing().status == 'unpaid' && incoming().status == 'escrow'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentMethod', 'paymentReference', 'receiptNumber', 'updatedAt']))
+          || (existing().status == 'escrow' && incoming().status == 'paid'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paidAtText', 'updatedAt']))
+          || (existing().status in ['unpaid', 'escrow'] && incoming().status == 'refunded'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'refundedAtText', 'updatedAt']))
         );
-      allow delete: if isAdmin() && isValidId(invoiceId);
+      allow delete: if false;
     }
+
+    // auditLog, paymentSessions, payouts, offlineRefunds and offlineDisbursements
+    // are private to the server (default deny above, no client grants).
 
     // 11. CRM Pipeline Leads
     match /crmLeads/{leadId} {
