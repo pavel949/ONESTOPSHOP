@@ -64,7 +64,7 @@ export function registerAnalyticsRoutes(
       stored = false;
     }
     // Without a database the event still reaches the server log, so the funnel can be read from there.
-    if (!stored) console.info(JSON.stringify({ analytics: event }));
+    if (!stored) console.info(JSON.stringify({ analytics: event.name, lang: event.lang }));
     res.status(204).end();
   });
 }

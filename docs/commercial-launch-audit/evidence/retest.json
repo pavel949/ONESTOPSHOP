@@ -1,0 +1,86 @@
+{
+  "scope": "local, synthetic data, no production access",
+  "suites": {
+    "domain": {
+      "pass": 85,
+      "fail": 0,
+      "skipped": 0
+    },
+    "search": {
+      "pass": 4,
+      "fail": 0,
+      "skipped": 0
+    },
+    "server": {
+      "pass": 14,
+      "fail": 0,
+      "skipped": 0
+    },
+    "browser": {
+      "pass": 8,
+      "fail": 0,
+      "skipped": 0
+    },
+    "rules": {
+      "pass": 62,
+      "fail": 0,
+      "skipped": 0
+    },
+    "ledger": {
+      "pass": 26,
+      "fail": 0,
+      "skipped": 0
+    },
+    "storage": {
+      "pass": 3,
+      "fail": 0,
+      "skipped": 0
+    }
+  },
+  "lighthouse_mobile_https_blocked": [
+    {
+      "performance": 0.79,
+      "largest-contentful-paint": 2371.4742,
+      "cumulative-layout-shift": 0,
+      "total-byte-weight": 1160004,
+      "total-blocking-time": 823.2629
+    },
+    {
+      "performance": 0.86,
+      "largest-contentful-paint": 2039.3093,
+      "cumulative-layout-shift": 0,
+      "total-byte-weight": 1160004,
+      "total-blocking-time": 519.84535
+    },
+    {
+      "performance": 0.9,
+      "largest-contentful-paint": 2048.3489,
+      "cumulative-layout-shift": 0.006765007732328156,
+      "total-byte-weight": 1160004,
+      "total-blocking-time": 380.82555
+    }
+  ],
+  "previousBrowserFailure": "stays h1 count 0 under parallel load, passed on rerun",
+  "catalogUniqueWithLastID": [
+    100,
+    1000,
+    2001,
+    10000
+  ],
+  "approvalVisibility": [
+    0,
+    0,
+    1,
+    0
+  ],
+  "offlineAlert": true,
+  "bookingsInitialAndLive": [101, 101],
+  "enquiriesDisplayed": 121,
+  "repliesStored": 1,
+  "importRows": [
+    350,
+    351
+  ],
+  "importReceipts": 2,
+  "syntheticDiagnosticsSanitized": true
+}

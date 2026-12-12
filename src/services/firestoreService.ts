@@ -1,8 +1,10 @@
+import { fingerprint, operation } from '../domain/intent';
 import { track } from '../utils/analytics';
 import {
   collection,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
   setDoc,
   updateDoc,
@@ -116,6 +118,9 @@ export async function checkCatalogSeeded(): Promise<boolean> {
 
 // 2. One-time Admin Catalog Seeding (Idempotent, bounded batch)
 export async function seedProductionCatalog(adminUid: string): Promise<void> {
+  if (!import.meta.env.DEV || import.meta.env.VITE_CATALOG_PREVIEW !== 'true') {
+    throw new Error('Demo catalog writes are disabled');
+  }
   const path = 'appMeta/seedState';
   try {
     const batch = writeBatch(db);
@@ -383,8 +388,8 @@ export async function ensureUserAccount(
         getDoc(privateRef),
         getDocs(query(collection(db, 'users', uid, 'kycDocuments'), where('userId', '==', uid), limit(25))),
         getDocs(query(collection(db, 'users', uid, 'relocationTasks'), where('userId', '==', uid), limit(50))),
-        getDocs(query(collection(db, 'bookings'), where('userId', '==', uid), limit(50))),
-        getDocs(query(collection(db, 'serviceTickets'), where('userId', '==', uid), limit(50))),
+        getDocs(query(collection(db, 'bookings'), where('userId', '==', uid))),
+        getDocs(query(collection(db, 'serviceTickets'), where('userId', '==', uid))),
         getDocs(query(collection(db, 'investmentProperties'), where('ownerId', '==', uid), limit(25))),
       ]);
 
@@ -465,9 +470,8 @@ export async function fetchDestinations(): Promise<DestinationConfig[]> {
 
 // Catalog pagination. Firestore returns at most `limit` documents, and a fixed limit(100) silently
 // hides every listing past the hundredth. Pages are walked by document id (served by the built-in
-// index, so no composite index is needed) up to CATALOG_MAX_DOCS per collection.
+// index, so no composite index is needed) until the last page.
 const CATALOG_PAGE_SIZE = 200;
-const CATALOG_MAX_DOCS = 2000;
 
 async function getAllPages<T extends { id?: string }>(
   col: string,
@@ -475,7 +479,7 @@ async function getAllPages<T extends { id?: string }>(
 ): Promise<Array<{ id: string; data: T }>> {
   const out: Array<{ id: string; data: T }> = [];
   let cursor: QueryDocumentSnapshot | undefined;
-  while (out.length < CATALOG_MAX_DOCS) {
+  while (true) {
     const snap = await getDocs(
       query(
         collection(db, col),
@@ -485,12 +489,11 @@ async function getAllPages<T extends { id?: string }>(
         limit(CATALOG_PAGE_SIZE)
       )
     );
+    if (snap.metadata.fromCache) throw new Error('Catalog unavailable offline');
     snap.docs.forEach((d) => out.push({ id: d.id, data: d.data() as T }));
     if (snap.docs.length < CATALOG_PAGE_SIZE) return out;
     cursor = snap.docs[snap.docs.length - 1];
   }
-  console.warn(`[catalog] ${col} reached the ${CATALOG_MAX_DOCS} document cap; later records are not loaded.`);
-  return out;
 }
 
 /** Admin: everything. Others: approved listings plus their own (any status). */
@@ -564,23 +567,23 @@ export async function fetchOperationalRecords(uid: string, isAdmin: boolean) {
       leadsSnap,
     ] = await Promise.all([
       isAdmin
-        ? getDocs(query(collection(db, 'bookings'), limit(100)))
-        : getDocs(query(collection(db, 'bookings'), where('userId', '==', uid), limit(50))),
+        ? getDocs(query(collection(db, 'bookings')))
+        : getDocs(query(collection(db, 'bookings'), where('userId', '==', uid))),
       isAdmin
         ? Promise.resolve(null)
-        : getDocs(query(collection(db, 'bookings'), where('stayOwnerId', '==', uid), limit(50))),
+        : getDocs(query(collection(db, 'bookings'), where('stayOwnerId', '==', uid))),
       isAdmin
-        ? getDocs(query(collection(db, 'serviceTickets'), limit(100)))
-        : getDocs(query(collection(db, 'serviceTickets'), where('userId', '==', uid), limit(50))),
+        ? getDocs(query(collection(db, 'serviceTickets')))
+        : getDocs(query(collection(db, 'serviceTickets'), where('userId', '==', uid))),
       isAdmin
         ? Promise.resolve(null)
         : getDocs(
-            query(collection(db, 'serviceTickets'), where('providerOwnerId', '==', uid), limit(50))
+            query(collection(db, 'serviceTickets'), where('providerOwnerId', '==', uid))
           ),
       isAdmin
-        ? getDocs(query(collection(db, 'investmentInquiries'), limit(100)))
+        ? getDocs(query(collection(db, 'investmentInquiries')))
         : getDocs(
-            query(collection(db, 'investmentInquiries'), where('userId', '==', uid), limit(50))
+            query(collection(db, 'investmentInquiries'), where('userId', '==', uid))
           ),
       isAdmin
         ? Promise.resolve(null)
@@ -592,17 +595,17 @@ export async function fetchOperationalRecords(uid: string, isAdmin: boolean) {
             )
           ),
       isAdmin
-        ? getDocs(query(collection(db, 'invoices'), limit(100)))
-        : getDocs(query(collection(db, 'invoices'), where('userId', '==', uid), limit(50))),
+        ? getDocs(query(collection(db, 'invoices')))
+        : getDocs(query(collection(db, 'invoices'), where('userId', '==', uid))),
       isAdmin
         ? Promise.resolve(null)
-        : getDocs(query(collection(db, 'invoices'), where('payeeId', '==', uid), limit(50))),
+        : getDocs(query(collection(db, 'invoices'), where('payeeId', '==', uid))),
       isAdmin
-        ? getDocs(query(collection(db, 'workOrders'), limit(100)))
-        : getDocs(query(collection(db, 'workOrders'), where('ownerId', '==', uid), limit(50))),
+        ? getDocs(query(collection(db, 'workOrders')))
+        : getDocs(query(collection(db, 'workOrders'), where('ownerId', '==', uid))),
       isAdmin
-        ? getDocs(query(collection(db, 'crmLeads'), limit(100)))
-        : getDocs(query(collection(db, 'crmLeads'), where('userId', '==', uid), limit(50))),
+        ? getDocs(query(collection(db, 'crmLeads')))
+        : getDocs(query(collection(db, 'crmLeads'), where('userId', '==', uid))),
     ]);
 
     const mergeMap = <T extends { id: string }>(
@@ -3137,7 +3140,7 @@ export async function fetchEmergencyRequests(
   if (!uid) return [];
   try {
     const qRef = isAdmin
-      ? query(collection(db, 'emergencyRequests'), limit(100))
+      ? query(collection(db, 'emergencyRequests'))
       : query(collection(db, 'emergencyRequests'), where('userId', '==', uid), limit(30));
     const snap = await getDocs(qRef);
     return snap.docs.map((d) => d.data() as EmergencyRequest);
@@ -3232,12 +3235,12 @@ export async function fetchCustomerEnquiries(
   if (!uid) return [];
   try {
     if (isAdmin) {
-      const snap = await getDocs(query(collection(db, 'enquiries'), limit(120)));
+      const snap = await getDocs(query(collection(db, 'enquiries')));
       return snap.docs.map((d) => d.data() as CustomerEnquiry);
     }
     const [ownSnap, targetSnap] = await Promise.all([
-      getDocs(query(collection(db, 'enquiries'), where('userId', '==', uid), limit(50))),
-      getDocs(query(collection(db, 'enquiries'), where('targetOwnerId', '==', uid), limit(50))).catch(
+      getDocs(query(collection(db, 'enquiries'), where('userId', '==', uid))),
+      getDocs(query(collection(db, 'enquiries'), where('targetOwnerId', '==', uid))).catch(
         () => null
       ),
     ]);
@@ -3253,6 +3256,7 @@ export async function fetchCustomerEnquiries(
 }
 
 export async function createCustomerEnquiry(params: {
+  intentId?: string;
   userId: string;
   destinationId: string;
   enquiryType: EnquiryType;
@@ -3275,7 +3279,11 @@ export async function createCustomerEnquiry(params: {
   message: string;
 }): Promise<string> {
   const uid = sanitizeId(params.userId);
-  const enquiryId = sanitizeId(`enq_${Date.now()}`);
+  // Repeated submits share a document. Callers can opt into a fresh, distinct intent.
+  const key = await fingerprint(Object.entries(params).sort(([a], [b]) => a.localeCompare(b)));
+  const pending = operation(key);
+  const enquiryId = 'enq_' + await fingerprint([key, params.intentId || pending.id]);
+  const ref = doc(db, 'enquiries', enquiryId);
   const createdAtText = new Date().toISOString().split('T')[0];
   const initialMsgText = clampStr(params.message, 2000, 'Requesting details');
   const initialMessage: EnquiryMessage = {
@@ -3286,7 +3294,7 @@ export async function createCustomerEnquiry(params: {
   };
 
   try {
-    await setDoc(doc(db, 'enquiries', enquiryId), {
+    await setDoc(ref, {
       id: enquiryId,
       userId: uid,
       destinationId: sanitizeId(params.destinationId),
@@ -3322,9 +3330,17 @@ export async function createCustomerEnquiry(params: {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
+    pending.complete();
     track('enquiry_submit', { kind: 'enquiry' });
     return enquiryId;
   } catch (err) {
+    // Firestore rules reject replacement of createdAt and messages. Confirm the
+    // original commit on a retry without overwriting a reply or reopening a case.
+    const prior = await getDocFromServer(ref).catch(() => null);
+    if (prior?.exists() && prior.data().userId === uid) {
+      pending.complete();
+      return enquiryId;
+    }
     handleFirestoreError(err, OperationType.CREATE, `enquiries/${enquiryId}`);
   }
 }

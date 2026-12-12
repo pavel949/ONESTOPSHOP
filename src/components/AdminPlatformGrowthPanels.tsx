@@ -1,3 +1,4 @@
+import { financialSummary } from '../domain/financialSummary';
 import React, { useMemo, useState } from 'react';
 import {
   Megaphone,
@@ -81,6 +82,7 @@ export default function AdminPlatformGrowthPanels({
   const { formatPrice } = useCurrency();
 
   // Partner CRM inline edits
+  const [invoiceMonth, setInvoiceMonth] = useState('');
   const [partnerFilter, setPartnerFilter] = useState<'all' | PartnerAccount['status']>('all');
   const [partnerEdits, setPartnerEdits] = useState<
     Record<
@@ -682,9 +684,10 @@ export default function AdminPlatformGrowthPanels({
   }
 
   // --- MODE 3: COMMISSION LEDGER & HYBRID CALENDAR QUEUE ---
-  const grossVolume = invoices.reduce((sum, inv) => sum + inv.amount, 0);
-  const totalCommission = invoices.reduce((sum, inv) => sum + inv.platformCommission, 0);
-  const totalPartnerPayout = invoices.reduce((sum, inv) => sum + inv.providerPayout, 0);
+  const periodInvoices = invoiceMonth
+    ? invoices.filter(inv => inv.dateCreated?.slice(0, 7) === invoiceMonth)
+    : invoices;
+  const { paid: grossVolume, commission: totalCommission, payable: totalPartnerPayout, unpaid, escrow, refunded } = financialSummary(periodInvoices);
   const effectiveTakeRate = grossVolume > 0 ? ((totalCommission / grossVolume) * 100).toFixed(1) : '0.0';
 
   const pendingPartnerBookings = bookings.filter(
@@ -711,14 +714,26 @@ export default function AdminPlatformGrowthPanels({
         </p>
       </div>
 
+      <label className="flex flex-wrap items-center gap-2 text-sm">
+        {t('Месяц выставления счёта', 'Invoice issue month')}
+        <select className="rounded border p-2" value={invoiceMonth} onChange={e => setInvoiceMonth(e.target.value)}>
+          <option value="">{t('Все месяцы', 'All months')}</option>
+          {Array.from(new Set(invoices.map(inv => inv.dateCreated?.slice(0, 7)).filter(Boolean))).sort().reverse()
+            .map(month => <option key={month} value={month}>{month}</option>)}
+        </select>
+        <span>{t('База расчёта — USD. Начисления только по оплаченным счетам.', 'USD basis. Earnings include paid invoices only.')}</span>
+      </label>
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4">
-          <span className="text-[11px] text-[#5E666E] block">{t('Валовой оборот (GMV)', 'Gross Volume (GMV)')}</span>
+          <span className="text-[11px] text-[#5E666E] block">{t('Оплачено (paid)', 'Paid volume')}</span>
           <span className="font-mono font-bold text-xl text-[#14171A] tabular-nums mt-1 block">
             {formatPrice(grossVolume)}
           </span>
-        </div>
+        <p className="text-xs text-[#495256]">
+            {t('Ожидают оплаты', 'Unpaid')} {formatPrice(unpaid)} · {t('Удержано', 'Escrow')} {formatPrice(escrow)} · {t('Возвращено', 'Refunded')} {formatPrice(refunded)}
+          </p>
+          </div>
         <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4">
           <span className="text-[11px] text-[#5E666E] block">
             {t('Комиссия платформы', 'Earned Platform Commission')}
@@ -729,7 +744,7 @@ export default function AdminPlatformGrowthPanels({
         </div>
         <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4">
           <span className="text-[11px] text-[#5E666E] block">
-            {t('Выплаты партнёрам', 'Partner Payouts')}
+            {t('Начислено партнёрам', 'Partner payables')}
           </span>
           <span className="font-mono font-bold text-xl text-[#157F56] tabular-nums mt-1 block">
             {formatPrice(totalPartnerPayout)}
@@ -842,7 +857,7 @@ export default function AdminPlatformGrowthPanels({
             {t('Детализация начисленных комиссий', 'Invoice & Commission Split Ledger')}
           </span>
           <span className="text-[11px] font-mono text-[#5E666E]">
-            {invoices.length} {t('операций', 'records')}
+            {periodInvoices.length} {t('операций', 'records')}
           </span>
         </div>
 
@@ -860,14 +875,14 @@ export default function AdminPlatformGrowthPanels({
               </tr>
             </thead>
             <tbody className="divide-y divide-[#14171A]/[0.05]">
-              {invoices.length === 0 ? (
+              {periodInvoices.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-8 text-center text-[#5E666E]">
                     {t('Счета появятся автоматически при бронировании жилья, услуг или чартеров.', 'Invoices appear automatically when guests book stays, services, or charters.')}
                   </td>
                 </tr>
               ) : (
-                invoices.map((inv) => {
+                periodInvoices.map((inv) => {
                   const pct =
                     inv.appliedCommissionPct ??
                     (inv.amount > 0 ? Math.round((inv.platformCommission / inv.amount) * 1000) / 10 : 0);
@@ -875,7 +890,7 @@ export default function AdminPlatformGrowthPanels({
                     <tr key={inv.id} className="hover:bg-[#14171A]/[0.02]">
                       <td className="py-2.5 px-4">
                         <div className="font-medium text-[#14171A]">{inv.clientName}</div>
-                        <div className="text-[11px] font-mono text-[#5E666E]">{inv.referenceId}</div>
+                        <div className="text-[11px] font-mono text-[#5E666E]">{inv.dateCreated} · {inv.referenceId}</div>
                       </td>
                       <td className="py-2.5 px-4 font-mono text-[#424950]">
                         {(inv.verticalKey || inv.billingType).replace(/_/g, ' ')}

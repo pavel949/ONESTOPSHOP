@@ -1,3 +1,4 @@
+import { stayRange } from '../domain/realEstate';
 import {
   collection,
   deleteDoc,
@@ -44,11 +45,10 @@ function unitSeries(base: string, capacity: number): string[] {
 
 /** Nights covered by a stay: [checkIn, checkIn + duration). Months are expanded to calendar days. */
 export function nightsFor(checkInDate: string, count: number, unit: 'days' | 'months'): string[] {
-  const start = new Date(`${checkInDate}T00:00:00Z`);
-  if (Number.isNaN(start.getTime())) return [];
-  const end = new Date(start);
-  if (unit === 'months') end.setUTCMonth(end.getUTCMonth() + count);
-  else end.setUTCDate(end.getUTCDate() + count);
+  const range = stayRange(checkInDate, count, unit);
+  if (!range || range.days > MAX_LOCKED_NIGHTS) throw new RangeError('Invalid inventory interval');
+  const start = new Date(range.start);
+  const end = new Date(range.end);
   const nights: string[] = [];
   for (const d = new Date(start); d < end && nights.length < MAX_LOCKED_NIGHTS; d.setUTCDate(d.getUTCDate() + 1)) {
     nights.push(d.toISOString().slice(0, 10));

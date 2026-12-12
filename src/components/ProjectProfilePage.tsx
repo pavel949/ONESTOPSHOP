@@ -275,7 +275,7 @@ export default function ProjectProfilePage({
     let alive = true;
     // Preview catalog (nothing seeded in Firestore yet): show the seed structure so the page is complete.
     const previewStructure = () => {
-      if (project.ownerId !== 'catalog_preview') return null;
+      if (!import.meta.env.DEV || import.meta.env.VITE_CATALOG_PREVIEW !== 'true' || project.ownerId !== 'catalog_preview') return null;
       const seed = buildSeedStructure('catalog_preview');
       return {
         phases: seed.phases.filter((x) => x.propertyId === project.id).sort((a, b) => a.order - b.order),

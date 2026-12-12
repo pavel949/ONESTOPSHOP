@@ -49,7 +49,7 @@ import {
 } from '../utils/contactRouting';
 
 interface ExperiencesAndCatalogProps {
-  externalSearchQuery?: { query: string; timestamp: number; date?: string } | null;
+  externalSearchQuery?: { query: string; timestamp: number; date?: string; guests?: number } | null;
   verticals: CatalogVertical[];
   offerings: CatalogOffering[];
   charters: CharterListing[];
@@ -218,6 +218,8 @@ export default function ExperiencesAndCatalog({
     if (!externalSearchQuery) return;
     setSearchQuery(externalSearchQuery.query || '');
     setDateFilter(externalSearchQuery.date || '');
+    setMinGuests(externalSearchQuery.guests ?? 0);
+    if (externalSearchQuery.date) setScheduledDate(externalSearchQuery.date);
   }, [externalSearchQuery]);
 
   // "Free on this date": yachts with a night already booked that day are hidden.
@@ -236,6 +238,7 @@ export default function ExperiencesAndCatalog({
       live = false;
     };
   }, [dateFilter]);
+  const [minGuests, setMinGuests] = useState(0);
   const [capacityFilter, setCapacityFilter] = useState<'all' | '1-2' | '3-6' | '7-12' | '12+'>('all');
   const [pricingScopeFilter, setPricingScopeFilter] = useState<'all' | 'private_group' | 'per_guest'>('all');
   const [durationFilter, setDurationFilter] = useState<'all' | 'short' | 'half_day' | 'full_day'>('all');
@@ -332,6 +335,7 @@ export default function ExperiencesAndCatalog({
       if (pricingScopeFilter === 'per_guest' && o.pricingUnit !== 'per_person') return false;
       if (pricingScopeFilter === 'private_group' && o.pricingUnit === 'per_person') return false;
 
+      if (o.capacity < minGuests) return false;
       if (capacityFilter === '1-2' && o.capacity < 1) return false;
       if (capacityFilter === '3-6' && o.capacity < 3) return false;
       if (capacityFilter === '7-12' && o.capacity < 7) return false;
@@ -362,7 +366,7 @@ export default function ExperiencesAndCatalog({
     inHouseOnly,
     transferOnly,
     pricingScopeFilter,
-    capacityFilter,
+    capacityFilter, minGuests,
     durationFilter,
     searchQuery,
     sortBy,
@@ -373,6 +377,7 @@ export default function ExperiencesAndCatalog({
     const q = searchQuery.trim().toLowerCase();
     return charters.filter((c) => {
       if (c.destinationId !== destinationId || c.category !== 'yacht') return false;
+      if (c.capacity < minGuests) return false;
       if (capacityFilter === '3-6' && c.capacity < 3) return false;
       if (capacityFilter === '7-12' && c.capacity < 7) return false;
       if (capacityFilter === '12+' && c.capacity < 12) return false;
@@ -384,7 +389,7 @@ export default function ExperiencesAndCatalog({
       }
       return true;
     });
-  }, [charters, destinationId, capacityFilter, pricingScopeFilter, searchQuery, dateFilter, busyOnDate]);
+  }, [charters, destinationId, capacityFilter, minGuests, pricingScopeFilter, searchQuery, dateFilter, busyOnDate]);
 
   const showChartersSection =
     includeFleet &&
@@ -392,7 +397,7 @@ export default function ExperiencesAndCatalog({
 
   const hasActiveFilters =
     Boolean(searchQuery.trim()) ||
-    capacityFilter !== 'all' ||
+    minGuests > 0 || capacityFilter !== 'all' ||
     pricingScopeFilter !== 'all' ||
     durationFilter !== 'all' ||
     transferOnly ||
@@ -403,7 +408,9 @@ export default function ExperiencesAndCatalog({
   const resetAllFilters = () => {
     setSelectedSubcategory('All');
     setSearchQuery('');
+    setMinGuests(0);
     setCapacityFilter('all');
+    setDateFilter('');
     setPricingScopeFilter('all');
     setDurationFilter('all');
     setTransferOnly(false);
@@ -734,10 +741,11 @@ export default function ExperiencesAndCatalog({
 
             <select
               aria-label={t('Размер группы', 'Group size')}
-              value={capacityFilter}
-              onChange={(e) => setCapacityFilter(e.target.value as typeof capacityFilter)}
+              value={minGuests ? 'requested' : capacityFilter}
+              onChange={(e) => { setMinGuests(0); setCapacityFilter(e.target.value as typeof capacityFilter); }}
               className="px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A] focus:outline-none focus:border-[#0F4C4C] cursor-pointer"
             >
+              {minGuests > 0 && <option value="requested">{t('Гости', 'Guests')}: {minGuests}</option>}
               <option value="all">{t('Любая группа', 'Any group size')}</option>
               <option value="1-2">{t('1–2 гостя (пара)', '1–2 guests')}</option>
               <option value="3-6">{t('От 3 гостей (семья)', '3+ guests')}</option>
@@ -956,7 +964,8 @@ export default function ExperiencesAndCatalog({
                       }
                       setBookingOffering(off);
                       setOfferingActionMode('book');
-                      setQuantity(1);
+                      setQuantity(off.pricingUnit === 'per_person' ? Math.max(1, minGuests) : 1);
+                      if (dateFilter) setScheduledDate(dateFilter);
                       setNotes('');
                       setQuestionText('');
                       setBookError(null);

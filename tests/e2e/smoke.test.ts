@@ -115,3 +115,41 @@ describe('home page', () => {
     await ctx.close();
   });
 });
+
+describe('search history and constraints', () => {
+  it('keeps an empty or unmatched search on home and explains the next step', async () => {
+    const page = await browser.newPage(MOBILE);
+    try {
+      await open(page, 'tab=home&lang=ru');
+      const submit = page.locator('form button[type=submit]').first();
+      await submit.click();
+      assert.ok(await page.getByText(/Введите хотя бы два символа/).isVisible());
+      await page.locator('#hero-search-query').fill('zzzz999xyz');
+      await submit.click();
+      assert.ok(await page.getByText(/ничего не нашли/).isVisible());
+      assert.equal(new URL(page.url()).searchParams.get('tab'), 'home');
+    } finally { await page.close(); }
+  });
+
+  it('keeps party, date and query through group routing, reload and Back', async () => {
+    const page = await browser.newPage(MOBILE);
+    try {
+      await open(page, 'tab=home&lang=ru');
+      const form = page.locator('form').filter({has:page.locator('#hero-search-query')});
+      await form.locator('select').last().selectOption('4');
+      const date = await form.locator('input[type=date]').first().inputValue();
+      await page.locator('#hero-search-query').fill('Bangtao');
+      await form.locator('button[type=submit]').click();
+      await page.waitForURL(/tab=experiences/, {timeout:10000});
+      await page.reload();
+      await page.locator('input[type=date]:visible').first().waitFor({timeout:12000});
+      await page.waitForFunction(() => [...document.querySelectorAll('input')].some(i=>i.value==='Bangtao'));
+      assert.equal(await page.locator('input[type=date]:visible').first().inputValue(), date);
+      assert.equal(await page.getByLabel('Размер группы').inputValue(), 'requested');
+      await page.goBack();
+      await page.locator('#hero-search-query').waitFor();
+      assert.equal(await page.locator('#hero-search-query').inputValue(), 'Bangtao');
+      assert.equal(await form.locator('select').last().inputValue(),'4');
+    } finally { await page.close(); }
+  });
+});

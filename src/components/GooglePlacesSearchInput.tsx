@@ -354,7 +354,7 @@ function GooglePlacesSearchInputInner({
   };
 
   const showDropdown =
-    focused && (suggestions.length > 0 || quickAreas.length > 0 || loading || Boolean(fetchError));
+    focused && (id !== 'hero-search-query' || value.trim().length > 0) && (suggestions.length > 0 || quickAreas.length > 0 || loading || Boolean(fetchError));
 
   return (
     <div ref={containerRef} className={`relative ${className}`}>
@@ -374,6 +374,7 @@ function GooglePlacesSearchInputInner({
           required={required}
           aria-label={ariaLabel || placeholder}
           value={value}
+          onKeyDown={e => { if (e.key === 'Escape') setFocused(false); }}
           onFocus={() => setFocused(true)}
           onChange={(e) => {
             onChange(e.target.value);

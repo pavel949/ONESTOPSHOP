@@ -1,3 +1,5 @@
+import { gzipSync } from 'node:zlib';
+import { writeFileSync } from 'node:fs';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
@@ -5,7 +7,18 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), {
+      name: 'precompress-static',
+      apply: 'build',
+      writeBundle(options, bundle) {
+        if (!options.dir) return;
+        for (const [name, asset] of Object.entries(bundle)) {
+          if (!/^assets\/[^/]+\.(js|css)$/.test(name)) continue;
+          const content = asset.type === 'chunk' ? asset.code : asset.source;
+          writeFileSync(path.join(options.dir, name + '.gz'), gzipSync(content, { level: 9 }));
+        }
+      },
+    }],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

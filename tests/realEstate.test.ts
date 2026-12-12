@@ -132,7 +132,7 @@ test('stay ranges overlap by night, not by day', () => {
   assert.equal(rangesOverlap(a, b), false, 'check-out day is free for the next guest');
   assert.equal(rangesOverlap(a, stayRange('2027-01-03', 2, 'days')!), true);
   const m = stayRange('2027-01-15', 1, 'months')!;
-  assert.deepEqual([m.end, m.days], ['2027-02-15', 30]);
+  assert.deepEqual([m.end, m.days], ['2027-02-15', 31]);
   assert.equal(stayRange('nope', 1, 'days'), null);
 });
 
@@ -909,4 +909,30 @@ test('sign-in errors never leak raw Firebase text and point to a human fallback'
     }
   }
   assert.match(describeSignInError('auth/internal-error', false).message, /WhatsApp/);
+});
+
+test('calendar months clamp the end and count actual nights including leap February', () => {
+  for (const [date, end, days] of [
+    ['2027-01-31', '2027-02-28', 28],
+    ['2027-02-01', '2027-03-01', 28],
+    ['2028-02-01', '2028-03-01', 29],
+    ['2027-04-01', '2027-05-01', 30],
+    ['2027-07-01', '2027-08-01', 31],
+  ] as const) {
+    assert.deepEqual(stayRange(date, 1, 'months'), {start: date, end, days});
+  }
+  assert.equal(stayRange('2027-02-29', 1, 'days'), null);
+  assert.equal(stayRange('2027-02-01', 0.5, 'months'), null);
+});
+
+test('101 invoices reconcile without recognising refunded, escrow or unpaid commissions', async () => {
+  const {financialSummary} = await import('../src/domain/financialSummary');
+  const statuses = ['paid', 'escrow', 'unpaid', 'refunded'] as const;
+  const invoices = Array.from({length:101}, (_, i) => ({
+    status: statuses[i%4], amount: 10.25, providerPayout: 9, platformCommission: 1.25,
+  }));
+  assert.deepEqual(financialSummary(invoices), {
+    paid: 266.5, commission: 32.5, payable: 234,
+    unpaid: 256.25, escrow: 256.25, refunded: 256.25,
+  });
 });

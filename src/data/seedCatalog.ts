@@ -2694,7 +2694,8 @@ export function buildDeveloperDirectory(
   const scopedComplexes = destinationId
     ? complexes.filter((c) => c.destinationId === destinationId)
     : complexes;
-  const scopedSeeds = destinationId
+  const demo = import.meta.env?.DEV && import.meta.env.VITE_CATALOG_PREVIEW === 'true';
+  const scopedSeeds = !demo ? [] : destinationId
     ? SEED_DEVELOPER_PROFILES.filter((d) => d.destinationId === destinationId)
     : SEED_DEVELOPER_PROFILES;
 
@@ -2720,7 +2721,7 @@ export function buildDeveloperDirectory(
     list.push(proj);
     projectsByDevName.set(key, list);
 
-    if (!byKey.has(key)) {
+    if (demo && !byKey.has(key)) {
       byKey.set(key, {
         id: proj.newDevelopmentSpecs?.developerId || `dev_${key.replace(/[^a-z0-9]+/g, '_')}`,
         destinationId: proj.destinationId,

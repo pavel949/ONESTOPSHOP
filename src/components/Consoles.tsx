@@ -1,3 +1,4 @@
+import { financialSummary } from '../domain/financialSummary';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -392,9 +393,7 @@ export default function Consoles({
     (e) => e.status === 'new' || e.status === 'dispatched' || e.status === 'on_site'
   ).length;
 
-  const totalGmv = invoices.reduce((sum, inv) => sum + inv.amount, 0);
-  const totalCommission = invoices.reduce((sum, inv) => sum + inv.platformCommission, 0);
-  const totalPayout = invoices.reduce((sum, inv) => sum + inv.providerPayout, 0);
+  const { paid: totalGmv, commission: totalCommission, payable: totalPayout, unpaid, escrow, refunded } = financialSummary(invoices);
   const escrowHolding = invoices
     .filter((inv) => inv.status === 'escrow')
     .reduce((sum, inv) => sum + inv.amount, 0);
@@ -2527,27 +2526,30 @@ Payment Status: FIRESTORE ESCROW LEDGER RECORD
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
-                <span className="text-xs text-[#5E666E] block">{t('Общий оборот (GMV)', 'Total GMV')}</span>
+                <span className="text-xs text-[#5E666E] block">{t('Оплачено (paid)', 'Paid volume')}</span>
                 <span className="text-2xl font-display font-bold text-[#14171A] font-mono tabular-nums mt-1 block">
                   {formatPrice(totalGmv)}
                 </span>
                 <p className="text-xs text-[#5E666E] mt-1">{t('Аренда, сервисы и бронирования', 'Rentals, services & reservations')}</p>
-              </div>
+              <p className="text-xs text-[#495256]">
+            {t('Ожидают оплаты', 'Unpaid')} {formatPrice(unpaid)} · {t('Удержано', 'Escrow')} {formatPrice(escrow)} · {t('Возвращено', 'Refunded')} {formatPrice(refunded)}
+          </p>
+          </div>
 
               <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
                 <span className="text-xs text-[#5E666E] block">{t('Комиссия платформы', 'Platform commission')}</span>
                 <span className="text-2xl font-display font-bold text-[#0F4C4C] font-mono tabular-nums mt-1 block">
                   {formatPrice(totalCommission)}
                 </span>
-                <p className="text-xs text-[#5E666E] mt-1">{t('Средняя ставка 10–15%', 'Blended 10–15% take rate')}</p>
+                <p className="text-xs text-[#5E666E] mt-1">{t('Только оплаченные счета', 'Paid invoices only')}</p>
               </div>
 
               <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
-                <span className="text-xs text-[#5E666E] block">{t('Выплаты партнёрам', 'Partner payouts')}</span>
+                <span className="text-xs text-[#5E666E] block">{t('Начислено партнёрам', 'Partner payables')}</span>
                 <span className="text-2xl font-display font-bold text-[#14171A] font-mono tabular-nums mt-1 block">
                   {formatPrice(totalPayout)}
                 </span>
-                <p className="text-xs text-[#5E666E] mt-1">{t('Начислено верифицированным партнёрам', 'Disbursed to vetted partners')}</p>
+                <p className="text-xs text-[#5E666E] mt-1">{t('До банковской сверки', 'Subject to bank reconciliation')}</p>
               </div>
 
               <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">

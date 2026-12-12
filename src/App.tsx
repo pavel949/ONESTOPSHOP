@@ -250,6 +250,9 @@ const VALID_ROLES: PlatformRole[] = [
   'finance',
 ];
 
+// Never substitute sample inventory for a missing production record.
+const preview = import.meta.env.DEV && import.meta.env.VITE_CATALOG_PREVIEW === 'true';
+
 function getInitialUrlParams() {
   if (typeof window === 'undefined') {
     return {
@@ -318,6 +321,8 @@ function AppContent() {
     bundleDiscountPct,
   } = useTripBundle();
   const initialParams = getInitialUrlParams();
+  const saved: HeroSearchPayload | undefined = window.history.state?.search;
+  const nextSearch = useRef<HeroSearchPayload | undefined>(undefined);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -334,15 +339,15 @@ function AppContent() {
     buildDefaultPlatformRegistries()
   );
   const [partnerAccounts, setPartnerAccounts] = useState<PartnerAccount[]>([]);
-  const [promotions, setPromotions] = useState<PlatformPromotion[]>(() => buildSeedPromotions());
+  const [promotions, setPromotions] = useState<PlatformPromotion[]>([]);
 
   const [stays, setStays] = useState<StayListing[]>([]);
   const [propertyComplexes, setPropertyComplexes] = useState<PropertyComplex[]>([]);
   const [catalogVerticals, setCatalogVerticals] = useState<CatalogVertical[]>(
-    buildSeedCatalogVerticals()
+    []
   );
   const [catalogOfferings, setCatalogOfferings] = useState<CatalogOffering[]>([]);
-  const [staffRoster, setStaffRoster] = useState<StaffMember[]>(buildSeedStaffRoster());
+  const [staffRoster, setStaffRoster] = useState<StaffMember[]>([]);
   const [emergencyRequests, setEmergencyRequests] = useState<EmergencyRequest[]>([]);
   const [charters, setCharters] = useState<CharterListing[]>([]);
   const [relocationChecklist, setRelocationChecklist] = useState<RelocationTask[]>([]);
@@ -382,6 +387,15 @@ function AppContent() {
     const onPop = () => {
       const next = getInitialUrlParams();
       restoringHistoryRef.current = true;
+      const search: HeroSearchPayload | undefined = window.history.state?.search;
+      setHeroSearchRequest(search?.marketMode === 'rent' ? search : null);
+      setHeroBuySearch(search?.marketMode === 'buy' ? { ...search, criteria: search.buy } : null);
+      setHeroExpSearch(search?.marketMode === 'experiences' ? { ...search, date: search.checkInDate } : null);
+      setHeroServiceSearch(search?.marketMode === 'services' ? search : null);
+      setServiceCategoryFilter(next.svc);
+      setExperienceVerticalFilter(next.exp);
+      setInvestmentSection(next.inv);
+      setRealEstateDealIntent(next.reMode);
       setActiveTab(next.tab);
       setActiveProjectId(next.project);
       setRealEstateView(next.view);
@@ -399,6 +413,7 @@ function AppContent() {
   const [visaType, setVisaType] = useState<VisaType>('nomad');
   const [showQuiz, setShowQuiz] = useState(false);
   const [showSosModal, setShowSosModal] = useState(false);
+  const [catalogError, setCatalogError] = useState(false);
   const [dbLoading, setDbLoading] = useState(true);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
@@ -406,27 +421,28 @@ function AppContent() {
     'stays' | 'experiences' | 'services' | 'situations' | 'investments' | null
   >(null);
   const navMenuRef = useRef<HTMLElement>(null);
-  const [heroSearchRequest, setHeroSearchRequest] = useState<HeroSearchPayload | null>(null);
+  const [heroSearchRequest, setHeroSearchRequest] = useState<HeroSearchPayload | null>(saved?.marketMode === 'rent' ? saved : null);
   const [heroBuySearch, setHeroBuySearch] = useState<{
     query: string;
     timestamp: number;
     criteria?: BuyCriteria;
-  } | null>(null);
+  } | null>(saved?.marketMode === 'buy' ? { ...saved, criteria: saved.buy } : null);
   const [heroExpSearch, setHeroExpSearch] = useState<{
     query: string;
     timestamp: number;
     date?: string;
-  } | null>(null);
+    guests?: number;
+  } | null>(saved?.marketMode === 'experiences' ? { ...saved, date: saved.checkInDate } : null);
   const [heroServiceSearch, setHeroServiceSearch] = useState<{
     query: string;
     timestamp: number;
-  } | null>(null);
+  } | null>(saved?.marketMode === 'services' ? saved : null);
 
   useEffect(() => {
     loadLedgerMode();
   }, []);
 
-  // Published developers of the destination; without Firebase the seed directory still works.
+  // Published developers of the active destination.
   useEffect(() => {
     let alive = true;
     fetchDevelopers(false, activeDestinationId)
@@ -525,16 +541,21 @@ function AppContent() {
     });
   }, [liveUid, isAdmin]);
 
+  const loadGeneration = useRef(0);
   const loadWorkspaceData = useCallback(
     async (user: User | null, destId: string) => {
+      const generation = ++loadGeneration.current;
       try {
+        setCatalogError(false);
         const seeded = await checkCatalogSeeded();
+        if (generation !== loadGeneration.current) return;
         setCatalogSeeded(seeded);
 
         const [loadedDestinations, loadedRegistries] = await Promise.all([
           fetchDestinations(),
           fetchPlatformRegistries().catch(() => buildDefaultPlatformRegistries()),
         ]);
+        if (generation !== loadGeneration.current) return;
         const effectiveDestinations =
           loadedDestinations.length > 0 ? loadedDestinations : SEED_DESTINATIONS;
         setDestinations(effectiveDestinations);
@@ -545,8 +566,29 @@ function AppContent() {
           effectiveDestinations.find((d) => d.id === destId) || effectiveDestinations[0];
         const activeDestName = activeDestObj?.name || 'Phuket';
 
+        function applyCatalog(
+          homes: StayListing[], providers: ServiceProvider[], investments: InvestmentProperty[],
+          fleet: CharterListing[], projects: PropertyComplex[], verticals: CatalogVertical[],
+          offerings: CatalogOffering[], staff: StaffMember[], promos: PlatformPromotion[]
+        ) {
+          // An empty live collection is a valid result, including after unpublishing.
+          const demo = preview && !seeded;
+          const fill = <T,>(rows: T[], sample: () => T[]) => demo && !rows.length ? sample() : rows;
+          setStays(hideMigrated(fill(homes, () => buildSeedStays('catalog_preview')), projects, 'stay'));
+          setServiceProviders(fill(providers, () => buildSeedProviders('catalog_preview')));
+          setInvestmentProperties(hideMigrated(fill(investments, () => buildSeedInvestments('catalog_preview')), projects, 'investment'));
+          setCharters(fill(fleet, () => buildSeedCharters('catalog_preview')));
+          setPropertyComplexes(fill(projects, () => buildSeedProperties('catalog_preview')));
+          setCatalogVerticals(fill(verticals, buildSeedCatalogVerticals));
+          setCatalogOfferings(fill(offerings, () => buildSeedCatalogOfferings('catalog_preview')));
+          setStaffRoster(fill(staff, buildSeedStaffRoster));
+          setPromotions(fill(promos, buildSeedPromotions));
+          setFleetNeedsSync(preview && seeded && (!fleet.length || !projects.length || !verticals.length || !staff.length));
+        }
+
         if (user && user.emailVerified) {
           const accountState = await ensureUserAccount(user, destId, activeDestName);
+          if (generation !== loadGeneration.current) return;
           const verifiedAdmin = accountState.isAdmin;
           setIsAdmin(verifiedAdmin);
           setProfile(accountState.profile);
@@ -587,47 +629,13 @@ function AppContent() {
             fetchOperationalRecords(user.uid, verifiedAdmin),
           ]);
 
-          setStays(hideMigrated(fsStays.length > 0 || seeded ? fsStays : buildSeedStays('catalog_preview'), fsComplexes, 'stay'));
-          setServiceProviders(
-            fsProviders.length > 0 || seeded ? fsProviders : buildSeedProviders('catalog_preview')
-          );
-          setInvestmentProperties(
-            hideMigrated(
-              fsInvestments.length > 0 || seeded
-                ? fsInvestments
-                : buildSeedInvestments('catalog_preview'),
-              fsComplexes,
-              'investment'
-            )
-          );
-          setCharters(
-            fsCharters.length > 0 ? fsCharters : buildSeedCharters('catalog_preview')
-          );
-          setPropertyComplexes(
-            fsComplexes.length > 0 ? fsComplexes : buildSeedProperties('catalog_preview')
-          );
-          setCatalogVerticals(
-            fsVerticals.length > 0 ? fsVerticals : buildSeedCatalogVerticals()
-          );
-          setCatalogOfferings(
-            fsOfferings.length > 0 ? fsOfferings : buildSeedCatalogOfferings('catalog_preview')
-          );
-          setStaffRoster(fsStaff.length > 0 ? fsStaff : buildSeedStaffRoster());
+          if (generation !== loadGeneration.current) return;
+          applyCatalog(fsStays, fsProviders, fsInvestments, fsCharters, fsComplexes, fsVerticals, fsOfferings, fsStaff, fsPromos);
           setEmergencyRequests(fsSos);
           setEnquiries(fsEnquiries);
           setPartnerAccounts(fsPartners);
-          setPromotions(fsPromos.length > 0 ? fsPromos : buildSeedPromotions());
           setReviews(fsReviews);
           setPendingKycUsers(fsPendingKyc);
-          setFleetNeedsSync(
-            seeded &&
-              (fsCharters.length === 0 ||
-                fsComplexes.length === 0 ||
-                fsVerticals.length === 0 ||
-                fsStaff.length === 0 ||
-                !fsComplexes.some((c) => c.id === 'prop_phuket_newbuild_2') ||
-                !fsVerticals.some((v) => v.id === 'business_services'))
-          );
           setBookings(ops.bookings);
           setServiceTickets(ops.serviceTickets);
           setInvestmentInquiries(ops.investmentInquiries);
@@ -662,46 +670,12 @@ function AppContent() {
             fetchReviews().catch(() => []),
           ]);
 
-          setStays(hideMigrated(fsStays.length > 0 || seeded ? fsStays : buildSeedStays('catalog_preview'), fsComplexes, 'stay'));
-          setServiceProviders(
-            fsProviders.length > 0 || seeded ? fsProviders : buildSeedProviders('catalog_preview')
-          );
-          setInvestmentProperties(
-            hideMigrated(
-              fsInvestments.length > 0 || seeded
-                ? fsInvestments
-                : buildSeedInvestments('catalog_preview'),
-              fsComplexes,
-              'investment'
-            )
-          );
-          setCharters(
-            fsCharters.length > 0 ? fsCharters : buildSeedCharters('catalog_preview')
-          );
-          setPropertyComplexes(
-            fsComplexes.length > 0 ? fsComplexes : buildSeedProperties('catalog_preview')
-          );
-          setCatalogVerticals(
-            fsVerticals.length > 0 ? fsVerticals : buildSeedCatalogVerticals()
-          );
-          setCatalogOfferings(
-            fsOfferings.length > 0 ? fsOfferings : buildSeedCatalogOfferings('catalog_preview')
-          );
-          setStaffRoster(fsStaff.length > 0 ? fsStaff : buildSeedStaffRoster());
+          if (generation !== loadGeneration.current) return;
+          applyCatalog(fsStays, fsProviders, fsInvestments, fsCharters, fsComplexes, fsVerticals, fsOfferings, fsStaff, fsPromos);
           setEmergencyRequests([]);
           setPartnerAccounts([]);
-          setPromotions(fsPromos.length > 0 ? fsPromos : buildSeedPromotions());
           setReviews(fsReviews);
           setPendingKycUsers([]);
-          setFleetNeedsSync(
-            seeded &&
-              (fsCharters.length === 0 ||
-                fsComplexes.length === 0 ||
-                fsVerticals.length === 0 ||
-                fsStaff.length === 0 ||
-                !fsComplexes.some((c) => c.id === 'prop_phuket_newbuild_2') ||
-                !fsVerticals.some((v) => v.id === 'business_services'))
-          );
           setRelocationChecklist(buildDefaultRelocationTasks(destId, activeDestName));
           setBookings([]);
           setServiceTickets([]);
@@ -712,13 +686,25 @@ function AppContent() {
           setEnquiries([]);
         }
       } catch (err) {
-        console.error('Workspace load failed:', err);
+        if (generation !== loadGeneration.current) return;
+        setCatalogError(true);
         const offline = /offline|unavailable|network|Нет соединения/i.test(
           err instanceof Error ? err.message : String(err)
         );
-        if (!offline) throw err;
-        // No connection to Firestore (demo build, or a visitor who is offline): show the preview catalog
-        // from the bundled seed instead of an empty marketplace.
+        if (!preview || !offline) {
+          setStays([]);
+          setServiceProviders([]);
+          setInvestmentProperties([]);
+          setCharters([]);
+          setPropertyComplexes([]);
+          setCatalogVerticals([]);
+          setCatalogOfferings([]);
+          setStaffRoster([]);
+          setPromotions([]);
+          setReviews([]);
+          return;
+        }
+        // Explicit development preview only.
         const registries = buildDefaultPlatformRegistries();
         setDestinations(SEED_DESTINATIONS);
         setRegistries(registries);
@@ -734,7 +720,7 @@ function AppContent() {
         setPromotions(buildSeedPromotions());
         setReviews([]);
       } finally {
-        setDbLoading(false);
+        if (generation === loadGeneration.current) setDbLoading(false);
       }
     },
     [syncCanonicalCurrencies]
@@ -819,7 +805,7 @@ function AppContent() {
   };
 
   const handleSeedCatalog = async () => {
-    if (!firebaseUser || !isAdmin) return;
+    if (!preview || !firebaseUser || !isAdmin) return;
     setSeedingCatalog(true);
     try {
       await seedProductionCatalog(firebaseUser.uid);
@@ -1644,6 +1630,7 @@ function AppContent() {
 
   /** One router for every search entry point: hero tabs, "see all" and result clicks. */
   const routeHeroSearch = (payload: HeroSearchPayload) => {
+    nextSearch.current = payload;
     const stamp = { query: payload.query, timestamp: payload.timestamp };
     if (payload.marketMode === 'buy') {
       setInvestmentSection('new_builds');
@@ -1652,7 +1639,7 @@ function AppContent() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (payload.marketMode === 'experiences') {
       setExperienceVerticalFilter('all');
-      setHeroExpSearch({ ...stamp, date: payload.checkInDate || undefined });
+      setHeroExpSearch({ ...stamp, guests: payload.guests, date: payload.checkInDate || undefined });
       setActiveTab('experiences');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (payload.marketMode === 'services') {
@@ -1824,10 +1811,11 @@ function AppContent() {
     // filter tweaks only replace the current one.
     const pageKey = `${activeTab}|${activeProjectId || ''}`;
     if (lastPageKeyRef.current && lastPageKeyRef.current !== pageKey && !restoringHistoryRef.current) {
-      window.history.pushState({ pageKey }, '', nextUrl);
+      window.history.pushState({ pageKey, search: nextSearch.current }, '', nextUrl);
     } else {
-      window.history.replaceState({ pageKey }, '', nextUrl);
+      window.history.replaceState({ ...window.history.state, pageKey, search: nextSearch.current ?? window.history.state?.search }, '', nextUrl);
     }
+    nextSearch.current = undefined;
     if (lastPageKeyRef.current !== pageKey) {
       track('tab_view', { tab: activeTab, destination: activeDestinationId });
       if (activeProjectId) track('project_view', { project: activeProjectId });
@@ -1878,7 +1866,7 @@ function AppContent() {
     investmentSection,
   ]);
 
-  if (dbLoading) {
+  if (dbLoading && activeTab !== 'home') {
     return (
       <div className="min-h-screen bg-[#FAF8F4] flex flex-col items-center justify-center p-6 text-center text-[#14171A]">
         <RotateCw className="w-7 h-7 text-[#0F4C4C] animate-spin mb-4" strokeWidth={1.75} />
@@ -1929,6 +1917,17 @@ function AppContent() {
     { id: 'provider', label: t('Партнёр', 'Provider') },
     ...(isAdmin ? [{ id: 'admin' as PlatformRole, label: t('Админ', 'Admin') }] : []),
   ];
+
+  const catalogNotice = preview ? (
+    <p role="status" className="p-3 text-center">{t('Демонстрационный каталог', 'Demo catalog')}</p>
+  ) : catalogError ? (
+    <div role="alert" className="p-3 text-center">
+      {t('Каталог временно недоступен.', 'Catalog temporarily unavailable.')}
+      <button className="ml-3 underline" onClick={() => void loadWorkspaceData(firebaseUser, activeDestinationId)}>
+        {t('Повторить', 'Retry')}
+      </button>
+    </div>
+  ) : null;
 
   const userInitials = (profile?.name || firebaseUser?.displayName || 'G')
     .split(' ')
@@ -2703,7 +2702,7 @@ function AppContent() {
           </div>
         )}
 
-        {isAdmin && (!catalogSeeded || fleetNeedsSync) && (
+        {preview && isAdmin && (!catalogSeeded || fleetNeedsSync) && (
           <div className="bg-[#FDF6E9] border-b border-[#C89B3C]/30 px-6 py-3">
             <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-2.5 text-[#14171A]">
@@ -2830,6 +2829,7 @@ function AppContent() {
             onCancelRequest={handleCancelEmergency}
           />
 
+          {activeTab !== 'home' && catalogNotice}
           {/* Active View */}
           <div className="min-h-[540px] space-y-12">
             <Suspense
@@ -2843,13 +2843,14 @@ function AppContent() {
               {activeTab === 'home' && (
                 <motion.div
                   key="home_tab"
-                  initial={{ opacity: 0, y: 6 }}
+                  initial={false}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16 }}
                   className="space-y-10"
                 >
                       <FirstScreenConcierge
+                        initialSearch={window.history.state?.draft}
                         activeRole={activeRole}
                         activeDestination={activeDestination}
                         destinations={destinations}
@@ -2874,7 +2875,7 @@ function AppContent() {
                           experiences: marketplaceStats.experiences,
                           services: marketplaceStats.services,
                         }}
-                        onSeeAllInGroup={(group, query) => {
+                        onSeeAllInGroup={(group, criteria) => {
                           if (group === 'situations') {
                             setActiveTab('situations');
                             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2882,16 +2883,16 @@ function AppContent() {
                           }
                           const mode = group === 'rentals' ? 'rent' : group;
                           routeHeroSearch({
-                            query,
-                            checkInDate: '',
-                            checkOutDate: '',
-                            guests: 2,
+                            ...criteria,
                             marketMode: mode,
                             timestamp: Date.now(),
                           });
                         }}
-                        onOpenSearchHit={(hit, query) => {
+                        onOpenSearchHit={(hit, criteria) => {
                           if (hit.group === 'rentals' && propertyComplexes.some((c) => c.id === hit.id)) {
+                            const search = { ...criteria, marketMode: 'rent' as const };
+                            nextSearch.current = search;
+                            setHeroSearchRequest(search);
                             setActiveTab('stays');
                             setRealEstateView('projects');
                             setActiveProjectId(hit.id);
@@ -2905,16 +2906,15 @@ function AppContent() {
                           }
                           const mode = hit.group === 'rentals' ? 'rent' : hit.group;
                           routeHeroSearch({
-                            query: hit.title || query,
-                            checkInDate: '',
-                            checkOutDate: '',
-                            guests: 2,
+                            ...criteria,
+                            query: hit.title || criteria.query,
                             marketMode: mode,
                             timestamp: Date.now(),
                           });
                         }}
                       />
 
+                      {catalogNotice}
                       <MarketplaceGrid
                         stats={marketplaceStats}
                         staffLabel={
@@ -3588,7 +3588,7 @@ function AppContent() {
                   <span>{t('SOS 24/7', '24/7 Emergency SOS')}</span>
                 </button>
 
-                {isAdmin && (
+                {preview && isAdmin && (
                   <button
                     type="button"
                     disabled={seedingCatalog}

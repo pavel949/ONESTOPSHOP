@@ -182,6 +182,10 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
         phaseId,
         skipPriceJumps: skipJumps,
         sourceLabel,
+        onProgress: (done, total) => setNotice(t(
+          `Сохранено ${done} из ${total}. При сбое повторите импорт с теми же настройками.`,
+          `Saved ${done} of ${total}. Retry with the same settings if interrupted.`
+        )),
       });
       await saveImportSource(project.id, project.ownerId, { url, mapping: mapping as Record<string, number>, buildingId: buildingId || undefined, priceToUsd });
       await load(project.id);
@@ -375,7 +379,9 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
             {journal.map((j) => (
               <li key={j.id} className="rounded-lg border border-slate-200 p-2">
                 <p className="font-medium">
-                  {j.sourceLabel} · {t('новых', 'new')} {j.counts.new} · {t('статус', 'status')} {j.counts.status} · {t('цена', 'price')} {j.counts.price}
+                  {j.sourceLabel} {j.counts.total != null && (
+                    <span>{j.id.split('_')[1]?.slice(0, 8)} · {j.counts.done}/{j.counts.total}</span>
+                  )} · {t('новых', 'new')} {j.counts.new} · {t('статус', 'status')} {j.counts.status} · {t('цена', 'price')} {j.counts.price}
                 </p>
                 {j.lines.length > 0 && (
                   <details><summary className="cursor-pointer text-slate-500">{t('Подробности', 'Details')}</summary><p className="mt-1 text-slate-600">{j.lines.join(' · ')}</p></details>

@@ -920,7 +920,7 @@ export interface ImportJournalEntry {
   ownerId: string;
   appliedBy: string;
   sourceLabel: string;
-  counts: { new: number; status: number; price: number; details: number; blocked: number; missing: number };
+  counts: { new: number; status: number; price: number; details: number; blocked: number; missing: number; done?: number; total?: number };
   /** Short human lines ("B304: available -> sold"), capped. */
   lines: string[];
   appliedAt?: unknown;

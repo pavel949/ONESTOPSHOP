@@ -1,7 +1,9 @@
+import { fingerprint, operation } from '../domain/intent';
 import {
   collection,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
   limit,
   orderBy,
@@ -160,25 +162,40 @@ export async function applyUnitImport(input: ApplyInput): Promise<ApplyResult> {
     for (const id of stampOnly) {
       ops.push((b) => b.update(doc(db, 'properties', pid, 'units', id), { syncedAt: today, updatedAt: serverTimestamp() }));
     }
+    const appliedBy = auth.currentUser?.uid ?? '';
+    const key = await fingerprint([pid, appliedBy, input.ownerId, input.sourceLabel,
+      input.buildingId, input.phaseId, toWrite, stampOnly]);
+    const job = operation('import:' + key);
+    let journalId = '';
+    // Each immutable receipt is committed atomically with its rows. A retry
+    // can resume after a lost acknowledgement without reapplying old prices.
     for (let i = 0; i < ops.length; i += CHUNK) {
-      const batch = writeBatch(db);
-      for (const op of ops.slice(i, i + CHUNK)) op(batch);
-      await batch.commit();
-      done += Math.min(CHUNK, ops.length - i);
+      const end = Math.min(i + CHUNK, total);
+      journalId = `imp_${job.id}_${i}`;
+      const receipt = doc(db, 'properties', pid, 'imports', journalId);
+      if (!(await getDocFromServer(receipt)).exists()) {
+        const batch = writeBatch(db);
+        for (const op of ops.slice(i, end)) op(batch);
+        const changes = toWrite.slice(i, end);
+        const count = (kind: UnitChange['kind']) => changes.filter(c => c.kind === kind).length;
+        batch.set(receipt, {
+          id: journalId, propertyId: pid, ownerId: input.ownerId, appliedBy,
+          sourceLabel: input.sourceLabel.slice(0, 200),
+          counts: {
+            new: count('new'), status: count('status'), price: count('price'), details: count('details'),
+            blocked: i === 0 ? input.diff.counts.blocked : 0,
+            missing: i === 0 ? input.diff.counts.missing : 0,
+            done: end, total,
+          },
+          lines: journalLines(input.diff, changes),
+          appliedAt: serverTimestamp(),
+        });
+        await batch.commit();
+      }
+      done = end;
       input.onProgress?.(done, total);
     }
-    const journalId = `imp_${Date.now()}`;
-    const c = input.diff.counts;
-    await setDoc(doc(db, 'properties', pid, 'imports', journalId), {
-      id: journalId,
-      propertyId: pid,
-      ownerId: input.ownerId,
-      appliedBy: auth.currentUser?.uid ?? '',
-      sourceLabel: input.sourceLabel.slice(0, 200),
-      counts: { new: c.new, status: c.status, price: c.price, details: c.details, blocked: c.blocked, missing: c.missing },
-      lines: journalLines(input.diff, toWrite),
-      appliedAt: serverTimestamp(),
-    });
+    job.complete();
     return { written: total, journalId };
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `properties/${pid}/units`);

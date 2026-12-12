@@ -1,0 +1,191 @@
+[
+  {
+    "mode": "Везде",
+    "q": "",
+    "before": [
+      "phuket",
+      "",
+      "2026-12-26",
+      "2027-01-02",
+      "4"
+    ],
+    "url": "?tab=home&lang=ru&dest=phuket&role=tourist",
+    "after": [
+      "phuket",
+      "",
+      "2026-12-26",
+      "2027-01-02",
+      "4"
+    ],
+    "scroll": 0
+  },
+  {
+    "mode": "Везде",
+    "q": "zzzz999xyz",
+    "before": [
+      "phuket",
+      "zzzz999xyz",
+      "2026-12-26",
+      "2027-01-02",
+      "4"
+    ],
+    "url": "?tab=home&lang=ru&dest=phuket&role=tourist",
+    "after": [
+      "phuket",
+      "zzzz999xyz",
+      "2026-12-26",
+      "2027-01-02",
+      "4"
+    ],
+    "scroll": 0
+  },
+  {
+    "mode": "Везде",
+    "q": "Bangtao",
+    "before": [
+      "phuket",
+      "Bangtao",
+      "2026-12-26",
+      "2027-01-02",
+      "4"
+    ],
+    "url": "?tab=experiences&lang=ru&dest=phuket&role=tourist",
+    "after": [
+      "on",
+      "Bangtao",
+      "2026-12-26",
+      "requested",
+      "all",
+      "featured",
+      "on",
+      "on"
+    ],
+    "scroll": 0,
+    "reload": [
+      "on",
+      "Bangtao",
+      "2026-12-26",
+      "requested",
+      "all",
+      "featured",
+      "on",
+      "on"
+    ],
+    "back": [
+      "phuket",
+      "Bangtao",
+      "2026-12-26",
+      "2027-01-02",
+      "4"
+    ]
+  },
+  {
+    "mode": "Аренда жилья",
+    "q": "Bangtao",
+    "before": [
+      "phuket",
+      "Bangtao",
+      "2026-12-26",
+      "2027-01-02",
+      "4"
+    ],
+    "url": "?tab=stays&lang=ru&dest=phuket&role=tourist",
+    "after": [],
+    "scroll": 0,
+    "reload": [
+      "Bangtao",
+      "recommended"
+    ],
+    "back": [
+      "phuket",
+      "Bangtao",
+      "2026-12-26",
+      "2027-01-02",
+      "4"
+    ]
+  },
+  {
+    "mode": "Покупка и ROI",
+    "q": "Layan",
+    "before": [
+      "phuket",
+      "Layan"
+    ],
+    "url": "?tab=investments&lang=ru&dest=phuket&role=tourist&inv=new_builds",
+    "after": [
+      "Layan"
+    ],
+    "scroll": 0,
+    "reload": [
+      "Layan"
+    ],
+    "back": [
+      "phuket",
+      "Layan"
+    ]
+  },
+  {
+    "mode": "Яхты и туры",
+    "q": "",
+    "before": [
+      "phuket",
+      "",
+      "2026-12-26"
+    ],
+    "url": "?tab=experiences&lang=ru&dest=phuket&role=tourist",
+    "after": [
+      "on",
+      "",
+      "2026-12-26",
+      "requested",
+      "all",
+      "featured",
+      "on",
+      "on"
+    ],
+    "scroll": 0,
+    "reload": [
+      "on",
+      "",
+      "2026-12-26",
+      "requested",
+      "all",
+      "featured",
+      "on",
+      "on"
+    ],
+    "back": [
+      "phuket",
+      "",
+      "2026-12-26"
+    ]
+  },
+  {
+    "mode": "Сервисы и авто",
+    "q": "виза",
+    "before": [
+      "phuket",
+      "виза"
+    ],
+    "url": "?tab=services&lang=ru&dest=phuket&role=tourist",
+    "after": [
+      "виза",
+      "all",
+      "all",
+      "All",
+      "all"
+    ],
+    "scroll": 0,
+    "reload": [
+      "виза",
+      "all",
+      "all",
+      "All",
+      "all"
+    ],
+    "back": [
+      "phuket",
+      "виза"
+    ]
+  }
+]

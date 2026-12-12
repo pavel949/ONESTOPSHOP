@@ -252,7 +252,7 @@ async function bookingRuleViolation(inv: InvoiceDoc): Promise<string | null> {
   if (!propertySnap.exists) return null;
 
   const range = stayRange(b.checkInDate || '', Number(b.durationMonths) || 0, b.durationUnit === 'days' ? 'days' : 'months');
-  if (!range) return null;
+  if (!range) return 'Invalid booking interval';
   const minDays = minAllowedStayDays(propertySnap.data()!.legal);
   if (range.days < minDays) return `Stay is shorter than the ${minDays}-day minimum for this property`;
 

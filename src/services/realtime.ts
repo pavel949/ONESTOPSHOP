@@ -66,9 +66,9 @@ export interface OpsSetters {
 
 export function subscribeUserOps(uid: string, isAdmin: boolean, set: OpsSetters): Unsubscribe {
   const c = (name: string) => collection(db, name);
-  const mine = (name: string, field = 'userId', n = 50) =>
-    query(c(name), where(field, '==', uid), limit(n));
-  const all = (name: string) => query(c(name), limit(100));
+  const mine = (name: string, field = 'userId') =>
+    query(c(name), where(field, '==', uid));
+  const all = (name: string) => query(c(name));
 
   const unsubs: Unsubscribe[] = [];
   const add = (queries: Query[], setter?: Setter<any>) => {
@@ -82,10 +82,10 @@ export function subscribeUserOps(uid: string, isAdmin: boolean, set: OpsSetters)
     set.serviceTickets
   );
   add(
-    isAdmin ? [query(c('enquiries'), limit(120))] : [mine('enquiries'), mine('enquiries', 'targetOwnerId')],
+    isAdmin ? [all('enquiries')] : [mine('enquiries'), mine('enquiries', 'targetOwnerId')],
     set.enquiries
   );
-  add(isAdmin ? [all('emergencyRequests')] : [mine('emergencyRequests', 'userId', 30)], set.emergencyRequests);
+  add(isAdmin ? [all('emergencyRequests')] : [mine('emergencyRequests', 'userId')], set.emergencyRequests);
 
   if (set.notifications) {
     const notes = set.notifications;

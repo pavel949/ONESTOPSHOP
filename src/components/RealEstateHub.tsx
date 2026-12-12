@@ -1,3 +1,4 @@
+import { minAllowedStayDays, stayRange } from '../domain/realEstate';
 import { isForSale } from '../domain/buySearch';
 import React, { useEffect, useMemo, useState } from 'react';
 import MarketplacePageHeader from './MarketplacePageHeader';
@@ -758,10 +759,13 @@ export default function RealEstateHub({
   }, [activeComplex, activeStay, selectedUnit, checkInDate, durationCount, guestsCount, modalActionMode, bookings]);
 
   const effectiveNightlyRate = canonicalQuote.avgNightlyUsd;
-  const minNightsRequired =
-    modalActionMode === 'rent_short' ? canonicalQuote.minNightsRequired : 1;
+  const monthlyRange = modalActionMode === 'rent_long' && activeComplex
+    ? stayRange(checkInDate, durationCount, 'months') : null;
+  const minNightsRequired = modalActionMode === 'rent_short'
+    ? canonicalQuote.minNightsRequired : minAllowedStayDays(activeComplex?.legal);
   const belowMinNights =
-    modalActionMode === 'rent_short' && canonicalQuote.belowMinNights;
+    (modalActionMode === 'rent_short' && canonicalQuote.belowMinNights) ||
+    (modalActionMode === 'rent_long' && Boolean(activeComplex) && (!monthlyRange || monthlyRange.days < minNightsRequired));
   const aboveMaxNights =
     modalActionMode === 'rent_short' && canonicalQuote.aboveMaxNights;
   const violatesAdvanceNotice =
@@ -2920,13 +2924,18 @@ export default function RealEstateHub({
                           <button
                             type="button"
                             onClick={() => {
+                              if (modalActionMode === 'rent_long') {
+                                setDurationCount(durationCount + 1);
+                                setActionError(null);
+                                return;
+                              }
                               setDurationCount(minNightsRequired);
                               setCheckOutDate(addDaysIso(checkInDate, minNightsRequired));
                               setActionError(null);
                             }}
                             className="text-[#0F4C4C] font-semibold underline shrink-0 cursor-pointer"
                           >
-                            {t(`Выбрать ${minNightsRequired} ноч.`, `Set ${minNightsRequired}n`)}
+                            {modalActionMode === 'rent_long' ? t('Добавить месяц', 'Add a month') : t(`Выбрать ${minNightsRequired} ноч.`, `Set ${minNightsRequired}n`)}
                           </button>
                         </div>
                       )}

@@ -48,21 +48,26 @@ export function minAllowedStayDays(legal?: LegalProfile): number {
   return legal?.rentalLicense === 'hotel_licensed' && legal.reviewedAt ? 1 : THAI_RULES.hotelActMinStayDays;
 }
 
-/** [start, end) of a booking in ISO dates. A month counts as 30 days when checking stay length. */
+/** [start, end) of a booking in ISO dates. Clamp a calendar month to its last valid day. */
 export function stayRange(
   checkInDate: string,
   count: number,
   unit: 'days' | 'months'
 ): { start: string; end: string; days: number } | null {
   const start = new Date(`${checkInDate}T00:00:00Z`);
-  if (Number.isNaN(start.getTime()) || !(count > 0)) return null;
+  if (!Number.isInteger(count) || count <= 0 || Number.isNaN(start.getTime()) ||
+      start.toISOString().slice(0, 10) !== checkInDate) return null;
   const end = new Date(start);
-  if (unit === 'months') end.setUTCMonth(end.getUTCMonth() + count);
-  else end.setUTCDate(end.getUTCDate() + count);
+  if (unit === 'months') {
+    end.setUTCDate(1);
+    end.setUTCMonth(end.getUTCMonth() + count + 1, 0);
+    end.setUTCDate(Math.min(start.getUTCDate(), end.getUTCDate()));
+  } else end.setUTCDate(end.getUTCDate() + count);
+  if (!Number.isFinite(end.getTime())) return null;
   return {
     start: start.toISOString().slice(0, 10),
     end: end.toISOString().slice(0, 10),
-    days: unit === 'months' ? count * 30 : count,
+    days: (end.getTime() - start.getTime()) / 86_400_000,
   };
 }
 

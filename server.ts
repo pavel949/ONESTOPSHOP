@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import express from 'express';
 import path from 'path';
 import crypto from 'crypto';
@@ -620,6 +621,14 @@ async function startServer() {
       getApprovedProjectSummary,
       process.env.APP_URL
     );
+    app.get(/^\/assets\/[a-zA-Z0-9_.-]+\.(js|css)$/, (req, res, next) => {
+      res.vary('Accept-Encoding');
+      const compressed = path.join(distPath, req.path + '.gz');
+      if (!req.acceptsEncodings('gzip') || !existsSync(compressed)) return next();
+      res.type(req.path.endsWith('.js') ? 'application/javascript' : 'text/css');
+      res.setHeader('Content-Encoding', 'gzip');
+      res.sendFile(compressed, { immutable: true, maxAge: '1y' });
+    });
     app.use(express.static(distPath));
     app.get('*', (req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));

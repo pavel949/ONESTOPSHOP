@@ -37,6 +37,7 @@ export interface PageRequest {
   tab?: string;
   lang?: string;
   project?: string;
+  dest?: string;
 }
 
 /** Only known tabs and well-formed ids are honoured; everything else falls back to the home page. */
@@ -112,6 +113,23 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
   const extra = useProject
     ? [useProject.developer, useProject.area, useProject.completionQuarter].filter(Boolean).map((x) => escapeHtml(String(x))).join(' · ')
     : '';
+  // Paint the same high-priority image before the JS clients initialise.
+  const preload = html.match(/<link rel="preload" as="image" href="(\/assets\/hero_phuket_villa_[\w-]+\.webp)"[^>]*>/);
+  const home = (!req.tab || req.tab === 'home') && (!req.dest || req.dest === 'phuket');
+  if (preload && !home) html = html.replace(preload[0], '');
+  if (home && preload) {
+    const heading = lang === 'ru' ? 'Жильё и услуги · Пхукет' : 'Homes and services · Phuket';
+    const intro = `<div id="root"><header class="launch-header">One-Stop Abroad</header>
+      <main class="launch-home">
+        <img src="${preload[1]}" fetchpriority="high" alt=""/>
+        <div><h1>${heading}</h1><p>${lang === 'ru' ? 'Аренда, покупка, туры и помощь на месте.' : 'Rent, buy, explore and get local support.'}</p>
+          <nav>${['stays', 'experiences', 'services', 'investments'].map(key =>
+            `<a href="/?tab=${key}&amp;lang=${lang}">${escapeHtml(h1For(key as MetaTab, lang))}</a>`
+          ).join('')}</nav>
+        </div>
+      </main></div>`;
+    return html.replace('<div id="root"></div>', () => intro);
+  }
   const block = `<div id="root"><main><h1>${h1}</h1><p>${desc}</p>${extra ? `<p>${extra}</p>` : ''}</main></div>`;
   return html.replace('<div id="root"></div>', () => block);
 }
@@ -125,7 +143,7 @@ export function registerPrerender(
   app.get('/', async (req: Request, res: Response, next) => {
     try {
       const origin = publicOrigin(appUrl, req.get('host'), req.protocol);
-      const q = { tab: String(req.query.tab ?? ''), lang: String(req.query.lang ?? ''), project: String(req.query.project ?? '') };
+      const q = { dest: String(req.query.dest ?? ''), tab: String(req.query.tab ?? ''), lang: String(req.query.lang ?? 'ru'), project: String(req.query.project ?? '') };
       const { projectId } = normalizeRequest(q);
       let project: ProjectSummary | null = null;
       if (projectId) {

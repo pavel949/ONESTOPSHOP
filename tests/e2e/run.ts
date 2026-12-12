@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 
 /** Starts the Vite dev server, waits for it, runs the browser tests and stops the server it started. */
 const PORT = process.env.E2E_PORT || '5199';
-const server = spawn('npx', ['vite', '--port', PORT, '--strictPort'], { stdio: 'ignore', detached: false });
+const server = spawn('npx', ['vite', '--port', PORT, '--strictPort'], { stdio: 'ignore', detached: false, env: { ...process.env, VITE_CATALOG_PREVIEW: 'true' } });
 
 async function waitUp(): Promise<void> {
   for (let i = 0; i < 60; i += 1) {

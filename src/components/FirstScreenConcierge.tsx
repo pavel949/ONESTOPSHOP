@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Search,
   MapPin,
@@ -43,6 +43,7 @@ export interface HeroSearchPayload {
 }
 
 interface FirstScreenConciergeProps {
+  initialSearch?: HeroSearchPayload;
   activeRole: PlatformRole;
   activeDestination: DestinationConfig | undefined;
   destinations?: DestinationConfig[];
@@ -55,8 +56,8 @@ interface FirstScreenConciergeProps {
   onHeroSearch?: (payload: HeroSearchPayload) => void;
   /** Catalogue to search across all marketplaces as the user types. */
   searchSources?: SearchSources;
-  onOpenSearchHit?: (hit: SearchHit, query: string) => void;
-  onSeeAllInGroup?: (group: MarketGroup, query: string) => void;
+  onOpenSearchHit?: (hit: SearchHit, criteria: HeroSearchPayload) => void;
+  onSeeAllInGroup?: (group: MarketGroup, criteria: HeroSearchPayload) => void;
   /** Live size of each marketplace, shown on the tabs and in the preview strip. */
   marketStats?: Partial<Record<'rent' | 'buy' | 'experiences' | 'services', { count: number; fromUsd?: number; unit?: 'night' | 'item' | 'total' }>>;
 }
@@ -90,6 +91,7 @@ export default function FirstScreenConcierge({
   onNavigateAction,
   onOpenQuiz,
   onOpenSos,
+  initialSearch,
   onHeroSearch,
   searchSources,
   onOpenSearchHit,
@@ -106,15 +108,24 @@ export default function FirstScreenConcierge({
   );
   const heroPhoto = DESTINATION_HERO_MEDIA[destId] || DESTINATION_HERO_MEDIA.phuket;
 
-  const [query, setQuery] = useState('');
-  const [checkInDate, setCheckInDate] = useState(() => getDefaultIsoOffset(14));
-  const [checkOutDate, setCheckOutDate] = useState(() => getDefaultIsoOffset(21));
-  const [guests, setGuests] = useState(2);
-  const [marketMode, setMarketMode] = useState<MarketMode>('all');
+  const [query, setQuery] = useState(initialSearch?.query ?? '');
+  const [checkInDate, setCheckInDate] = useState(() => initialSearch?.checkInDate || getDefaultIsoOffset(14));
+  const [checkOutDate, setCheckOutDate] = useState(() => initialSearch?.checkOutDate || getDefaultIsoOffset(21));
+  const [guests, setGuests] = useState(initialSearch?.guests ?? 2);
+  const [marketMode, setMarketMode] = useState<MarketMode>(initialSearch?.marketMode ?? 'all');
   const ui = MODE_UI[marketMode];
   const { formatPrice } = useCurrency();
-  const [buy, setBuy] = useState<BuyCriteria>(EMPTY_BUY_CRITERIA);
-  const digestRef = useRef<HTMLDivElement>(null);
+  const [buy, setBuy] = useState<BuyCriteria>(initialSearch?.buy ?? EMPTY_BUY_CRITERIA);
+  const [hint, setHint] = useState(false);
+  const criteria = (): HeroSearchPayload => ({
+    query: query.trim(), checkInDate, checkOutDate, guests, marketMode, buy, timestamp: Date.now(),
+  });
+
+  // Store search text only in this tab's history, never in a shareable URL.
+  useEffect(() => {
+    window.history.replaceState({ ...window.history.state, draft: criteria() }, '');
+    setHint(false);
+  }, [query, checkInDate, checkOutDate, guests, marketMode, buy]);
   const toggle = <T,>(list: T[], v: T): T[] => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   // Choosing any concrete filter cancels "recommend something", and vice versa.
   const setBuyField = (patch: Partial<BuyCriteria>) => setBuy((b) => ({ ...b, ...patch, advise: false }));
@@ -144,7 +155,7 @@ export default function FirstScreenConcierge({
     const text = query.trim();
     if (text.length < 2 || !federated) return undefined;
     const total = (Object.values(federated.totals) as number[]).reduce((sum, n) => sum + n, 0);
-    const timer = window.setTimeout(() => track('search_submit', { query: text.toLowerCase(), results: total }), 1200);
+    const timer = window.setTimeout(() => track('search_submit', { results: total }), 1200);
     return () => window.clearTimeout(timer);
   }, [query, federated]);
 
@@ -167,8 +178,8 @@ export default function FirstScreenConcierge({
   const handleSubmitSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (marketMode === 'all' && query.trim().length < 2) {
-      // Nothing typed: the overview of every marketplace is already on screen, bring it into view.
-      digestRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setHint(true);
+      document.getElementById('hero-search-query')?.focus();
       return;
     }
     if (marketMode === 'all' && federated && onSeeAllInGroup) {
@@ -177,10 +188,11 @@ export default function FirstScreenConcierge({
         federated.totals[b] > federated.totals[a] ? b : a
       );
       if (federated.totals[best] > 0) {
-        onSeeAllInGroup(best, query.trim());
+        onSeeAllInGroup(best, criteria());
         return;
       }
     }
+    if (marketMode === 'all') return; // FederatedResults already explains an empty result.
     onHeroSearch?.({
       query: query.trim(),
       checkInDate,
@@ -237,20 +249,21 @@ export default function FirstScreenConcierge({
   return (
     <section aria-label={t('Главный экран и поиск', 'Hero & Search')} className="space-y-4">
       {/* CINEMATIC EDITORIAL HERO */}
-      <div className="relative rounded-3xl overflow-visible bg-[#14171A] min-h-[450px] md:min-h-[490px] flex flex-col justify-end shadow-[0_20px_50px_rgba(20,23,26,0.12)]">
+      <div className="relative rounded-3xl overflow-visible bg-[#14171A] min-h-[min(600px,70svh)] sm:min-h-[490px] flex flex-col justify-center sm:justify-end shadow-[0_20px_50px_rgba(20,23,26,0.12)]">
         {/* Sunlit Architectural Backdrop inside clipped container */}
         <div className="absolute inset-0 rounded-3xl overflow-hidden">
           <img
             src={heroPhoto}
+            fetchPriority="high"
             alt={`${destName}, ${destCountry}`}
             referrerPolicy="no-referrer"
-            className="w-full h-full object-cover object-center scale-[1.01]"
+            className="w-full h-full object-cover object-center"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#0E1315]/92 via-[#0E1315]/48 to-[#0E1315]/25" />
         </div>
 
         {/* Content Overlay */}
-        <div className="relative z-20 p-6 sm:p-8 md:p-11 lg:p-12 space-y-6">
+        <div className="relative z-20 p-4 sm:p-8 md:p-11 lg:p-12 space-y-4 sm:space-y-6">
           <div className="max-w-3xl space-y-3">
             <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-medium text-white/90">
               <span>
@@ -269,6 +282,8 @@ export default function FirstScreenConcierge({
             </div>
 
             <h1 className="text-display text-white">
+              <span className="sm:hidden">{t('Жильё и услуги', 'Homes and services')} · {destName}</span>
+              <span className="hidden sm:inline">
               {lang === 'ru' ? (
                 <>
                   Жильё, сервис и{' '}
@@ -286,9 +301,11 @@ export default function FirstScreenConcierge({
                   abroad — backed by our on-island team
                 </>
               )}
+              </span>
             </h1>
 
-            <p className="text-sm sm:text-base text-white/85 max-w-2xl leading-relaxed">
+            <p className="sm:hidden text-sm text-white">{t('Аренда, покупка, туры и помощь на месте.', 'Rent, buy, explore and get local support.')}</p>
+            <p className="hidden sm:block text-base text-white/85 max-w-2xl leading-relaxed">
               {t(
                 'Проверенные виллы, аренда авто, яхты, юристы и поддержка 24/7. Всё в одном месте, с одной командой.',
                 'Verified villas, residential complexes, chauffeur & car rentals, private yachts, and 24/7 local assistance in one unified ecosystem.'
@@ -580,6 +597,9 @@ export default function FirstScreenConcierge({
                 ))}
               </div>
             )}
+            {hint && <p role="status" className="px-3 py-2 text-sm text-[#0F4C4C]">
+              {t('Введите хотя бы два символа или выберите раздел, чтобы посмотреть все варианты.', 'Enter at least two characters or select a category to see all options.')}
+            </p>}
           </form>
           {marketMode !== 'all' && query.trim().length < 2 && stat && stat.count > 0 && (
             <button
@@ -608,8 +628,8 @@ export default function FirstScreenConcierge({
               query={query}
               groups={scoped.groups}
               totals={scoped.totals}
-              onOpenHit={(hit) => onOpenSearchHit?.(hit, query)}
-              onSeeAll={(group) => onSeeAllInGroup?.(group, query)}
+              onOpenHit={(hit) => onOpenSearchHit?.(hit, criteria())}
+              onSeeAll={(group) => onSeeAllInGroup?.(group, criteria())}
             />
           )}
         </div>
