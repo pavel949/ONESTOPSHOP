@@ -1,3 +1,4 @@
+import DirectDesk from './DirectDesk';
 import ServiceFulfillment from './ServiceFulfillment';
 import { authHeaders as offlineHeaders } from '../services/ledgerClient';
 import OfflineDesk from './OfflineDesk';
@@ -1280,6 +1281,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             transition={{ duration: 0.16 }}
             className="grid grid-cols-1 lg:grid-cols-3 gap-6"
           >
+            <div className="lg:col-span-3 min-w-0"><DirectDesk role="supplier" account={currentUid} /></div>
             <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 lg:col-span-2">
               <div>
                 <h3 className="text-card text-[#14171A]">
@@ -2535,6 +2537,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             transition={{ duration: 0.16 }}
             className="space-y-6"
           >
+            {isAdmin && <DirectDesk role="admin" account={currentUid} />}
             {isAdmin && <OfflineDesk onRefresh={onRefresh} t={t} account={currentUid} />}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">

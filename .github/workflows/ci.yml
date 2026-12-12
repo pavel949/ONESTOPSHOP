@@ -38,3 +38,13 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Browser smoke tests (phone and desktop)
         run: npm run test:e2e
+      - name: Offline cashier and supplier fulfillment (emulators)
+        run: |
+          export OFFLINE_CHROMIUM="$(node -p "require('playwright').chromium.executablePath()")"
+          npm run test:offline
+      - name: Direct supplier payments and configuration checks (emulators)
+        run: npm run test:direct
+      - name: Three-role direct commission flow in Chromium
+        run: |
+          export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+          npm run test:direct:browser

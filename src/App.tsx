@@ -3102,6 +3102,7 @@ function AppContent() {
                   transition={{ duration: 0.16 }}
                 >
                   <ServicesMarketplace
+                    onGoToMyHub={() => setActiveTab("crm-profile")}
                     providers={market.providers}
                     catalogOfferings={market.services}
                     catalogVerticals={catalogVerticals}

@@ -1,0 +1,105 @@
+{
+  "base": "8448199",
+  "branch": "feature/supplier-commission",
+  "environment": "demo-onestop, Auth/Firestore/Storage emulators and local Chromium, synthetic test identities and payments, separate runs",
+  "suites": {
+    "domain": {
+      "tests": 95,
+      "pass": 95,
+      "fail": 0,
+      "skipped": 0
+    },
+    "search": {
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "skipped": 0
+    },
+    "server": {
+      "tests": 16,
+      "pass": 16,
+      "fail": 0,
+      "skipped": 0
+    },
+    "rules": {
+      "tests": 74,
+      "pass": 74,
+      "fail": 0,
+      "skipped": 0
+    },
+    "ledger": {
+      "tests": 34,
+      "pass": 34,
+      "fail": 0,
+      "skipped": 0
+    },
+    "offline": {
+      "tests": 6,
+      "pass": 6,
+      "fail": 0,
+      "skipped": 0
+    },
+    "storage": {
+      "tests": 3,
+      "pass": 3,
+      "fail": 0,
+      "skipped": 0
+    },
+    "smoke": {
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "skipped": 0
+    },
+    "direct": {
+      "tests": 11,
+      "pass": 11,
+      "fail": 0,
+      "skipped": 0
+    },
+    "preflight": {
+      "tests": 2,
+      "pass": 2,
+      "fail": 0,
+      "skipped": 0
+    }
+  },
+  "passed": 255,
+  "additionalBrowserFlow": {
+    "result": "PASS",
+    "producer": "tests/directBrowser.mts",
+    "buyerWidth": 390,
+    "supplierWidth": 768,
+    "adminWidth": 1280,
+    "orderUsd": 200,
+    "incorrectAmountRejected": 201,
+    "commissionUsd": 20,
+    "receiptsUsd": [
+      5,
+      15
+    ],
+    "debtUsd": 0,
+    "steps": [
+      "buyer creation",
+      "order messages",
+      "Принять заказ",
+      "Подтвердить получение оплаты",
+      "Отметить выполненным",
+      "Открыть спор",
+      "Закрыть спор без возврата",
+      "Подтвердить получение услуги",
+      "Сообщить об уплате комиссии",
+      "Подтвердить поступление комиссии",
+      "Подтвердить поступление комиссии",
+      "full UI cycle, 3 roles, 2 commission receipts"
+    ]
+  },
+  "typecheck": "PASS",
+  "build": "PASS",
+  "warnings": [
+    "storage.rules:27 open read",
+    "Vite chunk size"
+  ],
+  "configuration": "BLOCKED for live use: credentials, signing secret, production mode and bank details absent. Preflight tests use temporary synthetic inputs.",
+  "productionModified": false
+}

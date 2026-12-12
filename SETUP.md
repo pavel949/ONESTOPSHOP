@@ -4,13 +4,17 @@
 В AI Studio они задаются в **Settings → Secrets** (имя секрета = имя переменной). Локально — в `.env`
 по образцу `.env.example`.
 
-Без ключей приложение работает в демо-режиме: каталоги, поиск, корзина и кабинет открываются,
-оплата симулируется, а эскроу-статусы пишет клиент. Каждый ключ включает свой кусок «боевой» логики.
+## Прямые платежи и офлайн-расчёты
 
-## 1. Firebase: подключение сервера (главное)
+* [Настройки владельца и проверка реквизитов](docs/commercial-launch-audit/30-OWNER-SETUP.md)
+* [Работа с заказами поставщика и его задолженностью](docs/commercial-launch-audit/31-DIRECT-COMMISSIONS.md)
+* [Платформа принимает платёж целиком](docs/commercial-launch-audit/29-OFFLINE-OPERATIONS.md)
 
-Это единственный шаг, который нужен, чтобы оплаты, эскроу, защита от овербукинга и уведомления
-выполнялись на сервере, а не в браузере.
+Оба офлайн-режима работают без Stripe. В production нужны работающая серверная БД и подпись. Без них оформление не готово. Используйте `npm run check:settlement` для проверки настроек. Демонстрационные данные предназначены только для разработки.
+
+## 1. Firebase: подключение сервера
+
+На проверяемой базе убедитесь, что правила, проект клиентского SDK и серверный проект согласованы. Принимайте заказы только после проверки полномочий и `/readyz`.
 
 1. Откройте [console.firebase.google.com](https://console.firebase.google.com) → проект
    `gen-lang-client-0840393886` (это проект, который создал AI Studio; он виден в `firebase-applet-config.json`).
@@ -35,11 +39,7 @@ AI Studio делает это не всегда.
 - **Firestore**: **Build → Firestore Database** → выберите базу
   `ai-studio-phuketonestopabr-…` (не `(default)`) → **Rules** → вставьте `firestore.rules` → **Publish**.
 
-Либо из терминала, если установлен `firebase-tools`:
-
-```bash
-npx firebase-tools deploy --only firestore:rules,storage --project gen-lang-client-0840393886
-```
+Для именованной базы сначала сверьте ID в клиентской конфигурации и цель публикации. Локальный firebase.json предназначен для эмуляторов. Выбор проекта без явного выбора базы не подтверждает правильность цели.
 
 ## 3. Остальные секреты
 
@@ -54,7 +54,7 @@ npx firebase-tools deploy --only firestore:rules,storage --project gen-lang-clie
 | `APP_URL` | Публичный адрес приложения | Возврат из Stripe после оплаты |
 | `BANK_WIRE_BANK_NAME`, `BANK_WIRE_SWIFT`, `BANK_WIRE_ACCOUNT_NAME`, `BANK_WIRE_ACCOUNT_NUMBER` | Реквизиты вашего расчётного счёта (все четыре) | Способ оплаты «Банк / SWIFT». Пока не заданы, в продакшене способ скрыт |
 | `THB_PER_USD` | Курс, по которому вы реально принимаете оплату | Сумма в батах на экране оплаты (по умолчанию 34.5) |
-| `ALLOW_SIMULATED_PAYMENTS` | `false` после запуска Stripe | Отключает демо-кнопку «Оплатить» |
+| `ALLOW_SIMULATED_PAYMENTS` | `false` в рабочем окружении | Отключает демо-кнопку «Оплатить» |
 
 `GOOGLE_MAPS_API_KEY` — браузерный ключ: сервер отдаёт его фронтенду через `/api/public-config`.
 Поэтому обязательно ограничьте его вашим доменом. Без него формы работают с подсказками по
@@ -77,8 +77,7 @@ npm test
 Порядок важен. Каждый пункт можно отметить галочкой.
 
 1. [ ] `FIREBASE_SERVICE_ACCOUNT_JSON` задан, в логе есть `[ledger] server-enforced settlement is active`,
-   а `/api/ledger/status` отвечает `serverEnforced: true`. Пока это не так, правила разрешают клиенту
-   самому ставить `escrow`.
+   а `/api/ledger/status` отвечает `serverEnforced: true`. При выключенном ledger для старых записей может действовать клиентский режим. Для новых прямых заказов запись через клиентский SDK закрыта.
 2. [ ] Опубликованы `firestore.rules` и `storage.rules` (раздел 2).
 3. [ ] Включены ежедневные бэкапы: Firebase console → Firestore → **Disaster recovery** → Scheduled backups
    (и Point-in-time recovery, если доступно).

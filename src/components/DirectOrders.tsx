@@ -1,0 +1,521 @@
+import React, { useState } from 'react';
+import type { DirectAction, DirectCommand, DirectOrder, DirectRole } from '../domain/direct';
+import { useLanguage } from '../i18n';
+import { usePaymentRails } from '../services/paymentRails';
+
+type Props = {
+  role: DirectRole;
+  rows: DirectOrder[];
+  run: (command: DirectCommand) => Promise<void>;
+};
+
+const cents = (value: number) => Math.round(value * 100);
+const balance = (row: DirectOrder) => (cents(row.commissionUsd) - cents(row.collectedUsd)) / 100;
+const money = (amount: number) => (Number.isFinite(amount) ? amount.toFixed(2) + ' USD' : '—');
+const referencePattern = /^[A-Za-z0-9][A-Za-z0-9 ./_:-]{3,127}$/;
+const button =
+  'min-h-11 rounded-lg border border-teal-800 px-3 py-2 font-semibold text-teal-900 disabled:opacity-50';
+const field = 'block mt-1 w-full rounded-lg border border-slate-400 bg-white p-2 text-base';
+
+function actions(role: DirectRole, row: DirectOrder): DirectAction[] {
+  const { status, dispute, claim } = row;
+  if (dispute) {
+    if (role !== 'admin') return [];
+    return status === 'received' || status === 'completed' ? ['resolve', 'refund'] : ['resolve'];
+  }
+  if (role === 'buyer') {
+    if (status === 'requested') return ['cancel'];
+    if (status === 'received') return ['dispute'];
+    if (status === 'completed') return ['approve', 'dispute'];
+  }
+  if (role === 'supplier') {
+    if (status === 'requested') return ['accept', 'cancel'];
+    if (status === 'accepted') return ['receive', 'cancel'];
+    if (status === 'received') return ['complete'];
+    if (status === 'approved' && balance(row) > 0 && !claim) return ['claim'];
+  }
+  if (role === 'admin') {
+    if (status === 'requested' || status === 'accepted') return ['cancel'];
+    if (status === 'received' || status === 'completed') return ['refund'];
+    if (status === 'approved' && balance(row) > 0) {
+      if (claim) return ['collect', 'reject'];
+      if (
+        row.dueAt &&
+        Date.parse(row.dueAt) <= Date.now() &&
+        (!row.lastReminderAt || Date.now() - Date.parse(row.lastReminderAt) >= 86400000)
+      )
+        return ['collect', 'remind'];
+      return ['collect'];
+    }
+  }
+  return [];
+}
+
+function CommissionBank({ order }: { order: DirectOrder }) {
+  const { t } = useLanguage();
+  const { bankWire: bank, demo } = usePaymentRails();
+  return (
+    <details className="rounded-lg bg-teal-50 px-3">
+      <summary className="cursor-pointer py-3 font-medium">
+        {t('Банковские реквизиты для комиссии', 'Bank details for commission payments')}
+      </summary>
+      <div className="space-y-1 pb-3">
+        {demo && <strong>{t('Тестовый режим. Не переводите деньги.', 'Demo mode. Do not send money.')}</strong>}
+        {bank?.bankName && bank.accountName && bank.accountNumber && bank.swiftCode ? (
+          <>
+            <p>
+              {t('Получатель', 'Beneficiary')} · {bank.accountName}
+            </p>
+            <p>
+              {t('Банк', 'Bank')} · {bank.bankName}
+            </p>
+            <p>SWIFT · {bank.swiftCode}</p>
+            <p>
+              {t('Счёт', 'Account')} · {bank.accountNumber}
+            </p>
+            <p>
+              {t('Назначение платежа', 'Transfer memo')} · {order.id}
+            </p>
+          </>
+        ) : (
+          <p>{t('Реквизиты недоступны. Обратитесь в поддержку.', 'Bank details unavailable. Contact support.')}</p>
+        )}
+      </div>
+    </details>
+  );
+}
+
+function OrderMessages({ row, run }: Pick<Props, 'run'> & { row: DirectOrder }) {
+  const { t } = useLanguage();
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const attempt = React.useRef('');
+  const actors = {
+    admin: t('Оператор', 'Operator'),
+    buyer: t('Клиент', 'Buyer'),
+    supplier: t('Поставщик', 'Supplier'),
+  };
+  const messages = row.messages ?? [];
+  const open = !['approved', 'cancelled', 'refunded'].includes(row.status) && messages.length < 100;
+  if (!open && !messages.length) return null;
+  return (
+    <details className="p-2 bg-slate-50 rounded-lg">
+      <summary className="cursor-pointer py-2">
+        {t('Переписка по заказу', 'Order messages')} · {messages.length}
+      </summary>
+      {messages.map((m) => (
+        <div key={m.id} className="border-b py-2 whitespace-pre-wrap">
+          <strong>{actors[m.sender]}</strong> · {new Date(m.at).toLocaleString()}
+          <p>{m.text}</p>
+        </div>
+      ))}
+      {open && (
+        <div className="grid gap-2 py-2">
+          <label>
+            {t(
+              'Уточните время и место. Сообщения видят клиент, поставщик и администраторы. Не отправляйте пароли, реквизиты карт и документы.',
+              'Arrange a time and place. Buyer, supplier and admins can read messages. Omit passwords, card details and documents.',
+            )}
+            <textarea
+              className={field}
+              disabled={busy}
+              maxLength={500}
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                attempt.current = '';
+              }}
+            />
+          </label>
+          <button
+            type="button"
+            className={button}
+            disabled={busy || !text.trim()}
+            onClick={async () => {
+              setFailed(false);
+              setBusy(true);
+              try {
+                attempt.current ||= crypto.randomUUID();
+                await run({ id: row.id, action: 'message', messageId: attempt.current, reason: text.trim() });
+                setText('');
+                attempt.current = '';
+              } catch {
+                setFailed(true);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            {t('Отправить сообщение', 'Send message')}
+          </button>
+          {failed && (
+            <p role="alert">{t('Проверьте доставку и обновите заказы.', 'Check delivery and refresh orders.')}</p>
+          )}
+        </div>
+      )}
+    </details>
+  );
+}
+
+function OrderCard({
+  row,
+  role,
+  run,
+}: Omit<Props, 'rows'> & {
+  row: DirectOrder & { cancelReason?: string; resolution?: string; rejection?: string };
+}) {
+  const { t, lang } = useLanguage();
+  const [action, setAction] = useState<DirectAction>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
+  const due = balance(row);
+  const allowed = actions(role, row);
+  const labels: Record<DirectAction, string> = {
+    message: t('Сообщение', 'Message'),
+    accept: t('Принять заказ', 'Accept order'),
+    cancel: t('Отменить заказ', 'Cancel order'),
+    receive: t('Подтвердить получение оплаты', 'Record payment received'),
+    complete: t('Отметить выполненным', 'Mark delivered'),
+    approve: t('Подтвердить получение услуги', 'Accept delivery'),
+    dispute: t('Открыть спор', 'Open dispute'),
+    resolve: t('Закрыть спор без возврата', 'Resolve without refund'),
+    refund: t('Зарегистрировать полный возврат', 'Record full refund'),
+    claim: t('Сообщить об уплате комиссии', 'Report commission payment'),
+    collect: t('Подтвердить поступление комиссии', 'Record commission received'),
+    reject: t('Отклонить платёжное уведомление', 'Reject payment notice'),
+    remind: t('Напомнить о комиссии', 'Send commission reminder'),
+  };
+  const statuses: Record<DirectOrder['status'], string> = {
+    requested: t('Ожидает принятия', 'Awaiting acceptance'),
+    accepted: t('Принят, ожидается оплата поставщику', 'Accepted, awaiting direct payment'),
+    received: t('Поставщик подтвердил оплату', 'Supplier confirmed payment'),
+    completed: t('Выполнен, ожидается подтверждение клиента', 'Delivered, awaiting customer approval'),
+    approved: t('Услуга принята клиентом', 'Delivery accepted'),
+    cancelled: t('Отменён', 'Cancelled'),
+    refunded: t('Возврат зарегистрирован', 'Refund recorded'),
+  };
+  const reasonRequired =
+    action === 'cancel' || action === 'dispute' || action === 'resolve' || action === 'reject';
+  const full = action === 'receive' || action === 'refund';
+  const monetary = full || action === 'claim' || action === 'collect';
+  const claim = action === 'collect' ? row.claim : undefined;
+  const when = (date: string) =>
+    Number.isFinite(Date.parse(date)) ? new Date(date).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US') : '—';
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || !action || !allowed.includes(action)) return;
+    const data = new FormData(event.currentTarget);
+    const cmd: DirectCommand = { id: row.id, action };
+    if (reasonRequired) {
+      const reason = String(data.get('reason') ?? '').trim();
+      if (reason.length < 5 || reason.length > 500)
+        return setError(t('Введите от 5 до 500 символов.', 'Enter 5 to 500 characters.'));
+      cmd.reason = reason;
+    }
+    if (monetary) {
+      const reference = String(data.get('reference') ?? '')
+        .trim()
+        .replace(/ +/g, ' ')
+        .toUpperCase();
+      const input = String(data.get('amount') ?? '')
+        .trim()
+        .replace(',', '.');
+      const value = Number(input);
+      if (!referencePattern.test(reference)) {
+        return setError(
+          t(
+            'Проверьте номер документа и допустимые символы.',
+            'Check the document number and allowed characters.',
+          ),
+        );
+      }
+      if (
+        !/^\d+(\.\d{1,2})?$/.test(input) ||
+        !Number.isSafeInteger(cents(value)) ||
+        cents(value) <= 0 ||
+        (full ? cents(value) !== cents(row.amountUsd) : !(cents(value) <= cents(due))) ||
+        (claim && (reference !== claim.reference || cents(value) !== cents(claim.amountUsd)))
+      ) {
+        return setError(
+          t('Проверьте сумму и номер по документу.', 'Check amount and reference against the document.'),
+        );
+      }
+      cmd.reference = reference;
+      cmd.amountUsd = value;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      await run(cmd);
+      setSaved(true);
+      setAction(undefined);
+    } catch {
+      setError(
+        t(
+          'Действие не подтверждено. Обновите данные и проверьте статус перед повтором.',
+          'Action not confirmed. Refresh and check the status before retrying.',
+        ),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <article className="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-white p-4 text-sm [overflow-wrap:anywhere]">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h4 className="font-semibold">{row.title}</h4>
+        <strong className="tabular-nums">{money(row.amountUsd)}</strong>
+      </div>
+      <p className="text-xs text-slate-600">
+        {row.date} · {t('Количество', 'Quantity')} {row.quantity} · {t('Заказ', 'Order')} {row.id}
+      </p>
+      <p className="font-medium text-teal-900">{statuses[row.status]}</p>
+      {role === 'admin' && (
+        <p className="text-xs">
+          {t('Клиент', 'Customer')} · {row.buyerId}
+          <br />
+          {t('Поставщик', 'Supplier')} · {row.supplierId}
+        </p>
+      )}
+      {role !== 'buyer' && ['requested', 'accepted', 'received', 'completed'].includes(row.status) && (
+        <p>
+          {t('Комиссия после приёмки', 'Fee on acceptance')} · {money(row.commissionUsd)} · {row.termDays ?? 7}{' '}
+          {t('дн. на перечисление', 'days to remit')}
+        </p>
+      )}
+      <OrderMessages row={row} run={run} />
+      {row.notes && <p className="whitespace-pre-wrap">{row.notes}</p>}
+      {row.status === 'cancelled' && row.cancelReason && (
+        <p>
+          {t('Причина отмены', 'Cancellation reason')} · {row.cancelReason}
+        </p>
+      )}
+      {!row.dispute && row.resolution && (
+        <p>
+          {t('Решение по спору', 'Dispute resolution')} · {row.resolution}
+        </p>
+      )}
+      {row.dispute && (
+        <div className="rounded-lg bg-amber-50 p-3 text-amber-950">
+          <strong>{t('Открыт спор. Обработка приостановлена.', 'Dispute open. Order on hold.')}</strong>
+          <p>{row.dispute}</p>
+        </div>
+      )}
+      {role !== 'buyer' && row.status === 'approved' && (
+        <div className="space-y-2 rounded-lg bg-slate-50 p-3 tabular-nums">
+          <p>
+            {t('Комиссия', 'Commission')} · {money(row.commissionUsd)}
+          </p>
+          <p>
+            {t('Получено платформой', 'Received by platform')} · {money(row.collectedUsd)}
+          </p>
+          <strong>
+            {t('Остаток', 'Balance')} · {money(due)}
+          </strong>
+          {due > 0 && row.dueAt && (
+            <p className={Date.parse(row.dueAt) < Date.now() ? 'font-medium text-rose-800' : ''}>
+              {t('Срок уплаты', 'Due')} · {when(row.dueAt)}
+            </p>
+          )}
+          {row.lastReminderAt && (
+            <p>
+              {t('Последнее напоминание', 'Last reminder')} · {when(row.lastReminderAt)}
+            </p>
+          )}
+          {row.rejection && !row.claim && due > 0 && (
+            <p>
+              {t('Причина предыдущего отказа', 'Previous rejection reason')} · {row.rejection}
+            </p>
+          )}
+          {row.claim && (
+            <p className="font-semibold text-amber-900">
+              {t('Платёж на проверке. Не повторяйте перевод.', 'Payment under review. Do not pay again.')}{' '}
+              {money(row.claim.amountUsd)} · {row.claim.reference}
+            </p>
+          )}
+          {!!row.payments?.length && (
+            <details>
+              <summary className="cursor-pointer py-2">{t('Поступления комиссии', 'Commission receipts')}</summary>
+              {row.payments.map((p) => (
+                <p key={p.reference}>
+                  {when(p.at)} · {money(p.amountUsd)} · {p.reference}
+                </p>
+              ))}
+            </details>
+          )}
+          {role === 'supplier' && allowed.includes('claim') && <CommissionBank order={row} />}
+        </div>
+      )}
+      {!action && (
+        <div className="flex flex-wrap gap-2">
+          {allowed.map((key) => (
+            <button
+              type="button"
+              key={key}
+              className={button}
+              disabled={busy}
+              onClick={() => {
+                setAction(key);
+                setSaved(false);
+                setError('');
+              }}
+            >
+              {labels[key]}
+            </button>
+          ))}
+        </div>
+      )}
+      {action && (
+        <form className="space-y-3 rounded-xl bg-slate-50 p-3" onSubmit={submit}>
+          <h5 className="font-semibold">{labels[action]}</h5>
+          {action === 'approve' && (
+            <p>
+              {t(
+                'Подтверждайте только после получения услуги. После этого открыть спор здесь нельзя.',
+                'Confirm only after delivery. You cannot open a dispute here after acceptance.',
+              )}
+            </p>
+          )}
+          {action === 'cancel' && (
+            <p>
+              {t(
+                'Если оплата уже состоялась, обратитесь в поддержку.',
+                'If payment was made, contact support instead.',
+              )}
+            </p>
+          )}
+          {action === 'complete' && (
+            <p>
+              {t(
+                'Подтвердите, что услуга оказана в полном объёме.',
+                'Confirm that the entire service was delivered.',
+              )}
+            </p>
+          )}
+          {action === 'resolve' && (
+            <p>
+              {t(
+                'Заказ вернётся в работу. Возврат не регистрируется.',
+                'Order processing will resume without recording a refund.',
+              )}
+            </p>
+          )}
+          {reasonRequired && (
+            <label className="block">
+              {t(
+                'Причина или решение, 5–500 символов. Без личных данных.',
+                'Reason or decision, 5–500 characters. Omit personal data.',
+              )}
+              <textarea
+                autoFocus
+                required
+                name="reason"
+                minLength={5}
+                maxLength={500}
+                className={field}
+                disabled={busy}
+              />
+            </label>
+          )}
+          {monetary && (
+            <>
+              <p>
+                {t(
+                  'Внесите данные уже проведённой операции. Форма не переводит деньги.',
+                  'Enter a completed transaction. This form does not transfer money.',
+                )}
+              </p>
+              <label className="block">
+                {full || claim ? t('Точная сумма', 'Exact amount') : t('Максимальная сумма', 'Maximum amount')}
+                {' · '}
+                {money(full ? row.amountUsd : (claim?.amountUsd ?? due))}
+                <input
+                  autoFocus
+                  name="amount"
+                  inputMode="decimal"
+                  required
+                  className={field}
+                  disabled={busy}
+                  placeholder={t('Сумма по документу, USD', 'Document amount, USD')}
+                />
+              </label>
+              <label className="block">
+                {t(
+                  'Номер документа, 4–128 символов. Начните с латинской буквы или цифры.',
+                  'Document reference, 4–128 characters. Start with a Latin letter or digit.',
+                )}
+                <span className="block text-xs">
+                  {t('Допустимы латиница, цифры, пробел и', 'Use Latin letters, digits, spaces and')} ./_:-
+                </span>
+                <input
+                  name="reference"
+                  required
+                  minLength={4}
+                  maxLength={128}
+                  className={field}
+                  disabled={busy}
+                  autoComplete="off"
+                />
+              </label>
+            </>
+          )}
+          {error && (
+            <p className="text-rose-800" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="submit"
+              disabled={busy}
+              className="min-h-11 rounded-lg bg-teal-900 px-3 py-2 font-semibold text-white disabled:opacity-50"
+            >
+              {busy ? t('Сохранение…', 'Saving…') : t('Подтвердить', 'Confirm')}
+            </button>
+            <button type="button" className={button} disabled={busy} onClick={() => setAction(undefined)}>
+              {t('Назад', 'Back')}
+            </button>
+          </div>
+        </form>
+      )}
+      {saved && <p role="status">{t('Действие зарегистрировано.', 'Action recorded.')}</p>}
+    </article>
+  );
+}
+
+export default function DirectOrders({ role, rows, run }: Props) {
+  const { t } = useLanguage();
+  return (
+    <section className="min-w-0 space-y-3">
+      <h3 className="text-base font-semibold">
+        {t('Заказы с прямой оплатой поставщику', 'Orders paid directly to suppliers')}
+      </h3>
+      <p className="text-sm text-slate-600">
+        {t(
+          'Клиент оплачивает услугу поставщику. Платформа не принимает оплату за услугу.',
+          'The customer pays the supplier directly. The platform does not handle the service payment.',
+        )}
+      </p>
+      {!rows.length && <p className="text-sm">{t('Заказов пока нет.', 'No orders yet.')}</p>}
+      {rows.map((row) => (
+        <div
+          key={JSON.stringify([
+            role,
+            row.id,
+            row.status,
+            row.dispute,
+            row.claim,
+            row.collectedUsd,
+            row.lastReminderAt,
+          ])}
+        >
+          <OrderCard role={role} row={row} run={run} />
+        </div>
+      ))}
+    </section>
+  );
+}

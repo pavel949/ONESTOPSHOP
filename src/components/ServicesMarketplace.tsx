@@ -1,3 +1,5 @@
+import { usePaymentRails } from '../services/paymentRails';
+import { DirectServiceOrderForm, type DirectServiceSelection } from './DirectServiceOrderForm';
 import { ledgerEnforced } from '../services/ledgerClient';
 import { serviceOfferings, uniqueProviders } from '../domain/market';
 import React, { useState, useEffect } from 'react';
@@ -86,6 +88,7 @@ interface ServicesMarketplaceProps {
   isAdmin: boolean;
   canPublish?: boolean;
   onRequireAuth: () => void;
+  onGoToMyHub?: () => void;
   onBookService: (params: {
     provider: ServiceProvider;
     dateScheduled: string;
@@ -189,6 +192,7 @@ export default function ServicesMarketplace({
   isAdmin,
   canPublish = false,
   onRequireAuth,
+  onGoToMyHub,
   onBookService,
   onBookOffering,
   onBookCharter,
@@ -201,6 +205,32 @@ export default function ServicesMarketplace({
 }: ServicesMarketplaceProps) {
   const { lang, t } = useLanguage();
   const { formatPrice, currency } = useCurrency();
+  const rails = usePaymentRails();
+  const [direct, setDirect] = useState<(DirectServiceSelection & { buyerId: string }) | null>(null);
+
+  const directAction = (item: ServiceProvider | CatalogOffering, title: string, unit: string) => {
+    const limit = 'pricingUnit' in item && item.pricingUnit === 'per_person' ? Math.min(item.capacity, 60) : 60;
+    if (!Number.isSafeInteger(limit) || limit < 1 || !rails.directSupplier || item.approvalStatus !== 'approved' ||
+        !item.ownerId?.trim() || item.ownerId === profile?.userId ||
+        !Number.isFinite(item.priceAmount) || item.priceAmount <= 0 ||
+        ('managedByInHouseTeam' in item && item.managedByInHouseTeam)) return null;
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          if (!isAuthenticated || !profile) return onRequireAuth();
+          setDirect({
+            buyerId: profile.userId, listingId: item.id, title, unit, unitPrice: item.priceAmount, limit,
+            source: 'verticalId' in item ? 'catalogOfferings' : 'serviceProviders',
+          });
+        }}
+        className="px-4 py-2.5 text-xs font-semibold rounded-xl border border-[#0F4C4C] text-[#0F4C4C] hover:bg-[#ECF7F2] cursor-pointer"
+      >
+        {t('Оплата поставщику', 'Pay supplier directly')}
+      </button>
+    );
+  };
+
   const [selectedCategory, setSelectedCategory] = useState<ServicesFilterKey>(initialCategory);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -1016,14 +1046,16 @@ export default function ServicesMarketplace({
                   )}
                 </div>
 
-                <div className="flex flex-row md:flex-col gap-2 self-stretch md:self-auto shrink-0">
+                <div className="flex flex-col gap-2 self-stretch md:self-auto shrink-0">
                   <button
                     type="button"
                     onClick={() => handleOpenOfferingBooking(off)}
                     className="flex-1 px-5 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
                   >
-                    {t('Заказать', 'Order Service')}
+                    {rails.directSupplier ? t('Через платформу', 'Via platform') : t('Заказать', 'Order Service')}
                   </button>
+                  {matchedVert?.isActive && matchedVert.group === 'services' &&
+                    directAction(off, pickText(lang, off.title, off.titleRu), unitSuffix)}
                   <button
                     type="button"
                     onClick={() => handleOpenEnquiry(off.title, off.id, off.ownerId, off.partnerId)}
@@ -1196,14 +1228,16 @@ export default function ServicesMarketplace({
                     )}
                   </div>
 
-                  <div className="flex flex-row md:flex-col gap-2 self-stretch md:self-auto shrink-0">
+                  <div className="flex flex-col gap-2 self-stretch md:self-auto shrink-0">
                     <button
                       type="button"
                       onClick={() => handleOpenBooking(provider)}
                       className="flex-1 px-5 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
                     >
-                      {t('Заказать', 'Order Service')}
+                      {rails.directSupplier ? t('Через платформу', 'Via platform') : t('Заказать', 'Order Service')}
                     </button>
+                    {directAction(provider, pickText(lang, provider.name, provider.nameRu),
+                      provider.priceRate?.match(/\/[^0-9$]+$/)?.[0] || t('/ услуга', '/ service'))}
                     <button
                       type="button"
                       onClick={() => handleOpenEnquiry(provider.name, provider.id, provider.ownerId, provider.partnerId)}
@@ -1272,6 +1306,11 @@ export default function ServicesMarketplace({
               <h3 className="text-card text-[#14171A]">
                 {t('Мои заказы', 'My service orders')}
               </h3>
+              {isAuthenticated && rails.directSupplier && onGoToMyHub && (
+                <button type="button" className="text-sm text-[#0F4C4C] underline py-2" onClick={onGoToMyHub}>
+                  {t('Прямые заказы в профиле', 'Direct orders in profile')}
+                </button>
+              )}
               <p className="text-xs text-[#5E666E] mt-1">
                 {isAuthenticated
                   ? t(
@@ -1368,6 +1407,16 @@ export default function ServicesMarketplace({
           </div>
         </div>
       </div>
+
+      {direct && profile && direct.buyerId === profile.userId && isAuthenticated && rails.directSupplier && (
+        <DirectServiceOrderForm
+          selection={direct}
+          buyerId={profile.userId}
+          demo={rails.demo}
+          onClose={() => setDirect(null)}
+          onGoToMyHub={onGoToMyHub}
+        />
+      )}
 
       {/* Booking Dialog Modal */}
       <AnimatePresence>

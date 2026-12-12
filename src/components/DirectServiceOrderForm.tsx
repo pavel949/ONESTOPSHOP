@@ -1,0 +1,229 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { X } from 'lucide-react';
+import type { DirectInput } from '../domain/direct';
+import { useLanguage } from '../i18n';
+import { createDirect } from '../services/directClient';
+
+export interface DirectServiceSelection {
+  source: DirectInput['source'];
+  listingId: string;
+  title: string;
+  unit: string;
+  unitPrice: number;
+  limit: number;
+}
+
+interface Props {
+  selection: DirectServiceSelection;
+  buyerId: string;
+  demo: boolean;
+  onClose: () => void;
+  onGoToMyHub?: () => void;
+}
+
+const todayUtc = () => new Date().toISOString().slice(0, 10);
+
+export function DirectServiceOrderForm({ selection, buyerId, demo, onClose, onGoToMyHub }: Props) {
+  const { t } = useLanguage();
+  const { source, listingId, title, unitPrice, unit } = selection;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const lock = useRef(false);
+  const retry = useRef<{ key: string; id: string } | null>(null);
+  const [date, setDate] = useState('');
+  const [notes, setNotes] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [order, setOrder] = useState<{ id: string; duplicate: boolean } | null>(null);
+  const [count, setCount] = useState('1');
+  const quantity = Number(count);
+  const amountUsd = Math.round(unitPrice * quantity);
+  const valid =
+    Number.isSafeInteger(quantity) &&
+    quantity >= 1 &&
+    quantity <= selection.limit &&
+    Number.isSafeInteger(amountUsd) &&
+    amountUsd > 0;
+
+  useEffect(() => {
+    const modal = dialog.current!;
+    modal.showModal();
+    return () => modal.close();
+  }, []);
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (lock.current || order) return;
+    if (!date || date < todayUtc() || !valid) {
+      setError(t('Проверьте дату и стоимость.', 'Check the date and price.'));
+      return;
+    }
+    lock.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      // Keep only an opaque retry token, never a customer's notes or contact details.
+      const key = JSON.stringify(['direct-order', buyerId, source, listingId, date, quantity, amountUsd]);
+      let requestId = retry.current?.key === key ? retry.current.id : crypto.randomUUID();
+      try {
+        requestId = sessionStorage.getItem(key) || requestId;
+        sessionStorage.setItem(key, requestId);
+      } catch {
+        /* The in-memory token still covers retries when storage is unavailable. */
+      }
+      retry.current = { key, id: requestId };
+      const result = await createDirect({
+        requestId,
+        source,
+        listingId,
+        date,
+        quantity,
+        amountUsd,
+        notes: notes.trim(),
+      });
+      if (!result?.id) throw new Error('Missing order ID');
+      try {
+        sessionStorage.removeItem(key);
+      } catch {
+        /* Storage may be disabled. */
+      }
+      setOrder(result);
+      window.dispatchEvent(new Event('direct-orders-changed'));
+    } catch (reason) {
+      if (reason instanceof Error && ['401', '403'].includes(reason.message)) {
+        setError(
+          t('Проверьте вход и право на оформление заявки.', 'Check your sign-in and ordering permissions.'),
+        );
+      } else
+        setError(
+          t(
+            'Статус заявки неизвестен. Проверьте заказы в профиле перед повторной попыткой. Если заявки нет, проверьте дату и актуальную цену.',
+            'Request status unknown. Check orders in your profile before retrying. If no order appears, verify the date and current price.',
+          ),
+        );
+    } finally {
+      setBusy(false);
+      lock.current = false;
+    }
+  };
+
+  return (
+    <dialog
+      ref={dialog}
+      aria-labelledby="direct-service-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!lock.current) onClose();
+      }}
+      className="m-auto w-[min(28rem,calc(100vw-2rem))] max-h-[90dvh] overflow-y-auto rounded-2xl p-5 text-sm text-[#14171A] shadow-2xl backdrop:bg-black/50"
+    >
+      <header className="flex items-center justify-between gap-2">
+        <h2 id="direct-service-title" className="font-semibold text-base">
+          {t('Оплата поставщику', 'Pay supplier directly')}
+        </h2>
+        <button type="button" disabled={busy} onClick={onClose} aria-label={t('Закрыть', 'Close')} className="p-2">
+          <X size={18} />
+        </button>
+      </header>
+      <div className="my-3 rounded-xl bg-[#FAF8F4] p-3 break-words">
+        <h3>{title}</h3>
+        <p>
+          {unitPrice.toFixed(2)} USD {unit}
+        </p>
+        <strong aria-live="polite">
+          {t('Итого', 'Total')} {valid ? amountUsd + ' USD' : '—'}
+        </strong>
+      </div>
+      {demo && (
+        <p role="alert" className="mb-3 font-medium">
+          {t('Тестовый режим. Не вносите деньги.', 'Test mode. Do not send money.')}
+        </p>
+      )}
+      {order ? (
+        <div role="status" className="space-y-2">
+          <h3 className="font-semibold">
+            {order.duplicate
+              ? t('Эта заявка уже зарегистрирована', 'This request is already registered')
+              : t('Заявка отправлена', 'Request submitted')}
+          </h3>
+          <code className="block break-all select-all">{order.id}</code>
+          <p>
+            {t(
+              'Статус заявки доступен в профиле. До подтверждения поставщика ничего не оплачивайте.',
+              'Check your order in your profile. Wait for supplier acceptance before paying.',
+            )}
+          </p>
+        </div>
+      ) : (
+        <form onSubmit={submit}>
+          <fieldset disabled={busy} className="min-w-0 space-y-3">
+            <p>
+              {t(
+                'После подтверждения заявки согласуйте оплату с поставщиком напрямую. Платформа не принимает и не удерживает деньги по этой заявке.',
+                'After acceptance, arrange payment with the supplier directly. The platform does not collect or hold funds for this request.',
+              )}
+            </p>
+            <label className="block">
+              {t('Дата услуги', 'Service date')}
+              <input
+                required
+                type="date"
+                min={todayUtc()}
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="mt-1 block w-full min-w-0 rounded-xl border border-gray-300 p-3"
+              />
+            </label>
+            <label className="block">
+              {t('Количество', 'Quantity')} (1–{selection.limit})
+              <input
+                required
+                type="number"
+                min={1}
+                max={selection.limit}
+                step={1}
+                value={count}
+                onChange={(e) => setCount(e.target.value)}
+                className="mt-1 block w-full rounded-xl border border-gray-300 p-3"
+              />
+            </label>
+            <label className="block">
+              {t('Примечание для поставщика (по желанию)', 'Note for supplier (optional)')}
+              <textarea
+                rows={2}
+                maxLength={1000}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder={t('Без платёжных данных и кодов доступа', 'Omit payment details and access codes')}
+                className="mt-1 block w-full rounded-xl border border-gray-300 p-3"
+              />
+            </label>
+            {error && (
+              <p role="alert" className="text-[#A61B1B]">
+                {error}
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={busy || !date || !valid}
+              className="w-full rounded-xl bg-[#0F4C4C] p-3 font-semibold text-white disabled:opacity-60"
+            >
+              {busy ? t('Отправляем…', 'Submitting…') : t('Отправить заявку', 'Submit request')}
+            </button>
+          </fieldset>
+        </form>
+      )}
+      {(order || error) && onGoToMyHub && (
+        <button
+          type="button"
+          className="mt-3 w-full rounded-xl border border-[#0F4C4C] p-3 font-semibold text-[#0F4C4C]"
+          onClick={() => {
+            onClose();
+            onGoToMyHub();
+          }}
+        >
+          {t('Мои заказы в профиле', 'My orders in profile')}
+        </button>
+      )}
+    </dialog>
+  );
+}

@@ -1303,6 +1303,7 @@ service cloud.firestore {
       allow create: if isVerifiedUser() && isValidId(providerId) && isValidServiceProvider(incoming())
         && incoming().id == providerId
         && incoming().ownerId == request.auth.uid
+        && (isAdmin() || !('commissionOverridePct' in incoming()))
         && (isAdmin() || (incoming().approvalStatus == 'pending' && incoming().verifiedBadge == false))
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
@@ -1757,6 +1758,7 @@ service cloud.firestore {
       allow create: if isVerifiedUser() && isValidId(offeringId) && isValidCatalogOffering(incoming())
         && incoming().id == offeringId
         && incoming().ownerId == request.auth.uid
+        && (isAdmin() || !('commissionOverridePct' in incoming()))
         && (isAdmin() || (incoming().approvalStatus == 'pending' && incoming().managedByInHouseTeam == false))
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;

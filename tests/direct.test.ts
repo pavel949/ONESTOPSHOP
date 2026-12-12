@@ -1,0 +1,334 @@
+import { it, after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn, type ChildProcess } from 'node:child_process';
+import { initializeApp, deleteApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+import { getAuth } from 'firebase-admin/auth';
+import { initializeApp as init, deleteApp as close } from 'firebase/app';
+import { getAuth as clientAuth, connectAuthEmulator, signInWithEmailAndPassword } from 'firebase/auth';
+import type { DirectInput, DirectOrder, DirectCommand, DirectRole } from '../src/domain/direct';
+
+const projectId = 'demo-onestop';
+const authHost = process.env.FIREBASE_AUTH_EMULATOR_HOST!;
+for (const target of [process.env.FIRESTORE_EMULATOR_HOST, authHost]) {
+  assert.match(target || '', /^(localhost|127\.0\.0\.1):\d+$/);
+}
+const app = initializeApp({ projectId }, 'direct-test');
+const db = getFirestore(app);
+const actors = ['buyer', 'supplier', 'admin', 'other'] as const;
+type Actor = (typeof actors)[number];
+const clients = actors.map((name) => init({ projectId, apiKey: 'demo-test' }, 'direct-' + name));
+const users = {} as Record<Actor, { uid: string; token: string }>;
+const origin = 'http://127.0.0.1:3178';
+let server: ChildProcess;
+const provider = db.collection('serviceProviders').doc();
+const offering = db.collection('catalogOfferings').doc();
+const vertical = db.collection('catalogVerticals').doc();
+const date = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+
+before(async () => {
+  for (const [index, actor] of actors.entries()) {
+    const email = actor + crypto.randomUUID() + '@example.test';
+    const password = crypto.randomUUID();
+    const { uid } = await getAuth(app).createUser({ email, password, emailVerified: true });
+    const auth = clientAuth(clients[index]);
+    connectAuthEmulator(auth, 'http://' + authHost, { disableWarnings: true });
+    const token = await (await signInWithEmailAndPassword(auth, email, password)).user.getIdToken();
+    users[actor] = { uid, token };
+  }
+  await db.doc('admins/' + users.admin.uid).set({ uid: users.admin.uid });
+  const listing = {
+    ownerId: users.supplier.uid,
+    approvalStatus: 'approved',
+    priceAmount: 100,
+    destinationId: 'phuket',
+  };
+  await provider.set({ ...listing, id: provider.id, name: 'Test cleaning', category: 'cleaning' });
+  await vertical.set({ id: vertical.id, group: 'services', isActive: true, commissionRate: 0.15 });
+  await offering.set({
+    ...listing,
+    id: offering.id,
+    title: 'Test offering',
+    pricingUnit: 'per_person',
+    capacity: 2,
+    managedByInHouseTeam: false,
+    verticalId: vertical.id,
+    subcategory: 'cleaning',
+  });
+  server = spawn('node', ['--import', 'tsx', 'server.ts'], {
+    env: {
+      ...process.env,
+      PORT: '3178',
+      DIRECT_COMMISSION_DAYS: '7',
+      NODE_ENV: 'production',
+      LEDGER_PROJECT_ID: projectId,
+      PAYMENT_SIGNING_SECRET: crypto.randomUUID(),
+      STRIPE_SECRET_KEY: '',
+      ALLOW_SIMULATED_PAYMENTS: 'false',
+    },
+    stdio: 'inherit',
+  });
+  for (let i = 0; i < 70; i++) {
+    if (server.exitCode !== null) throw Error('Direct test server exited');
+    if (
+      await fetch(origin + '/readyz')
+        .then((r) => r.ok)
+        .catch(() => false)
+    )
+      return;
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  throw Error('Direct test server unavailable');
+});
+after(async () => {
+  server?.kill();
+  await Promise.all(clients.map((c) => close(c)));
+  await deleteApp(app);
+});
+
+async function call(actor: Actor | 'guest', path: string, body?: DirectInput | DirectCommand, status = 200) {
+  const res = await fetch(origin + '/api/ledger/direct' + path, {
+    method: body ? 'POST' : 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(actor === 'guest' ? {} : { Authorization: 'Bearer ' + users[actor].token }),
+    },
+    body: JSON.stringify(body),
+  });
+  const text = await res.text();
+  assert.equal(
+    res.status,
+    status,
+    [actor, path, body && 'action' in body && body.action, text.slice(0, 140)].join(' '),
+  );
+  return res.ok ? JSON.parse(text) : null;
+}
+const list = (actor: Actor, role: DirectRole): Promise<DirectOrder[]> => call(actor, '?role=' + role);
+const command = (actor: Actor, body: DirectCommand, status = 200) => call(actor, '/action', body, status);
+function input(): DirectInput {
+  return {
+    requestId: crypto.randomUUID(),
+    source: 'serviceProviders',
+    listingId: provider.id,
+    quantity: 1,
+    date,
+    amountUsd: 100,
+    notes: 'Synthetic order',
+  };
+}
+async function create(payload = input()): Promise<string> {
+  const result = await call('buyer', '/create', payload);
+  assert.equal(result.duplicate, false);
+  assert.ok(result.id);
+  return result.id;
+}
+async function order(id: string, role: DirectRole = 'buyer') {
+  const result = (await list(role, role)).find((row) => row.id === id);
+  assert.ok(result, role + ' order missing');
+  return result;
+}
+async function race(actor: Actor, body: DirectCommand) {
+  const results = await Promise.all([command(actor, body), command(actor, body)]);
+  assert.ok(results.every((row) => row.ok === true));
+  assert.deepEqual(results.map((row) => row.duplicate).sort(), [false, true]);
+}
+function receipt(id: string): DirectCommand {
+  return { id, action: 'receive', reference: 'receipt-' + id, amountUsd: 100 };
+}
+async function received() {
+  const id = await create();
+  await command('supplier', { id, action: 'accept' });
+  await command('supplier', receipt(id));
+  return id;
+}
+
+it('requires login, lists only the correct parties and creates exactly one order and its notifications', async () => {
+  const payload = input();
+  await call('guest', '?role=buyer', undefined, 401);
+  await call('guest', '/create', payload, 401);
+  await call('supplier', '?role=admin', undefined, 403);
+  const results = await Promise.all([call('buyer', '/create', payload), call('buyer', '/create', payload)]);
+  const id = results[0].id;
+  assert.equal(id, results[1].id);
+  assert.deepEqual(results.map((result) => result.duplicate).sort(), [false, true]);
+  await call('buyer', '/create', { ...payload, notes: 'Different details' }, 409);
+  await call('guest', '/action', { id, action: 'cancel', reason: 'Cancelled for testing' }, 401);
+  const row = await order(id);
+  assert.equal(row.buyerId, users.buyer.uid);
+  assert.equal(row.supplierId, users.supplier.uid);
+  assert.equal(row.status, 'requested');
+  assert.equal(row.amountUsd, 100);
+  assert.equal(row.commissionUsd, 0);
+  assert.equal((await order(id, 'supplier')).commissionUsd, 12);
+  assert.equal(row.collectedUsd, 0);
+  assert.equal((await order(id, 'supplier')).status, 'requested');
+  assert.equal((await order(id, 'admin')).status, 'requested');
+  for (const role of ['buyer', 'supplier'] as const) {
+    assert.ok(!(await list('other', role)).some((o) => o.id === id));
+    const note = await db.doc('users/' + users[role].uid + '/notifications/' + id).get();
+    assert.equal(note.get('referenceId'), id);
+  }
+  const audit = await db.doc('auditLog/create_' + id).get();
+  assert.equal(audit.get('by'), users.buyer.uid);
+  assert.equal(audit.get('commissionUsd'), 12);
+  assert.equal((await db.collection('invoices').where('referenceId', '==', id).get()).size, 0);
+  await command('other', { id, action: 'cancel', reason: 'Cancelled for testing' }, 403);
+  await command('buyer', { id, action: 'cancel', reason: 'Cancelled for testing' });
+  await command('supplier', { id, action: 'accept' }, 409);
+  assert.equal((await order(id)).status, 'cancelled');
+});
+
+it('checks server price, date, capacity and category commission at booking, rejects inactive categories', async () => {
+  const payload: DirectInput = {
+    ...input(),
+    source: 'catalogOfferings',
+    listingId: offering.id,
+    quantity: 2,
+    amountUsd: 200,
+  };
+  await call('buyer', '/create', { ...payload, amountUsd: 199 }, 409);
+  await call('buyer', '/create', { ...payload, date: '2000-01-01' }, 409);
+  await call('buyer', '/create', { ...payload, quantity: 3, amountUsd: 300 }, 409);
+  const id = await create(payload);
+  assert.equal((await order(id, 'admin')).commissionUsd, 30);
+  assert.equal((await db.doc('directOrders/' + id).get()).get('quantity'), 2);
+  await vertical.update({ isActive: false });
+  await call('buyer', '/create', { ...payload, requestId: crypto.randomUUID() }, 409);
+  await command('supplier', { id, action: 'cancel', reason: 'Cancelled for testing' });
+  assert.equal((await order(id)).status, 'cancelled');
+});
+
+it('supplier receives the exact buyer payment, completes work, buyer approves and admin collects commission in parts', async () => {
+  const id = await create();
+  await command('buyer', { id, action: 'accept' }, 403);
+  await command('supplier', { id, action: 'complete' }, 409);
+  await race('supplier', { id, action: 'accept' });
+  assert.equal((await order(id)).status, 'accepted');
+  await command('supplier', { ...receipt(id), amountUsd: 99 }, 409);
+  await race('supplier', receipt(id));
+  assert.equal((await order(id)).status, 'received');
+  await command('buyer', { id, action: 'approve' }, 409);
+  await race('supplier', { id, action: 'complete' });
+  assert.equal((await order(id)).status, 'completed');
+  await command('supplier', { id, action: 'approve' }, 403);
+  const first: DirectCommand = { id, action: 'collect', reference: 'bank-' + id, amountUsd: 5 };
+  await command('admin', first, 409);
+  await race('buyer', { id, action: 'approve' });
+  const approved = await order(id, 'supplier');
+  assert.equal(approved.status, 'approved');
+  assert.ok(approved.approvedAt && approved.dueAt);
+  assert.equal(Date.parse(approved.dueAt) - Date.parse(approved.approvedAt), 7 * 86400000);
+  await command('admin', { id, action: 'remind' }, 409);
+  assert.equal(approved.collectedUsd, 0);
+  await command('supplier', first, 403);
+  await command('supplier', { ...first, action: 'claim' });
+  const pending = await order(id, 'admin');
+  assert.equal(pending.collectedUsd, 0);
+  assert.equal(pending.claim?.amountUsd, 5);
+  const buyer = await order(id);
+  assert.ok(!('claim' in buyer) && !('dueAt' in buyer) && !('commissionRatePct' in buyer));
+  await command('admin', { ...first, amountUsd: 6 }, 409);
+  await command('admin', { ...first, reference: 'different-' + id }, 409);
+  await race('admin', first);
+  const partial = await order(id, 'admin');
+  assert.equal(partial.collectedUsd, 5);
+  assert.equal(partial.payments.length, 1);
+  assert.ok(!partial.claim);
+  const last: DirectCommand = { id, action: 'collect', reference: 'last-' + id, amountUsd: 7 };
+  await command('admin', { ...last, amountUsd: 8 }, 409);
+  await command('supplier', { ...last, action: 'claim', amountUsd: 8 }, 409);
+  await command('supplier', { ...last, action: 'claim' });
+  await command('admin', { id, action: 'reject', reason: 'Incorrect transfer reference' });
+  assert.ok(!(await order(id, 'supplier')).claim);
+  await race('admin', { ...last, reference: 'final-' + id });
+  const paid = await order(id, 'admin');
+  assert.equal(paid.payments.length, 2);
+  const masked = await order(id);
+  assert.deepEqual(masked.payments, []);
+  assert.equal(masked.commissionUsd, 0);
+  assert.equal(masked.collectedUsd, 0);
+  assert.equal(paid.collectedUsd, paid.commissionUsd);
+  assert.equal(
+    paid.payments.reduce((sum, row) => sum + row.amountUsd, 0),
+    12,
+  );
+  await command('admin', { ...last, amountUsd: 1, reference: 'extra-' + id }, 409);
+  assert.equal((await db.doc('directOrders/' + id).get()).get('collectedUsd'), 12);
+});
+
+it('a dispute blocks approval until administrator resolution', async () => {
+  const id = await received();
+  await command('supplier', { id, action: 'complete' });
+  await command('buyer', { id, action: 'dispute', reason: 'Missing service item' });
+  assert.ok((await order(id, 'admin')).dispute);
+  await command('buyer', { id, action: 'approve' }, 409);
+  const resolve: DirectCommand = { id, action: 'resolve', reason: 'Missing item delivered' };
+  await command('supplier', resolve, 403);
+  await command('admin', resolve);
+  assert.ok(!(await order(id)).dispute);
+  await command('buyer', { id, action: 'approve' });
+  assert.equal((await order(id)).status, 'approved');
+  await db.doc('directOrders/' + id).update({ dueAt: new Date(Date.now() - 86400000).toISOString() });
+  await command('admin', { id, action: 'remind' });
+  assert.ok((await order(id, 'admin')).lastReminderAt);
+});
+
+it('records a full refund against a disputed receipt without accruing commission', async () => {
+  const id = await received();
+  await command('buyer', { id, action: 'dispute', reason: 'Supplier cannot attend' });
+  const refund: DirectCommand = { id, action: 'refund', amountUsd: 100, reference: 'refund-' + id };
+  await command('supplier', refund, 403);
+  await command('admin', { ...refund, amountUsd: 99 }, 409);
+  await command('admin', refund);
+  const row = await order(id, 'admin');
+  assert.equal(row.status, 'refunded');
+  assert.ok(row.refundedAt && !row.dispute);
+  assert.equal(row.collectedUsd, 0);
+  await command('supplier', { id, action: 'complete' }, 409);
+  await command('admin', { id, action: 'collect', amountUsd: 12, reference: 'closed-' + id }, 409);
+});
+
+it('participants can coordinate delivery without changing any balance or exposing the thread to another client', async () => {
+  const id = await create();
+  const cmd: DirectCommand = {
+    id,
+    action: 'message',
+    messageId: crypto.randomUUID(),
+    reason: 'Meet at reception',
+  };
+  await command('other', cmd, 403);
+  await race('buyer', cmd);
+  await command('buyer', { ...cmd, reason: 'Different text' }, 409);
+  await command('supplier', { ...cmd, messageId: crypto.randomUUID(), reason: 'Confirmed' });
+  const row = await order(id, 'admin');
+  assert.deepEqual(
+    row.messages?.map((m) => m.sender),
+    ['buyer', 'supplier'],
+  );
+  assert.equal(row.collectedUsd, 0);
+  assert.equal(row.termDays, 7);
+  assert.equal(row.status, 'requested');
+  assert.equal((await list('other', 'buyer')).length, 0);
+});
+it('a commission receipt cannot be applied to two orders or reused across rails', async () => {
+  const ids = [await received(), await received()];
+  for (const id of ids) {
+    await command('supplier', { id, action: 'complete' });
+    await command('buyer', { id, action: 'approve' });
+  }
+  const payment: DirectCommand = {
+    id: ids[0],
+    action: 'collect',
+    amountUsd: 12,
+    reference: 'WIRE-' + crypto.randomUUID(),
+  };
+  await command('admin', payment);
+  await command('admin', { ...payment, id: ids[1], reference: payment.reference!.toLowerCase() }, 409);
+  const ref = 'PLATFORM-' + crypto.randomUUID();
+  const { createHash } = await import('node:crypto');
+  await db
+    .doc('auditLog/offline_' + createHash('sha256').update(ref.toUpperCase()).digest('hex'))
+    .set({ action: 'confirm_transfer' });
+  await command('admin', { ...payment, id: ids[1], reference: ref }, 409);
+  assert.equal((await order(ids[1], 'admin')).collectedUsd, 0);
+});

@@ -1,3 +1,4 @@
+import DirectDesk from './DirectDesk';
 import { usePaymentRails } from '../services/paymentRails';
 import ServiceFulfillment from './ServiceFulfillment';
 import React, { useState } from 'react';
@@ -546,6 +547,7 @@ export default function CrmProfileHub({
         </div>
       </div>
 
+      <DirectDesk role="buyer" account={profile.userId} />
       {/* Unified Identity, Multi-Role Switcher & KYC Status Strip */}
       <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
         <div className="flex flex-wrap items-center gap-4 text-xs">

@@ -14,10 +14,13 @@
     "test:storage": "npx -y firebase-tools@14 emulators:exec --only storage --project demo-onestop \"tsx --test tests/storage.test.ts\"",
     "test:search": "tsx --test tests/search.test.ts",
     "test:domain": "tsx --test tests/realEstate.test.ts tests/supplierAcceptance.test.ts",
-    "test": "npm run test:search && npm run test:domain && npm run test:server && npm run test:rules && npm run test:storage && npm run test:ledger && npm run test:offline",
+    "test": "npm run test:search && npm run test:domain && npm run test:server && npm run test:rules && npm run test:storage && npm run test:ledger && npm run test:offline && npm run test:direct",
     "test:server": "tsx --test tests/server.test.ts",
     "test:e2e": "tsx tests/e2e/run.ts",
-    "test:offline": "npx -y firebase-tools@14 emulators:exec --only firestore,auth --project demo-onestop \"tsx --test --test-concurrency=1 tests/offline.test.ts tests/fulfillment.test.ts\""
+    "test:offline": "npx -y firebase-tools@14 emulators:exec --only firestore,auth --project demo-onestop \"tsx --test --test-concurrency=1 tests/offline.test.ts tests/fulfillment.test.ts\"",
+    "check:settlement": "node scripts/check-settlement.mjs",
+    "test:direct": "npx -y firebase-tools@14 emulators:exec --only firestore,auth --project demo-onestop \"tsx --test tests/direct.test.ts tests/directReport.test.ts tests/checkSettlement.test.mjs\"",
+    "test:direct:browser": "npx -y firebase-tools@14 emulators:exec --config firebase.direct-test.json --only firestore,auth --project demo-onestop \"tsx tests/directBrowser.mts\""
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

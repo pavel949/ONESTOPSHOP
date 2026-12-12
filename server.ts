@@ -1,3 +1,4 @@
+import {registerDirect, commissionDays} from './server/direct';
 import { existsSync } from 'node:fs';
 import express from 'express';
 import path from 'path';
@@ -55,6 +56,7 @@ app.use(['/api/payments', '/api/ledger'], (req, res, next) => {
 });
 registerLedgerRoutes(app);
 registerOffline(app);
+registerDirect(app);
 registerFulfillment(app);
 registerSeoRoutes(app, listApprovedProjectIds, process.env.APP_URL);
 registerAnalyticsRoutes(
@@ -238,6 +240,7 @@ app.get('/api/public-config', (_req, res) => {
   res.json({ mapsApiKey: process.env.GOOGLE_MAPS_API_KEY || '', paymentRails: {
     ...publicPaymentRails(),
     managerInvoice: paymentBackendReady(),
+    directSupplier: paymentBackendReady() && Boolean(commissionDays()),
     bankWire: paymentBackendReady() ? bankWireDetails() : null,
     card: paymentBackendReady() && Boolean(process.env.STRIPE_SECRET_KEY?.startsWith('sk_')),
   } });

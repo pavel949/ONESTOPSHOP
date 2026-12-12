@@ -209,6 +209,23 @@ describe('partner listing assignment', () => {
     });
   });
 
+  it('supplier can submit a listing but only admin sets its commission override', async () => {
+    const input={...provider,id:'direct_listing',ownerId:'guestA',approvalStatus:'pending',verifiedBadge:false,
+      createdAt:serverTimestamp(),updatedAt:serverTimestamp()};
+    const target=doc(guest(),'serviceProviders',input.id);
+    await assertFails(setDoc(target,{...input,commissionOverridePct:0}));
+    await assertSucceeds(setDoc(target,input));
+    await assertSucceeds(updateDoc(doc(admin(),'serviceProviders',input.id),{commissionOverridePct:8,updatedAt:serverTimestamp()}));
+  });
+  it('even administrative browsers must use server routes for direct orders and receipts',async()=>{
+    for(const client of [guest(),admin()])for(const name of ['directOrders','directReferences']){
+      const ref=doc(client,name,'direct_test');
+      await assertFails(setDoc(ref,{status:'approved'}));
+      await assertFails(getDoc(ref));
+      await assertFails(getDocs(collection(client,name)));
+    }
+  });
+
   it('admin can hand a listing to a partner', async () => {
     await assertSucceeds(updateDoc(doc(admin(), 'serviceProviders', 'sp_1'), { ownerId: 'guestA', updatedAt: serverTimestamp() }));
   });

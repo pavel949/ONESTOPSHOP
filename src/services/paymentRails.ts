@@ -13,12 +13,13 @@ export interface PaymentRails {
   bankWire: BankWireDetails | null;
   demo: boolean;
   managerInvoice: boolean;
+  directSupplier: boolean;
   card: boolean;
 }
 
 // Missing configuration must never expose demo accounts or unconfigured payment methods.
 const FALLBACK: PaymentRails = {
-  thbPerUsd: 34.5, promptPay: false, bankWire: null, demo: false, managerInvoice: false, card: false,
+  thbPerUsd: 34.5, promptPay: false, bankWire: null, demo: false, directSupplier: false, managerInvoice: false, card: false,
 };
 
 let cached: Promise<PaymentRails> | null = null;
