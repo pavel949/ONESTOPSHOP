@@ -19,7 +19,38 @@ export function stripeAmountCents(amount: unknown) {
 }
 
 /** Call only after signature verification. Receipt, order and event changes commit together. */
-export function reconcileStripe(db: Firestore, event: StripeEvent) {
+// Reduce lock contention from concurrent deliveries for one checkout. Database
+// transactions and marker documents still protect deliveries across processes.
+const deliveries = new WeakMap<Firestore, Map<string, Promise<string>>>();
+export async function reconcileStripe(db: Firestore, event: StripeEvent): Promise<string> {
+  const key = event.data.object.metadata?.sessionId || event.id;
+  let queue = deliveries.get(db);
+  if (!queue) {
+    queue = new Map();
+    deliveries.set(db, queue);
+  }
+  const run = async () => {
+    try {
+      return await applyEvent(db, event);
+    } catch (error) {
+      // The emulator can close a contended transaction with INVALID_ARGUMENT
+      // instead of ABORTED. Retry only this specific condition, with the same ID.
+      if (!(error instanceof Error) || (error as {code?:number}).code !== 3 ||
+          !error.message.includes('Transaction is invalid or closed')) throw error;
+      return applyEvent(db, event);
+    }
+  };
+  const previous = queue.get(key);
+  const task = previous ? previous.then(run, run) : run();
+  queue.set(key, task);
+  try {
+    return await task;
+  } finally {
+    if (queue.get(key) === task) queue.delete(key);
+  }
+}
+
+function applyEvent(db: Firestore, event: StripeEvent) {
   const obj = event.data.object;
   const { sessionId, uid } = obj.metadata ?? {};
   return db.runTransaction(async tx => {
