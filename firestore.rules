@@ -317,7 +317,7 @@ service cloud.firestore {
           'id', 'userId', 'stayId', 'stayTitle', 'stayOwnerId', 'destinationId',
           'clientName', 'clientEmail', 'durationMonths', 'durationUnit', 'monthlyRate',
           'totalAmount', 'status', 'checkInDate', 'notes', 'relatedBookingId',
-          'calendarOwnership', 'protectionGuaranteeActive', 'partnerConfirmationSlaHours',
+          'calendarOwnership', 'calendarDecision', 'calendarReviewedAt', 'calendarReviewedBy', 'protectionGuaranteeActive', 'partnerConfirmationSlaHours',
           'appliedCommissionPct', 'commissionSource', 'verticalKey', 'platformCommission', 'providerPayout', 'currencyCode',
           'promoId', 'promoDiscountAmount',
           'promoCode', 'paymentMethod', 'paymentReference', 'receiptNumber', 'cancellationReason',
@@ -1937,6 +1937,7 @@ service cloud.firestore {
       allow list: if isVerifiedUser()
         && (resource.data.userId == request.auth.uid || resource.data.stayOwnerId == request.auth.uid || isAdmin());
       allow create: if isVerifiedUser() && isValidId(bookingId) && isValidBooking(incoming())
+        && !incoming().keys().hasAny(['calendarDecision', 'calendarReviewedAt', 'calendarReviewedBy'])
         && incoming().id == bookingId
         && incoming().userId == request.auth.uid
         && (incoming().status == 'pending' || (incoming().status == 'escrow' && !ledgerEnforced() && !serverPayment(incoming())))
@@ -1946,6 +1947,7 @@ service cloud.firestore {
       allow update: if isVerifiedUser() && !('directOrderId' in existing()) && isValidId(bookingId)
         // Ledger bookings must be cancelled with their invoice, journal and locks by the server.
         && !ledgerEnforced() && !serverPayment(existing()) && !serverPayment(incoming())
+        && !incoming().diff(existing()).affectedKeys().hasAny(['calendarDecision', 'calendarReviewedAt', 'calendarReviewedBy'])
         && isValidBooking(incoming())
         && incoming().id == existing().id
         && incoming().userId == existing().userId
@@ -1960,6 +1962,15 @@ service cloud.firestore {
               || (existing().stayOwnerId == request.auth.uid && incoming().status in ['escrow', 'active', 'completed', 'cancelled'] && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'cancellationReason', 'updatedAt']))
           ))
         );
+      // One availability decision. Neither actor can use this path to move money or change status.
+      allow update: if isVerifiedUser() && isValidId(bookingId)
+        && !('directOrderId' in existing()) && !('calendarDecision' in existing())
+        && existing().status == 'pending' && existing().calendarOwnership == 'partner_external'
+        && (isAdmin() || (existing().stayOwnerId == request.auth.uid && existing().userId != request.auth.uid))
+        && incoming().diff(existing()).affectedKeys().hasOnly(['calendarDecision','calendarReviewedAt','calendarReviewedBy','updatedAt'])
+        && incoming().calendarDecision in ['available','unavailable']
+        && incoming().calendarReviewedBy == request.auth.uid
+        && incoming().calendarReviewedAt == request.time && incoming().updatedAt == request.time;
       allow delete: if isAdmin() && !('directOrderId' in existing()) && isValidId(bookingId) && !ledgerEnforced() && !serverPayment(existing());
     }
 
@@ -2274,17 +2285,32 @@ service cloud.firestore {
 
     // 16. Verified Post-Order Reviews
     match /reviews/{reviewId} {
+      function bookingReviewType(data) {
+        let booking = get(/databases/$(database)/documents/bookings/$(data.referenceId)).data;
+        let experience = 'verticalKey' in booking
+          ? booking.verticalKey == 'experience_charter'
+          : booking.stayId.matches('^(off_|ch_).*');
+        return experience ? 'experience' : 'property';
+      }
+      function canonicalReviewId(data) {
+        let id = 'rev_' + data.referenceType + '_' + data.referenceId + '_' + request.auth.uid;
+        return id.size() > 120 ? id[0:120] : id;
+      }
       allow get: if isValidId(reviewId);
       allow list: if true;
       allow create: if isVerifiedUser() && isValidId(reviewId) && isValidReview(incoming())
-        && incoming().id == reviewId
+        && incoming().id == reviewId && reviewId == canonicalReviewId(incoming())
         && incoming().userId == request.auth.uid
         && (
           (incoming().referenceType == 'booking'
+            && incoming().targetType == bookingReviewType(incoming())
+            && incoming().targetId == get(/databases/$(database)/documents/bookings/$(incoming().referenceId)).data.stayId
             && exists(/databases/$(database)/documents/bookings/$(incoming().referenceId))
             && get(/databases/$(database)/documents/bookings/$(incoming().referenceId)).data.userId == request.auth.uid
             && get(/databases/$(database)/documents/bookings/$(incoming().referenceId)).data.status in ['active', 'completed'])
           || (incoming().referenceType == 'service_ticket'
+            && incoming().targetType == 'service'
+            && incoming().targetId == get(/databases/$(database)/documents/serviceTickets/$(incoming().referenceId)).data.providerId
             && exists(/databases/$(database)/documents/serviceTickets/$(incoming().referenceId))
             && get(/databases/$(database)/documents/serviceTickets/$(incoming().referenceId)).data.userId == request.auth.uid
             && get(/databases/$(database)/documents/serviceTickets/$(incoming().referenceId)).data.status == 'completed')

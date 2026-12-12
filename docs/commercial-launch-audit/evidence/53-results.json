@@ -1,0 +1,199 @@
+{
+  "base": "12c7f919d40291843d73034fd2979aa8e4ab69d5",
+  "sourceId": "5546ab0497d766553861377c8552056e2b762e4b3e6fadb965f6d2f64081e37c",
+  "runs": {
+    "f53test:search": {
+      "tests": 121,
+      "pass": 121,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "f53test:domain": {
+      "tests": 156,
+      "pass": 156,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "final53server": {
+      "tests": 58,
+      "pass": 58,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "fullrules53": {
+      "tests": 162,
+      "pass": 162,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "ledger53b": {
+      "tests": 66,
+      "pass": 66,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "boat53b": {
+      "tests": 17,
+      "pass": 17,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "rel53last": {
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    }
+  },
+  "firstLedgerRun": {
+    "pass": 64,
+    "tests": 65,
+    "failure": "Concurrent duplicate evidence returned HTTP 503. Added serialization and repeated the full suite."
+  },
+  "browser": "PAUSED",
+  "production": "NOT TESTED",
+  "fieldMetrics": "BLOCKED",
+  "release": "NO-GO",
+  "p1": [
+    {
+      "id": "OSS-02",
+      "issue": "Пустой поиск ничего не делает",
+      "acceptance": "Пустая строка и 1 символ дают видимый ответ",
+      "local53": "LOCAL PASS",
+      "evidence": "53-ux.md"
+    },
+    {
+      "id": "OSS-03",
+      "issue": "Теряются ограничения общего поиска",
+      "acceptance": "В аренде 4 гостя и те же даты, в турах дата сохранена",
+      "local53": "LOCAL PASS",
+      "evidence": "53-ux.md"
+    },
+    {
+      "id": "OSS-04",
+      "issue": "Обновление сбрасывает запрос",
+      "acceptance": "Проверить Back и reload всех 5 режимов",
+      "local53": "LOCAL PASS",
+      "evidence": "53-ux.md"
+    },
+    {
+      "id": "OSS-05",
+      "issue": "Часть опубликованных предложений недоступна",
+      "acceptance": "Найти последний ID среди 10000 и пройти страницы без дублей",
+      "local53": "LOCAL PASS",
+      "evidence": "53-catalog.md"
+    },
+    {
+      "id": "OSS-07",
+      "issue": "Суммы без разделения статусов",
+      "acceptance": "Сверка по статусу, периоду и валюте с ledger на 101 счёте",
+      "local53": "LOCAL PASS",
+      "evidence": "53-finance.md"
+    },
+    {
+      "id": "OSS-08",
+      "issue": "Месяц и 30 ночей расходятся",
+      "acceptance": "Согласовать и проверить февраль, 31 января, високосный год",
+      "local53": "LOCAL PASS",
+      "evidence": "53-finance.md"
+    },
+    {
+      "id": "OSS-09",
+      "issue": "Частичный импорт без итогового журнала",
+      "acceptance": "Оборвать на 351 и возобновить без повторов",
+      "local53": "LOCAL PASS",
+      "evidence": "53-units.md"
+    },
+    {
+      "id": "OSS-10",
+      "issue": "Контактные данные в диагностике",
+      "acceptance": "На синтетическом отказе нет email и токенов",
+      "local53": "LOCAL PASS",
+      "evidence": "53-P1.md"
+    },
+    {
+      "id": "OSS-11",
+      "issue": "Долгая отрисовка в лаборатории",
+      "acceptance": "3 прогона и полевой p75 в норме",
+      "local53": "BLOCKED_METRICS",
+      "evidence": "53-ux.md"
+    },
+    {
+      "id": "OSS-17",
+      "issue": "Повтор запроса создаёт второе обращение",
+      "acceptance": "Повтор после обрыва даёт 1 документ, новое намерение создаёт второй",
+      "local53": "LOCAL PASS",
+      "evidence": "53-P1.md"
+    },
+    {
+      "id": "OSS-18",
+      "issue": "Сопоставить счётчики и выдачу Пхукета",
+      "acceptance": "Сравнить ID и минимумы по трём городам",
+      "local53": "LOCAL PASS",
+      "evidence": "53-catalog.md"
+    },
+    {
+      "id": "OSS-19",
+      "issue": "Искать катамаран и Генеральная уборка",
+      "acceptance": "Оба запроса возвращают нужные ID на RU и EN",
+      "local53": "LOCAL PASS",
+      "evidence": "53-catalog.md"
+    },
+    {
+      "id": "OSS-20",
+      "issue": "Блокировка яхты и частного катамарана на 2 июня",
+      "acceptance": "Обе частные позиции исчезают только на занятую дату либо явно отмечены как неподтверждённые",
+      "local53": "LOCAL PASS",
+      "evidence": "53-catalog.md"
+    },
+    {
+      "id": "OSS-21",
+      "issue": "Запросить 401 опубликованный лот проекта",
+      "acceptance": "50+1 и 200+1 и 400+1 без пропусков и дублей",
+      "local53": "LOCAL PASS",
+      "evidence": "53-units.md"
+    },
+    {
+      "id": "OSS-22",
+      "issue": "Для u0 и u99 изменить площадь с 40 на 42",
+      "acceptance": "Повтор с редактированием последней записи и конкурентной правкой",
+      "local53": "LOCAL PASS",
+      "evidence": "53-units.md"
+    },
+    {
+      "id": "OSS-23",
+      "issue": "Запросить 152 партнёра",
+      "acceptance": "151 и 152 записи с доступом к последней",
+      "local53": "LOCAL PASS",
+      "evidence": "53-ops.md"
+    },
+    {
+      "id": "OSS-24",
+      "issue": "Одобрить новую услугу без отзывов",
+      "acceptance": "Сверить 0 и 1 и 2 отзыва",
+      "local53": "LOCAL PASS",
+      "evidence": "53-ops.md"
+    },
+    {
+      "id": "OSS-25",
+      "issue": "Загрузить pending и cancelled и completed внешнего календаря",
+      "acceptance": "После завершения запись пропадает из очереди и остаётся в истории",
+      "local53": "LOCAL PASS",
+      "evidence": "53-ops.md"
+    },
+    {
+      "id": "HIST-27-P1",
+      "issue": "Квитанция до оплаты",
+      "acceptance": "Документ доступен только клиенту по связанному оплаченному счёту",
+      "local53": "LOCAL PASS",
+      "evidence": "53-finance.md"
+    }
+  ]
+}

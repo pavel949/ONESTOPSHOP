@@ -96,7 +96,7 @@ export default function OnboardingQuiz({
       });
       setStep(4);
     } catch (err) {
-      console.error('Failed to sync profile during onboarding:', err);
+      console.error('Failed to sync profile during onboarding:');
       setFormError('Could not save your profile right now. Please try again.');
     } finally {
       setIsSubmitting(false);

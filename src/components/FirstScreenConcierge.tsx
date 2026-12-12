@@ -1,3 +1,4 @@
+import { hitCriteria, nextDay } from '../domain/heroNavigation';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Search,
@@ -151,8 +152,8 @@ export default function FirstScreenConcierge({
   // Store search text only in this tab's history, never in a shareable URL.
   useEffect(() => {
     window.history.replaceState({ ...window.history.state, draft: criteria() }, '');
-    setHint(false);
   }, [query, checkInDate, checkOutDate, guests, marketMode, buy, mode]);
+  useEffect(() => { setHint(false); }, [query, marketMode]);
   // One event per finished search: fired after the visitor stops typing, with the number of hits.
   useEffect(() => {
     const text = query.trim();
@@ -236,7 +237,10 @@ export default function FirstScreenConcierge({
   };
   const copy = MODE_COPY[marketMode];
   const stat = marketMode === 'all' ? undefined : marketStats?.[marketMode];
-  const openMarket = () => onHeroSearch?.(criteria());
+  const searchForm = React.useRef<HTMLFormElement>(null);
+  const validFor = (group: MarketGroup) =>
+    (group !== 'rentals' && group !== 'experiences') || searchForm.current?.reportValidity();
+  const openMarket = () => searchForm.current?.requestSubmit();
   const querySpan = QUERY_SPAN[10 - (ui.dates ? 3 : 0) - (ui.guests ? 2 : 0) - (ui.date ? 3 : 0)] || 'xl:col-span-5';
 
 
@@ -309,6 +313,7 @@ export default function FirstScreenConcierge({
 
           {/* UNIFIED FLOATING SEARCH CAPSULE WITH INLINE GOOGLE PLACES */}
           <form
+            ref={searchForm}
             onSubmit={handleSubmitSearch}
             className="bg-white rounded-2xl xl:rounded-3xl p-2.5 shadow-[0_18px_48px_rgba(14,19,21,0.28)] border border-[#14171A]/70 space-y-2"
           >
@@ -381,7 +386,11 @@ export default function FirstScreenConcierge({
                       </select>
                     )}
                   </div>
+                  {hint && <p id="hero-query-hint" role="status" className="px-3 py-2 text-sm text-[#0F4C4C]">
+                    {t('Введите хотя бы два символа или выберите раздел, чтобы посмотреть все варианты.', 'Enter at least two characters or select a category to see all options.')}
+                  </p>}
                   <GooglePlacesSearchInput
+                    errorId={hint ? "hero-query-hint" : undefined}
                     id="hero-search-query"
                     ariaLabel={copy.label}
                     destinationId={destId}
@@ -409,15 +418,13 @@ export default function FirstScreenConcierge({
                       type="date"
                       aria-label={t('Дата заезда', 'Check-in date')}
                       value={checkInDate}
+                      required
+                      min={getDefaultIsoOffset(0)}
                       onChange={(e) => {
                         const next = e.target.value;
                         setCheckInDate(next);
                         if (checkOutDate <= next) {
-                          const d = new Date(next);
-                          if (!Number.isNaN(d.getTime())) {
-                            d.setDate(d.getDate() + 5);
-                            setCheckOutDate(d.toISOString().split('T')[0]);
-                          }
+                          setCheckOutDate(nextDay(next, 5));
                         }
                       }}
                       className="w-full min-w-0 bg-transparent text-xs font-mono font-medium text-[#14171A] focus-visible:ring-2 focus-visible:ring-[#0F4C4C]"
@@ -427,7 +434,8 @@ export default function FirstScreenConcierge({
                       type="date"
                       aria-label={t('Дата выезда', 'Check-out date')}
                       value={checkOutDate}
-                      min={checkInDate}
+                      required
+                      min={nextDay(checkInDate)}
                       onChange={(e) => setCheckOutDate(e.target.value)}
                       className="w-full min-w-0 bg-transparent text-xs font-mono font-medium text-[#14171A] focus-visible:ring-2 focus-visible:ring-[#0F4C4C]"
                     />
@@ -447,8 +455,13 @@ export default function FirstScreenConcierge({
                       id="hero-exp-date"
                       type="date"
                       value={checkInDate}
+                      required
                       min={getDefaultIsoOffset(0)}
-                      onChange={(e) => setCheckInDate(e.target.value)}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        setCheckInDate(next);
+                        if (next && checkOutDate <= next) setCheckOutDate(nextDay(next, 5));
+                      }}
                       className="w-full min-w-0 bg-transparent text-xs font-mono font-medium text-[#14171A] focus-visible:ring-2 focus-visible:ring-[#0F4C4C] mt-0.5"
                     />
                   </div>
@@ -592,9 +605,6 @@ export default function FirstScreenConcierge({
                 ))}
               </div>
             )}
-            {hint && <p role="status" className="px-3 py-2 text-sm text-[#0F4C4C]">
-              {t('Введите хотя бы два символа или выберите раздел, чтобы посмотреть все варианты.', 'Enter at least two characters or select a category to see all options.')}
-            </p>}
           </form>
           {marketMode !== 'all' && query.trim().length < 2 && stat && stat.count > 0 && (
             <button
@@ -623,8 +633,8 @@ export default function FirstScreenConcierge({
               query={query}
               groups={scoped.groups}
               totals={scoped.totals}
-              onOpenHit={(hit) => onOpenSearchHit?.(hit, criteria())}
-              onSeeAll={(group) => onSeeAllInGroup?.(group, criteria())}
+              onOpenHit={(hit) => validFor(hit.group) && onOpenSearchHit?.(hit, hitCriteria(criteria(), hit))}
+              onSeeAll={(group) => validFor(group) && onSeeAllInGroup?.(group, criteria())}
             />
           )}
         </div>

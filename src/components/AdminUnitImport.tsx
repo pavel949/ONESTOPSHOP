@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { fingerprint } from '../domain/intent';
 import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
 import {
@@ -189,7 +190,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
 
   const apply = () =>
     guard(async () => {
-      if (!diff || !project || !structure || parsed?.errors.length || busy) return;
+      if (!diff || !project || !structure || !parsed || parsed.errors.length || busy) return;
       const confirmedUnitIds = diff.changes.map((c) => c.unitId).filter(Boolean) as string[];
       const phaseId = buildingId ? structure.buildings.find((b) => b.id === buildingId)?.phaseId : undefined;
       const res = await applyUnitImport({
@@ -198,6 +199,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
         diff,
         existing: structure.units,
         confirmedUnitIds,
+        sourceHash: await fingerprint([parsed.rows, allowNew, updateDetails]),
         buildingId: buildingId || undefined,
         phaseId,
         skipPriceJumps: skipJumps,

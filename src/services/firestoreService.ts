@@ -26,7 +26,7 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { User } from 'firebase/auth';
-import { db, OperationType, handleFirestoreError, isBootstrappedAdmin } from '../firebase';
+import { db, auth, OperationType, handleFirestoreError, isBootstrappedAdmin } from '../firebase';
 import { buildDealBody } from '../domain/deals';
 import {
   DestinationConfig,
@@ -3072,8 +3072,10 @@ export async function bookCatalogOffering(params: {
         });
       }
     } else {
-      referenceId = sanitizeId(`expbk_${Date.now()}`);
-      if (vertical?.group === 'mobility') {
+      referenceId = sanitizeId(`expbk_${key}`);
+      const privateTrip = offering.verticalId === 'sea_programs' && offering.pricingUnit === 'per_trip';
+      if (privateTrip && !scheduledDate) throw new Error('Select a trip date');
+      if (vertical?.group === 'mobility' || privateTrip) {
         await stageInventoryLocks({
           batch, base: inventoryResourceId(offering.id),
           nights: nightsFor(scheduledDate || today,
@@ -3336,7 +3338,11 @@ export async function createCustomerEnquiry(params: {
 }): Promise<string> {
   const uid = sanitizeId(params.userId);
   // Repeated submits share a document. Callers can opt into a fresh, distinct intent.
-  const key = await fingerprint(Object.entries(params).sort(([a], [b]) => a.localeCompare(b)));
+  // Optional fields disappear during JSON restore. Keep the same operation key
+  // when retrying a restored request in another locale.
+  const key = await fingerprint(Object.entries(params)
+    .filter(([, value]) => value !== undefined)
+    .sort(([a], [b]) => a.localeCompare(b, 'en')));
   const pending = operation(key);
   const enquiryId = 'enq_' + await fingerprint([key, params.intentId || pending.id]);
   const ref = doc(db, 'enquiries', enquiryId);
@@ -3595,7 +3601,7 @@ export async function submitPartnerApplication(params: {
   unitOrServiceCount: number;
 }): Promise<string> {
   const uid = sanitizeId(params.userId);
-  const partnerId = sanitizeId(`prt_${Date.now()}`);
+  const partnerId = `prt_${doc(collection(db, 'partnerAccounts')).id}`;
   const createdAtText = new Date().toISOString().split('T')[0];
 
   try {
@@ -3776,19 +3782,26 @@ export async function deletePromotion(promoId: string): Promise<void> {
 
 export async function confirmPartnerCalendarBooking(params: {
   bookingId: string;
-  status: 'escrow' | 'active' | 'cancelled';
-  notes?: string;
+  decision: 'available' | 'unavailable';
 }): Promise<void> {
   const cleanId = sanitizeId(params.bookingId);
+  if (!['available', 'unavailable'].includes(params.decision)) throw new Error('Invalid availability');
   try {
-    const patch: Record<string, unknown> = {
-      status: params.status,
-      updatedAt: serverTimestamp(),
-    };
-    if (params.notes !== undefined) {
-      patch.notes = clampStr(params.notes, 1000);
-    }
-    await updateDoc(doc(db, 'bookings', cleanId), patch);
+    const ref = doc(db, 'bookings', cleanId);
+    await runTransaction(db, async tx => {
+      const booking = (await tx.get(ref)).data();
+      if (!booking || booking.status !== 'pending' || booking.calendarOwnership !== 'partner_external'
+        || booking.calendarDecision || booking.directOrderId) {
+        throw new Error('Calendar decision no longer available');
+      }
+      // Availability does not authorize settlement, cancellation or release of inventory.
+      tx.update(ref, {
+        calendarDecision: params.decision,
+        calendarReviewedAt: serverTimestamp(),
+        calendarReviewedBy: auth.currentUser?.uid,
+        updatedAt: serverTimestamp(),
+      });
+    });
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `bookings/${cleanId}`);
   }

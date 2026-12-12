@@ -2,14 +2,14 @@ import type { Express, RequestHandler } from 'express';
 
 /** The funnel events the product measures (docs/PRODUCT_AUDIT.md, section 8). Anything else is dropped. */
 export const EVENT_NAMES = [
-  'tab_view', 'search_submit', 'filter_apply', 'project_view', 'contact_click', 'enquiry_submit',
+  'web_vital', 'tab_view', 'search_submit', 'filter_apply', 'project_view', 'contact_click', 'enquiry_submit',
 ] as const;
 export type EventName = (typeof EVENT_NAMES)[number];
 
 export interface AnalyticsEvent {
   name: EventName;
-  sessionId: string;
-  lang: 'ru' | 'en';
+  sessionId?: string;
+  lang?: 'ru' | 'en';
   props: Record<string, string | number | boolean>;
 }
 
@@ -30,6 +30,13 @@ export function sanitizeEvent(body: unknown): AnalyticsEvent | null {
   if (!body || typeof body !== 'object') return null;
   const raw = body as Record<string, unknown>;
   if (typeof raw.name !== 'string' || !(EVENT_NAMES as readonly string[]).includes(raw.name)) return null;
+  if (raw.name === 'web_vital') {
+    const {kind, value, viewport} = (raw.props ?? {}) as Record<string, unknown>;
+    if (kind !== 'LCP' && kind !== 'INP' && kind !== 'CLS') return null;
+    if (viewport !== 'narrow' && viewport !== 'wide') return null;
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return null;
+    return {name:raw.name, props:{kind, value, viewport}};
+  }
   if (typeof raw.sessionId !== 'string' || !SESSION.test(raw.sessionId)) return null;
   const props: AnalyticsEvent['props'] = {};
   if (raw.props && typeof raw.props === 'object') {

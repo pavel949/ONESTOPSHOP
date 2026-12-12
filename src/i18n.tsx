@@ -119,7 +119,8 @@ const RU_TO_EN_SEARCH_ALIASES: Array<[RegExp, string]> = [
   [/вторичка/i, 'resale'],
   [/фрихолд|собственность/i, 'freehold'],
   [/лизхолд/i, 'leasehold'],
-  [/яхта|катер|катамаран/i, 'yacht'],
+  [/катамаран(?:ы|а|ов)?/i, 'catamaran'],
+  [/яхта|катер/i, 'yacht'],
   [/школа|школы/i, 'school'],
   [/питомц|животн|собак/i, 'pet'],
 ];

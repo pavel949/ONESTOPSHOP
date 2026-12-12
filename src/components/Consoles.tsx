@@ -6,7 +6,7 @@ import DirectDesk from './DirectDesk';
 import ServiceFulfillment from './ServiceFulfillment';
 import { authHeaders as offlineHeaders } from '../services/ledgerClient';
 import OfflineDesk from './OfflineDesk';
-import { financialSummary } from '../domain/financialSummary';
+import { financialSummary, invoiceReportingStatus, invoiceUsd, reportableInvoice } from '../domain/financialSummary';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -193,8 +193,7 @@ interface ConsolesProps {
   onDeletePromotion?: (promoId: string) => Promise<void>;
   onConfirmPartnerBooking?: (params: {
     bookingId: string;
-    status: 'escrow' | 'active' | 'cancelled';
-    notes?: string;
+    decision: 'available' | 'unavailable';
   }) => Promise<void>;
   pendingKycUsers?: AdminKycReviewItem[];
   onApproveKycDoc?: (targetUid: string, docId: string) => Promise<void>;
@@ -407,9 +406,7 @@ export default function Consoles({
   ).length;
 
   const { paid: totalGmv, commission: totalCommission, payable: totalPayout, unpaid, escrow, refunded } = financialSummary(invoices);
-  const escrowHolding = invoices
-    .filter((inv) => inv.status === 'escrow')
-    .reduce((sum, inv) => sum + inv.amount, 0);
+  const invalidInvoices = invoices.filter(inv => !reportableInvoice(inv)).length;
 
   const handleAddWorkOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -446,12 +443,12 @@ Client: ${inv.clientName}
 Billing Type: ${enumLabel(inv.billingType, t).toUpperCase()}
 Date Issued: ${inv.dateCreated}
 Due Date: ${inv.dueDate}
-Status: ${enumLabel(inv.status, t).toUpperCase()}
+Status: ${enumLabel(invoiceReportingStatus(inv), t).toUpperCase()}
 
 -----------------------------------------
-Invoice amount: $${inv.amount.toLocaleString()} USD
-Platform Commission: $${inv.platformCommission.toLocaleString()} USD
-Partner Net Payout: $${inv.providerPayout.toLocaleString()} USD
+Invoice amount: ${invoiceUsd(inv.amount)}
+Accrued commission: ${inv.status === 'paid' ? invoiceUsd(inv.platformCommission) : '—'}
+Partner payable: ${inv.status === 'paid' ? invoiceUsd(inv.providerPayout) : '—'}
 -----------------------------------------
 Internal statement only. Not a tax receipt or proof of transfer.
 =========================================
@@ -1065,7 +1062,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             {bk.durationUnit === 'days' ? t('дн.', 'days') : t('мес.', 'mo')} ·{' '}
                             <strong className="text-[#14171A]">{formatPrice(bk.totalAmount)}</strong> ({currency})
                           </span>
-                          {bk.calendarOwnership === 'partner_external' && bk.status === 'pending' && (
+                          {bk.calendarOwnership === 'partner_external' && bk.status === 'pending' && !bk.calendarDecision && (
                             <span className="inline-flex items-center gap-1 text-[11px] text-[#A57A22] mt-0.5 font-medium">
                               <Clock className="w-3 h-3" />
                               {t('SLA-эскалация: подтвердите наличие по внешнему календарю', 'SLA Escalation Active · Confirm partner calendar within window')}
@@ -1075,7 +1072,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         </div>
 
                         <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[#14171A]/[0.06]">
-                          {!offlineStay && bk.status === 'pending' && onConfirmPartnerBooking && canManageBooking && (
+                          {bk.status === 'pending' && bk.calendarDecision && (
+                            <span className="text-xs">{bk.calendarDecision === 'available'
+                              ? t('Даты доступны. Оплата проверяется отдельно.', 'Dates available. Payment is verified separately.')
+                              : t('Даты недоступны. Требуется решение оператора.', 'Dates unavailable. Operator action required.')}</span>
+                          )}
+                          {bk.calendarOwnership === 'partner_external' && !bk.directOrderId && !bk.calendarDecision && bk.status === 'pending' && onConfirmPartnerBooking && canManageBooking && (
                             <>
                               <button
                                 type="button"
@@ -1085,9 +1087,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                   try {
                                     await onConfirmPartnerBooking({
                                       bookingId: bk.id,
-                                      status: 'escrow',
-                                      notes: 'Partner confirmed availability within SLA',
+                                      decision: 'available',
                                     });
+                                  } catch {
+                                    window.alert(t('Не удалось сохранить решение. Обновите календарь.', 'Decision not saved. Refresh the calendar.'));
                                   } finally {
                                     setBusyBookingId(null);
                                   }
@@ -1106,16 +1109,17 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                   try {
                                     await onConfirmPartnerBooking({
                                       bookingId: bk.id,
-                                      status: 'cancelled',
-                                      notes: 'Owner declined; concierge backup triggered',
+                                      decision: 'unavailable',
                                     });
+                                  } catch {
+                                    window.alert(t('Не удалось сохранить решение. Обновите календарь.', 'Decision not saved. Refresh the calendar.'));
                                   } finally {
                                     setBusyBookingId(null);
                                   }
                                 }}
                                 className="px-3 py-1.5 bg-[#14171A]/[0.08] hover:bg-rose-500/25 text-[#14171A] font-medium rounded-md cursor-pointer transition-colors"
                               >
-                                {t('Отклонить / Замена', 'Decline / Backup')}
+                                {t('Даты недоступны', 'Dates unavailable')}
                               </button>
                             </>
                           )}
@@ -2546,23 +2550,24 @@ Internal statement only. Not a tax receipt or proof of transfer.
               })),
             ]} />}
             {isAdmin && <DirectDesk role="admin" account={currentUid} />}
+            {invalidInvoices > 0 && <p role="alert">{t('Исключено из итогов из-за валюты или ошибки счёта', 'Excluded from totals due to currency or invoice errors')} · {invalidInvoices}</p>}
             {isAdmin && <OfflineDesk onRefresh={onRefresh} t={t} account={currentUid} />}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
                 <span className="text-xs text-[#5E666E] block">{t('Оплачено (paid)', 'Paid volume')}</span>
                 <span className="text-2xl font-display font-bold text-[#14171A] font-mono tabular-nums mt-1 block">
-                  {formatPrice(totalGmv)}
+                  {invoiceUsd(totalGmv)}
                 </span>
                 <p className="text-xs text-[#5E666E] mt-1">{t('Аренда, сервисы и бронирования', 'Rentals, services & reservations')}</p>
               <p className="text-xs text-[#495256]">
-            {t('Ожидают оплаты', 'Unpaid')} {formatPrice(unpaid)} · {t('Удержано', 'Escrow')} {formatPrice(escrow)} · {t('Возвращено', 'Refunded')} {formatPrice(refunded)}
+            {t('Ожидают оплаты', 'Unpaid')} {invoiceUsd(unpaid)} · {t('Удержано', 'Escrow')} {invoiceUsd(escrow)} · {t('Возвращено', 'Refunded')} {invoiceUsd(refunded)}
           </p>
           </div>
 
               <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
                 <span className="text-xs text-[#5E666E] block">{t('Комиссия платформы', 'Platform commission')}</span>
                 <span className="text-2xl font-display font-bold text-[#0F4C4C] font-mono tabular-nums mt-1 block">
-                  {formatPrice(totalCommission)}
+                  {invoiceUsd(totalCommission)}
                 </span>
                 <p className="text-xs text-[#5E666E] mt-1">{t('Только оплаченные счета', 'Paid invoices only')}</p>
               </div>
@@ -2570,7 +2575,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
                 <span className="text-xs text-[#5E666E] block">{t('Начислено партнёрам', 'Partner payables')}</span>
                 <span className="text-2xl font-display font-bold text-[#14171A] font-mono tabular-nums mt-1 block">
-                  {formatPrice(totalPayout)}
+                  {invoiceUsd(totalPayout)}
                 </span>
                 <p className="text-xs text-[#5E666E] mt-1">{t('До банковской сверки', 'Subject to bank reconciliation')}</p>
               </div>
@@ -2578,7 +2583,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
                 <span className="text-xs text-[#5E666E] block">{t('Средства на защите', 'Protected funds held')}</span>
                 <span className="text-2xl font-display font-bold text-[#14171A] font-mono tabular-nums mt-1 block">
-                  {formatPrice(escrowHolding)}
+                  {invoiceUsd(escrow)}
                 </span>
                 <p className="text-xs text-[#5E666E] mt-1">{t('До подтверждения заселения / сдачи', 'Pending client completion sign-off')}</p>
               </div>
@@ -2590,7 +2595,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   {t('Счета и реестр сплит-выплат', 'Invoices & Split-Payment Ledger')}
                 </h3>
                 <p className="text-xs text-[#5E666E] mt-0.5">
-                  {t('Контроль транзакций, комиссий и выгрузка квитанций.', 'Audit transacted funds and download tax invoice receipts.')}
+                  {t('Контроль транзакций, комиссий и выгрузка выписок.', 'Review transactions and download internal statements.')}
                 </p>
               </div>
 
@@ -2618,6 +2623,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     </thead>
                     <tbody className="divide-y divide-[#14171A]/[0.05]">
                       {invoices.map((inv) => {
+                        if (!reportableInvoice(inv)) return <tr key={inv.id}><td colSpan={7}>{inv.id} · {t('Требуется сверка счёта', 'Invoice reconciliation needed')}</td></tr>;
                         const canManageInv = Boolean(onReleaseOrRefundInvoice) && !inv.reviewRequired && !inv.cancelledAt &&
                           inv.payeeId !== currentUid && (isAdmin || inv.userId === currentUid);
                         const service = inv.billingType === 'service';
@@ -2636,13 +2642,13 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             </td>
                             <td className="py-3.5 pr-4 font-medium text-[#14171A]">{inv.clientName}</td>
                             <td className="py-3.5 pr-4 font-mono text-[#14171A] text-right tabular-nums">
-                              {formatPrice(inv.amount)}
+                              {invoiceUsd(inv.amount)}
                             </td>
                             <td className="py-3.5 pr-4 font-mono text-[#0F4C4C] text-right tabular-nums">
-                              {formatPrice(inv.platformCommission)}
+                              {inv.status === 'paid' ? invoiceUsd(inv.platformCommission) : '—'}
                             </td>
                             <td className="py-3.5 pr-4 font-mono text-[#5E666E] text-right tabular-nums">
-                              {formatPrice(inv.providerPayout)}
+                              {inv.status === 'paid' ? invoiceUsd(inv.providerPayout) : '—'}
                             </td>
                             <td className="py-3.5 pr-4 capitalize">
                               <span
@@ -2656,7 +2662,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                         : 'text-[#C53030]'
                                 }`}
                               >
-                                {enumLabel(inv.status, t)}
+                                {enumLabel(invoiceReportingStatus(inv), t)}
                               </span>
                               {inv.paymentMethod && (
                                 <span className="text-[10px] text-[#5E666E] font-mono">

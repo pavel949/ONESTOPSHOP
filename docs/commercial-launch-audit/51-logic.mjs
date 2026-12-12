@@ -3,7 +3,7 @@ import ts from 'typescript';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { financialSummary } from '../../src/domain/financialSummary.ts';
+import { financialSummary, invoicePeriod, reportableInvoice, canDownloadBookingReceipt, invoiceUsd } from '../../src/domain/financialSummary.ts';
 
 function extract(file, names, scope) {
   const path = 'src/' + (file === 'App' ? '' : 'components/') + file + '.tsx';
@@ -46,7 +46,7 @@ test('OSS-03 route payload holds dates and capacity',()=>{
 test('OSS-07 invoice creation period and status each affect totals',()=>{
   const invoices=Array.from({length:101},(_,i)=>({dateCreated:i===100?'2030-02-01':'2030-01-31',
     status:['paid','escrow','unpaid','refunded'][i%4],amount:10.25,providerPayout:9,platformCommission:1.25}));
-  const summary=invoiceMonth=>financialSummary(extract('AdminPlatformGrowthPanels',['periodInvoices'],{invoiceMonth,invoices}));
+  const summary=invoiceMonth=>financialSummary(extract('AdminPlatformGrowthPanels',['eligibleInvoices','periodInvoices'],{invoiceMonth,invoices,reportableInvoice,invoicePeriod,monthBasis:'dateCreated'}));
   assert.deepEqual(summary('2030-01'), {paid:256.25,escrow:256.25,unpaid:256.25,refunded:256.25,commission:31.25,payable:225});
   assert.equal(summary('2030-02').paid,10.25);
   assert.equal(summary('').commission,32.5);
@@ -69,12 +69,12 @@ test('OSS-18 totals and lowest positive price use the selected market inputs',()
   assert.deepEqual(['stays','investments','experiences','services'].map(key=>[stats[key].count,stats[key].fromUsd]),[[2,99],[1,40000],[2,44],[2,15]]);
 });
 test('OSS-24 zero, one, two reviews and unrelated provider',()=>{
-  const reviews=[{targetId:'other',rating:1}];
+  const reviews=[{targetType:'service',targetId:'other',rating:1},{targetType:'property',targetId:'a',rating:2}];
   const rating=()=>extract('ServicesMarketplace',['provReviews','avgReview'],{provider:{id:'a'},reviews});
   assert.equal(rating(),null);
-  reviews.push({targetId:'a',rating:5});
+  reviews.push({targetType:'service',targetId:'a',rating:5});
   assert.equal(rating(),'5.0');
-  reviews.push({targetId:'a',rating:4});
+  reviews.push({targetType:'service',targetId:'a',rating:4});
   assert.equal(rating(),'4.5');
 });
 test('OSS-25 completed external item leaves queue without deleting history',()=>{
@@ -88,10 +88,14 @@ test('OSS-25 completed external item leaves queue without deleting history',()=>
 });
 test('HIST-27-P1 receipt action requires matching customer, booking and paid invoice',()=>{
   let clicks=0;
-  const receipt=extract('CrmProfileHub',['handleDownloadBookingReceipt'],{document:{createElement:()=>({click:()=>clicks++})},enumLabel:()=>'',t:()=>''});
-  const booking={id:'booking', userId:'buyer'};
-  const invoice={referenceId:'booking', userId:'buyer',status:'paid',amount:23};
+  const receipt=extract('CrmProfileHub',['handleDownloadBookingReceipt'],{canDownloadBookingReceipt,invoiceUsd,profile:{userId:'buyer'},document:{createElement:()=>({click:()=>clicks++})},enumLabel:()=>'',t:()=>''});
+  const booking={id:'booking', userId:'buyer',stayOwnerId:'partner',totalAmount:23};
+  const invoice={id:'invoice',referenceId:'booking', userId:'buyer',status:'paid',amount:23,billingType:'rental',payeeId:'partner',providerPayout:20,platformCommission:3};
   for(const override of [{userId:'other'},{referenceId:'other'},{status:'escrow'},{status:'unpaid'},{status:'refunded'}]) receipt(booking,{...invoice,...override});
+  receipt({...booking,userId:'other'},{...invoice,userId:'other'});
+  receipt({...booking,directOrderId:'direct'},invoice);
+  receipt({...booking,status:'cancelled'},invoice);
+  for (const change of [{payeeId:'other'},{paymentReference:'wrong'},{reviewRequired:true},{billingType:'service'},{currency:'EUR'},{cancelledAt:true}]) receipt(booking,{...invoice,...change});
   assert.equal(clicks,0);
   receipt(booking,invoice);
   assert.equal(clicks,1);
@@ -112,5 +116,36 @@ test('OSS-04 five draft payloads and history restoration for each routed marketp
     assert.equal(values[fields[i]].query,'Test');
     assert.equal(values[fields[i]].guests,4);
     assert.equal(fields.filter(k=>values[k]).length,1);
+  }
+});
+
+test('OSS-07 invoice issue month, release and refund dates are distinct, foreign and malformed splits excluded',()=>{
+  const example={status:'paid',amount:23.57,platformCommission:3.12,providerPayout:20.45,dateCreated:'2030-01-31',paidAtText:'2030-02-01'};
+  const invoices=[example,{...example,status:'refunded',refundedAtText:'2030-03-01'},{...example,currencyCode:'EUR'},
+    {...example,currency:'THB'},{...example,amount:NaN},{...example,amount:"23.57"},{...example,providerPayout:10},{...example,status:'unpaid',cancelledAt:true}];
+  const report=(monthBasis,invoiceMonth)=>financialSummary(extract('AdminPlatformGrowthPanels',['eligibleInvoices','periodInvoices'],
+    {monthBasis,invoiceMonth,invoices,reportableInvoice,invoicePeriod}));
+  assert.deepEqual(report('dateCreated','2030-01'), {paid:23.57,commission:3.12,payable:20.45,unpaid:0,refunded:23.57,escrow:0});
+  assert.equal(report('paidAtText','2030-01').paid,0);
+  assert.equal(report('paidAtText','2030-02').paid,23.57);
+  assert.equal(report('refundedAtText','2030-03').refunded,23.57);
+  assert.equal(invoicePeriod({...example,paidAtText:'2030-02-30'},'paidAtText'),'');
+  assert.equal(invoiceUsd(23.5),'USD 23.50');
+});
+
+test('OSS-08 project monthly checkout uses the server minimum and calendar nights',async()=>{
+  const {minAllowedStayDays,stayRange}=await import('../../src/domain/realEstate.ts');
+  const quote=(checkInDate,legal)=>extract('ProjectProfilePage',['rentalRange','legalMinimum','bookingCalculation'],{
+    stayRange,minAllowedStayDays,checkInDate,project:{legal},durationMonths:1,durationNights:1,guestsCount:1,
+    selectedUnit:{pricePerMonth:800},effectiveBookingMode:'rent_long',bookings:[],useMemo:fn=>fn(),
+  });
+  for(const date of ['2030-01-31','2030-02-01','2032-02-01']){
+    assert.equal(quote(date).belowMinNights,true);
+    assert.equal(quote(date,{rentalLicense:'hotel_licensed'}).belowMinNights,true);
+    assert.equal(quote(date,{rentalLicense:'hotel_licensed',reviewedAt:'2029-03-03'}).belowMinNights,false);
+  }
+  for(const date of ['2030-03-01','2030-04-01']){
+    assert.equal(quote(date).belowMinNights,false);
+    assert.equal(quote(date).totalUsd,800);
   }
 });

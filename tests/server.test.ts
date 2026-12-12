@@ -300,3 +300,50 @@ test('project canonical and country follow the listing, not the visitor filter',
   const unknown = renderPage(TEMPLATE,'https://example.org',{tab:'stays',project:'p_2',lang:'en',dest:'bali'},{...project,destinationId:'unknown'});
   assert.doesNotMatch(unknown, /addressCountry|Thailand|Indonesia/);
 });
+
+import { requestFailure } from '../server/requestFailure';
+import ErrorBoundary from '../src/components/ErrorBoundary';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+test('OSS-10 parser and application failures keep synthetic contacts and tokens out of responses, UI and logs', async t => {
+  const marker = 'synthetic@example.test Bearer FAKE_MARKER_53';
+  const logs: unknown[][] = [];
+  t.mock.method(console, 'error', (...args: unknown[])=>logs.push(args));
+  const app = express();
+  app.use(express.json({limit:128}));
+  app.post('/', () => { throw new Error(marker); });
+  app.use(requestFailure);
+  const server = app.listen(0, '127.0.0.1');
+  t.after(()=>{server.close();});
+  await once(server, 'listening');
+  const address = server.address();
+  assert.ok(address && typeof address==='object');
+  for(const [body,status] of [[marker,400],[marker.repeat(10),413],[JSON.stringify({marker}),500]] as const) {
+    const response=await fetch('http://127.0.0.1:'+address.port+'/',{
+      method:'POST',headers:{'Content-Type':'application/json'},body
+    });
+    assert.equal(response.status,status);
+    assert.doesNotMatch(await response.text(),/synthetic@|FAKE_MARKER|stack/);
+  }
+  const boundary=new ErrorBoundary();
+  boundary.state=Reflect.apply(ErrorBoundary.getDerivedStateFromError,ErrorBoundary,[new Error(marker)]);
+  Reflect.apply(boundary.componentDidCatch,boundary,[new Error(marker),{componentStack:marker}]);
+  assert.doesNotMatch(renderToStaticMarkup(boundary.render()),/synthetic@|FAKE_MARKER/);
+  assert.deepEqual(logs,[['Unhandled server request failure'],['Application render failed']]);
+});
+
+test('OSS-11 field measurements allow only a metric, numeric value and viewport bucket',()=>{
+  const sample={name:'web_vital',sessionId:'should_be_removed',props:{kind:'LCP',value:2450,viewport:'wide',url:'discard'}};
+  assert.deepEqual(sanitizeEvent(sample),{name:'web_vital',props:{kind:'LCP',value:2450,viewport:'wide'}});
+  for(const invalid of [{kind:'label'},{value:-1},{value:Infinity},{viewport:'name'}])
+    assert.equal(sanitizeEvent({...sample,props:{...sample.props,...invalid}}),null);
+});
+
+import { summarizeVitals } from '../scripts/vitals-report.mjs';
+test('OSS-11 nearest-rank p75 distinguishes missing samples and viewport classes',()=>{
+  const sample=(viewport:string,value:number)=>({name:'web_vital',props:{kind:'LCP',viewport,value}});
+  const report=summarizeVitals([sample('wide',3000),...[5000,2500,1500,2000,-1].map(n=>sample('narrow',n))]);
+  assert.deepEqual(report[0],{kind:'LCP',count:4,viewport:'narrow',p75:2500,target:2500,withinTarget:true});
+  assert.equal(report[1].withinTarget,null);
+  assert.equal(report[3].withinTarget,false);
+});

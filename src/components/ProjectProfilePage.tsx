@@ -1,3 +1,4 @@
+import { minAllowedStayDays, stayRange } from '../domain/realEstate';
 import { isForSale } from '../domain/buySearch';
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -489,6 +490,10 @@ export default function ProjectProfilePage({
     return 'buy';
   }, [selectedUnit, unitTermView]);
 
+  const rentalRange = effectiveBookingMode === 'buy' ? null : effectiveBookingMode === 'rent_long'
+    ? stayRange(checkInDate, durationMonths, 'months') : stayRange(checkInDate, durationNights, 'days');
+  const legalMinimum = minAllowedStayDays(project.legal);
+
   // Live pricing breakdown for Instant Booking Panel
   const bookingCalculation = useMemo(() => {
     if (!selectedUnit) return { totalUsd: 0, perUnitUsd: 0, discountUsd: 0, cleaningFee: 0 };
@@ -508,8 +513,8 @@ export default function ProjectProfilePage({
         cleaningFee: 0,
         securityDeposit: project.rateCard?.securityDeposit ?? 0,
         unavailableDates: [] as string[],
-        belowMinNights: false,
-        minNightsRequired: 1,
+        belowMinNights: !rentalRange || rentalRange.days < legalMinimum,
+        minNightsRequired: legalMinimum,
         violatesAdvanceNotice: false,
         advanceNoticeDays: 0,
       };
@@ -536,8 +541,8 @@ export default function ProjectProfilePage({
       cleaningFee: q.cleaningFee,
       securityDeposit: q.securityDeposit,
       unavailableDates: q.unavailableDates,
-      belowMinNights: q.belowMinNights,
-      minNightsRequired: q.minNightsRequired,
+      belowMinNights: q.belowMinNights || !rentalRange || rentalRange.days < legalMinimum,
+      minNightsRequired: Math.max(legalMinimum, q.minNightsRequired),
       violatesAdvanceNotice: q.violatesAdvanceNotice,
       advanceNoticeDays: q.advanceNoticeDays,
     };
@@ -559,7 +564,7 @@ export default function ProjectProfilePage({
       );
       return;
     }
-    if (effectiveBookingMode === 'rent_short' && bookingCalculation.belowMinNights) {
+    if (effectiveBookingMode !== 'buy' && bookingCalculation.belowMinNights) {
       setSubmitError(
         t(
           `Минимальный срок бронирования — ${bookingCalculation.minNightsRequired} ноч.`,
@@ -2134,6 +2139,14 @@ export default function ProjectProfilePage({
                   </div>
                 </div>
 
+                {effectiveBookingMode !== 'buy' && (
+                  <p aria-live="polite" className="text-xs">
+                    {rentalRange && <span>{rentalRange.start} → {rentalRange.end} · {t('Ночей', 'Nights')} {rentalRange.days}</span>}
+                    {bookingCalculation.belowMinNights && <strong className="block text-red-700">
+                      {rentalRange ? t('Минимум ночей', 'Minimum nights') + ' ' + bookingCalculation.minNightsRequired : t('Проверьте даты', 'Check dates')}
+                    </strong>}
+                  </p>
+                )}
                 {effectiveBookingMode === 'rent_short' && bookingCalculation.unavailableDates.length > 0 && (
                   <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/35 text-[#C53030] flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 shrink-0 text-[#C53030]" />
@@ -2196,9 +2209,9 @@ export default function ProjectProfilePage({
                   type="button"
                   disabled={
                     submitting ||
+                    (effectiveBookingMode !== 'buy' && bookingCalculation.belowMinNights) ||
                     (effectiveBookingMode === 'rent_short' &&
                       (bookingCalculation.unavailableDates.length > 0 ||
-                        bookingCalculation.belowMinNights ||
                         bookingCalculation.violatesAdvanceNotice))
                   }
                   onClick={handleSubmitUnitBooking}

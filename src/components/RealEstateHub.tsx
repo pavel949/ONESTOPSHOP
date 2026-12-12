@@ -2465,7 +2465,7 @@ export default function RealEstateHub({
                       {(() => {
                         const targetPropId = activeComplex?.id || activeStay?.id;
                         const propReviews = targetPropId
-                          ? reviews.filter((r) => r.targetId === targetPropId)
+                          ? reviews.filter((r) => r.targetType === 'property' && r.targetId === targetPropId)
                           : [];
                         if (propReviews.length === 0) return null;
                         return (

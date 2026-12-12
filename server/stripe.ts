@@ -150,6 +150,9 @@ function applyEvent(db: Firestore, event: StripeEvent) {
     if (orders.some(order => order.get('userId') !== uid || order.get('status') !== 'pending' ||
         order.get('paymentReference') !== sessionId)) return held('order_mismatch');
 
+    if (!expired && !failed && !pending && orders.some(order => order.get('calendarDecision') === 'unavailable')) {
+      return held('calendar_unavailable');
+    }
     const receipt = intent ? db.collection('stripeReceipts').doc(intent) : null;
     if (receipt) {
       const [settled, review] = await tx.getAll(receipt, db.collection('stripeReviewIntents').doc(intent!));

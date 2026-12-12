@@ -744,7 +744,7 @@ export default function LifeSituationsHub({
       });
       setSentSuccess(true);
     } catch (err) {
-      console.error(err);
+      console.error('LifeSituationsHub operation failed');
       setReqError(
         t(
           'Не удалось сохранить заявку. Напишите нам сразу в WhatsApp ниже.',

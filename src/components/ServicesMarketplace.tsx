@@ -43,7 +43,7 @@ import {
   UnifiedUserProfile,
 } from '../types';
 import { pickText, pickList } from '../domain/localize';
-import { useLanguage } from '../i18n';
+import { matchesBilingualQuery, useLanguage } from '../i18n';
 import GooglePlacesSearchInput from './GooglePlacesSearchInput';
 import { useCurrency } from '../currency';
 import { InstantPriceConverter } from './CurrencyConverterWidget';
@@ -432,7 +432,7 @@ export default function ServicesMarketplace({
     if (effectiveAreaFilter !== 'All' && o.area !== effectiveAreaFilter) return false;
     if (q) {
       const hay = `${o.title} ${o.titleRu || ''} ${o.descriptionRu || ''} ${o.highlightsRu?.join(' ') || ''} ${o.description} ${o.subcategory} ${o.area} ${o.highlights?.join(' ') || ''}`.toLowerCase();
-      if (!hay.includes(q)) return false;
+      if (!matchesBilingualQuery(hay, q)) return false;
     }
     return true;
   });
@@ -483,7 +483,7 @@ export default function ServicesMarketplace({
     if (q) {
       const catMeta = canonicalServiceCategories.find((c) => c.id === prov.category);
       const hay = `${prov.name} ${prov.nameRu || ''} ${prov.descriptionRu || ''} ${prov.description} ${enumLabel(prov.category, t)} ${catMeta?.labelRu || ''} ${catMeta?.labelEn || ''}`.toLowerCase();
-      if (!hay.includes(q)) return false;
+      if (!matchesBilingualQuery(hay, q)) return false;
     }
     return true;
   });
@@ -497,8 +497,8 @@ export default function ServicesMarketplace({
     if (carCapacityFilter === 'up_to_5' && c.capacity > 5) return false;
     if (carCapacityFilter === 'mpv_6_plus' && c.capacity < 6) return false;
     if (q) {
-      const hay = `${c.title} ${c.titleRu || ''} ${c.descriptionRu || ''} ${c.specs} ${c.description} ${c.area}`.toLowerCase();
-      if (!hay.includes(q)) return false;
+      const hay = `${c.title} ${c.titleRu || ''} ${c.descriptionRu || ''} ${c.specs} ${c.specsRu || ''} ${c.description} ${c.area}`.toLowerCase();
+      if (!matchesBilingualQuery(hay, q)) return false;
     }
     return true;
   });
@@ -776,7 +776,7 @@ export default function ServicesMarketplace({
       });
       setEnquirySent(true);
     } catch (err) {
-      console.error(err);
+      console.error('ServicesMarketplace operation failed');
       setEnquiryError(
         t(
           'Не удалось сохранить запрос. Вы можете сразу написать в WhatsApp или на email ниже.',
@@ -822,7 +822,7 @@ export default function ServicesMarketplace({
         setCreateMsg(null);
       }, 1800);
     } catch (err) {
-      console.error(err);
+      console.error('ServicesMarketplace operation failed');
       setCreateError(t('Не удалось сохранить сервис. Повторите попытку.', 'Could not save service. Please retry.'));
     } finally {
       setCreatingProvider(false);
@@ -1220,7 +1220,7 @@ export default function ServicesMarketplace({
               </div>
             ) : (
               filteredProviders.map((provider) => {
-                const provReviews = reviews.filter((r) => r.targetId === provider.id);
+                const provReviews = reviews.filter((r) => r.targetType === 'service' && r.targetId === provider.id);
                 const avgReview =
                   provReviews.length > 0
                     ? (provReviews.reduce((acc, r) => acc + r.rating, 0) / provReviews.length).toFixed(1)

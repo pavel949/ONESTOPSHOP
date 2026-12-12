@@ -1,3 +1,4 @@
+import { searchForNewPage } from './domain/heroNavigation';
 import { experienceVertical, saleProject, serviceOfferings, uniqueProviders } from './domain/market';
 import { pageMeta, type MetaTab } from './domain/pageMeta';
 import { track } from './utils/analytics';
@@ -165,7 +166,7 @@ import {
   AdminKycReviewItem,
 } from './types';
 
-import OnboardingQuiz from './components/OnboardingQuiz';
+const OnboardingQuiz = lazy(() => import('./components/OnboardingQuiz'));
 import FirstScreenConcierge, {
   QuickActionTarget,
   HeroSearchPayload,
@@ -185,7 +186,7 @@ const DestinationConfigLayer = lazy(() => import('./components/DestinationConfig
 import GeoKnowledgeSection from './components/GeoKnowledgeSection';
 import { HeaderCurrencySelect } from './components/CurrencyConverterWidget';
 const BecomePartnerPortal = lazy(() => import('./components/BecomePartnerPortal'));
-import TripBundleDrawer from './components/TripBundleDrawer';
+const TripBundleDrawer = lazy(() => import('./components/TripBundleDrawer'));
 import { PromoSpotlightBand } from './components/MarketplaceTrustAndPromos';
 import { TripBundleProvider, useTripBundle } from './tripBundle';
 import {
@@ -209,8 +210,6 @@ import MarketplaceGrid from './components/MarketplaceGrid';
 import SettlementBanner from './components/SettlementBanner';
 import { loadLedgerMode } from './services/ledgerClient';
 import { hideMigrated } from './domain/legacyMigration';
-import { migrateLegacyListings } from './services/legacyMigrationService';
-import { purgeDemoCatalog } from './services/demoPurge';
 
 type AppTab =
   | 'home'
@@ -317,9 +316,14 @@ function AppContent() {
   const { syncCanonicalCurrencies } = useCurrency();
   const {
     items: bundleItems,
+    drawerOpen: bundleDrawerOpen,
     setDrawerOpen: setBundleDrawerOpen,
     bundleDiscountPct,
   } = useTripBundle();
+  // Avoid mounting checkout and its policy listeners until first use.
+  // Keep it mounted thereafter so closing the drawer cannot reset a pending checkout.
+  const [bundleStarted, setBundleStarted] = useState(bundleDrawerOpen);
+  useEffect(() => { if (bundleDrawerOpen) setBundleStarted(true); }, [bundleDrawerOpen]);
   const initialParams = getInitialUrlParams();
   const saved: HeroSearchPayload | undefined = window.history.state?.search;
   const nextSearch = useRef<HeroSearchPayload | undefined>(undefined);
@@ -767,7 +771,7 @@ function AppContent() {
     setMigratingLegacy(true);
     setMigrationNote(null);
     try {
-      const r = await migrateLegacyListings();
+      const r = await import('./services/legacyMigrationService').then(m => m.migrateLegacyListings());
       setMigrationNote(
         t(
           `Перенесено: ${r.migrated}. Уже были перенесены: ${r.alreadyDone}. Старые записи не удалены, на витрине они скрыты.`,
@@ -794,7 +798,7 @@ function AppContent() {
     setPurgingDemo(true);
     setPurgeNote(null);
     try {
-      const n = await purgeDemoCatalog();
+      const n = await import('./services/demoPurge').then(m => m.purgeDemoCatalog());
       setPurgeNote(t(`Демо-каталог удалён (проверено записей: ${n}).`, `Demo catalog removed (${n} records checked).`));
       await loadWorkspaceData(firebaseUser, activeDestinationId);
     } catch {
@@ -1710,10 +1714,9 @@ function AppContent() {
 
   const handleConfirmPartnerBooking = async (params: {
     bookingId: string;
-    status: 'escrow' | 'active' | 'cancelled';
-    notes?: string;
+    decision: 'available' | 'unavailable';
   }) => {
-    if (!firebaseUser || !firebaseUser.emailVerified) return;
+    if (!firebaseUser || !firebaseUser.emailVerified) throw new Error('Sign in required');
     await confirmPartnerCalendarBooking(params);
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
@@ -1834,9 +1837,15 @@ function AppContent() {
     const nextUrl = `${window.location.pathname}?${params.toString()}`;
     // A new page (tab or project) gets its own history entry so Back works;
     // filter tweaks only replace the current one.
-    const pageKey = `${activeTab}|${activeProjectId || ''}`;
+    const pageKey = `${activeTab}|${activeTab === 'stays' && activeProjectId || ''}`;
     if (lastPageKeyRef.current && lastPageKeyRef.current !== pageKey && !restoringHistoryRef.current) {
-      window.history.pushState({ pageKey, search: nextSearch.current }, '', nextUrl);
+      const search = searchForNewPage(window.history.state, pageKey, nextSearch.current);
+      window.history.pushState({ pageKey, search }, '', nextUrl);
+      // A fresh navigation must agree with a reload of the same history entry.
+      if (search?.marketMode !== 'rent') setHeroSearchRequest(null);
+      if (search?.marketMode !== 'buy') setHeroBuySearch(null);
+      if (search?.marketMode !== 'experiences') setHeroExpSearch(null);
+      if (search?.marketMode !== 'services') setHeroServiceSearch(null);
     } else {
       window.history.replaceState({ ...window.history.state, pageKey, search: nextSearch.current ?? window.history.state?.search }, '', nextUrl);
     }
@@ -2832,19 +2841,21 @@ function AppContent() {
                   transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
                   className="w-full max-w-2xl"
                 >
-                  <OnboardingQuiz
-                    destinations={destinations}
-                    activeDestinationId={activeDestinationId}
-                    isAuthenticated={isAuthenticated}
-                    initialName={profile?.name || firebaseUser?.displayName || ''}
-                    initialEmail={profile?.email || firebaseUser?.email || ''}
-                    initialNationality={profile?.nationality || ''}
-                    onRequireAuth={handleSignIn}
-                    onDestinationSelect={handleDestinationSwitch}
-                    onSaveOnboardingProfile={handleSaveOnboardingProfile}
-                    onQuizComplete={handleQuizComplete}
-                    onClose={() => setShowQuiz(false)}
-                  />
+                  <Suspense fallback={<div role="status" className="bg-white rounded-xl p-4">{t('Загрузка…', 'Loading…')}</div>}>
+                    <OnboardingQuiz
+                      destinations={destinations}
+                      activeDestinationId={activeDestinationId}
+                      isAuthenticated={isAuthenticated}
+                      initialName={profile?.name || firebaseUser?.displayName || ''}
+                      initialEmail={profile?.email || firebaseUser?.email || ''}
+                      initialNationality={profile?.nationality || ''}
+                      onRequireAuth={handleSignIn}
+                      onDestinationSelect={handleDestinationSwitch}
+                      onSaveOnboardingProfile={handleSaveOnboardingProfile}
+                      onQuizComplete={handleQuizComplete}
+                      onClose={() => setShowQuiz(false)}
+                    />
+                  </Suspense>
                 </motion.div>
               </motion.div>
             )}
@@ -3427,36 +3438,40 @@ function AppContent() {
         <SettlementBanner onOpenHub={() => setActiveTab('crm-profile')} />
 
         {/* PHASE 3: CROSS-VERTICAL TRIP BUNDLE DRAWER */}
-        <TripBundleDrawer
-          verticals={catalogVerticals}
-          isAuthenticated={isAuthenticated}
-          customerEmail={profile?.email || firebaseUser?.email || undefined}
-          promotions={promotions}
-          handlers={{
-            onBookStay: handleBookStay,
-            onBookComplexUnit: handleBookComplexUnit,
-            // Bundle payloads use cart-friendly field names; map them onto the canonical booking handlers.
-            onBookOffering: ({ bookingDate, participants, linkedBookingId, optionLabel, notes, optionPriceUsd: _optionPrice, ...rest }) =>
-              handleBookOffering({
-                ...rest,
-                quantity: participants,
-                scheduledDate: bookingDate,
-                relatedBookingId: linkedBookingId,
-                notes: [optionLabel, notes].filter(Boolean).join(' · ') || undefined,
-              }),
-            onBookCharter: ({ bookingDate, ...rest }) =>
-              handleBookCharter({ ...rest, startDate: bookingDate }),
-            onBookService: ({ serviceDate, address, linkedBookingId, packageLabel, notes, packageId: _pkgId, packagePriceUsd: _pkgPrice, ...rest }) =>
-              handleBookService({
-                ...rest,
-                dateScheduled: serviceDate,
-                relatedBookingId: linkedBookingId,
-                notes: [packageLabel, address, notes].filter(Boolean).join(' · ') || undefined,
-              }),
-          }}
-          onRequireAuth={handleSignIn}
-          onGoToMyHub={() => setActiveTab('crm-profile')}
-        />
+        {(bundleDrawerOpen || bundleStarted) && (
+          <Suspense fallback={<div role="status" className="fixed bottom-4 right-4 bg-white rounded-xl p-4 z-50">{t('Открываем корзину…', 'Opening basket…')}</div>}>
+            <TripBundleDrawer
+              verticals={catalogVerticals}
+              isAuthenticated={isAuthenticated}
+              customerEmail={profile?.email || firebaseUser?.email || undefined}
+              promotions={promotions}
+              handlers={{
+                onBookStay: handleBookStay,
+                onBookComplexUnit: handleBookComplexUnit,
+                // Bundle payloads use cart-friendly field names; map them onto the canonical booking handlers.
+                onBookOffering: ({ bookingDate, participants, linkedBookingId, optionLabel, notes, optionPriceUsd: _optionPrice, ...rest }) =>
+                  handleBookOffering({
+                    ...rest,
+                    quantity: participants,
+                    scheduledDate: bookingDate,
+                    relatedBookingId: linkedBookingId,
+                    notes: [optionLabel, notes].filter(Boolean).join(' · ') || undefined,
+                  }),
+                onBookCharter: ({ bookingDate, ...rest }) =>
+                  handleBookCharter({ ...rest, startDate: bookingDate }),
+                onBookService: ({ serviceDate, address, linkedBookingId, packageLabel, notes, packageId: _pkgId, packagePriceUsd: _pkgPrice, ...rest }) =>
+                  handleBookService({
+                    ...rest,
+                    dateScheduled: serviceDate,
+                    relatedBookingId: linkedBookingId,
+                    notes: [packageLabel, address, notes].filter(Boolean).join(' · ') || undefined,
+                  }),
+              } satisfies import('./tripBundle').TripBundleDispatchHandlers}
+              onRequireAuth={handleSignIn}
+              onGoToMyHub={() => setActiveTab('crm-profile')}
+            />
+          </Suspense>
+        )}
 
         {/* COHESIVE 4-COLUMN EDITORIAL FOOTER */}
         <footer className="border-t border-[#14171A]/[0.08] bg-white mt-16 shrink-0">

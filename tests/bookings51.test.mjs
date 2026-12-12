@@ -266,3 +266,28 @@ test('132–134 concurrent writes, role restrictions and cancellation release', 
   await buyer.releaseInventoryLocks(id);
   assert.equal(await locks(id),0);
 });
+
+test('OSS-20 private sea trip locks its day once, failed second reservation leaves no invoice', async()=>{
+  const vertical={id:'sea_programs',group:'experiences',isActive:true,commissionRate:0.15};
+  await db.doc('catalogVerticals/sea_programs').set(vertical);
+  const offering=listing('privateBoat',{verticalId:vertical.id,priceAmount:100,pricingUnit:'per_trip',capacity:8});
+  const write=p=>buyer.bookCatalogOffering({...p,offering,vertical,quantity:1,scheduledDate:date});
+  const {booking,params,confirm}=await reserve('catalogOfferings',offering,100,write);
+  assert.equal(await locks(booking.id),1);
+  const invoices=db.collection('invoices').where('paymentReference','==',params.paymentReference);
+  await assert.rejects(write(params));
+  assert.equal((await invoices.get()).size,1);
+  assert.equal((await db.collection('bookings').where('stayId','==',offering.id).get()).size,1);
+  await confirm();
+});
+
+test('OSS-25 an unavailable partner reservation cannot be confirmed via an offline receipt',async()=>{
+  const {params,invoice,orderPath}=await charter();
+  await db.doc(orderPath).update({calendarOwnership:'partner_external'});
+  await owner.confirmPartnerCalendarBooking({bookingId:invoice.referenceId,decision:'unavailable'});
+  const sessionId=params.paymentReference;
+  await call(admin,'ledger/confirm-transfer',{sessionId, amountUsd:invoice.amount,currency:'USD',cashReceipt:'DEMO-'+sessionId},409);
+  assert.equal((await lookup('invoices/'+invoice.id)).status,'unpaid');
+  assert.equal((await lookup(orderPath)).status,'pending');
+  assert.equal((await lookup(orderPath)).calendarDecision,'unavailable');
+});

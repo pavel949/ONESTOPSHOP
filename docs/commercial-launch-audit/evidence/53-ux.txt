@@ -1,0 +1,65 @@
+tests/hero53.test.mjs
+✔ OSS-02 a validation error is associated with the real query field only while invalid (25.212126ms)
+✔ OSS-03 monthly hit in mixed results preserves group size, both dates and original draft (1.647421ms)
+✔ OSS-04 render cloned history draft for all (8.017022ms)
+✔ OSS-04 render cloned history draft for rent (6.013785ms)
+✔ OSS-04 render cloned history draft for experiences (3.782303ms)
+✔ OSS-04 render cloned history draft for services (3.183544ms)
+✔ OSS-04 render cloned history draft for buy (23.105438ms)
+✔ OSS-04 project history retains the submitted rental and unrelated navigation clears it (0.36902ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 80.444531
+tests/search.test.ts
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 48.701112
+tests/heroSearch.test.ts
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 34.846123
+tests/newFilters.test.ts
+ℹ tests 102
+ℹ suites 0
+ℹ pass 102
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 712.776877
+tests/seo.test.mjs
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 85.59869
+docs/commercial-launch-audit/51-logic.mjs
+✔ OSS-02 empty, spaces and one letter trigger hint and focus (215.912538ms)
+✔ OSS-03 route payload holds dates and capacity (95.810324ms)
+✔ OSS-04 five draft payloads and history restoration for each routed marketplace (331.751941ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2471.5799

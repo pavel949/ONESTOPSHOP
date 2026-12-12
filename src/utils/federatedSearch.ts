@@ -126,7 +126,7 @@ export function federatedSearch(
     if (ch.category === 'yacht' && opts.guests && ch.capacity < opts.guests) continue;
     push(
       { group: ch.category === 'car' ? 'services' : 'experiences', id: ch.id, title: opts.isRu && ch.titleRu || ch.title, subtitle: `${ch.area} · ${ch.category}`, image: ch.image, priceUsd: ch.pricePerDay || undefined, priceUnit: 'day' },
-      [ch.area, ch.category, ch.title, ch.titleRu, ch.descriptionRu, ch.description, ch.specs].join(' ')
+      [ch.area, ch.category, ch.title, ch.titleRu, ch.descriptionRu, ch.description, ch.specs, ch.specsRu].join(' ')
     );
   }
   for (const p of src.providers) {

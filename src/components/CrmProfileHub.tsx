@@ -1,3 +1,4 @@
+import { canDownloadBookingReceipt, invoiceReportingStatus, invoiceUsd } from '../domain/financialSummary';
 import { activeAssistanceRequests } from '../domain/crmRequests';
 import DirectDesk from './DirectDesk';
 import { usePaymentRails } from '../services/paymentRails';
@@ -294,7 +295,7 @@ export default function CrmProfileHub({
         text: t('Контактные данные сохранены.', 'Contact details saved.'),
       });
     } catch (err) {
-      console.error(err);
+      console.error('CrmProfileHub operation failed');
       setProfileFeedback({
         type: 'err',
         text: t('Не удалось сохранить профиль.', 'Could not save profile changes.'),
@@ -320,7 +321,7 @@ export default function CrmProfileHub({
         ),
       });
     } catch (err) {
-      console.error(err);
+      console.error('CrmProfileHub operation failed');
       setPrefsFeedback({
         type: 'err',
         text: t('Не удалось сохранить предпочтения. Попробуйте ещё раз.', 'Failed to save preferences. Please retry.'),
@@ -429,11 +430,12 @@ export default function CrmProfileHub({
   const savedTotal = savedComplexes.length + savedStays.length;
 
   const handleDownloadBookingReceipt = (bk: BookingRecord, inv: Invoice) => {
-    if (inv.status !== 'paid' || inv.referenceId !== bk.id || inv.userId !== bk.userId) return;
+    if (!canDownloadBookingReceipt(bk, inv, profile.userId)) return;
     const lines = [
       '=============================================',
       '        ONE-STOP ABROAD PLATFORM',
       '        BOOKING PAYMENT RECORD',
+      'Internal payment record. Not a tax receipt.',
       '=============================================',
       `Booking ID: ${bk.id}`,
       `Receipt #: ${bk.receiptNumber || inv.receiptNumber || inv.id || 'ON-FILE'}`,
@@ -445,7 +447,7 @@ export default function CrmProfileHub({
       `Booking Status: ${enumLabel(bk.status, t).toUpperCase()}`,
       `Invoice Status: ${inv.status.toUpperCase()}`,
       '---------------------------------------------',
-      `Total Charged: $${inv.amount.toLocaleString()} USD`,
+      `Total Charged: ${invoiceUsd(inv.amount)}`,
       ...(bk.promoCode ? [`Promo Applied: ${bk.promoCode} (-$${bk.promoDiscountAmount || 0} USD)`] : []),
       '=============================================',
     ].join('\n');
@@ -770,7 +772,7 @@ export default function CrmProfileHub({
                 <div className="space-y-3">
                   {myBookings.map((bk) => {
                     const existingRev = myReviewByRef.get(bk.id);
-                    const linkedInv = myInvoices.find((inv) => inv.referenceId === bk.id);
+                    const linkedInv = myInvoices.find((inv) => inv.referenceId === bk.id && inv.billingType === 'rental');
                     const canReview =
                       Boolean(onCreateReview) &&
                       (bk.status === 'active' || bk.status === 'completed');
@@ -790,8 +792,9 @@ export default function CrmProfileHub({
                     const hasCleaningBooked = linkedTickets.some((tk) =>
                       tk.category.toLowerCase().includes('clean')
                     );
-                    const isPropertyStay =
-                      !bk.stayId.startsWith('ch_') && !bk.stayId.startsWith('off_');
+                    const isPropertyStay = bk.verticalKey
+                      ? bk.verticalKey !== 'experience_charter'
+                      : !bk.stayId.startsWith('ch_') && !bk.stayId.startsWith('off_');
 
                     return (
                       <div
@@ -850,7 +853,7 @@ export default function CrmProfileHub({
                                         : 'text-[#A57A22]'
                                 }`}
                               >
-                                {t('Счёт:', 'Invoice:')} {enumLabel(linkedInv.status, t)}
+                                {t('Счёт:', 'Invoice:')} {enumLabel(invoiceReportingStatus(linkedInv), t)}
                               </span>
                             )}
                           </div>
@@ -1065,7 +1068,7 @@ export default function CrmProfileHub({
                               setSubmittingReview(true);
                               try {
                                 await onCreateReview({
-                                  targetType: bk.stayId.startsWith('off_') || bk.stayId.startsWith('ch_') ? 'experience' : 'property',
+                                  targetType: isPropertyStay ? 'property' : 'experience',
                                   targetId: bk.stayId,
                                   targetTitle: bk.stayTitle,
                                   destinationId: bk.destinationId,
@@ -1156,7 +1159,7 @@ export default function CrmProfileHub({
                               <span>{t('Оплатить счёт сейчас', 'Pay Invoice Now')}</span>
                             </button>
                           )}
-                          {linkedInv?.status === 'paid' && (
+                          {linkedInv && canDownloadBookingReceipt(bk, linkedInv, profile.userId) && (
                             <button
                               type="button"
                               onClick={() => handleDownloadBookingReceipt(bk, linkedInv)}

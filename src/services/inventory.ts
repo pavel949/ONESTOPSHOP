@@ -8,6 +8,7 @@ import {
   getDocs,
   getDocsFromServer,
   limit,
+  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
@@ -130,7 +131,7 @@ export async function releaseInventoryLocks(bookingId: string): Promise<void> {
     const snap = await getDocs(query(collection(db, 'inventoryLocks'), where('bookingId', '==', bookingId), limit(500)));
     await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
   } catch (err) {
-    console.warn('Inventory release deferred to server sweeper', err);
+    console.warn('Inventory release deferred to server sweeper');
   }
 }
 
@@ -147,4 +148,27 @@ export async function fetchResourcesLockedOn(date: string): Promise<Set<string>>
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return new Set();
   const snap = await getDocsFromServer(query(collection(db, 'inventoryLocks'), where('slot', '==', date)));
   return new Set(snap.docs.map((d) => String(d.data().resourceId).replace(/_u\d+$/, '')));
+}
+
+/** Live calendar for an open catalog. Cached snapshots cannot confirm availability. */
+export function watchResourcesLockedOn(
+  date: string,
+  receive: (busy: Set<string> | null) => void,
+): () => void {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    receive(null);
+    return () => {};
+  }
+  return onSnapshot(
+    query(collection(db, 'inventoryLocks'), where('slot', '==', date)),
+    { includeMetadataChanges: true },
+    snapshot => {
+      if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) {
+        receive(null);
+        return;
+      }
+      receive(new Set(snapshot.docs.map(row => String(row.data().resourceId).replace(/_u\d+$/, ''))));
+    },
+    () => receive(null)
+  );
 }

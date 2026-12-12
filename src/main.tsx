@@ -32,3 +32,18 @@ if (root.querySelector('.launch-home') && !document.hidden) {
 } else {
   mount();
 }
+
+// Off by default. Send a numeric sample only, never DOM nodes, page URLs or user identifiers.
+if (import.meta.env.PROD && import.meta.env.VITE_WEB_VITALS === 'true') {
+  void import('web-vitals').then(({onLCP,onINP,onCLS}) => {
+    const viewport = window.matchMedia('(max-width: 767px)').matches ? 'narrow' : 'wide';
+    const report = ({name,value}: {name:string; value:number}) => {
+      const body = JSON.stringify({name:'web_vital',props:{kind:name,value,viewport}});
+      void fetch('/api/events',{method:'POST',headers:{'Content-Type':'application/json'},
+        credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,body}).catch(()=>{});
+    };
+    onLCP(report);
+    onINP(report);
+    onCLS(report);
+  }).catch(()=>{});
+}

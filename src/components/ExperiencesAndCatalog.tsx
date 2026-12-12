@@ -2,7 +2,7 @@ import { charterGrossUsd } from '../domain/checkoutPrice';
 import RentalCheckout from './RentalCheckout';
 import { buildExperience, emptyExperience, experienceCategories } from '../domain/supplierExperience';
 import { experienceVertical } from '../domain/market';
-import { fetchResourcesLockedOn, inventoryResourceId } from '../services/inventory';
+import { watchResourcesLockedOn, inventoryResourceId } from '../services/inventory';
 import React, { useState, useMemo, useEffect } from 'react';
 import MarketplacePageHeader from './MarketplacePageHeader';
 import { motion, AnimatePresence } from 'motion/react';
@@ -37,7 +37,7 @@ import {
 import PropertyMedia from './PropertyMedia';
 import { useCurrency } from '../currency';
 import { pickText, pickList } from '../domain/localize';
-import { useLanguage } from '../i18n';
+import { matchesBilingualQuery, useLanguage } from '../i18n';
 import GooglePlacesSearchInput from './GooglePlacesSearchInput';
 import CurrencyConverterWidget, { InstantPriceConverter } from './CurrencyConverterWidget';
 import {
@@ -240,13 +240,9 @@ export default function ExperiencesAndCatalog({
   const [availability, setAvailability] = useState<{date: string; busy: Set<string> | null}>();
   const busyOnDate = availability?.date === dateFilter ? availability.busy : undefined;
   useEffect(() => {
-    let live = true;
     setAvailability(undefined);
     if (!dateFilter) return;
-    fetchResourcesLockedOn(dateFilter)
-      .then(busy => live && setAvailability({date: dateFilter, busy}))
-      .catch(() => live && setAvailability({date: dateFilter, busy: null}));
-    return () => { live = false; };
+    return watchResourcesLockedOn(dateFilter, busy => setAvailability({ date: dateFilter, busy }));
   }, [dateFilter]);
 
   const [minGuests, setMinGuests] = useState(0);
@@ -342,7 +338,7 @@ export default function ExperiencesAndCatalog({
 
       if (q) {
         const hay = `${o.title} ${o.titleRu || ''} ${o.descriptionRu || ''} ${o.highlightsRu?.join(' ') || ''} ${o.description} ${o.subcategory} ${o.area} ${o.highlights?.join(' ') || ''}`.toLowerCase();
-        if (!hay.includes(q)) return false;
+        if (!matchesBilingualQuery(hay, q)) return false;
       }
       return true;
     });
@@ -379,8 +375,8 @@ export default function ExperiencesAndCatalog({
       if (pricingScopeFilter === 'per_guest') return false;
       if (dateFilter && (!busyOnDate || busyOnDate.has(inventoryResourceId(c.id)))) return false;
       if (q) {
-        const hay = `${c.title} ${c.titleRu || ''} ${c.descriptionRu || ''} ${c.area} ${c.specs} ${c.description}`.toLowerCase();
-        if (!hay.includes(q)) return false;
+        const hay = `${c.title} ${c.titleRu || ''} ${c.descriptionRu || ''} ${c.area} ${c.specs} ${c.specsRu || ''} ${c.description}`.toLowerCase();
+        if (!matchesBilingualQuery(hay, q)) return false;
       }
       return true;
     });
@@ -462,7 +458,7 @@ export default function ExperiencesAndCatalog({
       });
       setBookSuccess(true);
     } catch (err) {
-      console.error(err);
+      console.error('ExperiencesAndCatalog operation failed');
       setBookError(
         err instanceof Error
           ? err.message
@@ -496,7 +492,7 @@ export default function ExperiencesAndCatalog({
       setBookSuccess(true);
       setQuestionText('');
     } catch (err) {
-      console.error(err);
+      console.error('ExperiencesAndCatalog operation failed');
       setBookError(t('Не удалось отправить вопрос. Повторите попытку.', 'Could not send question. Please try again.'));
     } finally {
       setSubmittingBook(false);
@@ -555,7 +551,7 @@ export default function ExperiencesAndCatalog({
       });
       setCharterSuccess(true);
     } catch (err) {
-      console.error(err);
+      console.error('ExperiencesAndCatalog operation failed');
       setCharterError(
         err instanceof Error
           ? err.message
@@ -591,7 +587,7 @@ export default function ExperiencesAndCatalog({
         setPublishMsg(null);
       }, 1700);
     } catch (err) {
-      console.error(err);
+      console.error('ExperiencesAndCatalog operation failed');
       setPublishError(t('Не удалось сохранить. Попробуйте ещё раз.', 'Failed to save offering. Please try again.'));
     } finally {
       setPublishing(false);
@@ -927,7 +923,9 @@ export default function ExperiencesAndCatalog({
                         </span>
                       )}
                       {(() => {
-                        const offReviews = reviews.filter((r) => r.targetId === off.id);
+                        const offReviews = reviews.filter((r) =>
+                          r.targetType === (vert?.group === 'services' ? 'service' : 'experience') && r.targetId === off.id
+                        );
                         if (offReviews.length === 0) return null;
                         const avg = (
                           offReviews.reduce((acc, r) => acc + r.rating, 0) / offReviews.length

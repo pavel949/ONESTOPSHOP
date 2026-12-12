@@ -10,6 +10,6 @@ await client({plugins:[{
   },
 }]});
 await server({entryPoints:['server.ts'],bundle:true,platform:'node',format:'cjs',packages:'external',
-  sourcemap:true,outfile:'dist/server.cjs',define:{__OSS_SOURCE__:JSON.stringify(id)}});
+  sourcemap:true,outfile:'dist/server.cjs',define:{'import.meta.env':'{}',__OSS_SOURCE__:JSON.stringify(id)}});
 if (id !== sourceId()) throw Error('Source changed during build');
 console.log('OneStopShop source',id);

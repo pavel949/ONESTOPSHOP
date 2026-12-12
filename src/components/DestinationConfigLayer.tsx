@@ -262,7 +262,7 @@ export default function DestinationConfigLayer({
         setSelectedDestId(destinationId);
       }
     } catch (err) {
-      console.error(err);
+      console.error('DestinationConfigLayer operation failed');
       setSaveStatus({
         type: 'error',
         message: 'Unable to save territory configuration. Please verify admin permissions.',

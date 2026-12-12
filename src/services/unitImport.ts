@@ -145,6 +145,8 @@ export interface ApplyInput {
   phaseId?: string;
   skipPriceJumps: boolean;
   sourceLabel: string;
+  /** Hash of the normalized source rows and import options before comparing with existing units. */
+  sourceHash?: string;
   onProgress?: (done: number, total: number) => void;
 }
 
@@ -176,26 +178,52 @@ export async function applyUnitImport(input: ApplyInput): Promise<ApplyResult> {
   }
   let done = 0;
   try {
-    const ops: Array<(b: ReturnType<typeof writeBatch>) => void> = [];
-    for (const c of toWrite) ops.push((b) => writeChange(b, pid, c, byId, input, today));
-    for (const id of stampOnly) {
-      ops.push((b) => b.update(doc(db, 'properties', pid, 'units', id), { syncedAt: today, updatedAt: serverTimestamp() }));
-    }
     const appliedBy = auth.currentUser?.uid ?? '';
     const key = await fingerprint([pid, appliedBy, input.ownerId, input.sourceLabel,
       input.buildingId, input.phaseId, toWrite, stampOnly]);
     const job = operation('import:' + key);
+    // A restarted client sees previously committed rows as unchanged. Keep rows
+    // in sheet order so these stamps remain in their original receipt's range.
+    const updates = new Set(toWrite);
+    const stamps = new Set(stampOnly);
+    const ops = input.diff.changes.filter(c => updates.has(c) ||
+      (c.kind === 'unchanged' && c.unitId && stamps.has(c.unitId)));
+    if (ops.length !== total) throw new Error('invalid_import_plan');
+    const targets = ops.map(c => c.unitId || bulkUnitId(c.buildingId || input.buildingId || 'main', c.code));
+    const resumeKey = input.sourceHash ? await fingerprint([pid, appliedBy, input.ownerId,
+      input.sourceLabel, input.buildingId, input.phaseId, input.skipPriceJumps, input.sourceHash, targets]) : key;
+    let jobId = job.id;
+    if (total > CHUNK) {
+      // Only reuse an unfinished batch for this exact source, operator and target sequence.
+      // No spreadsheet contents or identifiers need to be retained in browser storage.
+      const previous = await getDocsFromServer(query(collection(db, 'properties', pid, 'imports'),
+        where('counts.resumeKey', '==', resumeKey)));
+      const progress = new Map<string, number>();
+      for (const row of previous.docs) {
+        const match = /^imp_([a-f0-9-]+)_\d+$/.exec(row.id);
+        if (!match || row.get('appliedBy') !== appliedBy || row.get('counts.total') !== total) continue;
+        progress.set(match[1], Math.max(progress.get(match[1]) ?? 0, row.get('counts.done')));
+      }
+      const pending = [...progress].filter(([, n]) => n > 0 && n < total);
+      if (pending.length > 1) throw new Error('ambiguous_import');
+      if (pending.length) jobId = pending[0][0];
+    }
     let journalId = '';
     // Each immutable receipt is committed atomically with its rows. A retry
     // can resume after a lost acknowledgement without reapplying old prices.
     for (let i = 0; i < ops.length; i += CHUNK) {
       const end = Math.min(i + CHUNK, total);
-      journalId = `imp_${job.id}_${i}`;
+      journalId = `imp_${jobId}_${i}`;
       const receipt = doc(db, 'properties', pid, 'imports', journalId);
       if (!(await getDocFromServer(receipt)).exists()) {
         const batch = writeBatch(db);
-        for (const op of ops.slice(i, end)) op(batch);
-        const changes = toWrite.slice(i, end);
+        const chunk = ops.slice(i, end);
+        for (const c of chunk) {
+          if (c.kind === 'unchanged' && c.unitId) {
+            batch.update(doc(db, 'properties', pid, 'units', c.unitId), { syncedAt: today, updatedAt: serverTimestamp() });
+          } else writeChange(batch, pid, c, byId, input, today);
+        }
+        const changes = chunk.filter(c => c.kind !== 'unchanged');
         const count = (kind: UnitChange['kind']) => changes.filter(c => c.kind === kind).length;
         batch.set(receipt, {
           id: journalId, propertyId: pid, ownerId: input.ownerId, appliedBy,
@@ -204,7 +232,7 @@ export async function applyUnitImport(input: ApplyInput): Promise<ApplyResult> {
             new: count('new'), status: count('status'), price: count('price'), details: count('details'),
             blocked: i === 0 ? input.diff.counts.blocked : 0,
             missing: i === 0 ? input.diff.counts.missing : 0,
-            done: end, total,
+            done: end, total, resumeKey,
           },
           lines: journalLines(input.diff, changes),
           appliedAt: serverTimestamp(),

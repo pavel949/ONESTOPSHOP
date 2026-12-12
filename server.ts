@@ -1,3 +1,4 @@
+import { requestFailure } from './server/requestFailure';
 import { calendarExport } from './server/calendarExport';
 import {registerDirect, commissionDays, startDirectExpiry} from './server/direct';
 import { existsSync } from 'node:fs';
@@ -155,7 +156,7 @@ async function resolveSinglePromoPct(code: string): Promise<number> {
       }
     });
   } catch (err) {
-    console.warn('Promo lookup failed; treating code as invalid:', (err as Error).message);
+    console.warn('Promo lookup failed; treating code as invalid:');
   }
   promoCache.set(code, { pct, at: Date.now() });
   return pct;
@@ -642,6 +643,7 @@ async function startServer() {
     app.use(notFound);
   }
 
+  app.use(requestFailure);
   await startLedger();
   startDirectExpiry();
   app.listen(PORT, '0.0.0.0', () => {
