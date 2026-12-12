@@ -1289,7 +1289,7 @@ export default function RealEstateHub({
             }}
           />
         </div>
-      ) : (
+      ) : !unifiedItems.length ? null : (
         <>
 
       {/* Compact District & Filter Toolbar (Hero owns the primary search capsule) */}

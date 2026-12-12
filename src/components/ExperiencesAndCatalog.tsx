@@ -628,6 +628,7 @@ export default function ExperiencesAndCatalog({
           )}</>}
       />
 
+      {(scopedOfferings.length > 0 || charters.some(c=>c.destinationId === destinationId && c.category === 'yacht')) && <>
       {/* Dynamic Vertical Track Switcher & Rich Filter Bar */}
       <div className="space-y-3">
         <div className="bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1.5 rounded-2xl flex flex-wrap items-center justify-between gap-2">
@@ -855,6 +856,7 @@ export default function ExperiencesAndCatalog({
         </div>
       )}
 
+      </>}
       {/* Unified Experiences Grid */}
       {filteredOfferings.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

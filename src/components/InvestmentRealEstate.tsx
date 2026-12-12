@@ -63,7 +63,7 @@ interface InvestmentRealEstateProps {
   destinationName: string;
   /** Developers stored in Firestore (published ones); merged into the directory over the seed. */
   storedDevelopers?: DeveloperProfile[];
-  initialSection?: 'new_builds' | 'resale' | 'developers';
+  initialSection?: 'all' | 'new_builds' | 'resale' | 'developers';
   taxonomies?: CanonicalTaxonomiesRegistry;
   isAuthenticated: boolean;
   isAdmin: boolean;
@@ -111,7 +111,7 @@ export default function InvestmentRealEstate({
   complexes,
   destinationId,
   destinationName,
-  initialSection = 'new_builds',
+  initialSection = 'all',
   taxonomies,
   isAuthenticated,
   isAdmin,
@@ -487,15 +487,7 @@ export default function InvestmentRealEstate({
               `Новостройки, готовое жильё и проверенные застройщики в локации ${destinationName}. Здесь можно рассчитать доходность и проверить разрешение EIA и квоту Freehold.`,
               `Unified portfolio of developer off-plan releases, title-ready resale properties, and vetted builders in ${destinationName}. Model net rental yields, verify EIA approvals, and inspect Freehold quotas.`
             )}</>}
-        actions={<><div className="text-left md:text-right">
-            <span className="text-xs text-[#5E666E] block">
-              {t('Оценочная доходность (не гарантия)', 'Estimated gross yield (not guaranteed)')}
-            </span>
-            <span className="font-display font-bold text-xl text-[#A57A22] tabular-nums">
-              7.8% – 11.4%
-            </span>
-          </div>
-          {canPublish && <span className="h-8 w-px bg-[#14171A]/[0.1]" />}
+        actions={<>
           {canPublish && (
           <button
             type="button"
@@ -752,7 +744,7 @@ export default function InvestmentRealEstate({
             );
           })}
         </div>
-      ) : (
+      ) : !saleComplexes.length ? null : (
         /* Filters & Portfolio List (New Builds / Resale) */
         <div className="space-y-6">
           {criteriaActive && (
@@ -846,6 +838,7 @@ export default function InvestmentRealEstate({
               <button
                 type="button"
                 onClick={() => {
+                  setActiveSection('all');
                   setSelectedArea('All');
                   setSelectedDeveloperFilter('All');
                   setSearchIdOrTitle('');

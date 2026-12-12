@@ -264,7 +264,7 @@ function getInitialUrlParams() {
       project: null as string | null,
       reMode: null as 'all' | 'rent_short' | 'rent_long' | 'buy' | null,
       exp: 'all',
-      inv: 'new_builds' as 'new_builds' | 'resale' | 'developers',
+      inv: 'all' as 'all' | 'new_builds' | 'resale' | 'developers',
     };
   }
   const params = new URLSearchParams(window.location.search);
@@ -307,7 +307,7 @@ function getInitialUrlParams() {
     inv:
       rawInv === 'new_builds' || rawInv === 'resale' || rawInv === 'developers'
         ? rawInv
-        : 'new_builds',
+        : 'all',
   };
 }
 
@@ -383,7 +383,7 @@ function AppContent() {
     initialParams.exp
   );
   const [investmentSection, setInvestmentSection] = useState<
-    'new_builds' | 'resale' | 'developers'
+    'all' | 'new_builds' | 'resale' | 'developers'
   >(initialParams.inv);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(initialParams.project);
 
@@ -1676,7 +1676,7 @@ function AppContent() {
     nextSearch.current = payload;
     const stamp = { query: payload.query, timestamp: payload.timestamp };
     if (payload.marketMode === 'buy') {
-      setInvestmentSection('new_builds');
+      setInvestmentSection('all');
       setHeroBuySearch({ ...stamp, criteria: payload.buy });
       setActiveTab('investments');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1977,6 +1977,8 @@ function AppContent() {
     ...(isAdmin ? [{ id: 'admin' as PlatformRole, label: t('Админ', 'Admin') }] : []),
   ];
 
+  const emptyMarket = (activeTab === 'services' || activeTab === 'experiences' ||
+    activeTab === 'investments' || activeTab === 'stays') && marketplaceStats[activeTab].count === 0;
   const catalogNotice = preview ? (
     <p role="status" className="p-3 text-center">{t('Демонстрационный каталог', 'Demo catalog')}</p>
   ) : catalogError ? (
@@ -1984,6 +1986,21 @@ function AppContent() {
       {t('Каталог временно недоступен.', 'Catalog temporarily unavailable.')}
       <button className="ml-3 underline" onClick={() => void loadWorkspaceData(firebaseUser, activeDestinationId)}>
         {t('Повторить', 'Retry')}
+      </button>
+    </div>
+  ) : emptyMarket ? (
+    <div role="status" className="mb-5 rounded-2xl border border-teal-900/15 bg-teal-50 p-4 text-sm text-teal-950">
+      <p className="font-semibold">{t(
+        `${activeDestinationName} · В этом разделе пока нет опубликованных предложений.`,
+        `${activeDestinationName} · No listings have been published here yet.`
+      )}</p>
+      {isAdmin && <p className="mt-2">{t(
+        'Проверьте направление, категорию и статус модерации в кабинете администратора.',
+        'Check the destination, category and approval status in your admin workspace.'
+      )}</p>}
+      <button type="button" className="mt-2 min-h-11 rounded-xl bg-teal-900 px-4 font-medium text-white"
+        onClick={() => {setActiveTab('home'); window.scrollTo(0,0);}}>
+        {t('Другие разделы','Explore other categories')}
       </button>
     </div>
   ) : null;

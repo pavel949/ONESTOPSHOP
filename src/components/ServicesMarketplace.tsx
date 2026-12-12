@@ -488,6 +488,7 @@ export default function ServicesMarketplace({
     return true;
   });
 
+  const hasInventory = scopedProviders.length > 0 || scopedOfferings.length > 0 || carCharters.some(c => c.destinationId === destinationId && c.category === "car");
   const scopedCars = carCharters.filter((c) => {
     if (c.destinationId !== destinationId || c.category !== 'car') return false;
     if (billingFilter === 'monthly') return false;
@@ -900,6 +901,7 @@ export default function ServicesMarketplace({
       {policyNotice && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{policyChanged}</p>}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-8 space-y-4">
+          {hasInventory && <>
           {/* Primary 4 Service Catalog Groups */}
           <div className="bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1 flex flex-wrap gap-1 rounded-xl">
             <button
@@ -1045,6 +1047,7 @@ export default function ServicesMarketplace({
             </div>
           </div>
 
+          </>}
           <div className="space-y-4">
             {/* In-House 40+ Team & Vertical Property Care Offerings */}
             {filteredOfferings.map((off) => {
@@ -1188,7 +1191,7 @@ export default function ServicesMarketplace({
               </div>
             )}
 
-            {filteredProviders.length === 0 &&
+            {hasInventory && filteredProviders.length === 0 &&
             filteredOfferings.length === 0 &&
             !(showCarsSection && scopedCars.length > 0) ? (
               <div className="bg-white border border-dashed border-[#14171A]/[0.15] rounded-2xl p-10 text-center space-y-3">
