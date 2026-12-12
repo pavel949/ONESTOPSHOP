@@ -1,0 +1,106 @@
+{
+  "revision": "a536e976d2c5415cd1cde31579f538f1db4c368b",
+  "date": "2026-12-12",
+  "sets": [
+    {
+      "group": "search",
+      "passed": 11,
+      "failed": 0
+    },
+    {
+      "group": "domain",
+      "passed": 117,
+      "failed": 0
+    },
+    {
+      "group": "server",
+      "passed": 26,
+      "failed": 0
+    },
+    {
+      "group": "reports + settlement config",
+      "passed": 6,
+      "failed": 0
+    },
+    {
+      "group": "firestore",
+      "passed": 74,
+      "failed": 0
+    },
+    {
+      "group": "storage",
+      "passed": 3,
+      "failed": 0
+    },
+    {
+      "group": "direct + fulfillment + offline",
+      "passed": 12,
+      "failed": 0
+    },
+    {
+      "group": "unitImportEmulator",
+      "passed": 1,
+      "failed": 0
+    },
+    {
+      "group": "ledger + stripe + stripeReview",
+      "passed": 51,
+      "failed": 0
+    }
+  ],
+  "uniquePassed": 301,
+  "failed": 0,
+  "initialLedger": [
+    [
+      51,
+      50,
+      1
+    ]
+  ],
+  "initialFailure": "Firestore transaction closed while processing delayed failure in parallel",
+  "stripeRepeatExcluded": [
+    [
+      9,
+      9,
+      0
+    ],
+    [
+      9,
+      9,
+      0
+    ],
+    [
+      9,
+      9,
+      0
+    ]
+  ],
+  "bulkWrites": [
+    {
+      "persisted": 100,
+      "journal": 1,
+      "elapsedMs": 2516
+    },
+    {
+      "persisted": 1000,
+      "journal": 3,
+      "elapsedMs": 8104
+    },
+    {
+      "persisted": 10000,
+      "journal": 30,
+      "elapsedMs": 56439
+    }
+  ],
+  "browser": "PAUSED",
+  "stripeProvider": "NOT TESTED",
+  "production": "NOT TESTED",
+  "tsc": "PASS",
+  "build": "PASS",
+  "eslintWarnings": 1,
+  "localConfiguration": {
+    "stripe": "3/9",
+    "settlement": "3/10"
+  },
+  "verdict": "NO-GO"
+}
