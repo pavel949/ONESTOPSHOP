@@ -28,7 +28,7 @@ import {
 import { describeSignInError } from './domain/authMessages';
 import { User, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 
-import { auth, googleProvider, isBootstrappedAdmin } from './firebase';
+import { auth, googleProvider } from './firebase';
 import {
   checkCatalogSeeded,
   seedProductionCatalog,
@@ -1493,7 +1493,7 @@ function AppContent() {
     nextStatus?: CustomerEnquiry['status'];
     attachments?: Array<{ name: string; url: string }>;
   }) => {
-    if (!firebaseUser || !firebaseUser.emailVerified || !profile) return;
+    if (!firebaseUser || !firebaseUser.emailVerified || !profile) throw new Error('Verified account required');
     const targetEnq = enquiries.find((e) => e.id === params.enquiryId);
     const senderRole: 'client' | 'admin' | 'partner' = isAdmin
       ? 'admin'
@@ -1927,11 +1927,10 @@ function AppContent() {
 
   const hasOperatorOrPartnerAccess =
     isAdmin ||
-    isBootstrappedAdmin(firebaseUser) ||
     partnerAccounts.some((p) => p.userId === firebaseUser?.uid) ||
     Boolean(
       profile?.activeRoles?.some((r) =>
-        ['owner', 'provider', 'admin', 'crm', 'finance'].includes(r)
+        ['owner', 'provider', 'crm', 'finance'].includes(r)
       )
     );
 
@@ -3038,6 +3037,7 @@ function AppContent() {
                   transition={{ duration: 0.16 }}
                 >
                   <ExperiencesAndCatalog
+                    profile={profile}
                     verticals={catalogVerticals}
                     offerings={market.tours}
                     charters={market.yachts}
@@ -3422,6 +3422,7 @@ function AppContent() {
 
         {/* PHASE 3: CROSS-VERTICAL TRIP BUNDLE DRAWER */}
         <TripBundleDrawer
+          verticals={catalogVerticals}
           isAuthenticated={isAuthenticated}
           customerEmail={profile?.email || firebaseUser?.email || undefined}
           promotions={promotions}
@@ -3660,7 +3661,7 @@ function AppContent() {
                 <span>
                   {t('Аккаунт:', 'Signed in:')}{' '}
                   <strong className="text-[#14171A]">{firebaseUser?.email}</strong>
-                  {isBootstrappedAdmin(firebaseUser) || isAdmin ? ' · Admin' : ''}
+                  {isAdmin ? ' · Admin' : ''}
                 </span>
               ) : (
                 <button

@@ -1,3 +1,4 @@
+import { rentalQuote } from './rentalQuote';
 import { FieldValue } from 'firebase-admin/firestore';
 import { createHash } from 'node:crypto';
 import type { Firestore } from 'firebase-admin/firestore';
@@ -15,7 +16,7 @@ function validRate(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 50;
 }
 
-const allowed = new Set(['requestId', 'source', 'listingId', 'quantity', 'date', 'amountUsd', 'notes']);
+const allowed = new Set(['requestId', 'source', 'listingId', 'quantity', 'date', 'amountUsd', 'notes', 'guestsCount', 'unitId', 'durationUnit']);
 
 /** Direct orders record the supplier's obligation only. No invoice or custody of buyer funds. */
 export async function createDirectOrder(db: Firestore, uid: string, body: DirectInput, termDays: number) {
@@ -28,14 +29,19 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
     'Invalid direct order',
   );
   const { requestId, source, listingId, quantity, date, amountUsd } = body;
+  const rental = ['properties','stays','charters','mobility'].includes(source);
+  check(rental ? (body.durationUnit === 'days' || body.durationUnit === 'months') &&
+      (body.unitId === undefined || (source === 'properties' && validId(body.unitId))) &&
+      (body.guestsCount === undefined || (Number.isSafeInteger(body.guestsCount) && body.guestsCount > 0 && body.guestsCount <= 100))
+    : body.durationUnit === undefined && body.unitId === undefined && body.guestsCount === undefined, 'Invalid rental terms');
   check(
-    validId(requestId) && validId(listingId) && (source === 'serviceProviders' || source === 'catalogOfferings'),
+    validId(requestId) && validId(listingId) && (rental || source === 'serviceProviders' || source === 'catalogOfferings'),
     'Invalid order reference',
   );
   check(
     Number.isSafeInteger(quantity) &&
       quantity >= 1 &&
-      quantity <= 60 &&
+      quantity <= (rental ? 180 : 60) &&
       Number.isSafeInteger(amountUsd) &&
       amountUsd > 0,
     'Invalid price or quantity',
@@ -67,6 +73,9 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
           existing.source === source &&
           existing.listingId === listingId &&
           existing.quantity === quantity &&
+          existing.durationUnit === body.durationUnit &&
+          existing.unitId === body.unitId &&
+          existing.guestsCount === body.guestsCount &&
           existing.date === date &&
           existing.amountUsd === amountUsd &&
           existing.notes === notes,
@@ -76,11 +85,17 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
     }
     const createdAt = new Date().toISOString();
     check(date >= createdAt.slice(0, 10), 'Scheduled date has passed');
-    const [item, registry] = await tx.getAll(
-      db.collection(source).doc(listingId),
+    const [item, registry, policy, overridePolicy] = await tx.getAll(
+      db.collection(source === 'mobility' ? 'catalogOfferings' : source).doc(listingId),
       db.doc('platformRegistries/commissions'),
+      db.collection('paymentPolicies').doc(source),
+      db.collection('paymentPolicies').doc(source).collection('items').doc(listingId),
     );
     const listing = item.data();
+    const specific = overridePolicy.exists && overridePolicy.get('ownerId') === listing?.ownerId
+      ? overridePolicy.get('recipient') : 'inherit';
+    const recipient = specific === 'inherit' ? (policy.exists ? policy.get('recipient') : rental ? 'platform' : 'both') : specific;
+    check(recipient === 'both' || recipient === 'supplier', 'Platform payment required');
     check(
       listing &&
         (!('id' in listing) || listing.id === listingId) &&
@@ -90,60 +105,73 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
         listing.ownerId !== uid,
       'Service unavailable',
     );
-    const supplierId = listing.ownerId;
-    const title = source === 'serviceProviders' ? listing.name : listing.title;
-    check(typeof title === 'string' && title.trim() && title.length <= 160, 'Invalid listing title');
-    check(
-      Number.isFinite(listing.priceAmount) &&
-        listing.priceAmount > 0 &&
-        Math.round(listing.priceAmount * quantity) === amountUsd,
-      'Listing price changed',
-    );
+    const quote = rental ? await rentalQuote(db,tx,body,uid) : null;
+    const {supplierId, title, commission} = quote ? {
+      supplierId: quote.supplierId, title: quote.title,
+      commission: {ratePct:quote.commissionRatePct, source:quote.commissionSource,
+        platformCommissionAmount: Math.round(amountUsd * (quote.commissionRatePct / 100))}
+    } : await serviceQuote();
 
-    let override = listing.commissionOverridePct;
-    if (source === 'catalogOfferings') {
-      check(listing.managedByInHouseTeam !== true, 'In-house services require platform checkout');
-      check(validId(listing.verticalId), 'Invalid category');
-      const vertical = (await tx.get(db.collection('catalogVerticals').doc(listing.verticalId))).data();
-      check(vertical?.isActive === true && vertical.group === 'services', 'Service category unavailable');
-      if (listing.pricingUnit === 'per_person') {
-        check(Number.isSafeInteger(listing.capacity) && quantity <= listing.capacity, 'Capacity exceeded');
-      }
-      if (vertical.commissionRate != null && override == null) {
-        check(
-          typeof vertical.commissionRate === 'number' && validRate(vertical.commissionRate * 100),
-          'Invalid category fee',
-        );
-        override = Math.round(vertical.commissionRate * 1000) / 10;
-      }
-    }
+    async function serviceQuote() {
+      const supplierId = listing!.ownerId;
+      const title = source === 'serviceProviders' ? listing!.name : listing!.title;
+      check(typeof title === 'string' && title.trim() && title.length <= 160, 'Invalid listing title');
+      check(
+        Number.isFinite(listing!.priceAmount) &&
+          listing!.priceAmount > 0 &&
+          Math.round(listing!.priceAmount * quantity) === amountUsd,
+        'Listing price changed',
+      );
 
-    let partnerAccount: PartnerAccount | undefined;
-    if (listing.partnerId != null) {
-      check(validId(listing.partnerId), 'Invalid partner');
-      const partner = (await tx.get(db.collection('partnerAccounts').doc(listing.partnerId))).data();
-      check(partner?.status === 'approved' && partner.userId === supplierId, 'Partner unavailable');
-      partnerAccount = partner as PartnerAccount;
+      let override = listing!.commissionOverridePct;
+      if (source === 'catalogOfferings') {
+        check(listing!.managedByInHouseTeam !== true, 'In-house services require platform checkout');
+        check(validId(listing!.verticalId), 'Invalid category');
+        const vertical = (await tx.get(db.collection('catalogVerticals').doc(listing!.verticalId))).data();
+        check(vertical?.isActive === true && vertical.group === 'services', 'Service category unavailable');
+        if (listing!.pricingUnit === 'per_person') {
+          check(Number.isSafeInteger(listing!.capacity) && quantity <= listing!.capacity, 'Capacity exceeded');
+        }
+        if (vertical.commissionRate != null && override == null) {
+          check(
+            typeof vertical.commissionRate === 'number' && validRate(vertical.commissionRate * 100),
+            'Invalid category fee',
+          );
+          override = Math.round(vertical.commissionRate * 1000) / 10;
+        }
+      }
+
+      let partnerAccount: PartnerAccount | undefined;
+      if (listing!.partnerId != null) {
+        check(validId(listing!.partnerId), 'Invalid partner');
+        const partner = (await tx.get(db.collection('partnerAccounts').doc(listing!.partnerId))).data();
+        check(partner?.status === 'approved' && partner.userId === supplierId, 'Partner unavailable');
+        partnerAccount = partner as PartnerAccount;
+      }
+      const defaults = DEFAULT_COMMISSIONS_REGISTRY.verticalDefaults;
+      const rate = registry.data()?.verticalDefaults?.local_service ?? defaults.local_service;
+      check(
+        validRate(rate) &&
+          (override == null || validRate(override)) &&
+          (partnerAccount?.commissionOverridePct == null || validRate(partnerAccount.commissionOverridePct)),
+        'Invalid commission',
+      );
+      const commission = resolveCommission({
+        grossAmount: amountUsd,
+        verticalKey: 'local_service',
+        listingOverridePct: override,
+        partnerAccount,
+        commissionsRegistry: {
+          ...DEFAULT_COMMISSIONS_REGISTRY,
+          verticalDefaults: { ...defaults, local_service: rate },
+        },
+      });
+      return {supplierId, title, commission};
     }
-    const defaults = DEFAULT_COMMISSIONS_REGISTRY.verticalDefaults;
-    const rate = registry.data()?.verticalDefaults?.local_service ?? defaults.local_service;
-    check(
-      validRate(rate) &&
-        (override == null || validRate(override)) &&
-        (partnerAccount?.commissionOverridePct == null || validRate(partnerAccount.commissionOverridePct)),
-      'Invalid commission',
-    );
-    const commission = resolveCommission({
-      grossAmount: amountUsd,
-      verticalKey: 'local_service',
-      listingOverridePct: override,
-      partnerAccount,
-      commissionsRegistry: {
-        ...DEFAULT_COMMISSIONS_REGISTRY,
-        verticalDefaults: { ...defaults, local_service: rate },
-      },
-    });
+    check(validRate(commission.ratePct) && Number.isSafeInteger(commission.platformCommissionAmount),'Invalid commission');
     const order: DirectOrder = {
+      ...(quote ? {rental:true, durationUnit:body.durationUnit, endDate:quote.endDate, lockIds:quote.lockIds,
+        ...(body.unitId ? {unitId:body.unitId} : {}), ...(body.guestsCount ? {guestsCount:body.guestsCount} : {})} : {}),
       id,
       termDays,
       quantity,
@@ -166,6 +194,27 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
       commissionRatePct: commission.ratePct,
       commissionSource: commission.source,
     };
+    if (quote) {
+      check(quote.lockIds.length > 0 && quote.lockIds.length <= 480, 'Invalid inventory interval');
+      const now = FieldValue.serverTimestamp();
+      tx.create(db.collection('bookings').doc(id), {
+        id, userId:uid, stayOwnerId:supplierId, stayId:listingId, stayTitle:title,
+        destinationId:listing.destinationId, clientName:'', clientEmail:'',
+        checkInDate:date, checkOutDate:quote.endDate, durationUnit:body.durationUnit,
+        durationMonths: body.durationUnit === 'months' ? quantity : quote.durationDays,
+        monthlyRate:amountUsd / quantity, totalAmount:amountUsd, currencyCode:'USD',
+        ...(body.unitId ? {unitId:body.unitId} : {}),
+        status:'pending', paymentMethod:'direct_supplier', directStatus:'requested',
+        directOrderId:id, protectionGuaranteeActive:false, createdAt:now, updatedAt:now,
+      });
+      for (const lockId of quote.lockIds) {
+        const split = lockId.lastIndexOf('__');
+        tx.create(db.collection('inventoryLocks').doc(lockId), {
+          resourceId: lockId.slice(0,split), slot:lockId.slice(split+2), bookingId:id,
+          userId:uid, createdAt:now, direct:true,
+        });
+      }
+    }
     tx.create(ref, { ...order, ...pricing });
     tx.create(db.collection('auditLog').doc('create_' + id), {
       action: 'direct_order_created',
@@ -186,8 +235,8 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
         referenceId: id,
         read: false,
         createdAt: FieldValue.serverTimestamp(),
-        titleRu: buyer ? 'Заявка отправлена поставщику' : 'Новая заявка на услугу',
-        titleEn: buyer ? 'Request sent to supplier' : 'New service request',
+        titleRu: buyer ? 'Заявка отправлена поставщику' : 'Новая заявка',
+        titleEn: buyer ? 'Request sent to supplier' : 'New order request',
       });
     }
     return { id, duplicate: false };

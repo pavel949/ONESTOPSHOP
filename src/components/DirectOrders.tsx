@@ -19,19 +19,23 @@ const field = 'block mt-1 w-full rounded-lg border border-slate-400 bg-white p-2
 
 function actions(role: DirectRole, row: DirectOrder): DirectAction[] {
   const { status, dispute, claim } = row;
+  const needsConsent = row.rental && !!row.depositUsd && !row.depositAgreedAt;
+  const outstanding = row.rental && !!row.depositUsd && !row.depositReturnedAt;
   if (dispute) {
     if (role !== 'admin') return [];
     return status === 'received' || status === 'completed' ? ['resolve', 'refund'] : ['resolve'];
   }
   if (role === 'buyer') {
     if (status === 'requested') return ['cancel'];
+    if (status === 'accepted' && row.rental) return needsConsent ? ['agreeDeposit', 'cancel'] : ['cancel'];
     if (status === 'received') return ['dispute'];
-    if (status === 'completed') return ['approve', 'dispute'];
+    if (status === 'completed') return outstanding ? ['dispute'] : ['approve', 'dispute'];
   }
   if (role === 'supplier') {
     if (status === 'requested') return ['accept', 'cancel'];
-    if (status === 'accepted') return ['receive', 'cancel'];
-    if (status === 'received') return ['complete'];
+    if (status === 'accepted') return needsConsent ? ['cancel'] : ['receive', 'cancel'];
+    if (status === 'received') return outstanding ? ['complete', 'returnDeposit'] : ['complete'];
+    if (status === 'completed' && outstanding) return ['returnDeposit'];
     if (status === 'approved' && balance(row) > 0 && !claim) return ['claim'];
   }
   if (role === 'admin') {
@@ -175,6 +179,8 @@ function OrderCard({
   const labels: Record<DirectAction, string> = {
     message: t('Сообщение', 'Message'),
     accept: t('Принять заказ', 'Accept order'),
+    agreeDeposit: t('Согласовать залог', 'Agree to deposit'),
+    returnDeposit: t('Зарегистрировать возврат залога', 'Record deposit return'),
     cancel: t('Отменить заказ', 'Cancel order'),
     receive: t('Подтвердить получение оплаты', 'Record payment received'),
     complete: t('Отметить выполненным', 'Mark delivered'),
@@ -189,7 +195,9 @@ function OrderCard({
   };
   const statuses: Record<DirectOrder['status'], string> = {
     requested: t('Ожидает принятия', 'Awaiting acceptance'),
-    accepted: t('Принят, ожидается оплата поставщику', 'Accepted, awaiting direct payment'),
+    accepted: row.rental && row.depositUsd && !row.depositAgreedAt
+      ? t('Принят, ожидается согласие клиента на залог', 'Accepted, awaiting customer consent to deposit')
+      : t('Принят, ожидается оплата поставщику', 'Accepted, awaiting direct payment'),
     received: t('Поставщик подтвердил оплату', 'Supplier confirmed payment'),
     completed: t('Выполнен, ожидается подтверждение клиента', 'Delivered, awaiting customer approval'),
     approved: t('Услуга принята клиентом', 'Delivery accepted'),
@@ -198,7 +206,10 @@ function OrderCard({
   };
   const reasonRequired =
     action === 'cancel' || action === 'dispute' || action === 'resolve' || action === 'reject';
-  const full = action === 'receive' || action === 'refund';
+  const deposit = row.depositUsd ?? 0;
+  const full = action === 'receive' || action === 'refund' || action === 'returnDeposit';
+  const expected = action === 'returnDeposit' ? deposit :
+    row.amountUsd + (action === 'refund' && row.depositReturnedAt ? 0 : deposit);
   const monetary = full || action === 'claim' || action === 'collect';
   const claim = action === 'collect' ? row.claim : undefined;
   const when = (date: string) =>
@@ -209,6 +220,14 @@ function OrderCard({
     if (busy || !action || !allowed.includes(action)) return;
     const data = new FormData(event.currentTarget);
     const cmd: DirectCommand = { id: row.id, action };
+    if (action === 'accept' && row.rental) {
+      const raw = String(data.get('deposit') ?? '').trim();
+      if (!/^\d{1,7}$/.test(raw) || Number(raw) > 1_000_000) {
+        return setError(t('Введите целую сумму залога от 0 до 1 000 000 USD.', 'Enter 0–1,000,000 USD in whole dollars.'));
+      }
+      cmd.depositUsd = Number(raw);
+    }
+    if (action === 'agreeDeposit') cmd.depositUsd = deposit;
     if (reasonRequired) {
       const reason = String(data.get('reason') ?? '').trim();
       if (reason.length < 5 || reason.length > 500)
@@ -236,7 +255,7 @@ function OrderCard({
         !/^\d+(\.\d{1,2})?$/.test(input) ||
         !Number.isSafeInteger(cents(value)) ||
         cents(value) <= 0 ||
-        (full ? cents(value) !== cents(row.amountUsd) : !(cents(value) <= cents(due))) ||
+        (full ? cents(value) !== cents(expected) : !(cents(value) <= cents(due))) ||
         (claim && (reference !== claim.reference || cents(value) !== cents(claim.amountUsd)))
       ) {
         return setError(
@@ -271,9 +290,32 @@ function OrderCard({
         <strong className="tabular-nums">{money(row.amountUsd)}</strong>
       </div>
       <p className="text-xs text-slate-600">
-        {row.date} · {t('Количество', 'Quantity')} {row.quantity} · {t('Заказ', 'Order')} {row.id}
+        {row.date}{row.endDate && ' — ' + row.endDate} · {t('Количество', 'Quantity')} {row.quantity} · {t('Заказ', 'Order')} {row.id}
       </p>
       <p className="font-medium text-teal-900">{statuses[row.status]}</p>
+      {row.rental && row.depositUsd !== undefined && (
+        <section className="space-y-1 rounded-lg bg-teal-50 p-3 text-teal-950">
+          <p>{t('Аренда', 'Rent')} · {money(row.amountUsd)}</p>
+          <p>{t('Возвратный залог', 'Refundable deposit')} · {money(deposit)}</p>
+          {row.depositAgreedAt && <p>{t('Залог согласован', 'Deposit agreed')} · {when(row.depositAgreedAt)}</p>}
+          {row.status === 'accepted' && (
+            <p>
+              {deposit > 0 && !row.depositAgreedAt
+                ? t('Сначала согласуйте залог. Всего с арендой', 'Agree on the deposit before payment. Total including rent')
+                : t('К оплате поставщику одним платежом', 'Single payment to supplier')}
+              {' · '}{money(row.amountUsd + deposit)}
+            </p>
+          )}
+          {row.receivedTotalUsd !== undefined && <p>{t('Поставщик получил', 'Supplier received')} · {money(row.receivedTotalUsd)}</p>}
+          {row.depositReturnedAt ? (
+            <p>{t('Возврат залога зарегистрирован', 'Deposit return recorded')} · {when(row.depositReturnedAt)}</p>
+          ) : row.depositReceivedAt ? (
+            <p>{t('Приёмка доступна после возврата залога. Если деньги не поступили, откройте спор.',
+              'Acceptance requires a recorded deposit return. Open a dispute if the money has not arrived.')}</p>
+          ) : null}
+          {row.refundedTotalUsd !== undefined && <p>{t('Сумма полного возврата', 'Full refund amount')} · {money(row.refundedTotalUsd)}</p>}
+        </section>
+      )}
       {role === 'admin' && (
         <p className="text-xs">
           {t('Клиент', 'Customer')} · {row.buyerId}
@@ -369,9 +411,25 @@ function OrderCard({
           ))}
         </div>
       )}
-      {action && (
-        <form className="space-y-3 rounded-xl bg-slate-50 p-3" onSubmit={submit}>
+      {action && allowed.includes(action) && (
+        <form key={action} className="space-y-3 rounded-xl bg-slate-50 p-3" onSubmit={submit}>
           <h5 className="font-semibold">{labels[action]}</h5>
+          {action === 'accept' && row.rental && (
+            <label className="block">
+              {t('Возвратный залог в целых USD. Укажите 0, если залог не требуется.',
+                'Refundable deposit in whole USD. Enter 0 for no deposit.')}
+              <input className={field} type="number" min={0} max={1000000} step={1} required
+                defaultValue={0} name="deposit" disabled={busy} />
+            </label>
+          )}
+          {action === 'agreeDeposit' && (
+            <p>{t('Согласен на возвратный залог', 'I agree to a refundable deposit of')} {money(deposit)}.
+              {' '}{t('Всего с арендой', 'Total including rent')} · {money(row.amountUsd + deposit)}.</p>
+          )}
+          {action === 'approve' && deposit > 0 && (
+            <p>{t('Подтверждайте только после фактического возврата залога.',
+              'Confirm only after you have received the deposit back.')}</p>
+          )}
           {action === 'approve' && (
             <p>
               {t(
@@ -432,7 +490,7 @@ function OrderCard({
               <label className="block">
                 {full || claim ? t('Точная сумма', 'Exact amount') : t('Максимальная сумма', 'Maximum amount')}
                 {' · '}
-                {money(full ? row.amountUsd : (claim?.amountUsd ?? due))}
+                {money(full ? expected : (claim?.amountUsd ?? due))}
                 <input
                   autoFocus
                   name="amount"

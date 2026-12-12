@@ -1,3 +1,7 @@
+import { directTotals } from '../src/domain/directReport';
+import { connectFirestoreEmulator, doc, getDocFromServer, getFirestore as clientDb, serverTimestamp, setDoc } from 'firebase/firestore';
+import { changePublication, type SupplierListing } from '../src/services/supplierPublication';
+import { parseCredits, reconcileCredits } from '../src/domain/bankReconciliation';
 import { it, after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -19,7 +23,9 @@ const actors = ['buyer', 'supplier', 'admin', 'other'] as const;
 type Actor = (typeof actors)[number];
 const clients = actors.map((name) => init({ projectId, apiKey: 'demo-test' }, 'direct-' + name));
 const users = {} as Record<Actor, { uid: string; token: string }>;
-const origin = 'http://127.0.0.1:3178';
+const port = process.env.DIRECT_TEST_PORT ?? '3178';
+assert.match(port, /^[0-9]{4,5}$/);
+const origin = 'http://127.0.0.1:' + port;
 let server: ChildProcess;
 const provider = db.collection('serviceProviders').doc();
 const offering = db.collection('catalogOfferings').doc();
@@ -58,7 +64,7 @@ before(async () => {
   server = spawn('node', ['--import', 'tsx', 'server.ts'], {
     env: {
       ...process.env,
-      PORT: '3178',
+      PORT: port,
       DIRECT_COMMISSION_DAYS: '7',
       NODE_ENV: 'production',
       LEDGER_PROJECT_ID: projectId,
@@ -87,7 +93,7 @@ after(async () => {
 });
 
 async function call(actor: Actor | 'guest', path: string, body?: DirectInput | DirectCommand, status = 200) {
-  const res = await fetch(origin + '/api/ledger/direct' + path, {
+  const request = () => fetch(origin + '/api/ledger/direct' + path, {
     method: body ? 'POST' : 'GET',
     headers: {
       'Content-Type': 'application/json',
@@ -95,6 +101,13 @@ async function call(actor: Actor | 'guest', path: string, body?: DirectInput | D
     },
     body: JSON.stringify(body),
   });
+  let res = await request();
+  // Respect the API's 180 requests/minute quota during the combined integration run.
+  if (res.status === 429 && status !== 429) {
+    await res.text();
+    await new Promise((resolve) => setTimeout(resolve, 61_000));
+    res = await request();
+  }
   const text = await res.text();
   assert.equal(
     res.status,
@@ -199,7 +212,24 @@ it('checks server price, date, capacity and category commission at booking, reje
 });
 
 it('supplier receives the exact buyer payment, completes work, buyer approves and admin collects commission in parts', async () => {
-  const id = await create();
+  const [host, port] = process.env.FIRESTORE_EMULATOR_HOST!.split(':');
+  const [customer, supplier, operator] = clients.slice(0, 3).map(app => {
+    const client = clientDb(app);
+    connectFirestoreEmulator(client, host, Number(port));
+    return client;
+  });
+  const listingId = db.collection('serviceProviders').doc().id;
+  const path = 'serviceProviders/' + listingId;
+  await setDoc(doc(supplier, path), {
+    id: listingId, ownerId: users.supplier.uid, destinationId: 'phuket', approvalStatus: 'pending',
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp(), priceAmount: 100, description: 'Synthetic',
+    name: 'Synthetic service', category: 'legal', verifiedBadge: false, rating: 0, priceRate: '$100 / Session',
+  });
+  const read = async (client: typeof operator) => (await getDocFromServer(doc(client, path))).data() as SupplierListing;
+  await assert.rejects(read(customer), { code: 'permission-denied' });
+  await changePublication(operator, await read(operator), { type: 'approve' });
+  const live = await read(customer);
+  const id = await create({ ...input(), listingId: live.id, amountUsd: live.priceAmount! });
   await command('buyer', { id, action: 'accept' }, 403);
   await command('supplier', { id, action: 'complete' }, 409);
   await race('supplier', { id, action: 'accept' });
@@ -225,6 +255,14 @@ it('supplier receives the exact buyer payment, completes work, buyer approves an
   const pending = await order(id, 'admin');
   assert.equal(pending.collectedUsd, 0);
   assert.equal(pending.claim?.amountUsd, 5);
+  // A submitted claim and a matching statement still need independent approval.
+  const day = new Date().toISOString().slice(0, 10);
+  const header = 'reference,date,currency,amount';
+  const deposit = `bank-${id},${day},USD,5.00`;
+  const credits = parseCredits([header, deposit].join('\n'));
+  const claimed = reconcileCredits([pending], credits);
+  assert.equal(claimed.matchedCents, 0);
+  assert.equal(claimed.differences[0].state, 'claim');
   const buyer = await order(id);
   assert.ok(!('claim' in buyer) && !('dueAt' in buyer) && !('commissionRatePct' in buyer));
   await command('admin', { ...first, amountUsd: 6 }, 409);
@@ -243,6 +281,15 @@ it('supplier receives the exact buyer payment, completes work, buyer approves an
   await race('admin', { ...last, reference: 'final-' + id });
   const paid = await order(id, 'admin');
   assert.equal(paid.payments.length, 2);
+  const missing = reconcileCredits([paid], credits);
+  assert.equal(missing.matchedCents, 500);
+  assert.equal(missing.differences[0].state, 'missingBank');
+  const statement = [header, deposit, `final-${id},${day},USD,7.00`].join('\n');
+  const verified = reconcileCredits([paid], parseCredits(statement));
+  assert.deepEqual(verified, { matched: 2, matchedCents: 1200, differences: [], invalidOrders: 0 });
+  const duplicate = reconcileCredits([paid], parseCredits(statement + '\n' + deposit));
+  assert.equal(duplicate.matchedCents, 700);
+  assert.equal(duplicate.differences[0].state, 'duplicate');
   const masked = await order(id);
   assert.deepEqual(masked.payments, []);
   assert.equal(masked.commissionUsd, 0);
@@ -253,6 +300,8 @@ it('supplier receives the exact buyer payment, completes work, buyer approves an
     12,
   );
   await command('admin', { ...last, amountUsd: 1, reference: 'extra-' + id }, 409);
+  await changePublication(operator, await read(operator), { type: 'withdraw' });
+  await assert.rejects(read(customer), { code: 'permission-denied' });
   assert.equal((await db.doc('directOrders/' + id).get()).get('collectedUsd'), 12);
 });
 
@@ -331,4 +380,323 @@ it('a commission receipt cannot be applied to two orders or reused across rails'
     .set({ action: 'confirm_transfer' });
   await command('admin', { ...payment, id: ids[1], reference: ref }, 409);
   assert.equal((await order(ids[1], 'admin')).collectedUsd, 0);
+});
+
+for (const [group, pricingUnit, quantity, commissionUsd] of [
+  ['experiences', 'per_person', 2, 18],
+  ['mobility', 'per_trip', 1, 10],
+  ['custom', 'per_hour', 2, 14],
+  ['services', 'per_visit', 1, 15],
+] as const) {
+  const scenario = group === 'services'
+    ? 'buyer order through supplier delivery, commission collection and bank reconciliation'
+    : 'rejects non-service orders without creating a commission obligation';
+  it(`direct catalog ${group}: ${scenario}`, async () => {
+    const category = db.collection('catalogVerticals').doc();
+    const listing = db.collection('catalogOfferings').doc();
+    await category.create({
+      id: category.id, group, isActive: true, commissionRate: commissionUsd / 100,
+    });
+    await listing.create({
+      id: listing.id, verticalId: category.id, ownerId: users.supplier.uid,
+      destinationId: 'phuket', approvalStatus: 'approved', managedByInHouseTeam: false,
+      title: 'Synthetic ' + group, subcategory: group, pricingUnit, capacity: 2,
+      priceAmount: 100 / quantity,
+    });
+    const payload: DirectInput = { ...input(), source: 'catalogOfferings', listingId: listing.id, quantity };
+    if (group !== 'services') {
+      // Use a valid quote so the only reason for rejection is the unsupported group.
+      await call('buyer', '/create', payload, 409);
+      assert.equal((await db.collection('directOrders').where('listingId', '==', listing.id).get()).size, 0);
+      assert.equal((await db.collection('auditLog').where('listingId', '==', listing.id).get()).size, 0);
+      return;
+    }
+    await call('buyer', '/create', { ...payload, amountUsd: 99 }, 409);
+    const id = await create(payload);
+    const retry = await call('buyer', '/create', payload);
+    assert.equal(retry.id, id);
+    assert.equal(retry.duplicate, true);
+    const requested = await order(id, 'supplier');
+    assert.equal(requested.status, 'requested');
+    assert.equal(requested.amountUsd, 100);
+    assert.equal(requested.quantity, quantity);
+    assert.equal(requested.commissionUsd, commissionUsd);
+    assert.equal((await db.doc('auditLog/create_' + id).get()).get('listingId'), listing.id);
+
+    // A later tariff change must not alter the accepted order's original economics.
+    await category.update({ commissionRate: 0.25 });
+    await command('supplier', { id, action: 'accept' });
+    await command('supplier', receipt(id));
+    assert.equal((await order(id)).status, 'received');
+    await command('supplier', { id, action: 'complete' });
+    assert.equal((await order(id)).status, 'completed');
+    const reference = 'BANK-' + crypto.randomUUID();
+    const payment: DirectCommand = { id, action: 'collect', amountUsd: commissionUsd, reference };
+    await command('admin', payment, 409);
+    await command('buyer', { id, action: 'approve' });
+    await command('supplier', { ...payment, action: 'claim' });
+    const pending = await order(id, 'admin');
+    assert.equal(pending.status, 'approved');
+    assert.equal(pending.claim?.amountUsd, commissionUsd);
+    assert.equal(pending.collectedUsd, 0);
+    await command('admin', payment);
+    const paid = await order(id, 'admin');
+    assert.equal(paid.commissionUsd, commissionUsd);
+    assert.equal(paid.collectedUsd, commissionUsd);
+    assert.equal(paid.payments.length, 1);
+    assert.ok(!paid.claim);
+    const day = paid.payments[0].at.slice(0, 10);
+    const statement = `reference,date,currency,amount\n${reference},${day},USD,${commissionUsd}.00`;
+    assert.deepEqual(reconcileCredits([paid], parseCredits(statement)), {
+      matched: 1, matchedCents: commissionUsd * 100, differences: [], invalidOrders: 0,
+    });
+    const buyer = await order(id);
+    assert.equal(buyer.commissionUsd, 0);
+    assert.deepEqual(buyer.payments, []);
+    assert.equal((await db.collection('invoices').where('referenceId', '==', id).get()).size, 0);
+  });
+}
+
+it('platform-only prevents new supplier orders without changing earlier orders or retries', async () => {
+  const request = input();
+  const id = await create(request);
+  const policy = db.doc('paymentPolicies/serviceProviders');
+  await policy.set({ recipient: 'platform' });
+  try {
+    await call('buyer', '/create', input(), 409);
+    assert.deepEqual(await call('buyer','/create',request), {id, duplicate: true});
+    await command('supplier', {id,action:'accept'});
+    assert.equal((await order(id)).status,'accepted');
+    await policy.set({recipient:'supplier'});
+    assert.ok(await create());
+  } finally {
+    await policy.delete();
+  }
+});
+
+it('a listing override follows its supplier and cannot reroute earlier orders', async () => {
+  const base = db.doc('paymentPolicies/serviceProviders');
+  const override = base.collection('items').doc(provider.id);
+  const ownerId = users.supplier.uid;
+  try {
+    await base.set({recipient:'platform'});
+    await override.set({ownerId,recipient:'supplier'});
+    const request = input();
+    const id = await create(request);
+    await override.set({ownerId,recipient:'inherit'});
+    await call('buyer','/create',input(),409);
+    assert.deepEqual(await call('buyer','/create',request),{id,duplicate:true});
+    await override.set({ownerId:'formerOwner',recipient:'supplier'});
+    await call('buyer','/create',input(),409);
+    await base.set({recipient:'both'});
+    await override.set({ownerId,recipient:'platform'});
+    await call('buyer','/create',input(),409);
+  } finally {
+    await override.delete();
+    await base.delete();
+  }
+});
+
+for (const [source, kind, quantity, durationUnit, amountUsd, expectedFee] of [
+  ['properties', 'nightly unit', 2, 'days', 100, 15],
+  ['properties', 'monthly unit', 1, 'months', 1000, 80],
+  ['stays', 'nightly stay', 2, 'days', 100, 15],
+  ['stays', 'monthly stay', 1, 'months', 1000, 80],
+  ['charters', 'weekly car', 7, 'days', 280, 50],
+  ['charters', 'daily charter', 2, 'days', 100, 18],
+  ['charters', 'weekly charter', 7, 'days', 280, 50],
+  ['mobility', 'mobility', 2, 'days', 100, 10],
+] as const) {
+  it(
+    'direct rental ' + kind + ': lock, cancellation, refund, deposit return and commission collection',
+    async () => {
+      const listing = db.collection(source === 'mobility' ? 'catalogOfferings' : source).doc();
+      const policy = db.doc('paymentPolicies/' + source);
+      const previousPolicy = await policy.get();
+      const ownerId = users.supplier.uid;
+      const unit = listing.collection('unitTypes').doc();
+      const category = db.collection('catalogVerticals').doc();
+      const common = {
+        id: listing.id,
+        ownerId,
+        approvalStatus: 'approved',
+        destinationId: 'phuket',
+        title: 'Synthetic ' + kind,
+      };
+      const batch = db.batch();
+      if (source === 'properties') {
+        batch.create(listing, {
+          ...common,
+          propertyClass: 'condo',
+          dealModes: ['rent_short', 'rent_long'],
+          legal: { rentalLicense: 'hotel_licensed', reviewedAt: '2026-01-01' },
+          minPricePerNight: 40,
+          minPricePerMonth: 800,
+        });
+        batch.create(unit, {
+          id: unit.id,
+          propertyId: listing.id,
+          name: 'Test unit',
+          ownerId,
+          pricePerNight: 50,
+          pricePerMonth: 1000,
+          availableCount: 1,
+          availabilityStatus: 'available',
+        });
+      } else if (source === 'stays') {
+        batch.create(listing, { ...common, pricePerNight: 50, pricePerMonth: 1000 });
+      } else if (source === 'charters') {
+        batch.create(listing, {
+          ...common,
+          category: kind === 'weekly car' ? 'car' : 'yacht',
+          pricePerDay: 50,
+          pricePerWeek: 280,
+          capacity: 4,
+        });
+      } else {
+        batch.create(category, { id: category.id, isActive: true, group: 'mobility', commissionRate: 0.1 });
+        batch.create(listing, {
+          ...common,
+          verticalId: category.id,
+          subcategory: 'car',
+          pricingUnit: 'per_day',
+          priceAmount: 50,
+          capacity: 1,
+          managedByInHouseTeam: false,
+        });
+      }
+      batch.set(policy, { recipient: 'supplier' });
+      await batch.commit();
+      try {
+        const request = (): DirectInput => ({
+          source,
+          listingId: listing.id,
+          ...(source === 'properties' ? { unitId: unit.id } : {}),
+          requestId: crypto.randomUUID(),
+          quantity,
+          durationUnit,
+          date,
+          amountUsd,
+        });
+        const locks = async (id: string) =>
+          (await db.collection('inventoryLocks').where('bookingId', '==', id).get()).size;
+        const row = async (id: string) => (await db.doc('directOrders/' + id).get()).data() as DirectOrder;
+        const depositUsd = 25;
+        const total = amountUsd + depositUsd;
+        await call('buyer', '/create', { ...request(), amountUsd: amountUsd - 1 }, 409);
+        const original = request();
+        const first = await create(original);
+        assert.deepEqual(await call('buyer', '/create', original), {id: first, duplicate: true});
+        const blocked = await locks(first);
+        if (durationUnit === 'months') assert.ok(blocked >= 28 && blocked <= 31);
+        else assert.equal(blocked, quantity);
+        const overlap = new Date(Date.parse(date) + 86400000).toISOString().slice(0, 10);
+        await call('other', '/create', { ...request(), date: overlap }, 409);
+        await command('buyer', { id: first, action: 'cancel', reason: 'Trip cancelled' });
+        assert.equal(await locks(first), 0);
+        assert.equal((await db.doc('bookings/' + first).get()).get('status'), 'cancelled');
+
+        const accept = async (id: string) => {
+          await command('supplier', { id, action: 'accept', depositUsd });
+          if (durationUnit === 'months') {
+            await command('supplier', { id, action: 'receive', amountUsd: total, reference: 'paid-' + id }, 409);
+            await command('buyer', { id, action: 'agreeDeposit', depositUsd: depositUsd - 1 }, 409);
+            assert.equal((await row(id)).status, 'accepted');
+          }
+          await command('buyer', { id, action: 'agreeDeposit', depositUsd });
+          await command('supplier', { id, action: 'receive', amountUsd: total, reference: 'paid-' + id });
+          const received = await row(id);
+          assert.equal(received.receivedTotalUsd, total);
+          assert.equal(directTotals([received]).depositHeld, depositUsd * 100);
+          assert.equal(received.amountUsd, amountUsd);
+          assert.ok(received.depositReceivedAt && received.depositAgreedAt);
+        };
+        const cancelled = await create(request());
+        await accept(cancelled);
+        const refund: DirectCommand = {
+          id: cancelled,
+          action: 'refund',
+          reference: 'refund-' + cancelled,
+          amountUsd: total,
+        };
+        await command('admin', { ...refund, amountUsd }, 409);
+        await command('admin', refund);
+        const refunded = await row(cancelled);
+        assert.equal(refunded.status, 'refunded');
+        assert.equal(refunded.refundedTotalUsd, total);
+        assert.ok(refunded.depositReturnedAt);
+        assert.equal(refunded.collectedUsd, 0);
+        assert.equal(await locks(cancelled), 0);
+        assert.equal((await db.doc('bookings/' + cancelled).get()).get('directStatus'), 'refunded');
+
+        const id = await create(request());
+        assert.equal(await locks(id), blocked);
+        await accept(id);
+        await command('supplier', { id, action: 'complete' });
+        await command('buyer', { id, action: 'approve' }, 409);
+        const back: DirectCommand = {
+          id,
+          action: 'returnDeposit',
+          amountUsd: depositUsd,
+          reference: 'deposit-' + id,
+        };
+        await command('buyer', back, 403);
+        await command('supplier', back);
+        assert.ok((await row(id)).depositReturnedAt);
+        await command('buyer', { id, action: 'approve' });
+        const { commissionUsd } = await row(id);
+        assert.equal(commissionUsd, expectedFee, 'deposit excluded from commission base');
+        const money = { id, amountUsd: commissionUsd, reference: 'bank-' + id };
+        await command('supplier', { ...money, action: 'claim' });
+        assert.equal((await row(id)).collectedUsd, 0);
+        await command('admin', { ...money, action: 'collect' });
+        const final = await row(id);
+        assert.equal(final.status, 'approved');
+        const booking = await db.doc('bookings/' + id).get();
+        assert.equal(booking.get('status'), 'completed');
+        assert.equal(booking.get('directStatus'), 'approved');
+        assert.equal(final.collectedUsd, commissionUsd);
+        const report = directTotals([final, refunded]);
+        assert.equal(report.excluded,0);
+        assert.equal(report.volume,amountUsd*100);
+        assert.equal(report.collected,commissionUsd*100);
+        assert.equal(report.depositHeld,0);
+        assert.equal(report.depositReturned,depositUsd*200);
+        assert.equal(final.payments.length, 1);
+        assert.equal((await db.collection('invoices').where('referenceId', '==', id).get()).size, 0);
+      } finally {
+        if (previousPolicy.exists) await policy.set(previousPolicy.data()!);
+        else await policy.delete();
+      }
+    },
+  );
+}
+
+it('direct rental race: one confirmed hold and no double refund after deposit return', async () => {
+  const listing = db.collection('charters').doc();
+  await listing.set({id:listing.id, ownerId:users.supplier.uid, destinationId:'phuket',title:'Race',
+    approvalStatus:'approved',pricePerDay:100,pricePerWeek:600,capacity:1});
+  const request = (): DirectInput => ({...input(),source:'charters',listingId:listing.id,durationUnit:'days'});
+  await call('buyer','/create',request(),409);
+  const override = db.doc('paymentPolicies/charters/items/'+listing.id);
+  await override.set({ownerId:users.supplier.uid,recipient:'supplier'});
+  const attempts = await Promise.all(['buyer','other'].map(actor=>fetch(origin+'/api/ledger/direct/create',{
+    method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+users[actor as Actor].token},
+    body:JSON.stringify(request())
+  })));
+  assert.deepEqual(attempts.map(r=>r.status).sort(),[200,409]);
+  const winner = attempts.findIndex(r=>r.ok);
+  const {id} = await attempts[winner].json();
+  const buyer = winner === 0 ? 'buyer' : 'other';
+  await override.set({ownerId:users.supplier.uid,recipient:'platform'});
+  await command('supplier',{id,action:'accept',depositUsd:30});
+  await command(buyer,{id,action:'agreeDeposit',depositUsd:30});
+  await command('supplier',{id,action:'receive',amountUsd:130,reference:'race-pay-'+id});
+  const back = {id,action:'returnDeposit',amountUsd:30,reference:'race-deposit-'+id} as const;
+  await command('supplier',back);
+  assert.equal((await command('supplier',back)).duplicate,true);
+  await command('admin',{id,action:'refund',amountUsd:130,reference:'race-all-'+id},409);
+  await command('admin',{id,action:'refund',amountUsd:100,reference:'race-net-'+id});
+  assert.equal((await db.doc('directOrders/'+id).get()).get('refundedTotalUsd'),100);
+  assert.equal((await db.collection('inventoryLocks').where('bookingId','==',id).get()).size,0);
 });

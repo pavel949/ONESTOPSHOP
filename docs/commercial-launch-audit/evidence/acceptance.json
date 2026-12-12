@@ -1,0 +1,55 @@
+{
+  "base": "71d38e3",
+  "browser": "PAUSED",
+  "externalStripe": "BLOCKED",
+  "cloudFirebase": "BLOCKED",
+  "bankEvidence": "SYNTHETIC_ONLY",
+  "monitor": "DISABLED",
+  "overlappingRuns": {
+    "all": {
+      "tests": 320,
+      "pass": 319,
+      "fail": 1,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "market": {
+      "tests": 19,
+      "pass": 19,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "chain": {
+      "tests": 7,
+      "pass": 7,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "cash": {
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "build": {
+      "tests": 55,
+      "pass": 55,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    }
+  },
+  "restore": {
+    "offline": [
+      13,
+      13
+    ],
+    "stripe": [
+      7,
+      7
+    ]
+  }
+}

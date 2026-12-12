@@ -24,6 +24,7 @@ import { readFile } from 'node:fs/promises';
 import { registerAnalyticsRoutes } from './server/analytics';
 import { registerFulfillment } from './server/fulfillment';
 import { registerOffline } from './server/offline';
+import { registerReviewWorkflow } from './server/reviewWorkflow';
 import { createLedgerProbe } from './server/ledgerHealth';
 import { initLedger, ledgerDb, settlementReady, ledgerActive, getApprovedProjectSummary, listApprovedProjectIds, recordAnalyticsEvent, recordPaymentSession, registerLedgerRoutes, registerStripeWebhook, startLedger } from './server/ledger';
 import { stripeConfig } from './server/cardConfig';
@@ -64,6 +65,7 @@ app.use(['/api/payments', '/api/ledger'], async (req, res, next) => {
   next();
 });
 registerLedgerRoutes(app);
+registerReviewWorkflow(app);
 registerOffline(app);
 registerDirect(app);
 registerFulfillment(app);

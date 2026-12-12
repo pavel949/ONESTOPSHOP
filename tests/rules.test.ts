@@ -597,6 +597,40 @@ describe('developers, progress feed and deals', () => {
     await assertFails(getDocs(query(collection(visitor, 'properties', 'prop_d', 'updates'), where('audience', '==', 'public'))));
   });
 
+  for (const dealMode of ['buy_new','buy_resale','buy_assignment'] as const) {
+    it(dealMode + ' writes the purchase enquiry, CRM and complete deal history', async () => {
+      const {createPropertyPurchaseInquiry} = await import('../src/services/firestoreService');
+      const {advanceDeal, DEAL_STAGES} = await import('../src/domain/deals');
+      const client = guest();
+      await seedProject();
+      const email = 'buyer@example.test';
+      await setDoc(doc(client,'crmLeads','lead_guestA'),{
+        id:'lead_guestA',userId:'guestA',destinationId:'phuket',name:'Buyer',email,nationality:'',
+        role:'tourist',lifecycleStage:'new_tourist',segmentTag:'',pipelineStage:'lead',
+        dealSize:0,tasksCount:0,createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+      });
+      const params = {complex:{id:'prop_d',title:'Tower',ownerId:'ownerA',destinationId:'phuket'},
+        unitName:'Demo',salePrice:250000,dealMode,profile:{name:'Buyer',email},userId:'guestA'
+      } as Parameters<typeof createPropertyPurchaseInquiry>[0];
+      const store = client as unknown as import('firebase/firestore').Firestore;
+      await assert.rejects(createPropertyPurchaseInquiry({...params,salePrice:0},store));
+      await createPropertyPurchaseInquiry(params,store);
+      const leads = await getDocs(query(collection(client,'investmentInquiries'),where('userId','==','guestA')));
+      assert.equal(leads.size,1);
+      assert.equal((await getDoc(doc(client,'crmLeads','lead_guestA'))).get('dealSize'),250000);
+      const id = 'deal_' + leads.docs[0].id;
+      const ref = doc(client,'deals',id);
+      let record = (await getDoc(ref)).data() as import('../src/types').Deal;
+      assert.equal(record.dealMode,dealMode);
+      for (const stage of DEAL_STAGES.slice(1)) {
+        record = advanceDeal(record,stage,'ownerA',new Date().toISOString());
+        await updateDoc(doc(ownerDb(),'deals',id),{stage,stageHistory:record.stageHistory,updatedAt:serverTimestamp()});
+      }
+      assert.equal((await getDoc(doc(adminDb(),'deals',id))).get('stage'),'closed');
+      await assertFails(updateDoc(doc(ownerDb(),'deals',id),{stage:'paying',updatedAt:serverTimestamp()}));
+    });
+  }
+
   it('a buyer opens a deal on an approved project as an enquiry', async () => {
     await seedProject();
     await assertSucceeds(setDoc(doc(guest(), 'deals', 'deal_1'), deal()));
@@ -984,4 +1018,115 @@ describe('offline settlement authority', () => {
     await setLedger(false);
     await assertSucceeds(updateDoc(managed, { status: 'assigned', updatedAt: serverTimestamp() }));
   });
+});
+
+it('disabled administrators lose privileged reads, enabled and legacy administrators retain them', async () => {
+  await env.withSecurityRulesDisabled(async ctx=>{
+    const db = ctx.firestore();
+    await setDoc(doc(db,'admins','guestA'),{active:false});
+    await setDoc(doc(db,'admins','guestB'),{active:true});
+  });
+  await assertFails(getDocs(collection(guest(),'admins')));
+  const enabled = env.authenticatedContext('guestB',{email_verified:true,email:'b@example.com'}).firestore();
+  await assertSucceeds(getDocs(collection(enabled,'admins')));
+  await env.withSecurityRulesDisabled(async ctx=>setDoc(doc(ctx.firestore(),'admins','guestA'),{uid:'guestA'}));
+  await assertSucceeds(getDocs(collection(guest(),'admins')));
+});
+
+describe('payment recipient policies', () => {
+  for (const source of ['serviceProviders','catalogOfferings']) {
+    it(source + ': only admins with an immutable log can change new checkout routes', async () => {
+      await env.withSecurityRulesDisabled(async ctx => {
+        await setDoc(doc(ctx.firestore(),'admins','guestB'),{uid:'guestB'});
+        await setDoc(doc(ctx.firestore(),source,'listing'),{ownerId:'owner_1'});
+      });
+      const client = guest(), admin = other();
+      const path = 'paymentPolicies/' + source;
+      const change = (db: typeof admin, by:string, previous:string, recipient:string, revision:string) => {
+        const batch = writeBatch(db);
+        batch.set(doc(db,path),{recipient,revision,updatedAt:serverTimestamp()});
+        batch.set(doc(db,path+'/changes/'+revision),{previous,recipient,by,updatedAt:serverTimestamp()});
+        return batch.commit();
+      };
+      const buy = (id:string) => setDoc(doc(client,'serviceTickets',id),{
+        id,userId:'guestA',providerId:'listing',providerOwnerId:'owner_1',providerName:'Listing',
+        destinationId:'phuket',category:'cleaning',clientName:'Buyer',status:'pending',
+        dateScheduled:'2028-01-01',price:100,quantity:1,paymentMethod:'bank_wire',
+        createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+      });
+      await assertSucceeds(buy('first'));
+      await assertFails(change(client,'guestA','both','supplier','one'));
+      await assertFails(setDoc(doc(admin,path),{recipient:'supplier',revision:'one',updatedAt:serverTimestamp()}));
+      await assertSucceeds(change(admin,'guestB','both','supplier','one'));
+      await assertFails(buy('second'));
+      await assertSucceeds(getDoc(doc(client,'serviceTickets','first')));
+      await assertFails(getDoc(doc(client,path+'/changes/one')));
+      await assertFails(deleteDoc(doc(admin,path+'/changes/one')));
+      await assertFails(change(admin,'guestB','both','platform','two'));
+      await assertSucceeds(change(admin,'guestB','supplier','platform','two'));
+      await assertSucceeds(buy('third'));
+      await env.withSecurityRulesDisabled(async ctx => {
+        await updateDoc(doc(ctx.firestore(),source,'listing'),{approvalStatus:'approved',verticalId:'svc'});
+        await setDoc(doc(ctx.firestore(),'catalogVerticals','svc'),{group:'services'});
+      });
+      const item = path + '/items/listing';
+      const specify = (store: typeof admin, by:string, previous:string, recipient:string, revision:string, ownerId='owner_1') => {
+        const batch = writeBatch(store);
+        batch.set(doc(store,item),{ownerId,recipient,revision,updatedAt:serverTimestamp()});
+        batch.set(doc(store,item+'/changes/'+revision),{previous,recipient,ownerId,by,updatedAt:serverTimestamp()});
+        return batch.commit();
+      };
+      await assertFails(specify(client,'guestA','inherit','supplier','abc'));
+      await assertFails(specify(admin,'guestB','inherit','supplier','abc','wrong'));
+      await assertSucceeds(specify(admin,'guestB','inherit','supplier','abc'));
+      await assertFails(buy('fourth'));
+      await assertFails(getDoc(doc(client,item+'/changes/abc')));
+      await assertFails(specify(admin,'guestB','inherit','both','def'));
+      await assertSucceeds(specify(admin,'guestB','supplier','inherit','def'));
+      await assertSucceeds(buy('fifth'));
+      await assertSucceeds(change(admin,'guestB','platform','supplier','three'));
+      await assertSucceeds(specify(admin,'guestB','inherit','platform','ghi'));
+      await assertSucceeds(buy('sixth'));
+    });
+  }
+});
+
+describe('rental recipient and protected inventory', () => {
+  for (const source of ['properties','stays','charters','mobility']) {
+    it(source + ': platform default, supplier restriction and listing override', async () => {
+      const collectionName = source === 'mobility' ? 'catalogOfferings' : source;
+      const id = 'rent_item';
+      await env.withSecurityRulesDisabled(async ctx => {
+        const store = ctx.firestore();
+        await setDoc(doc(store,'admins','guestB'),{active:true});
+        await setDoc(doc(store,'catalogVerticals','transport'),{group:'mobility',isActive:true});
+        await setDoc(doc(store,collectionName,id),{
+          id,ownerId:'owner_1',approvalStatus:'approved',verticalId:'transport',dealModes:['rent_long']
+        });
+        await setDoc(doc(store,'bookings','direct_x'),{...booking('pending','direct_x'),directOrderId:'direct_x'});
+        await setDoc(doc(store,'inventoryLocks','rent_item__2027-01-01'),{direct:true,bookingId:'direct_x'});
+      });
+      const buyer = guest(), admin = other();
+      const buy = (key:string) => setDoc(doc(buyer,'bookings',key),{...booking('pending',key),stayId:id});
+      await assertSucceeds(buy('initial'));
+      const path = 'paymentPolicies/'+source;
+      const write = (store:typeof admin, by:string, individual:boolean) => {
+        const policy = individual ? path+'/items/'+id : path;
+        const fields = {recipient:individual?'platform':'supplier',updatedAt:serverTimestamp(),
+          ...(individual ? {ownerId:'owner_1'} : {})};
+        const batch = writeBatch(store);
+        batch.set(doc(store,policy),{...fields,revision:'first'});
+        batch.set(doc(store,policy+'/changes/first'),{...fields,by,previous:individual?'inherit':'platform'});
+        return batch.commit();
+      };
+      await assertFails(write(buyer,'guestA',false));
+      await assertSucceeds(write(admin,'guestB',false));
+      await assertFails(buy('denied'));
+      await assertFails(write(buyer,'guestA',true));
+      await assertSucceeds(write(admin,'guestB',true));
+      await assertSucceeds(buy('restored'));
+      await assertFails(deleteDoc(doc(admin,'bookings','direct_x')));
+      await assertFails(deleteDoc(doc(admin,'inventoryLocks','rent_item__2027-01-01')));
+    });
+  }
 });

@@ -40,7 +40,7 @@ export function pageMeta(
   return {
     title: `${ru ? ruTitle : enTitle} | ${SITE}`,
     description: ru
-      ? `Жильё, яхты, сервисы, визы и помощь на месте: ${place}, ${country}. Подберём и подтвердим бронь вручную.`
-      : `Stays, yachts, services, visas and on-the-ground help in ${place}, ${country}. We vet and confirm every booking by hand.`,
+      ? `Жильё, яхты, сервисы, визы и помощь на месте: ${place}, ${country}. Проверьте условия и доступность перед заказом.`
+      : `Stays, yachts, services, visas and on-the-ground help in ${place}, ${country}. Check terms and availability before booking.`,
   };
 }

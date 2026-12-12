@@ -1,0 +1,48 @@
+{
+  "base": "7ea2b68",
+  "overlappingRuns": {
+    "directRentalExpanded": {
+      "tests": 9,
+      "passed": 9,
+      "failed": 0
+    },
+    "platformLedger": {
+      "tests": 64,
+      "passed": 64,
+      "failed": 0
+    },
+    "directAndCash": {
+      "tests": 25,
+      "passed": 25,
+      "failed": 0
+    },
+    "rulesAndMarketLifecycle": {
+      "tests": 96,
+      "passed": 96,
+      "failed": 0
+    },
+    "domain": {
+      "tests": 121,
+      "passed": 121,
+      "failed": 0
+    },
+    "search": {
+      "tests": 11,
+      "passed": 11,
+      "failed": 0
+    },
+    "server": {
+      "tests": 55,
+      "passed": 55,
+      "failed": 0
+    },
+    "directReport": {
+      "tests": 11,
+      "passed": 11,
+      "failed": 0
+    }
+  },
+  "browser": "PAUSED",
+  "bank": "NOT TESTED",
+  "production": "UNCHANGED"
+}

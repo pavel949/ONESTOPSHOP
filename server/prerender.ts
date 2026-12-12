@@ -11,6 +11,7 @@ import { PUBLIC_TABS, publicOrigin } from './seo';
 export interface ProjectSummary {
   id: string;
   title: string;
+  destinationId?: string;
   description?: string;
   area?: string;
   developer?: string;
@@ -81,13 +82,17 @@ function setTag(html: string, pattern: RegExp, replacement: string): string {
 export function renderPage(template: string, origin: string, req: PageRequest, project?: ProjectSummary | null): string {
   const { tab, lang, projectId } = normalizeRequest(req);
   const useProject = projectId && project && project.id === projectId ? project : undefined;
-  const place = req.dest === 'bali' ? 'Bali' : req.dest === 'chiang_mai' ? 'Chiang Mai' : 'Phuket';
+  // A project's stored location takes precedence over a visitor's previous search.
+  const destination = useProject ? useProject.destinationId : req.dest;
+  const place = destination === 'bali' ? 'Bali' : destination === 'chiang_mai' ? 'Chiang Mai' : 'Phuket';
+  const knownLocation = !!destination && ['phuket', 'chiang_mai', 'bali'].includes(destination);
   const meta = pageMeta(tab, lang, place, place === 'Bali' ? 'Indonesia' : 'Thailand', useProject?.title);
-  const description = useProject?.description ? useProject.description.slice(0, 280) : meta.description;
+  const description = useProject?.description ? useProject.description.slice(0, 280) :
+    useProject && !knownLocation ? meta.title : meta.description;
   const qs = new URLSearchParams();
   if (tab !== 'home') qs.set('tab', tab);
   if (useProject) qs.set('project', useProject.id);
-  if (req.dest && req.dest !== 'phuket' && SAFE_ID.test(req.dest)) qs.set('dest', req.dest);
+  if (!useProject && destination && destination !== 'phuket' && SAFE_ID.test(destination)) qs.set('dest', destination);
   const forLang = (language: string) => {
     const params = new URLSearchParams(qs);
     params.set('lang', language);
@@ -125,7 +130,10 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
       description,
       url,
       ...(useProject.image && /^https:\/\//.test(useProject.image) ? { image: useProject.image } : {}),
-      address: { '@type': 'PostalAddress', addressLocality: useProject.area || place, addressCountry: place === 'Bali' ? 'ID' : 'TH' },
+      ...(knownLocation || useProject.area ? { address: {
+        '@type': 'PostalAddress', addressLocality: useProject.area || place,
+        ...(knownLocation ? {addressCountry: place === 'Bali' ? 'ID' : 'TH'} : {}),
+      } } : {}),
       ...(useProject.minSalePriceUsd && useProject.minSalePriceUsd > 0
         ? { offers: { '@type': 'Offer', priceCurrency: 'USD', price: Math.round(useProject.minSalePriceUsd) } }
         : {}),

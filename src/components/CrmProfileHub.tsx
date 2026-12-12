@@ -249,6 +249,7 @@ export default function CrmProfileHub({
 
   // Two-way enquiry client reply state
   const [clientReplyByEnq, setClientReplyByEnq] = useState<Record<string, string>>({});
+  const [replyErrorId, setReplyErrorId] = useState<string | null>(null);
   const [sendingReplyEnqId, setSendingReplyEnqId] = useState<string | null>(null);
 
   // Post-order verified review state
@@ -412,7 +413,7 @@ export default function CrmProfileHub({
     }
   };
 
-  const myBookings = bookings.filter((b) => b.userId === profile.userId);
+  const myBookings = bookings.filter((b) => !b.directOrderId && b.userId === profile.userId);
   const myTickets = serviceTickets.filter((tk) => tk.userId === profile.userId);
   const myInquiries = inquiries.filter((i) => i.userId === profile.userId);
   const myEnquiries = enquiries.filter((e) => e.userId === profile.userId);
@@ -1574,6 +1575,9 @@ export default function CrmProfileHub({
                       key={enq.id}
                       className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4 space-y-2.5"
                     >
+                      {replyErrorId === enq.id && (
+                        <p role="alert" className="text-red-700">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
+                      )}
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <div className="flex flex-wrap items-center gap-1.5 mb-1 text-[11px]">
@@ -1660,6 +1664,8 @@ export default function CrmProfileHub({
                           <div className="flex gap-2">
                             <input
                               type="text"
+                              maxLength={1000}
+                              disabled={sendingReplyEnqId === enq.id}
                               value={clientReplyByEnq[enq.id] || ''}
                               onChange={(e) =>
                                 setClientReplyByEnq({
@@ -1677,16 +1683,19 @@ export default function CrmProfileHub({
                             <button
                               type="button"
                               disabled={
-                                sendingReplyEnqId === enq.id ||
+                                sendingReplyEnqId !== null ||
                                 !(clientReplyByEnq[enq.id] || '').trim()
                               }
                               onClick={async () => {
                                 const text = (clientReplyByEnq[enq.id] || '').trim();
                                 if (!text) return;
                                 setSendingReplyEnqId(enq.id);
+                                setReplyErrorId(null);
                                 try {
                                   await onAppendEnquiryMessage({ enquiryId: enq.id, text });
-                                  setClientReplyByEnq({ ...clientReplyByEnq, [enq.id]: '' });
+                                  setClientReplyByEnq(prev => ({ ...prev, [enq.id]: '' }));
+                                } catch {
+                                  setReplyErrorId(enq.id);
                                 } finally {
                                   setSendingReplyEnqId(null);
                                 }
@@ -1700,15 +1709,18 @@ export default function CrmProfileHub({
                           <div className="flex justify-end">
                             <button
                               type="button"
-                              disabled={sendingReplyEnqId === enq.id}
+                              disabled={sendingReplyEnqId !== null}
                               onClick={async () => {
                                 setSendingReplyEnqId(enq.id);
+                                setReplyErrorId(null);
                                 try {
                                   await onAppendEnquiryMessage({
                                     enquiryId: enq.id,
                                     text: t('Вопрос решён.', 'Marked resolved by client.'),
                                     nextStatus: 'closed',
                                   });
+                                } catch {
+                                  setReplyErrorId(enq.id);
                                 } finally {
                                   setSendingReplyEnqId(null);
                                 }

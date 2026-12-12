@@ -1,3 +1,5 @@
+import { usePaymentPolicy } from '../services/paymentPolicy';
+import { servicePaymentOptions } from './servicePaymentOptions';
 import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -12,7 +14,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { PaymentMethodId, PlatformPromotion } from '../types';
+import { CatalogVertical, PaymentMethodId, PlatformPromotion } from '../types';
 import { TripBundleDispatchHandlers, useTripBundle } from '../tripBundle';
 import {
   CheckoutSettlementPanel,
@@ -23,6 +25,7 @@ import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
 
 interface TripBundleDrawerProps {
+  verticals: CatalogVertical[];
   isAuthenticated: boolean;
   customerEmail?: string;
   promotions: PlatformPromotion[];
@@ -32,6 +35,7 @@ interface TripBundleDrawerProps {
 }
 
 export default function TripBundleDrawer({
+  verticals,
   isAuthenticated,
   customerEmail,
   promotions,
@@ -51,6 +55,31 @@ export default function TripBundleDrawer({
     distinctPillarsCount,
     bundleDiscountPct,
   } = useTripBundle();
+
+  const providerPolicy = usePaymentPolicy('serviceProviders');
+  const catalogPolicy = usePaymentPolicy('catalogOfferings');
+  const forStays = usePaymentPolicy('stays');
+  const forProperties = usePaymentPolicy('properties');
+  const forCharters = usePaymentPolicy('charters');
+  const forMobility = usePaymentPolicy('mobility');
+  const blocked = items.filter(({payload}) => {
+    switch(payload.kind) {
+      case 'service': return !servicePaymentOptions(providerPolicy(payload.provider)).platform;
+      case 'charter': return !servicePaymentOptions(forCharters(payload.charter)).platform;
+      case 'stay': return !servicePaymentOptions(forStays(payload.stay)).platform;
+      case 'complex_unit': return !servicePaymentOptions(forProperties(payload.complex),payload.complex.managedByTeam).platform;
+      case 'offering': {
+        const group = verticals.find(v => v.id === payload.offering.verticalId && v.isActive)?.group;
+        if (!group) return true;
+        if (group !== 'services' && group !== 'mobility') return false;
+        const policy = group === 'services' ? catalogPolicy : forMobility;
+        return !servicePaymentOptions(policy(payload.offering),payload.offering.managedByInHouseTeam).platform;
+      }
+    }
+  });
+  const permitted = blocked.length === 0;
+  const allowedRef = React.useRef(permitted);
+  React.useLayoutEffect(() => { allowedRef.current = permitted; }, [permitted]);
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>('card');
   const [promoCode, setPromoCode] = useState('');
@@ -80,7 +109,7 @@ export default function TripBundleDrawer({
 
   const handleCheckoutBundle = async () => {
     setErrorMsg(null);
-    if (items.length === 0) return;
+    if (!permitted || submitting || items.length === 0) return;
     if (!isAuthenticated) {
       onRequireAuth();
       return;
@@ -103,6 +132,10 @@ export default function TripBundleDrawer({
         referenceType: 'trip_bundle_checkout',
       });
 
+      if (!allowedRef.current) {
+        setErrorMsg(t('Условия оплаты изменились. Проверьте заказы в профиле.', 'Payment terms changed. Check your orders in your profile.'));
+        return;
+      }
       const discountRatio = grossTotalUsd > 0 ? payment.discountUsd / grossTotalUsd : 0;
 
       for (const item of items) {
@@ -432,6 +465,12 @@ export default function TripBundleDrawer({
                   </div>
 
                   {/* Phase 2 Escrow Payment Panel */}
+                  {!permitted ? <p role="alert" className="text-sm text-rose-800">
+                    {t('Оплата платформе недоступна. Уберите из корзины и проверьте способы оплаты в карточках предложений',
+                       'Platform payment unavailable. Remove these items and check payment options on the listing')}
+                    {' — '}{blocked.map(i => i.title).join(', ')}
+                  </p> : <>
+                  {items.length > 0 && <p className="text-sm">{t('Получатель оплаты за корзину — платформа', 'Bundle payments go to the platform')}</p>}
                   <CheckoutSettlementPanel
                     grossAmountUsd={grossTotalUsd}
                     paymentMethod={paymentMethod}
@@ -445,6 +484,7 @@ export default function TripBundleDrawer({
                     tone="light"
                   />
 
+                  </>}
                   {errorMsg && (
                     <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
                       {errorMsg}
@@ -466,7 +506,7 @@ export default function TripBundleDrawer({
                 </button>
                 <button
                   type="button"
-                  disabled={submitting}
+                  disabled={submitting || !permitted}
                   onClick={() => void handleCheckoutBundle()}
                   className="px-5 py-3 rounded-xl bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs inline-flex items-center gap-2 cursor-pointer disabled:opacity-60 shadow-sm"
                 >
@@ -476,7 +516,7 @@ export default function TripBundleDrawer({
                     <ShieldCheck className="w-4 h-4" />
                   )}
                   <span>
-                    {submitting
+                    {!permitted ? t('Оформление недоступно', 'Checkout unavailable') : submitting
                       ? t('Оформляем…', 'Confirming Bundle...')
                       : paymentMethod === 'manager_invoice'
                         ? t(`Выставить счёт (${formatPrice(netPayableUsd)})`, `Create Unified Invoice (${formatPrice(netPayableUsd)})`)

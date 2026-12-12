@@ -1,0 +1,2792 @@
+{
+  "base": "9be56e714adb0618daad7c3be45664444742df58",
+  "verdict": "NO-GO",
+  "release": {
+    "revision": "a536e976d2c5415cd1cde31579f538f1db4c368b",
+    "date": "2026-12-12",
+    "sets": [
+      {
+        "group": "search",
+        "passed": 11,
+        "failed": 0
+      },
+      {
+        "group": "domain",
+        "passed": 117,
+        "failed": 0
+      },
+      {
+        "group": "server",
+        "passed": 26,
+        "failed": 0
+      },
+      {
+        "group": "reports + settlement config",
+        "passed": 6,
+        "failed": 0
+      },
+      {
+        "group": "firestore",
+        "passed": 74,
+        "failed": 0
+      },
+      {
+        "group": "storage",
+        "passed": 3,
+        "failed": 0
+      },
+      {
+        "group": "direct + fulfillment + offline",
+        "passed": 12,
+        "failed": 0
+      },
+      {
+        "group": "unitImportEmulator",
+        "passed": 1,
+        "failed": 0
+      },
+      {
+        "group": "ledger + stripe + stripeReview",
+        "passed": 51,
+        "failed": 0
+      }
+    ],
+    "uniquePassed": 301,
+    "failed": 0,
+    "initialLedger": [
+      [
+        51,
+        50,
+        1
+      ]
+    ],
+    "initialFailure": "Firestore transaction closed while processing delayed failure in parallel",
+    "stripeRepeatExcluded": [
+      [
+        9,
+        9,
+        0
+      ],
+      [
+        9,
+        9,
+        0
+      ],
+      [
+        9,
+        9,
+        0
+      ]
+    ],
+    "bulkWrites": [
+      {
+        "persisted": 100,
+        "journal": 1,
+        "elapsedMs": 2516
+      },
+      {
+        "persisted": 1000,
+        "journal": 3,
+        "elapsedMs": 8104
+      },
+      {
+        "persisted": 10000,
+        "journal": 30,
+        "elapsedMs": 56439
+      }
+    ],
+    "browser": "PAUSED",
+    "stripeProvider": "NOT TESTED",
+    "production": "NOT TESTED",
+    "tsc": "PASS",
+    "build": "PASS",
+    "eslintWarnings": 1,
+    "localConfiguration": {
+      "stripe": "3/9",
+      "settlement": "3/10"
+    },
+    "verdict": "NO-GO"
+  },
+  "changesSinceTestRevision": [
+    ".github/workflows/ci.yml",
+    "docs/commercial-launch-audit/33-STRIPE.md",
+    "docs/commercial-launch-audit/35-RESTORE.md",
+    "docs/commercial-launch-audit/36-RELEASE-DECISION.md",
+    "docs/commercial-launch-audit/evidence/release-checks.json"
+  ],
+  "method": "Fixed 14 x 8 criteria. Cumulative carries earlier local passes. Recent only credits the explicitly mapped subset of the release evidence, CI description and restore drill.",
+  "limitations": "No browser, provider, production or new runtime tests in this review. Local records do not prove financial execution.",
+  "confidence": {
+    "verdict": "high",
+    "currentReadiness": "low"
+  },
+  "priorScore": 75.5,
+  "cumulative": {
+    "lower": 77.25,
+    "upper": 100.0,
+    "coverage": 75.89,
+    "weightedCoverage": 77.25,
+    "checked": 85,
+    "unknown": 27,
+    "areas": [
+      {
+        "area": "Продукт",
+        "weight": 7,
+        "score": 62.5,
+        "upper": 100.0,
+        "checked": 5,
+        "passed": 5,
+        "failed": 0,
+        "unknown": 3,
+        "priorEvidence": [
+          "21-P0-P1-RETEST.md",
+          "23-PLATFORM-REASSESSMENT.md",
+          "28-SUPPLIER.md"
+        ]
+      },
+      {
+        "area": "Главная",
+        "weight": 10,
+        "score": 87.5,
+        "upper": 100.0,
+        "checked": 7,
+        "passed": 7,
+        "failed": 0,
+        "unknown": 1,
+        "priorEvidence": [
+          "21-P0-P1-RETEST.md",
+          "23-PLATFORM-REASSESSMENT.md",
+          "24-UX.md"
+        ]
+      },
+      {
+        "area": "Маркетплейсы",
+        "weight": 12,
+        "score": 75.0,
+        "upper": 100.0,
+        "checked": 6,
+        "passed": 6,
+        "failed": 0,
+        "unknown": 2,
+        "priorEvidence": [
+          "21-P0-P1-RETEST.md",
+          "23-PLATFORM-REASSESSMENT.md",
+          "24-UX.md"
+        ]
+      },
+      {
+        "area": "Путь и UX",
+        "weight": 9,
+        "score": 87.5,
+        "upper": 100.0,
+        "checked": 7,
+        "passed": 7,
+        "failed": 0,
+        "unknown": 1,
+        "priorEvidence": [
+          "21-P0-P1-RETEST.md",
+          "23-PLATFORM-REASSESSMENT.md",
+          "27-history.md"
+        ]
+      },
+      {
+        "area": "UI",
+        "weight": 6,
+        "score": 87.5,
+        "upper": 100.0,
+        "checked": 7,
+        "passed": 7,
+        "failed": 0,
+        "unknown": 1,
+        "priorEvidence": [
+          "06-UX-UI-AUDIT.md",
+          "24-UX.md",
+          "evidence/renders.json"
+        ]
+      },
+      {
+        "area": "Наполнение",
+        "weight": 9,
+        "score": 75.0,
+        "upper": 100.0,
+        "checked": 6,
+        "passed": 6,
+        "failed": 0,
+        "unknown": 2,
+        "priorEvidence": [
+          "21-P0-P1-RETEST.md",
+          "23-PLATFORM-REASSESSMENT.md",
+          "28-SUPPLIER.md"
+        ]
+      },
+      {
+        "area": "Администрирование",
+        "weight": 9,
+        "score": 87.5,
+        "upper": 100.0,
+        "checked": 7,
+        "passed": 7,
+        "failed": 0,
+        "unknown": 1,
+        "priorEvidence": [
+          "21-P0-P1-RETEST.md",
+          "23-PLATFORM-REASSESSMENT.md",
+          "evidence/after-p1/metrics.json"
+        ]
+      },
+      {
+        "area": "Код",
+        "weight": 7,
+        "score": 75.0,
+        "upper": 100.0,
+        "checked": 6,
+        "passed": 6,
+        "failed": 0,
+        "unknown": 2,
+        "priorEvidence": [
+          "12-CODE-QUALITY-AUDIT.md",
+          "21-P0-P1-RETEST.md",
+          "23-PLATFORM-REASSESSMENT.md"
+        ]
+      },
+      {
+        "area": "Firebase",
+        "weight": 7,
+        "score": 75.0,
+        "upper": 100.0,
+        "checked": 6,
+        "passed": 6,
+        "failed": 0,
+        "unknown": 2,
+        "priorEvidence": [
+          "21-P0-P1-RETEST.md",
+          "23-PLATFORM-REASSESSMENT.md",
+          "26-FINANCE.md"
+        ]
+      },
+      {
+        "area": "Безопасность",
+        "weight": 9,
+        "score": 75.0,
+        "upper": 100.0,
+        "checked": 6,
+        "passed": 6,
+        "failed": 0,
+        "unknown": 2,
+        "priorEvidence": [
+          "21-P0-P1-RETEST.md",
+          "26-FINANCE.md"
+        ]
+      },
+      {
+        "area": "Скорость",
+        "weight": 5,
+        "score": 50.0,
+        "upper": 100.0,
+        "checked": 4,
+        "passed": 4,
+        "failed": 0,
+        "unknown": 4,
+        "priorEvidence": [
+          "23-PLATFORM-REASSESSMENT.md",
+          "25-OPS.md",
+          "evidence/after-p1/performance.json"
+        ]
+      },
+      {
+        "area": "Тесты и эксплуатация",
+        "weight": 5,
+        "score": 75.0,
+        "upper": 100.0,
+        "checked": 6,
+        "passed": 6,
+        "failed": 0,
+        "unknown": 2,
+        "priorEvidence": [
+          "21-P0-P1-RETEST.md",
+          "23-PLATFORM-REASSESSMENT.md",
+          "25-OPS.md"
+        ]
+      },
+      {
+        "area": "Международность",
+        "weight": 3,
+        "score": 87.5,
+        "upper": 100.0,
+        "checked": 7,
+        "passed": 7,
+        "failed": 0,
+        "unknown": 1,
+        "priorEvidence": [
+          "24-UX.md",
+          "25-OPS.md",
+          "23-PLATFORM-REASSESSMENT.md"
+        ]
+      },
+      {
+        "area": "Коммерция",
+        "weight": 2,
+        "score": 62.5,
+        "upper": 100.0,
+        "checked": 5,
+        "passed": 5,
+        "failed": 0,
+        "unknown": 3,
+        "priorEvidence": [
+          "21-P0-P1-RETEST.md",
+          "23-PLATFORM-REASSESSMENT.md",
+          "26-FINANCE.md"
+        ]
+      }
+    ],
+    "indices": {
+      "Homepage": 87.5,
+      "Marketplace": 75.0,
+      "Search": 81.25,
+      "Customer": 87.5,
+      "Supplier": 81.25,
+      "Admin": 87.5,
+      "CRM": 87.5,
+      "Dashboard": 75.0,
+      "DataEntry": 75.0,
+      "Integration": 68.75,
+      "Firebase": 75.0,
+      "Security": 75.0,
+      "Mobile": 68.75,
+      "International": 87.5,
+      "Scalability": 62.5,
+      "Commercial": 62.5
+    }
+  },
+  "recent": {
+    "lower": 36.5,
+    "upper": 100.0,
+    "coverage": 37.5,
+    "weightedCoverage": 36.5,
+    "checked": 42,
+    "unknown": 70,
+    "areas": [
+      {
+        "area": "Продукт",
+        "weight": 7,
+        "score": 37.5,
+        "upper": 100.0,
+        "checked": 3,
+        "passed": 3,
+        "failed": 0,
+        "unknown": 5,
+        "priorEvidence": [
+          "21-P0-P1-RETEST.md",
+          "23-PLATFORM-REASSESSMENT.md",
+          "28-SUPPLIER.md"
+        ]
+      },
+      {
+        "area": "Главная",
+        "weight": 10,
+        "score": 0.0,
+        "upper": 100.0,
+        "checked": 0,
+        "passed": 0,
+        "failed": 0,
+        "unknown": 8,
+        "priorEvidence": [
+          "21-P0-P1-RETEST.md",
+          "23-PLATFORM-REASSESSMENT.md",
+          "24-UX.md"
+        ]
+      },
+      {
+        "area": "Маркетплейсы",
+        "weight": 12,
+        "score": 25.0,
+        "upper": 100.0,
+        "checked": 2,
+        "passed": 2,
+        "failed": 0,
+        "unknown": 6,
+        "priorEvidence": [
+          "21-P0-P1-RETEST.md",
+          "23-PLATFORM-REASSESSMENT.md",
+          "24-UX.md"
+        ]
+      },
+      {
+        "area": "Путь и UX",
+        "weight": 9,
+        "score": 12.5,
+        "upper": 100.0,
+        "checked": 1,
+        "passed": 1,
+        "failed": 0,
+        "unknown": 7,
+        "priorEvidence": [
+          "21-P0-P1-RETEST.md",
+          "23-PLATFORM-REASSESSMENT.md",
+          "27-history.md"
+        ]
+      },
+      {
+        "area": "UI",
+        "weight": 6,
+        "score": 0.0,
+        "upper": 100.0,
+        "checked": 0,
+        "passed": 0,
+        "failed": 0,
+        "unknown": 8,
+        "priorEvidence": [
+          "06-UX-UI-AUDIT.md",
+          "24-UX.md",
+          "evidence/renders.json"
+        ]
+      },
+      {
+        "area": "Наполнение",
+        "weight": 9,
+        "score": 62.5,
+        "upper": 100.0,
+        "checked": 5,
+        "passed": 5,
+        "failed": 0,
+        "unknown": 3,
+        "priorEvidence": [
+          "21-P0-P1-RETEST.md",
+          "23-PLATFORM-REASSESSMENT.md",
+          "28-SUPPLIER.md"
+        ]
+      },
+      {
+        "area": "Администрирование",
+        "weight": 9,
+        "score": 50.0,
+        "upper": 100.0,
+        "checked": 4,
+        "passed": 4,
+        "failed": 0,
+        "unknown": 4,
+        "priorEvidence": [
+          "21-P0-P1-RETEST.md",
+          "23-PLATFORM-REASSESSMENT.md",
+          "evidence/after-p1/metrics.json"
+        ]
+      },
+      {
+        "area": "Код",
+        "weight": 7,
+        "score": 62.5,
+        "upper": 100.0,
+        "checked": 5,
+        "passed": 5,
+        "failed": 0,
+        "unknown": 3,
+        "priorEvidence": [
+          "12-CODE-QUALITY-AUDIT.md",
+          "21-P0-P1-RETEST.md",
+          "23-PLATFORM-REASSESSMENT.md"
+        ]
+      },
+      {
+        "area": "Firebase",
+        "weight": 7,
+        "score": 62.5,
+        "upper": 100.0,
+        "checked": 5,
+        "passed": 5,
+        "failed": 0,
+        "unknown": 3,
+        "priorEvidence": [
+          "21-P0-P1-RETEST.md",
+          "23-PLATFORM-REASSESSMENT.md",
+          "26-FINANCE.md"
+        ]
+      },
+      {
+        "area": "Безопасность",
+        "weight": 9,
+        "score": 62.5,
+        "upper": 100.0,
+        "checked": 5,
+        "passed": 5,
+        "failed": 0,
+        "unknown": 3,
+        "priorEvidence": [
+          "21-P0-P1-RETEST.md",
+          "26-FINANCE.md"
+        ]
+      },
+      {
+        "area": "Скорость",
+        "weight": 5,
+        "score": 0.0,
+        "upper": 100.0,
+        "checked": 0,
+        "passed": 0,
+        "failed": 0,
+        "unknown": 8,
+        "priorEvidence": [
+          "23-PLATFORM-REASSESSMENT.md",
+          "25-OPS.md",
+          "evidence/after-p1/performance.json"
+        ]
+      },
+      {
+        "area": "Тесты и эксплуатация",
+        "weight": 5,
+        "score": 62.5,
+        "upper": 100.0,
+        "checked": 5,
+        "passed": 5,
+        "failed": 0,
+        "unknown": 3,
+        "priorEvidence": [
+          "21-P0-P1-RETEST.md",
+          "23-PLATFORM-REASSESSMENT.md",
+          "25-OPS.md"
+        ]
+      },
+      {
+        "area": "Международность",
+        "weight": 3,
+        "score": 37.5,
+        "upper": 100.0,
+        "checked": 3,
+        "passed": 3,
+        "failed": 0,
+        "unknown": 5,
+        "priorEvidence": [
+          "24-UX.md",
+          "25-OPS.md",
+          "23-PLATFORM-REASSESSMENT.md"
+        ]
+      },
+      {
+        "area": "Коммерция",
+        "weight": 2,
+        "score": 50.0,
+        "upper": 100.0,
+        "checked": 4,
+        "passed": 4,
+        "failed": 0,
+        "unknown": 4,
+        "priorEvidence": [
+          "21-P0-P1-RETEST.md",
+          "23-PLATFORM-REASSESSMENT.md",
+          "26-FINANCE.md"
+        ]
+      }
+    ],
+    "indices": {
+      "Homepage": 0.0,
+      "Marketplace": 25.0,
+      "Search": 12.5,
+      "Customer": 12.5,
+      "Supplier": 56.25,
+      "Admin": 50.0,
+      "CRM": 31.25,
+      "Dashboard": 50.0,
+      "DataEntry": 62.5,
+      "Integration": 50.0,
+      "Firebase": 62.5,
+      "Security": 62.5,
+      "Mobile": 0.0,
+      "International": 37.5,
+      "Scalability": 31.25,
+      "Commercial": 50.0
+    }
+  },
+  "checks": [
+    {
+      "area": 1,
+      "id": "1.1",
+      "name": "расчёт комиссий",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/realEstate.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 1,
+      "id": "1.2",
+      "name": "переход между вертикалями",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 1,
+      "id": "1.3",
+      "name": "возврат ledger",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/ledger.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 1,
+      "id": "1.4",
+      "name": "честный ассортимент",
+      "original": "FAIL",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 1,
+      "id": "1.5",
+      "name": "экономика сегментов",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "UNKNOWN",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 1,
+      "id": "1.6",
+      "name": "споры",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/direct.test.ts",
+        "../../tests/offline.test.ts"
+      ],
+      "change": "Спор прямого заказа блокирует приёмку до решения оператора. Закрытие чарджбэка Stripe не проверено."
+    },
+    {
+      "area": 1,
+      "id": "1.7",
+      "name": "партнёрская выплата",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "UNKNOWN",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 1,
+      "id": "1.8",
+      "name": "налоги",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "UNKNOWN",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 2,
+      "id": "2.1",
+      "name": "CTA на 390",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 2,
+      "id": "2.2",
+      "name": "режимы поиска",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 2,
+      "id": "2.3",
+      "name": "сброс покупки",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 2,
+      "id": "2.4",
+      "name": "поиск одобренного проекта",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 2,
+      "id": "2.5",
+      "name": "пустой запрос",
+      "original": "FAIL",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 2,
+      "id": "2.6",
+      "name": "нулевая выдача",
+      "original": "FAIL",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 2,
+      "id": "2.7",
+      "name": "пустая база",
+      "original": "FAIL",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 2,
+      "id": "2.8",
+      "name": "реальный Places",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "UNKNOWN",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 3,
+      "id": "3.1",
+      "name": "4 маршрута",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 3,
+      "id": "3.2",
+      "name": "цена покупки",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/heroSearch.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 3,
+      "id": "3.3",
+      "name": "география поиска",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/search.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 3,
+      "id": "3.4",
+      "name": "карточка на телефоне",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 3,
+      "id": "3.5",
+      "name": "10000 проектов",
+      "original": "FAIL",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 3,
+      "id": "3.6",
+      "name": "сохранение критериев",
+      "original": "FAIL",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 3,
+      "id": "3.7",
+      "name": "сверка всех фильтров с БД",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "UNKNOWN",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 3,
+      "id": "3.8",
+      "name": "доступность туров",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "UNKNOWN",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 4,
+      "id": "4.1",
+      "name": "навигация телефона",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 4,
+      "id": "4.2",
+      "name": "переход в услуги",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 4,
+      "id": "4.3",
+      "name": "уведомление escrow",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/ledger.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 4,
+      "id": "4.4",
+      "name": "Back с запросом",
+      "original": "FAIL",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 4,
+      "id": "4.5",
+      "name": "пустая отправка",
+      "original": "FAIL",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 4,
+      "id": "4.6",
+      "name": "Google вход",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "UNKNOWN",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 4,
+      "id": "4.7",
+      "name": "история клиента",
+      "original": "UNKNOWN",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 4,
+      "id": "4.8",
+      "name": "поддержка",
+      "original": "UNKNOWN",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 5,
+      "id": "5.1",
+      "name": "8 ширин",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 5,
+      "id": "5.2",
+      "name": "меню 390",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 5,
+      "id": "5.3",
+      "name": "высота пунктов",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 5,
+      "id": "5.4",
+      "name": "H1 публичных страниц",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 5,
+      "id": "5.5",
+      "name": "фото в карточке",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 5,
+      "id": "5.6",
+      "name": "контраст",
+      "original": "FAIL",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 5,
+      "id": "5.7",
+      "name": "имя меню",
+      "original": "FAIL",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 5,
+      "id": "5.8",
+      "name": "экранный диктор",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "UNKNOWN",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 6,
+      "id": "6.1",
+      "name": "создание лота",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/rules.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 6,
+      "id": "6.2",
+      "name": "одобрение",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/rules.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 6,
+      "id": "6.3",
+      "name": "правка",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/rules.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 6,
+      "id": "6.4",
+      "name": "пакет 400+",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/rules.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 6,
+      "id": "6.5",
+      "name": "видимость всех проектов",
+      "original": "FAIL",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 6,
+      "id": "6.6",
+      "name": "защита прогресса импорта",
+      "original": "FAIL",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/unitImportEmulator.test.mjs"
+      ],
+      "change": null
+    },
+    {
+      "area": 6,
+      "id": "6.7",
+      "name": "архив из UI",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "UNKNOWN",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 6,
+      "id": "6.8",
+      "name": "массовые фото",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "UNKNOWN",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 7,
+      "id": "7.1",
+      "name": "передача партнёру",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/rules.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 7,
+      "id": "7.2",
+      "name": "возврат администратором",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/ledger.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 7,
+      "id": "7.3",
+      "name": "аудит выплаты",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/ledger.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 7,
+      "id": "7.4",
+      "name": "ответ оператора",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 7,
+      "id": "7.5",
+      "name": "полная очередь",
+      "original": "FAIL",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 7,
+      "id": "7.6",
+      "name": "выручка по статусам",
+      "original": "FAIL",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/realEstate.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 7,
+      "id": "7.7",
+      "name": "повтор заявки",
+      "original": "FAIL",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 7,
+      "id": "7.8",
+      "name": "CRM из формы до исполнения",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "UNKNOWN",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 8,
+      "id": "8.1",
+      "name": "сборка",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json"
+      ],
+      "change": null
+    },
+    {
+      "area": 8,
+      "id": "8.2",
+      "name": "типы",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json"
+      ],
+      "change": null
+    },
+    {
+      "area": 8,
+      "id": "8.3",
+      "name": "ESLint без ошибок",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json"
+      ],
+      "change": null
+    },
+    {
+      "area": 8,
+      "id": "8.4",
+      "name": "доменные тесты",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/realEstate.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 8,
+      "id": "8.5",
+      "name": "разбиение JS",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 8,
+      "id": "8.6",
+      "name": "единый календарный расчёт",
+      "original": "FAIL",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/realEstate.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 8,
+      "id": "8.7",
+      "name": "циклы",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "UNKNOWN",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 8,
+      "id": "8.8",
+      "name": "неиспользуемые пути",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "UNKNOWN",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 9,
+      "id": "9.1",
+      "name": "чужой KYC",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/storage.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 9,
+      "id": "9.2",
+      "name": "самомодерация",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/rules.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 9,
+      "id": "9.3",
+      "name": "блокировка занятых дат",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/rules.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 9,
+      "id": "9.4",
+      "name": "изменение лота",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/rules.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 9,
+      "id": "9.5",
+      "name": "отказ чужой сессии",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/ledger.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 9,
+      "id": "9.6",
+      "name": "полнота страниц",
+      "original": "FAIL",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 9,
+      "id": "9.7",
+      "name": "гонка бронирований",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "UNKNOWN",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 9,
+      "id": "9.8",
+      "name": "индексы staging",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "UNKNOWN",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 10,
+      "id": "10.1",
+      "name": "подпись",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/ledger.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 10,
+      "id": "10.2",
+      "name": "повтор webhook",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/ledger.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 10,
+      "id": "10.3",
+      "name": "роль возврата",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/ledger.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 10,
+      "id": "10.4",
+      "name": "запрет чужого KYC",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/storage.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 10,
+      "id": "10.5",
+      "name": "проверка цены",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/ledger.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 10,
+      "id": "10.6",
+      "name": "обезличивание ошибок",
+      "original": "FAIL",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 10,
+      "id": "10.7",
+      "name": "полный RBAC",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "UNKNOWN",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 10,
+      "id": "10.8",
+      "name": "политики среды",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "UNKNOWN",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 11,
+      "id": "11.1",
+      "name": "CLS",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 11,
+      "id": "11.2",
+      "name": "локальный health",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 11,
+      "id": "11.3",
+      "name": "LCP",
+      "original": "FAIL",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 11,
+      "id": "11.4",
+      "name": "достоверность offline",
+      "original": "FAIL",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 11,
+      "id": "11.5",
+      "name": "INP",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "UNKNOWN",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 11,
+      "id": "11.6",
+      "name": "пик",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "UNKNOWN",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 11,
+      "id": "11.7",
+      "name": "память",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "UNKNOWN",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 11,
+      "id": "11.8",
+      "name": "медленный backend",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "UNKNOWN",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 12,
+      "id": "12.1",
+      "name": "доменные тесты",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/realEstate.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 12,
+      "id": "12.2",
+      "name": "эмуляторы",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/rules.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 12,
+      "id": "12.3",
+      "name": "E2E",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 12,
+      "id": "12.4",
+      "name": "описание CI",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "../../.github/workflows/ci.yml"
+      ],
+      "change": null
+    },
+    {
+      "area": 12,
+      "id": "12.5",
+      "name": "готовность health без ledger",
+      "original": "FAIL",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/ledgerHealth.test.ts",
+        "../../tests/ledger.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 12,
+      "id": "12.6",
+      "name": "rollback",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "UNKNOWN",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 12,
+      "id": "12.7",
+      "name": "восстановление",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "35-RESTORE.md"
+      ],
+      "change": "Два восстановления по 13 документов только в Firestore Emulator."
+    },
+    {
+      "area": 12,
+      "id": "12.8",
+      "name": "оповещения",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "UNKNOWN",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 13,
+      "id": "13.1",
+      "name": "RU/EN title",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 13,
+      "id": "13.2",
+      "name": "sitemap",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/server.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 13,
+      "id": "13.3",
+      "name": "HTML главной",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 13,
+      "id": "13.4",
+      "name": "двуязычный поиск",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/search.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 13,
+      "id": "13.5",
+      "name": "404",
+      "original": "FAIL",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/server.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 13,
+      "id": "13.6",
+      "name": "имя меню",
+      "original": "FAIL",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 13,
+      "id": "13.7",
+      "name": "контраст",
+      "original": "FAIL",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 13,
+      "id": "13.8",
+      "name": "международные расчёты",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "UNKNOWN",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 14,
+      "id": "14.1",
+      "name": "создание очереди выплаты",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/ledger.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 14,
+      "id": "14.2",
+      "name": "симуляция escrow",
+      "original": "PASS",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/ledger.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 14,
+      "id": "14.3",
+      "name": "подлинность витрины",
+      "original": "FAIL",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 14,
+      "id": "14.4",
+      "name": "разделение дохода",
+      "original": "FAIL",
+      "prior": "PASS",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/offline.test.ts"
+      ],
+      "change": null
+    },
+    {
+      "area": 14,
+      "id": "14.5",
+      "name": "Stripe sandbox",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "UNKNOWN",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 14,
+      "id": "14.6",
+      "name": "договоры",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "UNKNOWN",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 14,
+      "id": "14.7",
+      "name": "сверка банка",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "UNKNOWN",
+      "recent": "UNKNOWN",
+      "recentSources": [],
+      "change": null
+    },
+    {
+      "area": 14,
+      "id": "14.8",
+      "name": "исполнение",
+      "original": "UNKNOWN",
+      "prior": "UNKNOWN",
+      "cumulative": "PASS",
+      "recent": "PASS",
+      "recentSources": [
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json",
+        "../../tests/offline.test.ts"
+      ],
+      "change": "Принятие, выполнение услуги, спор и подтверждение покупателем через локальный API."
+    }
+  ],
+  "issueCounts": {
+    "P0": {
+      "LOCAL": 1,
+      "PARTIAL": 1
+    },
+    "P1": {
+      "PARTIAL": 13,
+      "LOCAL": 5
+    }
+  },
+  "issues": {
+    "OSS-01": {
+      "priority": "P0",
+      "module": "Каталог",
+      "source": "defects.csv",
+      "acceptance": "0 при пустой базе, 1 после одобрения, 0 после снятия и явная ошибка offline",
+      "status": "LOCAL",
+      "evidence": [
+        "21-P0-P1-RETEST.md",
+        "28-SUPPLIER.md",
+        "evidence/retest.json"
+      ],
+      "result": "Пусто → проверка → одобрено → скрыто дали 0/0/1/0, offlineAlert=true. Проверить реальные записи и режим сборки."
+    },
+    "OSS-02": {
+      "priority": "P1",
+      "module": "Поиск",
+      "source": "defects.csv",
+      "acceptance": "Пустая строка и 1 символ дают видимый ответ",
+      "status": "PARTIAL",
+      "evidence": [
+        "21-P0-P1-RETEST.md",
+        "23-PLATFORM-REASSESSMENT.md",
+        "evidence/after-p1/markets.json"
+      ],
+      "result": "Пустой запрос объяснён. Один символ оставил главную, явная подсказка для него отдельно не подтверждена."
+    },
+    "OSS-03": {
+      "priority": "P1",
+      "module": "Поиск",
+      "source": "defects.csv",
+      "acceptance": "В аренде 4 гостя и те же даты, в турах дата сохранена",
+      "status": "PARTIAL",
+      "evidence": [
+        "21-P0-P1-RETEST.md",
+        "24-UX.md",
+        "34-NEXT-ACCEPTANCE.md"
+      ],
+      "result": "Четыре гостя и дата проверялись в турах. Нужна аренда с теми же датами после изменения heroSearch."
+    },
+    "OSS-04": {
+      "priority": "P1",
+      "module": "Навигация",
+      "source": "defects.csv",
+      "acceptance": "Проверить Back и reload всех 5 режимов",
+      "status": "PARTIAL",
+      "evidence": [
+        "21-P0-P1-RETEST.md",
+        "evidence/retest-search.json"
+      ],
+      "result": "Back и обновление проверялись выборочно. Повторить оба действия в каждом из пяти режимов."
+    },
+    "OSS-05": {
+      "priority": "P1",
+      "module": "Каталог",
+      "source": "defects.csv",
+      "acceptance": "Найти последний ID среди 10000 и пройти страницы без дублей",
+      "status": "LOCAL",
+      "evidence": [
+        "21-P0-P1-RETEST.md",
+        "evidence/retest.json"
+      ],
+      "result": "Последний ID и уникальность до 10000 проектов проверены. Импорт лотов 36 не заменяет повтор каталога."
+    },
+    "OSS-06": {
+      "priority": "P0",
+      "module": "CRM",
+      "source": "defects.csv",
+      "acceptance": "121 обращение и 101 бронь видны, новая запись появляется",
+      "status": "PARTIAL",
+      "evidence": [
+        "21-P0-P1-RETEST.md",
+        "evidence/retest.json",
+        "tests/ops.mts"
+      ],
+      "result": "121 обращение, 101 бронь при чтении и подписке. Обе выборки броней после записи. Проверить новую бронь после начала подписки."
+    },
+    "OSS-07": {
+      "priority": "P1",
+      "module": "Финансы",
+      "source": "defects.csv",
+      "acceptance": "Сверка по статусу, периоду и валюте с ledger на 101 счёте",
+      "status": "PARTIAL",
+      "evidence": [
+        "21-P0-P1-RETEST.md",
+        "34-NEXT-ACCEPTANCE.md",
+        "36-RELEASE-DECISION.md",
+        "evidence/after-p1/metrics.json"
+      ],
+      "result": "101 счёт и месячные срезы USD. Нет независимой сверки полного периода и валют с банком."
+    },
+    "OSS-08": {
+      "priority": "P1",
+      "module": "Календарь",
+      "source": "defects.csv",
+      "acceptance": "Согласовать и проверить февраль, 31 января, високосный год",
+      "status": "LOCAL",
+      "evidence": [
+        "21-P0-P1-RETEST.md",
+        "36-RELEASE-DECISION.md",
+        "../../tests/realEstate.test.ts"
+      ],
+      "result": "Проверены конец января, високосный февраль и ночи. Подтвердить правило договором."
+    },
+    "OSS-09": {
+      "priority": "P1",
+      "module": "Импорт",
+      "source": "defects.csv",
+      "acceptance": "Оборвать на 351 и возобновить без повторов",
+      "status": "LOCAL",
+      "evidence": [
+        "21-P0-P1-RETEST.md",
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json"
+      ],
+      "result": "После 350 восстановлено 351, позднее импортировано 10000 с 30 записями журнала. Проверить закрытие окна."
+    },
+    "OSS-10": {
+      "priority": "P1",
+      "module": "Приватность",
+      "source": "defects.csv",
+      "acceptance": "На синтетическом отказе нет email и токенов",
+      "status": "LOCAL",
+      "evidence": [
+        "21-P0-P1-RETEST.md",
+        "evidence/retest.json"
+      ],
+      "result": "Синтетический отказ обезличен. Перепроверить журналы текущего развёртывания."
+    },
+    "OSS-11": {
+      "priority": "P1",
+      "module": "Производительность",
+      "source": "defects.csv",
+      "acceptance": "3 прогона и полевой p75 в норме",
+      "status": "PARTIAL",
+      "evidence": [
+        "23-PLATFORM-REASSESSMENT.md",
+        "evidence/after-p1/performance.json"
+      ],
+      "result": "Медиана лабораторного LCP 2,05 с. Полевой p75 отсутствует."
+    },
+    "OSS-17": {
+      "priority": "P1",
+      "module": "CRM",
+      "source": "defects.csv",
+      "acceptance": "Повтор после обрыва даёт 1 документ, новое намерение создаёт второй",
+      "status": "PARTIAL",
+      "evidence": [
+        "21-P0-P1-RETEST.md",
+        "tests/ops.mts"
+      ],
+      "result": "Повтор ID дал одну запись, новое намерение создало ещё одну. Проверить потерю ответа сервера и повтор после перезагрузки."
+    },
+    "OSS-18": {
+      "priority": "P1",
+      "module": "Главная",
+      "source": "deep-defects.csv",
+      "acceptance": "Сравнить ID и минимумы по трём городам",
+      "status": "PARTIAL",
+      "evidence": [
+        "23-PLATFORM-REASSESSMENT.md",
+        "evidence/after-p1/markets.json"
+      ],
+      "result": "Счётчики 5/5/7. Проверить минимумы и ID по трём городам."
+    },
+    "OSS-19": {
+      "priority": "P1",
+      "module": "Поиск",
+      "source": "deep-defects.csv",
+      "acceptance": "Оба запроса возвращают нужные ID на RU и EN",
+      "status": "PARTIAL",
+      "evidence": [
+        "23-PLATFORM-REASSESSMENT.md",
+        "evidence/after-p1/markets.json"
+      ],
+      "result": "Найдены катамаран и уборка. Проверить обе фразы в обеих локалях."
+    },
+    "OSS-20": {
+      "priority": "P1",
+      "module": "Доступность",
+      "source": "deep-defects.csv",
+      "acceptance": "Обе частные позиции исчезают только на занятую дату либо явно отмечены как неподтверждённые",
+      "status": "LOCAL",
+      "evidence": [
+        "23-PLATFORM-REASSESSMENT.md",
+        "evidence/after-p1/dates.json"
+      ],
+      "result": "Яхта и катамаран скрыты 2 июня, видны 1 и 3 июня. Не доказана синхронизация внешнего календаря."
+    },
+    "OSS-21": {
+      "priority": "P1",
+      "module": "Лоты",
+      "source": "deep-defects.csv",
+      "acceptance": "50+1 и 200+1 и 400+1 без пропусков и дублей",
+      "status": "PARTIAL",
+      "evidence": [
+        "23-PLATFORM-REASSESSMENT.md",
+        "evidence/after-p1/volume.json"
+      ],
+      "result": "401/401 у трёх ролей. Повторить 51, 201 и сверить уникальные ID на каждой границе."
+    },
+    "OSS-22": {
+      "priority": "P1",
+      "module": "Редактирование",
+      "source": "deep-defects.csv",
+      "acceptance": "Повтор с редактированием последней записи и конкурентной правкой",
+      "status": "PARTIAL",
+      "evidence": [
+        "23-PLATFORM-REASSESSMENT.md",
+        "evidence/after-p1/backoffice.json"
+      ],
+      "result": "u0 и u99 исправлены до 42. Нужны последняя запись и одновременная правка."
+    },
+    "OSS-23": {
+      "priority": "P1",
+      "module": "Подключение поставщиков",
+      "source": "deep-defects.csv",
+      "acceptance": "151 и 152 записи с доступом к последней",
+      "status": "PARTIAL",
+      "evidence": [
+        "23-PLATFORM-REASSESSMENT.md",
+        "evidence/after-p1/volume.json"
+      ],
+      "result": "152 партнёра видны. Проверить 151 и открытие последнего профиля."
+    },
+    "OSS-24": {
+      "priority": "P1",
+      "module": "Репутация",
+      "source": "deep-defects.csv",
+      "acceptance": "Сверить 0 и 1 и 2 отзыва",
+      "status": "PARTIAL",
+      "evidence": [
+        "23-PLATFORM-REASSESSMENT.md",
+        "evidence/after-p1/control.json"
+      ],
+      "result": "При нуле отзывов балл скрыт. Нужны один и два отзыва."
+    },
+    "OSS-25": {
+      "priority": "P1",
+      "module": "Очередь SLA",
+      "source": "deep-defects.csv",
+      "acceptance": "После завершения запись пропадает из очереди и остаётся в истории",
+      "status": "PARTIAL",
+      "evidence": [
+        "23-PLATFORM-REASSESSMENT.md",
+        "evidence/after-p1/backoffice.json"
+      ],
+      "result": "В очереди только pending. Проверить исчезновение после завершения и сохранение в истории."
+    }
+  },
+  "sectionCounts": {
+    "PARTIAL": 31,
+    "DOCUMENTED": 5,
+    "HISTORICAL": 1
+  },
+  "sections": [
+    {
+      "section": 1,
+      "topic": "Цель аудита",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "00-EXECUTIVE-SUMMARY.md",
+        "22-DEEP-ACCEPTANCE.md",
+        "31-DIRECT-COMMISSIONS.md",
+        "36-RELEASE-DECISION.md"
+      ],
+      "finding": "Сопоставлены изменения кода, тесты и решение. Браузер на паузе",
+      "nextStep": "Повторить независимую приёмку неизменяемого кандидата"
+    },
+    {
+      "section": 2,
+      "topic": "Продукт",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "01-ARCHITECTURE-MAP.md",
+        "02-FUNCTIONAL-INVENTORY.md",
+        "31-DIRECT-COMMISSIONS.md",
+        "33-STRIPE.md",
+        "36-RELEASE-DECISION.md"
+      ],
+      "finding": "Прямые услуги, касса платформы и отдельный адаптер Stripe",
+      "nextStep": "Утвердить матрицу рынков и доступных способов оплаты"
+    },
+    {
+      "section": 3,
+      "topic": "Исходное состояние",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "01-ARCHITECTURE-MAP.md",
+        "evidence/files.csv",
+        "31-DIRECT-COMMISSIONS.md",
+        "34-NEXT-ACCEPTANCE.md",
+        "36-RELEASE-DECISION.md"
+      ],
+      "finding": "Дельта после a536e97 проверена по Git. Менялись отчёты и CI",
+      "nextStep": "Актуализировать инвентарь API и сущностей после доработки Stripe"
+    },
+    {
+      "section": 4,
+      "topic": "Бизнес-модель",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "29-OFFLINE-OPERATIONS.md",
+        "31-DIRECT-COMMISSIONS.md",
+        "34-NEXT-ACCEPTANCE.md",
+        "36-RELEASE-DECISION.md"
+      ],
+      "finding": "Есть локальные тесты двух моделей, частичного возврата и удержания спорных сумм",
+      "nextStep": "Согласовать налоги, финальные проводки и закрытие претензий"
+    },
+    {
+      "section": 5,
+      "topic": "Главная",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "03-HOMEPAGE-AUDIT.md",
+        "23-PLATFORM-REASSESSMENT.md",
+        "24-UX.md",
+        "34-NEXT-ACCEPTANCE.md",
+        "36-RELEASE-DECISION.md"
+      ],
+      "finding": "Уточнены вместимость, месячные ставки и маршрутизация покупки. Доменная проверка",
+      "nextStep": "Повторить поиск с главной, 30 ночей, сброс, возврат, Places и заказ на мобильном"
+    },
+    {
+      "section": 6,
+      "topic": "Маркетплейсы",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "04-MARKETPLACE-AUDIT.md",
+        "23-PLATFORM-REASSESSMENT.md",
+        "evidence/after-p1/dates.json",
+        "34-NEXT-ACCEPTANCE.md",
+        "36-RELEASE-DECISION.md"
+      ],
+      "finding": "11 тестов поиска, включая фильтры покупки и ограничения вместимости",
+      "nextStep": "Сверить каждый фильтр и комбинации по ID с БД, календарём и карточкой"
+    },
+    {
+      "section": 7,
+      "topic": "Пути ролей",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "05-USER-JOURNEY-AUDIT.md",
+        "27-history.md",
+        "31-DIRECT-COMMISSIONS.md",
+        "34-NEXT-ACCEPTANCE.md",
+        "36-RELEASE-DECISION.md"
+      ],
+      "finding": "История и три роли проверялись ранее. Новые серверные тесты без Chromium",
+      "nextStep": "21 сценарий на одном стенде, включая восстановление входа, продажу, возврат и уведомление"
+    },
+    {
+      "section": 8,
+      "topic": "UX",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "06-UX-UI-AUDIT.md",
+        "24-UX.md",
+        "31-DIRECT-COMMISSIONS.md"
+      ],
+      "finding": "Проверяли смену языка, гостей и неверную сумму",
+      "nextStep": "Восстановить черновики и проверить повтор после обрыва на каждой форме"
+    },
+    {
+      "section": 9,
+      "topic": "UI",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "evidence/renders.json",
+        "24-UX.md",
+        "31-DIRECT-COMMISSIONS.md"
+      ],
+      "finding": "Новый цикл проверял разные роли на 390/768/1280 px",
+      "nextStep": "Повторить каждую роль на 360/390/430/768/1024/1280/1440/1920 px"
+    },
+    {
+      "section": 10,
+      "topic": "Ввод данных",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "07-DATA-ENTRY-AUDIT.md",
+        "28-SUPPLIER.md",
+        "34-NEXT-ACCEPTANCE.md",
+        "36-RELEASE-DECISION.md"
+      ],
+      "finding": "100, 1000, 10000 лотов с журналами 1/3/30, восстановление на 1000 через SDK",
+      "nextStep": "Через UI проверить подтверждения по 2000, закрытие окна, конфликт записи, фото, модерацию и архив"
+    },
+    {
+      "section": 11,
+      "topic": "Администрирование",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "08-ADMIN-CRM-DASHBOARD-AUDIT.md",
+        "23-PLATFORM-REASSESSMENT.md",
+        "31-DIRECT-COMMISSIONS.md",
+        "36-RELEASE-DECISION.md"
+      ],
+      "finding": "Очередь споров Stripe проверена через API с ограничением роли и страницами",
+      "nextStep": "Проверить кабинет, историю действий и регламент закрытия спора без подмены состояний"
+    },
+    {
+      "section": 12,
+      "topic": "CRM и отчётность",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "evidence/after-p1/crm.json",
+        "evidence/after-p1/metrics.json",
+        "31-DIRECT-COMMISSIONS.md",
+        "34-NEXT-ACCEPTANCE.md",
+        "36-RELEASE-DECISION.md"
+      ],
+      "finding": "Исправлен подсчёт обращений. Локальная сверка USD по CSV в пределах загруженных заказов",
+      "nextStep": "Пройти путь каждого канала в CRM. Сверить весь реестр с независимой выпиской"
+    },
+    {
+      "section": 13,
+      "topic": "Архитектура",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "01-ARCHITECTURE-MAP.md",
+        "12-CODE-QUALITY-AUDIT.md",
+        "31-DIRECT-COMMISSIONS.md",
+        "36-RELEASE-DECISION.md"
+      ],
+      "finding": "Сериализация доставки на сессию в одном процессе, транзакции между процессами",
+      "nextStep": "Проверить конкуренцию нескольких инстансов и обновить карту зависимостей"
+    },
+    {
+      "section": 14,
+      "topic": "Firebase",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "09-FIREBASE-AUDIT.md",
+        "26-FINANCE.md",
+        "evidence/direct-tests.json",
+        "35-RESTORE.md",
+        "36-RELEASE-DECISION.md"
+      ],
+      "finding": "74 теста правил, 3 Storage, 10000 записей, восстановление Firestore Emulator",
+      "nextStep": "Подтвердить правила именованной БД, индексы, права файлов, стоимость и лимиты"
+    },
+    {
+      "section": 15,
+      "topic": "Безопасность",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "10-SECURITY-AUDIT.md",
+        "26-FINANCE.md",
+        "31-DIRECT-COMMISSIONS.md",
+        "34-NEXT-ACCEPTANCE.md",
+        "36-RELEASE-DECISION.md"
+      ],
+      "finding": "Проверены права на очередь, подписи, блокировка при недоступном ledger",
+      "nextStep": "Подтвердить всю матрицу доступа и политику окружения"
+    },
+    {
+      "section": 16,
+      "topic": "Секреты",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "11-SECRETS-AND-INTEGRATIONS.md",
+        "30-OWNER-SETUP.md",
+        "evidence/direct-tests.json",
+        "33-STRIPE.md",
+        "36-RELEASE-DECISION.md"
+      ],
+      "finding": "Локальные конфигурационные проверки Stripe 3/9, расчёты 3/10. Без секретов",
+      "nextStep": "Проверить изолированные настройки выбранных методов. Stripe test обязателен для карт"
+    },
+    {
+      "section": 17,
+      "topic": "AI",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "25-OPS.md",
+        "27-ai-results.json"
+      ],
+      "finding": "Проверены ответы без ключа. Живая модель BLOCKED",
+      "nextStep": "Проверить качество, затраты, персональные данные и тайм-ауты либо отключить"
+    },
+    {
+      "section": 18,
+      "topic": "Код",
+      "status": "PARTIAL",
+      "priority": "C",
+      "evidence": [
+        "12-CODE-QUALITY-AUDIT.md",
+        "26-FINANCE.md",
+        "evidence/direct-tests.json",
+        "36-RELEASE-DECISION.md"
+      ],
+      "finding": "Сборка и типы прошли. Предупреждения о публичном чтении фото и размере сборки",
+      "nextStep": "Проверить покрытие ESLint, сложность, неиспользуемые пути и циклы"
+    },
+    {
+      "section": 19,
+      "topic": "Скорость",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "13-PERFORMANCE-AUDIT.md",
+        "evidence/after-p1/performance.json",
+        "31-DIRECT-COMMISSIONS.md",
+        "36-RELEASE-DECISION.md"
+      ],
+      "finding": "Импорт 10000 лотов за 56,439 с локально. Нет нового браузерного замера",
+      "nextStep": "Проверить нагрузку, память, пиковую очередь и полевые LCP/INP/CLS"
+    },
+    {
+      "section": 20,
+      "topic": "Международность",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "14-SEO-GEO-INTERNATIONALIZATION.md",
+        "24-UX.md",
+        "31-DIRECT-COMMISSIONS.md"
+      ],
+      "finding": "RU/EN сохранялись, прямые расчёты в USD",
+      "nextStep": "Проверить валюты, адреса, локальные даты, часовые пояса и возвраты"
+    },
+    {
+      "section": 21,
+      "topic": "SEO и GEO",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "14-SEO-GEO-INTERNATIONALIZATION.md",
+        "25-OPS.md",
+        "evidence/ops-after.json"
+      ],
+      "finding": "Express различал 404 и 503, выдавал языковые ссылки",
+      "nextStep": "На хостинге проверить снятые записи, индексацию, превью и URL городов"
+    },
+    {
+      "section": 22,
+      "topic": "Доступность",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "06-UX-UI-AUDIT.md",
+        "24-UX.md"
+      ],
+      "finding": "Повтор axe охватил два правила на шести страницах в деморежиме",
+      "nextStep": "Полный axe, клавиатура, фокус, диктор и ошибки новых кабинетов"
+    },
+    {
+      "section": 23,
+      "topic": "Финансы",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "26-FINANCE.md",
+        "29-OFFLINE-OPERATIONS.md",
+        "31-DIRECT-COMMISSIONS.md",
+        "evidence/offline-tests.json",
+        "evidence/direct-tests.json",
+        "33-STRIPE.md",
+        "34-NEXT-ACCEPTANCE.md",
+        "36-RELEASE-DECISION.md"
+      ],
+      "finding": "51 финансовый тест после повтора. Спор удерживает выплату. Stripe test не запускался",
+      "nextStep": "Подтвердить независимую выписку, тестовые webhooks, возврат, сторно и закрытие спора"
+    },
+    {
+      "section": 24,
+      "topic": "Отказы",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "25-OPS.md",
+        "26-FINANCE.md",
+        "31-DIRECT-COMMISSIONS.md",
+        "36-RELEASE-DECISION.md"
+      ],
+      "finding": "Первый прогон 50/51, после исправления 51/51. Дополнительные повторы исключены",
+      "nextStep": "Проверить конкуренцию инстансов, потерю подтверждения, токен и одновременное изменение цены"
+    },
+    {
+      "section": 25,
+      "topic": "Эксплуатация",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "19-LAUNCH-CHECKLIST.md",
+        "25-OPS.md",
+        "31-DIRECT-COMMISSIONS.md",
+        "35-RESTORE.md",
+        "36-RELEASE-DECISION.md",
+        "../../.github/workflows/ci.yml"
+      ],
+      "finding": "Два импорта 13/13 в эмуляторе. CI ограничивает Chromium на push с меткой, не на PR",
+      "nextStep": "Подтвердить фактический CI, резервирование Auth и Storage, RPO/RTO, оповещения и откат"
+    },
+    {
+      "section": 26,
+      "topic": "Правовые процессы",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "19-LAUNCH-CHECKLIST.md",
+        "27-MASTER-COVERAGE.md",
+        "30-OWNER-SETUP.md",
+        "31-DIRECT-COMMISSIONS.md"
+      ],
+      "finding": "Есть вопросы юристу и сценарий спора",
+      "nextStep": "Подтвердить условия, согласия, возвраты, копию и удаление данных, жалобы по юрисдикциям"
+    },
+    {
+      "section": 27,
+      "topic": "Тесты",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "15-TEST-RESULTS.md",
+        "evidence/direct-tests.json",
+        "36-RELEASE-DECISION.md",
+        "evidence/release-checks.json"
+      ],
+      "finding": "Сумма последних результатов групп 301. Браузер на паузе",
+      "nextStep": "Повторить полный комплект на одном SHA, сохранить сырые логи и браузерные свидетельства после снятия паузы"
+    },
+    {
+      "section": 28,
+      "topic": "Общий балл",
+      "status": "DOCUMENTED",
+      "priority": "B",
+      "evidence": [
+        "18-COMMERCIAL-READINESS-SCORECARD.md",
+        "23-PLATFORM-REASSESSMENT.md",
+        "readiness-after-p1.json",
+        "36-RELEASE-DECISION.md"
+      ],
+      "finding": "Пересчитаны 112 критериев в двух срезах, неизвестные не дают баллов",
+      "nextStep": "Обновить после единого прогона"
+    },
+    {
+      "section": 29,
+      "topic": "Частные оценки",
+      "status": "DOCUMENTED",
+      "priority": "B",
+      "evidence": [
+        "18-COMMERCIAL-READINESS-SCORECARD.md",
+        "23-PLATFORM-REASSESSMENT.md"
+      ],
+      "finding": "Пересчитаны 16 производных индексов по первоначальным формулам",
+      "nextStep": "Проверить кабинеты и новые расчёты перед бизнес-решением"
+    },
+    {
+      "section": 30,
+      "topic": "Дефекты",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "16-DEFECT-REGISTER.md",
+        "defects.csv",
+        "deep-defects.csv",
+        "23-PLATFORM-REASSESSMENT.md",
+        "36-RELEASE-DECISION.md"
+      ],
+      "finding": "Сопоставлены 2 P0 и 18 P1 с условиями первоначального повтора",
+      "nextStep": "Закрыть остаток в таблице 37 и повторить на кандидате"
+    },
+    {
+      "section": 31,
+      "topic": "Матрица функций",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "functional-matrix.csv",
+        "27-evidence-matrix.csv",
+        "27-history.md",
+        "31-DIRECT-COMMISSIONS.md",
+        "34-NEXT-ACCEPTANCE.md",
+        "36-RELEASE-DECISION.md"
+      ],
+      "finding": "Матрица 218 строк предшествует изменениям Stripe, импорта и отчётов",
+      "nextStep": "Дополнить реестр новыми функциями и отдельными результатами UI, API, прав и БД"
+    },
+    {
+      "section": 32,
+      "topic": "Полномочия",
+      "status": "DOCUMENTED",
+      "priority": "C",
+      "evidence": [
+        "27-MASTER-COVERAGE.md",
+        "31-DIRECT-COMMISSIONS.md",
+        "evidence/direct-tests.json",
+        "35-RESTORE.md",
+        "36-RELEASE-DECISION.md"
+      ],
+      "finding": "Использованы локальные протоколы, пауза браузера учтена",
+      "nextStep": "Требовать отдельное разрешение перед публикацией"
+    },
+    {
+      "section": 33,
+      "topic": "Материалы",
+      "status": "DOCUMENTED",
+      "priority": "C",
+      "evidence": [
+        "00-EXECUTIVE-SUMMARY.md",
+        "20-FINAL-GO-NO-GO.md",
+        "test-results.json",
+        "readiness-scorecard.json"
+      ],
+      "finding": "Документы 00–20, четыре реестра и evidence присутствуют",
+      "nextStep": "Архивировать новые результаты отдельно с SHA"
+    },
+    {
+      "section": 34,
+      "topic": "План",
+      "status": "HISTORICAL",
+      "priority": "B",
+      "evidence": [
+        "17-REMEDIATION-ROADMAP.md",
+        "30-OWNER-SETUP.md",
+        "31-DIRECT-COMMISSIONS.md",
+        "36-RELEASE-DECISION.md"
+      ],
+      "finding": "Исходные шесть этапов дополнены условиями допуска",
+      "nextStep": "Обновить трудоёмкость и сроки по остаткам"
+    },
+    {
+      "section": 35,
+      "topic": "Решение",
+      "status": "DOCUMENTED",
+      "priority": "A",
+      "evidence": [
+        "19-LAUNCH-CHECKLIST.md",
+        "20-FINAL-GO-NO-GO.md",
+        "23-PLATFORM-REASSESSMENT.md",
+        "31-DIRECT-COMMISSIONS.md",
+        "36-RELEASE-DECISION.md"
+      ],
+      "finding": "NO-GO. Порог не достигнут, обязательные условия остаются открыты",
+      "nextStep": "Подтвердить все обязательные условия и минимум 90"
+    },
+    {
+      "section": 36,
+      "topic": "Отчёт владельцу",
+      "status": "PARTIAL",
+      "priority": "B",
+      "evidence": [
+        "00-EXECUTIVE-SUMMARY.md",
+        "23-PLATFORM-REASSESSMENT.md",
+        "30-OWNER-SETUP.md",
+        "31-DIRECT-COMMISSIONS.md",
+        "36-RELEASE-DECISION.md"
+      ],
+      "finding": "Решение и пересчёт опубликованы в локальных документах",
+      "nextStep": "Подготовить единый итог с актуальными P2/P3 и ответами владельцу"
+    },
+    {
+      "section": 37,
+      "topic": "Завершение",
+      "status": "PARTIAL",
+      "priority": "A",
+      "evidence": [
+        "21-P0-P1-RETEST.md",
+        "22-DEEP-ACCEPTANCE.md",
+        "23-PLATFORM-REASSESSMENT.md",
+        "31-DIRECT-COMMISSIONS.md",
+        "36-RELEASE-DECISION.md"
+      ],
+      "finding": "Сверены 37 разделов по версии 9be56e7",
+      "nextStep": "Независимая итоговая приёмка не завершена"
+    }
+  ]
+}

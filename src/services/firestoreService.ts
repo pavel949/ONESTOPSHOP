@@ -1,3 +1,4 @@
+import { commitCrmReply } from './crmThread';
 import { fingerprint, operation } from '../domain/intent';
 import { track } from '../utils/analytics';
 import {
@@ -259,7 +260,7 @@ export async function ensureUserAccount(
       getDoc(doc(db, 'admins', uid)).catch(() => null),
     ]);
 
-    const verifiedAdmin = adminFlag || Boolean(adminSnap && adminSnap.exists());
+    const verifiedAdmin = Boolean(adminSnap && (adminSnap.exists() ? adminSnap.get('active') !== false : adminFlag));
 
     if (!publicSnap.exists() || !privateSnap.exists()) {
       const displayName = clampStr(
@@ -2792,15 +2793,16 @@ export async function createPropertyPurchaseInquiry(params: {
   phaseId?: string;
   buildingId?: string;
   source?: string;
-}): Promise<void> {
+}, store = db): Promise<void> {
   const { complex, unitName, salePrice, dealMode, notes, profile, userId } = params;
   const uid = sanitizeId(userId);
   const inquiryId = sanitizeId(`pinq_${Date.now()}`);
-  const safeBudget = Math.max(1, Number(salePrice) || complex.minSalePrice || 200000);
+  const safeBudget = salePrice;
+  if (!Number.isFinite(safeBudget) || safeBudget <= 0) throw new Error('Missing purchase quote');
 
   try {
-    const batch = writeBatch(db);
-    batch.set(doc(db, 'investmentInquiries', inquiryId), {
+    const batch = writeBatch(store);
+    batch.set(doc(store, 'investmentInquiries', inquiryId), {
       id: inquiryId,
       userId: uid,
       propertyId: complex.id,
@@ -2822,7 +2824,7 @@ export async function createPropertyPurchaseInquiry(params: {
       updatedAt: serverTimestamp(),
     });
 
-    batch.update(doc(db, 'crmLeads', sanitizeId(`lead_${uid}`)), {
+    batch.update(doc(store, 'crmLeads', sanitizeId(`lead_${uid}`)), {
       role: 'investor',
       lifecycleStage: 'prospect_investor',
       dealSize: increment(safeBudget),
@@ -2856,7 +2858,7 @@ export async function createPropertyPurchaseInquiry(params: {
       },
       new Date().toISOString()
     );
-    batch.set(doc(db, 'deals', dealId), { ...dealBody, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    batch.set(doc(store, 'deals', dealId), { ...dealBody, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
 
     await batch.commit();
     track('enquiry_submit', { kind: 'purchase' });
@@ -3070,6 +3072,15 @@ export async function bookCatalogOffering(params: {
       }
     } else {
       referenceId = sanitizeId(`expbk_${Date.now()}`);
+      if (vertical?.group === 'mobility') {
+        await stageInventoryLocks({
+          batch, base: inventoryResourceId(offering.id),
+          nights: nightsFor(scheduledDate || today,
+            ['per_day','monthly'].includes(offering.pricingUnit) ? qty : 1,
+            offering.pricingUnit === 'monthly' ? 'months' : 'days'),
+          bookingId: referenceId, userId: uid,
+        });
+      }
       batch.set(doc(db, 'bookings', referenceId), {
         id: referenceId,
         userId: uid,
@@ -3422,58 +3433,14 @@ export async function appendEnquiryMessage(params: {
     .filter((a) => /^https:\/\/firebasestorage\.googleapis\.com\//.test(a.url))
     .slice(0, 5)
     .map((a) => ({ name: clampStr(a.name, 160, 'file'), url: clampStr(a.url, 1000) }));
-  if (!cleanText) return;
-  const sentAtText = new Date().toISOString().split('T')[0];
-
   try {
-    const snap = await getDoc(doc(db, 'enquiries', cleanId));
-    if (!snap.exists()) return;
-    const existing = snap.data() as CustomerEnquiry;
-    const baseMessages: EnquiryMessage[] =
-      Array.isArray(existing.messages) && existing.messages.length > 0
-        ? existing.messages
-        : [
-            {
-              senderRole: 'client',
-              senderName: existing.clientName || 'Client',
-              text: existing.message,
-              sentAtText: existing.createdAtText || sentAtText,
-            },
-            ...(existing.adminReply
-              ? [
-                  {
-                    senderRole: 'admin' as const,
-                    senderName: 'Concierge',
-                    text: existing.adminReply,
-                    sentAtText: existing.createdAtText || sentAtText,
-                  },
-                ]
-              : []),
-          ];
-
-    const updatedMessages = [
-      ...baseMessages,
-      {
-        senderRole: params.senderRole,
-        senderName: clampStr(params.senderName, 120, 'Member'),
-        text: cleanText,
-        sentAtText,
-        ...(attachments.length ? { attachments } : {}),
-      },
-    ].slice(-30);
-
-    const patch: Record<string, unknown> = {
-      messages: updatedMessages,
-      status:
-        params.nextStatus ||
-        (params.senderRole === 'client' ? existing.status : 'replied'),
-      updatedAt: serverTimestamp(),
-    };
-    if (params.senderRole !== 'client') {
-      patch.adminReply = cleanText;
-    }
-
-    await updateDoc(doc(db, 'enquiries', cleanId), patch);
+    await commitCrmReply(doc(db, 'enquiries', cleanId), {
+      senderRole: params.senderRole,
+      senderName: clampStr(params.senderName, 120, 'Member'),
+      text: cleanText,
+      sentAtText: new Date().toISOString().split('T')[0],
+      ...(attachments.length ? { attachments } : {}),
+    }, params.nextStatus);
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `enquiries/${cleanId}`);
   }

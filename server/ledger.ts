@@ -78,7 +78,7 @@ export async function listApprovedProjectIds(): Promise<string[]> {
 
 /** Public fields of one approved project, for the prerendered page. Returns null for anything not approved. */
 export async function getApprovedProjectSummary(id: string): Promise<{
-  id: string; title: string; description?: string; area?: string; developer?: string; completionQuarter?: string; minSalePriceUsd?: number; image?: string;
+  id: string; title: string; destinationId?: string; description?: string; area?: string; developer?: string; completionQuarter?: string; minSalePriceUsd?: number; image?: string;
 } | null> {
   if (!adminDb) return null;
   const snap = await adminDb.collection('properties').doc(id).get();
@@ -87,6 +87,7 @@ export async function getApprovedProjectSummary(id: string): Promise<{
   return {
     id,
     title: d.title,
+    destinationId: typeof d.destinationId === "string" ? d.destinationId : undefined,
     description: typeof d.description === 'string' ? d.description : undefined,
     area: typeof d.area === 'string' ? d.area : undefined,
     developer: typeof d.developerOrBrand === 'string' ? d.developerOrBrand : undefined,
@@ -231,7 +232,7 @@ async function priceFloorFor(inv: InvoiceDoc): Promise<number | null> {
     const units = Math.max(1, Number(b.durationMonths) || 1);
     const lookups: Array<[string, (d: FirebaseFirestore.DocumentData) => number | null]> = [
       ['stays', (d) => (b.durationUnit === 'days' ? d.pricePerNight : d.pricePerMonth) ?? null],
-      ['charters', (d) => d.pricePerDay ?? null],
+      ['charters', (d) => units >= 7 ? d.pricePerWeek / 7 : d.pricePerDay ?? null],
       ['catalogOfferings', (d) => d.priceAmount ?? null],
     ];
     for (const [col, rateOf] of lookups) {
@@ -500,7 +501,7 @@ async function releaseBookingHold(bookingId: string, reason: string): Promise<bo
   const db = adminDb!;
   const bookingRef = db.collection('bookings').doc(bookingId);
   const bookingSnap = await bookingRef.get();
-  if (!bookingSnap.exists || bookingSnap.data()!.status !== 'pending') return false;
+  if (!bookingSnap.exists || bookingSnap.get('directOrderId') || bookingSnap.data()!.status !== 'pending') return false;
   const invSnap = await db.collection('invoices').where('referenceId', '==', bookingId).get();
   if (invSnap.docs.some((d) => d.data().status !== 'unpaid')) return false;
   const locks = await db.collection('inventoryLocks').where('bookingId', '==', bookingId).get();
@@ -741,7 +742,13 @@ export function registerLedgerRoutes(app: Express): void {
       const {docs} = await query.limit(101).get();
       const items = docs.slice(0,100).map(row => {
         const {type,status,amountCents,currency,invoiceIds,sessionId,createdAt} = row.data();
-        return {id:row.id,type,status,amountCents,currency,invoiceIds,sessionId,createdAt:createdAt.toDate().toISOString()};
+        return {
+          id:row.id,type,status,amountCents,currency,invoiceIds,sessionId,createdAt:createdAt.toDate().toISOString(),
+          workflow:row.get('workflow') ?? 'new', mine:row.get('claimedBy') === user.uid,
+          outcome:row.get('outcome'), reference:row.get('reference'),
+          claimedAt:row.get('claimedAt')?.toDate().toISOString(),
+          documentedAt:row.get('documentedAt')?.toDate().toISOString(),
+        };
       });
       return res.json({items, nextCursor:docs.length > 100 ? items[99].id : null});
     } catch { return res.sendStatus(503); }
@@ -1041,12 +1048,14 @@ export function registerLedgerRoutes(app: Express): void {
       if (!admin && inv.userId !== user.uid) return res.status(403).json({ error: 'Only the payer or an administrator can release funds' });
       if (inv.status !== 'escrow') return res.status(409).json({ error: `Only an escrowed invoice can be released (status: ${inv.status})` });
       if ((inv as { reviewRequired?: boolean }).reviewRequired) return res.status(409).json({ error: 'Invoice is under review' });
-      if (invSnap.get('settledVia') === 'stripe' && inv.billingType === 'service') {
-        const work = (await db.collection('serviceTickets').doc(inv.referenceId).get()).data();
+      if (invSnap.get('settledVia') === 'stripe') {
+        const service = inv.billingType === 'service';
+        const work = (await db.collection(service ? 'serviceTickets' : 'bookings').doc(inv.referenceId).get()).data();
         if (work?.status !== 'completed' || work.userId !== inv.userId ||
-            work.paymentReference !== inv.paymentReference || work.acceptedInvoiceId !== invoiceId ||
+            !inv.paymentReference || work.paymentReference !== inv.paymentReference ||
+            (service ? work.acceptedInvoiceId !== invoiceId : work.stayOwnerId !== inv.payeeId) ||
             work.fulfilledBy !== inv.payeeId || !work.fulfilledAt?.toMillis?.()) {
-          return res.status(409).json({error:'Service completion required before payout'});
+          return res.status(409).json({error:'Completion required before payout'});
         }
       }
       if (offlineMethod(inv.paymentMethod)) {
@@ -1111,7 +1120,8 @@ export function registerLedgerRoutes(app: Express): void {
 
 /** Administrators are documents in `admins/{uid}`, plus any email listed in ADMIN_EMAILS. */
 export async function isLedgerAdmin(user: { uid: string; email?: string }): Promise<boolean> {
-  if ((await adminDb!.collection('admins').doc(user.uid).get()).exists) return true;
+  const role = await adminDb!.collection('admins').doc(user.uid).get();
+  if (role.exists) return role.get('active') !== false;
   // Same bootstrap administrator as firestore.rules; further admins are `admins/{uid}` or ADMIN_EMAILS.
   const listed = [BOOTSTRAPPED_ADMIN_EMAIL, ...(process.env.ADMIN_EMAILS || '').split(',')]
     .map((e) => e.trim().toLowerCase())

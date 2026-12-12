@@ -1,0 +1,30 @@
+{
+  "code": "36a6c06",
+  "local": {
+    "domain": {
+      "tests": 117,
+      "pass": 117,
+      "fail": 0
+    },
+    "search": {
+      "tests": 11,
+      "pass": 11,
+      "fail": 0
+    },
+    "server": {
+      "tests": 35,
+      "pass": 35,
+      "fail": 0
+    },
+    "rules": {
+      "tests": 75,
+      "pass": 75,
+      "fail": 0
+    },
+    "integration": {
+      "tests": 9,
+      "pass": 9,
+      "fail": 0
+    }
+  }
+}

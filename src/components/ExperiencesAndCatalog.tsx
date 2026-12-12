@@ -1,3 +1,5 @@
+import { charterGrossUsd } from '../domain/checkoutPrice';
+import RentalCheckout from './RentalCheckout';
 import { buildExperience, emptyExperience, experienceCategories } from '../domain/supplierExperience';
 import { experienceVertical } from '../domain/market';
 import { fetchResourcesLockedOn, inventoryResourceId } from '../services/inventory';
@@ -22,6 +24,7 @@ import {
 } from 'lucide-react';
 import {
   BookingRecord,
+  UnifiedUserProfile,
   CatalogVertical,
   CatalogOffering,
   CharterListing,
@@ -62,6 +65,7 @@ interface ExperiencesAndCatalogProps {
   destinationId: string;
   destinationName: string;
   isAuthenticated: boolean;
+  profile?: UnifiedUserProfile | null;
   isAdmin: boolean;
   canPublish?: boolean;
   onRequireAuth: () => void;
@@ -182,6 +186,7 @@ export default function ExperiencesAndCatalog({
   destinationId,
   destinationName,
   isAuthenticated,
+  profile,
   isAdmin,
   canPublish = false,
   onRequireAuth,
@@ -397,6 +402,12 @@ export default function ExperiencesAndCatalog({
     setInHouseOnly(false);
     setSortBy('featured');
   };
+
+  const mobility = !!bookingOffering && verticals.some(v => v.id === bookingOffering.verticalId && v.group === 'mobility');
+  const mobilityLimit = bookingOffering?.pricingUnit === 'per_person' ? Math.min(60, bookingOffering.capacity)
+    : bookingOffering?.pricingUnit === 'per_day' ? 60
+    : bookingOffering?.pricingUnit === 'monthly' ? 12
+    : bookingOffering?.pricingUnit === 'per_hour' ? 24 : 1;
 
   const handleConfirmOfferingBooking = async () => {
     if (!bookingOffering) return;
@@ -1255,7 +1266,7 @@ export default function ExperiencesAndCatalog({
                           <input
                             type="number"
                             min={1}
-                            max={40}
+                            max={mobility ? mobilityLimit : 40}
                             value={quantity}
                             onChange={(e) => setQuantity(Math.max(1, Number(e.target.value) || 1))}
                             className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] font-mono focus:border-[#0F4C4C] outline-none"
@@ -1310,6 +1321,14 @@ export default function ExperiencesAndCatalog({
                           className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] placeholder:text-[#7C848D] focus:border-[#0F4C4C] outline-none"
                         />
                       </div>
+                      <RentalCheckout
+                        source={mobility ? 'mobility' : undefined} item={bookingOffering}
+                        buyerId={profile?.userId} signedIn={isAuthenticated} onSignIn={onRequireAuth}
+                        busy={submittingBook} date={scheduledDate} quantity={quantity} notes={fullNotes}
+                        durationUnit={bookingOffering.pricingUnit === 'monthly' ? 'months' : 'days'}
+                        amountUsd={Math.round(bookingOffering.priceAmount * quantity)}
+                        invalid={quantity > mobilityLimit}
+                      >
                       <CheckoutSettlementPanel
                         tone="light"
                         grossAmountUsd={bookingOffering.priceAmount * quantity}
@@ -1341,6 +1360,7 @@ export default function ExperiencesAndCatalog({
                               : t('Оплатить и забронировать', 'Pay & Book')}
                         </button>
                       </div>
+                      </RentalCheckout>
                     </>
                   )}
                 </>
@@ -1432,7 +1452,7 @@ export default function ExperiencesAndCatalog({
                       <input
                         type="number"
                         min={1}
-                        max={30}
+                        max={60}
                         value={charterDays}
                         onChange={(e) =>
                           setCharterDays(Math.max(1, Number(e.target.value) || 1))
@@ -1441,6 +1461,16 @@ export default function ExperiencesAndCatalog({
                       />
                     </div>
                   </div>
+                  <RentalCheckout
+                    source="charters" item={bookingCharter}
+                    buyerId={profile?.userId} signedIn={isAuthenticated} onSignIn={onRequireAuth}
+                    busy={submittingCharter || bookingLoading === bookingCharter.id}
+                    date={scheduledDate} quantity={charterDays} notes={fullNotes}
+                    amountUsd={charterGrossUsd(bookingCharter, charterDays)}
+                    invalid={charterDays > 60 || (!!scheduledDate && charterDays > 0 && findDateRangeOverlap({
+                      bookings: userBookings, targetId: bookingCharter.id, startDate: scheduledDate, daysOrNights: charterDays
+                    }).hasConflict)}
+                  >
                   <CheckoutSettlementPanel
                     tone="light"
                     grossAmountUsd={
@@ -1485,6 +1515,7 @@ export default function ExperiencesAndCatalog({
                           : t('Оплатить и забронировать', 'Pay & Reserve')}
                     </button>
                   </div>
+                  </RentalCheckout>
                 </>
               )}
             </motion.div>

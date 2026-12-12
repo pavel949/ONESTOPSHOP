@@ -7,9 +7,7 @@ export const experienceVertical = (v: CatalogVertical) =>
 
 export function serviceOfferings(rows: CatalogOffering[], verticals: CatalogVertical[], destination: string) {
   const services = new Set(verticals.filter(v => v.group === 'services' && v.isActive).map(v => v.id));
-  const defaults = ['property_care', 'arrival_concierge', 'business_services'];
-  return rows.filter(o => o.destinationId === destination &&
-    (services.size ? services.has(o.verticalId) : defaults.includes(o.verticalId)));
+  return rows.filter(o => o.approvalStatus === 'approved' && o.destinationId === destination && services.has(o.verticalId));
 }
 
 const SEED_PROVIDER_DEDUP_MAP: Record<string, string> = {
@@ -22,6 +20,6 @@ const SEED_PROVIDER_DEDUP_MAP: Record<string, string> = {
 };
 
 export function uniqueProviders(providers: ServiceProvider[], offerings: CatalogOffering[], destination: string) {
-  const ids = new Set(offerings.map(o => o.id));
-  return providers.filter(p => p.destinationId === destination && !ids.has(SEED_PROVIDER_DEDUP_MAP[p.id]));
+  const ids = new Set(offerings.filter(o => o.approvalStatus === 'approved' && o.destinationId === destination).map(o => o.id));
+  return providers.filter(p => p.approvalStatus === 'approved' && p.destinationId === destination && !ids.has(SEED_PROVIDER_DEDUP_MAP[p.id]));
 }

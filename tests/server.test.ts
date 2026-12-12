@@ -289,3 +289,14 @@ test('SEO links retain language and destination and exclude booking parameters',
   assert.match(html, /hreflang="ru"/);
   assert.equal(publicOrigin('file:///tmp/page', 'example.test', 'https'), 'https://example.test');
 });
+
+test('project canonical and country follow the listing, not the visitor filter', () => {
+  const project = {id:'p_2',title:'Villa',destinationId:'bali'};
+  const html = renderPage(TEMPLATE,'https://example.org',{tab:'stays',project:'p_2',lang:'en',dest:'phuket'},project);
+  assert.match(html,/"addressCountry":"ID"/);
+  assert.match(html,/Bali, Indonesia/);
+  const other = renderPage(TEMPLATE,'https://example.org',{tab:'stays',project:'p_2',lang:'en',dest:'chiang_mai'},project);
+  assert.equal(html,other);
+  const unknown = renderPage(TEMPLATE,'https://example.org',{tab:'stays',project:'p_2',lang:'en',dest:'bali'},{...project,destinationId:'unknown'});
+  assert.doesNotMatch(unknown, /addressCountry|Thailand|Indonesia/);
+});

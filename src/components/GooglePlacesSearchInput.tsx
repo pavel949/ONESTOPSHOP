@@ -143,6 +143,9 @@ function GooglePlacesSearchInputInner({
   const [locatingGps, setLocatingGps] = useState(false);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const dropdownId = React.useId();
   const sessionTokenRef = useRef<google.maps.places.AutocompleteSessionToken | null>(null);
   const lastKeyRef = useRef<string | null>(null);
   const skipNextAutocompleteRef = useRef(false);
@@ -299,6 +302,8 @@ function GooglePlacesSearchInputInner({
         placeId: place.id || suggestion.placePrediction.placeId || '',
         googleMapsUri: place.googleMapsURI || undefined,
       });
+      // An async place lookup must not steal focus if the user has already moved on.
+      if (dropdownRef.current?.contains(document.activeElement)) inputRef.current?.focus();
       setFocused(false);
       resetSession();
     } catch (err: unknown) {
@@ -311,6 +316,7 @@ function GooglePlacesSearchInputInner({
   };
 
   const handleSelectQuickArea = (areaName: string) => {
+    inputRef.current?.focus();
     skipNextAutocompleteRef.current = true;
     onChange(areaName);
     onSelectPlace?.({
@@ -356,8 +362,38 @@ function GooglePlacesSearchInputInner({
   const showDropdown =
     focused && (id !== 'hero-search-query' || value.trim().length > 0) && (suggestions.length > 0 || quickAreas.length > 0 || loading || Boolean(fetchError));
 
+  const navigateSuggestions = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.nativeEvent.isComposing) return;
+    const target = event.target as HTMLElement;
+    const fromInput = target === inputRef.current;
+    if (!fromInput && !dropdownRef.current?.contains(target)) return;
+    if (event.key === 'Escape' && showDropdown) {
+      event.preventDefault();
+      event.stopPropagation();
+      inputRef.current?.focus();
+      setFocused(false);
+      return;
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    if (!showDropdown) {
+      if (fromInput) setFocused(true);
+      return;
+    }
+    const buttons = Array.from(dropdownRef.current?.querySelectorAll<HTMLButtonElement>('button:enabled') ?? []);
+    if (!buttons.length) return;
+    event.preventDefault();
+    const down = event.key === 'ArrowDown';
+    const index = buttons.findIndex(button => button === target);
+    const next = fromInput ? (down ? 0 : buttons.length - 1) : index + (down ? 1 : -1);
+    (buttons[next] ?? inputRef.current)?.focus();
+  };
+
   return (
-    <div ref={containerRef} className={`relative ${className}`}>
+    <div ref={containerRef} className={`relative ${className}`}
+      onKeyDown={navigateSuggestions}
+      onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false);
+      }}>
       <div className="relative flex items-center">
         {leadingIcon !== 'none' && (
           <MapPin
@@ -370,11 +406,13 @@ function GooglePlacesSearchInputInner({
 
         <input
           id={id}
+          ref={inputRef}
+          aria-controls={showDropdown ? dropdownId : undefined}
           type="text"
           required={required}
           aria-label={ariaLabel || placeholder}
           value={value}
-          onKeyDown={e => { if (e.key === 'Escape') setFocused(false); }}
+          onClick={() => setFocused(true)}
           onFocus={() => setFocused(true)}
           onChange={(e) => {
             onChange(e.target.value);
@@ -404,6 +442,7 @@ function GooglePlacesSearchInputInner({
             <button
               type="button"
               onClick={() => {
+                inputRef.current?.focus();
                 onChange('');
                 resetSession();
               }}
@@ -452,6 +491,10 @@ function GooglePlacesSearchInputInner({
       {/* Inline Places + Curated Districts Dropdown */}
       {showDropdown && (
         <div
+          ref={dropdownRef}
+          id={dropdownId}
+          role="group"
+          aria-label={t('Подсказки поиска', 'Search suggestions')}
           className={`absolute left-0 right-0 top-full mt-1.5 z-50 rounded-2xl border shadow-[0_18px_42px_rgba(20,23,26,0.18)] overflow-hidden max-h-72 overflow-y-auto ${
             isDark
               ? 'bg-white border-[#14171A]/[0.14] text-[#14171A]'
@@ -460,6 +503,7 @@ function GooglePlacesSearchInputInner({
         >
           {loading && (
             <div
+              role="status"
               className={`px-3.5 py-2 text-[11px] font-mono ${
                 isDark ? 'text-[#0F4C4C]' : 'text-[#0F4C4C]'
               }`}

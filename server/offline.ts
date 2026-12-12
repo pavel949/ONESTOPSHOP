@@ -239,7 +239,7 @@ export function registerOffline(app: Express) {
         const b = await tx.get(db.doc('bookings/' + id));
         if (
           !b.exists ||
-          !rails.includes(b.get('paymentMethod')) ||
+          ![...rails, 'card', 'apple_pay'].includes(b.get('paymentMethod')) ||
           b.get('stayOwnerId') !== user.uid ||
           b.get('userId') === user.uid
         )
@@ -253,8 +253,10 @@ export function registerOffline(app: Express) {
             d.get('status') === 'escrow' &&
             d.get('userId') === b.get('userId') &&
             d.get('payeeId') === user.uid &&
-            d.get('confirmationId') &&
-            !d.get('reviewRequired'),
+            d.get('billingType') === 'rental' &&
+            d.get('paymentMethod') === b.get('paymentMethod') &&
+            (rails.includes(b.get('paymentMethod')) ? d.get('confirmationId') : d.get('settledVia') === 'stripe') &&
+            !d.get('refundStartedAt') && !d.get('reviewRequired'),
         );
         if (paid.length !== 1) return false;
         const at = FieldValue.serverTimestamp();

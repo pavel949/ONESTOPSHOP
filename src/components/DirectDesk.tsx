@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useLanguage } from '../i18n';
 import { directRows, directAction } from '../services/directClient';
 import type { DirectCommand, DirectOrder, DirectRole } from '../domain/direct';
-import { balance, overdue, directCsv, directTotals, reconciles } from '../domain/directReport';
+import { balance, overdue, directCsv, directTotals, directReviews } from '../domain/directReport';
 import DirectOrders from './DirectOrders';
 import BankReconciliation from './BankReconciliation';
 
@@ -48,6 +48,7 @@ export default function DirectDesk({ role, account }: { role: DirectRole; accoun
   const rows = snapshot?.account === account ? snapshot.rows : undefined;
   const selected = rows?.filter((r) => !supplier || r.supplierId === supplier) ?? [];
   const summary = directTotals(selected, month);
+  const review = directReviews(selected);
   const visible = selected.filter((r) => {
     if (![r.id, r.supplierId, r.date, r.title].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
       return false;
@@ -66,6 +67,11 @@ export default function DirectDesk({ role, account }: { role: DirectRole; accoun
     outstanding: t('Остаток долга', 'Outstanding'),
     late: t('Из него просрочено', 'Of which overdue'),
     checking: t('Из него на сверке', 'Of which pending'),
+  };
+  const depositLabels = {
+    depositHeld: t('У поставщиков сейчас', 'Currently held by suppliers'),
+    depositReceived: t('Получено за период', 'Received in period'),
+    depositReturned: t('Возвращено за период', 'Returned in period'),
   };
   const download = () => {
     const a = document.createElement('a');
@@ -144,6 +150,36 @@ export default function DirectDesk({ role, account }: { role: DirectRole; accoun
                   </div>
                 ))}
               </dl>
+              <section className="border-t pt-3 space-y-2">
+                <h3 className="font-semibold">{t('Возвратные залоги', 'Refundable deposits')}</h3>
+                <p>{t(
+                  'Залоги хранятся у поставщика. Они исключены из оборота и комиссии. Остаток показан на сегодня.',
+                  'Suppliers hold deposits. Turnover and fees exclude them. The balance is current.',
+                )}</p>
+                <dl className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {Object.entries(depositLabels).map(([key, label]) => (
+                    <div key={key} className="bg-slate-50 rounded-lg p-3">
+                      <dt>{label}</dt>
+                      <dd className="font-bold tabular-nums break-words">
+                        {(summary[key as keyof typeof depositLabels] / 100).toFixed(2)} USD
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                {summary.depositMismatches > 0 && (
+                  <details className="break-words text-amber-900">
+                    <summary className="cursor-pointer">
+                      {t('Заказы с расхождениями по залогу за всё время', 'Orders with deposit discrepancies, all time')}
+                      {' · '}{summary.depositMismatches}
+                    </summary>
+                    <ul>
+                      {selected.filter(r => review.deposits.has(r)).map((r, i) => (
+                        <li key={r.id + i}>{r.id} · {r.title}</li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </section>
             </>
           )}
           {role === 'admin' && <div key={account}><BankReconciliation rows={rows} month={month} /></div>}
@@ -174,7 +210,7 @@ export default function DirectDesk({ role, account }: { role: DirectRole; accoun
               )}
             </select>
           </div>
-          <DirectOrders role={role} rows={visible.filter((r) => role === 'buyer' || reconciles(r))} run={run} />
+          <DirectOrders role={role} rows={visible.filter((r) => role === 'buyer' || !review.excluded.has(r))} run={run} />
         </>
       )}
     </section>

@@ -13,6 +13,8 @@ export function commissionDays() {
 }
 const messages: Record<DirectAction, [string, string]> = {
   message: ['Новое сообщение по заказу', 'New order message'],
+  agreeDeposit: ['Клиент согласовал залог', 'Customer agreed to the deposit'],
+  returnDeposit: ['Поставщик зарегистрировал возврат залога', 'Supplier recorded deposit return'],
   accept: ['Поставщик принял заказ', 'Supplier accepted your order'],
   cancel: ['Заказ отменён', 'Order cancelled'],
   receive: ['Поставщик подтвердил получение денег', 'Supplier recorded payment'],
@@ -36,10 +38,10 @@ function check(value: unknown, status = 409): asserts value {
 }
 const cents = (v: number) => Math.round(v * 100);
 const digest = (s: string) => createHash('sha256').update(s.toUpperCase().replace(/ /g, '')).digest('hex');
-const monetary = ['receive', 'refund', 'claim', 'collect'];
+const monetary = ['returnDeposit', 'receive', 'refund', 'claim', 'collect'];
 async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectCommand) {
   const { id, action, amountUsd } = cmd ?? {};
-  check(typeof id === 'string' && /^direct_[a-f0-9]{64}$/.test(id) && Object.hasOwn(messages, action), 400);
+  check(typeof id === 'string' && /^direct_[a-f0-9]{64}$/.test(id) && typeof action === 'string' && Object.hasOwn(messages, action), 400);
   const reference =
     typeof cmd.reference === 'string' ? cmd.reference.trim().replace(/ +/g, ' ').toUpperCase() : '';
   const reason = typeof cmd.reason === 'string' ? cmd.reason.trim() : '';
@@ -62,17 +64,25 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
     const buyer = uid === r.buyerId,
       supplier = uid === r.supplierId,
       operator = admin && !buyer && !supplier;
-    const supplierAction = ['accept', 'receive', 'complete', 'claim'].includes(action);
+    const supplierAction = ['returnDeposit', 'accept', 'receive', 'complete', 'claim'].includes(action);
     check(
       action === 'cancel' || action === 'message'
         ? buyer || supplier || operator
         : supplierAction
           ? supplier
-          : ['approve', 'dispute'].includes(action)
+          : ['agreeDeposit', 'approve', 'dispute'].includes(action)
             ? buyer
             : operator,
       403,
     );
+    const rental = r.rental === true;
+    const deposit = r.depositUsd ?? 0;
+    check(Number.isSafeInteger(deposit) && deposit >= 0 && deposit <= 1_000_000 && (rental || !deposit));
+    if (cmd.depositUsd !== undefined) {
+      check(rental && (action === 'accept' || action === 'agreeDeposit') &&
+        Number.isSafeInteger(cmd.depositUsd) && cmd.depositUsd >= 0 && cmd.depositUsd <= 1_000_000);
+    }
+    const outstanding = r.depositReturnedAt ? 0 : deposit;
     const now = new Date().toISOString();
     const receipt =
       action === 'collect'
@@ -113,20 +123,38 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
         break;
       }
       case 'accept':
-        if (r.status === 'accepted') return duplicate;
+        if (r.status === 'accepted') {
+          check((cmd.depositUsd ?? 0) === deposit);
+          return duplicate;
+        }
         check(r.status === 'requested');
         patch.status = 'accepted';
+        if (rental) patch.depositUsd = cmd.depositUsd ?? 0;
+        break;
+      case 'agreeDeposit':
+        check(rental && deposit > 0 && cmd.depositUsd === deposit);
+        if (r.depositAgreedAt) return duplicate;
+        check(r.status === 'accepted');
+        patch.depositAgreedAt = now;
         break;
       case 'cancel':
         if (r.status === 'cancelled') return duplicate;
-        check(r.status === 'requested' || (!buyer && r.status === 'accepted'));
+        check(r.status === 'requested' || ((!buyer || rental) && r.status === 'accepted'));
         patch.status = 'cancelled';
         patch.cancelReason = reason;
         break;
       case 'receive':
-        check(r.status === 'accepted' && amountUsd === r.amountUsd);
+        check(r.status === 'accepted' && (!deposit || r.depositAgreedAt) && amountUsd === r.amountUsd + deposit);
         patch.status = 'received';
         patch.receivedAt = now;
+        if (rental) patch.receivedTotalUsd = amountUsd;
+        if (deposit) patch.depositReceivedAt = now;
+        break;
+      case 'returnDeposit':
+        check(rental && outstanding > 0 && r.depositReceivedAt && amountUsd === outstanding &&
+          ['received', 'completed'].includes(r.status));
+        patch.depositReturnedAt = now;
+        patch.depositReturnReference = reference;
         break;
       case 'complete':
         if (r.status === 'completed') return duplicate;
@@ -136,7 +164,7 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
         break;
       case 'approve':
         if (r.status === 'approved') return duplicate;
-        check(r.status === 'completed' && r.receivedAt && (r.termDays ?? commissionDays()));
+        check(!outstanding && r.status === 'completed' && r.receivedAt && (r.termDays ?? commissionDays()));
         patch.status = 'approved';
         patch.approvedAt = now;
         patch.dueAt = new Date(Date.parse(now) + (r.termDays ?? commissionDays()) * day).toISOString();
@@ -152,7 +180,13 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
         patch.resolution = reason;
         break;
       case 'refund':
-        check(['received', 'completed'].includes(r.status) && amountUsd === r.amountUsd);
+        check(['received', 'completed'].includes(r.status) && amountUsd === r.amountUsd + outstanding);
+        if (rental) patch.refundedTotalUsd = amountUsd;
+        if (outstanding) {
+          check(r.depositReceivedAt);
+          patch.depositReturnedAt = now;
+          patch.depositReturnReference = reference;
+        }
         patch.status = 'refunded';
         patch.refundedAt = now;
         patch.dispute = FieldValue.delete();
@@ -192,6 +226,34 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
         patch.lastReminderAt = now;
         break;
     }
+    if (rental && (patch.status || ['agreeDeposit', 'returnDeposit', 'dispute', 'resolve'].includes(action))) {
+      const booking = await tx.get(db.collection('bookings').doc(id));
+      const bookingState = (status: string) => {
+        if (status === 'cancelled' || status === 'refunded') return 'cancelled';
+        if (status === 'approved' || status === 'completed') return 'completed';
+        return status === 'received' ? 'active' : 'pending';
+      };
+      check(booking.exists && booking.get('id') === id && booking.get('userId') === r.buyerId &&
+        booking.get('directOrderId') === id && booking.get('paymentMethod') === 'direct_supplier' &&
+        booking.get('stayOwnerId') === r.supplierId && booking.get('directStatus') === r.status &&
+        booking.get('status') === bookingState(r.status));
+      const next = String(patch.status ?? r.status);
+      if (action === 'cancel' || action === 'refund') {
+        const locks = r.lockIds;
+        check(Array.isArray(locks) && locks.length > 0 && locks.length <= 480 && new Set(locks).size === locks.length &&
+          locks.every(lock => typeof lock === 'string' && /^[a-zA-Z0-9_-]{1,256}$/.test(lock)));
+        if (locks.length) {
+          const reserved = await tx.getAll(...locks.map(lock => db.collection('inventoryLocks').doc(lock)));
+          check(reserved.every(lock => lock.exists && lock.get('direct') === true &&
+            lock.get('bookingId') === id && lock.get('userId') === r.buyerId));
+          for (const lock of reserved) tx.delete(lock.ref);
+        }
+      }
+      tx.update(booking.ref, {
+        directStatus: next, status: bookingState(next), directDispute: action === 'dispute',
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+    }
     const audit = db.collection('auditLog').doc();
     const event = {
       orderId: id,
@@ -199,6 +261,9 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
       by: uid,
       at: now,
       ...(money ? { amountUsd, reference, currency: 'USD' } : {}),
+      ...(rental && ['accept', 'agreeDeposit', 'receive', 'returnDeposit', 'refund'].includes(action)
+        ? { depositUsd: action === 'accept' ? (cmd.depositUsd ?? 0) : action === 'refund' ? outstanding : deposit }
+        : {}),
       ...(explain ? { reason } : {}),
     };
     if (money && action !== 'claim') tx.create(receipt, event);
@@ -247,10 +312,12 @@ export function registerDirect(app: Express) {
       ).get();
       const rows = result.docs.map((doc) => {
         const row = doc.data();
+        if (role !== 'admin') delete row.lockIds;
         if (role === 'buyer') {
           for (const key of [
             'claim',
             'dueAt',
+            'depositReturnReference',
             'commissionRatePct',
             'commissionSource',
             'termDays',
