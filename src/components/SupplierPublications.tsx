@@ -12,8 +12,8 @@ type Props = {
   refresh: () => Promise<void>;
 };
 
-const button = 'rounded-lg border border-slate-300 px-3 py-2 font-semibold disabled:opacity-50';
-const field = 'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm min-w-0';
+const button = 'min-h-11 max-w-full rounded-lg border border-slate-300 px-3 py-2 font-semibold disabled:opacity-50';
+const field = 'min-h-11 max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm min-w-0';
 const title = (row: SupplierListing) => 'name' in row ? row.name : row.title;
 const pageSize = 15;
 

@@ -187,6 +187,49 @@ try {
   );
   console.log('PASS buyer creation');
   await Promise.all([login('supplier'), login('admin')]);
+  if (phone) {
+    for (const actor of ['supplier','admin'] as const) {
+      const page = pages.get(actor)!;
+      await show(actor);
+      const picker = page.locator('select[aria-label*="консоли"]');
+      const sections = await picker.locator('option').evaluateAll(nodes => nodes.map(n => (n as HTMLOptionElement).value));
+      assert.ok(sections.includes(actor === 'supplier' ? 'provider' : 'crm'));
+      for (const width of [360,390,430]) {
+        await page.setViewportSize({width,height:844});
+        for (const section of sections) {
+          await picker.selectOption(section);
+          await page.waitForTimeout(250);
+          assert.equal(await picker.inputValue(),section);
+          const rect = await picker.boundingBox();
+          assert.ok(rect && rect.height>=44 && rect.x>=0 && rect.x+rect.width<=width);
+          const issues = await page.evaluate(()=>Array.from(document.querySelectorAll('button,input,select,textarea')).filter(el=>{
+            const r=el.getBoundingClientRect();
+            return r.width>0 && (r.right>innerWidth+1 || r.left< -1) && !el.closest('.overflow-x-auto');
+          }).map(el=>el.outerHTML.slice(0,70)));
+          console.log('layout',actor,width,section,JSON.stringify(issues.slice(0,3)));
+          assert.deepEqual(issues,[],actor+' '+section+' '+width);
+          if (actor==='supplier' && section==='provider') {
+            for (const name of ['Добавить сервис / услугу','Добавить впечатление / тур']) {
+              await page.getByRole('button',{name,exact:true}).tap();
+              const modal=page.getByRole('dialog');
+              await modal.waitFor();
+              await page.waitForTimeout(300);
+              assert.ok(await modal.evaluate(el=>el.scrollWidth<=el.clientWidth && el.getBoundingClientRect().bottom<=innerHeight));
+              if (name.includes('сервис')) {
+                await modal.locator('#service-name').fill('Mobile example');
+                await modal.locator('#service-price').fill('9');
+                assert.equal(await modal.locator('#service-price').evaluate(el=>(el as HTMLInputElement).validity.rangeUnderflow),true);
+              }
+              await modal.locator('button').last().scrollIntoViewIfNeeded();
+              await modal.getByRole('button',{name:'Закрыть форму'}).tap();
+              await modal.waitFor({state:'hidden'});
+            }
+          }
+        }
+      }
+      await page.setViewportSize({width:390,height:920});
+    }
+  }
 
   async function act(
     actor: Actor,

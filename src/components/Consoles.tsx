@@ -628,7 +628,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             aria-label={t('Выберите раздел консоли', 'Select operations console section')}
             value={consoleView}
             onChange={(e) => setConsoleView(e.target.value as typeof consoleView)}
-            className="bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl px-3 py-2 text-xs text-[#14171A] font-medium"
+            className="min-h-11 min-w-0 max-w-full bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl px-3 py-2 text-xs text-[#14171A] font-medium"
           >
             {allSidebarItems.map((item) => (
               <option key={item.id} value={item.id}>
@@ -1385,7 +1385,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         setServiceFormMsg(null);
                         setServiceModalOpen(true);
                       }}
-                      className="w-full py-2 px-3 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#14171A] font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="min-h-11 w-full py-2 px-3 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#14171A] font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <Briefcase className="w-3.5 h-3.5 text-[#0F4C4C]" />
                       <span>{t('Добавить сервис / услугу', 'Apply to List Service')}</span>
@@ -1399,7 +1399,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         setExpError('');
                         setExpModalOpen(true);
                       }}
-                      className="w-full py-2 px-3 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#14171A] font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="min-h-11 w-full py-2 px-3 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#14171A] font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <Sparkles className="w-3.5 h-3.5 text-[#0F4C4C]" />
                       <span>{t('Добавить впечатление / тур', 'Apply to List Experience')}</span>
@@ -3311,16 +3311,18 @@ Internal statement only. Not a tax receipt or proof of transfer.
               initial={{ scale: 0.97, y: 10 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
-              className="bg-white border border-[#14171A]/[0.12] rounded-xl max-w-md w-full overflow-hidden text-xs"
+              role="dialog" aria-labelledby="publisher-title"
+              className="bg-white border border-[#14171A]/[0.12] rounded-xl max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain [&_input]:min-h-11 [&_select]:min-h-11 [&_button]:min-h-11 [&_input]:text-base [&_select]:text-base [&_textarea]:text-base text-xs"
             >
               <div className="px-6 py-4 border-b border-[#14171A]/[0.08] flex items-center justify-between">
-                <span className="font-display font-semibold text-sm text-[#14171A]">
-                  {isAdmin ? `Publish Service (${destinationName})` : `Apply to List Service (${destinationName})`}
+                <span id="publisher-title" className="font-display font-semibold text-sm text-[#14171A]">
+                  {isAdmin ? t('Опубликовать услугу', 'Publish Service') : t('Добавить услугу', 'Apply to List Service')} · {destinationName}
                 </span>
                 <button
                   type="button"
                   onClick={() => setServiceModalOpen(false)}
-                  className="text-[#5E666E] hover:text-[#14171A] cursor-pointer"
+                  aria-label={t('Закрыть форму', 'Close form')}
+                  className="grid place-items-center w-11 shrink-0 text-[#5E666E] hover:text-[#14171A] cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -3366,8 +3368,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   className="p-6 space-y-3.5"
                 >
                   <div>
-                    <label className="text-[#5E666E] block mb-1">{t('Название услуги / исполнителя *', 'Service / Provider Name *')}</label>
-                    <input
+                    <label htmlFor="service-name" className="text-[#5E666E] block mb-1">{t('Название услуги / исполнителя *', 'Service / Provider Name *')}</label>
+                    <input id="service-name"
                       type="text"
                       required
                       value={serviceForm.name}
@@ -3376,10 +3378,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                     />
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[#5E666E] block mb-1">{t('Категория', 'Category')}</label>
-                      <select
+                      <label htmlFor="service-category" className="text-[#5E666E] block mb-1">{t('Категория', 'Category')}</label>
+                      <select id="service-category"
                         value={serviceForm.category}
                         onChange={(e) =>
                           setServiceForm({
@@ -3414,8 +3416,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       </select>
                     </div>
                     <div>
-                      <label className="text-[#5E666E] block mb-1">{t('Цена ($ USD)', 'Price ($ USD)')}</label>
-                      <input
+                      <label htmlFor="service-price" className="text-[#5E666E] block mb-1">{t('Цена ($ USD)', 'Price ($ USD)')}</label>
+                      <input id="service-price"
                         type="number"
                         min={10}
                         required
@@ -3433,8 +3435,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     </div>
                   </div>
                   <div>
-                    <label className="text-[#5E666E] block mb-1">{t('Состав и результат услуги *', 'Scope & Deliverables *')}</label>
-                    <textarea
+                    <label htmlFor="service-description" className="text-[#5E666E] block mb-1">{t('Состав и результат услуги *', 'Scope & Deliverables *')}</label>
+                    <textarea id="service-description"
                       rows={3}
                       required
                       value={serviceForm.description}
@@ -3479,16 +3481,18 @@ Internal statement only. Not a tax receipt or proof of transfer.
               initial={{ scale: 0.97, y: 10 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
-              className="bg-white border border-[#14171A]/[0.12] rounded-xl max-w-md w-full max-h-[90dvh] overflow-y-auto text-xs"
+              role="dialog" aria-labelledby="publisher-title"
+              className="bg-white border border-[#14171A]/[0.12] rounded-xl max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain [&_input]:min-h-11 [&_select]:min-h-11 [&_button]:min-h-11 [&_input]:text-base [&_select]:text-base [&_textarea]:text-base text-xs"
             >
               <div className="px-6 py-4 border-b border-[#14171A]/[0.08] flex items-center justify-between">
-                <span className="font-display font-semibold text-sm text-[#14171A]">
+                <span id="publisher-title" className="font-display font-semibold text-sm text-[#14171A]">
                   {t('Добавить впечатление', 'List experience')} · {destinationName}
                 </span>
                 <button
                   type="button"
                   disabled={savingExp} onClick={() => setExpModalOpen(false)}
-                  className="text-[#5E666E] hover:text-[#14171A] cursor-pointer"
+                  aria-label={t('Закрыть форму', 'Close form')}
+                  className="grid place-items-center w-11 shrink-0 text-[#5E666E] hover:text-[#14171A] cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -3541,7 +3545,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       />
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label className="text-[#5E666E] block mb-1">{t('Направление', 'Vertical')}</label>
                         <select
@@ -3569,7 +3573,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         />
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <label>{t('Подкатегория', 'Subcategory')}
                         <select required disabled={!selectedExperience}
                           value={subcategories.includes(expForm.subcategory) ? expForm.subcategory : ''}
@@ -3593,7 +3597,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         </select>
                       </label>
                     </div>
-                    <div className="grid grid-cols-3 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div>
                         <label htmlFor="quick-priceAmount" className="text-[#5E666E] block mb-1">{t('Цена ($ USD)', 'Price ($ USD)')}</label>
                         <input
