@@ -14,7 +14,15 @@ const MOBILE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile
 let browser: Browser;
 
 before(async () => {
-  browser = await chromium.launch(process.env.E2E_CHROMIUM ? { executablePath: process.env.E2E_CHROMIUM } : {});
+  // The preview falls back to its fixture catalog only when Firebase is offline.
+  // Keep CI independent of live inventory and prevent requests to real services.
+  const host = new URL(BASE).hostname;
+  assert.ok(['localhost', '127.0.0.1'].includes(host), 'Preview tests require a local server');
+  browser = await chromium.launch({
+    executablePath: process.env.E2E_CHROMIUM || undefined,
+    args: ['--disable-background-networking', '--no-proxy-server',
+      '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1'],
+  });
 });
 after(async () => {
   await browser.close();
