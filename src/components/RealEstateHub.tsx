@@ -419,6 +419,7 @@ export default function RealEstateHub({
   const [checkInDate, setCheckInDate] = useState(defaultCheckIn);
   const [checkOutDate, setCheckOutDate] = useState(defaultCheckOut);
   const [guestsCount, setGuestsCount] = useState(2);
+  const [editingStay, setEditingStay] = useState(false);
   const [categoryTab, setCategoryTab] = useState<CategoryTab>('all');
   const [showFiltersPanel, setShowFiltersPanel] = useState(false);
   const [minBedrooms, setMinBedrooms] = useState(0);
@@ -502,7 +503,7 @@ export default function RealEstateHub({
           minPricePerNight: c.minPricePerNight,
           minPricePerMonth: c.minPricePerMonth,
           minSalePrice: c.minSalePrice,
-          rating: c.rating || 4.9,
+          rating: c.rating || 0,
           bedrooms: defaultBeds,
           bathrooms: c.bathrooms ?? Math.max(1, defaultBeds),
           maxGuests: c.maxGuests ?? Math.max(2, defaultBeds * 2),
@@ -571,15 +572,8 @@ export default function RealEstateHub({
       if (guestsCount > 1 && item.maxGuests < guestsCount) return false;
       if (minBedrooms > 0 && item.bedrooms < minBedrooms) return false;
       if (maxMonthlyBudget > 0 && marketMode !== 'buy') {
-        const estMonthly =
-          item.minPricePerMonth > 0
-            ? item.minPricePerMonth
-            : item.minPricePerNight > 0
-              ? item.minPricePerNight * 25
-              : 0;
-        if (estMonthly > 0 && estMonthly > maxMonthlyBudget) {
-          return false;
-        }
+        // A monthly budget must match an actual monthly price.
+        if (!(item.minPricePerMonth > 0 && item.minPricePerMonth <= maxMonthlyBudget)) return false;
       }
       if (ownershipFilter === 'freehold') {
         if (item.ownershipType !== 'freehold' && item.ownershipType !== 'mixed_quota') {
@@ -1071,7 +1065,7 @@ export default function RealEstateHub({
 
   const pdpTitle = activeComplex?.title || activeStay?.title || '';
   const pdpArea = activeComplex?.area || activeStay?.area || '';
-  const pdpRating = activeComplex?.rating || activeStay?.rating || 4.9;
+  const pdpRating = activeComplex?.rating || activeStay?.rating || 0;
   const pdpGallery = activeComplex
     ? resolvePropertyGallery(
         activeComplex.id,
@@ -1358,12 +1352,14 @@ export default function RealEstateHub({
             )}
           </div>
 
-          {/* Synced Dates & Guests Summary Chip (scrolls smoothly to Hero search to edit dates) */}
+          {/* Keep the active criteria visible even when the home search is unmounted. */}
           <button
             type="button"
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="hidden sm:inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#FAF8F4] border border-[#14171A]/[0.08] hover:border-[#0F4C4C]/40 text-xs text-[#14171A] cursor-pointer transition-colors"
-            title={t('Изменить даты и гостей в главном поиске', 'Edit dates and guests in top search bar')}
+            onClick={() => setEditingStay(open => !open)}
+            aria-expanded={editingStay}
+            aria-controls="stay-criteria"
+            className="inline-flex items-center gap-1.5 px-2 py-2 rounded-xl bg-[#FAF8F4] border border-[#14171A]/[0.08] hover:border-[#0F4C4C]/40 text-xs text-[#14171A] cursor-pointer transition-colors"
+            title={t('Изменить даты и гостей', 'Edit dates and guests')}
           >
             <Calendar className="w-3.5 h-3.5 text-[#0F4C4C]" strokeWidth={1.75} />
             <span className="font-mono tabular-nums">
@@ -1391,6 +1387,35 @@ export default function RealEstateHub({
               {activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''}
             </span>
           </button>
+        </div>
+
+        <div id="stay-criteria" hidden={!editingStay}>
+          <div className="grid gap-3 p-3 text-xs sm:grid-cols-3">
+            <label>
+              {t('Заезд', 'Check-in')}
+              <input className="block w-full min-w-0 rounded-lg border p-2" type="date" value={checkInDate}
+                min={new Date().toISOString().slice(0, 10)}
+                onChange={e => { if (e.target.value && e.target.validity.valid) handleCheckInChange(e.target.value); }} />
+            </label>
+            <label>
+              {t('Выезд', 'Check-out')}
+              <input className="block w-full min-w-0 rounded-lg border p-2" type="date" value={checkOutDate}
+                min={addDaysIso(checkInDate, 1)}
+                onChange={e => {
+                  const end = e.target.value;
+                  if (!end || !e.target.validity.valid) return;
+                  setCheckOutDate(end);
+                  if (modalActionMode === 'rent_short') setDurationCount(diffDays(checkInDate, end));
+                }} />
+            </label>
+            <label>
+              {t('Гости', 'Guests')}
+              <select className="block w-full rounded-lg border p-2" value={guestsCount}
+                onChange={e => setGuestsCount(Number(e.target.value))}>
+                {Array.from({ length: 16 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
+              </select>
+            </label>
+          </div>
         </div>
 
         {/* Neighborhood quick-chips */}
@@ -1791,10 +1816,10 @@ export default function RealEstateHub({
                       <span className="text-[#5E666E] font-medium truncate">
                         {item.area} · {getClassLabel(item.propertyClass, lang, taxonomies)}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-[#14171A] font-semibold tabular-nums shrink-0">
+                      {item.rating > 0 && (<span className="inline-flex items-center gap-1 text-[#14171A] font-semibold tabular-nums shrink-0">
                         <Star className="w-3.5 h-3.5 fill-[#C89B3C] text-[#C89B3C]" />
                         {item.rating.toFixed(1)}
-                      </span>
+                      </span>)}
                     </div>
 
                     <div className="flex items-center justify-between gap-2">
@@ -1913,10 +1938,10 @@ export default function RealEstateHub({
                     {pdpTitle}
                   </h2>
                   <p className="text-xs text-[#5E666E] mt-0.5 flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1 text-[#14171A] font-semibold">
+                    {pdpRating > 0 && (<span className="inline-flex items-center gap-1 text-[#14171A] font-semibold">
                       <Star className="w-3.5 h-3.5 fill-[#C89B3C] text-[#C89B3C]" />
                       {pdpRating.toFixed(1)}
-                    </span>
+                    </span>)}
                     <span>·</span>
                     <span>
                       {pdpArea}, {destinationName}

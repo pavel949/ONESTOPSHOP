@@ -99,6 +99,8 @@ export function resolveFloorplanImage(floorplanImage?: string, bedrooms = 1): st
 }
 
 export function resolveListingImage(id: string, area?: string, destinationId?: string): string {
+  // A gallery can pass an already-resolved Vite asset back to PropertyMedia.
+  if (id.startsWith('/') && !id.startsWith('//')) return id;
   if (PRESET_SRC_BY_ID[id]) {
     return PRESET_SRC_BY_ID[id];
   }

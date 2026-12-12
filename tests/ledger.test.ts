@@ -97,6 +97,30 @@ describe('server ledger', () => {
     assert.equal((await db.doc('appMeta/ledger').get()).data()?.serverEnforced, true);
   });
 
+  it('includes the 501st approved project and excludes pending ones in sitemap', async () => {
+    const batch = db.batch();
+    for (let i = 0; i < 500; i++) {
+      batch.set(db.doc(`properties/seo_${i}`), { approvalStatus: 'approved' });
+    }
+    await batch.commit();
+    await db.doc('properties/seo_z').set({ approvalStatus: 'approved' });
+    await db.doc('properties/seo_pending').set({ approvalStatus: 'pending' });
+    const xml = await fetch(`${BASE}/sitemap.xml`).then(r => r.text());
+    const ids = [...xml.matchAll(/project=(seo_\w+)/g)].map(m => m[1]);
+    assert.equal(ids.length, 501);
+    assert.equal(new Set(ids).size, 501);
+    assert.ok(ids.includes('seo_z') && !ids.includes('seo_pending'));
+  });
+
+  it('waits for actual invoices even for a one dollar quote', async () => {
+    const session = await post('/api/payments/session', { amountUsd: 1, paymentMethod: 'card', itemTitle: 'Small item' });
+    assert.equal(session.status, 200);
+    const { sessionId } = session.json;
+    const result = await post('/api/ledger/settle', { sessionId });
+    assert.equal(result.json.state, 'incomplete');
+    assert.equal((await db.doc(`paymentSessions/${sessionId}`).get()).get('status'), 'open');
+  });
+
   it('refuses to open a payment session without sign-in', async () => {
     const res = await fetch(`${BASE}/api/payments/session`, {
       method: 'POST',
@@ -292,6 +316,17 @@ describe('stripe webhook', () => {
     assert.equal(inv?.reviewRequired, true);
   });
 
+  it('releases all 480 permitted nights on expiration', async () => {
+    const { sessionId, bookingId } = await open(1000, 'wh_long');
+    const batch = db.batch();
+    for (let n = 0; n < 480; n++) batch.set(db.doc(`inventoryLocks/long_${n}`), { bookingId });
+    await batch.commit();
+    const event = { id: 'evt_long_exp', type: 'checkout.session.expired', data: { object: { metadata: { sessionId, uid } } } };
+    const result = await webhook(event);
+    assert.match(result.text, /"outcome":"released"/);
+    assert.equal((await db.collection('inventoryLocks').where('bookingId', '==', bookingId).get()).size, 0);
+  });
+
   it('releases the hold when a checkout session expires', async () => {
     const { sessionId, bookingId } = await open(1000, 'wh_exp');
     const r = await webhook({ id: 'evt_exp', type: 'checkout.session.expired', data: { object: { metadata: { sessionId, uid } } } });
@@ -415,6 +450,13 @@ describe('release to partner', () => {
     assert.equal(payout?.payeeId, 'owner_9');
     assert.equal((await db.doc(`auditLog/release_${invoiceId}`).get()).exists, true);
     assert.equal((await post('/api/ledger/release', { invoiceId })).status, 409, 'cannot release twice');
+  });
+
+  it('creates a single payout on concurrent release requests', async () => {
+    const invoiceId = await escrowed('rel_concurrent');
+    const results = await Promise.all([1, 2].map(() => post('/api/ledger/release', { invoiceId })));
+    assert.deepEqual(results.map(r => r.status).sort(), [200, 409]);
+    assert.equal((await db.doc(`payouts/${invoiceId}`).get()).get('status'), 'queued');
   });
 
   it('refuses a release while the invoice is under review', async () => {

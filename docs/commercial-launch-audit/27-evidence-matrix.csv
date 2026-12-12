@@ -1,0 +1,219 @@
+ID,Функция,Модуль исходного снимка,Роль,Статус 418513e,Статус к 9ef569f,Источник,Граница проверки
+1,Вход и общий поиск,home,гость,PARTIAL,PARTIAL,evidence/deep/markets.json,"Группы и поиск проверены, расхождение счётчиков OSS-18"
+2,Аренда и проекты,stays,арендатор,PARTIAL,PARTIAL,evidence/deep/markets.json,"Проверен фрагмент каталога, полный заказ не доказан"
+3,Покупка и ROI,investments,инвестор,PARTIAL,PARTIAL,evidence/deep/markets.json,"Проверен фрагмент каталога, полный заказ не доказан"
+4,Сервисы и авто,services,клиент,PARTIAL,PARTIAL,evidence/deep/markets.json,"Проверен фрагмент каталога, полный заказ не доказан"
+5,Туры и флот,experiences,турист,PARTIAL,PARTIAL,evidence/deep/markets.json,"Проверен фрагмент каталога, полный заказ не доказан"
+6,Переезд,relocation,экспат,PARTIAL,PARTIAL,evidence/deep/markets.json,"Проверен фрагмент каталога, полный заказ не доказан"
+7,Особые ситуации,situations,гость,PARTIAL,PARTIAL,evidence/deep/markets.json,"Проверен фрагмент каталога, полный заказ не доказан"
+8,Партнёрство,become-partner,партнёр,PARTIAL,PARTIAL,evidence/deep/partner.json,Компания и pending. Активация полномочий не доказана
+9,Управление,consoles,администратор,PARTIAL,PARTIAL,evidence/deep/metrics.json,Две панели и месяц выставления. Нет банковской сверки
+10,Личные операции,crm-profile,клиент,PARTIAL,PARTIAL,evidence/deep/follow.json,Клиент видит ответ и закрывает тему
+11,Настройка географии,destination-config,администратор,PARTIAL,PARTIAL,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+12,главная,чтение,Гость,PARTIAL,PARTIAL,evidence/deep/markets.json,"Группы и поиск проверены, расхождение счётчиков OSS-18"
+13,вход,users и crmLeads,Клиент,PARTIAL,PARTIAL,evidence/ops.txt,Профиль и лид в Auth Emulator
+14,восстановление,?,Клиент,BLOCKED,BLOCKED,05-USER-JOURNEY-AUDIT.md,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+15,карточка,preview,Покупатель,PARTIAL,PARTIAL,05-USER-JOURNEY-AUDIT.md,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+16,избранное,?,Клиент,NOT TESTED,PARTIAL,evidence/deep/control.json,"Избранное после обновления, без повторного входа"
+17,заявка,enquiries,Клиент,PARTIAL,PARTIAL,evidence/deep/journey.json,"Одно обращение, адресат и ответ сохранены. Исполнение заказа не проверено"
+18,заказ,bookings invoices,Арендатор,PARTIAL,PARTIAL,05-USER-JOURNEY-AUDIT.md,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+19,оплата,?,Клиент,BLOCKED,BLOCKED,05-USER-JOURNEY-AUDIT.md,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+20,подтверждение,notifications,Клиент,PARTIAL,PARTIAL,05-USER-JOURNEY-AUDIT.md,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+21,история,?,Клиент,NOT TESTED,NOT TESTED,05-USER-JOURNEY-AUDIT.md,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+22,отмена,auditLog invoices bookings,Администратор,PARTIAL,PARTIAL,05-USER-JOURNEY-AUDIT.md,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+23,поддержка,enquiries,Клиент,PARTIAL,PARTIAL,05-USER-JOURNEY-AUDIT.md,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+24,регистрация,enquiries,Партнёр,PARTIAL,PARTIAL,evidence/deep/partner.json,Компания и pending. Активация полномочий не доказана
+25,объявление,listings,Собственник,PARTIAL,PARTIAL,05-USER-JOURNEY-AUDIT.md,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+26,файлы,Storage,Партнёр,PARTIAL,PARTIAL,05-USER-JOURNEY-AUDIT.md,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+27,проверка,listings,Модератор,PARTIAL,PARTIAL,05-USER-JOURNEY-AUDIT.md,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+28,правка,listings,Собственник,PARTIAL,FAIL,evidence/deep/backoffice.json,Проверка правки сверх первой выборки выявила OSS-22
+29,видимость,properties,Гость,FAIL,PASS,evidence/retest.json,Только проверка снятия последнего проекта и отсутствия подстановки
+30,запрос,?,Поставщик,NOT TESTED,PARTIAL,evidence/deep/journey.json,"Одно обращение, адресат и ответ сохранены. Исполнение заказа не проверено"
+31,очередь,121 в enquiries,Оператор,FAIL,PASS,evidence/retest.json,Только 121 обращение оператора в синтетической очереди
+32,закрытие,payouts auditLog,Финансы,PARTIAL,PARTIAL,05-USER-JOURNEY-AUDIT.md,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+33,app.get('/api/public-config,server.ts#L215,см. контракт,NOT TESTED,PARTIAL,27-ai-results.json,"Ответ 200, проверено наличие paymentRails"
+34,app.get('/healthz,server.ts#L221,см. контракт,NOT TESTED,PARTIAL,evidence/http.txt,Локальный HTTP без внешнего подключения
+35,app.post('/api/payments/session,server.ts#L234,см. контракт,NOT TESTED,PARTIAL,test-results.json,ledger и tests/ledger.test.ts. Внешний банк не подключён
+36,app.post('/api/payments/confirm,server.ts#L329,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+37,app.get('/api/ical/:propertySlug,server.ts#L389,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+38,app.post('/api/gemini/chat,server.ts#L468,см. контракт,NOT TESTED,FAIL,27-ai-results.json,Неверный резервный ответ без ключа. Внешний вызов BLOCKED
+39,app.post('/api/gemini/investment,server.ts#L530,см. контракт,NOT TESTED,FAIL,27-ai-results.json,Неверный резервный ответ без ключа. Внешний вызов BLOCKED
+40,app.get('*,server.ts#L624,см. контракт,NOT TESTED,FAIL,evidence/http.txt,Неизвестный путь получил 200 в исходной сборке
+41,app.post('/api/events,server/analytics.ts#L54,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+42,app.post('/api/stripe/webhook,server/ledger.ts#L554,см. контракт,NOT TESTED,PARTIAL,test-results.json,ledger и tests/ledger.test.ts. Внешний банк не подключён
+43,app.get('/api/ledger/status,server/ledger.ts#L578,см. контракт,NOT TESTED,PARTIAL,evidence/http.txt,Локальный HTTP без внешнего подключения
+44,app.post('/api/ledger/settle,server/ledger.ts#L586,см. контракт,NOT TESTED,PARTIAL,test-results.json,ledger и tests/ledger.test.ts. Внешний банк не подключён
+45,app.post('/api/ledger/pay,server/ledger.ts#L601,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+46,app.post('/api/import/fetch,server/ledger.ts#L643,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+47,app.post('/api/ledger/refund,server/ledger.ts#L663,см. контракт,NOT TESTED,PARTIAL,test-results.json,ledger и tests/ledger.test.ts. Внешний банк не подключён
+48,app.post('/api/ledger/release,server/ledger.ts#L750,см. контракт,NOT TESTED,PARTIAL,test-results.json,ledger и tests/ledger.test.ts. Внешний банк не подключён
+49,app.get('/,server/prerender.ts#L125,см. контракт,NOT TESTED,PARTIAL,evidence/http.txt,Локальный HTTP без внешнего подключения
+50,app.get('/robots.txt,server/seo.ts#L55,см. контракт,NOT TESTED,PARTIAL,evidence/http.txt,Локальный HTTP без внешнего подключения
+51,app.get('/sitemap.xml,server/seo.ts#L58,см. контракт,NOT TESTED,PARTIAL,evidence/http.txt,Локальный HTTP без внешнего подключения
+52,export async function purgeDemoCatalog,src/services/demoPurge.ts#L12,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+53,export function sanitizeId,src/services/firestoreService.ts#L96,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+54,export async function checkCatalogSeeded,src/services/firestoreService.ts#L107,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+55,export async function seedProductionCatalog,src/services/firestoreService.ts#L118,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+56,export async function ensureUserAccount,src/services/firestoreService.ts#L235,см. контракт,NOT TESTED,PARTIAL,evidence/ops.txt,Профиль и лид в Auth Emulator
+57,export async function fetchDestinations,src/services/firestoreService.ts#L457,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+58,export async function fetchStays,src/services/firestoreService.ts#L507,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+59,export async function fetchServiceProviders,src/services/firestoreService.ts#L518,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+60,export async function fetchInvestmentProperties,src/services/firestoreService.ts#L529,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+61,export async function fetchCharters,src/services/firestoreService.ts#L540,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+62,export async function fetchOperationalRecords,src/services/firestoreService.ts#L552,см. контракт,NOT TESTED,PARTIAL,evidence/retest.json,101 бронь через начальное чтение и подписку
+63,export async function createStayBooking,src/services/firestoreService.ts#L638,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+64,export async function createCharterBooking,src/services/firestoreService.ts#L791,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+65,export async function createServiceOrder,src/services/firestoreService.ts#L925,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+66,export async function completeServiceOrderAndReleaseEscrow,src/services/firestoreService.ts#L1042,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+67,export async function releaseBookingEscrow,src/services/firestoreService.ts#L1081,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+68,export async function settleUnpaidInvoice,src/services/firestoreService.ts#L1111,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+69,export async function cancelBookingAndProcessRefund,src/services/firestoreService.ts#L1150,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+70,export async function issueInvoiceRefundOrRelease,src/services/firestoreService.ts#L1197,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+71,export async function createInvestmentInquiry,src/services/firestoreService.ts#L1236,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+72,export async function updateInvestmentInquiryStatus,src/services/firestoreService.ts#L1294,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+73,export async function createStayListing,src/services/firestoreService.ts#L1318,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+74,export async function updateStayOtaSync,src/services/firestoreService.ts#L1352,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+75,export async function createServiceProviderListing,src/services/firestoreService.ts#L1366,см. контракт,NOT TESTED,PARTIAL,evidence/deep/supplier.json,"Услуга 137 USD, модерация и видимость"
+76,export async function createInvestmentPropertyListing,src/services/firestoreService.ts#L1396,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+77,export async function createCharterListing,src/services/firestoreService.ts#L1429,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+78,export async function moderateListing,src/services/firestoreService.ts#L1461,см. контракт,NOT TESTED,PARTIAL,evidence/deep/supplier.json,"Услуга 137 USD, модерация и видимость"
+79,export async function createWorkOrder,src/services/firestoreService.ts#L1487,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+80,export async function completeWorkOrder,src/services/firestoreService.ts#L1514,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+81,export async function updateUserIdentityProfile,src/services/firestoreService.ts#L1526,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+82,export async function updateUserPreferences,src/services/firestoreService.ts#L1563,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+83,export async function switchUserActiveRole,src/services/firestoreService.ts#L1595,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+84,export async function toggleProfileRole,src/services/firestoreService.ts#L1628,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+85,export async function uploadKycDoc,src/services/firestoreService.ts#L1652,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+86,export async function approveKycDoc,src/services/firestoreService.ts#L1721,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+87,export async function rejectKycDoc,src/services/firestoreService.ts#L1755,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+88,export async function fetchPendingKycUsers,src/services/firestoreService.ts#L1793,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+89,export async function toggleUserRelocationTask,src/services/firestoreService.ts#L1844,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+90,export async function addUserRelocationTask,src/services/firestoreService.ts#L1860,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+91,export async function updateCrmLeadPipelineStage,src/services/firestoreService.ts#L1884,см. контракт,NOT TESTED,PARTIAL,evidence/deep/crm.json,Полный переход между стадиями. Ранее нестабильно на другом лиде
+92,export async function saveDestinationPreset,src/services/firestoreService.ts#L1898,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+93,export async function deleteListing,src/services/firestoreService.ts#L1927,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+94,export async function fetchPropertyComplexes,src/services/firestoreService.ts#L1945,см. контракт,NOT TESTED,PARTIAL,evidence/retest.json,Тест извлечённой функции fetchListed на 10 000 проектах
+95,export async function fetchPropertyUnits,src/services/firestoreService.ts#L1956,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+96,export async function createPropertyComplex,src/services/firestoreService.ts#L1968,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+97,export async function updatePropertyComplex,src/services/firestoreService.ts#L2249,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+98,export async function bookPropertyUnitRental,src/services/firestoreService.ts#L2561,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+99,export async function createPropertyPurchaseInquiry,src/services/firestoreService.ts#L2739,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+100,export async function fetchCatalogVerticals,src/services/firestoreService.ts#L2826,см. контракт,NOT TESTED,FAIL,evidence/deep/volume.json,Урезанная выборка до исправлений
+101,export async function upsertCatalogVertical,src/services/firestoreService.ts#L2840,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+102,export async function fetchCatalogOfferings,src/services/firestoreService.ts#L2880,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+103,export async function createCatalogOffering,src/services/firestoreService.ts#L2891,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+104,export async function bookCatalogOffering,src/services/firestoreService.ts#L2926,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+105,export async function fetchStaffRoster,src/services/firestoreService.ts#L3110,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+106,export async function updateStaffShiftStatus,src/services/firestoreService.ts#L3119,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+107,export async function fetchEmergencyRequests,src/services/firestoreService.ts#L3133,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+108,export async function createEmergencyRequest,src/services/firestoreService.ts#L3149,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+109,export async function dispatchEmergencyRequest,src/services/firestoreService.ts#L3190,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+110,export async function cancelOwnEmergencyRequest,src/services/firestoreService.ts#L3216,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+111,export async function fetchCustomerEnquiries,src/services/firestoreService.ts#L3228,см. контракт,NOT TESTED,PARTIAL,evidence/deep/journey.json,"Одно обращение, адресат и ответ сохранены. Исполнение заказа не проверено"
+112,export async function createCustomerEnquiry,src/services/firestoreService.ts#L3255,см. контракт,NOT TESTED,PARTIAL,evidence/deep/journey.json,"Одно обращение, адресат и ответ сохранены. Исполнение заказа не проверено"
+113,export async function replyToCustomerEnquiry,src/services/firestoreService.ts#L3332,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+114,export async function appendEnquiryMessage,src/services/firestoreService.ts#L3352,см. контракт,NOT TESTED,PARTIAL,evidence/deep/follow.json,Клиент видит ответ и закрывает тему
+115,export async function fetchPlatformRegistries,src/services/firestoreService.ts#L3424,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+116,export async function saveCanonicalCurrenciesRegistry,src/services/firestoreService.ts#L3462,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+117,export async function saveCanonicalTaxonomiesRegistry,src/services/firestoreService.ts#L3478,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+118,export async function saveCanonicalCommissionsRegistry,src/services/firestoreService.ts#L3505,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+119,export async function fetchPartnerAccounts,src/services/firestoreService.ts#L3533,см. контракт,NOT TESTED,FAIL,evidence/deep/volume.json,Урезанная выборка до исправлений
+120,export async function submitPartnerApplication,src/services/firestoreService.ts#L3549,см. контракт,NOT TESTED,PARTIAL,evidence/deep/partner.json,Компания и pending. Активация полномочий не доказана
+121,export async function updatePartnerAccountAdmin,src/services/firestoreService.ts#L3602,см. контракт,NOT TESTED,PARTIAL,evidence/deep/crm.json,Подтверждён статус approved
+122,export async function fetchPromotions,src/services/firestoreService.ts#L3681,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+123,export async function upsertPromotion,src/services/firestoreService.ts#L3695,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+124,export async function deletePromotion,src/services/firestoreService.ts#L3737,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+125,export async function confirmPartnerCalendarBooking,src/services/firestoreService.ts#L3746,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+126,export async function fetchReviews,src/services/firestoreService.ts#L3767,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+127,export async function createVerifiedReview,src/services/firestoreService.ts#L3776,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+128,export async function saveCatalogTranslation,src/services/firestoreService.ts#L3817,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+129,export function inventoryResourceId,src/services/inventory.ts#L37,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+130,export function nightsFor,src/services/inventory.ts#L46,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+131,export async function fetchFullyBookedNights,src/services/inventory.ts#L73,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+132,export async function stageInventoryLocks,src/services/inventory.ts#L88,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+133,export async function releaseInventoryLocks,src/services/inventory.ts#L120,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+134,export function isPermissionConflict,src/services/inventory.ts#L129,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+135,export async function fetchResourcesLockedOn,src/services/inventory.ts#L138,см. контракт,NOT TESTED,PARTIAL,evidence/deep/dates.json,"Блокировка яхты учтена, для программы OSS-20"
+136,export function loadLedgerMode,src/services/ledgerClient.ts#L11,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+137,export function ledgerEnforced,src/services/ledgerClient.ts#L21,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+138,export async function authHeaders,src/services/ledgerClient.ts#L25,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+139,export function onSettlement,src/services/ledgerClient.ts#L47,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+140,export async function settleWithLedger,src/services/ledgerClient.ts#L53,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+141,export async function payWithStripe,src/services/ledgerClient.ts#L70,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+142,export async function settleEscrowOnServer,src/services/ledgerClient.ts#L82,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+143,export async function migrateLegacyListings,src/services/legacyMigrationService.ts#L18,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+144,export function useMapsApiKey,src/services/mapsKey.ts#L21,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+145,export function usePaymentRails,src/services/paymentRails.ts#L46,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+146,export async function fetchDevelopers,src/services/projectChain.ts#L23,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+147,export async function saveDeveloper,src/services/projectChain.ts#L37,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+148,export async function deleteDeveloper,src/services/projectChain.ts#L56,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+149,export async function fetchProjectUpdates,src/services/projectChain.ts#L68,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+150,export async function addProjectPost,src/services/projectChain.ts#L82,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+151,export async function deleteProjectUpdate,src/services/projectChain.ts#L115,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+152,export async function fetchProjectDocuments,src/services/projectChain.ts#L123,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+153,export async function addProjectDocument,src/services/projectChain.ts#L134,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+154,export async function deleteProjectDocument,src/services/projectChain.ts#L152,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+155,export async function fetchIsProjectOwner,src/services/projectChain.ts#L161,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+156,export async function fetchDeals,src/services/projectChain.ts#L171,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+157,export async function moveDeal,src/services/projectChain.ts#L186,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+158,export async function fetchDealEntries,src/services/projectChain.ts#L217,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+159,export async function addDealEntry,src/services/projectChain.ts#L227,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+160,export async function setDealEntryStatus,src/services/projectChain.ts#L238,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+161,export async function deleteDealEntry,src/services/projectChain.ts#L247,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+162,export async function fetchProjectById,src/services/projectChain.ts#L256,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+163,export async function stageStructure,src/services/propertyStructure.ts#L35,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+164,export async function stageResaleUnits,src/services/propertyStructure.ts#L75,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+165,export async function fetchPropertyStructure,src/services/propertyStructure.ts#L100,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+166,export async function writeBulkUnits,src/services/propertyStructure.ts#L129,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+167,export function subscribeUserOps,src/services/realtime.ts#L67,см. контракт,NOT TESTED,PARTIAL,evidence/retest.json,101 бронь через начальное чтение и подписку
+168,export async function markNotificationRead,src/services/realtime.ts#L103,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+169,export async function tableFromBytes,src/services/unitImport.ts#L44,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+170,export async function tableFromFile,src/services/unitImport.ts#L54,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+171,export async function tableFromLink,src/services/unitImport.ts#L60,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+172,export async function fetchImportSource,src/services/unitImport.ts#L76,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+173,export async function saveImportSource,src/services/unitImport.ts#L86,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+174,export async function fetchImportJournal,src/services/unitImport.ts#L112,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+175,export async function applyUnitImport,src/services/unitImport.ts#L148,см. контракт,NOT TESTED,PARTIAL,evidence/retest.json,Восстановление 351 строки
+176,export async function fetchApprovedListings,src/services/unitListings.ts#L22,см. контракт,NOT TESTED,FAIL,evidence/deep/volume.json,Урезанная выборка до исправлений
+177,export async function fetchMyListings,src/services/unitListings.ts#L31,см. контракт,NOT TESTED,FAIL,evidence/deep/volume.json,Урезанная выборка до исправлений
+178,export async function fetchAllListings,src/services/unitListings.ts#L41,см. контракт,NOT TESTED,FAIL,evidence/deep/volume.json,Урезанная выборка до исправлений
+179,export async function saveUnitListing,src/services/unitListings.ts#L51,см. контракт,NOT TESTED,FAIL,evidence/deep/backoffice.json,Редактирование u99 не сохранилось
+180,export async function moderateListing,src/services/unitListings.ts#L67,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+181,export async function removeListing,src/services/unitListings.ts#L78,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+182,export function formatSize,src/services/uploads.ts#L28,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+183,export function validateUpload,src/services/uploads.ts#L33,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+184,export async function uploadFile,src/services/uploads.ts#L55,см. контракт,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+185,Фильтр режим,stays,клиент,NOT TESTED,PARTIAL,evidence/deep/markets.json,Сверка ID или порядка. Нет всех комбинаций
+186,Фильтр район,stays,клиент,NOT TESTED,PARTIAL,evidence/deep/extra.json,"Часть фильтров и восстановление контекста, без проверки всего календаря"
+187,Фильтр заезд,stays,клиент,NOT TESTED,PARTIAL,evidence/deep/extra.json,"Часть фильтров и восстановление контекста, без проверки всего календаря"
+188,Фильтр выезд,stays,клиент,NOT TESTED,PARTIAL,evidence/deep/extra.json,"Часть фильтров и восстановление контекста, без проверки всего календаря"
+189,Фильтр гости,stays,клиент,NOT TESTED,PARTIAL,evidence/deep/extra.json,"Часть фильтров и восстановление контекста, без проверки всего календаря"
+190,Фильтр категория,stays,клиент,NOT TESTED,PARTIAL,evidence/deep/markets.json,Сверка ID или порядка. Нет всех комбинаций
+191,Фильтр спальни,stays,клиент,NOT TESTED,PARTIAL,evidence/deep/extra.json,"Часть фильтров и восстановление контекста, без проверки всего календаря"
+192,Фильтр бюджет,stays,клиент,NOT TESTED,FAIL,evidence/deep/extra.json,Включён объект без арендного тарифа
+193,Фильтр владение,stays,клиент,NOT TESTED,PARTIAL,evidence/deep/extra.json,"Часть фильтров и восстановление контекста, без проверки всего календаря"
+194,Фильтр мгновенно,stays,клиент,NOT TESTED,PARTIAL,evidence/deep/extra.json,"Часть фильтров и восстановление контекста, без проверки всего календаря"
+195,Фильтр сортировка,stays,клиент,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+196,Фильтр район,investments,клиент,NOT TESTED,PARTIAL,evidence/deep/markets.json,Сверка ID или порядка. Нет всех комбинаций
+197,Фильтр тип,investments,клиент,NOT TESTED,PARTIAL,evidence/deep/markets.json,Сверка ID или порядка. Нет всех комбинаций
+198,Фильтр класс,investments,клиент,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+199,Фильтр цена,investments,клиент,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+200,Фильтр рассрочка,investments,клиент,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+201,Фильтр рекомендации,investments,клиент,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+202,Фильтр вертикаль,experiences,клиент,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+203,Фильтр подкатегория,experiences,клиент,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+204,Фильтр флот,experiences,клиент,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+205,Фильтр текст,experiences,клиент,NOT TESTED,FAIL,evidence/deep/markets.json,Русский поиск теряет записи
+206,Фильтр дата,experiences,клиент,NOT TESTED,FAIL,evidence/deep/dates.json,Доступность двух предложений расходится
+207,Фильтр вместимость,experiences,клиент,NOT TESTED,PARTIAL,evidence/deep/markets.json,Сверка ID или порядка. Нет всех комбинаций
+208,Фильтр цена,experiences,клиент,NOT TESTED,PARTIAL,evidence/deep/markets.json,Сверка ID или порядка. Нет всех комбинаций
+209,Фильтр длительность,experiences,клиент,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+210,Фильтр трансфер,experiences,клиент,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+211,Фильтр команда,experiences,клиент,NOT TESTED,NOT TESTED,functional-matrix.csv,Сохранён исходный статус. Нового доказательства для этой строки не выделено
+212,Фильтр сортировка,experiences,клиент,NOT TESTED,PARTIAL,evidence/deep/markets.json,Сверка ID или порядка. Нет всех комбинаций
+213,Фильтр категория,services,клиент,NOT TESTED,PARTIAL,evidence/deep/markets.json,Сверка ID или порядка. Нет всех комбинаций
+214,Фильтр текст,services,клиент,NOT TESTED,FAIL,evidence/deep/markets.json,Русский поиск теряет записи
+215,Фильтр команда,services,клиент,NOT TESTED,PARTIAL,evidence/deep/markets.json,Сверка ID или порядка. Нет всех комбинаций
+216,Фильтр периодичность,services,клиент,NOT TESTED,PARTIAL,evidence/deep/markets.json,Сверка ID или порядка. Нет всех комбинаций
+217,Фильтр район,services,клиент,NOT TESTED,PARTIAL,evidence/deep/markets.json,Сверка ID или порядка. Нет всех комбинаций
+218,Фильтр вместимость,services,клиент,NOT TESTED,PARTIAL,evidence/deep/extra.json,"Часть фильтров и восстановление контекста, без проверки всего календаря"

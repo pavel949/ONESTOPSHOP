@@ -131,6 +131,24 @@ describe('search history and constraints', () => {
     } finally { await page.close(); }
   });
 
+  it('routes Bangtao to services, the largest group after separating tours from services', async () => {
+    const page = await browser.newPage(MOBILE);
+    try {
+      await open(page, 'tab=home&lang=ru');
+      const form = page.locator('form:has(#hero-search-query)');
+      await form.locator('select').last().selectOption('4');
+      await page.locator('#hero-search-query').fill('Bangtao');
+      await form.locator('button[type=submit]').click();
+      await page.waitForURL(/tab=services/, {timeout:10000});
+      await page.reload();
+      await page.waitForFunction(() => [...document.querySelectorAll('input')].some(i=>i.value==='Bangtao'));
+      await page.goBack();
+      await page.locator('#hero-search-query').waitFor();
+      assert.equal(await page.locator('#hero-search-query').inputValue(),'Bangtao');
+      assert.equal(await form.locator('select').last().inputValue(),'4');
+    } finally { await page.close(); }
+  });
+
   it('keeps party, date and query through group routing, reload and Back', async () => {
     const page = await browser.newPage(MOBILE);
     try {
@@ -138,17 +156,17 @@ describe('search history and constraints', () => {
       const form = page.locator('form').filter({has:page.locator('#hero-search-query')});
       await form.locator('select').last().selectOption('4');
       const date = await form.locator('input[type=date]').first().inputValue();
-      await page.locator('#hero-search-query').fill('Bangtao');
+      await page.locator('#hero-search-query').fill('Catamaran');
       await form.locator('button[type=submit]').click();
       await page.waitForURL(/tab=experiences/, {timeout:10000});
       await page.reload();
       await page.locator('input[type=date]:visible').first().waitFor({timeout:12000});
-      await page.waitForFunction(() => [...document.querySelectorAll('input')].some(i=>i.value==='Bangtao'));
+      await page.waitForFunction(() => [...document.querySelectorAll('input')].some(i=>i.value==='Catamaran'));
       assert.equal(await page.locator('input[type=date]:visible').first().inputValue(), date);
       assert.equal(await page.getByLabel('Размер группы').inputValue(), 'requested');
       await page.goBack();
       await page.locator('#hero-search-query').waitFor();
-      assert.equal(await page.locator('#hero-search-query').inputValue(), 'Bangtao');
+      assert.equal(await page.locator('#hero-search-query').inputValue(), 'Catamaran');
       assert.equal(await form.locator('select').last().inputValue(),'4');
     } finally { await page.close(); }
   });

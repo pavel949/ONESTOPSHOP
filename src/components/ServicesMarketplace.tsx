@@ -1,3 +1,4 @@
+import { serviceOfferings, uniqueProviders } from '../domain/market';
 import React, { useState, useEffect } from 'react';
 import MarketplacePageHeader from './MarketplacePageHeader';
 import { motion, AnimatePresence } from 'motion/react';
@@ -160,15 +161,6 @@ const OFFERING_SUBCATEGORY_RU: Record<string, string> = {
   'Corporate Accounting & Tax': 'Бухгалтерия и налоговое резидентство',
 };
 
-const SEED_PROVIDER_DEDUP_MAP: Record<string, string> = {
-  prov_3: 'off_care_clean_phuket',
-  prov_fasttrack_phuket: 'off_concierge_fasttrack_phuket',
-  prov_transfer_phuket: 'off_concierge_transfer_phuket',
-  prov_business_phuket: 'off_biz_company_phuket',
-  prov_tax_phuket: 'off_biz_tax_phuket',
-  prov_business_bali: 'off_biz_pma_bali',
-};
-
 const PRICING_UNIT_RU: Record<string, string> = {
   per_visit: 'за визит',
   per_person: 'за гостя',
@@ -302,18 +294,7 @@ export default function ServicesMarketplace({
     ? SERVICE_GROUPS_META.find((g) => g.id === activeGroupId) || null
     : null;
 
-  const serviceVerticalIds = new Set(
-    catalogVerticals.filter((v) => v.group === 'services' && v.isActive).map((v) => v.id)
-  );
-  const scopedOfferings = catalogOfferings.filter(
-    (o) =>
-      o.destinationId === destinationId &&
-      (serviceVerticalIds.size === 0
-        ? o.verticalId === 'property_care' ||
-          o.verticalId === 'arrival_concierge' ||
-          o.verticalId === 'business_services'
-        : serviceVerticalIds.has(o.verticalId))
-  );
+  const scopedOfferings = serviceOfferings(catalogOfferings, catalogVerticals, destinationId);
 
   const matchesOfferingFilter = (o: CatalogOffering) => {
     if (selectedCategory === 'All') return true;
@@ -373,7 +354,6 @@ export default function ServicesMarketplace({
   );
   const effectiveAreaFilter = areaOptions.includes(areaFilter) ? areaFilter : 'All';
 
-  const offeringIdSet = new Set(scopedOfferings.map((o) => o.id));
 
   const filteredOfferings = scopedOfferings.filter((o) => {
     if (!matchesOfferingFilter(o)) return false;
@@ -383,21 +363,13 @@ export default function ServicesMarketplace({
     if (billingFilter === 'one_off' && o.pricingUnit === 'monthly') return false;
     if (effectiveAreaFilter !== 'All' && o.area !== effectiveAreaFilter) return false;
     if (q) {
-      const hay = `${o.title} ${o.description} ${o.subcategory} ${o.area} ${o.highlights?.join(' ') || ''}`.toLowerCase();
+      const hay = `${o.title} ${o.titleRu || ''} ${o.descriptionRu || ''} ${o.highlightsRu?.join(' ') || ''} ${o.description} ${o.subcategory} ${o.area} ${o.highlights?.join(' ') || ''}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
   });
 
-  const scopedProviders = providers.filter((prov) => {
-    if (prov.destinationId !== destinationId) return false;
-    // Deduplicate overlapping seed providers when richer CatalogOffering entry exists for the destination
-    const pairedOfferingId = SEED_PROVIDER_DEDUP_MAP[prov.id];
-    if (pairedOfferingId && offeringIdSet.has(pairedOfferingId)) {
-      return false;
-    }
-    return true;
-  });
+  const scopedProviders = uniqueProviders(providers, scopedOfferings, destinationId);
 
   const filteredProviders = scopedProviders.filter((prov) => {
     if (teamFilter === 'inhouse') return false;
@@ -417,7 +389,7 @@ export default function ServicesMarketplace({
 
     if (q) {
       const catMeta = canonicalServiceCategories.find((c) => c.id === prov.category);
-      const hay = `${prov.name} ${prov.description} ${enumLabel(prov.category, t)} ${catMeta?.labelRu || ''} ${catMeta?.labelEn || ''}`.toLowerCase();
+      const hay = `${prov.name} ${prov.nameRu || ''} ${prov.descriptionRu || ''} ${prov.description} ${enumLabel(prov.category, t)} ${catMeta?.labelRu || ''} ${catMeta?.labelEn || ''}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -432,7 +404,7 @@ export default function ServicesMarketplace({
     if (carCapacityFilter === 'up_to_5' && c.capacity > 5) return false;
     if (carCapacityFilter === 'mpv_6_plus' && c.capacity < 6) return false;
     if (q) {
-      const hay = `${c.title} ${c.specs} ${c.description} ${c.area}`.toLowerCase();
+      const hay = `${c.title} ${c.titleRu || ''} ${c.descriptionRu || ''} ${c.specs} ${c.description} ${c.area}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -1147,7 +1119,7 @@ export default function ServicesMarketplace({
                 const avgReview =
                   provReviews.length > 0
                     ? (provReviews.reduce((acc, r) => acc + r.rating, 0) / provReviews.length).toFixed(1)
-                    : String(provider.rating);
+                    : null;
                 return (
                 <div
                   key={provider.id}
@@ -1167,8 +1139,9 @@ export default function ServicesMarketplace({
                       />
                       <span aria-hidden="true">·</span>
                       <span className="tabular-nums text-[#14171A] font-medium">
-                        <span className="text-[#C89B3C]">★</span> {avgReview}
-                        {provReviews.length > 0 ? ` (${provReviews.length})` : ''}
+                        {avgReview === null ? t('Пока нет отзывов', 'No reviews yet') : (
+                          <><span className="text-[#C89B3C]">★</span> {avgReview} ({provReviews.length})</>
+                        )}
                       </span>
                       {provider.verifiedBadge && (
                         <>

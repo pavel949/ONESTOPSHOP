@@ -1,3 +1,4 @@
+import { experienceVertical, saleProject, serviceOfferings, uniqueProviders } from './domain/market';
 import { pageMeta, type MetaTab } from './domain/pageMeta';
 import { track } from './utils/analytics';
 import type { BuyCriteria } from './domain/buySearch';
@@ -1594,39 +1595,51 @@ function AppContent() {
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
 
-  const searchSources = useMemo<SearchSources>(
-    () => ({
-      complexes: propertyComplexes,
-      stays,
-      offerings: catalogOfferings,
-      charters,
-      providers: serviceProviders,
-      investments: investmentProperties,
-      situations: LIFE_SITUATIONS_CATALOG,
-    }),
-    [propertyComplexes, stays, catalogOfferings, charters, serviceProviders, investmentProperties]
-  );
+  const market = useMemo(() => {
+    const published = (r: {destinationId: string; approvalStatus: string}) =>
+      r.destinationId === activeDestinationId && r.approvalStatus === 'approved';
+    const ratings = new Map<string, {sum: number; count: number}>();
+    for (const review of reviews) {
+      if (review.targetType !== 'property') continue;
+      const prior = ratings.get(review.targetId) ?? {sum: 0, count: 0};
+      ratings.set(review.targetId, {sum: prior.sum + review.rating, count: prior.count + 1});
+    }
+    const projects = propertyComplexes.filter(published).map(project => {
+      const totals = ratings.get(project.id);
+      return {...project, rating: totals ? totals.sum / totals.count : 0};
+    });
+    const sales = projects.filter(saleProject);
+    const offerings = catalogOfferings.filter(published);
+    const verticals = new Set(catalogVerticals.filter(experienceVertical).map(v => v.id));
+    const tours = offerings.filter(o => verticals.has(o.verticalId));
+    const services = serviceOfferings(offerings, catalogVerticals, activeDestinationId);
+    const providers = uniqueProviders(serviceProviders.filter(published), services, activeDestinationId);
+    const fleet = charters.filter(published);
+    const cars = fleet.filter(c => c.category === 'car');
+    const yachts = fleet.filter(c => c.category === 'yacht');
+    return {projects, sales, tours, services, providers, fleet, cars, yachts};
+  }, [propertyComplexes, catalogOfferings, catalogVerticals, charters, serviceProviders, activeDestinationId, reviews]);
+
+  const searchSources = useMemo<SearchSources>(() => ({
+    complexes: market.projects, stays: [], investments: [],
+    offerings: [...market.tours, ...market.services],
+    serviceIds: new Set(market.services.map(o => o.id)),
+    saleIds: new Set(market.sales.map(o => o.id)),
+    charters: market.fleet, providers: market.providers, situations: LIFE_SITUATIONS_CATALOG,
+  }), [market]);
 
   const marketplaceStats = useMemo(() => {
-    const here = (d?: string) => !d || d === activeDestinationId;
-    const min = (vals: number[]) => {
-      const v = vals.filter((n) => n > 0);
-      return v.length ? Math.min(...v) : undefined;
-    };
-    const cx = propertyComplexes.filter((r) => here(r.destinationId));
-    const st = stays.filter((r) => here(r.destinationId));
-    const of = catalogOfferings.filter((r) => here(r.destinationId));
-    const ch = charters.filter((r) => here(r.destinationId));
-    const sp = serviceProviders.filter((r) => here(r.destinationId));
-    const inv = investmentProperties.filter((r) => here(r.destinationId));
+    const {projects, sales, tours, services, providers, cars, yachts} = market;
+    const min = (values: number[]) => values.reduce<number | undefined>(
+      (best, n) => n > 0 && (best === undefined || n < best) ? n : best, undefined);
     return {
-      stays: { count: cx.length + st.length, fromUsd: min([...cx.map((c) => c.minPricePerNight), ...st.map((x) => x.pricePerNight)]), unit: 'night' as const },
-      experiences: { count: of.length + ch.length, fromUsd: min([...of.map((o) => o.priceAmount), ...ch.map((c) => c.pricePerDay)]), unit: 'item' as const },
-      services: { count: sp.length, fromUsd: min(sp.map((x) => x.priceAmount)), unit: 'item' as const },
+      stays: { count: projects.length, fromUsd: min(projects.map(c => c.minPricePerNight)), unit: 'night' as const },
+      experiences: { count: tours.length + yachts.length, fromUsd: min([...tours.map(o => o.priceAmount), ...yachts.map(c => c.pricePerDay)]), unit: 'item' as const },
+      services: { count: services.length + providers.length + cars.length, fromUsd: min([...services.map(o => o.priceAmount), ...providers.map(p => p.priceAmount), ...cars.map(c => c.pricePerDay)]), unit: 'item' as const },
       situations: { count: LIFE_SITUATIONS_CATALOG.length },
-      investments: { count: inv.length, fromUsd: min(inv.map((i) => i.purchasePrice)), unit: 'total' as const },
+      investments: { count: sales.length, fromUsd: min(sales.map(c => c.minSalePrice)), unit: 'total' as const },
     };
-  }, [propertyComplexes, stays, catalogOfferings, charters, serviceProviders, investmentProperties, activeDestinationId]);
+  }, [market]);
 
   /** One router for every search entry point: hero tabs, "see all" and result clicks. */
   const routeHeroSearch = (payload: HeroSearchPayload) => {
@@ -1769,6 +1782,7 @@ function AppContent() {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     params.set('dest', activeDestinationId);
+    params.set('lang', lang);
     params.set('role', activeRole);
     params.set('tab', activeTab);
     if (activeTab === 'services' && serviceCategoryFilter !== 'All') {
@@ -1849,7 +1863,18 @@ function AppContent() {
       canonical.setAttribute('rel', 'canonical');
       document.head.appendChild(canonical);
     }
-    canonical.setAttribute('href', `${window.location.origin}${nextUrl}`);
+    const publicParams = new URLSearchParams();
+    if (activeTab !== 'home') publicParams.set('tab', activeTab);
+    if (activeTab === 'stays' && activeProjectId) publicParams.set('project', activeProjectId);
+    if (activeDestinationId !== 'phuket') publicParams.set('dest', activeDestinationId);
+    const publicUrl = (locale: string) => {
+      publicParams.set('lang', locale);
+      return `${window.location.origin}/?${publicParams}`;
+    };
+    canonical.setAttribute('href', publicUrl(lang));
+    document.querySelectorAll<HTMLLinkElement>('link[rel="alternate"][hreflang]').forEach(link => {
+      if (['ru', 'en'].includes(link.hreflang)) link.href = publicUrl(link.hreflang);
+    });
   }, [
     activeDestinationId,
     activeDestinationName,
@@ -2346,6 +2371,9 @@ function AppContent() {
                 <button
                   type="button"
                   onClick={() => setAccountMenuOpen((prev) => !prev)}
+                  aria-label={isAuthenticated
+                    ? t('Меню и личный кабинет', 'Menu & account')
+                    : t('Меню и вход', 'Menu & Sign In')}
                   aria-expanded={accountMenuOpen}
                   aria-haspopup="menu"
                   className="inline-flex items-center gap-2.5 pl-3.5 pr-2 py-1.5 bg-white border border-[#14171A]/[0.12] hover:border-[#0F4C4C]/40 rounded-full shadow-[0_1px_4px_rgba(20,23,26,0.06)] transition-all cursor-pointer whitespace-nowrap"
@@ -2951,7 +2979,7 @@ function AppContent() {
                 >
                   <div id="marketplace-catalog">
                     <RealEstateHub
-                      complexes={propertyComplexes}
+                      complexes={market.projects}
                       stays={stays}
                       bookings={bookings}
                       reviews={reviews}
@@ -2998,8 +3026,8 @@ function AppContent() {
                 >
                   <ExperiencesAndCatalog
                     verticals={catalogVerticals}
-                    offerings={catalogOfferings}
-                    charters={charters}
+                    offerings={market.tours}
+                    charters={market.yachts}
                     userBookings={bookings}
                     preselectedBookingId={linkedBookingIdForOrder}
                     reviews={reviews}
@@ -3061,10 +3089,10 @@ function AppContent() {
                   transition={{ duration: 0.16 }}
                 >
                   <ServicesMarketplace
-                    providers={serviceProviders}
-                    catalogOfferings={catalogOfferings}
+                    providers={market.providers}
+                    catalogOfferings={market.services}
                     catalogVerticals={catalogVerticals}
-                    carCharters={charters}
+                    carCharters={market.cars}
                     taxonomies={registries.taxonomies}
                     tickets={serviceTickets.filter((t) =>
                       firebaseUser ? t.userId === firebaseUser.uid || t.providerOwnerId === firebaseUser.uid || isAdmin : false
@@ -3143,9 +3171,7 @@ function AppContent() {
                 >
                   <InvestmentRealEstate
                     storedDevelopers={storedDevelopers}
-                    complexes={propertyComplexes.filter(
-                      (p) => p.destinationId === activeDestinationId
-                    )}
+                    complexes={market.projects}
                     destinationId={activeDestinationId}
                     destinationName={activeDestinationName}
                     initialSection={investmentSection}

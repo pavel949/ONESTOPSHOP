@@ -240,3 +240,52 @@ test('prerender: unknown tab, bad project id and mismatching project fall back s
   assert.doesNotMatch(html, /Other/);
   assert.equal(escapeHtml('<&">'), '&lt;&amp;&quot;&gt;');
 });
+
+import express from 'express';
+import { once } from 'node:events';
+import { notFound, registerPrerender } from '../server/prerender';
+import { registerSeoRoutes } from '../server/seo';
+
+test('HTTP routes distinguish missing, private and temporarily unavailable pages', async (t) => {
+  const app = express();
+  registerSeoRoutes(app, async () => { throw new Error('offline'); }, undefined);
+  registerPrerender(app, async () => TEMPLATE, async (id) => {
+    if (id === 'offline') throw new Error('offline');
+    return id === 'approved' ? { id, title: 'Listed' } : null;
+  }, 'https://example.test');
+  app.use(notFound);
+  const server = app.listen(0, '127.0.0.1');
+  t.after(() => { server.close(); });
+  await once(server, 'listening');
+  const address = server.address();
+  assert.ok(address && typeof address === 'object');
+  const get = (path: string) => fetch('http://127.0.0.1:' + address.port + path);
+  for (const path of ['/does-not-exist', '/?tab=unknown', '/?tab=stays&project=removed', '/assets/missing.js']) {
+    const missing = await get(path);
+    assert.equal(missing.status, 404, path);
+    assert.equal(missing.headers.get('x-robots-tag'), 'noindex');
+    assert.doesNotMatch(await missing.text(), /id="root"/);
+  }
+  for (const path of ['/', '/?tab=services', '/?tab=stays&project=approved', '/index.html']) {
+    assert.equal((await get(path)).status, 200);
+  }
+  for (const path of ['/?tab=consoles', '/?tab=crm-profile', '/?checkout=success']) {
+    const privatePage = await get(path);
+    assert.equal(privatePage.status, 200);
+    assert.match(privatePage.headers.get('cache-control') ?? '', /no-store/);
+    assert.match(privatePage.headers.get('x-robots-tag') ?? '', /noindex/);
+  }
+  for (const path of ['/?tab=stays&project=offline', '/sitemap.xml']) {
+    const retry = await get(path);
+    assert.equal(retry.status, 503);
+    assert.equal(retry.headers.get('retry-after'), '60');
+  }
+});
+
+test('SEO links retain language and destination and exclude booking parameters', () => {
+  const html = renderPage(TEMPLATE, 'https://example.test', { tab: 'services', dest: 'bali', lang: 'en' });
+  assert.match(html, /Services in Bali/);
+  assert.match(html, /hreflang="en" href="https:\/\/example.test\/\?tab=services&amp;dest=bali&amp;lang=en"/);
+  assert.match(html, /hreflang="ru"/);
+  assert.equal(publicOrigin('file:///tmp/page', 'example.test', 'https'), 'https://example.test');
+});

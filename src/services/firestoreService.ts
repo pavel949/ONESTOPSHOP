@@ -473,7 +473,7 @@ export async function fetchDestinations(): Promise<DestinationConfig[]> {
 // index, so no composite index is needed) until the last page.
 const CATALOG_PAGE_SIZE = 200;
 
-async function getAllPages<T extends { id?: string }>(
+export async function getAllPages<T extends { id?: string }>(
   col: string,
   ...constraints: QueryConstraint[]
 ): Promise<Array<{ id: string; data: T }>> {
@@ -1334,7 +1334,7 @@ export async function createStayListing(
       area: clampStr(input.area, 80),
       pricePerNight: Math.max(0, Number(input.pricePerNight) || 0),
       pricePerMonth: Math.max(1, Number(input.pricePerMonth) || 1000),
-      rating: 4.8,
+      rating: 0,
       image: `local://${stayId}`,
       amenities: (input.amenities || []).slice(0, 20).map((a) => clampStr(a, 60)),
       occupancyRate: Math.min(100, Math.max(0, Number(input.occupancyRate) || 75)),
@@ -1380,7 +1380,7 @@ export async function createServiceProviderListing(
       destinationId: sanitizeId(input.destinationId),
       name: clampStr(input.name, 160),
       category: input.category,
-      rating: 4.8,
+      rating: 0,
       priceRate: clampStr(input.priceRate || `$${priceAmount} / Session`, 64),
       priceAmount,
       verifiedBadge: isAdmin,
@@ -2143,7 +2143,7 @@ export async function createPropertyComplex(params: {
       projectedYield: Math.min(100, Math.max(0, Number(complex.projectedYield) || 8.0)),
       occupancyRate: Math.min(100, Math.max(0, Number(complex.occupancyRate) || 78)),
       adr: Math.max(0, Number(complex.adr || minNightly) || 160),
-      rating: 4.9,
+      rating: 0,
       bedrooms: Math.max(0, Number(complex.bedrooms ?? createdUnits[0]?.data.bedrooms ?? 1)),
       bathrooms: Math.max(0, Number(complex.bathrooms ?? createdUnits[0]?.data.bathrooms ?? 1)),
       maxGuests: Math.max(1, Number(complex.maxGuests ?? 2)),
@@ -2828,12 +2828,9 @@ export async function createPropertyPurchaseInquiry(params: {
 // --- 13. EXTENSIBLE CATALOG VERTICALS & UNIFIED OFFERINGS ---
 export async function fetchCatalogVerticals(isAdmin = false): Promise<CatalogVertical[]> {
   try {
-    const qRef = isAdmin
-      ? query(collection(db, 'catalogVerticals'), limit(50))
-      : query(collection(db, 'catalogVerticals'), where('isActive', '==', true), limit(50));
-    const snap = await getDocs(qRef);
-    return snap.docs
-      .map((d) => d.data() as CatalogVertical)
+    const rows = await getAllPages<CatalogVertical>('catalogVerticals',
+      ...(isAdmin ? [] : [where('isActive', '==', true)]));
+    return rows.map(row => row.data)
       .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'catalogVerticals');
@@ -3552,11 +3549,9 @@ export async function fetchPartnerAccounts(
 ): Promise<PartnerAccount[]> {
   if (!uid) return [];
   try {
-    const qRef = isAdmin
-      ? query(collection(db, 'partnerAccounts'), limit(150))
-      : query(collection(db, 'partnerAccounts'), where('userId', '==', uid), limit(20));
-    const snap = await getDocs(qRef);
-    return snap.docs.map((d) => d.data() as PartnerAccount);
+    const rows = await getAllPages<PartnerAccount>('partnerAccounts',
+      ...(isAdmin ? [] : [where('userId', '==', uid)]));
+    return rows.map(row => row.data);
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'partnerAccounts');
   }
@@ -3782,8 +3777,8 @@ export async function confirmPartnerCalendarBooking(params: {
 // --- 19. VERIFIED POST-ORDER REVIEWS ---
 export async function fetchReviews(): Promise<ReviewRecord[]> {
   try {
-    const snap = await getDocs(query(collection(db, 'reviews'), limit(150)));
-    return snap.docs.map((d) => d.data() as ReviewRecord);
+    const rows = await getAllPages<ReviewRecord>('reviews');
+    return rows.map(row => row.data);
   } catch {
     return [];
   }

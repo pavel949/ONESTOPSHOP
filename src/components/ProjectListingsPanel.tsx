@@ -10,6 +10,7 @@ import {
   moderateListing,
   removeListing,
   saveUnitListing,
+  ListingIdentityConflict,
   type UnitListing,
 } from '../services/unitListings';
 import { useLanguage } from '../i18n';
@@ -89,7 +90,10 @@ export default function ProjectListingsPanel({
 
   const errorText: Record<ListingError, string> = {
     unit_code: t('Укажите номер квартиры.', 'Enter the unit number.'),
-    area: t('Укажите площадь.', 'Enter the area.'),
+    area: t('Укажите площадь от 1 до 100 000 м².', 'Enter an area from 1 to 100,000 m².'),
+    rooms: t('Укажите от 0 до 50 спален и санузлов.', 'Enter 0 to 50 bedrooms and bathrooms.'),
+    price: t('Проверьте цены. Для отключения тарифа укажите 0.', 'Check prices. Use 0 to disable a rate.'),
+    duration: t('Минимальный срок укажите целым числом дней от 1.', 'Enter at least one whole day for the minimum stay.'),
     no_offer: t('Укажите цену продажи или аренды.', 'Enter a sale or rent price.'),
     nightly_not_allowed: t(
       'Посуточная аренда в этом проекте недоступна: нет подтверждённой лицензии отеля. Оставьте аренду от 30 дней.',
@@ -132,7 +136,11 @@ export default function ProjectListingsPanel({
       await saveUnitListing(body);
       setShowForm(false);
       await reload();
-    } catch {
+    } catch (err) {
+      if (err instanceof ListingIdentityConflict) {
+        setError(t('Код занят другим лотом. Укажите уникальный код с корпусом.', 'Another unit uses this code. Include the building in a unique unit code.'));
+        return;
+      }
       setError(t('Не удалось отправить. Попробуйте ещё раз.', 'Could not submit. Try again.'));
     } finally {
       setBusy(false);

@@ -1,0 +1,29 @@
+{
+  "revision": "fix/deep-p1-local",
+  "routes": {
+    "/": 200,
+    "/?tab=services": 200,
+    "/does-not-exist": 404,
+    "/server.cjs": 404,
+    "/assets/absent.js": 404,
+    "/robots.txt": 200,
+    "/sitemap.xml": 200,
+    "/?tab=stays&project=offline": 503,
+    "/healthz": 200,
+    "/readyz": 503
+  },
+  "disabledSession": 503,
+  "zeroConfirmed": true,
+  "negativeConfirmed": true,
+  "liveAI": false,
+  "configStatus": 200,
+  "railsFieldPresent": true,
+  "chatStatus": 200,
+  "chatHasRussian": true,
+  "mentionsThailandForBali": false,
+  "missingFieldsStatus": 400,
+  "zeroInputsStatus": 200,
+  "zeroOccupancyDisplayedAs80": false,
+  "zeroMaintenanceDisplayedAs3500": false,
+  "outOfRangeStatus": 400
+}

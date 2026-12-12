@@ -32,3 +32,22 @@ test('matches descriptions and both languages', () => {
 test('ignores one-letter queries', () => {
   assert.equal(federatedSearch('b', src, { isRu: false }).totals.rentals, 0);
 });
+
+test('localized catalog search separates services, tours, cars and sale projects', () => {
+  const data: SearchSources = {
+    ...src,
+    saleIds: new Set(['c1']),
+    serviceIds: new Set(['clean']),
+    offerings: [
+      {...src.offerings[0], titleRu: 'Катамаран'},
+      {...src.offerings[0], id: 'clean', title: 'Cleaning', titleRu: 'Генеральная уборка'},
+    ],
+    charters: [{id:'car', category:'car', title:'Minivan', titleRu:'Микроавтобус'} as SearchSources['charters'][number]],
+  };
+  const search = (q: string) => federatedSearch(q, data, {isRu: true});
+  assert.equal(search('катамаран').groups.experiences[0].id, 'o1');
+  assert.equal(search('Генеральная уборка').groups.services[0].id, 'clean');
+  assert.equal(search('Cleaning').totals.experiences, 0);
+  assert.equal(search('микроавтобус').groups.services[0].id, 'car');
+  assert.equal(search('Bangtao').groups.buy.some(hit => hit.id === 'c1'), true);
+});

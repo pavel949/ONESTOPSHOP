@@ -44,6 +44,13 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     setLangState(next);
     if (typeof window !== 'undefined') {
       try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('lang', next);
+        window.history.replaceState(window.history.state, '', url);
+      } catch {
+        // Embedded views may restrict History API access.
+      }
+      try {
         window.localStorage.setItem(STORAGE_KEY, next);
       } catch {
         // ignore storage quota
@@ -56,6 +63,12 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       document.documentElement.lang = lang;
     }
   }, [lang]);
+
+  useEffect(() => {
+    const restoreLanguage = () => setLangState(detectInitialLang());
+    window.addEventListener('popstate', restoreLanguage);
+    return () => window.removeEventListener('popstate', restoreLanguage);
+  }, []);
 
   const t = useCallback(
     (ru: string, en: string) => (lang === 'ru' ? ru : en),

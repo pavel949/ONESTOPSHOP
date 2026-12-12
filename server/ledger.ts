@@ -12,7 +12,7 @@ import type { Express, Request, Response } from 'express';
 import express from 'express';
 import { cert, getApps, initializeApp, applicationDefault, type App } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import { getFirestore, FieldValue, type Firestore } from 'firebase-admin/firestore';
+import { getFirestore, FieldPath, FieldValue, type Firestore } from 'firebase-admin/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 import { fetchImportSource, ImportFetchError } from './importFetch';
 import { minAllowedStayDays, rangesOverlap, stayRange } from '../src/domain/realEstate';
@@ -52,7 +52,7 @@ export function initLedger(): boolean {
     adminDb = getFirestore(adminApp, databaseId);
     return true;
   } catch (err) {
-    initError = (err as Error).message;
+    initError = 'Ledger initialization failed';
     adminDb = null;
     return false;
   }
@@ -61,8 +61,15 @@ export function initLedger(): boolean {
 /** Ids of approved projects, for the sitemap. Empty when the server has no database access. */
 export async function listApprovedProjectIds(): Promise<string[]> {
   if (!adminDb) return [];
-  const snap = await adminDb.collection('properties').where('approvalStatus', '==', 'approved').select().limit(500).get();
-  return snap.docs.map((d) => d.id);
+  const pageSize = 500;
+  const base = adminDb.collection('properties').where('approvalStatus', '==', 'approved')
+    .orderBy(FieldPath.documentId()).select().limit(pageSize);
+  const ids: string[] = [];
+  for (;;) {
+    const page = await (ids.length ? base.startAfter(ids[ids.length - 1]) : base).get();
+    ids.push(...page.docs.map(project => project.id));
+    if (page.size < pageSize) return ids;
+  }
 }
 
 /** Public fields of one approved project, for the prerendered page. Returns null for anything not approved. */
@@ -92,6 +99,11 @@ export async function recordAnalyticsEvent(event: { name: string; sessionId: str
   return true;
 }
 
+let enforcementConfirmed = false;
+export function settlementReady(): boolean {
+  return enforcementConfirmed && Boolean(adminDb);
+}
+
 export function ledgerActive(): boolean {
   return Boolean(adminDb);
 }
@@ -115,6 +127,7 @@ function stripeKey(): string | null {
 }
 
 function simulatedPaymentsAllowed(): boolean {
+  if (process.env.NODE_ENV === 'production' && !process.env.FIRESTORE_EMULATOR_HOST) return false;
   if (process.env.ALLOW_SIMULATED_PAYMENTS === 'true') return true;
   if (process.env.ALLOW_SIMULATED_PAYMENTS === 'false') return false;
   return process.env.NODE_ENV !== 'production';
@@ -284,7 +297,6 @@ async function loadSessionInvoices(sessionId: string, uid: string) {
     .collection('invoices')
     .where('paymentReference', '==', sessionId)
     .where('userId', '==', uid)
-    .limit(20)
     .get();
   return snap.docs.map((d) => d.data() as InvoiceDoc);
 }
@@ -404,6 +416,10 @@ async function settle(sessionId: string, uid: string): Promise<{ state: SettleSt
   if (session.status === 'paid') return { state: 'escrow' };
 
   const invoices = await loadSessionInvoices(sessionId, uid);
+  if (!invoices.length) return { state: 'incomplete', message: 'Waiting for invoices' };
+  if (invoices.some(i => i.status !== 'unpaid' || !Number.isFinite(i.amount) || i.amount <= 0)) {
+    return { state: 'review', message: 'Check invoice amounts and statuses before settlement' };
+  }
   const total = invoices.reduce((s, i) => s + (Number(i.amount) || 0), 0);
   // Bundles write one invoice per item; settle only once the whole quote is present.
   if (Math.abs(total - session.netAmountUsd) > invoices.length + 1) {
@@ -470,13 +486,13 @@ async function releaseBookingHold(bookingId: string, reason: string): Promise<bo
   const bookingRef = db.collection('bookings').doc(bookingId);
   const bookingSnap = await bookingRef.get();
   if (!bookingSnap.exists || bookingSnap.data()!.status !== 'pending') return false;
-  const invSnap = await db.collection('invoices').where('referenceId', '==', bookingId).limit(5).get();
+  const invSnap = await db.collection('invoices').where('referenceId', '==', bookingId).get();
   if (invSnap.docs.some((d) => d.data().status !== 'unpaid')) return false;
-  const locks = await db.collection('inventoryLocks').where('bookingId', '==', bookingId).limit(400).get();
+  const locks = await db.collection('inventoryLocks').where('bookingId', '==', bookingId).get();
   const batch = db.batch();
-  batch.update(bookingRef, { status: 'cancelled', cancellationReason: reason, updatedAt: FieldValue.serverTimestamp() });
-  invSnap.docs.forEach((d) => batch.update(d.ref, { status: 'refunded', refundedAtText: new Date().toISOString().slice(0, 10), updatedAt: FieldValue.serverTimestamp() }));
-  locks.docs.forEach((l) => batch.delete(l.ref));
+  batch.update(bookingRef, { status: 'cancelled', cancellationReason: reason, updatedAt: FieldValue.serverTimestamp() }, { lastUpdateTime: bookingSnap.updateTime! });
+  invSnap.docs.forEach((d) => batch.update(d.ref, { status: 'refunded', refundedAtText: new Date().toISOString().slice(0, 10), updatedAt: FieldValue.serverTimestamp() }, { lastUpdateTime: d.updateTime }));
+  locks.docs.forEach((l) => batch.delete(l.ref, { lastUpdateTime: l.updateTime }));
   await batch.commit();
   return true;
 }
@@ -577,8 +593,8 @@ export function registerStripeWebhook(app: Express): void {
 export function registerLedgerRoutes(app: Express): void {
   app.get('/api/ledger/status', (_req, res) => {
     res.json({
-      serverEnforced: ledgerActive(),
-      onlinePayments: stripeKey() ? 'stripe' : simulatedPaymentsAllowed() ? 'simulated' : 'disabled',
+      serverEnforced: process.env.NODE_ENV === 'production' ? settlementReady() : ledgerActive(),
+      onlinePayments: process.env.NODE_ENV === 'production' && !settlementReady() ? 'disabled' : stripeKey() ? 'stripe' : simulatedPaymentsAllowed() ? 'simulated' : 'disabled',
       reason: ledgerActive() ? undefined : initError,
     });
   });
@@ -604,6 +620,12 @@ export function registerLedgerRoutes(app: Express): void {
     const user = await requireUser(req);
     if (!user) return res.status(401).json({ error: 'Sign-in required' });
     const sessionId = String(req.body?.sessionId || '');
+    if (!/^chk_[a-zA-Z0-9_]{6,60}$/.test(sessionId)) return res.status(400).json({ error: 'Invalid session' });
+    // Recheck the server quote, commissions and availability even when the UI skipped /settle.
+    const validation = await settle(sessionId, user.uid);
+    if (validation.state !== 'awaiting_payment') {
+      return res.status(validation.state === 'not_found' ? 404 : 409).json({ error: 'Session is not payable' });
+    }
     const invoices = (await loadSessionInvoices(sessionId, user.uid)).filter((i) => i.status === 'unpaid');
     if (invoices.length === 0) return res.status(404).json({ error: 'Nothing to pay' });
     if (invoices.some((i) => (i as InvoiceDoc & { reviewRequired?: boolean }).reviewRequired)) {
@@ -626,7 +648,7 @@ export function registerLedgerRoutes(app: Express): void {
     if (user.email) body.set('customer_email', user.email);
     const stripeRes = await fetch('https://api.stripe.com/v1/checkout/sessions', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/x-www-form-urlencoded', 'Idempotency-Key': `checkout_${sessionId}` },
       body: body.toString(),
     });
     const json = (await stripeRes.json()) as { url?: string; id?: string; error?: { message?: string } };
@@ -703,7 +725,7 @@ export function registerLedgerRoutes(app: Express): void {
 
       const bookingRef = db.collection('bookings').doc(inv.referenceId);
       const bookingSnap = await bookingRef.get();
-      const locks = await db.collection('inventoryLocks').where('bookingId', '==', inv.referenceId).limit(400).get();
+      const locks = await db.collection('inventoryLocks').where('bookingId', '==', inv.referenceId).get();
       const batch = db.batch();
       batch.update(invRef, {
         status: 'refunded',
@@ -711,11 +733,11 @@ export function registerLedgerRoutes(app: Express): void {
         refundedAtText: new Date().toISOString().slice(0, 10),
         refundedBy: user.uid,
         updatedAt: FieldValue.serverTimestamp(),
-      });
+      }, { lastUpdateTime: invSnap.updateTime! });
       if (bookingSnap.exists && !['completed', 'cancelled'].includes(bookingSnap.data()!.status)) {
         batch.update(bookingRef, { status: 'cancelled', cancellationReason: 'Refunded by administrator', updatedAt: FieldValue.serverTimestamp() });
       }
-      locks.docs.forEach((l) => batch.delete(l.ref));
+      locks.docs.forEach((l) => batch.delete(l.ref, { lastUpdateTime: l.updateTime }));
       batch.set(db.collection('auditLog').doc(`refund_${invoiceId}`), {
         action: 'refund',
         invoiceId,
@@ -736,6 +758,9 @@ export function registerLedgerRoutes(app: Express): void {
       await batch.commit();
       return res.json({ refunded: true, mode });
     } catch (err) {
+      if ([6, 9].includes((err as {code?: number}).code ?? 0)) {
+        return res.status(409).json({ error: 'Invoice or inventory changed; reconcile before retrying' });
+      }
       console.error('refund failed', err);
       return res.status(500).json({ error: 'Refund failed' });
     }
@@ -772,8 +797,8 @@ export function registerLedgerRoutes(app: Express): void {
         paidAtText: new Date().toISOString().slice(0, 10),
         releasedBy: user.uid,
         updatedAt: FieldValue.serverTimestamp(),
-      });
-      batch.set(db.collection('payouts').doc(invoiceId), {
+      }, { lastUpdateTime: invSnap.updateTime! });
+      batch.create(db.collection('payouts').doc(invoiceId), {
         id: invoiceId,
         invoiceId,
         payeeId: inv.payeeId || null,
@@ -804,6 +829,9 @@ export function registerLedgerRoutes(app: Express): void {
       await batch.commit();
       return res.json({ released: true, payoutUsd: payout });
     } catch (err) {
+      if ([6, 9].includes((err as {code?: number}).code ?? 0)) {
+        return res.status(409).json({ error: 'Invoice or inventory changed; reconcile before retrying' });
+      }
       console.error('release failed', err);
       return res.status(500).json({ error: 'Release failed' });
     }
@@ -898,9 +926,11 @@ export async function startLedger(): Promise<void> {
       { serverEnforced: true, updatedAt: FieldValue.serverTimestamp() },
       { merge: true }
     );
+    enforcementConfirmed = true;
     console.log('[ledger] server-enforced settlement is active');
   } catch (err) {
-    console.error('[ledger] could not publish ledger flag:', (err as Error).message);
+    console.error('[ledger] could not publish ledger flag');
+    return;
   }
   startNotifier();
   setInterval(() => sweepExpiredHolds().catch((e) => console.warn('[ledger] sweep failed', e.message)), 5 * 60_000);

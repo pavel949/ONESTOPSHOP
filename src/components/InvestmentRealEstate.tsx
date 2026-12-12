@@ -1,8 +1,8 @@
+import { saleProject } from '../domain/market';
 import {
   adviseRank,
   EMPTY_BUY_CRITERIA,
   isBuyCriteriaEmpty,
-  isForSale,
   matchesBuyCriteria,
   PRICE_BANDS,
   type BuyCriteria,
@@ -173,12 +173,7 @@ export default function InvestmentRealEstate({
   const [studioOpen, setStudioOpen] = useState(false);
   const [editingComplex, setEditingComplex] = useState<PropertyComplex | null>(null);
 
-  const saleComplexes = useMemo(() => {
-    const explicitlyForSale = complexes.filter(
-      (c) => c.minSalePrice > 0 || isForSale(c.dealModes)
-    );
-    return explicitlyForSale.length > 0 ? explicitlyForSale : complexes;
-  }, [complexes]);
+  const saleComplexes = useMemo(() => complexes.filter(saleProject), [complexes]);
 
   const newBuildCount = useMemo(
     () => saleComplexes.filter((c) => c.dealModes.includes('buy_new')).length,
@@ -311,10 +306,7 @@ export default function InvestmentRealEstate({
   const simulatedGrossRevenue = Math.round(adrProj * 365 * (occupancyProj / 100));
   const estimatedManagementDeductions = Math.round(simulatedGrossRevenue * 0.15);
   const simulatedMaintenanceCost = Math.round(customPrice * 0.012);
-  const simulatedNetRevenue = Math.max(
-    0,
-    simulatedGrossRevenue - estimatedManagementDeductions - simulatedMaintenanceCost
-  );
+  const simulatedNetRevenue = simulatedGrossRevenue - estimatedManagementDeductions - simulatedMaintenanceCost;
   const simulatedNetYield = parseFloat(((simulatedNetRevenue / Math.max(1, customPrice)) * 100).toFixed(2));
 
   const handleRunGeminiAnalyst = async () => {
@@ -330,7 +322,7 @@ export default function InvestmentRealEstate({
           propertyArea: selectedComplex.area,
           destinationName,
           purchasePrice: getEffectiveSalePrice(selectedComplex),
-          projectedYield: selectedComplex.projectedYield || 8.8,
+          projectedYield: selectedComplex.projectedYield ?? 0,
           occupancyRate: occupancyProj,
           maintenanceCost: simulatedMaintenanceCost,
           customBudget: customPrice,
@@ -1261,7 +1253,7 @@ export default function InvestmentRealEstate({
                       <span>{t('Чистая доходность', 'Net cash yield')}</span>
                     </span>
                     <span className="font-mono font-bold text-sm text-[#157F56] tabular-nums">
-                      +{simulatedNetYield}%
+                      {simulatedNetYield}%
                     </span>
                   </div>
                 </div>

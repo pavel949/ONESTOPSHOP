@@ -1,0 +1,14 @@
+{
+  "revision": "9ef569f609ca1405359fbb7893a9028eb42d6e9c",
+  "liveAI": false,
+  "configStatus": 200,
+  "railsFieldPresent": true,
+  "chatStatus": 200,
+  "chatHasRussian": false,
+  "mentionsThailandForBali": true,
+  "missingFieldsStatus": 400,
+  "zeroInputsStatus": 200,
+  "zeroOccupancyDisplayedAs80": true,
+  "zeroMaintenanceDisplayedAs3500": false,
+  "outOfRangeStatus": 200
+}

@@ -5,10 +5,13 @@ import { auth, db } from '../firebase';
  * Client view of the server settlement ledger. When the server ledger is enforced, the browser
  * only reserves (booking `pending`, invoice `unpaid`); the server moves money into escrow.
  */
-let enforced = false;
+// A commercial build never grants itself settlement on missing or delayed metadata.
+const serverOnly = import.meta.env?.PROD === true;
+let enforced = serverOnly;
 let loaded: Promise<boolean> | null = null;
 
 export function loadLedgerMode(): Promise<boolean> {
+  if (serverOnly) return Promise.resolve(true);
   if (!loaded) {
     loaded = getDoc(doc(db, 'appMeta', 'ledger'))
       .then((snap) => (enforced = Boolean(snap.exists() && snap.data()?.serverEnforced === true)))

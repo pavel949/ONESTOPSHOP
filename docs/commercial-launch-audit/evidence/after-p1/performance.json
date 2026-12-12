@@ -1,0 +1,62 @@
+{
+  "deep": [
+    {
+      "largest-contentful-paint": 4855.227875,
+      "total-byte-weight": 1151928,
+      "cumulative-layout-shift": 0,
+      "total-blocking-time": 1485.3088500000001
+    },
+    {
+      "largest-contentful-paint": 4654.49975,
+      "total-byte-weight": 1151928,
+      "cumulative-layout-shift": 0,
+      "total-blocking-time": 496.5
+    },
+    {
+      "largest-contentful-paint": 4827.57125,
+      "total-byte-weight": 1151928,
+      "cumulative-layout-shift": 0,
+      "total-blocking-time": 1121.2715
+    }
+  ],
+  "quiet": [
+    {
+      "largest-contentful-paint": 4772.719375000001,
+      "total-byte-weight": 1151928,
+      "cumulative-layout-shift": 0,
+      "total-blocking-time": 688.51225
+    },
+    {
+      "largest-contentful-paint": 4719.961124999999,
+      "total-byte-weight": 1151928,
+      "cumulative-layout-shift": 0,
+      "total-blocking-time": 456.81555000000003
+    },
+    {
+      "largest-contentful-paint": 4637.568874999999,
+      "total-byte-weight": 1151243,
+      "cumulative-layout-shift": 0,
+      "total-blocking-time": 167
+    }
+  ],
+  "align": [
+    {
+      "largest-contentful-paint": 2051.2092000000002,
+      "total-byte-weight": 1151929,
+      "cumulative-layout-shift": 0,
+      "total-blocking-time": 255.5
+    },
+    {
+      "largest-contentful-paint": 2266.6361,
+      "total-byte-weight": 1151244,
+      "cumulative-layout-shift": 0,
+      "total-blocking-time": 274.18195000000003
+    },
+    {
+      "largest-contentful-paint": 2033.973,
+      "total-byte-weight": 1151929,
+      "cumulative-layout-shift": 0,
+      "total-blocking-time": 260.5
+    }
+  ]
+}

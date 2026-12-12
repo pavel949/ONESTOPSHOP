@@ -4,6 +4,7 @@ import { useCurrency } from '../currency';
 import {
   IMPORT_FIELDS,
   IMPORT_FIELD_LABEL,
+  applicableChanges,
   autoMapColumns,
   dataAsOf,
   daysSince,
@@ -138,7 +139,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
 
   const priceToUsd = useMemo(() => {
     const n = Number(sheetPerUsd.replace(',', '.'));
-    return Number.isFinite(n) && n > 0 ? 1 / n : 1;
+    return Number.isFinite(n) && n > 0 ? 1 / n : NaN;
   }, [sheetPerUsd]);
 
   const headers = table?.[headerRow] ?? [];
@@ -194,7 +195,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
     });
 
   const changes = diff?.changes.filter((c) => c.kind !== 'unchanged') ?? [];
-  const writes = diff ? diff.counts.new + diff.counts.status + diff.counts.price + diff.counts.details : 0;
+  const writes = diff ? applicableChanges(diff, skipJumps).length : 0;
 
   return (
     <div className="space-y-6 text-slate-900">
@@ -317,7 +318,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
             {parsed.errors.length > 0 && (
               <details className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
                 <summary className="cursor-pointer font-semibold">{t(`Строки с ошибками: ${parsed.errors.length} (они не будут применены)`, `Rows with errors: ${parsed.errors.length} (they will not be applied)`)}</summary>
-                <ul className="mt-1 list-disc pl-4">{parsed.errors.slice(0, 40).map((er) => <li key={er}>{er}</li>)}</ul>
+                <ul className="mt-1 list-disc pl-4">{parsed.errors.slice(0, 40).map((er) => <li key={er}>{er === 'invalid_exchange_rate' ? t('Укажите курс больше нуля.', 'Enter a positive exchange rate.') : er}</li>)}</ul>
               </details>
             )}
           </section>
@@ -360,7 +361,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
               </p>
             )}
             <div className="flex flex-wrap items-center gap-3">
-              <button type="button" disabled={busy || parsed.rows.length === 0} className={`${btn} bg-emerald-700 text-white`} onClick={apply}>
+              <button type="button" disabled={busy || (writes === 0 && diff.counts.unchanged === 0)} className={`${btn} bg-emerald-700 text-white`} onClick={apply}>
                 {busy ? t('Применяю…', 'Applying…') : t(`Применить (${writes} изменений)`, `Apply (${writes} changes)`)}
               </button>
               <button type="button" disabled={busy} className={`${btn} bg-slate-100 text-slate-700`} onClick={() => setTable(null)}>

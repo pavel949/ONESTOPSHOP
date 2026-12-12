@@ -169,7 +169,6 @@ export default function RelocationHub({
           message: textToSend,
           visaType,
           destinationName,
-          userContext,
           lang,
         }),
       });
@@ -262,8 +261,8 @@ export default function RelocationHub({
                 </h3>
                 <p className="text-xs text-[#5E666E] mt-0.5">
                   {t(
-                    'От цели зависят шаги по визе, банку и документам.',
-                    'Tailors immigration checklists, banking prerequisites, and local guidance.'
+                    'Выберите цель, чтобы увидеть рекомендации. Ваши сохранённые задачи останутся на месте.',
+                    'Choose a goal for tailored suggestions. Your saved tasks will stay in place.'
                   )}
                 </p>
               </div>
@@ -277,8 +276,9 @@ export default function RelocationHub({
                   <button
                     key={item.id}
                     type="button"
+                    aria-pressed={visaType === item.id}
                     onClick={() => onChangeVisaType(item.id)}
-                    className={`py-2 px-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap truncate cursor-pointer ${
+                    className={`py-2 px-2 rounded-lg text-xs font-medium transition-colors break-words cursor-pointer ${
                       visaType === item.id
                         ? 'bg-[#0F4C4C] text-white font-semibold shadow-xs'
                         : 'text-[#5E666E] hover:text-[#14171A]'
@@ -288,6 +288,23 @@ export default function RelocationHub({
                   </button>
                 ))}
               </div>
+              <ul aria-live="polite" className="list-disc pl-4 space-y-1.5 text-sm text-[#424950]">
+                {(visaType === 'family'
+                  ? [
+                      t('Запросите список документов для зачисления детей в школу.', 'Ask your school for its enrolment checklist.'),
+                      t('Уточните правила пребывания для каждого члена семьи.', 'Check stay requirements for each family member.'),
+                    ]
+                  : visaType === 'retiree'
+                    ? [
+                        t('Уточните требования к подтверждению пенсионного дохода.', 'Check the requirements for documenting pension income.'),
+                        t('Сравните страховые планы и доступность нужных врачей.', 'Compare health plans and access to your specialists.'),
+                      ]
+                    : [
+                        t('Уточните условия удалённой работы у работодателя и в консульстве.', 'Confirm remote work conditions with your employer and consulate.'),
+                        t('Проверьте скорость интернета и условия аренды рабочего места.', 'Check broadband speeds and workspace rental terms.'),
+                      ]
+                ).map(step => <li key={step}>{step}</li>)}
+              </ul>
             </div>
 
             <div className="p-6 space-y-3">

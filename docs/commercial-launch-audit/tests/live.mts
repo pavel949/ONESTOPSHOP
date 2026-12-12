@@ -18,7 +18,7 @@ await p.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.cont
 let reads=0,errors=0
 p.on('request',r=>{if(r.url().includes(':8080'))reads++})
 p.on('pageerror',()=>errors++)
-const item=buildSeedProperties('synthetic').find(d=>d.destinationId==='phuket'&&d.approvalStatus==='approved')!
+const item=buildSeedProperties('synthetic').find(d=>d.destinationId==='phuket'&&d.approvalStatus==='approved'&&d.dealModes.includes('rent_short')&&d.dealModes.includes('buy_resale'))!
 const marker='AUDITCORAL'
 for(const state of ['empty','pending','approved','pending']){
 if(state!=='empty')await db.doc('properties/audit').set(JSON.parse(JSON.stringify({...item,id:'audit',title:marker,approvalStatus:state})))
@@ -28,12 +28,25 @@ await p.waitForTimeout(2000)
 const f=p.locator('form').filter({has:p.locator('#hero-search-query')})
 const labels=await f.locator('button').allTextContents()
 assert.equal(labels[1],state==='approved'?'Аренда жилья1':'Аренда жилья')
+assert.equal(labels[2],state==='approved'?'Покупка и ROI1':'Покупка и ROI')
 assert.equal(labels[3],'Яхты и туры')
 console.log(state,'requests',reads,'errors',errors,'modes',await f.locator('button').allTextContents().then(a=>a.slice(0,5)))
 await p.locator('#hero-search-query').fill(marker)
 await p.waitForTimeout(700)
-assert.equal(await p.getByText(marker,{exact:true}).count(),state==='approved'?1:0)
-console.log('visible', await p.locator('button span.truncate').filter({hasText:marker}).count(),await p.getByText(marker,{exact:true}).count())
+// This single fixture is both rentable and for resale. Validate each route independently.
+const expected=state==='approved'?1:0
+const published=await db.collection('properties').where('approvalStatus','==','approved').get()
+assert.deepEqual(published.docs.map(d=>d.id),expected?['audit']:[])
+const result=p.getByText(marker,{exact:true})
+assert.equal(await result.count(),2*expected)
+for(const mode of [/^Аренда жилья/, /^Покупка и ROI/, /^Яхты и туры/, /^Сервисы и авто/]){
+  await f.getByRole('button',{name:mode}).first().click()
+  await p.waitForTimeout(350)
+  const count=await result.count()
+  assert.equal(count,mode.test(labels[1])||mode.test(labels[2])?expected:0,mode.source)
+  console.log(state,mode.source,count)
+}
+assert.equal(errors,0)
 }
 await p.locator('form').getByRole('button',{name:/^Покупка и ROI/}).last().click()
 await p.locator('#hero-search-query').fill('')

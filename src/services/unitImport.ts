@@ -153,7 +153,8 @@ export async function applyUnitImport(input: ApplyInput): Promise<ApplyResult> {
   const toWrite = applicableChanges(input.diff, input.skipPriceJumps);
   const byId = new Map(input.existing.map((u) => [u.id, u]));
   const touched = new Set(toWrite.map((c) => c.unitId).filter(Boolean) as string[]);
-  const stampOnly = input.confirmedUnitIds.filter((id) => !touched.has(id) && byId.has(id));
+  const unchanged = new Set(input.diff.changes.filter(c => c.kind === 'unchanged').map(c => c.unitId));
+  const stampOnly = input.confirmedUnitIds.filter((id) => unchanged.has(id) && !touched.has(id) && byId.has(id));
   const total = toWrite.length + stampOnly.length;
   let done = 0;
   try {
@@ -212,12 +213,13 @@ function writeChange(
 ): void {
   if (c.kind === 'new' && c.draft) {
     const d = c.draft;
-    const id = bulkUnitId(input.buildingId || 'main', d.code);
+    const buildingId = c.buildingId || input.buildingId;
+    const id = bulkUnitId(buildingId || 'main', d.code);
     batch.set(doc(db, 'properties', pid, 'units', id), {
       id,
       propertyId: pid,
       ownerId: input.ownerId,
-      ...(input.buildingId ? { buildingId: cleanId(input.buildingId) } : {}),
+      ...(buildingId ? { buildingId: cleanId(buildingId) } : {}),
       ...(input.phaseId ? { phaseId: cleanId(input.phaseId) } : {}),
       unitCode: d.code,
       ...(d.floor !== undefined ? { floor: d.floor } : {}),

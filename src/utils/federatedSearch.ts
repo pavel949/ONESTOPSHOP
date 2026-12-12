@@ -29,6 +29,8 @@ export interface SearchHit {
 
 export interface SearchSources {
   complexes: PropertyComplex[];
+  saleIds?: Set<string>;
+  serviceIds?: Set<string>;
   stays: StayListing[];
   offerings: CatalogOffering[];
   charters: CharterListing[];
@@ -64,6 +66,10 @@ export function federatedSearch(
 
   for (const c of src.complexes) {
     if (!inDest(c.destinationId)) continue;
+    if (src.saleIds?.has(c.id)) push(
+      {group: 'buy', id: c.id, title: c.title, subtitle: c.area, priceUsd: c.minSalePrice || undefined, priceUnit: 'total'},
+      `${c.area} ${c.developerOrBrand || ''}`
+    );
     push(
       { group: 'rentals', id: c.id, title: c.title, subtitle: String(c.area), image: c.galleryImages?.[0], priceUsd: c.minPricePerNight || undefined, priceUnit: 'night' },
       `${c.area} ${c.developerOrBrand || ''}`
@@ -79,22 +85,22 @@ export function federatedSearch(
   for (const o of src.offerings) {
     if (!inDest(o.destinationId)) continue;
     push(
-      { group: 'experiences', id: o.id, title: o.title, subtitle: String(o.area), image: o.image, priceUsd: o.priceAmount || undefined, priceUnit: 'item' },
-      `${o.area} ${o.verticalId} ${o.description}`
+      { group: src.serviceIds?.has(o.id) ? 'services' : 'experiences', id: o.id, title: opts.isRu && o.titleRu || o.title, subtitle: String(o.area), image: o.image, priceUsd: o.priceAmount || undefined, priceUnit: 'item' },
+      `${o.area} ${o.verticalId} ${o.title} ${o.titleRu || ''} ${o.descriptionRu || ''} ${o.description}`
     );
   }
   for (const ch of src.charters) {
     if (!inDest(ch.destinationId)) continue;
     push(
-      { group: 'experiences', id: ch.id, title: ch.title, subtitle: `${ch.area} · ${ch.category}`, image: ch.image, priceUsd: ch.pricePerDay || undefined, priceUnit: 'day' },
-      `${ch.area} ${ch.category} ${ch.description}`
+      { group: ch.category === 'car' ? 'services' : 'experiences', id: ch.id, title: opts.isRu && ch.titleRu || ch.title, subtitle: `${ch.area} · ${ch.category}`, image: ch.image, priceUsd: ch.pricePerDay || undefined, priceUnit: 'day' },
+      `${ch.area} ${ch.category} ${ch.title} ${ch.titleRu || ''} ${ch.descriptionRu || ''} ${ch.description}`
     );
   }
   for (const p of src.providers) {
     if (!inDest(p.destinationId)) continue;
     push(
-      { group: 'services', id: p.id, title: p.name, subtitle: p.category, priceUsd: p.priceAmount || undefined, priceUnit: 'item' },
-      `${p.category} ${p.description}`
+      { group: 'services', id: p.id, title: opts.isRu && p.nameRu || p.name, subtitle: p.category, priceUsd: p.priceAmount || undefined, priceUnit: 'item' },
+      `${p.category} ${p.name} ${p.nameRu || ''} ${p.descriptionRu || ''} ${p.description}`
     );
   }
   for (const s of src.situations) {

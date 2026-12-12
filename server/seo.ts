@@ -38,7 +38,8 @@ export function buildSitemap(origin: string, projectIds: string[], lastmod?: str
 export function publicOrigin(appUrl: string | undefined, host: string | undefined, protocol: string): string {
   if (appUrl) {
     try {
-      return new URL(appUrl).origin;
+      const url = new URL(appUrl);
+      if (url.protocol === 'https:' || url.protocol === 'http:') return url.origin;
     } catch {
       /* fall through to the request */
     }
@@ -60,11 +61,12 @@ export function registerSeoRoutes(
     try {
       ids = await listProjectIds();
     } catch {
-      ids = [];
+      res.status(503).set('Retry-After', '60').set('Cache-Control', 'no-store').end();
+      return;
     }
     res
       .type('application/xml')
       .set('Cache-Control', 'public, max-age=3600')
-      .send(buildSitemap(publicOrigin(appUrl, req.get('host'), req.protocol), ids, new Date().toISOString().slice(0, 10)));
+      .send(buildSitemap(publicOrigin(appUrl, req.get('host'), req.protocol), ids));
   });
 }

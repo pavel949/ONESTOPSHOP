@@ -1,7 +1,11 @@
 import {
   collection,
   doc,
-  getDocs,
+  getDocsFromServer,
+  documentId,
+  orderBy,
+  startAfter,
+  type QueryDocumentSnapshot,
   limit,
   query,
   serverTimestamp,
@@ -31,6 +35,21 @@ export {
 
 const cleanId = (raw: string): string => raw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
 
+// These reads feed replacement writes. Never compare against an offline or truncated snapshot.
+async function structureRows(propertyId: string, part: 'phases' | 'buildings' | 'units') {
+  const ref = collection(db, 'properties', propertyId, part);
+  const rows: QueryDocumentSnapshot[] = [];
+  const pageSize = 200;
+  while (true) {
+    const cursor = rows[rows.length - 1];
+    const page = await getDocsFromServer(query(
+      ref, orderBy(documentId()), ...(cursor ? [startAfter(cursor)] : []), limit(pageSize)
+    ));
+    rows.push(...page.docs);
+    if (page.size < pageSize) return rows;
+  }
+}
+
 /** Writes phases and buildings; ids that vanished from the draft are deleted. */
 export async function stageStructure(
   batch: WriteBatch,
@@ -39,14 +58,18 @@ export async function stageStructure(
   input: PropertyStructureInput
 ): Promise<void> {
   const [phaseSnap, buildingSnap] = await Promise.all([
-    getDocs(query(collection(db, 'properties', propertyId, 'phases'), limit(40))),
-    getDocs(query(collection(db, 'properties', propertyId, 'buildings'), limit(80))),
+    structureRows(propertyId, 'phases'),
+    structureRows(propertyId, 'buildings'),
   ]);
-  const existingPhases = new Set(phaseSnap.docs.map((d) => d.id));
-  const existingBuildings = new Set(buildingSnap.docs.map((d) => d.id));
+  const existingPhases = new Set(phaseSnap.map((d) => d.id));
+  const existingBuildings = new Set(buildingSnap.map((d) => d.id));
 
+  if (input.phases.length > 20 || input.buildings.length > 40 ||
+      existingPhases.size > 20 || existingBuildings.size > 40) {
+    throw new Error('Project exceeds the studio limit of 20 phases or 40 buildings. No structure changes saved.');
+  }
   const keepPhases = new Set<string>();
-  input.phases.slice(0, 20).forEach((p, i) => {
+  input.phases.forEach((p, i) => {
     const body = buildPhaseBody(propertyId, ownerId, p, i);
     const id = body.id;
     keepPhases.add(id);
@@ -57,7 +80,7 @@ export async function stageStructure(
   for (const id of existingPhases) if (!keepPhases.has(id)) batch.delete(doc(db, 'properties', propertyId, 'phases', id));
 
   const keepBuildings = new Set<string>();
-  input.buildings.slice(0, 40).forEach((b, i) => {
+  input.buildings.forEach((b, i) => {
     const body = buildBuildingBody(propertyId, ownerId, b, i, keepPhases);
     const id = body.id;
     keepBuildings.add(id);
@@ -78,10 +101,10 @@ export async function stageResaleUnits(
   ownerId: string,
   rows: ResaleRow[]
 ): Promise<void> {
-  const snap = await getDocs(query(collection(db, 'properties', propertyId, 'units'), limit(1000)));
+  const snap = await structureRows(propertyId, 'units');
   // Only the studio's own one-unit-per-layout rows are managed here. Bulk-created units
   // (ids starting with "u_") must survive an edit of the project in the studio.
-  const existing = new Set(snap.docs.map((d) => d.id).filter((id) => id.endsWith('_unit')));
+  const existing = new Set(snap.filter(d => d.data().typeId && d.id === cleanId(d.data().typeId + '_unit')).map(d => d.id));
   const keep = new Set<string>();
 
   for (const r of rows) {
@@ -101,14 +124,14 @@ export async function fetchPropertyStructure(propertyId: string): Promise<Proper
   const id = cleanId(propertyId);
   try {
     const [phases, buildings, units] = await Promise.all([
-      getDocs(query(collection(db, 'properties', id, 'phases'), limit(40))),
-      getDocs(query(collection(db, 'properties', id, 'buildings'), limit(80))),
-      getDocs(query(collection(db, 'properties', id, 'units'), limit(1000))),
+      structureRows(id, 'phases'),
+      structureRows(id, 'buildings'),
+      structureRows(id, 'units'),
     ]);
     return {
-      phases: phases.docs.map((d) => d.data() as ProjectPhase).sort((a, b) => a.order - b.order),
-      buildings: buildings.docs.map((d) => d.data() as ProjectBuilding),
-      units: units.docs.map((d) => d.data() as PhysicalUnit),
+      phases: phases.map((d) => d.data() as ProjectPhase).sort((a, b) => a.order - b.order),
+      buildings: buildings.map((d) => d.data() as ProjectBuilding),
+      units: units.map((d) => d.data() as PhysicalUnit),
     };
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, `properties/${id}/structure`);
@@ -135,9 +158,13 @@ export async function writeBulkUnits(
   const pid = cleanId(propertyId);
   const path = `properties/${pid}/units`;
   try {
-    const snap = await getDocs(query(collection(db, 'properties', pid, 'units'), limit(1000)));
-    const existing = new Set(snap.docs.map((d) => d.id));
-    const fresh = drafts.filter((d) => !existing.has(d.id));
+    const snap = await structureRows(pid, 'units');
+    const existing = new Set(snap.map((d) => d.id));
+    const fresh = drafts.filter((d) => {
+      if (existing.has(d.id)) return false;
+      existing.add(d.id);
+      return true;
+    });
     let done = 0;
     for (let i = 0; i < fresh.length; i += BULK_CHUNK) {
       const batch = writeBatch(db);

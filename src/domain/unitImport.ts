@@ -1,4 +1,5 @@
 import type { DealStage, PhysicalUnit, SaleOffer, Tenure, UnitOffer } from '../types';
+import { bulkUnitId } from './bulkUnits';
 import { dealHoldsUnit } from './deals';
 
 /**
@@ -132,18 +133,20 @@ export function normalizeStatus(raw: string | undefined): ImportStatus | undefin
 /** "USD 1,250,000", "1 250 000", "฿12.5M", "1.2m" -> number; undefined if not a plain price. */
 export function parsePrice(raw: string | undefined): number | undefined {
   if (!raw) return undefined;
-  let v = raw.toLowerCase().replace(/[^\d.,mk\s]/g, '').trim();
-  if (!v) return undefined;
-  let mult = 1;
-  if (/m$/.test(v)) mult = 1_000_000;
-  else if (/k$/.test(v)) mult = 1_000;
-  v = v.replace(/[mk]/g, '').replace(/\s/g, '');
-  if (!v) return undefined;
-  // "1,250,000" thousands vs "1250,50" decimal comma
-  if (/,\d{1,2}$/.test(v) && !/\./.test(v)) v = v.replace(',', '.');
-  else v = v.replace(/,/g, '');
-  const n = Number(v) * mult;
-  return Number.isFinite(n) && n > 0 ? Math.round(n) : undefined;
+  // Validate the whole cell. Stripping unknown characters turns ranges and negative prices into valid prices.
+  const amount = raw.trim().replace(/^(?:USD|THB|EUR|GBP|RUB|CNY|JPY|AED|IDR|SGD|AUD|CAD|[$€£฿₽¥])\s*|\s*(?:USD|THB|EUR|GBP|RUB|CNY|JPY|AED|IDR|SGD|AUD|CAD|[$€£฿₽¥])$/i, '');
+  const match = amount.match(/^(\d[\d.,\s]*?)\s*([mk]?)$/i);
+  if (!match) return undefined;
+  const [, digits, suffix] = match;
+  let value: string;
+  if (/^\d+(?:[.,]\d{1,2})?$/.test(digits)) value = digits.replace(',', '.');
+  else if (/^\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/.test(digits)) value = digits.replace(/,/g, '');
+  else if (/^\d{1,3}(?:\.\d{3})+,\d{1,2}$/.test(digits)) value = digits.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(?:\s\d{3})+(?:[.,]\d{1,2})?$/.test(digits)) value = digits.replace(/\s/g, '').replace(',', '.');
+  else return undefined;
+  const scale = suffix.toLowerCase() === 'm' ? 1_000_000 : suffix ? 1000 : 1;
+  const price = Math.round(Number(value) * scale);
+  return Number.isSafeInteger(price) && price > 0 ? price : undefined;
 }
 
 function parseNum(raw: string | undefined): number | undefined {
@@ -181,7 +184,8 @@ export function rowsFromTable(table: string[][], mapping: ColumnMapping, opts: P
   const errors: string[] = [];
   if (mapping.code === undefined) return { rows, errors: ['no_code_column'] };
   if (table.length > IMPORT_MAX_ROWS) return { rows, errors: ['too_many_rows'] };
-  const rate = opts.priceToUsd && opts.priceToUsd > 0 ? opts.priceToUsd : 1;
+  const rate = opts.priceToUsd ?? 1;
+  if (!Number.isFinite(rate) || rate <= 0) return { rows, errors: ['invalid_exchange_rate'] };
   const get = (r: string[], f: ImportField) => (mapping[f] === undefined ? undefined : r[mapping[f]!]);
   const seen = new Set<string>();
   table.forEach((r, i) => {
@@ -203,6 +207,7 @@ export function rowsFromTable(table: string[][], mapping: ColumnMapping, opts: P
       const p = parsePrice(priceRaw);
       if (p === undefined) return void errors.push(`row ${line}: price "${priceRaw}"`);
       priceUsd = Math.round(p * rate);
+      if (!Number.isSafeInteger(priceUsd) || priceUsd < 1) return void errors.push(`row ${line}: price`);
     }
     const num = (f: ImportField, min: number, max: number): number | undefined | 'bad' => {
       const raw = get(r, f);
@@ -255,6 +260,7 @@ export interface UnitChange {
   patch?: Partial<Pick<PhysicalUnit, 'status' | 'floor' | 'bedrooms' | 'bathrooms' | 'areaSqm' | 'viewType'>>;
   newPriceUsd?: number;
   /** Draft for `new`. */
+  buildingId?: string;
   draft?: ImportRow;
 }
 
@@ -302,12 +308,17 @@ const lc = (s: string | undefined) => (s ?? '').trim().toLowerCase();
 export function diffUnits(rows: ImportRow[], ctx: DiffContext): ImportDiff {
   const changes: UnitChange[] = [];
   const touched = new Set<string>();
+  const occupied = new Set(ctx.existing.map(u => u.id));
+  const pending = new Map<string, UnitChange>();
 
   const scoped = (u: PhysicalUnit, buildingId: string | undefined) => (buildingId ? u.buildingId === buildingId : true);
 
   for (const row of rows) {
-    const buildingId = row.building ? ctx.buildingByLabel?.[lc(row.building)] ?? ctx.buildingId : ctx.buildingId;
-    if (row.building && !ctx.buildingByLabel?.[lc(row.building)] && !ctx.buildingId) {
+    const label = lc(row.building);
+    const mapped = Object.prototype.hasOwnProperty.call(ctx.buildingByLabel ?? {}, label)
+      ? ctx.buildingByLabel?.[label] : undefined;
+    const buildingId = label ? mapped : ctx.buildingId;
+    if (label && (!buildingId || (ctx.buildingId && buildingId !== ctx.buildingId))) {
       changes.push({ kind: 'blocked', code: row.code, line: row.line, note: 'no_building' });
       continue;
     }
@@ -319,7 +330,19 @@ export function diffUnits(rows: ImportRow[], ctx: DiffContext): ImportDiff {
     const unit = matches[0];
     if (!unit) {
       if (ctx.allowNew) {
-        changes.push({ kind: 'new', code: row.code, line: row.line, draft: row, statusTo: row.status ?? 'available', newPriceUsd: row.priceUsd });
+        const id = bulkUnitId(buildingId || 'main', row.code);
+        const prior = pending.get(id);
+        if (occupied.has(id) || prior) {
+          if (prior) {
+            prior.kind = 'blocked';
+            prior.note = 'ambiguous';
+          }
+          changes.push({ kind: 'blocked', code: row.code, line: row.line, note: 'ambiguous' });
+          continue;
+        }
+        const change: UnitChange = { kind: 'new', buildingId, code: row.code, line: row.line, draft: row, statusTo: row.status ?? 'available', newPriceUsd: row.priceUsd };
+        pending.set(id, change);
+        changes.push(change);
       } else {
         changes.push({ kind: 'blocked', code: row.code, line: row.line });
       }
@@ -335,7 +358,8 @@ export function diffUnits(rows: ImportRow[], ctx: DiffContext): ImportDiff {
     // status: a held unit keeps its status unless the sheet moves it forward to sold
     if (row.status && row.status !== unit.status) {
       if (held && row.status !== 'sold') {
-        note = 'held_by_deal';
+        changes.push({ ...change, kind: 'blocked', note: 'held_by_deal' });
+        continue;
       } else {
         patch.status = row.status;
         change.statusFrom = unit.status;
@@ -366,7 +390,6 @@ export function diffUnits(rows: ImportRow[], ctx: DiffContext): ImportDiff {
       }
       if (kind === 'unchanged' && Object.keys(patch).length) kind = 'details';
     }
-    if (note === 'held_by_deal' && kind === 'unchanged') kind = 'blocked';
     change.kind = kind;
     if (note) change.note = note;
     if (Object.keys(patch).length) change.patch = patch;

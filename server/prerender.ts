@@ -21,8 +21,19 @@ export interface ProjectSummary {
 
 const SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
 const KNOWN_TABS = new Set<string>(['home', ...PUBLIC_TABS]);
-const PLACE = 'Phuket';
-const COUNTRY = 'Thailand';
+const PRIVATE_TABS = new Set(['consoles', 'crm-profile', 'destination-config']);
+
+export function notFound(req: Request, res: Response): void {
+  res.status(404).set('X-Robots-Tag', 'noindex').set('Cache-Control', 'no-store');
+  if (req.path.startsWith('/api/')) {
+    res.json({ error: 'Not found' });
+    return;
+  }
+  const en = req.query.lang === 'en';
+  res.type('html').send(`<!doctype html><html lang="${en ? 'en' : 'ru'}"><meta charset="utf-8">
+    <title>404 · One-Stop Abroad</title><h1>${en ? 'Page not found' : 'Страница не найдена'}</h1>
+    <a href="/?lang=${en ? 'en' : 'ru'}">${en ? 'Home' : 'На главную'}</a></html>`);
+}
 
 export function escapeHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -47,10 +58,10 @@ export function normalizeRequest(q: PageRequest): { tab: MetaTab; lang: 'ru' | '
   return { tab, lang: q.lang === 'ru' ? 'ru' : 'en', projectId };
 }
 
-const h1For = (tab: MetaTab, lang: 'ru' | 'en'): string => {
+const h1For = (tab: MetaTab, lang: 'ru' | 'en', place = 'Phuket'): string => {
   const ru = lang === 'ru';
   const map: Partial<Record<MetaTab, [string, string]>> = {
-    home: [`${PLACE}: жильё, впечатления и сервисы`, `${PLACE}: stays, experiences and services`],
+    home: [`${place}: жильё, впечатления и сервисы`, `${place}: stays, experiences and services`],
     stays: ['Аренда жилья', 'Stays'],
     experiences: ['Впечатления', 'Experiences'],
     services: ['Сервисы для жизни на острове', 'Services for island life'],
@@ -70,13 +81,19 @@ function setTag(html: string, pattern: RegExp, replacement: string): string {
 export function renderPage(template: string, origin: string, req: PageRequest, project?: ProjectSummary | null): string {
   const { tab, lang, projectId } = normalizeRequest(req);
   const useProject = projectId && project && project.id === projectId ? project : undefined;
-  const meta = pageMeta(tab, lang, PLACE, COUNTRY, useProject?.title);
+  const place = req.dest === 'bali' ? 'Bali' : req.dest === 'chiang_mai' ? 'Chiang Mai' : 'Phuket';
+  const meta = pageMeta(tab, lang, place, place === 'Bali' ? 'Indonesia' : 'Thailand', useProject?.title);
   const description = useProject?.description ? useProject.description.slice(0, 280) : meta.description;
   const qs = new URLSearchParams();
   if (tab !== 'home') qs.set('tab', tab);
   if (useProject) qs.set('project', useProject.id);
-  if (lang === 'ru') qs.set('lang', 'ru');
-  const url = `${origin}/${qs.toString() ? `?${qs.toString()}` : ''}`;
+  if (req.dest && req.dest !== 'phuket' && SAFE_ID.test(req.dest)) qs.set('dest', req.dest);
+  const forLang = (language: string) => {
+    const params = new URLSearchParams(qs);
+    params.set('lang', language);
+    return `${origin}/?${params}`;
+  };
+  const url = forLang(lang);
 
   const title = escapeHtml(meta.title);
   const desc = escapeHtml(description);
@@ -92,16 +109,23 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
   html = setTag(html, /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/>/, `<meta name="twitter:title" content="${title}" />`);
   html = setTag(html, /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/>/, `<meta name="twitter:description" content="${desc}" />`);
 
-  let extraHead = '';
+  // Replace the template's static preview URL and unsupported payment promises.
+  html = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, () =>
+    `<script type="application/ld+json">${jsonLd({
+      '@context': 'https://schema.org', '@type': 'WebSite', name: 'One-Stop Abroad', url: origin + '/',
+    })}</script>`);
+  let extraHead = ['ru', 'en'].map(language =>
+    `<link rel="alternate" hreflang="${language}" href="${escapeHtml(forLang(language))}" />`).join('\n');
+
   if (useProject) {
-    extraHead = `<script type="application/ld+json">${jsonLd({
+    extraHead += `<script type="application/ld+json">${jsonLd({
       '@context': 'https://schema.org',
       '@type': 'Residence',
       name: useProject.title,
       description,
       url,
       ...(useProject.image && /^https:\/\//.test(useProject.image) ? { image: useProject.image } : {}),
-      address: { '@type': 'PostalAddress', addressLocality: useProject.area || PLACE, addressCountry: 'TH' },
+      address: { '@type': 'PostalAddress', addressLocality: useProject.area || place, addressCountry: place === 'Bali' ? 'ID' : 'TH' },
       ...(useProject.minSalePriceUsd && useProject.minSalePriceUsd > 0
         ? { offers: { '@type': 'Offer', priceCurrency: 'USD', price: Math.round(useProject.minSalePriceUsd) } }
         : {}),
@@ -109,7 +133,7 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
   }
   if (extraHead) html = html.replace('</head>', () => `${extraHead}\n  </head>`);
 
-  const h1 = escapeHtml(useProject ? useProject.title : h1For(tab, lang));
+  const h1 = escapeHtml(useProject ? useProject.title : h1For(tab, lang, place));
   const extra = useProject
     ? [useProject.developer, useProject.area, useProject.completionQuarter].filter(Boolean).map((x) => escapeHtml(String(x))).join(' · ')
     : '';
@@ -140,20 +164,30 @@ export function registerPrerender(
   loadProject: (id: string) => Promise<ProjectSummary | null>,
   appUrl: string | undefined
 ): void {
-  app.get('/', async (req: Request, res: Response, next) => {
+  app.get(['/', '/index.html'], async (req: Request, res: Response, next) => {
     try {
       const origin = publicOrigin(appUrl, req.get('host'), req.protocol);
       const q = { dest: String(req.query.dest ?? ''), tab: String(req.query.tab ?? ''), lang: String(req.query.lang ?? 'ru'), project: String(req.query.project ?? '') };
       const { projectId } = normalizeRequest(q);
+      const isPrivate = PRIVATE_TABS.has(q.tab) || Boolean(req.query.checkout || req.query.session_id);
+      if ((q.tab && !KNOWN_TABS.has(q.tab) && !PRIVATE_TABS.has(q.tab)) || (q.project && !projectId)) {
+        return notFound(req, res);
+      }
       let project: ProjectSummary | null = null;
       if (projectId) {
         try {
           project = await loadProject(projectId);
         } catch {
-          project = null;
+          // No authoritative lookup. Keep client-side recovery available and allow a later crawl.
+          res.status(503).set('Retry-After', '60').set('Cache-Control', 'no-store')
+            .type('html').send(renderPage(await readTemplate(), origin, q));
+          return;
         }
+        if (!project || project.id !== projectId) return notFound(req, res);
       }
-      res.type('html').set('Cache-Control', 'public, max-age=300').send(renderPage(await readTemplate(), origin, q, project));
+      if (isPrivate) res.set('X-Robots-Tag', 'noindex, nofollow');
+      res.type('html').set('Cache-Control', isPrivate || projectId ? 'private, no-store' : 'public, max-age=300')
+        .send(renderPage(await readTemplate(), origin, q, project));
     } catch (err) {
       next(err);
     }

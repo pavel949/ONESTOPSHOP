@@ -1,0 +1,20 @@
+[
+  {
+    "id": "reply inside thread",
+    "actual": true,
+    "expected": true,
+    "pass": true
+  },
+  {
+    "id": "close",
+    "actual": "closed",
+    "expected": "closed",
+    "pass": true
+  },
+  {
+    "id": "no repeated close",
+    "actual": 0,
+    "expected": 0,
+    "pass": true
+  }
+]

@@ -1,3 +1,4 @@
+import { experienceVertical } from '../domain/market';
 import { fetchResourcesLockedOn, inventoryResourceId } from '../services/inventory';
 import React, { useState, useMemo, useEffect } from 'react';
 import MarketplacePageHeader from './MarketplacePageHeader';
@@ -204,7 +205,7 @@ export default function ExperiencesAndCatalog({
   const experienceVerticals = useMemo(
     () =>
       verticals.filter(
-        (v) => v.isActive && (v.group === 'experiences' || v.group === 'mobility' || v.group === 'custom')
+        experienceVertical
       ),
     [verticals]
   );
@@ -224,20 +225,18 @@ export default function ExperiencesAndCatalog({
 
   // "Free on this date": yachts with a night already booked that day are hidden.
   const [dateFilter, setDateFilter] = useState('');
-  const [busyOnDate, setBusyOnDate] = useState<Set<string>>(new Set());
+  const [availability, setAvailability] = useState<{date: string; busy: Set<string> | null}>();
+  const busyOnDate = availability?.date === dateFilter ? availability.busy : undefined;
   useEffect(() => {
     let live = true;
-    if (!dateFilter) {
-      setBusyOnDate(new Set());
-      return;
-    }
+    setAvailability(undefined);
+    if (!dateFilter) return;
     fetchResourcesLockedOn(dateFilter)
-      .then((set) => live && setBusyOnDate(set))
-      .catch(() => live && setBusyOnDate(new Set()));
-    return () => {
-      live = false;
-    };
+      .then(busy => live && setAvailability({date: dateFilter, busy}))
+      .catch(() => live && setAvailability({date: dateFilter, busy: null}));
+    return () => { live = false; };
   }, [dateFilter]);
+
   const [minGuests, setMinGuests] = useState(0);
   const [capacityFilter, setCapacityFilter] = useState<'all' | '1-2' | '3-6' | '7-12' | '12+'>('all');
   const [pricingScopeFilter, setPricingScopeFilter] = useState<'all' | 'private_group' | 'per_guest'>('all');
@@ -335,6 +334,7 @@ export default function ExperiencesAndCatalog({
       if (pricingScopeFilter === 'per_guest' && o.pricingUnit !== 'per_person') return false;
       if (pricingScopeFilter === 'private_group' && o.pricingUnit === 'per_person') return false;
 
+      if (dateFilter && (!busyOnDate || busyOnDate.has(inventoryResourceId(o.id)))) return false;
       if (o.capacity < minGuests) return false;
       if (capacityFilter === '1-2' && o.capacity < 1) return false;
       if (capacityFilter === '3-6' && o.capacity < 3) return false;
@@ -349,7 +349,7 @@ export default function ExperiencesAndCatalog({
       }
 
       if (q) {
-        const hay = `${o.title} ${o.description} ${o.subcategory} ${o.area} ${o.highlights?.join(' ') || ''}`.toLowerCase();
+        const hay = `${o.title} ${o.titleRu || ''} ${o.descriptionRu || ''} ${o.highlightsRu?.join(' ') || ''} ${o.description} ${o.subcategory} ${o.area} ${o.highlights?.join(' ') || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -360,7 +360,7 @@ export default function ExperiencesAndCatalog({
     if (sortBy === 'capacity_desc') return [...list].sort((a, b) => b.capacity - a.capacity);
     return list;
   }, [
-    scopedOfferings,
+    scopedOfferings, dateFilter, busyOnDate,
     selectedVerticalId,
     selectedSubcategory,
     inHouseOnly,
@@ -382,9 +382,9 @@ export default function ExperiencesAndCatalog({
       if (capacityFilter === '7-12' && c.capacity < 7) return false;
       if (capacityFilter === '12+' && c.capacity < 12) return false;
       if (pricingScopeFilter === 'per_guest') return false;
-      if (dateFilter && busyOnDate.has(inventoryResourceId(c.id))) return false;
+      if (dateFilter && (!busyOnDate || busyOnDate.has(inventoryResourceId(c.id)))) return false;
       if (q) {
-        const hay = `${c.title} ${c.area} ${c.specs} ${c.description}`.toLowerCase();
+        const hay = `${c.title} ${c.titleRu || ''} ${c.descriptionRu || ''} ${c.area} ${c.specs} ${c.description}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -840,7 +840,11 @@ export default function ExperiencesAndCatalog({
       </div>
 
       {/* Empty State when filters return 0 results */}
-      {filteredOfferings.length === 0 && !(showChartersSection && scopedCharters.length > 0) && (
+      {dateFilter && !busyOnDate ? (
+        <p role="status">{busyOnDate === null
+          ? t('Не удалось проверить доступность. Выберите дату заново.', 'Availability unavailable. Select the date again.')
+          : t('Проверяем доступность…', 'Checking availability…')}</p>
+      ) : filteredOfferings.length === 0 && !(showChartersSection && scopedCharters.length > 0) && (
         <div className="bg-white border border-dashed border-[#14171A]/[0.15] rounded-2xl p-10 text-center space-y-3">
           <p className="text-sm font-semibold text-[#14171A]">
             {t(

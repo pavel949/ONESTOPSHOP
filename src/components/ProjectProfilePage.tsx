@@ -826,10 +826,10 @@ export default function ProjectProfilePage({
             </h1>
 
             <div className="flex flex-wrap items-center gap-4 text-xs text-[#424950]">
-              <span className="inline-flex items-center gap-1 font-semibold tabular-nums">
+              {project.rating > 0 && (<span className="inline-flex items-center gap-1 font-semibold tabular-nums">
                 <Star className="w-4 h-4 fill-[#E5B84B] text-[#0F4C4C]" />
                 {project.rating.toFixed(2)}
-              </span>
+              </span>)}
               <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-[#0F4C4C]">
                 <Layers className="w-3.5 h-3.5" />
                 {t(

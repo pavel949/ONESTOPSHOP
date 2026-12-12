@@ -6,6 +6,7 @@ import {
   documentId,
   endAt,
   getDocs,
+  getDocsFromServer,
   limit,
   orderBy,
   query,
@@ -137,6 +138,6 @@ export function isPermissionConflict(err: unknown): boolean {
  */
 export async function fetchResourcesLockedOn(date: string): Promise<Set<string>> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return new Set();
-  const snap = await getDocs(query(collection(db, 'inventoryLocks'), where('slot', '==', date), limit(800)));
+  const snap = await getDocsFromServer(query(collection(db, 'inventoryLocks'), where('slot', '==', date)));
   return new Set(snap.docs.map((d) => String(d.data().resourceId).replace(/_u\d+$/, '')));
 }

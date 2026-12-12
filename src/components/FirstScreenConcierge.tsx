@@ -320,7 +320,7 @@ export default function FirstScreenConcierge({
           >
             {/* Top Mini Intent Switcher inside Capsule */}
             <div className="flex flex-wrap items-center justify-between gap-2 px-2 pt-0.5">
-              <div className="flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none]">
+              <div className="flex max-w-full flex-wrap items-center gap-1 pb-0.5">
                 {[
                   { id: 'all' as const, label: t('Везде', 'Everything') },
                   { id: 'rent' as const, label: t('Аренда жилья', 'Rent Homes') },
@@ -335,7 +335,7 @@ export default function FirstScreenConcierge({
                       type="button"
                       aria-pressed={marketMode === tab.id}
                       onClick={() => setMarketMode(tab.id)}
-                      className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`px-1 sm:px-3 py-1.5 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors cursor-pointer ${
                         marketMode === tab.id
                           ? 'bg-[#0F4C4C] text-white'
                           : 'text-[#5E666E] hover:text-[#14171A] hover:bg-[#FAF8F4]'
@@ -343,7 +343,7 @@ export default function FirstScreenConcierge({
                     >
                       {tab.label}
                       {typeof n === 'number' && n > 0 && (
-                        <span className={`ml-1.5 font-mono text-[10px] ${marketMode === tab.id ? 'text-white/70' : 'text-[#8A929A]'}`}>{n}</span>
+                        <span className={`ml-1.5 font-mono text-[10px] ${marketMode === tab.id ? 'text-white' : 'text-[#5E666E]'}`}>{n}</span>
                       )}
                     </button>
                   );
@@ -566,7 +566,7 @@ export default function FirstScreenConcierge({
                     aria-pressed={buy.advise}
                     onClick={() => setBuy(buy.advise ? EMPTY_BUY_CRITERIA : { ...EMPTY_BUY_CRITERIA, advise: true })}
                     className={`px-3 py-1 rounded-full border text-xs font-semibold cursor-pointer ${
-                      buy.advise ? 'bg-[#A57A22] border-[#A57A22] text-white' : 'bg-[#E9C978]/25 border-[#E9C978] text-[#7A5A12] hover:bg-[#E9C978]/45'
+                      buy.advise ? 'bg-[#80601B] border-[#80601B] text-white' : 'bg-[#E9C978]/25 border-[#E9C978] text-[#7A5A12] hover:bg-[#E9C978]/45'
                     }`}
                   >
                     {t('Не знаю — посоветуйте', 'Not sure — recommend for me')}

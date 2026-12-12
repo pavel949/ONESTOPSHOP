@@ -1,0 +1,50 @@
+[
+  {
+    "id": "html lang after switch",
+    "actual": "en",
+    "expected": "en",
+    "pass": true
+  },
+  {
+    "id": "html lang after reload",
+    "actual": "en",
+    "expected": "en",
+    "pass": true
+  },
+  {
+    "id": "mobile summary",
+    "actual": true,
+    "expected": true,
+    "pass": true
+  },
+  {
+    "id": "desktop after resize",
+    "actual": "12-26 → 01-02 · 4 гост.",
+    "expected": "12-26 → 01-02 · 4 гост.",
+    "pass": true
+  },
+  {
+    "id": "favorite retained",
+    "actual": 1,
+    "expected": 1,
+    "pass": true
+  },
+  {
+    "id": "gallery next",
+    "actual": true,
+    "expected": true,
+    "pass": true
+  },
+  {
+    "id": "reviews in database",
+    "actual": 0,
+    "expected": 0,
+    "pass": true
+  },
+  {
+    "id": "no invented rating",
+    "actual": false,
+    "expected": false,
+    "pass": true
+  }
+]

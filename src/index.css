@@ -125,7 +125,15 @@
 .launch-home img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.57); }
 .launch-home div { position: relative; padding: clamp(1.5rem, 4vw, 3rem); max-width: 48rem; }
 .launch-home h1 { font: 800 clamp(30px,4vw,48px)/1.1 var(--font-display); margin-bottom: 1rem; }
-@media (max-width: 639px) { .launch-home { min-height: 600px; margin-top: 4.4rem; } }
+@media (max-width: 639px) { .launch-home { min-height: 41rem; margin-top: 4.4rem; } }
 
 .launch-home nav { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.5rem; }
 .launch-home a { padding: .75rem 1rem; border-radius: .75rem; background: #fff; color: #0f4c4c; font-weight: 600; }
+
+/* Accessible copy on the light surfaces used by catalogue cards and the footer.
+   Preserve decorative borders, icons and badges in the original palette. */
+@layer utilities {
+  .text-\[\#A57A22\]:not(svg) { color: #80601b; }
+  .text-\[\#8A929A\]:not(svg),
+  .text-\[\#7C848D\]:not(svg) { color: var(--text-secondary); }
+}

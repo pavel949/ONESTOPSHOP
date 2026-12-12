@@ -422,23 +422,24 @@ export default function CrmProfileHub({
   const completedTasksCount = relocationTasks.filter((tk) => tk.status === 'completed').length;
   const savedTotal = savedComplexes.length + savedStays.length;
 
-  const handleDownloadBookingReceipt = (bk: BookingRecord, inv?: Invoice) => {
+  const handleDownloadBookingReceipt = (bk: BookingRecord, inv: Invoice) => {
+    if (inv.status !== 'paid' || inv.referenceId !== bk.id || inv.userId !== bk.userId) return;
     const lines = [
       '=============================================',
       '        ONE-STOP ABROAD PLATFORM',
-      '        ESCROW BOOKING RECEIPT',
+      '        BOOKING PAYMENT RECORD',
       '=============================================',
       `Booking ID: ${bk.id}`,
-      `Receipt #: ${bk.receiptNumber || inv?.receiptNumber || inv?.id || 'ON-FILE'}`,
-      `Payment Ref: ${bk.paymentReference || inv?.paymentReference || 'N/A'}`,
-      `Payment Method: ${(bk.paymentMethod || inv?.paymentMethod || 'card').toUpperCase()}`,
+      `Receipt #: ${bk.receiptNumber || inv.receiptNumber || inv.id || 'ON-FILE'}`,
+      `Payment Ref: ${bk.paymentReference || inv.paymentReference || 'N/A'}`,
+      `Payment Method: ${(bk.paymentMethod || inv.paymentMethod || 'N/A').toUpperCase()}`,
       `Guest: ${bk.clientName} (${bk.clientEmail})`,
       `Property / Asset: ${bk.stayTitle}`,
       `Check-In: ${bk.checkInDate} (${bk.durationMonths} ${bk.durationUnit === 'days' ? 'nights/days' : 'months'})`,
       `Booking Status: ${enumLabel(bk.status, t).toUpperCase()}`,
-      `Invoice Status: ${(inv?.status || 'escrow').toUpperCase()}`,
+      `Invoice Status: ${inv.status.toUpperCase()}`,
       '---------------------------------------------',
-      `Total Charged: $${bk.totalAmount.toLocaleString()} USD`,
+      `Total Charged: $${inv.amount.toLocaleString()} USD`,
       ...(bk.promoCode ? [`Promo Applied: ${bk.promoCode} (-$${bk.promoDiscountAmount || 0} USD)`] : []),
       '=============================================',
     ].join('\n');
@@ -801,7 +802,7 @@ export default function CrmProfileHub({
                             {(bk.receiptNumber || linkedInv?.receiptNumber || bk.paymentMethod || linkedInv?.paymentMethod) && (
                               <span className="text-[11px] text-[#5E666E] font-mono mt-0.5 block">
                                 {bk.receiptNumber || linkedInv?.receiptNumber || linkedInv?.id} ·{' '}
-                                {(bk.paymentMethod || linkedInv?.paymentMethod || 'card').replace('_', ' ')}
+                                {(bk.paymentMethod || linkedInv?.paymentMethod || '—').replace('_', ' ')}
                                 {bk.promoCode ? ` · ${bk.promoCode}` : ''}
                               </span>
                             )}
@@ -1131,14 +1132,16 @@ export default function CrmProfileHub({
                               <span>{t('Оплатить счёт сейчас', 'Pay Invoice Now')}</span>
                             </button>
                           )}
-                          <button
-                            type="button"
-                            onClick={() => handleDownloadBookingReceipt(bk, linkedInv)}
-                            className="px-3 py-1.5 bg-white hover:border-[#0F4C4C] border border-[#14171A]/[0.12] rounded-lg text-[#14171A] font-medium cursor-pointer inline-flex items-center gap-1 transition-colors whitespace-nowrap"
-                          >
-                            <Download className="w-3 h-3 text-[#0F4C4C]" />
-                            <span>{t('Чек', 'Receipt')}</span>
-                          </button>
+                          {linkedInv?.status === 'paid' && (
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadBookingReceipt(bk, linkedInv)}
+                              className="px-3 py-1.5 bg-white hover:border-[#0F4C4C] border border-[#14171A]/[0.12] rounded-lg text-[#14171A] font-medium cursor-pointer inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                            >
+                              <Download className="w-3 h-3 text-[#0F4C4C]" />
+                              <span>{t('Чек', 'Receipt')}</span>
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() =>

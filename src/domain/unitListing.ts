@@ -29,6 +29,9 @@ export interface UnitListingInput {
 export type ListingError =
   | 'unit_code'
   | 'area'
+  | 'rooms'
+  | 'price'
+  | 'duration'
   | 'no_offer'
   | 'nightly_not_allowed'
   | 'tenure_not_allowed'
@@ -72,8 +75,13 @@ export function buildListingBody(params: {
   const errors: ListingError[] = [];
   const code = input.unitCode.trim();
   if (!code || code.length > 32) errors.push('unit_code');
-  if (!(input.areaSqm >= 1)) errors.push('area');
-  if (input.floor !== undefined && (input.floor < 0 || input.floor > 200)) errors.push('floor');
+  if (!Number.isFinite(input.areaSqm) || input.areaSqm < 1 || input.areaSqm > 100000) errors.push('area');
+  if ([input.bedrooms, input.bathrooms].some(n => !Number.isFinite(n) || n < 0 || n > 50)) errors.push('rooms');
+  const prices = [input.salePrice, input.pricePerMonth, input.pricePerNight];
+  if (prices.some(n => n !== 0 && (!Number.isSafeInteger(Math.round(n)) || Math.round(n) < 1))) errors.push('price');
+  if ((input.pricePerNight > 0 || input.pricePerMonth > 0) &&
+      (!Number.isSafeInteger(input.minStayDays) || input.minStayDays < 1)) errors.push('duration');
+  if (input.floor !== undefined && (!Number.isInteger(input.floor) || input.floor < 0 || input.floor > 200)) errors.push('floor');
 
   const offers: UnitOffer[] = [];
 

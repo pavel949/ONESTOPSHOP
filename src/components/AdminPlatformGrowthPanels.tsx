@@ -691,7 +691,7 @@ export default function AdminPlatformGrowthPanels({
   const effectiveTakeRate = grossVolume > 0 ? ((totalCommission / grossVolume) * 100).toFixed(1) : '0.0';
 
   const pendingPartnerBookings = bookings.filter(
-    (b) => b.status === 'pending' || b.calendarOwnership === 'partner_external'
+    (b) => b.status === 'pending' && b.calendarOwnership === 'partner_external'
   );
 
   return (

@@ -1,0 +1,18 @@
+[
+  {
+    "id": "partner status",
+    "actual": [
+      "pending"
+    ],
+    "expected": [
+      "pending"
+    ],
+    "pass": true
+  },
+  {
+    "id": "admin application",
+    "actual": true,
+    "expected": true,
+    "pass": true
+  }
+]
