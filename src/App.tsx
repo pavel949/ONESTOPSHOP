@@ -1464,7 +1464,7 @@ function AppContent() {
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified || !profile) {
       await handleSignIn();
-      return;
+      throw new Error(t('Заявка не отправлена. Войдите, подтвердите почту и повторите отправку.', 'Enquiry not sent. Sign in, verify your email and submit again.'));
     }
     await createCustomerEnquiry({
       ...params,

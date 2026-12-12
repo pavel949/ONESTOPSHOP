@@ -606,6 +606,7 @@ export default function RealEstateHub({
     }
 
     const getComparablePrice = (item: UnifiedCardItem) => {
+      if (marketMode === 'rent_long') return item.minPricePerMonth;
       if (marketMode === 'buy' || categoryTab === 'buy_new' || categoryTab === 'buy_resale') {
         return item.minSalePrice || Number.MAX_SAFE_INTEGER;
       }

@@ -467,7 +467,7 @@ export default function ServicesMarketplace({
   const filteredProviders = scopedProviders.filter((prov) => {
     if (teamFilter === 'inhouse') return false;
     const isMonthlyProvider =
-      prov.priceRate.toLowerCase().includes('mo') || prov.priceRate.toLowerCase().includes('мес');
+      /(?:^|[^\p{L}])(?:mo|months?|monthly|мес|месяц|ежемесячно)(?!\p{L})/iu.test(prov.priceRate || '');
     if (billingFilter === 'monthly' && !isMonthlyProvider) return false;
     if (billingFilter === 'one_off' && isMonthlyProvider) return false;
 

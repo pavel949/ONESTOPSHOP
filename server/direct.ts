@@ -1,3 +1,4 @@
+import { paymentReference } from '../src/domain/paymentReference';
 import { createHash } from 'node:crypto';
 import type { Express, Request, Response } from 'express';
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
@@ -42,14 +43,13 @@ const monetary = ['returnDeposit', 'receive', 'refund', 'claim', 'collect'];
 async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectCommand) {
   const { id, action, amountUsd } = cmd ?? {};
   check(typeof id === 'string' && /^direct_[a-f0-9]{64}$/.test(id) && typeof action === 'string' && Object.hasOwn(messages, action), 400);
-  const reference =
-    typeof cmd.reference === 'string' ? cmd.reference.trim().replace(/ +/g, ' ').toUpperCase() : '';
+  const reference = paymentReference(cmd.reference);
   const reason = typeof cmd.reason === 'string' ? cmd.reason.trim() : '';
   const money = monetary.includes(action);
   const explain = ['dispute', 'resolve', 'reject', 'cancel'].includes(action);
   if (money)
     check(
-      /^[A-Z0-9][A-Z0-9 ./_:-]{3,127}$/.test(reference) &&
+      reference &&
         typeof amountUsd === 'number' &&
         amountUsd > 0 &&
         Number.isSafeInteger(cents(amountUsd)) &&

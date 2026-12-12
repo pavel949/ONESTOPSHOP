@@ -1,0 +1,69 @@
+{
+  "date": "2026-12-12",
+  "base": "c2ec236",
+  "project": "demo-onestop",
+  "build": "PASS",
+  "typecheck": "PASS",
+  "browser": "PAUSED",
+  "cloud": "NOT TESTED",
+  "runs": {
+    "search": {
+      "tests": 62.0,
+      "pass": 62.0,
+      "fail": 0.0,
+      "cancelled": 0.0,
+      "skipped": 0.0,
+      "duration_ms": 1611.882466
+    },
+    "domain": {
+      "tests": 139.0,
+      "pass": 139.0,
+      "fail": 0.0,
+      "cancelled": 0.0,
+      "skipped": 0.0,
+      "duration_ms": 1693.19299
+    },
+    "server": {
+      "tests": 55.0,
+      "pass": 55.0,
+      "fail": 0.0,
+      "cancelled": 0.0,
+      "skipped": 0.0,
+      "duration_ms": 4423.215666
+    },
+    "direct": {
+      "tests": 36.0,
+      "pass": 36.0,
+      "fail": 0.0,
+      "cancelled": 0.0,
+      "skipped": 0.0,
+      "duration_ms": 136538.152903
+    },
+    "rules-initial": {
+      "tests": 133.0,
+      "pass": 132.0,
+      "fail": 1.0,
+      "cancelled": 0.0,
+      "skipped": 0.0,
+      "duration_ms": 80030.666966,
+      "failure": "tests/newCrm.test.ts live queues: timeout waiting for new (10s)"
+    },
+    "crm-retry": {
+      "tests": 27.0,
+      "pass": 27.0,
+      "fail": 0.0,
+      "cancelled": 0.0,
+      "skipped": 0.0,
+      "duration_ms": 25391.462318
+    },
+    "rules": {
+      "tests": 133.0,
+      "pass": 133.0,
+      "fail": 0.0,
+      "cancelled": 0.0,
+      "skipped": 0.0,
+      "duration_ms": 61802.082912,
+      "limitation": "Expression budget warnings on denied writes. Denial alone does not establish which policy rejected a write."
+    }
+  }
+}

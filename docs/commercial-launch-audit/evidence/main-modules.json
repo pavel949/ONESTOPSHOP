@@ -1,0 +1,2060 @@
+{
+  "tree": "792d245891fca964979d2ca602211b7f67383176",
+  "serverTree": "bfa6d36c20d452207889daa25acb1cb756414b90",
+  "serverEntry": "ca53ef250e3bf7f21296dc1f2ed0ff9108d1cb95",
+  "files": 141,
+  "src/main.tsx": {
+    "count": 119,
+    "cycles": [],
+    "edges": {
+      "src/domain/buySearch.ts": [],
+      "src/domain/market.ts": [
+        {
+          "to": "src/domain/buySearch.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/domain/pageMeta.ts": [],
+      "src/utils/analytics.ts": [],
+      "src/domain/authMessages.ts": [],
+      "src/firebase.ts": [],
+      "src/services/crmThread.ts": [],
+      "src/domain/intent.ts": [],
+      "src/domain/deals.ts": [],
+      "src/utils/contactRouting.ts": [],
+      "src/currency.tsx": [],
+      "src/utils/platformRegistries.ts": [
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        }
+      ],
+      "src/data/seedRu.ts": [],
+      "src/domain/realEstate.ts": [],
+      "src/data/seedStructure.ts": [
+        {
+          "to": "src/domain/realEstate.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/data/seedCatalog.ts": [
+        {
+          "to": "src/data/seedRu.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/data/seedStructure.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/services/ledgerClient.ts": [
+        {
+          "to": "src/firebase.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/services/inventory.ts": [
+        {
+          "to": "src/domain/realEstate.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/firebase.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/domain/propertyBodies.ts": [
+        {
+          "to": "src/domain/realEstate.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/services/propertyStructure.ts": [
+        {
+          "to": "src/firebase.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/propertyBodies.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/propertyBodies.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/services/firestoreService.ts": [
+        {
+          "to": "src/services/crmThread.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/intent.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/analytics.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/firebase.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/deals.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/contactRouting.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/platformRegistries.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/data/seedCatalog.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/ledgerClient.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/inventory.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/propertyStructure.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/domain/projectContent.ts": [
+        {
+          "to": "src/domain/deals.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/domain/dealRoom.ts": [
+        {
+          "to": "src/domain/deals.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/services/projectChain.ts": [
+        {
+          "to": "src/firebase.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/deals.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/projectContent.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/dealRoom.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/i18n.tsx": [],
+      "src/components/OnboardingQuiz.tsx": [
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        }
+      ],
+      "src/assets/media.ts": [],
+      "src/services/mapsKey.ts": [],
+      "src/components/GooglePlacesSearchInput.tsx": [
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/mapsKey.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/utils/enumLabels.ts": [],
+      "src/utils/federatedSearch.ts": [
+        {
+          "to": "src/domain/buySearch.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/FederatedResults.tsx": [
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/enumLabels.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/assets/media.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/federatedSearch.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/FirstScreenConcierge.tsx": [
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/analytics.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/platformRegistries.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/buySearch.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/assets/media.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/GooglePlacesSearchInput.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/FederatedResults.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/federatedSearch.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/EmergencySosModal.tsx": [
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/GooglePlacesSearchInput.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/contactRouting.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/enumLabels.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/MarketplacePageHeader.tsx": [],
+      "src/components/LifeSituationsHub.tsx": [
+        {
+          "to": "src/components/MarketplacePageHeader.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/contactRouting.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/GeoKnowledgeSection.tsx": [
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/CurrencyConverterWidget.tsx": [
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        }
+      ],
+      "src/services/paymentPolicy.ts": [
+        {
+          "to": "src/firebase.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/servicePaymentOptions.ts": [],
+      "src/tripBundle.tsx": [],
+      "src/services/paymentRails.ts": [],
+      "src/components/CheckoutSettlementPanel.tsx": [
+        {
+          "to": "src/services/ledgerClient.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/paymentRails.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/TripBundleDrawer.tsx": [
+        {
+          "to": "src/services/paymentPolicy.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/servicePaymentOptions.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/tripBundle.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/CheckoutSettlementPanel.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/MarketplaceTrustAndPromos.tsx": [
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/enumLabels.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/services/realtime.ts": [
+        {
+          "to": "src/firebase.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/NotificationInbox.tsx": [
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/realtime.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/MarketplaceGrid.tsx": [
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/assets/media.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/SettlementBanner.tsx": [
+        {
+          "to": "src/components/CheckoutSettlementPanel.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/paymentRails.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/ledgerClient.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/domain/legacyMigration.ts": [
+        {
+          "to": "src/domain/realEstate.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/services/legacyMigrationService.ts": [
+        {
+          "to": "src/firebase.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/legacyMigration.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/data/seedPaths.ts": [
+        {
+          "to": "src/data/seedCatalog.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/services/demoPurge.ts": [
+        {
+          "to": "src/firebase.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/data/seedPaths.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/services/directClient.ts": [
+        {
+          "to": "src/services/ledgerClient.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/RentalCheckout.tsx": [
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/directClient.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/paymentPolicy.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/paymentRails.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/domain/checkoutPrice.ts": [],
+      "src/utils/pricingCalendar.ts": [],
+      "src/components/PropertyMedia.tsx": [
+        {
+          "to": "src/assets/media.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/domain/projectReadiness.ts": [
+        {
+          "to": "src/domain/deals.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/studio/ProjectRulesStep.tsx": [
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/realEstate.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/services/uploads.ts": [
+        {
+          "to": "src/firebase.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/PhotoUploadButton.tsx": [
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/uploads.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/GoogleMapsLocationPicker.tsx": [
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/mapsKey.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/CanonicalCalendar.tsx": [
+        {
+          "to": "src/services/inventory.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/pricingCalendar.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/AdminPropertyStudioModal.tsx": [
+        {
+          "to": "src/domain/buySearch.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/assets/media.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/firestoreService.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/projectChain.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/projectReadiness.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/propertyStructure.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/realEstate.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/studio/ProjectRulesStep.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/contactRouting.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/GooglePlacesSearchInput.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/PhotoUploadButton.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/GoogleMapsLocationPicker.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/CanonicalCalendar.tsx",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/ProjectInteractiveMap.tsx": [
+        {
+          "to": "src/assets/media.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/mapsKey.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/ProjectsDirectoryView.tsx": [
+        {
+          "to": "src/data/seedCatalog.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/assets/media.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/PropertyMedia.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/ProjectInteractiveMap.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/GooglePlacesSearchInput.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/CurrencyConverterWidget.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/enumLabels.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/contactRouting.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/ProjectLegalPanel.tsx": [
+        {
+          "to": "src/domain/realEstate.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        }
+      ],
+      "src/domain/bulkUnits.ts": [],
+      "src/components/BulkUnitsModal.tsx": [
+        {
+          "to": "src/domain/bulkUnits.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/realEstate.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/propertyStructure.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        }
+      ],
+      "src/domain/unitListing.ts": [
+        {
+          "to": "src/domain/realEstate.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/services/unitListings.ts": [
+        {
+          "to": "src/services/firestoreService.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/firebase.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/ProjectListingsPanel.tsx": [
+        {
+          "to": "src/domain/unitListing.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/realEstate.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/unitListings.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        }
+      ],
+      "src/domain/unitImport.ts": [
+        {
+          "to": "src/domain/bulkUnits.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/deals.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/domain/contactLinks.ts": [],
+      "src/components/ContactActions.tsx": [
+        {
+          "to": "src/domain/contactLinks.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/contactRouting.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/analytics.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/ProjectStatusPanel.tsx": [
+        {
+          "to": "src/domain/deals.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/unitImport.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/projectContent.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/ContactActions.tsx",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/ProjectProfilePage.tsx": [
+        {
+          "to": "src/domain/buySearch.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/contactRouting.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/pricingCalendar.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/data/seedCatalog.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/firestoreService.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/assets/media.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/PropertyMedia.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/ProjectInteractiveMap.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/CanonicalCalendar.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/ProjectLegalPanel.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/BulkUnitsModal.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/ProjectListingsPanel.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/propertyStructure.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/data/seedCatalog.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/CurrencyConverterWidget.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/CheckoutSettlementPanel.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/ProjectStatusPanel.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/ContactActions.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/projectChain.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/data/seedCatalog.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/enumLabels.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/RealEstateHub.tsx": [
+        {
+          "to": "src/components/RentalCheckout.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/checkoutPrice.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/realEstate.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/buySearch.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/MarketplacePageHeader.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/contactRouting.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/pricingCalendar.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/platformRegistries.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/firestoreService.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/assets/media.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/PropertyMedia.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/AdminPropertyStudioModal.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/ProjectsDirectoryView.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/ProjectProfilePage.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/CanonicalCalendar.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/MarketplaceTrustAndPromos.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/enumLabels.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/CurrencyConverterWidget.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/CheckoutSettlementPanel.tsx",
+          "kind": "import-statement"
+        }
+      ],
+      "src/domain/supplierExperience.ts": [],
+      "src/domain/localize.ts": [],
+      "src/components/ExperiencesAndCatalog.tsx": [
+        {
+          "to": "src/domain/checkoutPrice.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/RentalCheckout.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/supplierExperience.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/market.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/inventory.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/MarketplacePageHeader.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/PropertyMedia.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/localize.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/GooglePlacesSearchInput.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/CurrencyConverterWidget.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/CheckoutSettlementPanel.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/pricingCalendar.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/contactRouting.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/RelocationHub.tsx": [
+        {
+          "to": "src/services/ledgerClient.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/DirectServiceOrderForm.tsx": [
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/directClient.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/ServicesMarketplace.tsx": [
+        {
+          "to": "src/components/RentalCheckout.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/checkoutPrice.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/paymentPolicy.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/servicePaymentOptions.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/paymentRails.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/DirectServiceOrderForm.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/ledgerClient.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/market.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/MarketplacePageHeader.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/localize.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/GooglePlacesSearchInput.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/CurrencyConverterWidget.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/PropertyMedia.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/CheckoutSettlementPanel.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/pricingCalendar.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/platformRegistries.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/contactRouting.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/enumLabels.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/InvestmentRealEstate.tsx": [
+        {
+          "to": "src/domain/market.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/buySearch.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/ledgerClient.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/MarketplacePageHeader.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/PropertyMedia.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/federatedSearch.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/enumLabels.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/CurrencyConverterWidget.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/AdminPropertyStudioModal.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/data/seedCatalog.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/contactRouting.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/services/supplierPublication.ts": [],
+      "src/components/SupplierPublications.tsx": [
+        {
+          "to": "src/firebase.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/supplierPublication.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/StripeReviews.tsx": [
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/ledgerClient.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/PaymentPolicySettings.tsx": [
+        {
+          "to": "src/firebase.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/paymentRails.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/paymentPolicy.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/domain/directReport.ts": [],
+      "src/components/DirectOrders.tsx": [
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/paymentRails.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/domain/bankReconciliation.ts": [
+        {
+          "to": "src/domain/directReport.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/BankReconciliation.tsx": [
+        {
+          "to": "src/domain/bankReconciliation.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/DirectDesk.tsx": [
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/directClient.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/directReport.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/DirectOrders.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/BankReconciliation.tsx",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/ServiceFulfillment.tsx": [
+        {
+          "to": "src/services/ledgerClient.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/domain/offlineReport.ts": [],
+      "src/components/OfflineDesk.tsx": [
+        {
+          "to": "src/domain/offlineReport.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/ledgerClient.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/domain/financialSummary.ts": [],
+      "src/components/CaseAttachments.tsx": [
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/uploads.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/AdminPlatformGrowthPanels.tsx": [
+        {
+          "to": "src/domain/financialSummary.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/contactRouting.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/enumLabels.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/AdminDealRoom.tsx": [
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/dealRoom.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/projectChain.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/uploads.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/AdminCatalogTexts.tsx": [
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/localize.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/firestoreService.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/services/unitImport.ts": [
+        {
+          "to": "src/domain/intent.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/firebase.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/bulkUnits.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/projectContent.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/unitImport.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/ledgerClient.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/AdminUnitImport.tsx": [
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/unitImport.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/propertyStructure.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/unitImport.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/AdminProjectPosts.tsx": [
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/projectChain.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/propertyStructure.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/uploads.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/projectContent.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/AdminDevelopersDeals.tsx": [
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/projectChain.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/deals.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/AdminDealRoom.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/AdminCatalogTexts.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/AdminUnitImport.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/AdminProjectPosts.tsx",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/Consoles.tsx": [
+        {
+          "to": "src/components/SupplierPublications.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/supplierExperience.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/StripeReviews.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/PaymentPolicySettings.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/DirectDesk.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/ServiceFulfillment.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/ledgerClient.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/OfflineDesk.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/financialSummary.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/GooglePlacesSearchInput.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/CaseAttachments.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/AdminPropertyStudioModal.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/AdminPlatformGrowthPanels.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/AdminDevelopersDeals.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/contactRouting.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/enumLabels.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/domain/crmRequests.ts": [],
+      "src/domain/rentalOnboarding.ts": [],
+      "src/components/RentalOnboarding.tsx": [
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/unitListing.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/rentalOnboarding.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/projectChain.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/propertyStructure.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/unitListings.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/BuyerDealRoom.tsx": [
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/firebase.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/ContactActions.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/RentalOnboarding.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/dealRoom.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/deals.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/projectContent.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/projectChain.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/CrmProfileHub.tsx": [
+        {
+          "to": "src/domain/crmRequests.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/DirectDesk.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/paymentRails.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/ServiceFulfillment.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/BuyerDealRoom.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/PropertyMedia.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/CheckoutSettlementPanel.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/CaseAttachments.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/uploads.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/CurrencyConverterWidget.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/contactRouting.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/enumLabels.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/CanonicalRegistriesManager.tsx": [
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/DestinationConfigLayer.tsx": [
+        {
+          "to": "src/components/CanonicalRegistriesManager.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        }
+      ],
+      "src/components/BecomePartnerPortal.tsx": [
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/contactRouting.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/enumLabels.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/App.tsx": [
+        {
+          "to": "src/domain/market.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/pageMeta.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/analytics.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/authMessages.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/firebase.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/firestoreService.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/projectChain.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/data/seedCatalog.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/platformRegistries.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/OnboardingQuiz.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/FirstScreenConcierge.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/EmergencySosModal.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/LifeSituationsHub.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/GeoKnowledgeSection.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/CurrencyConverterWidget.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/TripBundleDrawer.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/MarketplaceTrustAndPromos.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/tripBundle.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/contactRouting.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/NotificationInbox.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/realtime.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/MarketplaceGrid.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/SettlementBanner.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/ledgerClient.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/legacyMigration.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/legacyMigrationService.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/services/demoPurge.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/RealEstateHub.tsx",
+          "kind": "dynamic-import"
+        },
+        {
+          "to": "src/components/ExperiencesAndCatalog.tsx",
+          "kind": "dynamic-import"
+        },
+        {
+          "to": "src/components/RelocationHub.tsx",
+          "kind": "dynamic-import"
+        },
+        {
+          "to": "src/components/ServicesMarketplace.tsx",
+          "kind": "dynamic-import"
+        },
+        {
+          "to": "src/components/InvestmentRealEstate.tsx",
+          "kind": "dynamic-import"
+        },
+        {
+          "to": "src/components/Consoles.tsx",
+          "kind": "dynamic-import"
+        },
+        {
+          "to": "src/components/CrmProfileHub.tsx",
+          "kind": "dynamic-import"
+        },
+        {
+          "to": "src/components/DestinationConfigLayer.tsx",
+          "kind": "dynamic-import"
+        },
+        {
+          "to": "src/components/BecomePartnerPortal.tsx",
+          "kind": "dynamic-import"
+        }
+      ],
+      "src/components/ErrorBoundary.tsx": [],
+      "src/main.tsx": [
+        {
+          "to": "src/App.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/components/ErrorBoundary.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/i18n.tsx",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        }
+      ]
+    }
+  },
+  "server.ts": {
+    "count": 26,
+    "cycles": [],
+    "edges": {
+      "server/stripeReview.ts": [],
+      "server/stripe.ts": [],
+      "server/refundProof.ts": [],
+      "server/cardConfig.ts": [],
+      "server/importFetch.ts": [],
+      "src/domain/realEstate.ts": [],
+      "src/currency.tsx": [],
+      "src/utils/platformRegistries.ts": [
+        {
+          "to": "src/currency.tsx",
+          "kind": "import-statement"
+        }
+      ],
+      "src/utils/pricingCalendar.ts": [],
+      "src/domain/pricing.ts": [
+        {
+          "to": "src/utils/pricingCalendar.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "server/ledger.ts": [
+        {
+          "to": "server/stripeReview.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "server/stripe.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "server/refundProof.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "server/cardConfig.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "server/importFetch.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/realEstate.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/platformRegistries.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/pricing.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "src/domain/checkoutPrice.ts": [],
+      "server/rentalQuote.ts": [
+        {
+          "to": "src/domain/checkoutPrice.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/realEstate.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/domain/pricing.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/platformRegistries.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/pricingCalendar.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "server/directOrder.ts": [
+        {
+          "to": "server/rentalQuote.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "src/utils/platformRegistries.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "server/security.ts": [],
+      "server/direct.ts": [
+        {
+          "to": "server/ledger.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "server/directOrder.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "server/security.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "server/seo.ts": [],
+      "src/domain/pageMeta.ts": [],
+      "server/prerender.ts": [
+        {
+          "to": "src/domain/pageMeta.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "server/seo.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "server/analytics.ts": [],
+      "server/fulfillment.ts": [
+        {
+          "to": "server/ledger.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "server/offline.ts": [
+        {
+          "to": "server/ledger.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "server/reviewWorkflow.ts": [
+        {
+          "to": "server/ledger.ts",
+          "kind": "import-statement"
+        }
+      ],
+      "server/ledgerHealth.ts": [],
+      "server/paymentConfig.ts": [],
+      "server.ts": [
+        {
+          "to": "server/direct.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "server/seo.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "server/prerender.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "server/analytics.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "server/fulfillment.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "server/offline.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "server/reviewWorkflow.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "server/ledgerHealth.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "server/ledger.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "server/cardConfig.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "server/paymentConfig.ts",
+          "kind": "import-statement"
+        },
+        {
+          "to": "server/security.ts",
+          "kind": "import-statement"
+        }
+      ]
+    }
+  },
+  "outside": [
+    "src/domain/direct.ts",
+    "src/types.ts"
+  ]
+}
