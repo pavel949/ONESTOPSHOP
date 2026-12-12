@@ -59,8 +59,8 @@ export default function TripBundleDrawer({
   const serviceItems = items.filter(({payload, pillar}) =>
     payload.kind === 'service' || (payload.kind === 'offering' && pillar === 'services'));
   const blocked = serviceItems.filter(({payload}) => payload.kind === 'service'
-    ? !servicePaymentOptions(providerPolicy).platform
-    : payload.kind === 'offering' && !servicePaymentOptions(catalogPolicy, payload.offering.managedByInHouseTeam).platform);
+    ? !servicePaymentOptions(providerPolicy(payload.provider)).platform
+    : payload.kind === 'offering' && !servicePaymentOptions(catalogPolicy(payload.offering), payload.offering.managedByInHouseTeam).platform);
   const permitted = blocked.length === 0;
   const allowedRef = React.useRef(permitted);
   React.useLayoutEffect(() => { allowedRef.current = permitted; }, [permitted]);

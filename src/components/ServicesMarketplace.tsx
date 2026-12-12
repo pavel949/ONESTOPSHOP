@@ -213,8 +213,8 @@ export default function ServicesMarketplace({
   const catalogPolicy = usePaymentPolicy('catalogOfferings');
   const [policyNotice, setPolicyNotice] = useState(false);
   const options = (item: ServiceProvider | CatalogOffering) => 'verticalId' in item
-    ? servicePaymentOptions(catalogPolicy, item.managedByInHouseTeam)
-    : servicePaymentOptions(providerPolicy);
+    ? servicePaymentOptions(catalogPolicy(item), item.managedByInHouseTeam)
+    : servicePaymentOptions(providerPolicy(item));
   const policyChanged = t('Способ оплаты изменился или недоступен. Проверьте заказы в профиле, затем выберите доступный вариант.',
     'Payment options changed or are unavailable. Check your orders in your profile before choosing an available option.');
   const [direct, setDirect] = useState<(DirectServiceSelection & { buyerId: string; ownerId: string }) | null>(null);

@@ -2,30 +2,55 @@ import { useEffect, useState } from 'react';
 import { collection, doc, onSnapshot, runTransaction, serverTimestamp, type Firestore } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 
-type Source = 'serviceProviders' | 'catalogOfferings';
-type Recipient = 'both' | 'supplier' | 'platform';
-function recipient(data: Record<string, unknown> | undefined): Recipient | null {
-  if (!data) return 'both';
+export type Source = 'serviceProviders' | 'catalogOfferings';
+export type Recipient = 'both' | 'supplier' | 'platform' | 'inherit';
+type Item = {id:string; ownerId:string};
+type Mode = Exclude<Recipient,'inherit'>;
+type Data = Record<string, unknown>;
+
+export function policyRef(store: Firestore, source: Source, item?: Item) {
+  const base = doc(store,'paymentPolicies',source);
+  return item ? doc(base,'items',item.id) : base;
+}
+
+export function readMode(data?: Data, item?: Item): Recipient | null {
+  if (!data || (item && item.ownerId !== data.ownerId)) return item ? 'inherit' : 'both';
   const value = data.recipient;
+  if (item && value === 'inherit') return value;
   return value === 'supplier' || value === 'platform' || value === 'both' ? value : null;
 }
 
-export function usePaymentPolicy(source: Source): Recipient | null {
-  const [state, setState] = useState<{ source: Source; value: Recipient | null }>();
-  useEffect(() => onSnapshot(doc(db, 'paymentPolicies', source), { includeMetadataChanges: true },
-    snap => setState({source, value: snap.metadata.fromCache || snap.metadata.hasPendingWrites ? null : recipient(snap.data())}),
-    () => setState(undefined)), [source]);
-  return state?.source === source ? state.value : null;
+export function usePaymentPolicy(source: Source) {
+  const [base, setBase] = useState<Recipient | null>(null);
+  const [items, setItems] = useState<Map<string,Data> | null>(null);
+  useEffect(() => {
+    const ref = policyRef(db,source);
+    const options = {includeMetadataChanges:true};
+    const stopBase = onSnapshot(ref,options,
+      snap => setBase(snap.metadata.fromCache || snap.metadata.hasPendingWrites ? null : readMode(snap.data())),
+      () => setBase(null));
+    const stopItems = onSnapshot(collection(ref,'items'),options,
+      snap => setItems(snap.metadata.fromCache || snap.metadata.hasPendingWrites ? null :
+        new Map(snap.docs.map(row => [row.id,row.data()]))),
+      () => setItems(null));
+    return () => { stopBase(); stopItems(); };
+  }, [source]);
+  return (item: Item): Mode | null => {
+    if (!items || !base || base === 'inherit') return null;
+    const mode = readMode(items.get(item.id),item);
+    return mode === 'inherit' ? base : mode;
+  };
 }
 
-export async function updatePaymentPolicy(store: Firestore, source: Source, next: Recipient, previous: Recipient) {
+export async function updatePaymentPolicy(store: Firestore, source: Source, next: Recipient, previous: Recipient, item?: Item) {
   const uid = auth.currentUser?.uid;
   if (!uid) throw Error('Authentication required');
-  const ref = doc(store, 'paymentPolicies', source);
+  const ref = policyRef(store,source,item);
   const log = doc(collection(ref, 'changes'));
   await runTransaction(store, async tx => {
-    if (recipient((await tx.get(ref)).data()) !== previous) throw Error('Policy changed');
-    tx.set(ref, { recipient: next, revision: log.id, updatedAt: serverTimestamp() });
-    tx.set(log, { previous, recipient: next, by: uid, updatedAt: serverTimestamp() });
+    if (readMode((await tx.get(ref)).data(),item) !== previous) throw Error('Policy changed');
+    const fields = {recipient:next, updatedAt:serverTimestamp(), ...(item ? {ownerId:item.ownerId} : {})};
+    tx.set(ref, {...fields, revision:log.id});
+    tx.set(log, {...fields, previous, by:uid});
   });
 }

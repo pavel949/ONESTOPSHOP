@@ -76,13 +76,17 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
     }
     const createdAt = new Date().toISOString();
     check(date >= createdAt.slice(0, 10), 'Scheduled date has passed');
-    const [item, registry, policy] = await tx.getAll(
+    const [item, registry, policy, overridePolicy] = await tx.getAll(
       db.collection(source).doc(listingId),
       db.doc('platformRegistries/commissions'),
       db.collection('paymentPolicies').doc(source),
+      db.collection('paymentPolicies').doc(source).collection('items').doc(listingId),
     );
-    check(!policy.exists || ['both', 'supplier'].includes(policy.get('recipient')), 'Platform payment required');
     const listing = item.data();
+    const specific = overridePolicy.exists && overridePolicy.get('ownerId') === listing?.ownerId
+      ? overridePolicy.get('recipient') : 'inherit';
+    const recipient = specific === 'inherit' ? (policy.exists ? policy.get('recipient') : 'both') : specific;
+    check(recipient === 'both' || recipient === 'supplier', 'Platform payment required');
     check(
       listing &&
         (!('id' in listing) || listing.id === listingId) &&

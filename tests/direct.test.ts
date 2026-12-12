@@ -463,3 +463,26 @@ it('platform-only prevents new supplier orders without changing earlier orders o
     await policy.delete();
   }
 });
+
+it('a listing override follows its supplier and cannot reroute earlier orders', async () => {
+  const base = db.doc('paymentPolicies/serviceProviders');
+  const override = base.collection('items').doc(provider.id);
+  const ownerId = users.supplier.uid;
+  try {
+    await base.set({recipient:'platform'});
+    await override.set({ownerId,recipient:'supplier'});
+    const request = input();
+    const id = await create(request);
+    await override.set({ownerId,recipient:'inherit'});
+    await call('buyer','/create',input(),409);
+    assert.deepEqual(await call('buyer','/create',request),{id,duplicate:true});
+    await override.set({ownerId:'formerOwner',recipient:'supplier'});
+    await call('buyer','/create',input(),409);
+    await base.set({recipient:'both'});
+    await override.set({ownerId,recipient:'platform'});
+    await call('buyer','/create',input(),409);
+  } finally {
+    await override.delete();
+    await base.delete();
+  }
+});

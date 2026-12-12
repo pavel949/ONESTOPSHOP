@@ -1065,6 +1065,28 @@ describe('payment recipient policies', () => {
       await assertFails(change(admin,'guestB','both','platform','two'));
       await assertSucceeds(change(admin,'guestB','supplier','platform','two'));
       await assertSucceeds(buy('third'));
+      await env.withSecurityRulesDisabled(async ctx => {
+        await updateDoc(doc(ctx.firestore(),source,'listing'),{approvalStatus:'approved',verticalId:'svc'});
+        await setDoc(doc(ctx.firestore(),'catalogVerticals','svc'),{group:'services'});
+      });
+      const item = path + '/items/listing';
+      const specify = (store: typeof admin, by:string, previous:string, recipient:string, revision:string, ownerId='owner_1') => {
+        const batch = writeBatch(store);
+        batch.set(doc(store,item),{ownerId,recipient,revision,updatedAt:serverTimestamp()});
+        batch.set(doc(store,item+'/changes/'+revision),{previous,recipient,ownerId,by,updatedAt:serverTimestamp()});
+        return batch.commit();
+      };
+      await assertFails(specify(client,'guestA','inherit','supplier','abc'));
+      await assertFails(specify(admin,'guestB','inherit','supplier','abc','wrong'));
+      await assertSucceeds(specify(admin,'guestB','inherit','supplier','abc'));
+      await assertFails(buy('fourth'));
+      await assertFails(getDoc(doc(client,item+'/changes/abc')));
+      await assertFails(specify(admin,'guestB','inherit','both','def'));
+      await assertSucceeds(specify(admin,'guestB','supplier','inherit','def'));
+      await assertSucceeds(buy('fifth'));
+      await assertSucceeds(change(admin,'guestB','platform','supplier','three'));
+      await assertSucceeds(specify(admin,'guestB','inherit','platform','ghi'));
+      await assertSucceeds(buy('sixth'));
     });
   }
 });

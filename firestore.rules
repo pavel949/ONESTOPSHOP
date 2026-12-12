@@ -1971,6 +1971,39 @@ service cloud.firestore {
         && incoming().recipient in ['both','platform','supplier']
         && incoming().updatedAt == request.time && isValidId(incoming().revision)
         && paired(incoming());
+      match /items/{itemId} {
+        function listingValid(data) {
+          let listing = get(/databases/$(database)/documents/$(source)/$(itemId)).data;
+          return listing.ownerId == data.ownerId && listing.approvalStatus == 'approved'
+            && listing.get('managedByInHouseTeam', false) == false
+            && (source == 'serviceProviders' ||
+              get(/databases/$(database)/documents/catalogVerticals/$(listing.verticalId)).data.group == 'services');
+        }
+        function hasLog(data) {
+          let log = /databases/$(database)/documents/paymentPolicies/$(source)/items/$(itemId)/changes/$(data.revision);
+          return !exists(log) && getAfter(log).data.recipient == data.recipient;
+        }
+        allow read: if supported();
+        allow create, update: if supported() && isAdmin() && isValidId(itemId)
+          && incoming().keys().hasOnly(['ownerId','recipient','revision','updatedAt'])
+          && incoming().recipient in ['inherit','both','platform','supplier']
+          && incoming().updatedAt == request.time && isValidId(incoming().revision)
+          && listingValid(incoming()) && hasLog(incoming());
+        match /changes/{entryId} {
+          function pairedItem() {
+            let item = /databases/$(database)/documents/paymentPolicies/$(source)/items/$(itemId);
+            let next = getAfter(item).data;
+            return next.revision == entryId && next.recipient == incoming().recipient
+              && next.ownerId == incoming().ownerId
+              && incoming().previous == (exists(item) && get(item).data.ownerId == next.ownerId
+                ? get(item).data.recipient : 'inherit');
+          }
+          allow read: if isAdmin();
+          allow create: if supported() && isAdmin()
+            && incoming().keys().hasOnly(['previous','recipient','ownerId','by','updatedAt'])
+            && incoming().by == request.auth.uid && incoming().updatedAt == request.time && pairedItem();
+        }
+      }
       match /changes/{revision} {
         function validLog() {
           let policy = /databases/$(database)/documents/paymentPolicies/$(source);
@@ -1988,8 +2021,12 @@ service cloud.firestore {
     function platformAllowed(source, id) {
       let policy = /databases/$(database)/documents/paymentPolicies/$(source);
       let item = /databases/$(database)/documents/$(source)/$(id);
-      return exists(item) && (!exists(policy) || get(policy).data.recipient in ['platform','both']
-        || get(item).data.get('managedByInHouseTeam', false) == true);
+      let custom = /databases/$(database)/documents/paymentPolicies/$(source)/items/$(id);
+      let mode = exists(custom) && get(custom).data.ownerId == get(item).data.ownerId
+        ? get(custom).data.recipient : 'inherit';
+      return exists(item) && (get(item).data.get('managedByInHouseTeam', false) == true
+        || (mode == 'inherit' ? (!exists(policy) || get(policy).data.recipient in ['platform','both'])
+          : mode in ['platform','both']));
     }
 
     match /serviceTickets/{ticketId} {

@@ -1,15 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useLanguage } from '../i18n';
 import { usePaymentRails } from '../services/paymentRails';
-import { updatePaymentPolicy } from '../services/paymentPolicy';
+import { policyRef, readMode, updatePaymentPolicy, type Source, type Recipient } from '../services/paymentPolicy';
 
-type Source = 'serviceProviders' | 'catalogOfferings';
-type Recipient = 'supplier' | 'platform' | 'both';
+type Listing = { source: Source; id: string; ownerId: string; title: string };
 type Selection = { previous: Recipient; next: Recipient };
 
-function RecipientEditor({ source, direct }: { source: Source; direct: boolean }) {
+function RecipientEditor({ source, direct, item }: { source: Source; direct: boolean; item?: Listing }) {
   const { t } = useLanguage();
   const [current, setCurrent] = useState<Recipient>();
   const [draft, setDraft] = useState<Selection | null>(null);
@@ -18,23 +17,24 @@ function RecipientEditor({ source, direct }: { source: Source; direct: boolean }
   const [retry, setRetry] = useState(0);
   const lock = useRef(false);
   const labels: Record<Recipient, string> = {
+    inherit: t('По общему правилу', 'Use group setting'),
     both: t('Оба варианта на выбор клиента', 'Customer chooses either option'),
     supplier: t('Только поставщик', 'Supplier only'),
     platform: t('Только платформа', 'Platform only'),
   };
-  const title = source === 'serviceProviders'
+  const title = item ? item.title : source === 'serviceProviders'
     ? t('Услуги поставщиков', 'Provider services')
     : t('Предложения каталога', 'Catalog offerings');
 
   useEffect(() => {
     setReadState('loading');
-    return onSnapshot(doc(db, 'paymentPolicies', source), { includeMetadataChanges: true }, snapshot => {
+    return onSnapshot(policyRef(db,source,item), { includeMetadataChanges: true }, snapshot => {
       if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) {
         setReadState('offline');
         return;
       }
-      const value = snapshot.exists() ? snapshot.get('recipient') : 'both';
-      if (value !== 'both' && value !== 'supplier' && value !== 'platform') {
+      const value = readMode(snapshot.data(),item);
+      if (!value) {
         setReadState('error');
         return;
       }
@@ -42,7 +42,7 @@ function RecipientEditor({ source, direct }: { source: Source; direct: boolean }
       setReadState('ready');
       if (!lock.current) setWriteState('idle');
     }, () => setReadState('error'));
-  }, [source, retry]);
+  }, [source, retry, item?.id, item?.ownerId]);
 
   const saving = writeState === 'saving';
   const conflict = !!draft && draft.previous !== current && !saving;
@@ -51,7 +51,7 @@ function RecipientEditor({ source, direct }: { source: Source; direct: boolean }
     lock.current = true;
     setWriteState('saving');
     try {
-      await updatePaymentPolicy(db, source, draft.next, draft.previous);
+      await updatePaymentPolicy(db, source, draft.next, draft.previous, item);
       setDraft(null);
       setWriteState('saved');
     } catch {
@@ -89,7 +89,7 @@ function RecipientEditor({ source, direct }: { source: Source; direct: boolean }
                 setDraft(next === current ? null : { previous: current, next });
                 setWriteState('idle');
               }}>
-              {Object.entries(labels).map(([value, label]) => <option key={value} value={value} disabled={!direct && value === 'supplier'}>{label}</option>)}
+              {Object.entries(labels).filter(([value]) => item || value !== 'inherit').map(([value, label]) => <option key={value} value={value} disabled={!direct && value === 'supplier'}>{label}</option>)}
             </select>
           </label>
           {conflict && <p role="alert" className="text-amber-900">
@@ -118,7 +118,12 @@ function RecipientEditor({ source, direct }: { source: Source; direct: boolean }
   );
 }
 
-export default function PaymentPolicySettings() {
+export default function PaymentPolicySettings({listings}: {listings: Listing[]}) {
+  const [selection,setSelection] = useState('');
+  const [query,setQuery] = useState('');
+  const key = (row:Listing) => JSON.stringify([row.source,row.id,row.ownerId]);
+  const selected = listings.find(row => key(row) === selection);
+  const matches = listings.filter(row => (row.title+' '+row.id).toLowerCase().includes(query.trim().toLowerCase()));
   const { t } = useLanguage();
   const { directSupplier } = usePaymentRails();
   return (
@@ -136,6 +141,22 @@ export default function PaymentPolicySettings() {
         <RecipientEditor direct={!!directSupplier} source="serviceProviders" />
         <RecipientEditor direct={!!directSupplier} source="catalogOfferings" />
       </div>
+      <details>
+        <summary className="cursor-pointer font-semibold">{t('Настройка отдельной услуги','Individual service setting')}</summary>
+        <p className="my-2">{t('Индивидуальное правило важнее общего. Для сброса выберите «По общему правилу».',
+          'This setting takes priority. Choose “Use group setting” to reset it.')}</p>
+        <input type="search" aria-label={t('Поиск услуги','Search services')} placeholder={t('Название или ID','Name or ID')}
+          className="w-full border rounded-lg p-2" value={query}
+          onChange={e=>{setQuery(e.target.value);setSelection('');}} />
+        <select className="w-full my-2 border rounded-lg p-2" aria-label={t('Услуга','Service')}
+          value={selected ? selection : ''} onChange={e=>setSelection(e.target.value)}>
+          <option value="">{matches.length ? t('Выберите услугу','Choose a service') : t('Нет совпадений','No matches')}</option>
+          {matches.map(row=><option key={key(row)} value={key(row)}>
+            {row.source==='serviceProviders' ? t('Поставщик','Provider') : t('Каталог','Catalog')} · {row.title} · {row.id}
+          </option>)}
+        </select>
+        {selected && <div key={selection}><RecipientEditor item={selected} source={selected.source} direct={!!directSupplier} /></div>}
+      </details>
     </section>
   );
 }

@@ -2512,7 +2512,15 @@ Internal statement only. Not a tax receipt or proof of transfer.
             className="space-y-6"
           >
             {isAdmin && <StripeReviews />}
-            {isAdmin && currentUid && <PaymentPolicySettings />}
+            {isAdmin && currentUid && <PaymentPolicySettings listings={[
+              ...providers.filter(p=>p.approvalStatus==='approved').map(p=>({
+                source:'serviceProviders' as const, id:p.id, ownerId:p.ownerId, title:p.name
+              })),
+              ...catalogOfferings.filter(o=>o.approvalStatus==='approved' && !o.managedByInHouseTeam &&
+                catalogVerticals.some(v=>v.id===o.verticalId && v.group==='services' && v.isActive)).map(o=>({
+                source:'catalogOfferings' as const, id:o.id, ownerId:o.ownerId, title:o.title
+              }))
+            ]} />}
             {isAdmin && <DirectDesk role="admin" account={currentUid} />}
             {isAdmin && <OfflineDesk onRefresh={onRefresh} t={t} account={currentUid} />}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

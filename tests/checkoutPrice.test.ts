@@ -25,3 +25,14 @@ test('new service checkouts enforce the configured recipient and never direct in
     assert.deepEqual(servicePaymentOptions(mode,true),{ platform: mode !== null, supplier: false });
   }
 });
+
+test('only the current supplier can inherit its own listing-specific recipient', async () => {
+  const { readMode } = await import('../src/services/paymentPolicy');
+  const listing = { id: 'test', ownerId: 'new_owner' };
+  assert.equal(readMode(undefined), 'both');
+  assert.equal(readMode(undefined, listing), 'inherit');
+  assert.equal(readMode({ ownerId:'old_owner', recipient:'supplier' }, listing), 'inherit');
+  assert.equal(readMode({ ownerId:'new_owner', recipient:'platform' }, listing), 'platform');
+  assert.equal(readMode({ ownerId:'new_owner', recipient:'unknown' }, listing), null);
+  assert.equal(readMode({ recipient:'inherit' }), null);
+});
