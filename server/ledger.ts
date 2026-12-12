@@ -78,7 +78,7 @@ export async function listApprovedProjectIds(): Promise<string[]> {
 
 /** Public fields of one approved project, for the prerendered page. Returns null for anything not approved. */
 export async function getApprovedProjectSummary(id: string): Promise<{
-  id: string; title: string; description?: string; area?: string; developer?: string; completionQuarter?: string; minSalePriceUsd?: number; image?: string;
+  id: string; title: string; destinationId?: string; description?: string; area?: string; developer?: string; completionQuarter?: string; minSalePriceUsd?: number; image?: string;
 } | null> {
   if (!adminDb) return null;
   const snap = await adminDb.collection('properties').doc(id).get();
@@ -87,6 +87,7 @@ export async function getApprovedProjectSummary(id: string): Promise<{
   return {
     id,
     title: d.title,
+    destinationId: typeof d.destinationId === "string" ? d.destinationId : undefined,
     description: typeof d.description === 'string' ? d.description : undefined,
     area: typeof d.area === 'string' ? d.area : undefined,
     developer: typeof d.developerOrBrand === 'string' ? d.developerOrBrand : undefined,
@@ -741,7 +742,13 @@ export function registerLedgerRoutes(app: Express): void {
       const {docs} = await query.limit(101).get();
       const items = docs.slice(0,100).map(row => {
         const {type,status,amountCents,currency,invoiceIds,sessionId,createdAt} = row.data();
-        return {id:row.id,type,status,amountCents,currency,invoiceIds,sessionId,createdAt:createdAt.toDate().toISOString()};
+        return {
+          id:row.id,type,status,amountCents,currency,invoiceIds,sessionId,createdAt:createdAt.toDate().toISOString(),
+          workflow:row.get('workflow') ?? 'new', mine:row.get('claimedBy') === user.uid,
+          outcome:row.get('outcome'), reference:row.get('reference'),
+          claimedAt:row.get('claimedAt')?.toDate().toISOString(),
+          documentedAt:row.get('documentedAt')?.toDate().toISOString(),
+        };
       });
       return res.json({items, nextCursor:docs.length > 100 ? items[99].id : null});
     } catch { return res.sendStatus(503); }
@@ -1111,7 +1118,8 @@ export function registerLedgerRoutes(app: Express): void {
 
 /** Administrators are documents in `admins/{uid}`, plus any email listed in ADMIN_EMAILS. */
 export async function isLedgerAdmin(user: { uid: string; email?: string }): Promise<boolean> {
-  if ((await adminDb!.collection('admins').doc(user.uid).get()).exists) return true;
+  const role = await adminDb!.collection('admins').doc(user.uid).get();
+  if (role.exists) return role.get('active') !== false;
   // Same bootstrap administrator as firestore.rules; further admins are `admins/{uid}` or ADMIN_EMAILS.
   const listed = [BOOTSTRAPPED_ADMIN_EMAIL, ...(process.env.ADMIN_EMAILS || '').split(',')]
     .map((e) => e.trim().toLowerCase())

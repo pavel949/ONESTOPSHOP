@@ -371,7 +371,7 @@ export default function FirstScreenConcierge({
                         aria-label={t('Выбрать направление', 'Choose destination')}
                         value={destId}
                         onChange={(e) => onDestinationSelect(e.target.value)}
-                        className="text-[11px] font-semibold text-[#0F4C4C] bg-[#F2EFE9] rounded px-1.5 py-0.5 cursor-pointer outline-none"
+                        className="text-[11px] font-semibold text-[#0F4C4C] bg-[#F2EFE9] rounded px-1.5 py-0.5 cursor-pointer focus-visible:ring-2 focus-visible:ring-[#0F4C4C]"
                       >
                         {destinations.map((d) => (
                           <option key={d.id} value={d.id}>
@@ -383,6 +383,7 @@ export default function FirstScreenConcierge({
                   </div>
                   <GooglePlacesSearchInput
                     id="hero-search-query"
+                    ariaLabel={copy.label}
                     destinationId={destId}
                     value={query}
                     onChange={setQuery}
@@ -391,7 +392,7 @@ export default function FirstScreenConcierge({
                     leadingIcon="none"
                     tone="light"
                     placeholder={copy.placeholder}
-                    inputClassName="w-full bg-transparent text-sm font-medium text-[#14171A] placeholder:text-[#8A929A] outline-none pr-7"
+                    inputClassName="w-full bg-transparent text-sm font-medium text-[#14171A] placeholder:text-[#8A929A] focus-visible:ring-2 focus-visible:ring-[#0F4C4C] focus-visible:ring-2 focus-visible:ring-[#0F4C4C] rounded pr-7"
                   />
                 </div>
               </div>
@@ -419,7 +420,7 @@ export default function FirstScreenConcierge({
                           }
                         }
                       }}
-                      className="w-full min-w-0 bg-transparent text-xs font-mono font-medium text-[#14171A] outline-none"
+                      className="w-full min-w-0 bg-transparent text-xs font-mono font-medium text-[#14171A] focus-visible:ring-2 focus-visible:ring-[#0F4C4C]"
                     />
                     <span className="text-[#8A929A] text-xs">–</span>
                     <input
@@ -428,7 +429,7 @@ export default function FirstScreenConcierge({
                       value={checkOutDate}
                       min={checkInDate}
                       onChange={(e) => setCheckOutDate(e.target.value)}
-                      className="w-full min-w-0 bg-transparent text-xs font-mono font-medium text-[#14171A] outline-none"
+                      className="w-full min-w-0 bg-transparent text-xs font-mono font-medium text-[#14171A] focus-visible:ring-2 focus-visible:ring-[#0F4C4C]"
                     />
                   </div>
                 </div>
@@ -448,7 +449,7 @@ export default function FirstScreenConcierge({
                       value={checkInDate}
                       min={getDefaultIsoOffset(0)}
                       onChange={(e) => setCheckInDate(e.target.value)}
-                      className="w-full min-w-0 bg-transparent text-xs font-mono font-medium text-[#14171A] outline-none mt-0.5"
+                      className="w-full min-w-0 bg-transparent text-xs font-mono font-medium text-[#14171A] focus-visible:ring-2 focus-visible:ring-[#0F4C4C] mt-0.5"
                     />
                   </div>
                 </div>
@@ -468,7 +469,7 @@ export default function FirstScreenConcierge({
                     id="hero-guests"
                     value={guests}
                     onChange={(e) => setGuests(Number(e.target.value))}
-                    className="w-full bg-transparent text-sm font-medium text-[#14171A] outline-none mt-0.5 cursor-pointer"
+                    className="w-full bg-transparent text-sm font-medium text-[#14171A] focus-visible:ring-2 focus-visible:ring-[#0F4C4C] mt-0.5 cursor-pointer"
                   >
                     {[1, 2, 3, 4, 6, 8, 10].map((num) => (
                       <option key={num} value={num}>

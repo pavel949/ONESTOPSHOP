@@ -1,3 +1,4 @@
+import { commitCrmReply } from './crmThread';
 import { fingerprint, operation } from '../domain/intent';
 import { track } from '../utils/analytics';
 import {
@@ -259,7 +260,7 @@ export async function ensureUserAccount(
       getDoc(doc(db, 'admins', uid)).catch(() => null),
     ]);
 
-    const verifiedAdmin = adminFlag || Boolean(adminSnap && adminSnap.exists());
+    const verifiedAdmin = Boolean(adminSnap && (adminSnap.exists() ? adminSnap.get('active') !== false : adminFlag));
 
     if (!publicSnap.exists() || !privateSnap.exists()) {
       const displayName = clampStr(
@@ -3422,58 +3423,14 @@ export async function appendEnquiryMessage(params: {
     .filter((a) => /^https:\/\/firebasestorage\.googleapis\.com\//.test(a.url))
     .slice(0, 5)
     .map((a) => ({ name: clampStr(a.name, 160, 'file'), url: clampStr(a.url, 1000) }));
-  if (!cleanText) return;
-  const sentAtText = new Date().toISOString().split('T')[0];
-
   try {
-    const snap = await getDoc(doc(db, 'enquiries', cleanId));
-    if (!snap.exists()) return;
-    const existing = snap.data() as CustomerEnquiry;
-    const baseMessages: EnquiryMessage[] =
-      Array.isArray(existing.messages) && existing.messages.length > 0
-        ? existing.messages
-        : [
-            {
-              senderRole: 'client',
-              senderName: existing.clientName || 'Client',
-              text: existing.message,
-              sentAtText: existing.createdAtText || sentAtText,
-            },
-            ...(existing.adminReply
-              ? [
-                  {
-                    senderRole: 'admin' as const,
-                    senderName: 'Concierge',
-                    text: existing.adminReply,
-                    sentAtText: existing.createdAtText || sentAtText,
-                  },
-                ]
-              : []),
-          ];
-
-    const updatedMessages = [
-      ...baseMessages,
-      {
-        senderRole: params.senderRole,
-        senderName: clampStr(params.senderName, 120, 'Member'),
-        text: cleanText,
-        sentAtText,
-        ...(attachments.length ? { attachments } : {}),
-      },
-    ].slice(-30);
-
-    const patch: Record<string, unknown> = {
-      messages: updatedMessages,
-      status:
-        params.nextStatus ||
-        (params.senderRole === 'client' ? existing.status : 'replied'),
-      updatedAt: serverTimestamp(),
-    };
-    if (params.senderRole !== 'client') {
-      patch.adminReply = cleanText;
-    }
-
-    await updateDoc(doc(db, 'enquiries', cleanId), patch);
+    await commitCrmReply(doc(db, 'enquiries', cleanId), {
+      senderRole: params.senderRole,
+      senderName: clampStr(params.senderName, 120, 'Member'),
+      text: cleanText,
+      sentAtText: new Date().toISOString().split('T')[0],
+      ...(attachments.length ? { attachments } : {}),
+    }, params.nextStatus);
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `enquiries/${cleanId}`);
   }

@@ -1,3 +1,4 @@
+import SupplierPublications from './SupplierPublications';
 import { availableExperiences, buildExperience, emptyExperience, experienceCategories } from '../domain/supplierExperience';
 import StripeReviews from './StripeReviews';
 import DirectDesk from './DirectDesk';
@@ -299,6 +300,7 @@ export default function Consoles({
 
   // Enquiry replies state
   const [replyDraftByEnq, setReplyDraftByEnq] = useState<Record<string, string>>({});
+  const [replyErrorId, setReplyErrorId] = useState<string | null>(null);
   const [replyingEnqId, setReplyingEnqId] = useState<string | null>(null);
 
   // Cross-user KYC moderation state
@@ -389,6 +391,7 @@ export default function Consoles({
     pendingCharters.length +
     pendingComplexes.length +
     pendingOfferings.length;
+  const pendingOther = pendingTotal - pendingProviders.length - pendingOfferings.length;
   const openEnquiriesCount = enquiries.filter((e) => e.status === 'new').length;
 
   const openSosCount = emergencyRequests.filter(
@@ -1184,6 +1187,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           key={enq.id}
                           className="p-4 border border-[#14171A]/[0.08] rounded-xl bg-[#F5F2EC] space-y-2.5"
                         >
+                          {replyErrorId === enq.id && (
+                            <p role="alert" className="text-red-700">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
+                          )}
                           <div className="flex items-start justify-between gap-2">
                             <div>
                               <span className="font-semibold text-sm text-[#14171A] block">
@@ -1219,6 +1225,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <div className="flex gap-2 pt-1">
                               <input
                                 type="text"
+                                maxLength={1000}
+                                disabled={replyingEnqId === enq.id}
                                 value={replyDraftByEnq[enq.id] || ''}
                                 onChange={(e) =>
                                   setReplyDraftByEnq({ ...replyDraftByEnq, [enq.id]: e.target.value })
@@ -1236,18 +1244,21 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               )}
                               <button
                                 type="button"
-                                disabled={replyingEnqId === enq.id || !(replyDraftByEnq[enq.id] || '').trim()}
+                                disabled={replyingEnqId !== null || !(replyDraftByEnq[enq.id] || '').trim()}
                                 onClick={async () => {
                                   const txt = (replyDraftByEnq[enq.id] || '').trim();
                                   if (!txt) return;
                                   setReplyingEnqId(enq.id);
+                                  setReplyErrorId(null);
                                   try {
                                     if (onAppendEnquiryMessage) {
                                       await onAppendEnquiryMessage({ enquiryId: enq.id, text: txt, nextStatus: 'replied' });
                                     } else if (onReplyEnquiry) {
                                       await onReplyEnquiry({ enquiryId: enq.id, status: 'replied', adminReply: txt });
                                     }
-                                    setReplyDraftByEnq({ ...replyDraftByEnq, [enq.id]: '' });
+                                    setReplyDraftByEnq(prev => ({ ...prev, [enq.id]: '' }));
+                                  } catch {
+                                    setReplyErrorId(enq.id);
                                   } finally {
                                     setReplyingEnqId(null);
                                   }
@@ -1277,6 +1288,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             transition={{ duration: 0.16 }}
             className="grid grid-cols-1 lg:grid-cols-3 gap-6"
           >
+            {currentUid && <SupplierPublications uid={currentUid} providers={providers} offerings={catalogOfferings} refresh={onRefresh} />}
             <div className="lg:col-span-3 min-w-0"><DirectDesk role="supplier" account={currentUid} /></div>
             <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 lg:col-span-2">
               <div>
@@ -1450,6 +1462,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           key={enq.id}
                           className="p-4 border border-[#14171A]/[0.08] rounded-xl bg-[#F5F2EC] space-y-2.5"
                         >
+                          {replyErrorId === enq.id && (
+                            <p role="alert" className="text-red-700">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
+                          )}
                           <div className="flex items-start justify-between gap-2">
                             <div>
                               <span className="font-semibold text-sm text-[#14171A] block">
@@ -1485,6 +1500,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <div className="flex gap-2 pt-1">
                               <input
                                 type="text"
+                                maxLength={1000}
+                                disabled={replyingEnqId === enq.id}
                                 value={replyDraftByEnq[enq.id] || ''}
                                 onChange={(e) =>
                                   setReplyDraftByEnq({ ...replyDraftByEnq, [enq.id]: e.target.value })
@@ -1502,11 +1519,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               )}
                               <button
                                 type="button"
-                                disabled={replyingEnqId === enq.id || !(replyDraftByEnq[enq.id] || '').trim()}
+                                disabled={replyingEnqId !== null || !(replyDraftByEnq[enq.id] || '').trim()}
                                 onClick={async () => {
                                   const txt = (replyDraftByEnq[enq.id] || '').trim();
                                   if (!txt) return;
                                   setReplyingEnqId(enq.id);
+                                  setReplyErrorId(null);
                                   try {
                                     if (onAppendEnquiryMessage) {
                                       await onAppendEnquiryMessage({
@@ -1521,7 +1539,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                         adminReply: txt,
                                       });
                                     }
-                                    setReplyDraftByEnq({ ...replyDraftByEnq, [enq.id]: '' });
+                                    setReplyDraftByEnq(prev => ({ ...prev, [enq.id]: '' }));
+                                  } catch {
+                                    setReplyErrorId(enq.id);
                                   } finally {
                                     setReplyingEnqId(null);
                                   }
@@ -1573,6 +1593,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               </div>
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {currentUid && <SupplierPublications admin uid={currentUid} providers={providers} offerings={catalogOfferings} refresh={onRefresh} />}
                 {/* ADMIN DIRECT PUBLIC SETUP CENTER */}
                 <div className="lg:col-span-3 bg-white border border-[#0F4C4C]/25 p-6 rounded-xl space-y-4">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -1662,16 +1683,16 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 lg:col-span-2">
                   <div>
                     <h3 className="text-card text-[#14171A]">
-                      Pending Partner Listing Applications ({pendingTotal})
+                      {t('Прочие заявки на публикацию', 'Other listing applications')} ({pendingOther})
                     </h3>
                     <p className="text-xs text-[#5E666E] mt-0.5">
                       Review submissions from property owners, agencies, and service partners before public publication.
                     </p>
                   </div>
 
-                  {pendingTotal === 0 ? (
+                  {pendingOther === 0 ? (
                     <div className="p-8 border border-dashed border-[#14171A]/[0.12] rounded-lg text-center text-[#5E666E] text-xs">
-                      Moderation queue is clear. All submitted listings have been reviewed.
+                      {t('Нет других заявок на проверку.', 'No other applications awaiting review.')}
                     </div>
                   ) : (
                     <div className="space-y-3">
@@ -1705,35 +1726,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         </div>
                       ))}
 
-                      {pendingProviders.map((p) => (
-                        <div
-                          key={p.id}
-                          className="p-4 border border-[#14171A]/[0.08] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F5F2EC]"
-                        >
-                          <div>
-                            <span className="font-medium text-sm text-[#14171A] block">{p.name}</span>
-                            <span className="text-xs text-[#5E666E] capitalize">
-                              Service Provider · {enumLabel(p.category, t)} · {p.priceRate}
-                            </span>
-                          </div>
-                          <div className="flex gap-2">
-                            <button
-                              type="button"
-                              onClick={() => onModerateListing('serviceProviders', p.id, 'approved')}
-                              className="px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md text-xs cursor-pointer"
-                            >
-                              Verify &amp; Publish
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onModerateListing('serviceProviders', p.id, 'rejected')}
-                              className="px-3 py-1.5 border border-rose-500/40 text-[#C53030] hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
-                            >
-                              Reject
-                            </button>
-                          </div>
-                        </div>
-                      ))}
+
 
                       {pendingProperties.map((prop) => (
                         <div
@@ -1832,35 +1825,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         </div>
                       ))}
 
-                      {pendingOfferings.map((off) => (
-                        <div
-                          key={off.id}
-                          className="p-4 border border-[#14171A]/[0.08] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F5F2EC]"
-                        >
-                          <div>
-                            <span className="font-medium text-sm text-[#14171A] block">{off.title}</span>
-                            <span className="text-xs text-[#5E666E]">
-                              Catalog Offering · {off.subcategory} · ${off.priceAmount.toLocaleString()}
-                            </span>
-                          </div>
-                          <div className="flex gap-2">
-                            <button
-                              type="button"
-                              onClick={() => onModerateListing('catalogOfferings', off.id, 'approved')}
-                              className="px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md text-xs cursor-pointer"
-                            >
-                              Approve
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onModerateListing('catalogOfferings', off.id, 'rejected')}
-                              className="px-3 py-1.5 border border-rose-500/40 text-[#C53030] hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
-                            >
-                              Reject
-                            </button>
-                          </div>
-                        </div>
-                      ))}
+
                     </div>
                   )}
                 </div>
@@ -2201,6 +2166,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             key={enq.id}
                             className="p-4 border border-[#14171A]/[0.08] rounded-xl bg-[#F5F2EC] space-y-2.5"
                           >
+                            {replyErrorId === enq.id && (
+                              <p role="alert" className="text-red-700">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
+                            )}
                             <div className="flex items-start justify-between gap-2">
                               <div className="space-y-0.5 min-w-0">
                                 <div className="flex flex-wrap items-center gap-1.5">
@@ -2276,6 +2244,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 <input
                                   type="text"
                                   placeholder={t('Ответ, который клиент увидит в личном кабинете...', 'Type reply visible in client My Hub...')}
+                                  maxLength={1000}
+                                  disabled={replyingEnqId === enq.id}
                                   value={replyDraftByEnq[enq.id] ?? ''}
                                   onChange={(e) =>
                                     setReplyDraftByEnq({
@@ -2296,12 +2266,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                   )}
                                   <button
                                     type="button"
-                                    disabled={replyingEnqId === enq.id}
+                                    disabled={replyingEnqId !== null || !(replyDraftByEnq[enq.id] || '').trim()}
                                     onClick={async () => {
-                                      const text =
-                                        (replyDraftByEnq[enq.id] || '').trim() ||
-                                        'Thank you — our concierge will follow up shortly.';
+                                      const text = (replyDraftByEnq[enq.id] || '').trim();
+                                      if (!text) return;
                                       setReplyingEnqId(enq.id);
+                                      setReplyErrorId(null);
                                       try {
                                         if (onAppendEnquiryMessage) {
                                           await onAppendEnquiryMessage({
@@ -2316,7 +2286,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                             adminReply: text,
                                           });
                                         }
-                                        setReplyDraftByEnq({ ...replyDraftByEnq, [enq.id]: '' });
+                                        setReplyDraftByEnq(prev => ({ ...prev, [enq.id]: '' }));
+                                      } catch {
+                                        setReplyErrorId(enq.id);
                                       } finally {
                                         setReplyingEnqId(null);
                                       }
@@ -2328,9 +2300,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                   </button>
                                   <button
                                     type="button"
-                                    disabled={replyingEnqId === enq.id}
+                                    disabled={replyingEnqId !== null}
                                     onClick={async () => {
                                       setReplyingEnqId(enq.id);
+                                      setReplyErrorId(null);
                                       try {
                                         if (onAppendEnquiryMessage && (replyDraftByEnq[enq.id] || '').trim()) {
                                           await onAppendEnquiryMessage({
@@ -2345,6 +2318,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                             adminReply: replyDraftByEnq[enq.id] ?? enq.adminReply,
                                           });
                                         }
+                                      } catch {
+                                        setReplyErrorId(enq.id);
                                       } finally {
                                         setReplyingEnqId(null);
                                       }

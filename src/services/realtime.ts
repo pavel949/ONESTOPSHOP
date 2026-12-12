@@ -10,7 +10,7 @@ import {
   type Query,
   type Unsubscribe,
 } from 'firebase/firestore';
-import { db } from '../firebase';
+import { db as defaultDb } from '../firebase';
 
 /**
  * Live subscriptions for everything a signed-in person acts on: their own
@@ -44,12 +44,12 @@ function mergedListener<T extends { id?: string }>(queries: Query[], set: Setter
       q,
       (snap) => {
         const m = new Map<string, T>();
-        snap.docs.forEach((d) => m.set(d.id, { id: d.id, ...(d.data() as T) }));
+        snap.docs.forEach((d) => m.set(d.id, { ...(d.data() as T), id: d.id }));
         parts[i] = m;
         emit();
       },
-      // A query the rules refuse (e.g. owner-side for a plain guest) just stays empty.
-      () => undefined
+      // Drop stale results when a live subscription loses its read permission.
+      () => { parts[i].clear(); emit(); }
     )
   );
   return () => unsubs.forEach((u) => u());
@@ -64,7 +64,7 @@ export interface OpsSetters {
   notifications?: Setter<AppNotification>;
 }
 
-export function subscribeUserOps(uid: string, isAdmin: boolean, set: OpsSetters): Unsubscribe {
+export function subscribeUserOps(uid: string, isAdmin: boolean, set: OpsSetters, db = defaultDb): Unsubscribe {
   const c = (name: string) => collection(db, name);
   const mine = (name: string, field = 'userId') =>
     query(c(name), where(field, '==', uid));
@@ -101,5 +101,5 @@ export function subscribeUserOps(uid: string, isAdmin: boolean, set: OpsSetters)
 }
 
 export async function markNotificationRead(uid: string, noteId: string): Promise<void> {
-  await updateDoc(doc(db, 'users', uid, 'notifications', noteId), { read: true });
+  await updateDoc(doc(defaultDb, 'users', uid, 'notifications', noteId), { read: true });
 }

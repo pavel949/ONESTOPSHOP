@@ -30,8 +30,9 @@ service cloud.firestore {
 
     function isAdmin() {
       return isVerifiedUser() && (
-        request.auth.token.email == 'pavel@ignatevestate.com' ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+          ? get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('active', true) != false
+          : request.auth.token.email == 'pavel@ignatevestate.com'
       );
     }
 
@@ -1249,7 +1250,8 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create, update: if isAdmin() && isValidId(uid)
         && incoming().keys().hasAll(['uid', 'email', 'createdAt'])
-        && incoming().keys().hasOnly(['uid', 'email', 'createdAt'])
+        && incoming().keys().hasOnly(['uid', 'email', 'createdAt', 'active'])
+        && incoming().get('active', true) is bool
         && incoming().uid == uid
         && incoming().email is string && incoming().email.size() <= 160
         && incoming().createdAt == request.time;
@@ -1315,13 +1317,14 @@ service cloud.firestore {
         && (
           isAdmin()
           || (existing().ownerId == request.auth.uid
+              && existing().approvalStatus != 'approved'
               && incoming().approvalStatus == existing().approvalStatus
               && incoming().verifiedBadge == existing().verifiedBadge
               && incoming().diff(existing()).affectedKeys().hasOnly([
                 'name', 'category', 'priceRate', 'priceAmount', 'description', 'updatedAt'
               ]))
         );
-      allow delete: if isVerifiedUser() && isValidId(providerId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow delete: if isVerifiedUser() && isValidId(providerId) && (isAdmin() || (existing().ownerId == request.auth.uid && existing().approvalStatus != 'approved'));
     }
 
     // 4. Investment Properties Catalog
@@ -1384,9 +1387,9 @@ service cloud.firestore {
       allow list: if resource.data.approvalStatus == 'approved' || (isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin()));
       allow create: if isVerifiedUser() && isValidId(propertyId) && isValidPropertyComplex(incoming())
         && incoming().id == propertyId
-        && (incoming().ownerId == request.auth.uid || isAdmin())
-        && (incoming().approvalStatus == 'pending' || isAdmin())
-        && (isAdmin() || !('legal' in incoming()) || !('reviewedAt' in incoming().legal))
+        && (isAdmin() || (incoming().ownerId == request.auth.uid
+          && incoming().approvalStatus == 'pending'
+          && (!('legal' in incoming()) || !('reviewedAt' in incoming().legal))))
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser() && isValidId(propertyId) && isValidPropertyComplex(incoming())
@@ -1770,6 +1773,7 @@ service cloud.firestore {
         && (
           isAdmin()
           || (existing().ownerId == request.auth.uid
+              && existing().approvalStatus != 'approved'
               && incoming().approvalStatus == existing().approvalStatus
               && incoming().managedByInHouseTeam == existing().managedByInHouseTeam
               && incoming().diff(existing()).affectedKeys().hasOnly([
@@ -1778,7 +1782,7 @@ service cloud.firestore {
                 'image', 'description', 'updatedAt'
               ]))
         );
-      allow delete: if isVerifiedUser() && isValidId(offeringId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow delete: if isVerifiedUser() && isValidId(offeringId) && (isAdmin() || (existing().ownerId == request.auth.uid && existing().approvalStatus != 'approved'));
     }
 
     // 4f. 40+ Local Team Roster (Public Operational Capacity Summary without PII)

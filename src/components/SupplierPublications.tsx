@@ -1,0 +1,141 @@
+import React, { useState } from 'react';
+import { db } from '../firebase';
+import { useLanguage } from '../i18n';
+import type { ApprovalStatus, CatalogOffering, ServiceProvider } from '../types';
+import { changePublication, supplierCollection, type PublicationAction, type SupplierListing } from '../services/supplierPublication';
+
+type Props = {
+  uid: string;
+  admin?: boolean;
+  providers: ServiceProvider[];
+  offerings: CatalogOffering[];
+  refresh: () => Promise<void>;
+};
+
+const button = 'rounded-lg border border-slate-300 px-3 py-2 font-semibold disabled:opacity-50';
+const field = 'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm min-w-0';
+const title = (row: SupplierListing) => 'name' in row ? row.name : row.title;
+const pageSize = 15;
+
+export default function SupplierPublications({ uid, admin, providers, offerings, refresh }: Props) {
+  const { t } = useLanguage();
+  const [status, setStatus] = useState<ApprovalStatus | ''>(admin ? 'pending' : '');
+  const [search, setSearch] = useState('');
+  const [limit, setLimit] = useState(pageSize);
+  const [draft, setDraft] = useState<SupplierListing>();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const labels = {
+    pending: t('На модерации', 'Pending review'),
+    approved: t('Одобрено', 'Approved'),
+    rejected: t('Снято или отклонено', 'Withdrawn or rejected'),
+  };
+  const own = [...providers, ...offerings].filter(row => admin || row.ownerId === uid);
+  const query = search.trim().toLowerCase();
+  const results = own.filter(row => (!status || row.approvalStatus === status) &&
+    [title(row), row.id, row.destinationId, row.ownerId].some(value => value?.toLowerCase().includes(query)));
+
+  async function run(row: SupplierListing, action: PublicationAction) {
+    if (busy) return;
+    if (action.type === 'withdraw' && !window.confirm(t('Снять предложение с публикации? Существующие заказы сохранятся.',
+      'Withdraw this listing? Existing orders will be retained.'))) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      await changePublication(db, row, action);
+      setDraft(undefined);
+      setMessage(t('Изменение сохранено.', 'Change saved.'));
+      try {
+        await refresh();
+      } catch {
+        setMessage(t('Сохранено. Обновите страницу, чтобы увидеть изменения.', 'Saved. Reload to see the changes.'));
+      }
+    } catch (err) {
+      const code = err instanceof Error ? err.message : '';
+      setMessage(code === 'stale' ? t('Запись изменилась. Обновите список и проверьте данные.', 'Listing changed. Refresh and review it again.')
+        : code === 'inactive' ? t('Направление отключено или удалено.', 'Category unavailable or disabled.')
+        : code === 'rate' ? t('Проверьте нестандартный тариф с администратором.', 'Contact the administrator to update this custom rate.')
+        : code === 'invalid' ? t('Проверьте цену, название и описание.', 'Check price, title and description.')
+        : t('Сохранение не подтверждено. Обновите список и проверьте права.', 'Save not confirmed. Refresh and check permissions.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="lg:col-span-3 min-w-0 rounded-xl border border-slate-200 bg-white p-4 space-y-3 text-sm">
+      <h3 className="font-semibold">{admin ? t('Модерация услуг и программ', 'Service and experience moderation')
+        : t('Мои услуги и программы', 'My services and experiences')} ({results.length})</h3>
+      <div className="flex flex-wrap gap-2">
+        <select aria-label={t('Статус публикации', 'Publication status')} className={field} value={status} disabled={busy || !!draft}
+          onChange={e => { setStatus(e.target.value as ApprovalStatus | ''); setLimit(pageSize); }}>
+          <option value="">{t('Все статусы', 'All statuses')}</option>
+          {Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+        <input type="search" className={field} placeholder={t('Название, ID, локация', 'Title, ID, destination')}
+          aria-label={t('Найти предложение', 'Find listing')} value={search} disabled={busy || !!draft}
+          onChange={e => { setSearch(e.target.value); setLimit(pageSize); }} />
+        <button className={button} type="button" disabled={busy || !!draft} onClick={async () => {
+          setBusy(true);
+          try { await refresh(); setMessage(''); setDraft(undefined); }
+          catch { setMessage(t('Список недоступен.', 'Listings unavailable.')); }
+          finally { setBusy(false); }
+        }}>{t('Обновить', 'Refresh')}</button>
+      </div>
+      {message && <p role="status">{message}</p>}
+      {!admin && <p className="text-xs text-slate-600">{t(
+        'Для изменения опубликованного предложения попросите администратора снять его с публикации. После исправления снятой записи запросите повторную проверку.',
+        'Ask an administrator to withdraw a published listing before editing. Request a new review after correcting a withdrawn listing.')}</p>}
+      {!results.length && <p>{t('Предложений по этим условиям нет.', 'No matching listings.')}</p>}
+      {results.slice(0, limit).map(row => {
+        const provider = 'name' in row;
+        const pending = row.approvalStatus === 'pending';
+        const live = row.approvalStatus === 'approved';
+        const editing = draft && draft.id === row.id && supplierCollection(draft) === supplierCollection(row);
+        return (
+          <article key={supplierCollection(row) + row.id} className="space-y-2 border-t pt-3 [overflow-wrap:anywhere]">
+            <div>
+              <strong>{title(row)}</strong>
+              <p>{labels[row.approvalStatus]} · {row.destinationId} · {provider ? row.category : row.subcategory}
+                {' · '}{row.priceAmount} USD · {provider ? row.priceRate : row.pricingUnit}</p>
+              <p className="text-xs text-slate-600">{row.id}{admin && ' · ' + row.ownerId}</p>
+              <p>{row.description}</p>
+            </div>
+            {admin && ('nameRu' in row || 'titleRu' in row || row.descriptionRu) && (
+              <p lang="ru">{'name' in row ? row.nameRu : row.titleRu} {row.descriptionRu}</p>
+            )}
+            {admin ? (
+              <div className="flex flex-wrap gap-2">
+                {pending && <button type="button" disabled={busy} className={button} onClick={() => run(row, { type: 'approve' })}>
+                  {provider ? 'Verify & Publish' : t('Одобрить и опубликовать', 'Approve and publish')}
+                </button>}
+                <button type="button" disabled={busy} className={button}
+                  onClick={() => run(row, { type: pending ? 'reject' : live ? 'withdraw' : 'resubmit' })}>
+                  {pending ? t('Отклонить', 'Reject') : live ? t('Снять с публикации', 'Withdraw listing') : t('Вернуть на проверку', 'Return for review')}
+                </button>
+              </div>
+            ) : !live && (editing && draft ? (
+              <form className="grid gap-2" onSubmit={e => {
+                e.preventDefault();
+                const form = new FormData(e.currentTarget);
+                void run(draft, { type: 'edit', title: String(form.get('title')), description: String(form.get('description')),
+                  priceAmount: Number(form.get('price')) });
+              }}>
+                <label>{t('Название', 'Title')} <input className={field} required minLength={2} maxLength={160} name="title" defaultValue={title(draft)} /></label>
+                <label>{t('Цена, USD', 'Price, USD')} <input className={field} type="number" required min={1} max={provider ? 100000 : 1000000}
+                  step={1} name="price" defaultValue={draft.priceAmount} /></label>
+                <label>{t('Описание', 'Description')} <textarea className={field + ' block w-full'} required maxLength={provider ? 1500 : 2000}
+                  name="description" defaultValue={draft.description} /></label>
+                <div className="flex gap-2">
+                  <button disabled={busy} className={button} type="submit">{t('Сохранить', 'Save')}</button>
+                  <button disabled={busy} className={button} type="button" onClick={() => setDraft(undefined)}>{t('Отмена', 'Cancel')}</button>
+                </div>
+              </form>
+            ) : <button type="button" disabled={busy || !!draft} className={button} onClick={() => setDraft(row)}>{t('Изменить', 'Edit')}</button>)}
+          </article>
+        );
+      })}
+      {results.length > limit && <button type="button" className={button} onClick={() => setLimit(limit + pageSize)}>{t('Показать ещё', 'Show more')}</button>}
+    </section>
+  );
+}

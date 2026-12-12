@@ -985,3 +985,16 @@ describe('offline settlement authority', () => {
     await assertSucceeds(updateDoc(managed, { status: 'assigned', updatedAt: serverTimestamp() }));
   });
 });
+
+it('disabled administrators lose privileged reads, enabled and legacy administrators retain them', async () => {
+  await env.withSecurityRulesDisabled(async ctx=>{
+    const db = ctx.firestore();
+    await setDoc(doc(db,'admins','guestA'),{active:false});
+    await setDoc(doc(db,'admins','guestB'),{active:true});
+  });
+  await assertFails(getDocs(collection(guest(),'admins')));
+  const enabled = env.authenticatedContext('guestB',{email_verified:true,email:'b@example.com'}).firestore();
+  await assertSucceeds(getDocs(collection(enabled,'admins')));
+  await env.withSecurityRulesDisabled(async ctx=>setDoc(doc(ctx.firestore(),'admins','guestA'),{uid:'guestA'}));
+  await assertSucceeds(getDocs(collection(guest(),'admins')));
+});
