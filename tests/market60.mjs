@@ -16,6 +16,7 @@ try {
     const visit=async(tab,state)=>{
       await p.goto(base+'/?lang=ru&tab='+tab);
       await p.locator('main').waitFor();
+      await p.locator('main header h1').first().waitFor();
 
       if(state==="empty")await p.getByText(/пока нет опубликованных/).waitFor();
       else await p.getByText(({services:"Legal QA",stays:"Rental QA",experiences:"Kayak QA",investments:"Assignment QA"})[tab],{exact:true}).first().waitFor();
