@@ -1,3 +1,6 @@
+import { charterGrossUsd } from '../domain/checkoutPrice';
+import { usePaymentPolicy } from '../services/paymentPolicy';
+import { servicePaymentOptions } from './servicePaymentOptions';
 import { usePaymentRails } from '../services/paymentRails';
 import { DirectServiceOrderForm, type DirectServiceSelection } from './DirectServiceOrderForm';
 import { ledgerEnforced } from '../services/ledgerClient';
@@ -206,28 +209,57 @@ export default function ServicesMarketplace({
   const { lang, t } = useLanguage();
   const { formatPrice, currency } = useCurrency();
   const rails = usePaymentRails();
-  const [direct, setDirect] = useState<(DirectServiceSelection & { buyerId: string }) | null>(null);
+  const providerPolicy = usePaymentPolicy('serviceProviders');
+  const catalogPolicy = usePaymentPolicy('catalogOfferings');
+  const [policyNotice, setPolicyNotice] = useState(false);
+  const options = (item: ServiceProvider | CatalogOffering) => 'verticalId' in item
+    ? servicePaymentOptions(catalogPolicy, item.managedByInHouseTeam)
+    : servicePaymentOptions(providerPolicy);
+  const policyChanged = t('Способ оплаты изменился или недоступен. Проверьте заказы в профиле, затем выберите доступный вариант.',
+    'Payment options changed or are unavailable. Check your orders in your profile before choosing an available option.');
+  const [direct, setDirect] = useState<(DirectServiceSelection & { buyerId: string; ownerId: string }) | null>(null);
 
-  const directAction = (item: ServiceProvider | CatalogOffering, title: string, unit: string) => {
-    const limit = 'pricingUnit' in item && item.pricingUnit === 'per_person' ? Math.min(item.capacity, 60) : 60;
-    if (!Number.isSafeInteger(limit) || limit < 1 || !rails.directSupplier || item.approvalStatus !== 'approved' ||
-        !item.ownerId?.trim() || item.ownerId === profile?.userId ||
-        !Number.isFinite(item.priceAmount) || item.priceAmount <= 0 ||
-        ('managedByInHouseTeam' in item && item.managedByInHouseTeam)) return null;
+  const directLimit = (item: ServiceProvider | CatalogOffering) =>
+    'pricingUnit' in item && item.pricingUnit === 'per_person' ? Math.min(item.capacity, 60) : 60;
+  const directAllowed = (item: ServiceProvider | CatalogOffering) => {
+    const limit = directLimit(item);
+    return options(item).supplier && rails.directSupplier && Number.isSafeInteger(limit) && limit > 0 &&
+      item.approvalStatus === 'approved' && !!item.ownerId?.trim() && item.ownerId !== profile?.userId &&
+      Number.isFinite(item.priceAmount) && item.priceAmount > 0;
+  };
+  const paymentActions = (item: ServiceProvider | CatalogOffering, title: string, unit: string) => {
+    const catalog = 'verticalId' in item;
+    const platform = options(item).platform && (!catalog || !!onBookOffering);
+    const supplier = directAllowed(item);
+    if (!platform && !supplier) return (
+      <span className="max-w-52 text-xs text-slate-600">
+        {t('Оплата пока недоступна. Можно отправить вопрос.', 'Payment unavailable. You can still send an enquiry.')}
+      </span>
+    );
     return (
-      <button
-        type="button"
-        onClick={() => {
-          if (!isAuthenticated || !profile) return onRequireAuth();
-          setDirect({
-            buyerId: profile.userId, listingId: item.id, title, unit, unitPrice: item.priceAmount, limit,
-            source: 'verticalId' in item ? 'catalogOfferings' : 'serviceProviders',
-          });
-        }}
-        className="px-4 py-2.5 text-xs font-semibold rounded-xl border border-[#0F4C4C] text-[#0F4C4C] hover:bg-[#ECF7F2] cursor-pointer"
-      >
-        {t('Оплата поставщику', 'Pay supplier directly')}
-      </button>
+      <>
+        {platform && <button type="button"
+          onClick={() => {
+            setPolicyNotice(false);
+            if (catalog) handleOpenOfferingBooking(item);
+            else handleOpenBooking(item);
+          }}
+          className="flex-1 px-5 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer">
+          {t('Оплата платформе', 'Pay the platform')}
+        </button>}
+        {supplier && <button type="button"
+          onClick={() => {
+            if (!isAuthenticated || !profile) return onRequireAuth();
+            setPolicyNotice(false);
+            setDirect({
+              buyerId: profile.userId, ownerId: item.ownerId, listingId: item.id, title, unit, unitPrice: item.priceAmount, limit: directLimit(item),
+              source: catalog ? 'catalogOfferings' : 'serviceProviders',
+            });
+          }}
+          className="px-4 py-2.5 text-xs font-semibold rounded-xl border border-[#0F4C4C] text-[#0F4C4C] hover:bg-[#ECF7F2] cursor-pointer">
+          {t('Оплата поставщику', 'Pay supplier directly')}
+        </button>}
+      </>
     );
   };
 
@@ -406,6 +438,31 @@ export default function ServicesMarketplace({
 
   const scopedProviders = uniqueProviders(providers, scopedOfferings, destinationId);
 
+  // Recheck the open order against current data, not just the card that opened it.
+  const currentDirect = direct && (direct.source === 'catalogOfferings' ? scopedOfferings : scopedProviders)
+    .find(item => item.id === direct.listingId);
+  const canSubmitDirect = !!(direct && currentDirect && isAuthenticated && direct.buyerId === profile?.userId &&
+    directAllowed(currentDirect) && currentDirect.ownerId === direct.ownerId && currentDirect.priceAmount === direct.unitPrice && directLimit(currentDirect) === direct.limit);
+  const platformItem = bookingForOffering ?? bookingForProvider;
+  const currentPlatform = platformItem && (bookingForOffering ? scopedOfferings : scopedProviders)
+    .find(item => item.id === platformItem.id);
+  const canSubmitPlatform = !platformItem || !!(currentPlatform && options(currentPlatform).platform &&
+    currentPlatform.priceAmount === platformItem.priceAmount && currentPlatform.ownerId === platformItem.ownerId);
+  const platformAllowed = React.useRef(canSubmitPlatform);
+  React.useLayoutEffect(() => {
+    platformAllowed.current = canSubmitPlatform;
+    if (direct && !canSubmitDirect) {
+      setDirect(null);
+      setPolicyNotice(true);
+    }
+    if (!canSubmitPlatform && !submittedReference && !submittingPayment) {
+      setBookingForProvider(null);
+      setBookingForOffering(null);
+      setCheckoutReady(false);
+      setPolicyNotice(true);
+    }
+  }, [direct, canSubmitDirect, canSubmitPlatform, submittedReference, submittingPayment]);
+
   const filteredProviders = scopedProviders.filter((prov) => {
     if (teamFilter === 'inhouse') return false;
     const isMonthlyProvider =
@@ -540,7 +597,7 @@ export default function ServicesMarketplace({
 
   const handleConfirmBooking = async () => {
     setBookingError(null);
-    if (checkoutLock.current || submittingPayment || !checkoutReady || loading) return;
+    if (!canSubmitPlatform || checkoutLock.current || submittingPayment || !checkoutReady || loading) return;
     if (bookingForCar && (!Number.isInteger(carRentalDays) || carRentalDays < 1 || carRentalDays > 60)) {
       setBookingError(t('Укажите от 1 до 60 полных дней.', 'Enter 1 to 60 whole days.'));
       return;
@@ -573,7 +630,11 @@ export default function ServicesMarketplace({
       checkoutLock.current = true;
       setSubmittingPayment(true);
       try {
-        const gross = bookingForCar.pricePerDay * days;
+        const gross = charterGrossUsd(bookingForCar, days);
+        if (!gross) {
+          setBookingError(t('Цена за этот срок не указана.', 'No price listed for this duration.'));
+          return;
+        }
         const payment = await verifyAndConfirmPayment({
           grossAmountUsd: gross,
           paymentMethod,
@@ -621,6 +682,7 @@ export default function ServicesMarketplace({
           customerEmail: profile?.email,
           referenceType: 'service_offering',
         });
+        if (!platformAllowed.current) throw new Error('policy_changed');
         await onBookOffering({
           offering: bookingForOffering,
           vertical: vert,
@@ -660,6 +722,7 @@ export default function ServicesMarketplace({
         customerEmail: profile?.email,
         referenceType: 'service_order',
       });
+      if (!platformAllowed.current) throw new Error('policy_changed');
       await onBookService({
         provider: bookingForProvider,
         dateScheduled: targetDate,
@@ -833,6 +896,7 @@ export default function ServicesMarketplace({
           )}</>}
       />
 
+      {policyNotice && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{policyChanged}</p>}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-8 space-y-4">
           {/* Primary 4 Service Catalog Groups */}
@@ -1047,15 +1111,7 @@ export default function ServicesMarketplace({
                 </div>
 
                 <div className="flex flex-col gap-2 self-stretch md:self-auto shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => handleOpenOfferingBooking(off)}
-                    className="flex-1 px-5 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
-                  >
-                    {rails.directSupplier ? t('Через платформу', 'Via platform') : t('Заказать', 'Order Service')}
-                  </button>
-                  {matchedVert?.isActive && matchedVert.group === 'services' &&
-                    directAction(off, pickText(lang, off.title, off.titleRu), unitSuffix)}
+                  {paymentActions(off, pickText(lang, off.title, off.titleRu), unitSuffix)}
                   <button
                     type="button"
                     onClick={() => handleOpenEnquiry(off.title, off.id, off.ownerId, off.partnerId)}
@@ -1229,14 +1285,7 @@ export default function ServicesMarketplace({
                   </div>
 
                   <div className="flex flex-col gap-2 self-stretch md:self-auto shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleOpenBooking(provider)}
-                      className="flex-1 px-5 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
-                    >
-                      {rails.directSupplier ? t('Через платформу', 'Via platform') : t('Заказать', 'Order Service')}
-                    </button>
-                    {directAction(provider, pickText(lang, provider.name, provider.nameRu),
+                    {paymentActions(provider, pickText(lang, provider.name, provider.nameRu),
                       provider.priceRate?.match(/\/[^0-9$]+$/)?.[0] || t('/ услуга', '/ service'))}
                     <button
                       type="button"
@@ -1408,7 +1457,7 @@ export default function ServicesMarketplace({
         </div>
       </div>
 
-      {direct && profile && direct.buyerId === profile.userId && isAuthenticated && rails.directSupplier && (
+      {direct && profile && canSubmitDirect && (
         <DirectServiceOrderForm
           selection={direct}
           buyerId={profile.userId}
@@ -1606,11 +1655,15 @@ export default function ServicesMarketplace({
                     />
                   </div>
 
+                  {platformItem && <p className="rounded-xl bg-teal-50 p-3 text-xs text-teal-950">
+                    {t('Получатель оплаты — платформа. Не переводите деньги поставщику отдельно.',
+                      'Pay the platform. Do not pay the supplier separately.')}
+                  </p>}
                   <CheckoutSettlementPanel
                     tone="light"
                     grossAmountUsd={
                       bookingForCar
-                        ? bookingForCar.pricePerDay * Math.max(1, carRentalDays)
+                        ? charterGrossUsd(bookingForCar, carRentalDays)
                         : bookingForOffering
                           ? bookingForOffering.priceAmount
                           : bookingForProvider?.priceAmount || 0
@@ -1638,7 +1691,7 @@ export default function ServicesMarketplace({
                     <button
                       type="button"
                       onClick={() => void handleConfirmBooking()}
-                      disabled={loading || submittingPayment || !checkoutReady}
+                      disabled={loading || submittingPayment || !checkoutReady || !canSubmitPlatform}
                       className="px-4 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl cursor-pointer disabled:opacity-60"
                     >
                       {loading || submittingPayment

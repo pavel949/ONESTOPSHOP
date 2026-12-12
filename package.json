@@ -15,7 +15,7 @@
     "test:restore": "bash scripts/firestore-restore-drill.sh",
     "test:storage": "npx -y firebase-tools@14 emulators:exec --only storage --project demo-onestop \"tsx --test tests/storage.test.ts\"",
     "test:search": "tsx --test tests/search.test.ts tests/heroSearch.test.ts",
-    "test:domain": "tsx --test tests/realEstate.test.ts tests/supplierAcceptance.test.ts tests/supplierExperience.test.ts tests/crmRequests.test.ts tests/directReportIntegrity.test.ts tests/bankReconciliation.test.ts tests/unitImportScale.test.ts",
+    "test:domain": "tsx --test tests/realEstate.test.ts tests/supplierAcceptance.test.ts tests/supplierExperience.test.ts tests/crmRequests.test.ts tests/directReportIntegrity.test.ts tests/bankReconciliation.test.ts tests/unitImportScale.test.ts tests/checkoutPrice.test.ts",
     "test": "npm run test:search && npm run test:domain && npm run test:server && npm run test:rules && npm run test:storage && npm run test:ledger && npm run test:offline && npm run test:direct",
     "test:server": "tsx --test tests/server.test.ts tests/ledgerHealth.test.ts tests/cardConfig.test.ts tests/refundProof.test.ts tests/checkStripe.test.mjs tests/checkReadiness.test.mjs tests/crmThread.test.ts tests/reconcileBank.test.mjs tests/readinessIncident.test.mjs tests/probeStripeSandbox.test.mjs tests/checkFirebaseTarget.test.mjs",
     "test:restore:stripe": "bash scripts/restoreStripe.sh",

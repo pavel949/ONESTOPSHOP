@@ -1,3 +1,4 @@
+import { listedUsd } from '../domain/checkoutPrice';
 import { minAllowedStayDays, stayRange } from '../domain/realEstate';
 import { isForSale } from '../domain/buySearch';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -733,16 +734,21 @@ export default function RealEstateHub({
     availableCount: 1,
   };
 
+  // The default unit already carries the project's minimums. Never substitute
+  // another unit's minimum when the selected unit has an unavailable rate.
+  const saleUsd = listedUsd(selectedUnit.salePrice);
+  const monthlyUsd = listedUsd(activeComplex ? selectedUnit.pricePerMonth : activeStay?.pricePerMonth);
+  const nightlyUsd = listedUsd(activeComplex ? selectedUnit.pricePerNight : activeStay?.pricePerNight);
+  const hasQuote = (modalActionMode === 'buy' ? saleUsd : modalActionMode === 'rent_long' ? monthlyUsd : nightlyUsd) > 0;
+  const missingQuote = t('Цена не указана. Запросите стоимость у менеджера.', 'No price listed. Ask the manager for a quote.');
+
   // Canonical Airbnb pricing & live availability quote (synced with platform calendar + bookings)
   const canonicalQuote = useMemo(() => {
-    const baseNightly = activeComplex
-      ? selectedUnit.pricePerNight || activeComplex.minPricePerNight || 150
-      : activeStay?.pricePerNight || 150;
     return calculateAirbnbStayQuote({
       checkInDate,
       nights: modalActionMode === 'rent_short' ? durationCount : 30,
       guestsCount,
-      baseNightlyRate: baseNightly,
+      baseNightlyRate: nightlyUsd,
       rateCard: activeComplex?.rateCard,
       unitId: selectedUnit.id !== 'default' ? selectedUnit.id : undefined,
       propertyId: activeComplex?.id || activeStay?.id,
@@ -750,7 +756,7 @@ export default function RealEstateHub({
       bookings,
       unitInventoryCount: selectedUnit.availableCount || 1,
     });
-  }, [activeComplex, activeStay, selectedUnit, checkInDate, durationCount, guestsCount, modalActionMode, bookings]);
+  }, [activeComplex, activeStay, selectedUnit, nightlyUsd, checkInDate, durationCount, guestsCount, modalActionMode, bookings]);
 
   const effectiveNightlyRate = canonicalQuote.avgNightlyUsd;
   const monthlyRange = modalActionMode === 'rent_long' && activeComplex
@@ -784,6 +790,10 @@ export default function RealEstateHub({
   const handleConfirmComplexBooking = async () => {
     if (!activeComplex) return;
     setActionError(null);
+    if (!hasQuote) {
+      setActionError(missingQuote);
+      return;
+    }
     if (!isAuthenticated) {
       onRequireAuth();
       return;
@@ -828,11 +838,11 @@ export default function RealEstateHub({
     setActionLoading(true);
     try {
       if (modalActionMode === 'buy') {
-        const buyMode = activeComplex.dealModes.includes('buy_new') ? 'buy_new' : 'buy_resale';
+        const buyMode = activeComplex.dealModes.includes('buy_new') ? 'buy_new' : activeComplex.dealModes.includes('buy_assignment') && !activeComplex.dealModes.includes('buy_resale') ? 'buy_assignment' : 'buy_resale';
         await onSubmitComplexPurchase({
           complex: activeComplex,
           unitName: selectedUnit.name,
-          salePrice: selectedUnit.salePrice || activeComplex.minSalePrice || 220000,
+          salePrice: saleUsd,
           dealMode: buyMode,
           notes: actionNotes,
         });
@@ -847,7 +857,7 @@ export default function RealEstateHub({
         const activePromo = getBestPromoForTarget(promotions, activeComplex.id, destinationId);
         const grossAmount = isShort
           ? nightlyFinalTotal
-          : (selectedUnit.pricePerMonth || activeComplex.minPricePerMonth || 2500) * durationCount;
+          : monthlyUsd * durationCount;
         const autoPromoPct = activePromo?.discountPct || 0;
         const manualPromoPct = resolvePromoDiscountPct(checkoutPromoCode, promotions);
         const bestDiscountPct = Math.max(autoPromoPct, manualPromoPct);
@@ -870,7 +880,7 @@ export default function RealEstateHub({
         const netTotal = payment.netAmountUsd;
         const effectiveRatePerUnit = isShort
           ? Math.max(1, Math.round(netTotal / durationCount))
-          : selectedUnit.pricePerMonth || activeComplex.minPricePerMonth || 2500;
+          : monthlyUsd;
         const calOwnership = getEffectiveCalendarOwnership(activeComplex);
         const slaHours =
           activeComplex.partnerConfirmationSlaHours ??
@@ -976,6 +986,10 @@ export default function RealEstateHub({
   const handleConfirmSingleStayBooking = async () => {
     if (!activeStay || !onBookStay) return;
     setActionError(null);
+    if (!hasQuote) {
+      setActionError(missingQuote);
+      return;
+    }
     if (!isAuthenticated) {
       onRequireAuth();
       return;
@@ -985,7 +999,7 @@ export default function RealEstateHub({
       const isShort = modalActionMode === 'rent_short';
       const grossAmount = isShort
         ? nightlyFinalTotal
-        : (activeStay.pricePerMonth || 2500) * stayDurationMonths;
+        : monthlyUsd * stayDurationMonths;
       const manualPromoPct = resolvePromoDiscountPct(checkoutPromoCode, promotions);
       const payment = await verifyAndConfirmPayment({
         grossAmountUsd: grossAmount,
@@ -2192,7 +2206,7 @@ export default function RealEstateHub({
                       )}
 
                       {/* Seasonal Rate Schedule Strip */}
-                      {activeComplex?.rateCard && (
+                      {nightlyUsd > 0 && activeComplex?.rateCard && (
                         <div className="space-y-2.5 pt-2 border-t border-[#14171A]/[0.08]">
                           <h3 className="text-card text-[#14171A]">
                             {t(
@@ -2239,13 +2253,13 @@ export default function RealEstateHub({
                       )}
 
                       {/* Canonical Platform Calendar (Live Availability & Nightly Rates) */}
-                      {activeComplex && modalActionMode !== 'buy' && (
+                      {nightlyUsd > 0 && activeComplex && modalActionMode !== 'buy' && (
                         <div className="pt-2 border-t border-[#14171A]/[0.08]">
                           <CanonicalCalendar
                             mode="guest"
                             tone="light"
                             propertyId={activeComplex.id}
-                            baseNightlyRate={selectedUnit.pricePerNight || activeComplex.minPricePerNight || 150}
+                            baseNightlyRate={nightlyUsd}
                             rateCard={activeComplex.rateCard}
                             bookings={bookings}
                             unitId={selectedUnit.id !== 'default' ? selectedUnit.id : undefined}
@@ -2729,14 +2743,16 @@ export default function RealEstateHub({
                         </div>
                       ) : null}
 
-                      {/* Widget Headline Price + Instant 4-Currency Converter */}
+                      {!hasQuote && <p role="status" className="text-sm">{missingQuote}</p>}
+                      {hasQuote && (
+                      /* Widget Headline Price + Instant 4-Currency Converter */
                       <div className="space-y-3">
                         <div className="flex items-baseline justify-between gap-2">
                           {modalActionMode === 'buy' && activeComplex ? (
                             <div>
                               <span className="font-display font-bold text-2xl text-[#14171A] font-mono tabular-nums">
                                 {formatPrice(
-                                  selectedUnit.salePrice || activeComplex.minSalePrice
+                                  saleUsd
                                 )}
                               </span>
                               <span className="text-[#5E666E] ml-1.5 font-mono">{currency}</span>
@@ -2745,9 +2761,7 @@ export default function RealEstateHub({
                             <div>
                               <span className="font-display font-bold text-2xl text-[#14171A] font-mono tabular-nums">
                                 {formatPrice(
-                                  activeComplex
-                                    ? selectedUnit.pricePerMonth || activeComplex.minPricePerMonth
-                                    : activeStay?.pricePerMonth || 2500
+                                  monthlyUsd
                                 )}
                               </span>
                               <span className="text-[#5E666E] ml-1">
@@ -2760,7 +2774,7 @@ export default function RealEstateHub({
                                 {formatPrice(
                                   activeComplex
                                     ? effectiveNightlyRate
-                                    : activeStay?.pricePerNight || 150
+                                    : nightlyUsd
                                 )}
                               </span>
                               <span className="text-[#5E666E] ml-1">
@@ -2782,17 +2796,16 @@ export default function RealEstateHub({
                           showRateHint
                           usdReferenceAmount={
                             modalActionMode === 'buy' && activeComplex
-                              ? selectedUnit.salePrice || activeComplex.minSalePrice
+                              ? saleUsd
                               : modalActionMode === 'rent_long'
-                                ? (activeComplex
-                                    ? selectedUnit.pricePerMonth || activeComplex.minPricePerMonth
-                                    : activeStay?.pricePerMonth || 2500) *
+                                ? monthlyUsd *
                                   (activeStay ? stayDurationMonths : durationCount)
                                 : nightlyFinalTotal
                           }
                         />
                       </div>
 
+                      )}
                       {activeComplex && modalActionMode !== 'buy' && (
                         <>
                           <HybridCalendarTrustBadge
@@ -3019,7 +3032,7 @@ export default function RealEstateHub({
                       </div>
 
                       {/* Itemized Breakdown (synced with Canonical Calendar) */}
-                      {modalActionMode === 'rent_short' && (
+                      {hasQuote && modalActionMode === 'rent_short' && (
                         <div className="space-y-2 pt-2 border-t border-[#14171A]/[0.08] text-[#424950]">
                           <div className="flex justify-between">
                             <span>
@@ -3102,7 +3115,7 @@ export default function RealEstateHub({
                         </div>
                       )}
 
-                      {modalActionMode === 'rent_long' && (
+                      {hasQuote && modalActionMode === 'rent_long' && (
                         <div className="flex justify-between pt-2 border-t border-[#14171A]/[0.08] font-bold text-sm text-[#14171A]">
                           <span>
                             {t(
@@ -3112,9 +3125,7 @@ export default function RealEstateHub({
                           </span>
                           <span className="font-mono tabular-nums">
                             {formatPrice(
-                              (activeComplex
-                                ? selectedUnit.pricePerMonth || activeComplex.minPricePerMonth
-                                : activeStay?.pricePerMonth || 2500) *
+                              monthlyUsd *
                                 (activeStay ? stayDurationMonths : durationCount)
                             )}{' '}
                             {currency}
@@ -3123,15 +3134,13 @@ export default function RealEstateHub({
                       )}
 
                       {/* Phase 2 Online Checkout & Promo Code */}
-                      {modalActionMode !== 'buy' && (
+                      {hasQuote && modalActionMode !== 'buy' && (
                         <CheckoutSettlementPanel
                           tone="light"
                           grossAmountUsd={
                             modalActionMode === 'rent_short'
                               ? nightlyFinalTotal
-                              : (activeComplex
-                                  ? selectedUnit.pricePerMonth || activeComplex.minPricePerMonth
-                                  : activeStay?.pricePerMonth || 2500) *
+                              : monthlyUsd *
                                 (activeStay ? stayDurationMonths : durationCount)
                           }
                           paymentMethod={checkoutPaymentMethod}
@@ -3164,7 +3173,7 @@ export default function RealEstateHub({
                       <button
                         type="button"
                         disabled={
-                          actionLoading ||
+                          !hasQuote || actionLoading ||
                           Boolean(activeStay && bookingLoading === activeStay.id) ||
                           belowMinNights ||
                           aboveMaxNights ||

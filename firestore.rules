@@ -1959,6 +1959,39 @@ service cloud.firestore {
     }
 
     // 7. Real Service Tickets & Escrow
+    match /paymentPolicies/{source} {
+      function supported() { return source in ['serviceProviders', 'catalogOfferings']; }
+      function paired(data) {
+        let change = /databases/$(database)/documents/paymentPolicies/$(source)/changes/$(data.revision);
+        return !exists(change) && getAfter(change).data.recipient == data.recipient;
+      }
+      allow get: if supported();
+      allow create, update: if supported() && isAdmin()
+        && incoming().keys().hasOnly(['recipient','revision','updatedAt'])
+        && incoming().recipient in ['both','platform','supplier']
+        && incoming().updatedAt == request.time && isValidId(incoming().revision)
+        && paired(incoming());
+      match /changes/{revision} {
+        function validLog() {
+          let policy = /databases/$(database)/documents/paymentPolicies/$(source);
+          return getAfter(policy).data.revision == revision
+            && getAfter(policy).data.recipient == incoming().recipient
+            && incoming().previous == (exists(policy) ? get(policy).data.recipient : 'both');
+        }
+        allow read: if isAdmin();
+        allow create: if supported() && isAdmin()
+          && incoming().keys().hasOnly(['previous','recipient','by','updatedAt'])
+          && incoming().by == request.auth.uid && incoming().updatedAt == request.time && validLog();
+      }
+    }
+
+    function platformAllowed(source, id) {
+      let policy = /databases/$(database)/documents/paymentPolicies/$(source);
+      let item = /databases/$(database)/documents/$(source)/$(id);
+      return exists(item) && (!exists(policy) || get(policy).data.recipient in ['platform','both']
+        || get(item).data.get('managedByInHouseTeam', false) == true);
+    }
+
     match /serviceTickets/{ticketId} {
       allow get: if isValidId(ticketId) && isVerifiedUser()
         && (existing().userId == request.auth.uid || existing().providerOwnerId == request.auth.uid || isAdmin());
@@ -1970,7 +2003,8 @@ service cloud.firestore {
         && incoming().status == 'pending'
         && (
           exists(/databases/$(database)/documents/serviceProviders/$(incoming().providerId))
-          || exists(/databases/$(database)/documents/catalogOfferings/$(incoming().providerId))
+            ? platformAllowed('serviceProviders', incoming().providerId)
+            : platformAllowed('catalogOfferings', incoming().providerId)
         )
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;

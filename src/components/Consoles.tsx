@@ -1,6 +1,7 @@
 import SupplierPublications from './SupplierPublications';
 import { availableExperiences, buildExperience, emptyExperience, experienceCategories } from '../domain/supplierExperience';
 import StripeReviews from './StripeReviews';
+import PaymentPolicySettings from './PaymentPolicySettings';
 import DirectDesk from './DirectDesk';
 import ServiceFulfillment from './ServiceFulfillment';
 import { authHeaders as offlineHeaders } from '../services/ledgerClient';
@@ -1019,7 +1020,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {ownerBookings.map((bk) => {
-                    const offlineStay = ['manager_invoice','bank_wire'].includes(bk.paymentMethod);
+                    const offlineStay = ['manager_invoice','bank_wire','card','apple_pay'].includes(bk.paymentMethod);
                     const canManageBooking = isAdmin || bk.stayOwnerId === currentUid;
                     return (
                       <div
@@ -2511,6 +2512,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             className="space-y-6"
           >
             {isAdmin && <StripeReviews />}
+            {isAdmin && currentUid && <PaymentPolicySettings />}
             {isAdmin && <DirectDesk role="admin" account={currentUid} />}
             {isAdmin && <OfflineDesk onRefresh={onRefresh} t={t} account={currentUid} />}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

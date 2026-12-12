@@ -2793,15 +2793,16 @@ export async function createPropertyPurchaseInquiry(params: {
   phaseId?: string;
   buildingId?: string;
   source?: string;
-}): Promise<void> {
+}, store = db): Promise<void> {
   const { complex, unitName, salePrice, dealMode, notes, profile, userId } = params;
   const uid = sanitizeId(userId);
   const inquiryId = sanitizeId(`pinq_${Date.now()}`);
-  const safeBudget = Math.max(1, Number(salePrice) || complex.minSalePrice || 200000);
+  const safeBudget = salePrice;
+  if (!Number.isFinite(safeBudget) || safeBudget <= 0) throw new Error('Missing purchase quote');
 
   try {
-    const batch = writeBatch(db);
-    batch.set(doc(db, 'investmentInquiries', inquiryId), {
+    const batch = writeBatch(store);
+    batch.set(doc(store, 'investmentInquiries', inquiryId), {
       id: inquiryId,
       userId: uid,
       propertyId: complex.id,
@@ -2823,7 +2824,7 @@ export async function createPropertyPurchaseInquiry(params: {
       updatedAt: serverTimestamp(),
     });
 
-    batch.update(doc(db, 'crmLeads', sanitizeId(`lead_${uid}`)), {
+    batch.update(doc(store, 'crmLeads', sanitizeId(`lead_${uid}`)), {
       role: 'investor',
       lifecycleStage: 'prospect_investor',
       dealSize: increment(safeBudget),
@@ -2857,7 +2858,7 @@ export async function createPropertyPurchaseInquiry(params: {
       },
       new Date().toISOString()
     );
-    batch.set(doc(db, 'deals', dealId), { ...dealBody, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    batch.set(doc(store, 'deals', dealId), { ...dealBody, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
 
     await batch.commit();
     track('enquiry_submit', { kind: 'purchase' });

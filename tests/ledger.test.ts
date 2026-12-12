@@ -479,6 +479,21 @@ describe('release to partner', () => {
     return `inv_${bookingId}`;
   }
 
+  it('requires matching supplier completion for Stripe rentals', async () => {
+    const invoiceId = await escrowed('stripe_rental');
+    const inv = db.doc('invoices/' + invoiceId);
+    const booking = db.doc('bookings/' + (await inv.get()).get('referenceId'));
+    const paymentReference = 'chk_rental';
+    await inv.update({paymentReference, settledVia:'stripe',paymentMethod:'card'});
+    await booking.set({status:'escrow', paymentReference, userId:uid,stayOwnerId:'owner_9',paymentMethod:'card'});
+    const release = () => post('/api/ledger/release',{invoiceId});
+    assert.equal((await release()).status,409);
+    await booking.update({status:'completed',fulfilledBy:'wrong',fulfilledAt:new Date()});
+    assert.equal((await release()).status,409);
+    await booking.update({fulfilledBy:'owner_9'});
+    assert.equal((await release()).status,200);
+  });
+
   it('blocks Stripe service payout until the provider completes the same paid ticket', async () => {
     const invoiceId = await escrowed('card_job');
     const invoice = db.doc('invoices/' + invoiceId);
@@ -654,4 +669,185 @@ it('production readiness closes after loss of ledger enforcement and reopens aft
   }
   await delay();
   assert.equal(await readiness(),200);
+});
+
+describe('offline marketplace fulfillment and payout', () => {
+  // Seed only the reservation/invoice boundary. All money and delivery state
+  // changes below go through the running API with three separate identities.
+  async function actor(role: string) {
+    const email = role + Date.now() + '@example.test';
+    const password = 'synthetic-password';
+    const user = await getAuth(app).createUser({ email, password, emailVerified: true });
+    const signIn = await fetch(
+      'http://' + AUTH_HOST + '/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, returnSecureToken: true }),
+      },
+    );
+    assert.equal(signIn.status, 200);
+    const token = (await signIn.json()).idToken;
+    assert.ok(token);
+    return {
+      uid: user.uid,
+      async call(path: string, body?: unknown, expected = 200) {
+        const request = () => fetch(BASE + '/api/' + path, {
+          method: body === undefined ? 'GET' : 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+          body: JSON.stringify(body),
+        });
+        let response = await request();
+        // Respect the same 30/minute limit as the preceding bank receipt cases.
+        if (path === 'payments/session' && response.status === 429) {
+          await response.text();
+          await new Promise((resolve) => setTimeout(resolve, 61_000));
+          response = await request();
+        }
+        const text = await response.text();
+        assert.equal(
+          response.status,
+          expected,
+          role + ' ' + path + ' HTTP ' + response.status + ' ' + text.slice(0, 180),
+        );
+        return response.ok ? JSON.parse(text) : undefined;
+      },
+    };
+  }
+  type Actor = Awaited<ReturnType<typeof actor>>;
+  let buyer: Actor, supplier: Actor, cashier: Actor;
+  before(async () => {
+    assert.match(AUTH_HOST, /^(localhost|127\.0\.0\.1):\d+$/);
+    assert.match(process.env.FIRESTORE_EMULATOR_HOST || '', /^(localhost|127\.0\.0\.1):\d+$/);
+    [buyer, supplier, cashier] = await Promise.all(['buyer', 'supplier', 'cashier'].map(actor));
+    await db.doc('admins/' + cashier.uid).create({ active: true });
+  });
+
+  const cases = [
+    { source: 'stays', kind: 'monthly', qty: 1, fee: 8 },
+    { source: 'properties', kind: 'nightly', qty: 2, fee: 15 },
+    { source: 'charters', kind: 'daily', qty: 2, fee: 18 },
+    { source: 'charters', kind: 'weekly', qty: 7, fee: 18 },
+    { source: 'catalogOfferings', kind: 'experiences', qty: 2, fee: 14 },
+    { source: 'catalogOfferings', kind: 'mobility', qty: 2, fee: 11 },
+    { source: 'catalogOfferings', kind: 'custom', qty: 2, fee: 9 },
+    { source: 'catalogOfferings', kind: 'services', qty: 2, fee: 13 },
+  ];
+  for (const { source, kind, qty, fee } of cases) {
+    it(kind + ' confirms USD 100, verifies delivery and records exactly one payout', async () => {
+      const service = kind === 'services';
+      const paymentMethod = 'bank_wire';
+      const { sessionId } = await buyer.call('payments/session', {
+        paymentMethod,
+        amountUsd: 100,
+        itemTitle: kind,
+      });
+      assert.match(sessionId, /^chk_/);
+      const invoiceId = 'inv_' + sessionId,
+        referenceId = 'job_' + sessionId;
+      const payeeId = supplier.uid;
+      const common = { paymentMethod, paymentReference: sessionId, userId: buyer.uid };
+      const verticalKey = service
+        ? 'local_service'
+        : kind === 'monthly'
+          ? 'long_term_rental'
+          : kind === 'nightly'
+            ? 'short_term_rental'
+            : 'experience_charter';
+      const order = db.doc((service ? 'serviceTickets/' : 'bookings/') + referenceId);
+      const batch = db.batch();
+      if (source === 'catalogOfferings')
+        batch.create(db.doc('catalogVerticals/' + sessionId), {
+          id: sessionId,
+          isActive: true,
+          group: kind,
+          commissionRate: fee / 100,
+        });
+      batch.create(db.doc(source + '/' + sessionId), {
+        id: sessionId,
+        ownerId: payeeId,
+        approvalStatus: 'approved',
+        ...(source === 'catalogOfferings'
+          ? { priceAmount: 50, verticalId: sessionId }
+          : source === 'charters'
+            ? { pricePerDay: 50, pricePerWeek: 100 }
+            : source === 'properties'
+              ? { minPricePerNight: 50, legal: { rentalLicense: 'hotel_licensed', reviewedAt: '2026-12-11' } }
+              : { pricePerMonth: 100 }),
+      });
+      batch.create(order, {
+        ...common,
+        id: referenceId,
+        status: 'pending',
+        ...(service
+          ? { providerId: sessionId, providerOwnerId: payeeId, quantity: qty, price: 100 }
+          : {
+              stayId: sessionId,
+              stayOwnerId: payeeId,
+              durationMonths: qty,
+              durationUnit: kind === 'monthly' ? 'months' : 'days',
+              checkInDate: '2026-12-01',
+              totalAmount: 100,
+            }),
+      });
+      batch.create(db.doc('invoices/' + invoiceId), {
+        ...common,
+        id: invoiceId,
+        amount: 100,
+        status: 'unpaid',
+        referenceId,
+        payeeId,
+        billingType: service ? 'service' : 'rental',
+        verticalKey,
+        platformCommission: fee,
+        providerPayout: 100 - fee,
+      });
+      await batch.commit();
+
+      const proof = { sessionId, amountUsd: 100, currency: 'USD', bankReference: 'IN-' + sessionId };
+      await buyer.call('ledger/confirm-transfer', proof, 403);
+      assert.equal((await cashier.call('ledger/confirm-transfer', proof)).state, 'escrow');
+      await buyer.call('ledger/release', { invoiceId }, 409);
+      if (service) {
+        const task = { ticketId: referenceId, invoiceId, action: 'accept' };
+        await buyer.call('ledger/fulfill', task, 409);
+        await supplier.call('ledger/fulfill', task);
+        await supplier.call('ledger/fulfill', { ...task, action: 'complete' });
+      } else {
+        await buyer.call('ledger/complete-stay', { bookingId: referenceId }, 409);
+        await supplier.call('ledger/complete-stay', { bookingId: referenceId });
+      }
+      const completed = await order.get();
+      assert.equal(completed.get('status'), 'completed');
+      assert.equal(completed.get('fulfilledBy'), payeeId);
+      await supplier.call('ledger/release', { invoiceId }, 403);
+      assert.equal((await buyer.call('ledger/release', { invoiceId })).payoutUsd, 100 - fee);
+      const payout = {
+        invoiceId,
+        payeeId,
+        amountUsd: 100 - fee,
+        currency: 'USD',
+        reference: 'OUT-' + sessionId,
+      };
+      await supplier.call('ledger/record-payout', payout, 403);
+      await cashier.call('ledger/record-payout', { ...payout, amountUsd: 101 - fee }, 409);
+      assert.equal((await cashier.call('ledger/record-payout', payout)).duplicate, false);
+      assert.equal((await cashier.call('ledger/record-payout', payout)).duplicate, true);
+      const sent = await db.doc('payouts/' + invoiceId).get();
+      assert.equal(sent.get('status'), 'sent');
+      assert.equal(sent.get('sentBy'), cashier.uid);
+      assert.equal(
+        (await db.doc('offlineDisbursements/' + sent.get('disbursementId')).get()).get('invoiceId'),
+        invoiceId,
+      );
+      const rows = await cashier.call('ledger/offline-report');
+      const results = rows.filter((r: { id: string }) => r.id === invoiceId);
+      assert.equal(results.length, 1);
+      const row = results[0];
+      assert.equal(row.state, 'sent');
+      assert.equal(row.amount, 10000);
+      assert.equal(row.net, (100 - fee) * 100);
+      assert.equal(row.fee, fee * 100);
+    });
+  }
 });

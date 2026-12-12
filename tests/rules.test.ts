@@ -597,6 +597,40 @@ describe('developers, progress feed and deals', () => {
     await assertFails(getDocs(query(collection(visitor, 'properties', 'prop_d', 'updates'), where('audience', '==', 'public'))));
   });
 
+  for (const dealMode of ['buy_new','buy_resale','buy_assignment'] as const) {
+    it(dealMode + ' writes the purchase enquiry, CRM and complete deal history', async () => {
+      const {createPropertyPurchaseInquiry} = await import('../src/services/firestoreService');
+      const {advanceDeal, DEAL_STAGES} = await import('../src/domain/deals');
+      const client = guest();
+      await seedProject();
+      const email = 'buyer@example.test';
+      await setDoc(doc(client,'crmLeads','lead_guestA'),{
+        id:'lead_guestA',userId:'guestA',destinationId:'phuket',name:'Buyer',email,nationality:'',
+        role:'tourist',lifecycleStage:'new_tourist',segmentTag:'',pipelineStage:'lead',
+        dealSize:0,tasksCount:0,createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+      });
+      const params = {complex:{id:'prop_d',title:'Tower',ownerId:'ownerA',destinationId:'phuket'},
+        unitName:'Demo',salePrice:250000,dealMode,profile:{name:'Buyer',email},userId:'guestA'
+      } as Parameters<typeof createPropertyPurchaseInquiry>[0];
+      const store = client as unknown as import('firebase/firestore').Firestore;
+      await assert.rejects(createPropertyPurchaseInquiry({...params,salePrice:0},store));
+      await createPropertyPurchaseInquiry(params,store);
+      const leads = await getDocs(query(collection(client,'investmentInquiries'),where('userId','==','guestA')));
+      assert.equal(leads.size,1);
+      assert.equal((await getDoc(doc(client,'crmLeads','lead_guestA'))).get('dealSize'),250000);
+      const id = 'deal_' + leads.docs[0].id;
+      const ref = doc(client,'deals',id);
+      let record = (await getDoc(ref)).data() as import('../src/types').Deal;
+      assert.equal(record.dealMode,dealMode);
+      for (const stage of DEAL_STAGES.slice(1)) {
+        record = advanceDeal(record,stage,'ownerA',new Date().toISOString());
+        await updateDoc(doc(ownerDb(),'deals',id),{stage,stageHistory:record.stageHistory,updatedAt:serverTimestamp()});
+      }
+      assert.equal((await getDoc(doc(adminDb(),'deals',id))).get('stage'),'closed');
+      await assertFails(updateDoc(doc(ownerDb(),'deals',id),{stage:'paying',updatedAt:serverTimestamp()}));
+    });
+  }
+
   it('a buyer opens a deal on an approved project as an enquiry', async () => {
     await seedProject();
     await assertSucceeds(setDoc(doc(guest(), 'deals', 'deal_1'), deal()));
@@ -997,4 +1031,40 @@ it('disabled administrators lose privileged reads, enabled and legacy administra
   await assertSucceeds(getDocs(collection(enabled,'admins')));
   await env.withSecurityRulesDisabled(async ctx=>setDoc(doc(ctx.firestore(),'admins','guestA'),{uid:'guestA'}));
   await assertSucceeds(getDocs(collection(guest(),'admins')));
+});
+
+describe('payment recipient policies', () => {
+  for (const source of ['serviceProviders','catalogOfferings']) {
+    it(source + ': only admins with an immutable log can change new checkout routes', async () => {
+      await env.withSecurityRulesDisabled(async ctx => {
+        await setDoc(doc(ctx.firestore(),'admins','guestB'),{uid:'guestB'});
+        await setDoc(doc(ctx.firestore(),source,'listing'),{ownerId:'owner_1'});
+      });
+      const client = guest(), admin = other();
+      const path = 'paymentPolicies/' + source;
+      const change = (db: typeof admin, by:string, previous:string, recipient:string, revision:string) => {
+        const batch = writeBatch(db);
+        batch.set(doc(db,path),{recipient,revision,updatedAt:serverTimestamp()});
+        batch.set(doc(db,path+'/changes/'+revision),{previous,recipient,by,updatedAt:serverTimestamp()});
+        return batch.commit();
+      };
+      const buy = (id:string) => setDoc(doc(client,'serviceTickets',id),{
+        id,userId:'guestA',providerId:'listing',providerOwnerId:'owner_1',providerName:'Listing',
+        destinationId:'phuket',category:'cleaning',clientName:'Buyer',status:'pending',
+        dateScheduled:'2028-01-01',price:100,quantity:1,paymentMethod:'bank_wire',
+        createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+      });
+      await assertSucceeds(buy('first'));
+      await assertFails(change(client,'guestA','both','supplier','one'));
+      await assertFails(setDoc(doc(admin,path),{recipient:'supplier',revision:'one',updatedAt:serverTimestamp()}));
+      await assertSucceeds(change(admin,'guestB','both','supplier','one'));
+      await assertFails(buy('second'));
+      await assertSucceeds(getDoc(doc(client,'serviceTickets','first')));
+      await assertFails(getDoc(doc(client,path+'/changes/one')));
+      await assertFails(deleteDoc(doc(admin,path+'/changes/one')));
+      await assertFails(change(admin,'guestB','both','platform','two'));
+      await assertSucceeds(change(admin,'guestB','supplier','platform','two'));
+      await assertSucceeds(buy('third'));
+    });
+  }
 });

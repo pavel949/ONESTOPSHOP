@@ -232,7 +232,7 @@ async function priceFloorFor(inv: InvoiceDoc): Promise<number | null> {
     const units = Math.max(1, Number(b.durationMonths) || 1);
     const lookups: Array<[string, (d: FirebaseFirestore.DocumentData) => number | null]> = [
       ['stays', (d) => (b.durationUnit === 'days' ? d.pricePerNight : d.pricePerMonth) ?? null],
-      ['charters', (d) => d.pricePerDay ?? null],
+      ['charters', (d) => units >= 7 ? d.pricePerWeek / 7 : d.pricePerDay ?? null],
       ['catalogOfferings', (d) => d.priceAmount ?? null],
     ];
     for (const [col, rateOf] of lookups) {
@@ -1048,12 +1048,14 @@ export function registerLedgerRoutes(app: Express): void {
       if (!admin && inv.userId !== user.uid) return res.status(403).json({ error: 'Only the payer or an administrator can release funds' });
       if (inv.status !== 'escrow') return res.status(409).json({ error: `Only an escrowed invoice can be released (status: ${inv.status})` });
       if ((inv as { reviewRequired?: boolean }).reviewRequired) return res.status(409).json({ error: 'Invoice is under review' });
-      if (invSnap.get('settledVia') === 'stripe' && inv.billingType === 'service') {
-        const work = (await db.collection('serviceTickets').doc(inv.referenceId).get()).data();
+      if (invSnap.get('settledVia') === 'stripe') {
+        const service = inv.billingType === 'service';
+        const work = (await db.collection(service ? 'serviceTickets' : 'bookings').doc(inv.referenceId).get()).data();
         if (work?.status !== 'completed' || work.userId !== inv.userId ||
-            work.paymentReference !== inv.paymentReference || work.acceptedInvoiceId !== invoiceId ||
+            !inv.paymentReference || work.paymentReference !== inv.paymentReference ||
+            (service ? work.acceptedInvoiceId !== invoiceId : work.stayOwnerId !== inv.payeeId) ||
             work.fulfilledBy !== inv.payeeId || !work.fulfilledAt?.toMillis?.()) {
-          return res.status(409).json({error:'Service completion required before payout'});
+          return res.status(409).json({error:'Completion required before payout'});
         }
       }
       if (offlineMethod(inv.paymentMethod)) {

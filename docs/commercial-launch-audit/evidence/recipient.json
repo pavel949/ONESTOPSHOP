@@ -1,0 +1,32 @@
+{
+  "base": "93b21ce",
+  "browser": "PAUSED",
+  "payments": "SYNTHETIC",
+  "local": {
+    "rulesAndDirect": {
+      "tests": 89,
+      "pass": 89,
+      "fail": 0
+    },
+    "purchaseCRM": {
+      "tests": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "ledger": {
+      "tests": 64,
+      "pass": 64,
+      "fail": 0
+    },
+    "domain": {
+      "tests": 120,
+      "pass": 120,
+      "fail": 0
+    },
+    "search": {
+      "tests": 11,
+      "pass": 11,
+      "fail": 0
+    }
+  }
+}

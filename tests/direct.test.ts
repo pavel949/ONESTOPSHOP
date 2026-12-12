@@ -371,3 +371,95 @@ it('a commission receipt cannot be applied to two orders or reused across rails'
   await command('admin', { ...payment, id: ids[1], reference: ref }, 409);
   assert.equal((await order(ids[1], 'admin')).collectedUsd, 0);
 });
+
+for (const [group, pricingUnit, quantity, commissionUsd] of [
+  ['experiences', 'per_person', 2, 18],
+  ['mobility', 'per_trip', 1, 10],
+  ['custom', 'per_hour', 2, 14],
+  ['services', 'per_visit', 1, 15],
+] as const) {
+  const scenario = group === 'services'
+    ? 'buyer order through supplier delivery, commission collection and bank reconciliation'
+    : 'rejects non-service orders without creating a commission obligation';
+  it(`direct catalog ${group}: ${scenario}`, async () => {
+    const category = db.collection('catalogVerticals').doc();
+    const listing = db.collection('catalogOfferings').doc();
+    await category.create({
+      id: category.id, group, isActive: true, commissionRate: commissionUsd / 100,
+    });
+    await listing.create({
+      id: listing.id, verticalId: category.id, ownerId: users.supplier.uid,
+      destinationId: 'phuket', approvalStatus: 'approved', managedByInHouseTeam: false,
+      title: 'Synthetic ' + group, subcategory: group, pricingUnit, capacity: 2,
+      priceAmount: 100 / quantity,
+    });
+    const payload: DirectInput = { ...input(), source: 'catalogOfferings', listingId: listing.id, quantity };
+    if (group !== 'services') {
+      // Use a valid quote so the only reason for rejection is the unsupported group.
+      await call('buyer', '/create', payload, 409);
+      assert.equal((await db.collection('directOrders').where('listingId', '==', listing.id).get()).size, 0);
+      assert.equal((await db.collection('auditLog').where('listingId', '==', listing.id).get()).size, 0);
+      return;
+    }
+    await call('buyer', '/create', { ...payload, amountUsd: 99 }, 409);
+    const id = await create(payload);
+    const retry = await call('buyer', '/create', payload);
+    assert.equal(retry.id, id);
+    assert.equal(retry.duplicate, true);
+    const requested = await order(id, 'supplier');
+    assert.equal(requested.status, 'requested');
+    assert.equal(requested.amountUsd, 100);
+    assert.equal(requested.quantity, quantity);
+    assert.equal(requested.commissionUsd, commissionUsd);
+    assert.equal((await db.doc('auditLog/create_' + id).get()).get('listingId'), listing.id);
+
+    // A later tariff change must not alter the accepted order's original economics.
+    await category.update({ commissionRate: 0.25 });
+    await command('supplier', { id, action: 'accept' });
+    await command('supplier', receipt(id));
+    assert.equal((await order(id)).status, 'received');
+    await command('supplier', { id, action: 'complete' });
+    assert.equal((await order(id)).status, 'completed');
+    const reference = 'BANK-' + crypto.randomUUID();
+    const payment: DirectCommand = { id, action: 'collect', amountUsd: commissionUsd, reference };
+    await command('admin', payment, 409);
+    await command('buyer', { id, action: 'approve' });
+    await command('supplier', { ...payment, action: 'claim' });
+    const pending = await order(id, 'admin');
+    assert.equal(pending.status, 'approved');
+    assert.equal(pending.claim?.amountUsd, commissionUsd);
+    assert.equal(pending.collectedUsd, 0);
+    await command('admin', payment);
+    const paid = await order(id, 'admin');
+    assert.equal(paid.commissionUsd, commissionUsd);
+    assert.equal(paid.collectedUsd, commissionUsd);
+    assert.equal(paid.payments.length, 1);
+    assert.ok(!paid.claim);
+    const day = paid.payments[0].at.slice(0, 10);
+    const statement = `reference,date,currency,amount\n${reference},${day},USD,${commissionUsd}.00`;
+    assert.deepEqual(reconcileCredits([paid], parseCredits(statement)), {
+      matched: 1, matchedCents: commissionUsd * 100, differences: [], invalidOrders: 0,
+    });
+    const buyer = await order(id);
+    assert.equal(buyer.commissionUsd, 0);
+    assert.deepEqual(buyer.payments, []);
+    assert.equal((await db.collection('invoices').where('referenceId', '==', id).get()).size, 0);
+  });
+}
+
+it('platform-only prevents new supplier orders without changing earlier orders or retries', async () => {
+  const request = input();
+  const id = await create(request);
+  const policy = db.doc('paymentPolicies/serviceProviders');
+  await policy.set({ recipient: 'platform' });
+  try {
+    await call('buyer', '/create', input(), 409);
+    assert.deepEqual(await call('buyer','/create',request), {id, duplicate: true});
+    await command('supplier', {id,action:'accept'});
+    assert.equal((await order(id)).status,'accepted');
+    await policy.set({recipient:'supplier'});
+    assert.ok(await create());
+  } finally {
+    await policy.delete();
+  }
+});

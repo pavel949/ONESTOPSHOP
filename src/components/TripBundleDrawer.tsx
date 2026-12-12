@@ -1,3 +1,5 @@
+import { usePaymentPolicy } from '../services/paymentPolicy';
+import { servicePaymentOptions } from './servicePaymentOptions';
 import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -52,6 +54,17 @@ export default function TripBundleDrawer({
     bundleDiscountPct,
   } = useTripBundle();
 
+  const providerPolicy = usePaymentPolicy('serviceProviders');
+  const catalogPolicy = usePaymentPolicy('catalogOfferings');
+  const serviceItems = items.filter(({payload, pillar}) =>
+    payload.kind === 'service' || (payload.kind === 'offering' && pillar === 'services'));
+  const blocked = serviceItems.filter(({payload}) => payload.kind === 'service'
+    ? !servicePaymentOptions(providerPolicy).platform
+    : payload.kind === 'offering' && !servicePaymentOptions(catalogPolicy, payload.offering.managedByInHouseTeam).platform);
+  const permitted = blocked.length === 0;
+  const allowedRef = React.useRef(permitted);
+  React.useLayoutEffect(() => { allowedRef.current = permitted; }, [permitted]);
+
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>('card');
   const [promoCode, setPromoCode] = useState('');
   const [promoPct, setPromoPct] = useState(0);
@@ -80,7 +93,7 @@ export default function TripBundleDrawer({
 
   const handleCheckoutBundle = async () => {
     setErrorMsg(null);
-    if (items.length === 0) return;
+    if (!permitted || submitting || items.length === 0) return;
     if (!isAuthenticated) {
       onRequireAuth();
       return;
@@ -103,6 +116,10 @@ export default function TripBundleDrawer({
         referenceType: 'trip_bundle_checkout',
       });
 
+      if (!allowedRef.current) {
+        setErrorMsg(t('Условия оплаты изменились. Проверьте заказы в профиле.', 'Payment terms changed. Check your orders in your profile.'));
+        return;
+      }
       const discountRatio = grossTotalUsd > 0 ? payment.discountUsd / grossTotalUsd : 0;
 
       for (const item of items) {
@@ -432,6 +449,12 @@ export default function TripBundleDrawer({
                   </div>
 
                   {/* Phase 2 Escrow Payment Panel */}
+                  {!permitted ? <p role="alert" className="text-sm text-rose-800">
+                    {t('Оплата платформе недоступна. Уберите из корзины и проверьте способы оплаты в разделе «Услуги»',
+                       'Platform payment unavailable. Remove these items and check payment options under Services')}
+                    {' — '}{blocked.map(i => i.title).join(', ')}
+                  </p> : <>
+                  {serviceItems.length > 0 && <p className="text-sm">{t('Получатель оплаты за услуги — платформа', 'Service payments go to the platform')}</p>}
                   <CheckoutSettlementPanel
                     grossAmountUsd={grossTotalUsd}
                     paymentMethod={paymentMethod}
@@ -445,6 +468,7 @@ export default function TripBundleDrawer({
                     tone="light"
                   />
 
+                  </>}
                   {errorMsg && (
                     <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
                       {errorMsg}
@@ -466,7 +490,7 @@ export default function TripBundleDrawer({
                 </button>
                 <button
                   type="button"
-                  disabled={submitting}
+                  disabled={submitting || !permitted}
                   onClick={() => void handleCheckoutBundle()}
                   className="px-5 py-3 rounded-xl bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs inline-flex items-center gap-2 cursor-pointer disabled:opacity-60 shadow-sm"
                 >
@@ -476,7 +500,7 @@ export default function TripBundleDrawer({
                     <ShieldCheck className="w-4 h-4" />
                   )}
                   <span>
-                    {submitting
+                    {!permitted ? t('Оформление недоступно', 'Checkout unavailable') : submitting
                       ? t('Оформляем…', 'Confirming Bundle...')
                       : paymentMethod === 'manager_invoice'
                         ? t(`Выставить счёт (${formatPrice(netPayableUsd)})`, `Create Unified Invoice (${formatPrice(netPayableUsd)})`)

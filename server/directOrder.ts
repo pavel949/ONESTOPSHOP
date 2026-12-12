@@ -76,10 +76,12 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
     }
     const createdAt = new Date().toISOString();
     check(date >= createdAt.slice(0, 10), 'Scheduled date has passed');
-    const [item, registry] = await tx.getAll(
+    const [item, registry, policy] = await tx.getAll(
       db.collection(source).doc(listingId),
       db.doc('platformRegistries/commissions'),
+      db.collection('paymentPolicies').doc(source),
     );
+    check(!policy.exists || ['both', 'supplier'].includes(policy.get('recipient')), 'Platform payment required');
     const listing = item.data();
     check(
       listing &&
