@@ -46,9 +46,9 @@ export default function DirectDesk({ role, account }: { role: DirectRole; accoun
   };
   if (!account) return null;
   const rows = snapshot?.account === account ? snapshot.rows : undefined;
-  const selected = rows?.filter((r) => !supplier || r.supplierId === supplier) ?? [];
-  const summary = directTotals(selected, month);
-  const review = directReviews(selected);
+  const review = directReviews(rows ?? []);
+  const selected = rows?.filter((r) => role !== 'admin' || !supplier || r.supplierId === supplier) ?? [];
+  const summary = directTotals(selected, month, Date.now(), review);
   const visible = selected.filter((r) => {
     if (![r.id, r.supplierId, r.date, r.title].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
       return false;
@@ -75,7 +75,7 @@ export default function DirectDesk({ role, account }: { role: DirectRole; accoun
   };
   const download = () => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([directCsv(selected)], { type: 'text/csv;charset=utf-8' }));
+    a.href = URL.createObjectURL(new Blob([directCsv(selected, review)], { type: 'text/csv;charset=utf-8' }));
     a.download = 'supplier-commissions-usd.csv';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);

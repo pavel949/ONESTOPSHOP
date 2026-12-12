@@ -1,0 +1,298 @@
+import assert from 'node:assert/strict';
+import { after, before, it } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { build } from 'esbuild';
+import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
+import { doc, setDoc, type Firestore } from 'firebase/firestore';
+import type { CustomerEnquiry, EnquiryType } from '../src/types';
+
+type Api = Pick<
+  typeof import('../src/services/firestoreService'),
+  'createCustomerEnquiry' | 'fetchCustomerEnquiries' | 'appendEnquiryMessage'
+> &
+  Pick<typeof import('../src/services/realtime'), 'subscribeUserOps'> & { bindDb(store: Firestore): void };
+let env: RulesTestEnvironment;
+let bundle: string;
+const tag = crypto.randomUUID();
+const admin = 'ops_' + tag,
+  owner = 'partner_' + tag,
+  user = 'client_' + tag;
+const roles = new Map<string, Api>();
+
+// The production module imports a singleton. Bind the actual writer, reader,
+// realtime listener and transaction to different SDK contexts without modifying
+// the app or initializing the configured Firebase project. No fake data responses.
+async function api(uid: string) {
+  if (!roles.has(uid)) {
+    const module: Api = await import(bundle + '#' + uid);
+    const context =
+      uid === 'guest'
+        ? env.unauthenticatedContext()
+        : env.authenticatedContext(uid, {
+            email_verified: uid !== 'unverified',
+            email: uid + '@example.test',
+          });
+    module.bindDb(context.firestore() as unknown as Firestore);
+    roles.set(uid, module);
+  }
+  return roles.get(uid)!;
+}
+
+before(async () => {
+  const host = process.env.FIRESTORE_EMULATOR_HOST || '';
+  assert.match(host, /^(localhost|127\.0\.0\.1):\d+$/);
+  const result = await build({
+    stdin: {
+      resolveDir: process.cwd(),
+      contents: `
+      export {createCustomerEnquiry, fetchCustomerEnquiries, appendEnquiryMessage} from './src/services/firestoreService';
+      export {subscribeUserOps} from './src/services/realtime';
+      export {bindDb} from './src/firebase';
+    `,
+    },
+    write: false,
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    plugins: [
+      {
+        name: 'crm-local-bindings',
+        setup(builder) {
+          builder.onResolve({ filter: /^firebase\/firestore$/ }, () => ({
+            path: import.meta.resolve('firebase/firestore'),
+            external: true,
+          }));
+          builder.onLoad({ filter: /[/\\]src[/\\]firebase\.ts$/ }, () => ({
+            contents: `
+        export let db;
+        export function bindDb(value) {db=value}
+        export const auth=null, OperationType={CREATE:'create',LIST:'list',UPDATE:'update'};
+        export function handleFirestoreError(e){throw e}
+        export function isBootstrappedAdmin(){return false}
+      `,
+          }));
+          builder.onLoad({ filter: /contactRouting\.ts$/ }, () => ({
+            contents: `
+        export const ADMIN_CONTACT_EMAIL='desk@example.test', ADMIN_WHATSAPP_DISPLAY='000';
+        export const generateUniquePropertyCode=()=>{throw Error('unexpected dependency')};
+      `,
+          }));
+        },
+      },
+    ],
+  });
+  bundle =
+    'data:text/javascript;base64,' +
+    Buffer.from(result.outputFiles[0].text + '\n//# sourceURL=crm-local.mjs').toString('base64');
+  env = await initializeTestEnvironment({
+    projectId: 'demo-onestop',
+    firestore: {
+      host: '127.0.0.1',
+      port: Number(host.split(':')[1]),
+      rules: readFileSync('firestore.rules', 'utf8'),
+    },
+  });
+  await env.withSecurityRulesDisabled((ctx) =>
+    setDoc(doc(ctx.firestore(), 'admins', admin), { active: true }),
+  );
+});
+after(async () => {
+  await env?.cleanup();
+});
+
+const channels: Record<EnquiryType, Partial<Parameters<Api['createCustomerEnquiry']>[0]>> = {
+  property_question: { propertyId: 'project1', propertyCode: 'P01', unitName: 'Suite', guests: 2 },
+  booking_inquiry: { checkInDate: '2030-02-01', checkOutDate: '2030-02-03' },
+  rental_booking: { relatedBookingId: 'rental1', targetOwnerId: owner },
+  purchase_inquiry: { propertyId: 'project2', unitName: 'Studio' },
+  service_enquiry: { targetOwnerId: owner, serviceId: 'svc1', partnerId: 'partner1' },
+  experience_enquiry: { targetOwnerId: owner, serviceId: 'tour1', checkInDate: '2030-02-01' },
+  life_situation: { urgency: 'urgent', situationCategory: 'health_safety', relatedBookingId: 'stay1' },
+  partner_application: { partnerId: 'application1' },
+};
+function input(enquiryType: EnquiryType) {
+  return {
+    userId: user,
+    destinationId: 'phuket',
+    subjectTitle: 'Synthetic ' + enquiryType,
+    clientName: 'Test',
+    clientEmail: 'client@example.test',
+    clientPhone: '000',
+    message: 'Please send details',
+    intentId: crypto.randomUUID(),
+    ...channels[enquiryType],
+    enquiryType,
+  };
+}
+async function find(uid: string, id: string) {
+  return (await (await api(uid)).fetchCustomerEnquiries(uid, uid === admin)).find((row) => row.id === id);
+}
+
+for (const kind of Object.keys(channels) as EnquiryType[]) {
+  it(kind + ' reaches the right inbox and retains the exchange after retry and closure', async () => {
+    const buyer = await api(user);
+    const payload = input(kind);
+    const id = await buyer.createCustomerEnquiry(payload);
+    const initial = await find(admin, id);
+    assert.equal(initial?.status, 'new');
+    assert.equal(initial?.enquiryType, kind);
+    assert.equal(initial.messages?.length, 1);
+    for (const [name, value] of Object.entries(channels[kind]))
+      assert.equal(initial[name as keyof CustomerEnquiry], value);
+    assert.equal(Boolean(await find(owner, id)), Boolean(payload.targetOwnerId));
+    assert.equal(await find('unrelated', id), undefined);
+    const responder = await api(payload.targetOwnerId ? owner : admin);
+    await responder.appendEnquiryMessage({
+      enquiryId: id,
+      senderName: 'Desk',
+      senderRole: payload.targetOwnerId ? 'partner' : 'admin',
+      text: 'Available',
+    });
+    assert.equal((await find(user, id))?.status, 'replied');
+    await buyer.appendEnquiryMessage({
+      enquiryId: id,
+      senderName: 'Test',
+      senderRole: 'client',
+      text: 'Please confirm',
+    });
+    assert.equal((await find(admin, id))?.status, 'new');
+    await (
+      await api(admin)
+    ).appendEnquiryMessage({
+      enquiryId: id,
+      senderName: 'Desk',
+      senderRole: 'admin',
+      text: 'Confirmed',
+      nextStatus: 'closed',
+    });
+    assert.equal(await buyer.createCustomerEnquiry(payload), id);
+    const end = await find(user, id);
+    assert.equal(end?.status, 'closed');
+    assert.deepEqual(
+      end.messages?.map((m) => m.text),
+      ['Please send details', 'Available', 'Please confirm', 'Confirmed'],
+    );
+    await assert.rejects(
+      buyer.appendEnquiryMessage({ enquiryId: id, senderName: 'Test', senderRole: 'client', text: 'Late' }),
+    );
+  });
+}
+it('simultaneous retries converge, while a separate intent creates another case', async () => {
+  const buyer = await api(user);
+  const data = input('service_enquiry');
+  const ids = await Promise.all([buyer.createCustomerEnquiry(data), buyer.createCustomerEnquiry(data)]);
+  assert.equal(ids[0], ids[1]);
+  assert.notEqual(await buyer.createCustomerEnquiry({ ...data, intentId: crypto.randomUUID() }), ids[0]);
+});
+it('guest, unverified and empty requests cannot enter the inbox', async () => {
+  const ops = await api(admin);
+  const before = await ops.fetchCustomerEnquiries(admin, true);
+  for (const uid of ['guest', 'unverified']) {
+    const client = await api(uid);
+    await assert.rejects(client.createCustomerEnquiry({ ...input('booking_inquiry'), userId: uid }));
+  }
+  await assert.rejects(
+    (await api(user)).createCustomerEnquiry({ ...input('service_enquiry'), message: ' ' }),
+  );
+  assert.equal((await ops.fetchCustomerEnquiries(admin, true)).length, before.length);
+});
+it('live client, partner and admin queues see a scheduled case, follow-up and closure without reload', async () => {
+  const buyer = await api(user);
+  const partner = await api(owner);
+  const ops = await api(admin);
+  const rows = new Map<string, CustomerEnquiry[]>();
+  const stop = [buyer, partner, ops].map((client, i) => {
+    const uid = [user, owner, admin][i];
+    return client.subscribeUserOps(uid, uid === admin, { enquiries: (list) => rows.set(uid, list) });
+  });
+  try {
+    const id = await buyer.createCustomerEnquiry(input('experience_enquiry'));
+    async function seen(status: string, messages: number) {
+      const until = Date.now() + 10000;
+      while (Date.now() < until) {
+        if (
+          [user, owner, admin].every((uid) =>
+            rows
+              .get(uid)
+              ?.some((row) => row.id === id && row.status === status && row.messages?.length === messages),
+          )
+        )
+          return;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      const states = [user, owner, admin].map((uid, i) => {
+        const row = rows.get(uid)?.find(item => item.id === id);
+        return [['buyer','partner','operator'][i], rows.get(uid)?.length, row?.status, row?.messages?.length];
+      });
+      assert.fail('Expected three synchronized queues: ' + status + ' ' + JSON.stringify(states));
+    }
+    await seen('new', 1);
+    await partner.appendEnquiryMessage({
+      enquiryId: id,
+      senderRole: 'partner',
+      senderName: 'Operator',
+      text: 'Appointment confirmed',
+      nextStatus: 'scheduled',
+    });
+    await seen('scheduled', 2);
+    await buyer.appendEnquiryMessage({
+      enquiryId: id,
+      senderRole: 'client',
+      senderName: 'Test',
+      text: 'See you there',
+    });
+    await seen('scheduled', 3);
+    await ops.appendEnquiryMessage({
+      enquiryId: id,
+      senderRole: 'admin',
+      senderName: 'Desk',
+      text: 'Resolved',
+      nextStatus: 'closed',
+    });
+    await seen('closed', 4);
+  } finally {
+    stop.forEach((fn) => fn());
+  }
+});
+it('implicit submission retry preserves the original thread; a changed request opens a new case', async () => {
+  const buyer = await api(user);
+  const { intentId: _, ...payload } = input('life_situation');
+  const first = await buyer.createCustomerEnquiry(payload);
+  await (
+    await api(admin)
+  ).appendEnquiryMessage({ enquiryId: first, senderRole: 'admin', senderName: 'Desk', text: 'Received' });
+  const again = await buyer.createCustomerEnquiry(payload);
+  assert.equal(first, again);
+  assert.equal((await find(user, first))?.messages?.length, 2);
+  assert.notEqual(await buyer.createCustomerEnquiry({ ...payload, message: 'Separate request' }), first);
+});
+it('writer clamps lengths, guest count and attachment metadata without downloading files', async () => {
+  const buyer = await api(user);
+  const id = await buyer.createCustomerEnquiry({
+    ...input('property_question'),
+    guests: 101,
+    message: 'a'.repeat(2001),
+    subjectTitle: 'b'.repeat(201),
+  });
+  const initial = await find(admin, id);
+  assert.equal(initial?.subjectTitle.length, 200);
+  assert.equal(initial?.guests, 100);
+  assert.equal(initial?.message.length, 2000);
+  await buyer.appendEnquiryMessage({
+    enquiryId: id,
+    senderRole: 'client',
+    senderName: 'Test',
+    text: 'Attachments',
+    attachments: [
+      { name: 'ignored', url: 'https://example.invalid/ignored' },
+      ...Array.from({ length: 6 }, (_, i) => ({
+        name: 'file' + i,
+        url: 'https://firebasestorage.googleapis.com/v0/b/demo-onestop/o/test' + i,
+      })),
+    ],
+  });
+  assert.deepEqual(
+    (await find(admin, id))?.messages?.at(-1)?.attachments?.map((item) => item.name),
+    ['file0', 'file1', 'file2', 'file3', 'file4'],
+  );
+});

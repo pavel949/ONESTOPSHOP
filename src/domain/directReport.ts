@@ -4,7 +4,7 @@ export const cents = (x: number) => Math.round(x * 100);
 export const balance = (r: DirectOrder) =>
   r.status === 'approved' ? cents(r.commissionUsd) - cents(r.collectedUsd) : 0;
 export const overdue = (r: DirectOrder, now = Date.now()) =>
-  balance(r) > 0 && !!r.dueAt && Date.parse(r.dueAt) < now;
+  balance(r) > 0 && !!r.dueAt && Date.parse(r.dueAt) <= now;
 const good = (x: number) =>
   typeof x === 'number' && Number.isSafeInteger(cents(x)) && x >= 0 && x === cents(x) / 100;
 const statuses = new Set([
@@ -27,8 +27,12 @@ function instant(value?: string): value is string {
   return Number.isFinite(Date.parse(value)) && new Date(date).toISOString().startsWith(date);
 }
 const utc = (value?: string) => (instant(value) ? new Date(value).toISOString() : '');
-const reference = (value: unknown) =>
-  typeof value === 'string' ? value.trim().replace(/ +/g, ' ').toUpperCase() : '';
+// server/direct.ts validates the normalized text, then removes spaces for its uniqueness key.
+export function directReference(value: unknown) {
+  if (typeof value !== 'string') return '';
+  const normalized = value.trim().replace(/ +/g, ' ').toUpperCase();
+  return /^[A-Z0-9][A-Z0-9 ./_:-]{3,127}$/.test(normalized) ? normalized.replaceAll(' ', '') : '';
+}
 
 // Supplier-held customer funds never form part of turnover or the commission base.
 // The receipt includes the deposit, while a later full refund includes it only once.
@@ -68,13 +72,13 @@ export function depositReconciles(r: DirectOrder): boolean {
     if (returned > Date.parse(r.refundedAt!)) return false;
     if (cents(r.refundedTotalUsd!) === gross)
       return returned === Date.parse(r.refundedAt!) &&
-        (r.depositReturnReference === undefined || !!reference(r.depositReturnReference));
+        (r.depositReturnReference === undefined || !!directReference(r.depositReturnReference));
     if (cents(r.refundedTotalUsd!) !== cents(r.amountUsd)) return false;
   }
-  return !!reference(r.depositReturnReference);
+  return !!directReference(r.depositReturnReference);
 }
 
-export function reconciles(r: DirectOrder) {
+export function reconciles(r: DirectOrder & { commissionRatePct?: number }) {
   if (
     !r.id ||
     !depositReconciles(r) ||
@@ -88,6 +92,12 @@ export function reconciles(r: DirectOrder) {
     !Array.isArray(r.payments)
   )
     return false;
+  // Compare against the snapshot saved on creation. Legacy rows may lack a rate or term.
+  // Both service and rental quotes round commission to whole USD before collecting installments.
+  const rate = r.commissionRatePct;
+  if (rate !== undefined && (!Number.isFinite(rate) || rate < 0 || rate > 50 ||
+      Math.round(r.amountUsd * (rate / 100)) !== r.commissionUsd)) return false;
+  if (['requested', 'accepted', 'cancelled'].includes(r.status) && r.receivedAt !== undefined) return false;
   if (
     ['received', 'completed', 'approved', 'refunded'].includes(r.status) &&
     (!instant(r.receivedAt) || Date.parse(r.receivedAt) < Date.parse(r.createdAt))
@@ -105,28 +115,31 @@ export function reconciles(r: DirectOrder) {
     r.dispute ||
     r.refundedAt ||
     Date.parse(r.approvedAt) < Date.parse(r.receivedAt!) ||
-    Date.parse(r.dueAt) < Date.parse(r.approvedAt)
+    Date.parse(r.dueAt) < Date.parse(r.approvedAt) ||
+    (r.termDays !== undefined && (!Number.isInteger(r.termDays) || r.termDays < 1 || r.termDays > 365 ||
+      Date.parse(r.dueAt) - Date.parse(r.approvedAt) !== r.termDays * 86400000))
   )
     return false;
   if (
     r.claim &&
-    (!reference(r.claim.reference) ||
+    (!directReference(r.claim.reference) ||
       !good(r.claim.amountUsd) ||
       r.claim.amountUsd === 0 ||
-      cents(r.claim.amountUsd) > balance(r))
+      cents(r.claim.amountUsd) > balance(r) ||
+      r.payments.some(p => directReference(p?.reference) === directReference(r.claim?.reference)))
   )
     return false;
   return (
     r.payments.every(
       (p) =>
         p &&
-        reference(p.reference) &&
+        directReference(p.reference) &&
         good(p.amountUsd) &&
         p.amountUsd > 0 &&
         instant(p.at) &&
         Date.parse(p.at) >= Date.parse(r.approvedAt!),
     ) &&
-    new Set(r.payments.map((p) => reference(p.reference))).size === r.payments.length &&
+    new Set(r.payments.map((p) => directReference(p.reference))).size === r.payments.length &&
     r.payments.reduce((n, p) => n + cents(p.amountUsd), 0) === cents(r.collectedUsd)
   );
 }
@@ -155,18 +168,19 @@ export function directReviews(rows: DirectOrder[]) {
       if (!depositReconciles(row)) deposits.add(row);
     }
     // Supplier references are unique within a supplier, unlike platform receipts.
-    const returned = reference(row.depositReturnReference);
+    const returned = directReference(row.depositReturnReference);
     if (returned) register('deposit:' + JSON.stringify([row.supplierId, returned]), row);
     if (Array.isArray(row.payments)) {
       for (const p of row.payments) {
-        const ref = reference(p?.reference);
+        const ref = directReference(p?.reference);
         if (ref) register('receipt:' + ref, row);
       }
     }
   }
   return { excluded, deposits };
 }
-export function directTotals(rows: DirectOrder[], month = '', now = Date.now()) {
+// A filtered view must reuse the review of the full snapshot, by row identity.
+export function directTotals(rows: DirectOrder[], month = '', now = Date.now(), review = directReviews(rows)) {
   const out = {
     volume: 0,
     earned: 0,
@@ -181,7 +195,7 @@ export function directTotals(rows: DirectOrder[], month = '', now = Date.now()) 
     depositReturned: 0,
     depositMismatches: 0,
   };
-  const { excluded, deposits } = directReviews(rows);
+  const { excluded, deposits } = review;
   for (const r of rows) {
     if (excluded.has(r)) {
       out.excluded++;
@@ -207,7 +221,7 @@ export function directTotals(rows: DirectOrder[], month = '', now = Date.now()) 
   }
   return out;
 }
-export function directCsv(rows: DirectOrder[]) {
+export function directCsv(rows: DirectOrder[], review = directReviews(rows)) {
   const lines = [
     'order_id,supplier_id,event,utc,status,order_usd,accrued_usd,receipt_usd,reference,balance_usd,due_utc,deposit_received_usd,deposit_returned_usd,deposit_held_usd,deposit_mismatch',
   ];
@@ -217,7 +231,7 @@ export function directCsv(rows: DirectOrder[]) {
       .replace(/^\s*[=+@-]/, (m) => "'" + m)
       .replaceAll('"', '""') +
     '"';
-  const { excluded, deposits } = directReviews(rows);
+  const { excluded, deposits } = review;
   for (const r of rows) {
     const add = (...fields: unknown[]) => {
       const cells = [r.id, r.supplierId, ...fields];

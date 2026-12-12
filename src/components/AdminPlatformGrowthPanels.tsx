@@ -1,4 +1,4 @@
-import { financialSummary } from '../domain/financialSummary';
+import { financialSummary, invoiceReportingStatus } from '../domain/financialSummary';
 import React, { useMemo, useState } from 'react';
 import {
   Megaphone,
@@ -917,7 +917,7 @@ export default function AdminPlatformGrowthPanels({
                                 : 'text-[#5E666E]'
                           }
                         >
-                          {enumLabel(inv.status, t)}
+                          {enumLabel(invoiceReportingStatus(inv), t)}
                         </span>
                       </td>
                     </tr>

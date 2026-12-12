@@ -1,0 +1,158 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import type { DirectOrder } from '../src/domain/direct';
+import { parseCredits, reconcileCredits } from '../src/domain/bankReconciliation';
+import { directCsv, directReviews, directTotals, reconciles } from '../src/domain/directReport';
+
+const service: DirectOrder & { commissionRatePct: number } = {
+  id: 'A1', buyerId: 'client', supplierId: 'owner', title: 'Synthetic', quantity: 1, notes: '',
+  date: '2028-03-01', createdAt: '2028-02-28T12:00:00Z', receivedAt: '2028-02-29T21:00:00Z',
+  status: 'approved', amountUsd: 100, commissionUsd: 12, commissionRatePct: 12,
+  approvedAt: '2028-03-01T01:00:00+02:00', termDays: 7, dueAt: '2028-03-07T23:00:00Z',
+  collectedUsd: 5.01, payments: [{ reference: 'TRX-001', amountUsd: 5.01, at: '2028-03-03T10:00:00Z' }],
+};
+const rental = {
+  ...service, rental: true, depositUsd: 50, depositAgreedAt: service.createdAt,
+  depositReceivedAt: service.receivedAt, receivedTotalUsd: 150,
+  depositReturnedAt: '2028-02-29T22:00:00Z', depositReturnReference: 'RET-001',
+};
+const installment = service.payments[0];
+
+test('UTC leap day, partial commission and returned deposit stay separate', () => {
+  const before = structuredClone(rental);
+  const feb = directTotals([rental], '2028-02', Date.parse(service.dueAt!) - 1);
+  assert.deepEqual(feb, {
+    volume: 10000, earned: 1200, collected: 0, returned: 0, outstanding: 699, late: 0, checking: 0,
+    excluded: 0, depositHeld: 0, depositReceived: 5000, depositReturned: 5000, depositMismatches: 0,
+  });
+  const march = directTotals([rental], '2028-03', Date.parse(service.dueAt!) + 1);
+  assert.equal(march.collected, 501);
+  assert.equal(march.earned + march.volume + march.depositReceived + march.depositReturned, 0);
+  assert.equal(march.late, 699);
+  assert.deepEqual(rental, before);
+});
+
+test('the reminder threshold and reported overdue balance agree at the exact due instant', () => {
+  assert.equal(directTotals([service], '', Date.parse(service.dueAt!)).late, 699);
+});
+
+test('commission uses the stored rate and rent only, never rent plus deposit', () => {
+  const wrong = { ...rental, commissionUsd: 18 };
+  assert.equal(directTotals([wrong]).excluded, 1);
+  assert.equal(directTotals([wrong]).earned, 0);
+  assert.doesNotMatch(directCsv([wrong]), /"receipt"/);
+});
+
+test('server rounding to whole USD and an explicit zero commission both reconcile', () => {
+  assert.equal(reconciles({ ...service, amountUsd: 104 }), true);
+  const zero = { ...service, commissionRatePct: 0, commissionUsd: 0, collectedUsd: 0, payments: [] };
+  assert.equal(directTotals([zero]).excluded, 0);
+  assert.equal(directTotals([zero]).outstanding, 0);
+});
+
+test('stored commission rate outside the server range is excluded even if the amount balances', () => {
+  const wrong = { ...service, commissionRatePct: 55, commissionUsd: 55 };
+  assert.equal(reconciles(wrong), false);
+});
+
+test('a changed maturity cannot silently defer a seven-day debt for a year', () => {
+  const wrong = { ...service, dueAt: '2029-03-07T23:00:00Z' };
+  assert.equal(directTotals([wrong]).excluded, 1);
+});
+
+test('duplicate platform references across suppliers use the server key, irrespective of month and spaces', () => {
+  const other = { ...service, id: 'B1', supplierId: 'another',
+    payments: [{ ...installment, at: '2028-04-01T10:00:00Z', reference: 'trx- 001' }] };
+  for (const rows of [[service, other], [other, service]]) {
+    const totals = directTotals(rows, '2028-03');
+    assert.equal(totals.excluded, 2);
+    assert.equal(totals.collected, 0);
+    assert.doesNotMatch(directCsv(rows), /"receipt"/);
+  }
+});
+
+test('the same commission receipt cannot be split by whitespace within one order', () => {
+  const wrong = { ...service, collectedUsd: 10.02,
+    payments: [installment, { ...installment, reference: 'TR X-001' }] };
+  assert.equal(reconciles(wrong), false);
+});
+
+test('an already collected reference cannot also be a pending claim on that order', () => {
+  const wrong = { ...service, claim: { reference: 'trx -001', amountUsd: 5.01 } };
+  assert.equal(reconciles(wrong), false);
+  assert.equal(directTotals([wrong]).checking, 0);
+});
+
+test('deposit proof uniqueness matches the supplier namespace and excludes both conflicting liabilities', () => {
+  const other = { ...rental, id: 'B1', depositReturnReference: 'Ret -001',
+    payments: [{ ...installment, reference: 'TRX-002' }] };
+  assert.equal(directTotals([rental, other]).depositMismatches, 2);
+  assert.equal(directTotals([rental, other]).depositReturned, 0);
+  assert.equal(directTotals([rental, { ...other, supplierId: 'another' }]).depositReturned, 10000);
+});
+
+test('rejects document identifiers the settlement server cannot issue', () => {
+  for (const reference of ['X', '=FORMULA()', 'BANK\n123', 'A'.repeat(129)]) {
+    assert.equal(reconciles({ ...service, payments: [{ ...installment, reference }] }), false);
+    assert.equal(reconciles({ ...service, claim: { reference, amountUsd: 1 } }), false);
+    assert.equal(directTotals([{ ...rental, depositReturnReference: reference }]).depositMismatches, 1);
+  }
+});
+
+test('a cancelled service cannot contain a confirmed customer payment without a refund', () => {
+  const wrong: DirectOrder = { ...service, status: 'cancelled', approvedAt: undefined, dueAt: undefined,
+    collectedUsd: 0, payments: [] };
+  assert.equal(directTotals([wrong]).excluded, 1);
+});
+
+test('refunding rent after deposit return does not return that deposit twice across UTC months', () => {
+  const row: DirectOrder = { ...rental, status: 'refunded', approvedAt: undefined, dueAt: undefined,
+    collectedUsd: 0, payments: [], refundedAt: '2028-03-01T00:00:00Z', refundedTotalUsd: 100 };
+  assert.equal(directTotals([row], '2028-02').depositReturned, 5000);
+  const march = directTotals([row], '2028-03');
+  assert.equal(march.returned, 10000);
+  assert.equal(march.earned + march.depositReturned, 0);
+  assert.equal(directTotals([{ ...row, refundedTotalUsd: 150 }]).depositMismatches, 1);
+});
+
+
+const crossSupplier = {
+  ...service, id: 'A2', supplierId: 'other', payments: [{ ...installment, reference: 'tr x-001' }],
+};
+const csv = 'reference,date,currency,amount\nTRX-001,2028-03-03,USD,5.01';
+
+test('bank reconciliation cannot match a duplicate ledger under distinct whitespace variants', () => {
+  const input = parseCredits(csv + '\nTR X-001,2028-03-03,USD,5.01');
+  const result = reconcileCredits([service, crossSupplier], input);
+  assert.equal(result.matchedCents, 0);
+  assert.equal(result.invalidOrders, 2);
+  assert.deepEqual(result.differences.map(item => item.state), ['duplicate']);
+});
+
+test('bank compares valid identifiers by the server key and retains duplicate statement evidence', () => {
+  const spaced = csv.replace('TRX-', 'TR X-');
+  assert.equal(reconcileCredits([service], parseCredits(spaced)).matchedCents, 501);
+  const double = parseCredits(csv + '\nTR X-001,2028-03-03,USD,5.01');
+  assert.equal(reconcileCredits([service], double).matchedCents, 0);
+});
+
+test('a supplier filter cannot restore duplicate revenue, debt or receipts to summary or CSV', () => {
+  const all = [service, crossSupplier];
+  const reviews = directReviews(all);
+  for (const row of all) {
+    const subset = all.filter(r => r.supplierId === row.supplierId);
+    const totals = directTotals(subset, '', Date.now(), reviews);
+    assert.equal(totals.excluded, 1);
+    assert.equal(totals.earned + totals.volume + totals.outstanding + totals.collected, 0);
+    const data = directCsv(subset, reviews);
+    assert.match(data, /"review"/);
+    assert.doesNotMatch(data, /"receipt"/);
+  }
+});
+
+test('conflicting deposit returns also quarantine otherwise unique commission payments at the bank', () => {
+  const other = { ...rental, id: 'B', payments: [{ ...installment, reference: 'TRX-002' }] };
+  const result = reconcileCredits([rental, other], parseCredits(csv));
+  assert.equal(result.matchedCents, 0);
+  assert.equal(result.invalidOrders, 2);
+});

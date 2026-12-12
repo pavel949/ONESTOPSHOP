@@ -1,5 +1,5 @@
 import { directTotals } from '../src/domain/directReport';
-import { connectFirestoreEmulator, doc, getDocFromServer, getFirestore as clientDb, serverTimestamp, setDoc } from 'firebase/firestore';
+import { connectFirestoreEmulator, doc, getDocFromServer, getFirestore as clientDb, writeBatch, serverTimestamp, setDoc } from 'firebase/firestore';
 import { changePublication, type SupplierListing } from '../src/services/supplierPublication';
 import { parseCredits, reconcileCredits } from '../src/domain/bankReconciliation';
 import { it, after, before } from 'node:test';
@@ -699,4 +699,52 @@ it('direct rental race: one confirmed hold and no double refund after deposit re
   await command('admin',{id,action:'refund',amountUsd:100,reference:'race-net-'+id});
   assert.equal((await db.doc('directOrders/'+id).get()).get('refundedTotalUsd'),100);
   assert.equal((await db.collection('inventoryLocks').where('bookingId','==',id).get()).size,0);
+});
+
+it('platform and supplier checkout compete for the same charter night atomically', async () => {
+  const client = clientDb(clients[3]);
+  const [host, port] = process.env.FIRESTORE_EMULATOR_HOST!.split(':');
+  connectFirestoreEmulator(client, host, Number(port));
+  const userId = users.other.uid;
+  for (const mode of ['platform-first', 'supplier-first', 'parallel']) {
+    const listing = db.collection('charters').doc();
+    const stayId = listing.id;
+    await listing.set({ id: stayId, ownerId: users.supplier.uid, destinationId: 'phuket', title: 'Race',
+      approvalStatus: 'approved', pricePerDay: 100, pricePerWeek: 600, capacity: 1 });
+    await db.doc('paymentPolicies/charters/items/' + stayId).set({ ownerId: users.supplier.uid, recipient: 'both' });
+    const id = 'platform_' + stayId;
+    const lockId = stayId + '__' + date;
+    const platform = async () => {
+      const batch = writeBatch(client);
+      batch.set(doc(client, 'bookings', id), {
+        id, stayId, userId, stayTitle: 'Race', stayOwnerId: users.supplier.uid, destinationId: 'phuket',
+        clientName: 'Guest', clientEmail: 'guest@example.test', durationMonths: 1, durationUnit: 'days',
+        monthlyRate: 100, totalAmount: 100, status: 'pending', checkInDate: date,
+        createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+      });
+      batch.set(doc(client, 'inventoryLocks', lockId), {
+        resourceId: stayId, slot: date, bookingId: id, userId, createdAt: serverTimestamp(),
+      });
+      return batch.commit().then(() => true, error => {
+        assert.equal(error.code, 'permission-denied');
+        return false;
+      });
+    };
+    const direct = async () => {
+      const response = await fetch(origin + '/api/ledger/direct/create', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + users.buyer.token },
+        body: JSON.stringify({ ...input(), source: 'charters', listingId: stayId, durationUnit: 'days' }),
+      });
+      assert.ok([200,409].includes(response.status), String(response.status));
+      return response.ok;
+    };
+    const [p, d] = mode === 'parallel' ? await Promise.all([platform(), direct()])
+      : mode === 'platform-first' ? [await platform(), await direct()] : [await direct(), await platform()].reverse();
+    assert.notEqual(p, d, mode);
+    if (mode !== 'parallel') assert.equal(p, mode === 'platform-first');
+    const bookings = await db.collection('bookings').where('stayId', '==', stayId).get();
+    assert.equal(bookings.size, 1);
+    assert.equal(bookings.docs[0].id === id, p);
+    assert.equal((await db.doc('inventoryLocks/' + lockId).get()).get('bookingId'), bookings.docs[0].id);
+  }
 });

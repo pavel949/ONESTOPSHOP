@@ -165,14 +165,11 @@ function parseDurationHours(label: string): number {
 }
 
 function hasIncludedTransfer(off: CatalogOffering): boolean {
-  if (off.customAttributes?.transferIncluded) return true;
+  const included = off.customAttributes?.transferIncluded;
+  if (included != null) return included === true || included === 'true';
   const text = `${off.highlights?.join(' ') || ''} ${off.description}`.toLowerCase();
-  return (
-    text.includes('transfer') ||
-    text.includes('pickup') ||
-    text.includes('alphard') ||
-    text.includes('трансфер')
-  );
+  if (/(?:no|without|без)\s+(?:hotel\s+)?(?:transfer|pickup|трансфер)|(?:transfer|pickup|трансфер)\s+(?:not included|extra|не включ|за доп)/i.test(text)) return false;
+  return /(?:transfer|pickup|трансфер)/i.test(text);
 }
 
 export default function ExperiencesAndCatalog({
@@ -466,7 +463,7 @@ export default function ExperiencesAndCatalog({
     setSubmittingBook(true);
     try {
       await onCreateEnquiry({
-        enquiryType: 'service_enquiry',
+        enquiryType: 'experience_enquiry',
         subjectTitle: `Experience Question: ${bookingOffering.title}`,
         serviceId: bookingOffering.id,
         targetOwnerId: bookingOffering.ownerId,

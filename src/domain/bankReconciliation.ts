@@ -1,5 +1,5 @@
 import type { DirectOrder } from './direct';
-import { cents, reconciles } from './directReport';
+import { cents, directReference, directReviews } from './directReport';
 
 export const statementLimit = 2 * 1024 * 1024;
 export class StatementError extends Error {
@@ -67,17 +67,16 @@ export function reconcileCredits(rows: DirectOrder[], credits: BankCredit[], mon
     if (!index.has(key)) index.set(key, { bank: [], ledger: [] });
     return index.get(key)!;
   }
-  for (const c of credits) bucket(c.reference).bank.push(c);
-  const counts = new Map<string, number>();
-  for (const r of rows) counts.set(r.id, (counts.get(r.id) ?? 0) + 1);
+  for (const c of credits) bucket(directReference(c.reference)).bank.push(c);
+  const { excluded } = directReviews(rows);
   let invalidOrders = 0;
   for (const r of rows) {
-    const invalid = counts.get(r.id)! > 1 || !reconciles(r);
+    const invalid = excluded.has(r);
     if (invalid) invalidOrders++;
     const add = (receipt: DirectOrder['claim'], at?: string) => {
       if (typeof receipt?.reference !== 'string') return;
       const date = at && Number.isFinite(Date.parse(at)) ? new Date(at).toISOString().slice(0, 10) : '';
-      bucket(normalize(receipt.reference)).ledger.push({
+      bucket(directReference(receipt.reference) || normalize(receipt.reference)).ledger.push({
         id: r.id,
         amount: invalid ? 0 : cents(receipt.amountUsd),
         date,

@@ -936,3 +936,16 @@ test('101 invoices reconcile without recognising refunded, escrow or unpaid comm
     unpaid: 256.25, escrow: 256.25, refunded: 256.25,
   });
 });
+
+test('OSS-07: cancelled unpaid invoices remain in history without inflating the unpaid balance', async () => {
+  const { financialSummary, invoiceReportingStatus } = await import('../src/domain/financialSummary');
+  const invoice = { status: 'unpaid' as const, amount: 100, platformCommission: 12, providerPayout: 88 };
+  const cancelled = { ...invoice, cancelledAt: new Date('2026-01-01T00:00:00Z') };
+  assert.equal(invoiceReportingStatus(cancelled), 'cancelled');
+  assert.equal(invoiceReportingStatus(invoice), 'unpaid');
+  assert.equal(financialSummary([cancelled]).unpaid, 0);
+  assert.deepEqual(financialSummary([invoice, cancelled, { ...invoice, status: 'paid' }]), {
+    paid: 100, commission: 12, payable: 88, unpaid: 100, refunded: 0, escrow: 0,
+  });
+  assert.equal(cancelled.status, 'unpaid');
+});
