@@ -1,5 +1,7 @@
 # Производительность и устойчивость
 
+> [Приёмка 51](51-ACCEPTANCE.md) · 12.12.2026 · **NO-GO**. Сборка предупреждает о крупных чанках. vendor-firebase около 782 кБ до gzip. Метрики браузера не измерялись. Ниже сохранён предыдущий срез.
+
 ONESTOPSHOP · 418513e · 12.12.2026 · [Оглавление](00-EXECUTIVE-SUMMARY.md)
 
 [Lighthouse](evidence/lighthouse.json) · [Сборка](evidence/build.txt) · [Рендеры](evidence/renders.json).

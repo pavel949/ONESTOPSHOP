@@ -1,0 +1,435 @@
+import assert from 'node:assert/strict';
+import { before, after, test } from 'node:test';
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { build } from 'esbuild';
+import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
+import { getDocFromServer, getDocs, doc, collection, setDoc, serverTimestamp } from 'firebase/firestore';
+
+// Real client functions, different SDK contexts, local rules. No Firebase project config.
+const tag = randomUUID().slice(0, 8);
+const adminId = 'admin_' + tag,
+  userId = 'user_' + tag;
+const destinationId = 'zone_' + tag;
+const profile = { name: 'Tester', email: 'client@example.test' };
+const listing = { destinationId, title: 'Example', area: 'Beach', description: 'Example listing' };
+let env, admin, user, guest, preview, db;
+
+async function bundle(enable) {
+  const result = await build({
+    stdin: {
+      resolveDir: process.cwd(),
+      contents: [
+        "export * from './src/services/firestoreService'",
+        "export {purgeDemoCatalog} from './src/services/demoPurge'",
+        "export {seedDocumentPaths} from './src/data/seedPaths'",
+        "export {bind} from './src/firebase'",
+      ].join(';\n'),
+    },
+    define: { 'import.meta.env': JSON.stringify({ DEV: enable, VITE_CATALOG_PREVIEW: String(enable) }) },
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    write: false,
+    plugins: [
+      {
+        name: 'local-only',
+        setup(b) {
+          b.onResolve({ filter: /^firebase\/firestore$/ }, () => ({
+            path: import.meta.resolve('firebase/firestore'),
+            external: true,
+          }));
+          b.onLoad({ filter: /[/\\]src[/\\]firebase\.ts$/ }, () => ({
+            contents:
+              'export let db; export function bind(v){db=v}; export const auth=null, OperationType={}; export function handleFirestoreError(e){throw e}; export function isBootstrappedAdmin(){return false}',
+          }));
+        },
+      },
+    ],
+  });
+  return (
+    'data:text/javascript;base64,' +
+    Buffer.from(result.outputFiles[0].text + '\n//# sourceURL=admin51.mjs').toString('base64')
+  );
+}
+
+before(async () => {
+  const host = process.env.FIRESTORE_EMULATOR_HOST || '';
+  assert.match(host, /^(127\.0\.0\.1|localhost):\d+$/);
+  env = await initializeTestEnvironment({
+    projectId: 'demo-onestop',
+    firestore: {
+      host: '127.0.0.1',
+      port: Number(host.split(':')[1]),
+      rules: readFileSync('firestore.rules', 'utf8'),
+    },
+  });
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const store = ctx.firestore();
+    await setDoc(doc(store, 'admins', adminId), { active: true });
+    await setDoc(doc(store, 'bookings', tag), { userId, stayId: tag, status: 'completed' });
+    await setDoc(doc(store, 'crmLeads', 'lead_' + userId), {
+      ...profile,
+      id: 'lead_' + userId,
+      userId,
+      destinationId,
+      nationality: '',
+      role: 'tourist',
+      lifecycleStage: 'new_tourist',
+      segmentTag: '',
+      pipelineStage: 'lead',
+      tasksCount: 0,
+      dealSize: 0,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  });
+  const url = await bundle(false);
+  const client = async (uid, source = url) => {
+    const api = await import(source + '#' + uid);
+    const ctx = uid
+      ? env.authenticatedContext(uid, { email_verified: true, email: uid + '@example.test' })
+      : env.unauthenticatedContext();
+    const store = ctx.firestore();
+    api.bind(store);
+    if (uid === adminId && source === url) db = store;
+    return api;
+  };
+  admin = await client(adminId);
+  user = await client(userId);
+  guest = await client('');
+  preview = await client(adminId, await bundle(true));
+});
+after(async () => {
+  await env?.cleanup();
+});
+const read = async (...path) => (await getDocFromServer(doc(db, ...path))).data();
+const denied = (p) => assert.rejects(p, { code: 'permission-denied' });
+
+test('54,55 disabled outside preview', async () => {
+  const old = await guest.checkCatalogSeeded();
+  await assert.rejects(admin.seedProductionCatalog(adminId), /disabled/);
+  assert.equal(await guest.checkCatalogSeeded(), old);
+});
+
+test('54,55 preview seed and read flag', async () => {
+  await preview.seedProductionCatalog(adminId);
+  assert.equal(await guest.checkCatalogSeeded(), true);
+});
+
+test('52 purge twice, preserve manually created listing', async () => {
+  const id = await admin.createStayListing({ ...listing, type: 'villa', pricePerNight: 100 }, adminId, true);
+  const paths = preview.seedDocumentPaths();
+  assert.ok(paths.length > 0);
+  const sample = paths.find((p) => p[0] === 'stays');
+  assert.ok(await read(...sample));
+  const child = paths.find((p) => p[2] === 'unitTypes');
+  assert.ok(await read(...child));
+  await denied(user.purgeDemoCatalog());
+  assert.equal(await admin.purgeDemoCatalog(), paths.length);
+  assert.equal(await read(...sample), undefined);
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    assert.equal((await getDocFromServer(doc(ctx.firestore(), ...child))).exists(), false);
+  });
+  assert.equal(await admin.purgeDemoCatalog(), paths.length);
+  assert.ok(await read('stays', id));
+});
+
+test('71,72,76 investment enquiry updates CRM, reservation updates both documents', async () => {
+  const id = await admin.createInvestmentPropertyListing({ ...listing, purchasePrice: 80000 }, adminId, true);
+  const property = await read('investmentProperties', id);
+  assert.equal(property.purchasePrice, 80000);
+  const request = {
+    property,
+    customBudget: 78000,
+    occupancyProjection: 80,
+    adrProjection: 100,
+    projectedNetYield: 6,
+    userId,
+    profile,
+  };
+  await user.createInvestmentInquiry(request);
+  const inquiry = (await getDocs(collection(db, 'investmentInquiries'))).docs.find(
+    (d) => d.data().propertyId === id,
+  );
+  assert.equal(inquiry.data().status, 'new');
+  assert.equal((await read('crmLeads', 'lead_' + userId)).dealSize, 78000);
+  await denied(user.updateInvestmentInquiryStatus(inquiry.id, 'reserved', id));
+  assert.equal((await read('investmentProperties', id)).status, 'available');
+  await admin.updateInvestmentInquiryStatus(inquiry.id, 'reserved', id);
+  assert.equal((await read('investmentProperties', id)).status, 'reserved');
+  assert.equal((await read('investmentInquiries', inquiry.id)).status, 'reserved');
+});
+
+test('76 zero investment indicators remain zero', async () => {
+  const id = await admin.createInvestmentPropertyListing(
+    {
+      ...listing,
+      purchasePrice: 45000,
+      projectedYield: 0,
+      occupancyRate: 0,
+      adr: 0,
+      annualRevenue: 0,
+      maintenanceCost: 0,
+    },
+    adminId,
+    true,
+  );
+  const item = await read('investmentProperties', id);
+  for (const key of ['projectedYield', 'occupancyRate', 'adr', 'annualRevenue', 'maintenanceCost'])
+    assert.equal(item[key], 0, key);
+});
+
+test('73,74,93 stay OTA and deletion', async () => {
+  const id = await admin.createStayListing({ ...listing, type: 'villa', pricePerNight: 90 }, adminId, true);
+  const otaSync = { airbnb: false, expedia: true, booking: true };
+  await admin.updateStayOtaSync(id, otaSync);
+  assert.deepEqual((await read('stays', id)).otaSync, otaSync);
+  await denied(user.deleteListing('stays', id));
+  await admin.deleteListing('stays', id);
+  assert.equal(await read('stays', id), undefined);
+});
+
+test('75,128 service publication and translation', async () => {
+  const id = await admin.createServiceProviderListing(
+    { ...listing, name: 'Test driver', category: 'driver', priceAmount: 25 },
+    adminId,
+    true,
+  );
+  await denied(user.saveCatalogTranslation('serviceProviders', id, { nameRu: 'Тест' }));
+  await admin.saveCatalogTranslation('serviceProviders', id, { nameRu: ' Тест ' });
+  const p = await read('serviceProviders', id);
+  assert.equal(p.nameRu, 'Тест');
+  assert.equal(p.priceAmount, 25);
+  assert.equal(p.rating, 0);
+});
+
+test('77 charter awaiting moderation', async () => {
+  const id = await user.createCharterListing(
+    { ...listing, category: 'car', pricePerDay: 35, pricePerWeek: 170, specs: 'EV' },
+    userId,
+    false,
+  );
+  assert.equal((await read('charters', id)).approvalStatus, 'pending');
+});
+
+test('92 destination admin write only', async () => {
+  const config = {
+    id: destinationId,
+    name: 'Test',
+    country: 'Testland',
+    currencyCode: 'EUR',
+    currencySymbol: '€',
+  };
+  await denied(user.saveDestinationPreset(config));
+  await admin.saveDestinationPreset(config);
+  assert.equal((await read('destinations', destinationId)).currencyCode, 'EUR');
+});
+
+test('96,97 property create and edit', async () => {
+  const complex = {
+    ...listing,
+    propertyClass: 'condo',
+    dealModes: ['rent_long'],
+    ownershipType: 'freehold',
+    minPricePerMonth: 800,
+  };
+  const propertyId = await admin.createPropertyComplex({ complex, userId: adminId, isAdmin: true });
+  assert.equal((await read('properties', propertyId)).title, listing.title);
+  await admin.updatePropertyComplex({
+    propertyId,
+    userId: adminId,
+    isAdmin: true,
+    patch: { title: 'Edited' },
+  });
+  assert.equal((await read('properties', propertyId)).title, 'Edited');
+});
+
+test('101,103 create vertical and pending offering', async () => {
+  const v = {
+    id: tag,
+    slug: tag,
+    title: 'Aquatic',
+    group: 'experiences',
+    isActive: true,
+    commissionRate: 0.15,
+  };
+  await admin.upsertCatalogVertical(v);
+  const id = await user.createCatalogOffering(
+    { ...listing, verticalId: tag, priceAmount: 25, pricingUnit: 'per_trip' },
+    userId,
+    false,
+  );
+  const row = await read('catalogOfferings', id);
+  assert.equal(row.verticalId, tag);
+  assert.equal(row.approvalStatus, 'pending');
+  await admin.upsertCatalogVertical({ ...v, commissionRate: 0, sortOrder: 0 });
+  const saved = await read('catalogVerticals', tag);
+  assert.equal(saved.commissionRate, 0);
+  assert.equal(saved.sortOrder, 0);
+});
+
+test('115–118 persisted registries are public and writable only by admin', async () => {
+  const base = await admin.fetchPlatformRegistries();
+  const rates = [{ ...base.currencies[0], code: ' eur ', ratePerUsd: 0.87 }];
+  const taxes = { ...base.taxonomies, projectAmenities: [' Test '] };
+  const commissions = {
+    ...base.commissions,
+    verticalDefaults: { ...base.commissions.verticalDefaults, property_sale: 2.5 },
+  };
+  for (const [key, value] of [
+    ['saveCanonicalCurrenciesRegistry', rates],
+    ['saveCanonicalTaxonomiesRegistry', taxes],
+    ['saveCanonicalCommissionsRegistry', commissions],
+  ]) {
+    await denied(user[key](value));
+    await admin[key](value);
+  }
+  const saved = await guest.fetchPlatformRegistries();
+  assert.equal(saved.currencies[0].code, 'EUR');
+  assert.equal(saved.currencies[0].ratePerUsd, 0.87);
+  assert.deepEqual(saved.taxonomies.projectAmenities, ['Test']);
+  assert.equal(saved.commissions.verticalDefaults.property_sale, 2.5);
+});
+
+const promo = {
+  destinationId,
+  placement: 'special_deal',
+  targetType: 'destination',
+  targetId: destinationId,
+  title: 'Sale',
+  discountPct: 15,
+  promoCode: 'test',
+  isActive: true,
+};
+test('123,124 promotion create, update, delete', async () => {
+  const id = await admin.upsertPromotion(promo);
+  assert.equal((await read('promotions', id)).promoCode, 'TEST');
+  await admin.upsertPromotion({ ...promo, id, isActive: false });
+  assert.equal((await read('promotions', id)).isActive, false);
+  await denied(user.deletePromotion(id));
+  await admin.deletePromotion(id);
+  assert.equal(await read('promotions', id), undefined);
+});
+
+test('123 clear promotion discount and code', async () => {
+  const id = await admin.upsertPromotion(promo);
+  await admin.upsertPromotion({ ...promo, id, discountPct: 0, promoCode: '' });
+  const saved = await read('promotions', id);
+  assert.equal(saved.discountPct ?? 0, 0);
+  assert.equal(saved.promoCode ?? '', '');
+});
+
+test('127 completed stay review, reject repeat and missing booking', async () => {
+  const params = {
+    userId,
+    authorName: profile.name,
+    targetType: 'property',
+    targetId: tag,
+    targetTitle: 'Test',
+    destinationId,
+    referenceType: 'booking',
+    referenceId: tag,
+    rating: 4,
+    comment: 'Example',
+  };
+  await denied(user.createVerifiedReview({ ...params, referenceId: 'missing_' + tag }));
+  const id = await user.createVerifiedReview(params);
+  assert.equal((await read('reviews', id)).rating, 4);
+  await denied(user.createVerifiedReview(params));
+});
+
+test('73 zero occupancy and ADR survive saving', async () => {
+  const id = await admin.createStayListing(
+    { ...listing, type: 'villa', pricePerNight: 100, occupancyRate: 0, adr: 0 },
+    adminId,
+    true,
+  );
+  const item = await read('stays', id);
+  assert.equal(item.occupancyRate, 0);
+  assert.equal(item.adr, 0);
+});
+
+test('96,97 zero stock and a studio do not turn into a one-bedroom unit in stock', async () => {
+  const complex = {
+    ...listing,
+    propertyClass: 'condo',
+    dealModes: ['rent_long'],
+    ownershipType: 'freehold',
+    minPricePerMonth: 800,
+    projectedYield: 0,
+    occupancyRate: 0,
+    adr: 0,
+  };
+  const initialUnit = {
+    name: 'Studio',
+    bedrooms: 0,
+    bathrooms: 1,
+    areaSqm: 35,
+    pricePerMonth: 800,
+    availableCount: 0,
+  };
+  const propertyId = await admin.createPropertyComplex({
+    complex,
+    initialUnit,
+    userId: adminId,
+    isAdmin: true,
+  });
+  const units = await getDocs(collection(db, 'properties', propertyId, 'unitTypes'));
+  assert.equal(units.size, 1);
+  const id = units.docs[0].id;
+  async function verify() {
+    const item = await read('properties', propertyId);
+    const unit = await read('properties', propertyId, 'unitTypes', id);
+    assert.equal(unit.availableCount, 0);
+    assert.equal(unit.availabilityStatus, 'reserved');
+    assert.equal(unit.bedrooms, 0);
+    assert.equal(item.unitSummaries[0].availableCount, 0);
+    assert.equal(item.projectedYield, 0);
+    assert.equal(item.occupancyRate, 0);
+    assert.equal(item.adr, 0);
+  }
+  await verify();
+  await admin.updatePropertyComplex({
+    propertyId,
+    userId: adminId,
+    isAdmin: true,
+    patch: { projectedYield: 0, occupancyRate: 0, adr: 0 },
+    units: [{ ...initialUnit, id }],
+  });
+  await verify();
+});
+
+test('96,97 invalid property fields are rejected even from admin', async () => {
+  const complex = {
+    ...listing,
+    propertyClass: 'condo',
+    dealModes: ['rent_long'],
+    ownershipType: 'freehold',
+    minPricePerMonth: 800,
+  };
+  const propertyId = await admin.createPropertyComplex({ complex, userId: adminId, isAdmin: true });
+  const ref = doc(db, 'properties', propertyId);
+  const original = await read('properties', propertyId);
+  for (const patch of [
+    { title: 'x' },
+    { title: 'x'.repeat(161) },
+    { title: [] },
+    { unknown: true },
+    { projectedYield: '7' },
+    { projectedYield: true },
+    { projectedYield: null },
+    { adr: 250001 },
+    { rating: -1 },
+    { dealModes: [] },
+    { coordinates: { lat: 3 } },
+  ]) {
+    await denied(setDoc(ref, { ...original, ...patch, updatedAt: serverTimestamp() }));
+  }
+  await denied(
+    user.updatePropertyComplex({ propertyId, userId, isAdmin: false, patch: { title: 'Denied' } }),
+  );
+  const { area, ...partial } = original;
+  await denied(setDoc(ref, { ...partial, updatedAt: serverTimestamp() }));
+  assert.equal((await read('properties', propertyId)).title, listing.title);
+});

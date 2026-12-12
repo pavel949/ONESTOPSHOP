@@ -12,6 +12,7 @@ import {
   query,
   serverTimestamp,
   startAt,
+  startAfter,
   where,
   WriteBatch,
 } from 'firebase/firestore';
@@ -57,17 +58,22 @@ export function nightsFor(checkInDate: string, count: number, unit: 'days' | 'mo
   return nights;
 }
 
-async function lockedNights(resourceId: string, from: string): Promise<Set<string>> {
-  const snap = await getDocs(
-    query(
+async function lockedNights(resourceId: string, from: string, through = '9999-12-31'): Promise<Set<string>> {
+  const prefix = resourceId + '__';
+  const nights = new Set<string>();
+  let cursor: string | undefined;
+  for (;;) {
+    const snap = await getDocs(query(
       collection(db, 'inventoryLocks'),
       orderBy(documentId()),
-      startAt(`${resourceId}__${from}`),
-      endAt(`${resourceId}__9999`),
+      cursor ? startAfter(cursor) : startAt(prefix + from),
+      endAt(prefix + through),
       limit(800)
-    )
-  );
-  return new Set(snap.docs.map((d) => d.id.slice(resourceId.length + 2)));
+    ));
+    for (const d of snap.docs) nights.add(d.id.slice(prefix.length));
+    if (snap.size < 800) return nights;
+    cursor = snap.docs[snap.size - 1].id;
+  }
 }
 
 /** Nights on which every physical unit of the resource is taken — for calendars. */
@@ -97,7 +103,8 @@ export async function stageInventoryLocks(params: {
   const { batch, base, nights, bookingId, userId } = params;
   if (nights.length === 0) return;
   const series = unitSeries(base, params.capacity ?? 1);
-  const taken = await Promise.all(series.map((r) => lockedNights(r, nights[0])));
+  const sorted = [...nights].sort();
+  const taken = await Promise.all(series.map((r) => lockedNights(r, sorted[0], sorted[sorted.length - 1])));
   const unavailable: string[] = [];
   for (const night of nights) {
     const idx = taken.findIndex((set) => !set.has(night));

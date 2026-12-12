@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteField,
   doc,
   getDocsFromServer,
   documentId,
@@ -85,7 +86,16 @@ export async function stageStructure(
     const id = body.id;
     keepBuildings.add(id);
     const ref = doc(db, 'properties', propertyId, 'buildings', id);
-    if (existingBuildings.has(id)) batch.set(ref, { ...body, updatedAt: serverTimestamp() }, { merge: true });
+    if (existingBuildings.has(id)) {
+      // Replace managed optional fields, retaining createdAt and unrelated legal metadata.
+      batch.update(ref, {
+        ...body,
+        phaseId: body.phaseId ?? deleteField(),
+        floors: body.floors ?? deleteField(),
+        foreignQuota: body.foreignQuota ?? deleteField(),
+        updatedAt: serverTimestamp(),
+      });
+    }
     else batch.set(ref, { ...body, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
   });
   for (const id of existingBuildings) if (!keepBuildings.has(id)) batch.delete(doc(db, 'properties', propertyId, 'buildings', id));

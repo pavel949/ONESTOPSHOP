@@ -1,0 +1,119 @@
+{
+  "base": "f6c9716d8b841deb8e158726a60427c7c7d1dac9",
+  "scope": "separate local runs during development, not one final CI run",
+  "sourceId": "77c0bf7d109d58d597819688e31ea263b2f82bb5cb9d26657439545190765a95",
+  "suites": {
+    "search": {
+      "tests": 113,
+      "pass": 113,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "domain": {
+      "tests": 145,
+      "pass": 145,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "server": {
+      "tests": 55,
+      "pass": 55,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "release+seo": {
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "rules": {
+      "tests": 159,
+      "pass": 159,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "ledger": {
+      "tests": 64,
+      "pass": 64,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "offline": {
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "direct": {
+      "tests": 39,
+      "pass": 39,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "sweep only": {
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "bookings": {
+      "tests": 15,
+      "pass": 15,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "ops": {
+      "tests": 17,
+      "pass": 17,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "projects": {
+      "tests": 11,
+      "pass": 11,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "client": {
+      "tests": 16,
+      "pass": 16,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "admin": {
+      "tests": 18,
+      "pass": 18,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    }
+  },
+  "lint": "PASS",
+  "build": "PASS",
+  "browser": "PAUSED",
+  "restore": {
+    "documents": 13,
+    "imports": 2,
+    "status": "PASS"
+  },
+  "earlierFailures": [
+    "OSS-06 unstable CRM event delivery, see 51-retests.json",
+    "158/159 rules before replacing obsolete paid-delete expectation and adding due deletion test",
+    "CLI installation delayed and default emulator port occupied, reran using installed Firebase 14 and firebase.acceptance.json"
+  ],
+  "verdict": "NO-GO"
+}

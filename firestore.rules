@@ -687,15 +687,8 @@ service cloud.firestore {
     }
 
     function isValidPropertyComplex(data) {
-      return data.keys().hasAll([
-          'id', 'destinationId', 'title', 'propertyClass', 'dealModes',
-          'area', 'ownershipType', 'minPricePerNight', 'minPricePerMonth',
-          'minSalePrice', 'projectedYield', 'occupancyRate', 'adr',
-          'rating', 'amenities', 'unitSummaries', 'managedByTeam',
-          'image', 'description', 'ownerId', 'approvalStatus',
-          'createdAt', 'updatedAt'
-        ])
-        && data.keys().hasOnly([
+      // Required fields are accessed directly and checked below.
+      return data.keys().hasOnly([
           'id', 'propertyCode', 'listingScope', 'destinationId', 'title', 'propertyClass', 'dealModes',
           'area', 'ownershipType', 'developerOrBrand', 'completionQuarter', 'newDevelopmentSpecs',
           'minPricePerNight', 'minPricePerMonth', 'minSalePrice',
@@ -710,30 +703,30 @@ service cloud.firestore {
           'commissionOverridePct', 'featuredPriority',
           'createdAt', 'updatedAt'
         ])
-        && isValidId(data.id)
-        && (!('propertyCode' in data) || (data.propertyCode is string && data.propertyCode.size() >= 2 && data.propertyCode.size() <= 40))
+        && data.id.matches('^[a-zA-Z0-9_-]{1,128}$')
+        && (!('propertyCode' in data) || (data.propertyCode.matches('(?s)^.{2,40}$')))
         && (!('listingScope' in data) || data.listingScope in ['standalone', 'single_unit_in_project', 'portfolio_in_project', 'full_resort', 'hotel'])
-        && isValidId(data.destinationId)
-        && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
-        && data.propertyClass is string && data.propertyClass.size() >= 2 && data.propertyClass.size() <= 40
-        && data.dealModes is list && data.dealModes.size() >= 1 && data.dealModes.size() <= 4
-        && (data.dealModes.size() == 0 || data.dealModes[0] is string)
-        && data.area is string && data.area.size() >= 1 && data.area.size() <= 80
+        && data.destinationId.matches('^[a-zA-Z0-9_-]{1,128}$')
+        && data.title.matches('(?s)^.{2,160}$')
+        && data.propertyClass.matches('(?s)^.{2,40}$')
+        && data.dealModes is list && data.dealModes.size() <= 4
+        && data.dealModes[0] is string
+        && data.area.matches('(?s)^.{1,80}$')
         && data.ownershipType in ['freehold', 'leasehold', 'mixed_quota', 'hotel_managed']
-        && (!('developerOrBrand' in data) || (data.developerOrBrand is string && data.developerOrBrand.size() <= 120))
-        && (!('completionQuarter' in data) || (data.completionQuarter is string && data.completionQuarter.size() <= 40))
+        && (!('developerOrBrand' in data) || (data.developerOrBrand.matches('(?s)^.{0,120}$')))
+        && (!('completionQuarter' in data) || (data.completionQuarter.matches('(?s)^.{0,40}$')))
         && (!('newDevelopmentSpecs' in data) || (data.newDevelopmentSpecs is map && data.newDevelopmentSpecs.size() <= 16))
-        && data.minPricePerNight is number && data.minPricePerNight >= 0 && data.minPricePerNight <= 250000
-        && data.minPricePerMonth is number && data.minPricePerMonth >= 0 && data.minPricePerMonth <= 2000000
-        && data.minSalePrice is number && data.minSalePrice >= 0 && data.minSalePrice <= 500000000
-        && data.projectedYield is number && data.projectedYield >= 0 && data.projectedYield <= 100
-        && data.occupancyRate is number && data.occupancyRate >= 0 && data.occupancyRate <= 100
-        && data.adr is number && data.adr >= 0 && data.adr <= 250000
-        && data.rating is number && data.rating >= 0 && data.rating <= 5
-        && (!('bedrooms' in data) || (data.bedrooms is number && data.bedrooms >= 0 && data.bedrooms <= 100))
-        && (!('bathrooms' in data) || (data.bathrooms is number && data.bathrooms >= 0 && data.bathrooms <= 100))
-        && (!('maxGuests' in data) || (data.maxGuests is number && data.maxGuests >= 1 && data.maxGuests <= 200))
-        && (!('areaSqm' in data) || (data.areaSqm is number && data.areaSqm >= 1 && data.areaSqm <= 500000))
+        && data.minPricePerNight >= 0 && data.minPricePerNight <= 250000
+        && data.minPricePerMonth >= 0 && data.minPricePerMonth <= 2000000
+        && data.minSalePrice >= 0 && data.minSalePrice <= 500000000
+        && data.projectedYield >= 0 && data.projectedYield <= 100
+        && data.occupancyRate >= 0 && data.occupancyRate <= 100
+        && data.adr >= 0 && data.adr <= 250000
+        && data.rating >= 0 && data.rating <= 5
+        && (!('bedrooms' in data) || (data.bedrooms >= 0 && data.bedrooms <= 100))
+        && (!('bathrooms' in data) || (data.bathrooms >= 0 && data.bathrooms <= 100))
+        && (!('maxGuests' in data) || (data.maxGuests >= 1 && data.maxGuests <= 200))
+        && (!('areaSqm' in data) || (data.areaSqm >= 1 && data.areaSqm <= 500000))
         && (!('rateCard' in data) || (data.rateCard is map && data.rateCard.size() <= 30))
         && (!('galleryImages' in data) || (data.galleryImages is list && data.galleryImages.size() <= 16))
         && (!('highlights' in data) || (data.highlights is list && data.highlights.size() <= 10))
@@ -744,25 +737,25 @@ service cloud.firestore {
         && (data.unitSummaries.size() == 0 || data.unitSummaries[0] is map)
         && data.managedByTeam is bool
         && (!('otaSync' in data) || data.otaSync is map)
-        && (!('coordinates' in data) || (data.coordinates is map && data.coordinates.keys().hasAll(['lat', 'lng']) && data.coordinates.keys().hasOnly(['lat', 'lng']) && data.coordinates.lat is number && data.coordinates.lng is number))
-        && (!('address' in data) || (data.address is string && data.address.size() <= 240))
-        && (!('googlePlaceId' in data) || (data.googlePlaceId is string && data.googlePlaceId.size() <= 200))
-        && (!('googleMapsUri' in data) || (data.googleMapsUri is string && data.googleMapsUri.size() <= 500))
+        && (!('coordinates' in data) || (data.coordinates is map && data.coordinates.keys().hasOnly(['lat', 'lng']) && data.coordinates.lat is number && data.coordinates.lng is number))
+        && (!('address' in data) || (data.address.matches('(?s)^.{0,240}$')))
+        && (!('googlePlaceId' in data) || (data.googlePlaceId.matches('(?s)^.{0,200}$')))
+        && (!('googleMapsUri' in data) || (data.googleMapsUri.matches('(?s)^.{0,500}$')))
         && (!('distances' in data) || (data.distances is list && data.distances.size() <= 16 && (data.distances.size() == 0 || data.distances[0] is map)))
         && (!('videoTours' in data) || (data.videoTours is list && data.videoTours.size() <= 8 && (data.videoTours.size() == 0 || data.videoTours[0] is map)))
         && (!('projectSpecs' in data) || (data.projectSpecs is map && data.projectSpecs.size() <= 16))
         && (!('projectDetails' in data) || (data.projectDetails is map && data.projectDetails.size() <= 16))
         && (!('facilityGroups' in data) || (data.facilityGroups is list && data.facilityGroups.size() <= 10 && (data.facilityGroups.size() == 0 || data.facilityGroups[0] is map)))
         && (!('legal' in data) || isValidLegal(data.legal))
-        && data.image is string && data.image.size() <= 500
+        && data.image.matches('(?s)^.{0,500}$')
         && data.description is string && data.description.size() >= 1 && data.description.size() <= 2000
-        && isValidId(data.ownerId)
+        && data.ownerId.matches('^[a-zA-Z0-9_-]{1,128}$')
         && data.approvalStatus in ['pending', 'approved', 'rejected']
         && (!('partnerId' in data) || isValidId(data.partnerId))
         && (!('calendarOwnership' in data) || data.calendarOwnership in ['platform_owned', 'partner_external'])
-        && (!('partnerConfirmationSlaHours' in data) || (data.partnerConfirmationSlaHours is number && data.partnerConfirmationSlaHours >= 1 && data.partnerConfirmationSlaHours <= 72))
-        && (!('commissionOverridePct' in data) || (data.commissionOverridePct is number && data.commissionOverridePct >= 0 && data.commissionOverridePct <= 50))
-        && (!('featuredPriority' in data) || (data.featuredPriority is number && data.featuredPriority >= 0 && data.featuredPriority <= 999))
+        && (!('partnerConfirmationSlaHours' in data) || (data.partnerConfirmationSlaHours >= 1 && data.partnerConfirmationSlaHours <= 72))
+        && (!('commissionOverridePct' in data) || (data.commissionOverridePct >= 0 && data.commissionOverridePct <= 50))
+        && (!('featuredPriority' in data) || (data.featuredPriority >= 0 && data.featuredPriority <= 999))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -1724,6 +1717,7 @@ service cloud.firestore {
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
         allow update: if isVerifiedUser() && isValidId(dealId) && isValidId(entryId)
+          && !(existing().kind == 'payment' && existing().get('status', '') == 'paid')
           && isValidDealEntry(incoming())
           && incoming().id == existing().id
           && incoming().dealId == existing().dealId
@@ -1735,6 +1729,7 @@ service cloud.firestore {
           && incoming().updatedAt == request.time
           && (isAdmin() || existing().ownerId == request.auth.uid);
         allow delete: if isVerifiedUser() && isValidId(dealId) && isValidId(entryId)
+          && !(existing().kind == 'payment' && existing().get('status', '') == 'paid')
           && (isAdmin() || existing().ownerId == request.auth.uid);
       }
     }
@@ -1840,7 +1835,9 @@ service cloud.firestore {
           isAdmin()
           || (isOwner(userId)
               && isValidPublicRole(incoming().currentRole)
-              && incoming().kycStatus in ['unverified', 'pending']
+              && (incoming().kycStatus in ['unverified', 'pending']
+                  || (incoming().kycStatus == existing().kycStatus
+                      && incoming().diff(existing()).affectedKeys().hasOnly(['currentRole', 'updatedAt'])))
               && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'currentRole', 'kycStatus', 'updatedAt']))
         );
       allow delete: if isAdmin() && isValidId(userId);
@@ -1866,7 +1863,9 @@ service cloud.firestore {
             || (isOwner(userId)
                 && isValidPublicRole(incoming().currentRole)
                 && !incoming().activeRoles.hasAny(['admin', 'finance'])
-                && incoming().kycStatus != 'verified'
+                && (incoming().kycStatus != 'verified'
+                    || (incoming().kycStatus == existing().kycStatus
+                        && incoming().diff(existing()).affectedKeys().hasOnly(['preferences', 'currentRole', 'activeRoles', 'updatedAt'])))
                 && (
                   incoming().diff(existing()).affectedKeys().hasOnly(['name', 'email', 'phone', 'nationality', 'preferredLanguages', 'updatedAt'])
                   || incoming().diff(existing()).affectedKeys().hasOnly(['preferences', 'updatedAt'])
@@ -1944,14 +1943,14 @@ service cloud.firestore {
         && bookingPlatformAllowed(incoming().stayId)
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
-      allow update: if isVerifiedUser() && !('directOrderId' in existing()) && isValidId(bookingId) && isValidBooking(incoming())
+      allow update: if isVerifiedUser() && !('directOrderId' in existing()) && isValidId(bookingId)
+        // Ledger bookings must be cancelled with their invoice, journal and locks by the server.
+        && !ledgerEnforced() && !serverPayment(existing()) && !serverPayment(incoming())
+        && isValidBooking(incoming())
         && incoming().id == existing().id
         && incoming().userId == existing().userId
         && incoming().stayId == existing().stayId
         && incoming().stayOwnerId == existing().stayOwnerId
-        && ((!ledgerEnforced() && !serverPayment(existing()) && !serverPayment(incoming()))
-          || (existing().status in ['pending', 'escrow', 'active'] && incoming().status == 'cancelled'
-            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'cancellationReason', 'updatedAt'])))
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (

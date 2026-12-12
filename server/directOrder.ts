@@ -169,7 +169,15 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
       return {supplierId, title, commission};
     }
     check(validRate(commission.ratePct) && Number.isSafeInteger(commission.platformCommissionAmount),'Invalid commission');
+    // Opt in for new requests only. Never shorten existing reservations on configuration changes.
+    const minutes = process.env.DIRECT_REQUEST_HOLD_MINUTES?.trim();
+    let holdExpiresAt: string | undefined;
+    if (quote && minutes) {
+      check(/^[1-9]\d{0,4}$/.test(minutes) && Number(minutes) <= 43200, 'Invalid request hold configuration');
+      holdExpiresAt = new Date(Date.parse(createdAt) + Number(minutes) * 60000).toISOString();
+    }
     const order: DirectOrder = {
+      ...(holdExpiresAt ? {holdExpiresAt} : {}),
       ...(quote ? {rental:true, durationUnit:body.durationUnit, endDate:quote.endDate, lockIds:quote.lockIds,
         ...(body.unitId ? {unitId:body.unitId} : {}), ...(body.guestsCount ? {guestsCount:body.guestsCount} : {})} : {}),
       id,
@@ -218,6 +226,7 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
     tx.create(ref, { ...order, ...pricing });
     tx.create(db.collection('auditLog').doc('create_' + id), {
       action: 'direct_order_created',
+      ...(holdExpiresAt ? {holdExpiresAt} : {}),
       orderId: id,
       by: uid,
       at: createdAt,

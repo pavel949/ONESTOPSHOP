@@ -81,7 +81,7 @@ export async function payWithStripe(sessionId: string): Promise<void> {
     body: JSON.stringify({ sessionId }),
   });
   const json = (await res.json()) as { url?: string; error?: string };
-  if (!res.ok || !json.url) throw new Error(json.error || 'Payment could not be started');
+  if (!res.ok || typeof json.url !== "string" || !json.url.startsWith("https://checkout.stripe.com/")) throw new Error(json.error || 'Payment could not be started');
   window.location.assign(json.url);
 }
 

@@ -21,9 +21,13 @@ export function readMode(data?: Data, item?: Item, source:Source = 'serviceProvi
 }
 
 export function usePaymentPolicy(source: Source) {
+  const [activeSource, setActiveSource] = useState(source);
   const [base, setBase] = useState<Recipient | null>(null);
   const [items, setItems] = useState<Map<string,Data> | null>(null);
   useEffect(() => {
+    setActiveSource(source);
+    setBase(null);
+    setItems(null);
     const ref = policyRef(db,source);
     const options = {includeMetadataChanges:true};
     const stopBase = onSnapshot(ref,options,
@@ -36,7 +40,7 @@ export function usePaymentPolicy(source: Source) {
     return () => { stopBase(); stopItems(); };
   }, [source]);
   return (item: Item): Mode | null => {
-    if (!items || !base || base === 'inherit') return null;
+    if (activeSource !== source || !items || !base || base === 'inherit') return null;
     const mode = readMode(items.get(item.id),item);
     return mode === 'inherit' ? base : mode;
   };

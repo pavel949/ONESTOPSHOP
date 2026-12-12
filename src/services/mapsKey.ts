@@ -11,9 +11,9 @@ let runtimeKey: Promise<string> | null = null;
 function fetchRuntimeKey(): Promise<string> {
   if (!runtimeKey) {
     runtimeKey = fetch('/api/public-config')
-      .then((r) => (r.ok ? r.json() : {}))
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((cfg: { mapsApiKey?: string }) => cfg.mapsApiKey || '')
-      .catch(() => '');
+      .catch(() => { runtimeKey = null; return ''; });
   }
   return runtimeKey;
 }

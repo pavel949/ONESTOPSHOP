@@ -1,19 +1,17 @@
 import {
-  collection,
   deleteDoc,
   doc,
   getDoc,
-  getDocs,
+  runTransaction,
+  type Transaction,
   writeBatch,
-  limit,
-  orderBy,
-  query,
   serverTimestamp,
   setDoc,
   updateDoc,
   where,
 } from 'firebase/firestore';
 import { db, OperationType, handleFirestoreError } from '../firebase';
+import { getAllPages } from './firestoreService';
 import { advanceDeal, buildDeveloperBody } from '../domain/deals';
 import { becomesOwnerAt, buildDocumentBody, buildOwnerBody, buildPostBody, todayIso, type PostInput } from '../domain/projectContent';
 import { buildEntryBody, type EntryInput } from '../domain/dealRoom';
@@ -25,10 +23,8 @@ export async function fetchDevelopers(isAdmin = false, destinationId?: string): 
     const parts = [
       ...(isAdmin ? [] : [where('status', '==', 'published')]),
       ...(destinationId ? [where('destinationId', '==', destinationId)] : []),
-      limit(200),
     ];
-    const snap = await getDocs(query(collection(db, 'developers'), ...parts));
-    return snap.docs.map((d) => d.data() as DeveloperProfile);
+    return (await getAllPages<DeveloperProfile>('developers', ...parts)).map(row => row.data);
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'developers');
   }
@@ -67,12 +63,9 @@ export async function deleteDeveloper(id: string): Promise<void> {
  */
 export async function fetchProjectUpdates(propertyId: string, includeOwners = false): Promise<ProjectUpdate[]> {
   try {
-    const col = collection(db, 'properties', propertyId, 'updates');
-    const q = includeOwners
-      ? query(col, orderBy('date', 'desc'), limit(150))
-      : query(col, where('audience', '==', 'public'), limit(150));
-    const snap = await getDocs(q);
-    return snap.docs.map((d) => d.data() as ProjectUpdate);
+    const rows = await getAllPages<ProjectUpdate>(`properties/${propertyId}/updates`,
+      ...(includeOwners ? [] : [where('audience', '==', 'public')]));
+    return rows.map(row => row.data).sort((a, b) => b.date.localeCompare(a.date));
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, `properties/${propertyId}/updates`);
   }
@@ -122,10 +115,9 @@ export async function deleteProjectUpdate(propertyId: string, id: string): Promi
 
 export async function fetchProjectDocuments(propertyId: string, includeOwners = false): Promise<DocumentRecord[]> {
   try {
-    const col = collection(db, 'properties', propertyId, 'documents');
-    const q = includeOwners ? query(col, limit(100)) : query(col, where('audience', '==', 'public'), limit(100));
-    const snap = await getDocs(q);
-    return snap.docs.map((d) => d.data() as DocumentRecord);
+    const rows = await getAllPages<DocumentRecord>(`properties/${propertyId}/documents`,
+      ...(includeOwners ? [] : [where('audience', '==', 'public')]));
+    return rows.map(row => row.data);
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, `properties/${propertyId}/documents`);
   }
@@ -167,13 +159,12 @@ export async function fetchIsProjectOwner(propertyId: string, uid: string): Prom
   }
 }
 
-/** Deals visible to the caller: the buyer's own, the project owner's, or all for an admin. */
+/** Buyer's own deals for the buyer screen, all deals for the administrator. */
 export async function fetchDeals(uid: string, isAdmin: boolean): Promise<Deal[]> {
   try {
-    const col = collection(db, 'deals');
-    const q = isAdmin ? query(col, limit(300)) : query(col, where('userId', '==', uid), limit(100));
-    const snap = await getDocs(q);
-    return snap.docs.map((d) => d.data() as Deal);
+    const rows = await getAllPages<Deal>('deals',
+      ...(isAdmin ? [] : [where('userId', '==', uid)]));
+    return rows.map(row => row.data);
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'deals');
   }
@@ -184,30 +175,44 @@ export async function fetchDeals(uid: string, isAdmin: boolean): Promise<Deal[]>
  * contract the buyer joins the project's owners, which opens the owners-only content for them.
  */
 export async function moveDeal(deal: Deal, to: DealStage, byUid: string, agreedPriceUsd?: number): Promise<Deal> {
-  const moved = advanceDeal(deal, to, byUid, new Date().toISOString());
-  const next: Deal = agreedPriceUsd && agreedPriceUsd > 0 ? { ...moved, agreedPriceUsd } : moved;
   try {
-    const batch = writeBatch(db);
-    batch.update(doc(db, 'deals', deal.id), {
-      stage: next.stage,
-      stageHistory: next.stageHistory,
-      ...(next.agreedPriceUsd ? { agreedPriceUsd: next.agreedPriceUsd } : {}),
-      updatedAt: serverTimestamp(),
-    });
-    if (becomesOwnerAt(next.stage)) {
-      const ownerRef = doc(db, 'properties', deal.projectId, 'owners', deal.userId);
-      if (!(await getDoc(ownerRef)).exists()) {
-        batch.set(ownerRef, {
-          ...buildOwnerBody(deal.userId, deal.projectId, deal.id, deal.unitId, todayIso()),
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
+    return await runTransaction(db, async tx => {
+      const ref = doc(db, 'deals', deal.id);
+      const current = (await tx.get(ref)).data() as Deal | undefined;
+      if (!current || current.stage !== deal.stage || current.agreedPriceUsd !== deal.agreedPriceUsd ||
+          current.userId !== deal.userId || current.projectId !== deal.projectId ||
+          current.stageHistory.length !== deal.stageHistory.length ||
+          current.stageHistory.some((e, i) => e.at !== deal.stageHistory[i].at ||
+            e.by !== deal.stageHistory[i].by || e.stage !== deal.stageHistory[i].stage)) {
+        throw new ProjectConflict();
       }
-    }
-    await batch.commit();
-    return next;
+      const moved = advanceDeal(current, to, byUid, new Date().toISOString());
+      const next = agreedPriceUsd && agreedPriceUsd > 0 ? { ...moved, agreedPriceUsd } : moved;
+      if (becomesOwnerAt(next.stage)) {
+        const ownerRef = doc(db, 'properties', current.projectId, 'owners', current.userId);
+        if (!(await tx.get(ownerRef)).exists()) {
+          tx.set(ownerRef, {
+            ...buildOwnerBody(current.userId, current.projectId, current.id, current.unitId, todayIso()),
+            createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+          });
+        }
+      }
+      tx.update(ref, {
+        stage: next.stage, stageHistory: next.stageHistory,
+        ...(next.agreedPriceUsd ? { agreedPriceUsd: next.agreedPriceUsd } : {}),
+        updatedAt: serverTimestamp(),
+      });
+      return next;
+    });
   } catch (err) {
+    if (err instanceof ProjectConflict) throw err;
     handleFirestoreError(err, OperationType.UPDATE, `deals/${deal.id}`);
+  }
+}
+
+class ProjectConflict extends Error {
+  constructor() {
+    super('Данные сделки изменились, обновите страницу. Deal data is stale. Refresh and review the latest details.');
   }
 }
 
@@ -216,9 +221,9 @@ export async function moveDeal(deal: Deal, to: DealStage, byUid: string, agreedP
 /** Entries of one deal. A buyer must filter by their own id (the rules check the query); admins read all. */
 export async function fetchDealEntries(dealId: string, uid: string, isAdmin: boolean): Promise<DealEntry[]> {
   try {
-    const col = collection(db, 'deals', dealId, 'entries');
-    const snap = await getDocs(isAdmin ? query(col, limit(300)) : query(col, where('userId', '==', uid), limit(300)));
-    return snap.docs.map((d) => d.data() as DealEntry);
+    const rows = await getAllPages<DealEntry>(`deals/${dealId}/entries`,
+      ...(isAdmin ? [] : [where('userId', '==', uid)]));
+    return rows.map(row => row.data);
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, `deals/${dealId}/entries`);
   }
@@ -235,19 +240,41 @@ export async function addDealEntry(deal: Deal, input: EntryInput): Promise<DealE
   }
 }
 
+class ConfirmedPayment extends Error {
+  constructor() {
+    super('Подтверждённый платёж нельзя изменить или удалить. Confirmed payments cannot be changed or deleted.');
+  }
+}
+
+async function reviewedEntry(tx: Transaction, entry: DealEntry) {
+  const ref = doc(db, 'deals', entry.dealId, 'entries', entry.id);
+  const current = (await tx.get(ref)).data() as DealEntry | undefined;
+  if (!current || current.status !== entry.status || current.kind !== entry.kind ||
+      current.amountUsd !== entry.amountUsd || current.userId !== entry.userId ||
+      current.title !== entry.title || current.date !== entry.date) throw new ProjectConflict();
+  if (current.kind === 'payment' && current.status === 'paid') throw new ConfirmedPayment();
+  return ref;
+}
+
 export async function setDealEntryStatus(entry: DealEntry, status: DealEntryStatus): Promise<DealEntry> {
   try {
-    await updateDoc(doc(db, 'deals', entry.dealId, 'entries', entry.id), { status, updatedAt: serverTimestamp() });
+    await runTransaction(db, async tx => {
+      tx.update(await reviewedEntry(tx, entry), { status, updatedAt: serverTimestamp() });
+    });
     return { ...entry, status };
   } catch (err) {
+    if (err instanceof ProjectConflict || err instanceof ConfirmedPayment) throw err;
     handleFirestoreError(err, OperationType.UPDATE, `deals/${entry.dealId}/entries/${entry.id}`);
   }
 }
 
 export async function deleteDealEntry(entry: DealEntry): Promise<void> {
   try {
-    await deleteDoc(doc(db, 'deals', entry.dealId, 'entries', entry.id));
+    await runTransaction(db, async tx => {
+      tx.delete(await reviewedEntry(tx, entry));
+    });
   } catch (err) {
+    if (err instanceof ProjectConflict || err instanceof ConfirmedPayment) throw err;
     handleFirestoreError(err, OperationType.DELETE, `deals/${entry.dealId}/entries/${entry.id}`);
   }
 }

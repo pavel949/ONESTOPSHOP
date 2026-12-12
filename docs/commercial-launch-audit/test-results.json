@@ -368,5 +368,24 @@
         "evidence": "15-TEST-RESULTS.md"
       }
     ]
+  },
+  "acceptance51": {
+    "status": "NO-GO",
+    "report": "51-ACCEPTANCE.md",
+    "evidence": "evidence/51-results.json",
+    "matrix": {
+      "PARTIAL": 263,
+      "BLOCKED": 2,
+      "PASS": 2
+    },
+    "newReadinessScore": null,
+    "priorScoresHistorical": true,
+    "tests": 670,
+    "pass": 670,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "separateRuns": true,
+    "unstable": "OSS-06"
   }
 }

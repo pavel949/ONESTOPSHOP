@@ -40,7 +40,7 @@ function check(value: unknown, status = 409): asserts value {
 const cents = (v: number) => Math.round(v * 100);
 const digest = (s: string) => createHash('sha256').update(s.toUpperCase().replace(/ /g, '')).digest('hex');
 const monetary = ['returnDeposit', 'receive', 'refund', 'claim', 'collect'];
-async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectCommand) {
+async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectCommand, expiry = false) {
   const { id, action, amountUsd } = cmd ?? {};
   check(typeof id === 'string' && /^direct_[a-f0-9]{64}$/.test(id) && typeof action === 'string' && Object.hasOwn(messages, action), 400);
   const reference = paymentReference(cmd.reference);
@@ -84,6 +84,11 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
     }
     const outstanding = r.depositReturnedAt ? 0 : deposit;
     const now = new Date().toISOString();
+    if (expiry) {
+      check(action === 'cancel' && rental && r.status === 'requested' && !r.receivedAt &&
+        !r.depositReceivedAt && !r.collectedUsd && !r.dispute && r.holdExpiresAt &&
+        Date.parse(r.holdExpiresAt) <= Date.parse(now));
+    }
     const receipt =
       action === 'collect'
         ? db.doc('auditLog/offline_' + digest(reference))
@@ -128,6 +133,10 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
           return duplicate;
         }
         check(r.status === 'requested');
+        if (r.holdExpiresAt) {
+          check(Date.parse(r.holdExpiresAt) > Date.parse(now));
+          patch.holdExpiresAt = FieldValue.delete();
+        }
         patch.status = 'accepted';
         if (rental) patch.depositUsd = cmd.depositUsd ?? 0;
         break;
@@ -142,6 +151,8 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
         check(r.status === 'requested' || ((!buyer || rental) && r.status === 'accepted'));
         patch.status = 'cancelled';
         patch.cancelReason = reason;
+        if (r.holdExpiresAt) patch.holdExpiresAt = FieldValue.delete();
+        if (expiry) patch.expiredAt = now;
         break;
       case 'receive':
         check(r.status === 'accepted' && (!deposit || r.depositAgreedAt) && amountUsd === r.amountUsd + deposit);
@@ -286,6 +297,45 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
     }
     return { ok: true, duplicate: false };
   });
+}
+
+// The transaction rechecks status, identity and every lock after acquiring the worklist.
+export async function expireDirectRequests(db: Firestore) {
+  const cutoff = new Date().toISOString();
+  let query = db.collection('directOrders').where('holdExpiresAt','<=',cutoff).orderBy('holdExpiresAt').limit(30);
+  let released = 0, failed = 0;
+  for (;;) {
+    const page = await query.get();
+    for (const row of page.docs) {
+      try {
+        await apply(db,'system:request-expiry',true,{
+          id:row.id, action:'cancel', reason:'Supplier acceptance deadline expired'
+        },true);
+        released++;
+      } catch {
+        // Another worker may already have cancelled it. Never release individual locks on failure.
+        if ((await row.ref.get()).get('holdExpiresAt')) failed++;
+      }
+    }
+    if (page.size < 30) break;
+    query = query.startAfter(page.docs[page.size - 1]);
+  }
+  if (failed) console.warn('[ledger] direct holds requiring review:',failed);
+  return {released,failed};
+}
+
+export function startDirectExpiry() {
+  let running=false;
+  const sweep=async()=>{
+    const db=ledgerDb();
+    if (!db || !settlementReady() || running) return;
+    running=true;
+    try { await expireDirectRequests(db); }
+    catch { console.warn('[ledger] direct expiry unavailable'); }
+    finally { running=false; }
+  };
+  void sweep();
+  setInterval(sweep,60000).unref();
 }
 
 export function registerDirect(app: Express) {

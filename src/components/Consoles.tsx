@@ -893,13 +893,13 @@ Internal statement only. Not a tax receipt or proof of transfer.
               {primaryStay && (
                 <div className="pt-3 border-t border-[#14171A]/[0.08] space-y-2 text-xs">
                   <span className="text-[#5E666E] block font-medium">
-                    {t('Календарь iCal (.ics) для внешних OTA', 'Live RFC 5545 iCal Feed (.ics)')}
+                    {t('iCal · заблокированные даты', 'iCal · locked dates')}
                   </span>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => {
-                        const url = `${window.location.origin}/api/ical/${primaryStay.id}.ics?title=${encodeURIComponent(primaryStay.title)}`;
+                        const url = `${window.location.origin}/api/ical/${primaryStay.id}.ics`;
                         navigator.clipboard?.writeText(url);
                         setCopiedIcal(true);
                         setTimeout(() => setCopiedIcal(false), 1800);
@@ -910,7 +910,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       <span>{copiedIcal ? t('Скопировано', 'Copied') : t('Копировать URL', 'Copy iCal URL')}</span>
                     </button>
                     <a
-                      href={`/api/ical/${primaryStay.id}.ics?title=${encodeURIComponent(primaryStay.title)}`}
+                      href={`/api/ical/${primaryStay.id}.ics`}
                       download={`${primaryStay.id}.ics`}
                       className="py-1.5 px-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md whitespace-nowrap"
                     >

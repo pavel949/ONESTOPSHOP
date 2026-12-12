@@ -498,8 +498,7 @@ function verifyStripeSignature(raw: Buffer, header: string, secret: string): boo
 }
 
 /** Cancels an unpaid booking, refunds its unpaid invoice record and frees its inventory locks. */
-async function releaseBookingHold(bookingId: string, reason: string): Promise<boolean> {
-  const db = adminDb!;
+async function releaseBookingHold(db: Firestore, bookingId: string, reason: string): Promise<boolean> {
   const bookingRef = db.collection('bookings').doc(bookingId);
   const bookingSnap = await bookingRef.get();
   if (!bookingSnap.exists || bookingSnap.get('directOrderId') || bookingSnap.data()!.status !== 'pending') return false;
@@ -515,18 +514,20 @@ async function releaseBookingHold(bookingId: string, reason: string): Promise<bo
 }
 
 /** Releases unpaid online holds so abandoned checkouts don't block inventory. */
-async function sweepExpiredHolds(): Promise<void> {
-  if (!adminDb) return;
-  const db = adminDb;
+// Rotate through older pages too when the first 50 rows are all offline or open Stripe sessions.
+let holdCursor: FirebaseFirestore.QueryDocumentSnapshot | undefined;
+export async function sweepExpiredHolds(db: Firestore): Promise<void> {
   const cutoff = new Date(Date.now() - HOLD_MINUTES * 60_000);
-  const stale = await db.collection('bookings').where('status', '==', 'pending').where('createdAt', '<', cutoff).limit(50).get();
+  const page = db.collection('bookings').where('status', '==', 'pending').where('createdAt', '<', cutoff).limit(50);
+  const stale = await (holdCursor ? page.startAfter(holdCursor) : page).get();
+  holdCursor = stale.size === 50 ? stale.docs[49] : undefined;
   for (const doc of stale.docs) {
     const b = doc.data() as { paymentMethod?: string };
     if (!b.paymentMethod || !ONLINE_METHODS.includes(b.paymentMethod as PaymentMethod)) continue;
     // Stripe Checkout can remain open beyond the local hold. Only its verified expiry may release it.
     const paymentReference = doc.get('paymentReference');
     if (paymentReference && (await db.collection('paymentSessions').doc(paymentReference).get()).get('stripeSessionId')) continue;
-    await releaseBookingHold(doc.id, 'Payment not completed in time');
+    await releaseBookingHold(db, doc.id, 'Payment not completed in time');
   }
 }
 
@@ -1213,5 +1214,5 @@ export async function startLedger(): Promise<void> {
     return;
   }
   startNotifier();
-  setInterval(() => sweepExpiredHolds().catch((e) => console.warn('[ledger] sweep failed', e.message)), 5 * 60_000);
+  setInterval(() => sweepExpiredHolds(adminDb!).catch((e) => console.warn('[ledger] sweep failed', e.message)), 5 * 60_000);
 }

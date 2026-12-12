@@ -1,5 +1,7 @@
 # Архитектура и исходная точка
 
+> [Приёмка 51](51-ACCEPTANCE.md) · 12.12.2026 · **NO-GO**. Для прямой аренды срок хранится в заказе. Сервер отменяет просроченную заявку транзакцией с проверкой блокировок. Экспорт iCal читает inventoryLocks. Ниже сохранён предыдущий срез.
+
 ONESTOPSHOP · 418513e · 12.12.2026 · [Оглавление](00-EXECUTIVE-SUMMARY.md)
 
 [pavel949/ONESTOPSHOP](https://github.com/pavel949/ONESTOPSHOP/tree/418513ebf66a92d1a383476ade495b0d48b00f19) · main → audit/commercial-launch. SHA 418513ebf66a92d1a383476ade495b0d48b00f19. 149 файлов, 66 коммитов. [История](evidence/history.txt) показывает переход от старых объектов к проектам, изменения комиссий af6e9b8 и главной 508acff. SETUP, DESIGN, security_spec, firebase-blueprint и два прежних аудита дают контекст. Старые оценки не переносились.

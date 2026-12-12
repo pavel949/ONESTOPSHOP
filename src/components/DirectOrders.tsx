@@ -1,3 +1,4 @@
+import { paymentReference } from "../domain/paymentReference";
 import React, { useState } from 'react';
 import type { DirectAction, DirectCommand, DirectOrder, DirectRole } from '../domain/direct';
 import { useLanguage } from '../i18n';
@@ -12,7 +13,6 @@ type Props = {
 const cents = (value: number) => Math.round(value * 100);
 const balance = (row: DirectOrder) => (cents(row.commissionUsd) - cents(row.collectedUsd)) / 100;
 const money = (amount: number) => (Number.isFinite(amount) ? amount.toFixed(2) + ' USD' : '—');
-const referencePattern = /^[A-Za-z0-9][A-Za-z0-9 ./_:-]{3,127}$/;
 const button =
   'min-h-11 rounded-lg border border-teal-800 px-3 py-2 font-semibold text-teal-900 disabled:opacity-50';
 const field = 'block mt-1 w-full rounded-lg border border-slate-400 bg-white p-2 text-base';
@@ -235,15 +235,12 @@ function OrderCard({
       cmd.reason = reason;
     }
     if (monetary) {
-      const reference = String(data.get('reference') ?? '')
-        .trim()
-        .replace(/ +/g, ' ')
-        .toUpperCase();
+      const reference = paymentReference(data.get('reference'));
       const input = String(data.get('amount') ?? '')
         .trim()
         .replace(',', '.');
       const value = Number(input);
-      if (!referencePattern.test(reference)) {
+      if (!reference) {
         return setError(
           t(
             'Проверьте номер документа и допустимые символы.',
@@ -293,6 +290,10 @@ function OrderCard({
         {row.date}{row.endDate && ' — ' + row.endDate} · {t('Количество', 'Quantity')} {row.quantity} · {t('Заказ', 'Order')} {row.id}
       </p>
       <p className="font-medium text-teal-900">{statuses[row.status]}</p>
+      {row.status === 'requested' && row.holdExpiresAt && (
+        <p>{t('Срок принятия поставщиком', 'Supplier acceptance deadline')} · {new Date(row.holdExpiresAt).toLocaleString()}</p>
+      )}
+      {row.expiredAt && <p>{t('Срок принятия истёк, резерв снят.', 'Acceptance expired and the hold was released.')}</p>}
       {row.rental && row.depositUsd !== undefined && (
         <section className="space-y-1 rounded-lg bg-teal-50 p-3 text-teal-950">
           <p>{t('Аренда', 'Rent')} · {money(row.amountUsd)}</p>
