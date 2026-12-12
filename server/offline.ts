@@ -1,3 +1,4 @@
+import { paymentReference } from '../src/domain/paymentReference';
 import { createHash } from 'node:crypto';
 import type { Express, Request, Response } from 'express';
 import { FieldValue, type Firestore, type DocumentData } from 'firebase-admin/firestore';
@@ -21,11 +22,25 @@ function balanced(i: DocumentData) {
     cents(i.amount) === cents(i.providerPayout) + cents(i.platformCommission)
   );
 }
+function documentHash(raw: unknown) {
+  const reference = paymentReference(raw);
+  return reference ? createHash('sha256').update(reference.replace(/ /g, '')).digest('hex') : null;
+}
+
+function payoutProofMatches(invoiceId: string, payout: DocumentData, proof?: DocumentData, marker?: DocumentData) {
+  return proof?.invoiceId === invoiceId && proof.currency === 'USD' && proof.amountUsd === payout.amountUsd &&
+    proof.payeeId === payout.payeeId && proof.by === payout.sentBy && !!proof.by &&
+    marker?.action === 'reserve_payout_reference' && marker.invoiceId === invoiceId &&
+    marker.by === proof.by && documentHash(proof.reference) === payout.disbursementId;
+}
+
 function receiptMatches(i: DocumentData, receipt?: DocumentData) {
   return (
     i.currencyCode === 'USD' &&
     i.settledVia === i.paymentMethod &&
     receipt?.action === 'confirm_transfer' &&
+    !!paymentReference(receipt.reference) &&
+    i.confirmationId === 'offline_' + documentHash(receipt.reference) &&
     receipt.sessionId === i.paymentReference &&
     receipt.paymentMethod === i.paymentMethod &&
     receipt.currency === 'USD' &&
@@ -50,14 +65,28 @@ async function report(db: Firestore) {
           refs.add('auditLog/sent_' + doc.id);
           refs.add('auditLog/release_' + doc.id);
         }
-        if (i.status === 'refunded') refs.add('auditLog/refund_' + doc.id);
+        if (i.status === 'refunded') {
+          refs.add('auditLog/refund_' + doc.id);
+          if (validId(i.refundConfirmationId)) refs.add('auditLog/' + i.refundConfirmationId);
+        }
       }
       const data = new Map<string, DocumentData>();
-      const paths = [...refs];
-      for (let j = 0; j < paths.length; j += 200) {
-        const docs = await tx.getAll(...paths.slice(j, j + 200).map((path) => db.doc(path)));
-        for (const d of docs) if (d.exists) data.set(d.ref.path, d.data()!);
+      const read = async (paths: string[]) => {
+        for (let j = 0; j < paths.length; j += 200) {
+          const docs = await tx.getAll(...paths.slice(j, j + 200).map((path) => db.doc(path)));
+          for (const d of docs) if (d.exists) data.set(d.ref.path, d.data()!);
+        }
+      };
+      await read([...refs]);
+      const documents = new Set<string>();
+      for (const invoice of invoices.docs) {
+        const id = data.get('payouts/' + invoice.id)?.disbursementId;
+        if (typeof id === 'string' && /^[a-f0-9]{64}$/.test(id)) {
+          documents.add('offlineDisbursements/' + id);
+          documents.add('auditLog/offline_' + id);
+        }
       }
+      await read([...documents]);
       const batches = new Map<string, { sum: number; count: number }>();
       for (const doc of invoices.docs) {
         const i = doc.data();
@@ -73,12 +102,13 @@ async function report(db: Firestore) {
         const group = batches.get(i.confirmationId);
         const release = data.get('auditLog/release_' + doc.id);
         const refund = data.get('auditLog/refund_' + doc.id);
+        const refundMarker = data.get('auditLog/' + i.refundConfirmationId);
         const payout = data.get('payouts/' + doc.id);
         const session = data.get('paymentSessions/' + i.paymentReference);
         const sent = data.get('auditLog/sent_' + doc.id);
         const row = {
-          receiptRef: proof?.reference ?? '',
-          refundRef: refund?.reference ?? '',
+          receiptRef: paymentReference(proof?.reference),
+          refundRef: paymentReference(refund?.reference),
           disbursementId: sent?.disbursementId ?? '',
           id: doc.id,
           session: i.paymentReference ?? '',
@@ -120,8 +150,11 @@ async function report(db: Firestore) {
           i.status === 'refunded' &&
           refund?.action === 'refund' &&
           refund.amount === i.amount &&
-          refund.reference &&
-          refund.at
+          refund.invoiceId === doc.id && refund.by === i.refundedBy &&
+          refund.currency === 'USD' && refund.paymentMethod === i.paymentMethod &&
+          row.refundRef && i.refundConfirmationId === 'offline_' + documentHash(row.refundRef) &&
+          refundMarker?.action === 'reserve_refund_reference' && refundMarker.invoiceId === doc.id &&
+          refundMarker.by === refund.by && refund.at
         )
           return { ...row, received, state: 'refunded', returned: refund.at.toDate().toISOString() };
         if (
@@ -139,7 +172,9 @@ async function report(db: Firestore) {
         if (payout.status === 'queued')
           return { ...row, received, released, state: row.net ? 'queued' : 'closed' };
         if (payout.status === 'sent' && payout.sentAt && payout.disbursementId &&
-            sent?.action==='payout_sent' && sent.disbursementId===payout.disbursementId &&
+            payoutProofMatches(doc.id, payout, data.get('offlineDisbursements/' + payout.disbursementId),
+              data.get('auditLog/offline_' + payout.disbursementId)) &&
+            sent?.action==='payout_sent' && sent.invoiceId === doc.id && sent.disbursementId===payout.disbursementId &&
             sent.amountUsd===payout.amountUsd && sent.payeeId===payout.payeeId && sent.by===payout.sentBy)
           return { ...row, received, released, state: 'sent', sent: payout.sentAt.toDate().toISOString() };
         return row;
@@ -293,16 +328,15 @@ export function registerOffline(app: Express) {
   app.post('/api/ledger/record-payout', (req, res) =>
     admin(req, res, async (db, uid) => {
       const { invoiceId, amountUsd, currency, reference, payeeId } = req.body ?? {};
+      const id = documentHash(reference);
       if (
         !validId(invoiceId) ||
         !validId(payeeId) ||
         cents(amountUsd) <= 0 ||
         currency !== 'USD' ||
-        typeof reference !== 'string' ||
-        !/^[a-zA-Z0-9][a-zA-Z0-9 ./_:-]{3,127}$/.test(reference.trim())
+        !id
       )
         return null;
-      const id = createHash('sha256').update(reference.toUpperCase().replace(/\s+/g, '')).digest('hex');
       return db.runTransaction(async (tx) => {
         const [inv, payout, record, release, otherUse] = await tx.getAll(
           db.doc('invoices/' + invoiceId),
@@ -339,7 +373,8 @@ export function registerOffline(app: Express) {
           return null;
         if (!receiptMatches(i, (await tx.get(db.doc('auditLog/' + i.confirmationId))).data())) return null;
         if (record.exists)
-          return record.get('invoiceId') === invoiceId && p.status === 'sent' && p.disbursementId === id
+          return payoutProofMatches(invoiceId, p, record.data(), otherUse.data()) &&
+            p.status === 'sent' && p.disbursementId === id
             ? { duplicate: true }
             : null;
         if (p.status !== 'queued' || otherUse.exists) return null;
@@ -350,7 +385,7 @@ export function registerOffline(app: Express) {
           payeeId,
           amountUsd,
           currency,
-          reference: reference.trim(),
+          reference: paymentReference(reference),
           at,
           by: uid,
         });

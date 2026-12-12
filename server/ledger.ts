@@ -1,3 +1,4 @@
+import { paymentReference as normalizeReceipt } from '../src/domain/paymentReference';
 /**
  * Server-side settlement ledger.
  *
@@ -565,9 +566,7 @@ export function registerStripeWebhook(app: Express): void {
 const offlineMethod = (method: unknown) => method === 'bank_wire' || method === 'manager_invoice';
 
 function receipt(value: unknown): string | null {
-  if (typeof value !== 'string') return null;
-  const normalized = value.trim().replace(/ +/g, ' ').toUpperCase();
-  return /^[A-Z0-9][A-Z0-9 ._:/-]{3,127}$/.test(normalized) ? normalized : null;
+  return normalizeReceipt(value) || null;
 }
 
 function receiptId(value: string) {

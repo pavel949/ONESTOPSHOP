@@ -1,13 +1,12 @@
 import {
-  documentId,
-  deleteDoc,
+  runTransaction,
   doc,
   collection,
-  getDocs,
+  getDocsFromServer,
   query,
   serverTimestamp,
   setDoc,
-  updateDoc,
+  type Timestamp,
   where,
 } from 'firebase/firestore';
 import { getAllPages } from './firestoreService';
@@ -17,7 +16,9 @@ import type { ListingBody } from '../domain/unitListing';
 
 export class ListingIdentityConflict extends Error {}
 
-export type UnitListing = PhysicalUnit & { approvalStatus: ApprovalStatus };
+export class ListingVersionConflict extends Error {}
+
+export type UnitListing = PhysicalUnit & { approvalStatus: ApprovalStatus; updatedAt?: Timestamp };
 
 const col = (propertyId: string) => collection(db, 'properties', propertyId, 'listings');
 
@@ -50,44 +51,77 @@ export async function fetchAllListings(propertyId: string): Promise<UnitListing[
   }
 }
 
-/** Creates the listing, or sends an existing one of the same owner and unit back to moderation. */
-export async function saveUnitListing(body: ListingBody): Promise<void> {
+// Compare the displayed snapshot on every transaction retry. Never rebase a user's
+// action onto a newer record just because the SDK retried the transaction.
+function checkVersion(current: UnitListing | undefined, expected: UnitListing | undefined, propertyId: string, id: string) {
+  if (!current || !expected || current.id !== id || expected.id !== id ||
+      current.propertyId !== propertyId || expected.propertyId !== propertyId ||
+      current.ownerId !== expected.ownerId || current.unitCode !== expected.unitCode ||
+      current.buildingId !== expected.buildingId || current.approvalStatus !== expected.approvalStatus ||
+      !expected.updatedAt || !current.updatedAt?.isEqual(expected.updatedAt)) {
+    throw new ListingVersionConflict();
+  }
+}
+
+function checkIdentity(previous: UnitListing, body: ListingBody) {
+  // IDs normalize punctuation and omit the building.
+  if (previous.ownerId !== body.ownerId || previous.unitCode !== body.unitCode ||
+      (previous.buildingId ?? '') !== (body.buildingId ?? '')) throw new ListingIdentityConflict();
+}
+
+export async function saveUnitListing(body: ListingBody, expected?: UnitListing): Promise<void> {
   const ref = doc(db, 'properties', body.propertyId, 'listings', body.id);
   try {
-    const mine = await getDocs(query(col(body.propertyId), where('ownerId', '==', body.ownerId), where(documentId(), '==', body.id)));
-    const existing = mine.docs.find((d) => d.id === body.id);
-    if (existing) {
-      // Legacy IDs omit the building and normalize punctuation. Never overwrite a different unit.
-      const previous = existing.data();
-      if (previous.unitCode !== body.unitCode || (previous.buildingId ?? '') !== (body.buildingId ?? '')) {
-        throw new ListingIdentityConflict();
+    if (!expected) {
+      // Missing documents have no owner and cannot be read by a seller in a
+      // transaction. On concurrent creation the rules reject replacing createdAt.
+      const existing = await getDocsFromServer(query(col(body.propertyId),
+        where('ownerId', '==', body.ownerId), where('id', '==', body.id)));
+      if (!existing.empty) {
+        checkIdentity(existing.docs[0].data() as UnitListing, body);
+        throw new ListingVersionConflict();
       }
-      // Full replace keeps the old createdAt, so fields dropped by the edit (a removed rent offer) really go away.
-      await setDoc(ref, { ...body, createdAt: existing.data().createdAt, updatedAt: serverTimestamp() });
-    } else {
       await setDoc(ref, { ...body, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+      return;
     }
-  } catch (err) {
-    if (err instanceof ListingIdentityConflict) throw err;
-    handleFirestoreError(err, OperationType.WRITE, `properties/${body.propertyId}/listings/${body.id}`);
-  }
-}
-
-export async function moderateListing(propertyId: string, id: string, status: ApprovalStatus): Promise<void> {
-  try {
-    await updateDoc(doc(db, 'properties', propertyId, 'listings', id), {
-      approvalStatus: status,
-      updatedAt: serverTimestamp(),
+    checkIdentity(expected, body);
+    await runTransaction(db, async tx => {
+      const snap = await tx.get(ref);
+      checkVersion(snap.data() as UnitListing | undefined, expected, body.propertyId, body.id);
+      // Full replace removes offers deliberately cleared by the owner.
+      tx.set(ref, { ...body, createdAt: snap.get('createdAt'), updatedAt: serverTimestamp() });
     });
   } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, `properties/${propertyId}/listings/${id}`);
+    if (err instanceof ListingIdentityConflict || err instanceof ListingVersionConflict) throw err;
+    handleFirestoreError(err, OperationType.WRITE, ref.path);
   }
 }
 
-export async function removeListing(propertyId: string, id: string): Promise<void> {
+export async function moderateListing(propertyId: string, id: string, status: ApprovalStatus, expected: UnitListing): Promise<void> {
+  const ref = doc(db, 'properties', propertyId, 'listings', id);
   try {
-    await deleteDoc(doc(db, 'properties', propertyId, 'listings', id));
+    if (expected?.approvalStatus !== 'pending' || !['approved', 'rejected'].includes(status)) throw new ListingVersionConflict();
+    await runTransaction(db, async tx => {
+      const snap = await tx.get(ref);
+      checkVersion(snap.data() as UnitListing | undefined, expected, propertyId, id);
+      tx.update(ref, { approvalStatus: status, updatedAt: serverTimestamp() });
+    });
   } catch (err) {
-    handleFirestoreError(err, OperationType.DELETE, `properties/${propertyId}/listings/${id}`);
+    if (err instanceof ListingVersionConflict) throw err;
+    handleFirestoreError(err, OperationType.UPDATE, ref.path);
+  }
+}
+
+export async function removeListing(propertyId: string, id: string, expected: UnitListing): Promise<void> {
+  const ref = doc(db, 'properties', propertyId, 'listings', id);
+  try {
+    await runTransaction(db, async tx => {
+      const snap = await tx.get(ref);
+      checkVersion(snap.data() as UnitListing | undefined, expected, propertyId, id);
+      tx.delete(ref);
+    });
+  } catch (err) {
+    if (err instanceof ListingVersionConflict) throw err;
+    handleFirestoreError(err, OperationType.DELETE, ref.path);
   }
 }

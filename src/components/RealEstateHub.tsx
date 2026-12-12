@@ -608,15 +608,21 @@ export default function RealEstateHub({
     const getComparablePrice = (item: UnifiedCardItem) => {
       if (marketMode === 'rent_long') return item.minPricePerMonth;
       if (marketMode === 'buy' || categoryTab === 'buy_new' || categoryTab === 'buy_resale') {
-        return item.minSalePrice || Number.MAX_SAFE_INTEGER;
+        return item.minSalePrice;
       }
       if (item.minPricePerNight > 0) return item.minPricePerNight;
-      return item.minPricePerMonth ? Math.round(item.minPricePerMonth / 30) : Number.MAX_SAFE_INTEGER;
+      return item.minPricePerMonth / 30;
     };
 
     return [...list].sort((a, b) => {
-      if (sortBy === 'price_asc') return getComparablePrice(a) - getComparablePrice(b);
-      if (sortBy === 'price_desc') return getComparablePrice(b) - getComparablePrice(a);
+      if (sortBy === 'price_asc' || sortBy === 'price_desc') {
+        const left = getComparablePrice(a);
+        const right = getComparablePrice(b);
+        const validLeft = Number.isFinite(left) && left > 0;
+        const validRight = Number.isFinite(right) && right > 0;
+        if (!validLeft || !validRight) return Number(validRight) - Number(validLeft);
+        return sortBy === 'price_asc' ? left - right : right - left;
+      }
       if (sortBy === 'yield_desc') return (b.projectedYield || 0) - (a.projectedYield || 0);
       return 0;
     });

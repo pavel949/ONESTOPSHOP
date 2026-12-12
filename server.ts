@@ -258,6 +258,12 @@ app.get('/api/public-config', async (_req, res) => {
   } });
 });
 
+declare const __OSS_SOURCE__: string;
+app.get('/api/release', (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ sourceId: typeof __OSS_SOURCE__ === 'string' ? __OSS_SOURCE__ : null });
+});
+
 // Liveness probe for the host / uptime monitor. Reveals nothing beyond "the process answers".
 app.get('/healthz', (_req, res) => {
   res.set('Cache-Control', 'no-store');

@@ -5,7 +5,7 @@ import { buildListingBody } from '../domain/unitListing';
 import { canStartRentalOnboarding, listingInputFromUnit, rentalSteps, techPassportFor } from '../domain/rentalOnboarding';
 import { fetchProjectById } from '../services/projectChain';
 import { fetchPropertyStructure } from '../services/propertyStructure';
-import { fetchMyListings, saveUnitListing } from '../services/unitListings';
+import { fetchMyListings, saveUnitListing, ListingVersionConflict, ListingIdentityConflict } from '../services/unitListings';
 import type { Deal, DocumentRecord, PhysicalUnit, PropertyComplex } from '../types';
 
 const inputCls = 'w-full rounded-lg border border-[#14171A]/[0.15] bg-white px-3 py-2 text-sm text-[#14171A]';
@@ -23,6 +23,11 @@ export default function RentalOnboarding({ deal, uid, projectDocs }: { deal: Dea
   const open = canStartRentalOnboarding(deal.stage);
 
   useEffect(() => {
+    setProject(null);
+    setUnit(null);
+    setHasListing(false);
+    setRent('');
+    setMsg('');
     if (!open) return;
     let off = false;
     (async () => {
@@ -30,8 +35,10 @@ export default function RentalOnboarding({ deal, uid, projectDocs }: { deal: Dea
         const [p, s, mine] = await Promise.all([fetchProjectById(deal.projectId), fetchPropertyStructure(deal.projectId), fetchMyListings(deal.projectId, uid)]);
         if (off) return;
         setProject(p);
-        setUnit(s.units.find((u) => u.id === deal.unitId) ?? null);
-        setHasListing(mine.some((l) => l.unitCode === (s.units.find((u) => u.id === deal.unitId)?.unitCode ?? deal.unitName)));
+        const selected = s.units.find(u => u.id === deal.unitId);
+        setUnit(selected ?? null);
+        setHasListing(mine.some(l => l.unitCode === (selected?.unitCode ?? deal.unitName) &&
+          (l.buildingId ?? '') === (selected?.buildingId ?? '') && l.offers.some(o => o.mode === 'rent')));
       } catch {
         /* optional card: stays quiet when a read fails */
       }
@@ -44,7 +51,7 @@ export default function RentalOnboarding({ deal, uid, projectDocs }: { deal: Dea
   const passport = techPassportFor(projectDocs, deal.unitId);
 
   const submit = async () => {
-    if (!project || !unit) return;
+    if (!project || !unit || busy || hasListing || project.id !== deal.projectId || unit.id !== deal.unitId) return;
     const input = listingInputFromUnit(unit, { pricePerMonth: Number(rent) || 0, minStayDays: Number(minStay) || 30 });
     const { body, errors } = buildListingBody({ propertyId: project.id, uid, input, propertyClass: project.propertyClass, legal: project.legal });
     if (!body) {
@@ -57,7 +64,12 @@ export default function RentalOnboarding({ deal, uid, projectDocs }: { deal: Dea
       await saveUnitListing(body);
       setHasListing(true);
       setMsg(t('Отправлено на проверку. После одобрения объявление появится в проекте.', 'Sent for review. It appears in the project once approved.'));
-    } catch {
+    } catch (err) {
+      if (err instanceof ListingVersionConflict || err instanceof ListingIdentityConflict) {
+        setMsg(t('Этот номер уже используется. Проверьте и измените существующее объявление в карточке комплекса.',
+          'This unit code is already in use. Check and edit your existing listing on the project page.'));
+        return;
+      }
       setMsg(t('Не удалось отправить. Попробуйте ещё раз.', 'Could not submit. Try again.'));
     } finally {
       setBusy(false);
