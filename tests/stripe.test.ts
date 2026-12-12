@@ -69,8 +69,90 @@ test('foreign checkout, replaced invoice and cancelled order do not settle', asy
 
 test('expiration and late payment cannot silently reopen a cancelled job', async () => {
   const { event, invoice, order } = await setup();
-  assert.equal(await reconcileStripe(db, { ...event, type: 'checkout.session.expired', id: event.id + 'x' }), 'released');
+  const expired = { ...event, type: 'checkout.session.expired', id: event.id + 'x',
+    data: { object: { ...event.data.object, payment_status: 'unpaid' } } };
+  assert.equal(await reconcileStripe(db, expired), 'released');
   assert.equal(await reconcileStripe(db, event), 'status_mismatch');
   assert.equal((await invoice.get()).get('status'), 'unpaid');
   assert.equal((await order.get()).get('status'), 'cancelled');
+});
+
+function asyncEvent(event: Awaited<ReturnType<typeof setup>>['event'], stage: 'pending' | 'failed' | 'succeeded') {
+  return {
+    id: event.id + '_' + stage,
+    type: stage === 'pending' ? 'checkout.session.completed' : 'checkout.session.async_payment_' + stage,
+    data: { object: { ...event.data.object, payment_status: stage === 'succeeded' ? 'paid' : 'unpaid' } },
+  };
+}
+
+test('delayed failure cancels unpaid reservations and releases locks exactly once', async () => {
+  const { event, session, invoice, order } = await setup();
+  const booking = db.doc('bookings/' + order.id);
+  const lock = db.doc('inventoryLocks/' + order.id);
+  await booking.create((await order.get()).data()!);
+  await invoice.update({ billingType: 'rental' });
+  await lock.create({ bookingId: booking.id });
+  const pending = asyncEvent(event, 'pending');
+  const failure = asyncEvent(event, 'failed');
+  assert.equal(await reconcileStripe(db, pending), 'awaiting_payment');
+  assert.equal((await lock.get()).exists, true);
+  const retry = { ...failure, id: failure.id + 'retry' };
+  const outcomes = await Promise.all([reconcileStripe(db, failure), reconcileStripe(db, retry)]);
+  assert.deepEqual(outcomes.sort(), ['duplicate', 'failed']);
+  assert.equal((await session.get()).get('status'), 'failed');
+  assert.equal((await invoice.get()).get('status'), 'unpaid');
+  assert.ok((await invoice.get()).get('cancelledAt'));
+  assert.equal((await booking.get()).get('status'), 'cancelled');
+  assert.equal((await lock.get()).exists, false);
+  assert.equal(await reconcileStripe(db, asyncEvent(event, 'succeeded')), 'status_mismatch');
+  assert.equal((await session.get()).get('reviewRequired'), true);
+  assert.equal((await booking.get()).get('status'), 'cancelled');
+});
+
+test('delayed success withstands late pending, failure and conflicting amount events', async () => {
+  const { event, session, invoice, order } = await setup();
+  const success = asyncEvent(event, 'succeeded');
+  assert.equal(await reconcileStripe(db, success), 'escrow');
+  assert.equal(await reconcileStripe(db, asyncEvent(event, 'pending')), 'stale');
+  assert.equal(await reconcileStripe(db, event), 'duplicate');
+  assert.equal((await invoice.get()).get('reviewRequired'), undefined);
+  assert.equal(await reconcileStripe(db, asyncEvent(event, 'failed')), 'status_mismatch');
+  assert.equal((await invoice.get()).get('reviewRequired'), true);
+  assert.equal((await session.get()).get('status'), 'paid');
+  assert.equal((await order.get()).get('status'), 'pending');
+  event.data.object.amount_total = 499;
+  assert.equal(await reconcileStripe(db, event), 'event_conflict');
+  assert.equal(await reconcileStripe(db, { ...event, id: event.id + 'changed' }), 'amount_mismatch');
+  assert.equal((await invoice.get()).get('status'), 'escrow');
+});
+
+test('a pending checkout cannot settle against another intent', async () => {
+  const { event, invoice } = await setup();
+  assert.equal(await reconcileStripe(db, asyncEvent(event, 'pending')), 'awaiting_payment');
+  event.data.object.payment_intent += '_other';
+  assert.equal(await reconcileStripe(db, asyncEvent(event, 'succeeded')), 'intent_conflict');
+  assert.equal((await invoice.get()).get('status'), 'unpaid');
+  assert.equal((await invoice.get()).get('reviewRequired'), true);
+});
+
+test('dispute received before checkout prevents credit', async () => {
+  const { event, invoice } = await setup();
+  const intent = event.data.object.payment_intent;
+  await db.doc('stripeReviewIntents/' + intent).create({ reviewRequired: true, eventId: 'dispute_' + event.id });
+  assert.equal(await reconcileStripe(db, event), 'held_for_review');
+  assert.equal((await invoice.get()).get('reviewRequired'), true);
+  assert.equal((await db.doc('stripeReceipts/' + intent).get()).exists, false);
+});
+
+test('a contradictory payment failure freezes an already queued payout and appears in reviews', async () => {
+  const {event,invoice} = await setup();
+  assert.equal(await reconcileStripe(db,event),'escrow');
+  await invoice.update({status:'paid'});
+  const payout = db.doc('payouts/' + invoice.id);
+  await payout.create({status:'queued'});
+  const failure = asyncEvent(event,'failed');
+  assert.equal(await reconcileStripe(db,failure),'status_mismatch');
+  assert.equal((await payout.get()).get('status'),'held');
+  assert.equal((await db.doc('stripeReviews/' + failure.id).get()).get('status'),'open');
+  assert.equal(await reconcileStripe(db,failure),'duplicate');
 });

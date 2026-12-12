@@ -24,15 +24,29 @@ export function reconcileStripe(db: Firestore, event: StripeEvent) {
   const { sessionId, uid } = obj.metadata ?? {};
   return db.runTransaction(async tx => {
     const marker = db.collection('stripeEvents').doc(event.id);
-    if ((await tx.get(marker)).exists) return 'duplicate';
     const at = FieldValue.serverTimestamp();
+    const details = {
+      type: event.type, sessionId: sessionId ?? null, stripeSessionId: obj.id ?? null,
+      intent: obj.payment_intent ?? null, amountCents: obj.amount_total ?? null,
+      currency: obj.currency ?? null, paymentStatus: obj.payment_status ?? null, uid: uid ?? null,
+    };
+    const previous = (await tx.get(marker)).data();
+    if (previous) {
+      // Never replay side effects, even if the retried envelope has changed.
+      if (Object.entries(details).some(([key, value]) => key in previous && previous[key] !== value)) {
+        if (!previous.conflictAt) tx.update(marker, { conflictAt: at, reviewRequired: true });
+        return 'event_conflict';
+      }
+      return 'duplicate';
+    }
     const record = (outcome: string) => {
-      tx.create(marker, { type: event.type, outcome, handledAt: at, sessionId: sessionId ?? null,
-        stripeSessionId: obj.id ?? null, intent: obj.payment_intent ?? null, amountCents: obj.amount_total ?? null });
+      tx.create(marker, { ...details, outcome, handledAt: at });
       return outcome;
     };
     const expired = event.type === 'checkout.session.expired';
-    if (!expired && !['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(event.type)) {
+    const failed = event.type === 'checkout.session.async_payment_failed';
+    const pending = event.type === 'checkout.session.completed' && obj.payment_status === 'unpaid';
+    if (!expired && !failed && !['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(event.type)) {
       return record('ignored');
     }
     if (!sessionId || !/^chk_[a-zA-Z0-9_]{6,60}$/.test(sessionId) || !uid) return record('ignored');
@@ -40,18 +54,50 @@ export function reconcileStripe(db: Firestore, event: StripeEvent) {
     const session = (await tx.get(sessionRef)).data();
     if (!session || session.uid !== uid || !['card','apple_pay'].includes(session.paymentMethod) ||
         !obj.id || obj.id !== session.stripeSessionId) return record('session_mismatch');
-    if (!expired && obj.payment_status !== 'paid') return record('awaiting_payment');
-    if (session.status !== 'open') {
-      if (!expired && session.status === 'paid' && obj.payment_intent === session.stripePaymentIntent) return record('duplicate');
-      return record(expired ? 'nothing_to_release' : 'status_mismatch');
-    }
+    if (expired && session.status !== 'open') return record('nothing_to_release');
     const rows = (await tx.get(db.collection('invoices').where('paymentReference', '==', sessionId)
       .where('userId', '==', uid))).docs;
-    const held = (reason: string) => {
-      for (const row of rows) if (row.get('status') === 'unpaid') tx.update(row.ref, { reviewRequired: true, updatedAt: at });
-      tx.update(sessionRef, { reviewRequired: true, reviewReason: reason, updatedAt: at });
+    const held = async (reason: string) => {
+      const refs = rows.filter(row => row.get('status') === 'paid').map(row => db.collection('payouts').doc(row.id));
+      const payouts = refs.length ? await tx.getAll(...refs) : [];
+      const hold = {reviewRequired:true, stripeReviewId:event.id, updatedAt:at};
+      for (const payout of payouts) {
+        if (payout.get('status') === 'queued') tx.update(payout.ref, {...hold,status:'held'});
+      }
+      for (const row of rows) {
+        if (['unpaid','escrow','paid'].includes(row.get('status'))) tx.update(row.ref, hold);
+      }
+      tx.create(db.collection('stripeReviews').doc(event.id), {
+        id:event.id, type:event.type, reason, status:'open', createdAt:at,
+        sessionId, invoiceIds:rows.map(row => row.id), amountCents:details.amountCents, currency:details.currency,
+      });
+      // Preserve the first reason for manual reconciliation. Never reopen a terminal order.
+      if (!session.reviewRequired) tx.update(sessionRef, {
+        reviewRequired: true, reviewReason: reason, reviewEventId: event.id, updatedAt: at,
+      });
       return record(reason);
     };
+    const intent = obj.payment_intent;
+    const bound = session.stripePaymentIntent ?? session.stripePendingIntent ?? session.stripeFailedIntent;
+    if ((!expired || intent != null) && (typeof intent !== 'string' || !/^pi_[a-zA-Z0-9_]{1,200}$/.test(intent))) {
+      return held('missing_intent');
+    }
+    if (bound && bound !== intent) return held('intent_conflict');
+    if (!expired && (obj.amount_total !== stripeAmountCents(session.netAmountUsd) || obj.currency !== 'usd')) {
+      return held('amount_mismatch');
+    }
+    if (expired && (obj.payment_status === 'paid' || session.stripePendingIntent)) return held('status_mismatch');
+    if (failed && obj.payment_status !== 'unpaid') return held('status_mismatch');
+    if (!expired && !failed && !pending && obj.payment_status !== 'paid') return held('status_mismatch');
+    if (session.status !== 'open') {
+      // Out-of-order initial updates and repeat terminal events cannot regress the session.
+      if (pending && bound === intent) return record('stale');
+      if (session.status === 'failed' && failed && bound === intent) return record('duplicate');
+      if (session.status === 'paid' && obj.payment_status === 'paid' && session.stripePaymentIntent === intent) {
+        return record('duplicate');
+      }
+      return held('status_mismatch');
+    }
     if (!rows.length || session.reviewRequired || rows.some(row => {
       const i = row.data();
       return i.id !== row.id || i.status !== 'unpaid' || i.reviewRequired || i.cancelledAt ||
@@ -73,19 +119,36 @@ export function reconcileStripe(db: Firestore, event: StripeEvent) {
     if (orders.some(order => order.get('userId') !== uid || order.get('status') !== 'pending' ||
         order.get('paymentReference') !== sessionId)) return held('order_mismatch');
 
-    if (expired) {
+    const receipt = intent ? db.collection('stripeReceipts').doc(intent) : null;
+    if (receipt) {
+      const [settled, review] = await tx.getAll(receipt, db.collection('stripeReviewIntents').doc(intent!));
+      if (review.exists) return held('held_for_review');
+      if (settled.exists) return held('intent_conflict');
+    }
+    if (pending) {
+      if (session.stripePendingIntent === intent) return record('duplicate');
+      tx.update(sessionRef, { stripePendingIntent: intent, updatedAt: at });
+      return record('awaiting_payment');
+    }
+    if (expired || failed) {
       const locks = await Promise.all(orders.filter(o => o.ref.parent.id === 'bookings')
         .map(o => tx.get(db.collection('inventoryLocks').where('bookingId', '==', o.id))));
       for (const result of locks) for (const lock of result.docs) tx.delete(lock.ref);
       for (const order of orders) tx.update(order.ref, { status: 'cancelled', updatedAt: at });
       for (const row of rows) tx.update(row.ref, { cancelledAt: at, updatedAt: at });
-      tx.update(sessionRef, { status: 'expired', updatedAt: at });
-      return record('released');
+      tx.update(sessionRef, failed
+        ? { status: 'failed', stripePendingIntent: FieldValue.delete(), stripeFailedIntent: intent, failedAt: at, updatedAt: at }
+        : { status: 'expired', updatedAt: at });
+      if (failed) {
+        const id = 'failed_' + sessionId;
+        tx.create(db.collection('users').doc(uid).collection('notifications').doc(id), {
+          id, kind: 'payment_failed', referenceId: sessionId, read: false, createdAt: at,
+          titleRu: 'Оплата не прошла. Заказ отменён', titleEn: 'Payment failed. Order cancelled.',
+        });
+      }
+      return record(failed ? 'failed' : 'released');
     }
-    if (!obj.payment_intent || !/^pi_[a-zA-Z0-9_]+$/.test(obj.payment_intent)) return held('missing_intent');
-    const receipt = db.collection('stripeReceipts').doc(obj.payment_intent);
-    if ((await tx.get(receipt)).exists) return held('intent_conflict');
-    tx.create(receipt, { sessionId, eventId: event.id, invoiceIds: ids, amountCents: total, currency: 'usd', at });
+    tx.create(receipt!, { sessionId, eventId: event.id, invoiceIds: ids, amountCents: total, currency: 'usd', at });
     for (const order of orders) {
       if (order.ref.parent.id === 'bookings') tx.update(order.ref, { status: 'escrow', updatedAt: at });
     }
@@ -97,7 +160,7 @@ export function reconcileStripe(db: Firestore, event: StripeEvent) {
         titleRu: 'Оплата получена и защищена', titleEn: 'Payment received and held in escrow',
       });
     }
-    tx.update(sessionRef, { status: 'paid', paidVia: 'stripe', paidAt: at, stripePaymentIntent: obj.payment_intent });
+    tx.update(sessionRef, { status: 'paid', paidVia: 'stripe', paidAt: at, stripePendingIntent: FieldValue.delete(), stripePaymentIntent: intent });
     return record('escrow');
   });
 }

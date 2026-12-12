@@ -5,6 +5,8 @@ import {
   getDoc,
   getDocFromServer,
   getDocs,
+  getDocsFromServer,
+  where,
   limit,
   orderBy,
   query,
@@ -17,13 +19,15 @@ import { bulkUnitId } from '../domain/bulkUnits';
 import { todayIso } from '../domain/projectContent';
 import {
   applicableChanges,
+  IMPORT_MAX_ROWS,
+  heldUnitIdsFrom,
   journalLines,
   parseDelimited,
   withSalePrice,
   type ImportDiff,
   type UnitChange,
 } from '../domain/unitImport';
-import type { ImportJournalEntry, ImportSource, PhysicalUnit } from '../types';
+import type { Deal, ImportJournalEntry, ImportSource, PhysicalUnit } from '../types';
 import { authHeaders } from './ledgerClient';
 
 const cleanId = (raw: string): string => raw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
@@ -121,6 +125,12 @@ export async function fetchImportJournal(propertyId: string): Promise<ImportJour
   }
 }
 
+// A dashboard's first page of deals cannot establish availability. Never substitute an empty set on failure.
+export async function fetchImportHolds(projectId: string): Promise<Set<string>> {
+  const deals = await getDocsFromServer(query(collection(db, 'deals'), where('projectId', '==', projectId)));
+  return heldUnitIdsFrom(deals.docs.map(d => d.data() as Deal));
+}
+
 // ------------------------------------------------------------ applying
 
 export interface ApplyInput {
@@ -148,14 +158,22 @@ export interface ApplyResult {
  * the diff, and every touched unit is stamped with today's date so the page can say "data as of".
  */
 export async function applyUnitImport(input: ApplyInput): Promise<ApplyResult> {
+  if (input.diff.changes.length > IMPORT_MAX_ROWS) throw new Error('too_many_rows');
   const pid = cleanId(input.propertyId);
   const today = todayIso();
   const toWrite = applicableChanges(input.diff, input.skipPriceJumps);
   const byId = new Map(input.existing.map((u) => [u.id, u]));
   const touched = new Set(toWrite.map((c) => c.unitId).filter(Boolean) as string[]);
   const unchanged = new Set(input.diff.changes.filter(c => c.kind === 'unchanged').map(c => c.unitId));
-  const stampOnly = input.confirmedUnitIds.filter((id) => unchanged.has(id) && !touched.has(id) && byId.has(id));
+  const stampOnly = [...new Set(input.confirmedUnitIds)].filter((id) => unchanged.has(id) && !touched.has(id) && byId.has(id));
   const total = toWrite.length + stampOnly.length;
+  if (total > IMPORT_MAX_ROWS) throw new Error('too_many_rows');
+  if (toWrite.some(c => c.unitId && c.patch?.status && c.patch.status !== 'sold')) {
+    const held = await fetchImportHolds(pid);
+    if (toWrite.some(c => c.unitId && held.has(c.unitId) && c.patch?.status && c.patch.status !== 'sold')) {
+      throw new Error('holds_changed');
+    }
+  }
   let done = 0;
   try {
     const ops: Array<(b: ReturnType<typeof writeBatch>) => void> = [];

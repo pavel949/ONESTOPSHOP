@@ -8,6 +8,7 @@
  * client-written escrow states. Without credentials the app keeps working in "client mode".
  */
 import crypto from 'crypto';
+import { reconcileStripeReview } from './stripeReview';
 import { reconcileStripe, stripeAmountCents, type StripeEvent } from './stripe';
 import { refundProof } from './refundProof';
 import { stripeConfig } from './cardConfig';
@@ -528,6 +529,10 @@ async function sweepExpiredHolds(): Promise<void> {
 }
 
 export async function handleStripeEvent(event: StripeEvent): Promise<string> {
+  if (event.type.startsWith('charge.dispute.') || event.type.startsWith('refund.') ||
+      event.type === 'charge.refunded' || event.type === 'charge.refund.updated') {
+    return reconcileStripeReview(adminDb!, event);
+  }
   return reconcileStripe(adminDb!, event);
 }
 
@@ -545,7 +550,7 @@ export function registerStripeWebhook(app: Express): void {
     } catch {
       return res.status(400).send('Invalid payload');
     }
-    if (!/^evt_[a-zA-Z0-9_-]{1,200}$/.test(event?.id || '') || !event.type || !event.data?.object) return res.status(400).send('Invalid event');
+    if (!/^evt_[a-zA-Z0-9_-]{1,200}$/.test(event?.id || '') || typeof event.type !== 'string' || !event.data?.object) return res.status(400).send('Invalid event');
     try {
       const outcome = await handleStripeEvent(event);
       return res.json({ received: true, outcome });
@@ -717,6 +722,30 @@ async function offlineConfirmed(db: Firestore, inv: InvoiceDoc): Promise<boolean
 }
 
 export function registerLedgerRoutes(app: Express): void {
+  app.get('/api/ledger/stripe-reviews', async (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    if (!adminDb) return res.sendStatus(503);
+    const user = await requireUser(req);
+    if (!user) return res.sendStatus(401);
+    if (!(await isLedgerAdmin(user))) return res.sendStatus(403);
+    const cursor = req.query.cursor;
+    const reviews = adminDb.collection('stripeReviews');
+    try {
+      let query = reviews.orderBy('createdAt', 'desc').orderBy(FieldPath.documentId(), 'desc');
+      if (cursor !== undefined) {
+        if (typeof cursor !== 'string' || !/^evt_[a-zA-Z0-9_-]{1,200}$/.test(cursor)) return res.sendStatus(400);
+        const last = await reviews.doc(cursor).get();
+        if (!last.exists) return res.sendStatus(400);
+        query = query.startAfter(last);
+      }
+      const {docs} = await query.limit(101).get();
+      const items = docs.slice(0,100).map(row => {
+        const {type,status,amountCents,currency,invoiceIds,sessionId,createdAt} = row.data();
+        return {id:row.id,type,status,amountCents,currency,invoiceIds,sessionId,createdAt:createdAt.toDate().toISOString()};
+      });
+      return res.json({items, nextCursor:docs.length > 100 ? items[99].id : null});
+    } catch { return res.sendStatus(503); }
+  });
   app.post('/api/ledger/confirm-transfer', confirmTransfer);
   app.get('/api/ledger/status', (_req, res) => {
     res.json({
@@ -890,6 +919,9 @@ export function registerLedgerRoutes(app: Express): void {
       let mode: 'stripe' | 'manual' = 'manual';
       let version = invSnap.updateTime!;
       let stripeRefundId: string | undefined;
+      if (invSnap.get('stripeReviewId') || (paymentIntent && sessionSnap?.get('reviewRequired'))) {
+        return res.status(409).json({error:'Stripe reconciliation required before refund'});
+      }
       if (!paymentIntent && (invSnap.get('settledVia') === 'stripe' || invSnap.get('refundStartedAt'))) {
         return res.status(409).json({error:'Stripe reconciliation required'});
       }
@@ -1003,6 +1035,7 @@ export function registerLedgerRoutes(app: Express): void {
       if (!invSnap.exists) return res.status(404).json({ error: 'Invoice not found' });
       const inv = invSnap.data() as InvoiceDoc & { payeeId?: string };
       const admin = await isLedgerAdmin(user);
+      if (invSnap.get('stripeReviewId')) return res.status(409).json({error:'Stripe reconciliation required'});
       if (invSnap.get('refundStartedAt')) return res.status(409).json({error:'Refund in progress'});
       if (inv.payeeId === user.uid) return res.status(403).json({ error: 'Cannot release your own payout' });
       if (!admin && inv.userId !== user.uid) return res.status(403).json({ error: 'Only the payer or an administrator can release funds' });

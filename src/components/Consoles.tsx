@@ -1,4 +1,5 @@
 import { availableExperiences, buildExperience, emptyExperience, experienceCategories } from '../domain/supplierExperience';
+import StripeReviews from './StripeReviews';
 import DirectDesk from './DirectDesk';
 import ServiceFulfillment from './ServiceFulfillment';
 import { authHeaders as offlineHeaders } from '../services/ledgerClient';
@@ -2534,6 +2535,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             transition={{ duration: 0.16 }}
             className="space-y-6"
           >
+            {isAdmin && <StripeReviews />}
             {isAdmin && <DirectDesk role="admin" account={currentUid} />}
             {isAdmin && <OfflineDesk onRefresh={onRefresh} t={t} account={currentUid} />}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

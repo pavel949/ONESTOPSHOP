@@ -313,6 +313,40 @@ describe('stripe webhook', () => {
     assert.match(again.text, /"outcome":"duplicate"/);
   });
 
+  it('routes signed disputes to an admin-only paginated queue and blocks release', async () => {
+    const {sessionId,bookingId} = await open(1000,'wh_disputed');
+    const invoiceId = 'inv_' + bookingId;
+    const response = await webhook(completed('evt_paid_' + sessionId, sessionId, 100000));
+    assert.match(response.text, /"outcome":"escrow"/);
+    const id = 'evt_dispute_' + sessionId;
+    const event = {id, type:'charge.dispute.created', data:{object:{
+      id:'dp_test_1',payment_intent:'pi_test_' + sessionId,amount:100000,currency:'usd',status:'needs_response'
+    }}};
+    assert.equal((await webhook(event,'bad')).status,400);
+    assert.equal((await db.doc('stripeReviews/' + id).get()).exists,false);
+    assert.equal((await webhook(event)).status,200);
+    assert.equal((await db.doc('invoices/' + invoiceId).get()).get('reviewRequired'),true);
+    assert.equal((await post('/api/ledger/release',{invoiceId})).status,409);
+    const url = BASE + '/api/ledger/stripe-reviews';
+    const get = (suffix='') => fetch(url + suffix,{headers:{Authorization:'Bearer ' + idToken}});
+    assert.equal((await fetch(url)).status,401);
+    assert.equal((await get()).status,403);
+    const admin = db.doc('admins/' + uid);
+    await admin.set({active:true});
+    try {
+      const first = await get();
+      assert.equal(first.status,200);
+      const row = (await first.json()).items.find((r:{id:string})=>r.id === id);
+      assert.equal(row.sessionId,sessionId);
+      assert.equal(row.intent,undefined);
+      assert.equal((await get('?cursor=invalid')).status,400);
+      const next = await get('?cursor=' + id);
+      assert.equal(next.status,200);
+      assert.ok(!(await next.json()).items.some((r:{id:string})=>r.id === id));
+      assert.equal((await post('/api/ledger/refund',{invoiceId})).status,409);
+    } finally {await admin.delete();}
+  });
+
   it('does not accept a payment whose amount differs from the invoices', async () => {
     const { sessionId, bookingId } = await open(1000, 'wh_short');
     const r = await webhook(completed('evt_short_' + sessionId, sessionId, 5000));
@@ -599,4 +633,25 @@ describe('platform bank and cash receipts', () => {
     assert.equal((await post('/api/ledger/refund', reviewedRefund)).status, 200);
     assert.equal((await next.order.get()).get('status'), 'completed');
   });
+});
+
+it('production readiness closes after loss of ledger enforcement and reopens after restoration', async () => {
+  const flag = db.doc('appMeta/ledger');
+  const delay = () => new Promise(resolve => setTimeout(resolve, 5100));
+  const readiness = async () => (await fetch(BASE + '/readyz')).status;
+  assert.equal(await readiness(),200);
+  try {
+    await flag.update({serverEnforced:false});
+    await delay();
+    assert.equal(await readiness(),503);
+    assert.equal((await post('/api/payments/session',{amountUsd:100,paymentMethod:'manager_invoice'})).status,503);
+    const config = await (await fetch(BASE + '/api/public-config')).json();
+    assert.equal(config.paymentRails.managerInvoice,false);
+    assert.equal(config.paymentRails.bankWire,null);
+    assert.equal(config.paymentRails.directSupplier,false);
+  } finally {
+    await flag.update({serverEnforced:true});
+  }
+  await delay();
+  assert.equal(await readiness(),200);
 });

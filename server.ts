@@ -24,7 +24,8 @@ import { readFile } from 'node:fs/promises';
 import { registerAnalyticsRoutes } from './server/analytics';
 import { registerFulfillment } from './server/fulfillment';
 import { registerOffline } from './server/offline';
-import { initLedger, settlementReady, ledgerActive, getApprovedProjectSummary, listApprovedProjectIds, recordAnalyticsEvent, recordPaymentSession, registerLedgerRoutes, registerStripeWebhook, startLedger } from './server/ledger';
+import { createLedgerProbe } from './server/ledgerHealth';
+import { initLedger, ledgerDb, settlementReady, ledgerActive, getApprovedProjectSummary, listApprovedProjectIds, recordAnalyticsEvent, recordPaymentSession, registerLedgerRoutes, registerStripeWebhook, startLedger } from './server/ledger';
 import { stripeConfig } from './server/cardConfig';
 import { bankWireDetails, promptPayId, publicPaymentRails, thbPerUsd } from './server/paymentConfig';
 import { clientIp, createRateLimiter, securityHeaders } from './server/security';
@@ -41,16 +42,23 @@ initLedger();
 registerStripeWebhook(app);
 app.use(express.json({ limit: '512kb' }));
 // Keep read-only browsing available during a settlement configuration outage.
-function paymentBackendReady(): boolean {
-  return settlementReady() && (process.env.PAYMENT_SIGNING_SECRET?.trim().length ?? 0) >= 32;
+const checkLedgerFlag = createLedgerProbe(async () => {
+  const db = ledgerDb();
+  if (!db) return false;
+  const metadata = await db.doc('appMeta/ledger').get();
+  return metadata.get('serverEnforced') === true;
+});
+
+async function paymentBackendReady(): Promise<boolean> {
+  return settlementReady() && (process.env.PAYMENT_SIGNING_SECRET?.trim().length ?? 0) >= 32 && await checkLedgerFlag();
 }
 
-app.get('/readyz', (_req, res) => {
-  const ok = paymentBackendReady();
+app.get('/readyz', async (_req, res) => {
+  const ok = await paymentBackendReady();
   res.set('Cache-Control', 'no-store').status(ok ? 200 : 503).json({ ok });
 });
-app.use(['/api/payments', '/api/ledger'], (req, res, next) => {
-  if (req.method === 'POST' && process.env.NODE_ENV === 'production' && !paymentBackendReady()) {
+app.use(['/api/payments', '/api/ledger'], async (req, res, next) => {
+  if (req.method === 'POST' && process.env.NODE_ENV === 'production' && !(await paymentBackendReady())) {
     return res.status(503).json({ error: 'Settlement service unavailable' });
   }
   next();
@@ -236,14 +244,15 @@ function getGeminiClient(): GoogleGenAI | null {
 // Phase 2 Checkout Session & Multi-Rail Payment Intent
 // Public, non-secret runtime config for the browser. The Maps key must be a
 // browser key restricted by HTTP referrer in Google Cloud Console.
-app.get('/api/public-config', (_req, res) => {
+app.get('/api/public-config', async (_req, res) => {
+  const ready = await paymentBackendReady();
   res.set('Cache-Control', 'no-store');
   res.json({ mapsApiKey: process.env.GOOGLE_MAPS_API_KEY || '', paymentRails: {
     ...publicPaymentRails(),
-    managerInvoice: paymentBackendReady(),
-    directSupplier: paymentBackendReady() && Boolean(commissionDays()),
-    bankWire: paymentBackendReady() ? bankWireDetails() : null,
-    card: paymentBackendReady() && Boolean(stripeConfig()),
+    managerInvoice: ready,
+    directSupplier: ready && Boolean(commissionDays()),
+    bankWire: ready ? bankWireDetails() : null,
+    card: ready && Boolean(stripeConfig()),
   } });
 });
 

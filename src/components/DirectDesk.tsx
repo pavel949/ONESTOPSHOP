@@ -4,6 +4,7 @@ import { directRows, directAction } from '../services/directClient';
 import type { DirectCommand, DirectOrder, DirectRole } from '../domain/direct';
 import { balance, overdue, directCsv, directTotals, reconciles } from '../domain/directReport';
 import DirectOrders from './DirectOrders';
+import BankReconciliation from './BankReconciliation';
 
 export default function DirectDesk({ role, account }: { role: DirectRole; account?: string | null }) {
   const { t } = useLanguage();
@@ -145,6 +146,7 @@ export default function DirectDesk({ role, account }: { role: DirectRole; accoun
               </dl>
             </>
           )}
+          {role === 'admin' && <div key={account}><BankReconciliation rows={rows} month={month} /></div>}
           <div className="flex gap-2 flex-wrap">
             <input
               type="search"

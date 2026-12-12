@@ -10,18 +10,18 @@ import {
   daysSince,
   detectHeaderRow,
   diffUnits,
-  heldUnitIdsFrom,
-  rowsFromTable,
+  importBatches,
+  prepareImportRows,
   type ColumnMapping,
   type ImportDiff,
   type ImportField,
   type UnitChange,
 } from '../domain/unitImport';
-import { fetchDeals } from '../services/projectChain';
 import { fetchPropertyStructure } from '../services/propertyStructure';
 import {
   applyUnitImport,
   fetchImportJournal,
+  fetchImportHolds,
   fetchImportSource,
   saveImportSource,
   tableFromFile,
@@ -34,6 +34,8 @@ const field = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text
 const btn = 'rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50';
 
 const ERROR_TEXT: Record<string, { ru: string; en: string }> = {
+  unterminated_quote: { ru: 'В CSV не закрыта кавычка. Проверьте файл.', en: 'Unclosed quote in CSV. Check the file.' },
+  holds_changed: { ru: 'Появилась новая сделка. Заново выберите проект и проверьте данные.', en: 'A new deal holds a unit. Reload the project and check again.' },
   bad_link: { ru: 'Это не ссылка на Google Таблицу или Drive.', en: 'This is not a Google Sheet or Drive link.' },
   not_shared: { ru: 'Файл закрыт. Откройте доступ «Все, у кого есть ссылка», либо загрузите файл.', en: 'The file is private. Share it as "anyone with the link", or upload the file.' },
   too_large: { ru: 'Файл больше 5 МБ.', en: 'File is over 5 MB.' },
@@ -70,6 +72,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
   const [buildingId, setBuildingId] = useState('');
   const [sheetPerUsd, setSheetPerUsd] = useState('1');
   const [table, setTable] = useState<string[][] | null>(null);
+  const [batchIndex, setBatchIndex] = useState(0);
   const [sourceLabel, setSourceLabel] = useState('');
   const [headerRow, setHeaderRow] = useState(0);
   const [mapping, setMapping] = useState<ColumnMapping>({});
@@ -101,17 +104,17 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
   );
 
   const load = useCallback(
-    async (id: string) => {
+    async (id: string, restore = true) => {
       const [st, deals, source, entries] = await Promise.all([
         fetchPropertyStructure(id),
-        fetchDeals(currentUid, true).catch(() => []),
+        fetchImportHolds(id),
         fetchImportSource(id).catch(() => null),
         fetchImportJournal(id).catch(() => []),
       ]);
       setStructure(st);
-      setHeldIds(heldUnitIdsFrom(deals.filter((d) => d.projectId === id)));
+      setHeldIds(deals);
       setJournal(entries);
-      if (source) {
+      if (source && restore) {
         setUrl(source.url ?? '');
         setBuildingId(source.buildingId ?? '');
         setSheetPerUsd(source.priceToUsd > 0 ? String(Math.round((1 / source.priceToUsd) * 1000) / 1000) : '1');
@@ -122,6 +125,8 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
 
   useEffect(() => {
     setTable(null);
+    setBatchIndex(0);
+    setSheetPerUsd('1');
     setStructure(null);
     setUrl('');
     setBuildingId('');
@@ -131,6 +136,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
   const acceptTable = (rows: string[][], label: string) => {
     if (!rows.length) throw new Error(t('Файл пустой', 'The file is empty'));
     const h = detectHeaderRow(rows);
+    setBatchIndex(0);
     setTable(rows);
     setSourceLabel(label);
     setHeaderRow(h);
@@ -144,19 +150,26 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
 
   const headers = table?.[headerRow] ?? [];
   const parsed = useMemo(
-    () => (table ? rowsFromTable(table.slice(headerRow + 1), mapping, { priceToUsd }) : null),
+    () => (table ? prepareImportRows(table.slice(headerRow + 1), mapping, { priceToUsd }) : null),
     [table, headerRow, mapping, priceToUsd]
   );
 
   const buildingByLabel = useMemo(
-    () => Object.fromEntries((structure?.buildings ?? []).map((b) => [b.name.trim().toLowerCase(), b.id])),
+    () => {
+      const labels = new Map<string, string>();
+      for (const building of structure?.buildings ?? []) {
+        const name = building.name.trim().toLowerCase();
+        labels.set(name, labels.has(name) ? '' : building.id);
+      }
+      return Object.fromEntries(labels);
+    },
     [structure]
   );
 
-  const diff: ImportDiff | null = useMemo(() => {
+  const fullDiff: ImportDiff | null = useMemo(() => {
     if (!parsed || !structure) return null;
     return diffUnits(parsed.rows, {
-      existing: structure.units,
+      existing: parsed.errors.length ? [] : structure.units,
       heldUnitIds: heldIds,
       buildingId: buildingId || undefined,
       buildingByLabel,
@@ -165,12 +178,18 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
     });
   }, [parsed, structure, heldIds, buildingId, buildingByLabel, allowNew, updateDetails]);
 
+  const batches = useMemo(() => fullDiff ? importBatches(fullDiff) : [], [fullDiff]);
+  const diff = batches[batchIndex];
+  const hasNext = batchIndex + 1 < batches.length;
+  const locked = busy || batchIndex > 0;
+  const closeSheet = () => { setTable(null); setBatchIndex(0); };
+
   const asOf = structure ? dataAsOf(structure.units) : undefined;
   const age = daysSince(asOf);
 
   const apply = () =>
     guard(async () => {
-      if (!diff || !project || !structure) return;
+      if (!diff || !project || !structure || parsed?.errors.length || busy) return;
       const confirmedUnitIds = diff.changes.map((c) => c.unitId).filter(Boolean) as string[];
       const phaseId = buildingId ? structure.buildings.find((b) => b.id === buildingId)?.phaseId : undefined;
       const res = await applyUnitImport({
@@ -182,15 +201,23 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
         buildingId: buildingId || undefined,
         phaseId,
         skipPriceJumps: skipJumps,
-        sourceLabel,
+        sourceLabel: batches.length > 1 ? `[${batchIndex + 1}/${batches.length}] ${sourceLabel}` : sourceLabel,
         onProgress: (done, total) => setNotice(t(
           `Сохранено ${done} из ${total}. При сбое повторите импорт с теми же настройками.`,
           `Saved ${done} of ${total}. Retry with the same settings if interrupted.`
         )),
       });
-      await saveImportSource(project.id, project.ownerId, { url, mapping: mapping as Record<string, number>, buildingId: buildingId || undefined, priceToUsd });
-      await load(project.id);
-      setTable(null);
+      // Writes have committed. Do not offer a second application of the same batch on a metadata/read failure.
+      try {
+        await saveImportSource(project.id, project.ownerId, { url, mapping: mapping as Record<string, number>, buildingId: buildingId || undefined, priceToUsd });
+        await load(project.id, false);
+      } catch {
+        closeSheet();
+        throw new Error(t(`Часть ${batchIndex + 1} сохранена. Обновление данных не удалось. Проверьте журнал перед продолжением.`,
+          `Batch ${batchIndex + 1} saved. Refresh failed. Check the journal before continuing.`));
+      }
+      if (hasNext) setBatchIndex(batchIndex + 1);
+      else closeSheet();
       setNotice(t(`Применено: записей ${res.written}. Журнал обновлён.`, `Applied: ${res.written} records. Journal updated.`));
     });
 
@@ -204,7 +231,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
 
       <section className="space-y-2">
         <h3 className="text-base font-semibold">{t('1. Проект', '1. Project')}</h3>
-        <select className={field} value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+        <select disabled={busy} className={field} value={projectId} onChange={(e) => setProjectId(e.target.value)}>
           <option value="">{t('Выберите проект', 'Select a project')}</option>
           {projects.map((p) => (
             <option key={p.id} value={p.id}>{p.title}</option>
@@ -222,7 +249,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
       </section>
 
       {project && structure && (
-        <section className="space-y-3">
+        <fieldset disabled={locked} className="min-w-0 space-y-3">
           <h3 className="text-base font-semibold">{t('2. Источник', '2. Source')}</h3>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-2">
@@ -265,12 +292,12 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
               <input className={field} inputMode="decimal" value={sheetPerUsd} onChange={(e) => setSheetPerUsd(e.target.value)} />
             </div>
           </div>
-        </section>
+        </fieldset>
       )}
 
       {table && parsed && diff && (
         <>
-          <section className="space-y-3">
+          <fieldset disabled={locked} className="min-w-0 space-y-3">
             <h3 className="text-base font-semibold">{t('3. Колонки', '3. Columns')}</h3>
             <p className="text-xs text-slate-500">
               {t('Сопоставление угадано по заголовкам и сохранится для этого проекта. Строка заголовков: ', 'Mapping is guessed from headers and saved for this project. Header row: ')}
@@ -281,7 +308,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
                 max={Math.min(10, table.length)}
                 value={headerRow + 1}
                 onChange={(e) => {
-                  const h = Math.max(0, Math.min(table.length - 1, Number(e.target.value) - 1));
+                  const h = Math.max(0, Math.min(9, table.length - 1, Math.floor(Number(e.target.value)) - 1));
                   setHeaderRow(h);
                   setMapping(autoMapColumns(table[h]));
                 }}
@@ -317,14 +344,18 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
             </div>
             {parsed.errors.length > 0 && (
               <details className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                <summary className="cursor-pointer font-semibold">{t(`Строки с ошибками: ${parsed.errors.length} (они не будут применены)`, `Rows with errors: ${parsed.errors.length} (they will not be applied)`)}</summary>
-                <ul className="mt-1 list-disc pl-4">{parsed.errors.slice(0, 40).map((er) => <li key={er}>{er === 'invalid_exchange_rate' ? t('Укажите курс больше нуля.', 'Enter a positive exchange rate.') : er}</li>)}</ul>
+                <summary className="cursor-pointer font-semibold">{t(`Ошибок: ${parsed.errors.length}. Исправьте файл до применения`, `Errors: ${parsed.errors.length}. Fix before applying`)}</summary>
+                <ul className="mt-1 list-disc pl-4">{parsed.errors.slice(0, 40).map((er) => <li key={er}>{er === 'file_row_limit' ? t('В файле больше 10 000 строк данных.', 'More than 10,000 data rows.') : er === 'invalid_exchange_rate' ? t('Укажите курс больше нуля.', 'Enter a positive exchange rate.') : er}</li>)}</ul>
               </details>
             )}
-          </section>
+          </fieldset>
 
           <section className="space-y-3">
             <h3 className="text-base font-semibold">{t('4. Что изменится', '4. What will change')}</h3>
+            {batches.length > 1 && <p role="status" className="rounded-lg bg-blue-50 p-3 text-sm">
+              {t(`Часть ${batchIndex + 1} из ${batches.length}. Строк в файле: ${parsed.rows.length}. Каждая часть сохраняется отдельно. Отмена не откатит предыдущие части.`,
+                `Batch ${batchIndex + 1} of ${batches.length}. File rows: ${parsed.rows.length}. Each batch commits separately. Cancel does not roll back previous batches.`)}
+            </p>}
             <p className="text-sm text-slate-700">
               {t(
                 `Новых ${diff.counts.new} · статус ${diff.counts.status} · цена ${diff.counts.price} · параметры ${diff.counts.details} · пропущено ${diff.counts.blocked} · без изменений ${diff.counts.unchanged} · нет в файле ${diff.counts.missing}`,
@@ -338,7 +369,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
                     <tr><th className="px-2 py-1">{t('Юнит', 'Unit')}</th><th className="px-2 py-1">{t('Что', 'What')}</th><th className="px-2 py-1">{t('Было → стало', 'From → to')}</th><th className="px-2 py-1">{t('Примечание', 'Note')}</th></tr>
                   </thead>
                   <tbody>
-                    {changes.slice(0, 300).map((c) => (
+                    {changes.map((c) => (
                       <tr key={`${c.code}-${c.line}`} className="border-t border-slate-100">
                         <td className="px-2 py-1 font-medium">{c.code}</td>
                         <td className="px-2 py-1">{KIND_LABEL[c.kind][L]}</td>
@@ -361,10 +392,15 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
               </p>
             )}
             <div className="flex flex-wrap items-center gap-3">
-              <button type="button" disabled={busy || (writes === 0 && diff.counts.unchanged === 0)} className={`${btn} bg-emerald-700 text-white`} onClick={apply}>
+              <button type="button" disabled={busy || !!parsed.errors.length || (writes === 0 && diff.counts.unchanged === 0)} className={`${btn} bg-emerald-700 text-white`} onClick={apply}>
                 {busy ? t('Применяю…', 'Applying…') : t(`Применить (${writes} изменений)`, `Apply (${writes} changes)`)}
               </button>
-              <button type="button" disabled={busy} className={`${btn} bg-slate-100 text-slate-700`} onClick={() => setTable(null)}>
+              {hasNext && writes === 0 && !diff.counts.unchanged && (
+                <button type="button" disabled={busy} className={btn} onClick={() => setBatchIndex(batchIndex + 1)}>
+                  {t('Нет записей к сохранению. Следующая часть', 'Nothing to save. Next batch')}
+                </button>
+              )}
+              <button type="button" disabled={busy} className={`${btn} bg-slate-100 text-slate-700`} onClick={closeSheet}>
                 {t('Отмена', 'Cancel')}
               </button>
               <span className="text-xs text-slate-500">{t('Подтверждённые строки получат отметку «данные на сегодня».', 'Confirmed rows get today\'s "data as of" mark.')}</span>

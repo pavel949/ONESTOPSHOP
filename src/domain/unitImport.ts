@@ -13,6 +13,7 @@ import { dealHoldsUnit } from './deals';
  */
 
 export const IMPORT_MAX_ROWS = 2000;
+export const IMPORT_FILE_MAX_ROWS = 10000;
 /** Price moves above this share are flagged: usually a wrong column or a currency mix-up. */
 export const PRICE_JUMP_WARN = 0.25;
 
@@ -101,6 +102,7 @@ export function parseDelimited(text: string): string[][] {
       row = [];
     } else cell += ch;
   }
+  if (quoted) throw new Error('unterminated_quote');
   row.push(cell.trim());
   if (row.some((c) => c !== '')) rows.push(row);
   return rows;
@@ -180,6 +182,25 @@ export interface ParseOptions {
 
 /** Turns table rows (header already removed) into typed rows; bad rows become errors, never silent guesses. */
 export function rowsFromTable(table: string[][], mapping: ColumnMapping, opts: ParseOptions = {}): ParsedImport {
+  return parsePart(table, mapping, opts, new Set(), 0);
+}
+
+/** Preflight the whole file before exposing even the first batch. Keep original data row numbers. */
+export function prepareImportRows(table: string[][], mapping: ColumnMapping, opts: ParseOptions = {}): ParsedImport {
+  if (table.length > IMPORT_FILE_MAX_ROWS) return { rows: [], errors: ['file_row_limit'] };
+  const seen = new Set<string>();
+  const rows: ImportRow[] = [];
+  const errors: string[] = [];
+  for (let start = 0; start < table.length; start += IMPORT_MAX_ROWS) {
+    const part = parsePart(table.slice(start, start + IMPORT_MAX_ROWS), mapping, opts, seen, start);
+    rows.push(...part.rows);
+    errors.push(...part.errors);
+    if (part.errors.includes('invalid_exchange_rate') || part.errors.includes('no_code_column')) break;
+  }
+  return { rows: errors.length ? [] : rows, errors };
+}
+
+function parsePart(table: string[][], mapping: ColumnMapping, opts: ParseOptions, seen: Set<string>, offset: number): ParsedImport {
   const rows: ImportRow[] = [];
   const errors: string[] = [];
   if (mapping.code === undefined) return { rows, errors: ['no_code_column'] };
@@ -187,13 +208,12 @@ export function rowsFromTable(table: string[][], mapping: ColumnMapping, opts: P
   const rate = opts.priceToUsd ?? 1;
   if (!Number.isFinite(rate) || rate <= 0) return { rows, errors: ['invalid_exchange_rate'] };
   const get = (r: string[], f: ImportField) => (mapping[f] === undefined ? undefined : r[mapping[f]!]);
-  const seen = new Set<string>();
   table.forEach((r, i) => {
-    const line = i + 1;
+    const line = offset + i + 1;
     const code = (get(r, 'code') ?? '').trim();
     if (!code && r.every((c) => !c)) return;
     if (!code || code.length > 32) return void errors.push(`row ${line}: code`);
-    const key = `${(get(r, 'building') ?? '').trim().toLowerCase()}|${code.toLowerCase()}`;
+    const key = JSON.stringify([(get(r, 'building') ?? '').trim().toLowerCase(), code.toLowerCase()]);
     if (seen.has(key)) return void errors.push(`row ${line}: duplicate ${code}`);
     seen.add(key);
 
@@ -310,8 +330,18 @@ export function diffUnits(rows: ImportRow[], ctx: DiffContext): ImportDiff {
   const touched = new Set<string>();
   const occupied = new Set(ctx.existing.map(u => u.id));
   const pending = new Map<string, UnitChange>();
+  const pendingCodes = new Map<string, UnitChange>();
 
-  const scoped = (u: PhysicalUnit, buildingId: string | undefined) => (buildingId ? u.buildingId === buildingId : true);
+  // Resolve both unscoped and building-specific codes once, even for repeated codes in many towers.
+  const lookup = new Map<string, PhysicalUnit | null>();
+  const keyFor = (code: string, building?: string) => JSON.stringify([lc(code), building || null]);
+  for (const unit of ctx.existing) {
+    for (const building of unit.buildingId ? [undefined, unit.buildingId] : [undefined]) {
+      const key = keyFor(unit.unitCode, building);
+      lookup.set(key, lookup.has(key) ? null : unit);
+    }
+  }
+  const firstMatch = new Map<string, UnitChange>();
 
   for (const row of rows) {
     const label = lc(row.building);
@@ -322,30 +352,45 @@ export function diffUnits(rows: ImportRow[], ctx: DiffContext): ImportDiff {
       changes.push({ kind: 'blocked', code: row.code, line: row.line, note: 'no_building' });
       continue;
     }
-    const matches = ctx.existing.filter((u) => lc(u.unitCode) === lc(row.code) && scoped(u, buildingId));
-    if (matches.length > 1) {
+    const unit = lookup.get(keyFor(row.code, buildingId));
+    if (unit === null) {
       changes.push({ kind: 'blocked', code: row.code, line: row.line, note: 'ambiguous' });
       continue;
     }
-    const unit = matches[0];
     if (!unit) {
       if (ctx.allowNew) {
         const id = bulkUnitId(buildingId || 'main', row.code);
-        const prior = pending.get(id);
-        if (occupied.has(id) || prior) {
-          if (prior) {
-            prior.kind = 'blocked';
-            prior.note = 'ambiguous';
+        const scope = keyFor(row.code, buildingId);
+        const byId = pending.get(id);
+        const byCode = pendingCodes.get(scope);
+        if (occupied.has(id) || byId || byCode) {
+          const blocked: UnitChange = { kind: 'blocked', code: row.code, line: row.line, note: 'ambiguous' };
+          for (const prior of [byId, byCode]) {
+            if (prior) {
+              prior.kind = 'blocked';
+              prior.note = 'ambiguous';
+            }
           }
-          changes.push({ kind: 'blocked', code: row.code, line: row.line, note: 'ambiguous' });
+          pending.set(id, blocked);
+          pendingCodes.set(scope, blocked);
+          changes.push(blocked);
           continue;
         }
         const change: UnitChange = { kind: 'new', buildingId, code: row.code, line: row.line, draft: row, statusTo: row.status ?? 'available', newPriceUsd: row.priceUsd };
         pending.set(id, change);
+        pendingCodes.set(scope, change);
         changes.push(change);
       } else {
         changes.push({ kind: 'blocked', code: row.code, line: row.line });
       }
+      continue;
+    }
+    // A building alias or a blank building can resolve to an already referenced unit.
+    const prior = firstMatch.get(unit.id);
+    if (prior) {
+      prior.kind = 'blocked';
+      prior.note = 'ambiguous';
+      changes.push({ kind: 'blocked', code: unit.unitCode, line: row.line, note: 'ambiguous' });
       continue;
     }
     touched.add(unit.id);
@@ -355,6 +400,7 @@ export function diffUnits(rows: ImportRow[], ctx: DiffContext): ImportDiff {
     let note: UnitChange['note'];
     const change: UnitChange = { kind, code: unit.unitCode, unitId: unit.id, line: row.line };
 
+    firstMatch.set(unit.id, change);
     // status: a held unit keeps its status unless the sheet moves it forward to sold
     if (row.status && row.status !== unit.status) {
       if (held && row.status !== 'sold') {
@@ -397,9 +443,24 @@ export function diffUnits(rows: ImportRow[], ctx: DiffContext): ImportDiff {
   }
 
   const missing = ctx.existing
-    .filter((u) => scoped(u, ctx.buildingId) && !touched.has(u.id) && (!ctx.buildingId || u.buildingId === ctx.buildingId))
+    .filter((u) => !touched.has(u.id) && (!ctx.buildingId || u.buildingId === ctx.buildingId))
     .map((u) => u.unitCode);
 
+  return summarize(changes, missing);
+}
+
+/** Separate operator approvals, after global identity/hold checks. Missing is a file-level statistic. */
+export function importBatches(diff: ImportDiff): ImportDiff[] {
+  if (diff.changes.length > IMPORT_FILE_MAX_ROWS) throw new Error('file_row_limit');
+  if (diff.changes.length <= IMPORT_MAX_ROWS) return [diff];
+  const batches: ImportDiff[] = [];
+  for (let start = 0; start < diff.changes.length; start += IMPORT_MAX_ROWS) {
+    batches.push(summarize(diff.changes.slice(start, start + IMPORT_MAX_ROWS), start === 0 ? diff.missing : []));
+  }
+  return batches;
+}
+
+function summarize(changes: UnitChange[], missing: string[]): ImportDiff {
   const counts = { new: 0, status: 0, price: 0, details: 0, blocked: 0, unchanged: 0, missing: missing.length };
   for (const c of changes) counts[c.kind]++;
   return { changes, missing, counts };

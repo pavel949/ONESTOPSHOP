@@ -30,6 +30,8 @@ jobs:
         run: npm run test:server
       - name: Firestore rules tests (emulator)
         run: npm run test:rules
+      - name: Import 10000 synthetic units and verify journals (emulator)
+        run: npm run test:import
       - name: Storage rules tests (emulator)
         run: npm run test:storage
       - name: Server ledger tests (emulator)
