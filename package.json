@@ -10,7 +10,7 @@
     "start": "node dist/server.cjs",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test:rules": "npx -y firebase-tools@14 emulators:exec --only firestore --project demo-onestop \"tsx --test --test-concurrency=1 tests/rules.test.ts tests/crmConcurrency.test.ts tests/supplierPublication.test.ts tests/opsRealtime.test.ts tests/marketLifecycle.test.ts tests/newSupplier.test.ts tests/newCrm.test.ts tests/unitConcurrency.test.ts\"",
+    "test:rules": "npx -y firebase-tools@14 emulators:exec --only firestore --project demo-onestop \"tsx --test --test-concurrency=1 tests/rules.test.ts tests/crmConcurrency.test.ts tests/supplierPublication.test.ts tests/opsRealtime.test.ts tests/marketLifecycle.test.ts tests/newSupplier.test.ts tests/newCrm.test.ts tests/unitConcurrency.test.ts tests/catalogAccess.test.mjs\"",
     "test:ledger": "npx -y firebase-tools@14 emulators:exec --only firestore,auth --project demo-onestop \"tsx --test --test-concurrency=1 tests/ledger.test.ts tests/stripe.test.ts tests/stripeReview.test.ts tests/reviewWorkflow.test.ts\"",
     "test:import": "npx -y firebase-tools@14 emulators:exec --only firestore --project demo-onestop \"node --test tests/unitImportEmulator.test.mjs\"",
     "test:restore": "bash scripts/firestore-restore-drill.sh",
