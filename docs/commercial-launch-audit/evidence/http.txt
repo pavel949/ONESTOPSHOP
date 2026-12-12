@@ -1,0 +1,9 @@
+Local production build, PORT=3199, no service credentials. GET / status and bytes
+/ 200 6036 H1 Phuket: stays, experiences and services
+/healthz 200 11
+/api/ledger/status 200 107 onlinePayments disabled
+/robots.txt 200 176
+/sitemap.xml 200 822 8 loc
+/does-not-exist 200 6193 generic title
+/?tab=stays 200 5950 H1 Stays
+/?tab=stays&project=missing 200 5950 H1 Stays

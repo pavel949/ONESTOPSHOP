@@ -1,0 +1,478 @@
+{
+  "lower": 49.875,
+  "upper": 76.625,
+  "coverage": 71.42857142857143,
+  "weightedCoverage": 73.25,
+  "areas": [
+    {
+      "area": "Продукт",
+      "weight": 7,
+      "score": 37.5,
+      "checked": 4,
+      "passed": 3,
+      "failed": 1,
+      "unknown": 4,
+      "upper": 87.5,
+      "confidence": "низкая",
+      "evidence": "ledger и live.txt",
+      "checks": {
+        "PASS": [
+          "расчёт комиссий",
+          "переход между вертикалями",
+          "возврат ledger"
+        ],
+        "FAIL": [
+          "честный ассортимент"
+        ],
+        "UNKNOWN": [
+          "экономика сегментов",
+          "споры",
+          "партнёрская выплата",
+          "налоги"
+        ]
+      },
+      "issues": [
+        "01",
+        "07"
+      ]
+    },
+    {
+      "area": "Главная",
+      "weight": 10,
+      "score": 50.0,
+      "checked": 7,
+      "passed": 4,
+      "failed": 3,
+      "unknown": 1,
+      "upper": 62.5,
+      "confidence": "средняя",
+      "evidence": "queries.json и live.txt",
+      "checks": {
+        "PASS": [
+          "CTA на 390",
+          "режимы поиска",
+          "сброс покупки",
+          "поиск одобренного проекта"
+        ],
+        "FAIL": [
+          "пустой запрос",
+          "нулевая выдача",
+          "пустая база"
+        ],
+        "UNKNOWN": [
+          "реальный Places"
+        ]
+      },
+      "issues": [
+        "01",
+        "02",
+        "03",
+        "15"
+      ]
+    },
+    {
+      "area": "Маркетплейсы",
+      "weight": 12,
+      "score": 50.0,
+      "checked": 6,
+      "passed": 4,
+      "failed": 2,
+      "unknown": 2,
+      "upper": 75.0,
+      "confidence": "средняя",
+      "evidence": "catalog.txt и domain",
+      "checks": {
+        "PASS": [
+          "4 маршрута",
+          "цена покупки",
+          "география поиска",
+          "карточка на телефоне"
+        ],
+        "FAIL": [
+          "10000 проектов",
+          "сохранение критериев"
+        ],
+        "UNKNOWN": [
+          "сверка всех фильтров с БД",
+          "доступность туров"
+        ]
+      },
+      "issues": [
+        "03",
+        "04",
+        "05"
+      ]
+    },
+    {
+      "area": "Путь и UX",
+      "weight": 9,
+      "score": 37.5,
+      "checked": 5,
+      "passed": 3,
+      "failed": 2,
+      "unknown": 3,
+      "upper": 75.0,
+      "confidence": "низкая",
+      "evidence": "e2e и queries.json",
+      "checks": {
+        "PASS": [
+          "навигация телефона",
+          "переход в услуги",
+          "уведомление escrow"
+        ],
+        "FAIL": [
+          "Back с запросом",
+          "пустая отправка"
+        ],
+        "UNKNOWN": [
+          "Google вход",
+          "история клиента",
+          "поддержка"
+        ]
+      },
+      "issues": [
+        "02",
+        "04"
+      ]
+    },
+    {
+      "area": "UI",
+      "weight": 6,
+      "score": 62.5,
+      "checked": 7,
+      "passed": 5,
+      "failed": 2,
+      "unknown": 1,
+      "upper": 75.0,
+      "confidence": "средняя",
+      "evidence": "renders.json и axe",
+      "checks": {
+        "PASS": [
+          "8 ширин",
+          "меню 390",
+          "высота пунктов",
+          "H1 публичных страниц",
+          "фото в карточке"
+        ],
+        "FAIL": [
+          "контраст",
+          "имя меню"
+        ],
+        "UNKNOWN": [
+          "экранный диктор"
+        ]
+      },
+      "issues": [
+        "12",
+        "13",
+        "16"
+      ]
+    },
+    {
+      "area": "Наполнение",
+      "weight": 9,
+      "score": 50.0,
+      "checked": 6,
+      "passed": 4,
+      "failed": 2,
+      "unknown": 2,
+      "upper": 75.0,
+      "confidence": "средняя",
+      "evidence": "rules и catalog.txt",
+      "checks": {
+        "PASS": [
+          "создание лота",
+          "одобрение",
+          "правка",
+          "пакет 400+"
+        ],
+        "FAIL": [
+          "видимость всех проектов",
+          "защита прогресса импорта"
+        ],
+        "UNKNOWN": [
+          "архив из UI",
+          "массовые фото"
+        ]
+      },
+      "issues": [
+        "05",
+        "09"
+      ]
+    },
+    {
+      "area": "Администрирование",
+      "weight": 9,
+      "score": 50.0,
+      "checked": 7,
+      "passed": 4,
+      "failed": 3,
+      "unknown": 1,
+      "upper": 62.5,
+      "confidence": "средняя",
+      "evidence": "ledger и ops.txt",
+      "checks": {
+        "PASS": [
+          "передача партнёру",
+          "возврат администратором",
+          "аудит выплаты",
+          "ответ оператора"
+        ],
+        "FAIL": [
+          "полная очередь",
+          "выручка по статусам",
+          "повтор заявки"
+        ],
+        "UNKNOWN": [
+          "CRM из формы до исполнения"
+        ]
+      },
+      "issues": [
+        "06",
+        "07",
+        "17"
+      ]
+    },
+    {
+      "area": "Код",
+      "weight": 7,
+      "score": 62.5,
+      "checked": 6,
+      "passed": 5,
+      "failed": 1,
+      "unknown": 2,
+      "upper": 87.5,
+      "confidence": "средняя",
+      "evidence": "build.txt и dates.txt",
+      "checks": {
+        "PASS": [
+          "сборка",
+          "типы",
+          "ESLint без ошибок",
+          "доменные тесты",
+          "разбиение JS"
+        ],
+        "FAIL": [
+          "единый календарный расчёт"
+        ],
+        "UNKNOWN": [
+          "циклы",
+          "неиспользуемые пути"
+        ]
+      },
+      "issues": [
+        "08"
+      ]
+    },
+    {
+      "area": "Firebase",
+      "weight": 7,
+      "score": 62.5,
+      "checked": 6,
+      "passed": 5,
+      "failed": 1,
+      "unknown": 2,
+      "upper": 87.5,
+      "confidence": "средняя",
+      "evidence": "rules ledger stor",
+      "checks": {
+        "PASS": [
+          "чужой KYC",
+          "самомодерация",
+          "блокировка занятых дат",
+          "изменение лота",
+          "отказ чужой сессии"
+        ],
+        "FAIL": [
+          "полнота страниц"
+        ],
+        "UNKNOWN": [
+          "гонка бронирований",
+          "индексы staging"
+        ]
+      },
+      "issues": [
+        "05"
+      ]
+    },
+    {
+      "area": "Безопасность",
+      "weight": 9,
+      "score": 62.5,
+      "checked": 6,
+      "passed": 5,
+      "failed": 1,
+      "unknown": 2,
+      "upper": 87.5,
+      "confidence": "средняя",
+      "evidence": "ledger stor scan.json",
+      "checks": {
+        "PASS": [
+          "подпись",
+          "повтор webhook",
+          "роль возврата",
+          "запрет чужого KYC",
+          "проверка цены"
+        ],
+        "FAIL": [
+          "обезличивание ошибок"
+        ],
+        "UNKNOWN": [
+          "полный RBAC",
+          "политики среды"
+        ]
+      },
+      "issues": [
+        "10"
+      ]
+    },
+    {
+      "area": "Скорость",
+      "weight": 5,
+      "score": 25.0,
+      "checked": 4,
+      "passed": 2,
+      "failed": 2,
+      "unknown": 4,
+      "upper": 75.0,
+      "confidence": "низкая",
+      "evidence": "lighthouse.json",
+      "checks": {
+        "PASS": [
+          "CLS",
+          "локальный health"
+        ],
+        "FAIL": [
+          "LCP",
+          "достоверность offline"
+        ],
+        "UNKNOWN": [
+          "INP",
+          "пик",
+          "память",
+          "медленный backend"
+        ]
+      },
+      "issues": [
+        "01",
+        "11"
+      ]
+    },
+    {
+      "area": "Тесты и эксплуатация",
+      "weight": 5,
+      "score": 50.0,
+      "checked": 5,
+      "passed": 4,
+      "failed": 1,
+      "unknown": 3,
+      "upper": 87.5,
+      "confidence": "низкая",
+      "evidence": "http.txt и CI",
+      "checks": {
+        "PASS": [
+          "доменные тесты",
+          "эмуляторы",
+          "E2E",
+          "описание CI"
+        ],
+        "FAIL": [
+          "готовность health без ledger"
+        ],
+        "UNKNOWN": [
+          "rollback",
+          "восстановление",
+          "оповещения"
+        ]
+      },
+      "issues": [
+        "01"
+      ]
+    },
+    {
+      "area": "Международность",
+      "weight": 3,
+      "score": 50.0,
+      "checked": 7,
+      "passed": 4,
+      "failed": 3,
+      "unknown": 1,
+      "upper": 62.5,
+      "confidence": "средняя",
+      "evidence": "http.txt axe search",
+      "checks": {
+        "PASS": [
+          "RU/EN title",
+          "sitemap",
+          "HTML главной",
+          "двуязычный поиск"
+        ],
+        "FAIL": [
+          "404",
+          "имя меню",
+          "контраст"
+        ],
+        "UNKNOWN": [
+          "международные расчёты"
+        ]
+      },
+      "issues": [
+        "12",
+        "13",
+        "14"
+      ]
+    },
+    {
+      "area": "Коммерция",
+      "weight": 2,
+      "score": 25.0,
+      "checked": 4,
+      "passed": 2,
+      "failed": 2,
+      "unknown": 4,
+      "upper": 75.0,
+      "confidence": "низкая",
+      "evidence": "ledger и live.txt",
+      "checks": {
+        "PASS": [
+          "создание очереди выплаты",
+          "симуляция escrow"
+        ],
+        "FAIL": [
+          "подлинность витрины",
+          "разделение дохода"
+        ],
+        "UNKNOWN": [
+          "Stripe sandbox",
+          "договоры",
+          "сверка банка",
+          "исполнение"
+        ]
+      },
+      "issues": [
+        "01",
+        "07"
+      ]
+    }
+  ],
+  "derived": {
+    "Homepage": 50.0,
+    "Marketplace": 50.0,
+    "Search & Filters": 50.0,
+    "Customer Experience": 37.5,
+    "Supplier Experience": 50.0,
+    "Admin": 50.0,
+    "CRM": 43.75,
+    "Dashboard": 37.5,
+    "Data Entry": 50.0,
+    "System Integration": 50.0,
+    "Firebase": 62.5,
+    "Security": 62.5,
+    "Mobile": 43.75,
+    "International": 50.0,
+    "Scalability": 43.75,
+    "Commercial": 25.0
+  },
+  "confidence": "low",
+  "decision": "NO-GO"
+}

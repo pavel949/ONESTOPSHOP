@@ -1,0 +1,10 @@
+public area []
+public area [ 40 ]
+public area []
+public area [ 41 ]
+{ target: 100, returned: 100, ms: 71 }
+{ target: 1000, returned: 1000, ms: 521 }
+[catalog] properties reached the 2000 document cap; later records are not loaded.
+{ target: 2001, returned: 2000, ms: 790 }
+[catalog] properties reached the 2000 document cap; later records are not loaded.
+{ target: 10000, returned: 2000, ms: 1812 }

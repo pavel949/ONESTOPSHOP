@@ -1,0 +1,19 @@
+{
+  "history_text_blobs": 478,
+  "patterns": [
+    "private key",
+    "Stripe live",
+    "GitHub",
+    "Google key candidate",
+    "AWS",
+    "webhook candidate"
+  ],
+  "paths": {
+    "Google key candidate": [
+      "dist/assets/index-BLBQJkf1.js",
+      "dist/server.cjs",
+      "dist/server.cjs.map",
+      "firebase-applet-config.json"
+    ]
+  }
+}

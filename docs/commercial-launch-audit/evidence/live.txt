@@ -1,0 +1,33 @@
+empty requests 7 errors 0 modes [
+  'Везде',
+  'Аренда жилья5',
+  'Покупка и ROI',
+  'Яхты и туры17',
+  'Сервисы и авто'
+]
+visible 0 0
+pending requests 13 errors 0 modes [
+  'Везде',
+  'Аренда жилья5',
+  'Покупка и ROI',
+  'Яхты и туры17',
+  'Сервисы и авто'
+]
+visible 0 0
+approved requests 19 errors 0 modes [
+  'Везде',
+  'Аренда жилья1',
+  'Покупка и ROI',
+  'Яхты и туры17',
+  'Сервисы и авто'
+]
+visible 1 1
+pending requests 26 errors 0 modes [
+  'Везде',
+  'Аренда жилья5',
+  'Покупка и ROI',
+  'Яхты и туры17',
+  'Сервисы и авто'
+]
+visible 0 0
+buy reset ?tab=investments&lang=ru&dest=phuket&role=tourist&inv=new_builds

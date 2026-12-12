@@ -1,0 +1,1016 @@
+kind,file,line,reference
+rules,firestore.rules,3,match /databases/{database}/documents
+rules,firestore.rules,6,match /{document=**}
+rules,firestore.rules,7,"allow read, write:"
+rules,firestore.rules,1221,match /test/{docId}
+rules,firestore.rules,1222,allow get:
+rules,firestore.rules,1223,"allow list, write:"
+rules,firestore.rules,1226,match /appMeta/{docId}
+rules,firestore.rules,1227,allow get:
+rules,firestore.rules,1228,allow list:
+rules,firestore.rules,1229,"allow create, update:"
+rules,firestore.rules,1234,allow delete:
+rules,firestore.rules,1237,match /admins/{uid}
+rules,firestore.rules,1238,allow get:
+rules,firestore.rules,1239,allow list:
+rules,firestore.rules,1240,"allow create, update:"
+rules,firestore.rules,1246,allow delete:
+rules,firestore.rules,1250,match /destinations/{destinationId}
+rules,firestore.rules,1251,allow get:
+rules,firestore.rules,1252,allow list:
+rules,firestore.rules,1253,allow create:
+rules,firestore.rules,1256,allow update:
+rules,firestore.rules,1259,allow delete:
+rules,firestore.rules,1263,match /stays/{stayId}
+rules,firestore.rules,1264,allow get:
+rules,firestore.rules,1265,allow list:
+rules,firestore.rules,1266,allow create:
+rules,firestore.rules,1272,allow update:
+rules,firestore.rules,1286,allow delete:
+rules,firestore.rules,1290,match /serviceProviders/{providerId}
+rules,firestore.rules,1291,allow get:
+rules,firestore.rules,1292,allow list:
+rules,firestore.rules,1293,allow create:
+rules,firestore.rules,1299,allow update:
+rules,firestore.rules,1313,allow delete:
+rules,firestore.rules,1317,match /investmentProperties/{propertyId}
+rules,firestore.rules,1318,allow get:
+rules,firestore.rules,1319,allow list:
+rules,firestore.rules,1320,allow create:
+rules,firestore.rules,1326,allow update:
+rules,firestore.rules,1340,allow delete:
+rules,firestore.rules,1344,match /charters/{charterId}
+rules,firestore.rules,1345,allow get:
+rules,firestore.rules,1346,allow list:
+rules,firestore.rules,1347,allow create:
+rules,firestore.rules,1353,allow update:
+rules,firestore.rules,1367,allow delete:
+rules,firestore.rules,1371,match /properties/{propertyId}
+rules,firestore.rules,1372,allow get:
+rules,firestore.rules,1373,allow list:
+rules,firestore.rules,1374,allow create:
+rules,firestore.rules,1381,allow update:
+rules,firestore.rules,1402,allow delete:
+rules,firestore.rules,1404,match /unitTypes/{unitId}
+rules,firestore.rules,1405,allow get:
+rules,firestore.rules,1408,allow list:
+rules,firestore.rules,1411,allow create:
+rules,firestore.rules,1420,allow update:
+rules,firestore.rules,1428,allow delete:
+rules,firestore.rules,1432,match /phases/{childId}
+rules,firestore.rules,1433,allow get:
+rules,firestore.rules,1436,allow list:
+rules,firestore.rules,1439,allow create:
+rules,firestore.rules,1448,allow update:
+rules,firestore.rules,1456,allow delete:
+rules,firestore.rules,1460,match /buildings/{childId}
+rules,firestore.rules,1461,allow get:
+rules,firestore.rules,1464,allow list:
+rules,firestore.rules,1467,allow create:
+rules,firestore.rules,1476,allow update:
+rules,firestore.rules,1484,allow delete:
+rules,firestore.rules,1488,match /listings/{childId}
+rules,firestore.rules,1489,allow get:
+rules,firestore.rules,1494,allow list:
+rules,firestore.rules,1499,allow create:
+rules,firestore.rules,1508,allow update:
+rules,firestore.rules,1517,allow delete:
+rules,firestore.rules,1521,match /units/{childId}
+rules,firestore.rules,1522,allow get:
+rules,firestore.rules,1525,allow list:
+rules,firestore.rules,1528,allow create:
+rules,firestore.rules,1537,allow update:
+rules,firestore.rules,1545,allow delete:
+rules,firestore.rules,1549,match /updates/{childId}
+rules,firestore.rules,1550,allow get:
+rules,firestore.rules,1552,allow list:
+rules,firestore.rules,1554,allow create:
+rules,firestore.rules,1563,allow update:
+rules,firestore.rules,1571,allow delete:
+rules,firestore.rules,1575,match /importSources/{childId}
+rules,firestore.rules,1576,"allow get, list:"
+rules,firestore.rules,1577,allow create:
+rules,firestore.rules,1583,allow update:
+rules,firestore.rules,1590,allow delete:
+rules,firestore.rules,1593,match /imports/{childId}
+rules,firestore.rules,1594,"allow get, list:"
+rules,firestore.rules,1595,allow create:
+rules,firestore.rules,1601,match /documents/{childId}
+rules,firestore.rules,1602,allow get:
+rules,firestore.rules,1604,allow list:
+rules,firestore.rules,1606,allow create:
+rules,firestore.rules,1615,allow update:
+rules,firestore.rules,1623,allow delete:
+rules,firestore.rules,1627,match /owners/{ownerUid}
+rules,firestore.rules,1628,allow get:
+rules,firestore.rules,1632,allow list:
+rules,firestore.rules,1634,allow create:
+rules,firestore.rules,1641,allow update:
+rules,firestore.rules,1648,allow delete:
+rules,firestore.rules,1653,match /developers/{developerId}
+rules,firestore.rules,1654,allow get:
+rules,firestore.rules,1655,allow list:
+rules,firestore.rules,1656,allow create:
+rules,firestore.rules,1660,allow update:
+rules,firestore.rules,1664,allow delete:
+rules,firestore.rules,1668,match /deals/{dealId}
+rules,firestore.rules,1669,allow get:
+rules,firestore.rules,1671,allow list:
+rules,firestore.rules,1673,allow create:
+rules,firestore.rules,1684,allow update:
+rules,firestore.rules,1695,allow delete:
+rules,firestore.rules,1697,match /entries/{entryId}
+rules,firestore.rules,1698,allow get:
+rules,firestore.rules,1700,allow list:
+rules,firestore.rules,1702,allow create:
+rules,firestore.rules,1712,allow update:
+rules,firestore.rules,1723,allow delete:
+rules,firestore.rules,1729,match /catalogVerticals/{verticalId}
+rules,firestore.rules,1730,allow get:
+rules,firestore.rules,1731,allow list:
+rules,firestore.rules,1732,allow create:
+rules,firestore.rules,1736,allow update:
+rules,firestore.rules,1740,allow delete:
+rules,firestore.rules,1744,match /catalogOfferings/{offeringId}
+rules,firestore.rules,1745,allow get:
+rules,firestore.rules,1746,allow list:
+rules,firestore.rules,1747,allow create:
+rules,firestore.rules,1753,allow update:
+rules,firestore.rules,1769,allow delete:
+rules,firestore.rules,1773,match /staffRoster/{staffId}
+rules,firestore.rules,1774,allow get:
+rules,firestore.rules,1775,allow list:
+rules,firestore.rules,1776,"allow create, update:"
+rules,firestore.rules,1779,allow delete:
+rules,firestore.rules,1783,match /emergencyRequests/{sosId}
+rules,firestore.rules,1784,allow get:
+rules,firestore.rules,1786,allow list:
+rules,firestore.rules,1788,allow create:
+rules,firestore.rules,1794,allow update:
+rules,firestore.rules,1806,allow delete:
+rules,firestore.rules,1810,match /users/{userId}
+rules,firestore.rules,1811,allow get:
+rules,firestore.rules,1812,allow list:
+rules,firestore.rules,1813,allow create:
+rules,firestore.rules,1819,allow update:
+rules,firestore.rules,1830,allow delete:
+rules,firestore.rules,1832,match /private/{docId}
+rules,firestore.rules,1833,allow get:
+rules,firestore.rules,1834,allow list:
+rules,firestore.rules,1835,allow create:
+rules,firestore.rules,1843,allow update:
+rules,firestore.rules,1862,allow delete:
+rules,firestore.rules,1865,match /kycDocuments/{docId}
+rules,firestore.rules,1866,allow get:
+rules,firestore.rules,1867,allow list:
+rules,firestore.rules,1868,allow create:
+rules,firestore.rules,1874,allow update:
+rules,firestore.rules,1886,allow delete:
+rules,firestore.rules,1889,match /relocationTasks/{taskId}
+rules,firestore.rules,1890,allow get:
+rules,firestore.rules,1891,allow list:
+rules,firestore.rules,1892,allow create:
+rules,firestore.rules,1897,allow update:
+rules,firestore.rules,1903,allow delete:
+rules,firestore.rules,1908,match /bookings/{bookingId}
+rules,firestore.rules,1909,allow get:
+rules,firestore.rules,1911,allow list:
+rules,firestore.rules,1913,allow create:
+rules,firestore.rules,1925,allow update:
+rules,firestore.rules,1939,allow delete:
+rules,firestore.rules,1943,match /serviceTickets/{ticketId}
+rules,firestore.rules,1944,allow get:
+rules,firestore.rules,1946,allow list:
+rules,firestore.rules,1948,allow create:
+rules,firestore.rules,1958,allow update:
+rules,firestore.rules,1972,allow delete:
+rules,firestore.rules,1976,match /investmentInquiries/{inquiryId}
+rules,firestore.rules,1977,allow get:
+rules,firestore.rules,1979,allow list:
+rules,firestore.rules,1981,allow create:
+rules,firestore.rules,1991,allow update:
+rules,firestore.rules,2002,allow delete:
+rules,firestore.rules,2006,match /workOrders/{workOrderId}
+rules,firestore.rules,2007,allow get:
+rules,firestore.rules,2008,allow list:
+rules,firestore.rules,2009,allow create:
+rules,firestore.rules,2015,allow update:
+rules,firestore.rules,2024,allow delete:
+rules,firestore.rules,2028,match /invoices/{invoiceId}
+rules,firestore.rules,2029,allow get:
+rules,firestore.rules,2031,allow list:
+rules,firestore.rules,2033,allow create:
+rules,firestore.rules,2039,allow update:
+rules,firestore.rules,2056,allow delete:
+rules,firestore.rules,2060,match /crmLeads/{leadId}
+rules,firestore.rules,2061,allow get:
+rules,firestore.rules,2062,allow list:
+rules,firestore.rules,2063,allow create:
+rules,firestore.rules,2069,allow update:
+rules,firestore.rules,2078,allow delete:
+rules,firestore.rules,2082,match /enquiries/{enquiryId}
+rules,firestore.rules,2083,allow get:
+rules,firestore.rules,2085,allow list:
+rules,firestore.rules,2087,allow create:
+rules,firestore.rules,2093,allow update:
+rules,firestore.rules,2110,allow delete:
+rules,firestore.rules,2114,match /platformRegistries/{registryId}
+rules,firestore.rules,2115,allow get:
+rules,firestore.rules,2116,allow list:
+rules,firestore.rules,2117,"allow create, update:"
+rules,firestore.rules,2120,allow delete:
+rules,firestore.rules,2124,match /partnerAccounts/{partnerId}
+rules,firestore.rules,2125,allow get:
+rules,firestore.rules,2127,allow list:
+rules,firestore.rules,2129,allow create:
+rules,firestore.rules,2140,allow update:
+rules,firestore.rules,2154,allow delete:
+rules,firestore.rules,2158,match /promotions/{promoId}
+rules,firestore.rules,2159,allow get:
+rules,firestore.rules,2160,allow list:
+rules,firestore.rules,2161,allow create:
+rules,firestore.rules,2165,allow update:
+rules,firestore.rules,2169,allow delete:
+rules,firestore.rules,2173,match /reviews/{reviewId}
+rules,firestore.rules,2174,allow get:
+rules,firestore.rules,2175,allow list:
+rules,firestore.rules,2176,allow create:
+rules,firestore.rules,2191,"allow update, delete:"
+rules,firestore.rules,2196,match /inventoryLocks/{lockId}
+rules,firestore.rules,2197,"allow get, list:"
+rules,firestore.rules,2198,allow create:
+rules,firestore.rules,2207,allow update:
+rules,firestore.rules,2208,allow delete:
+rules,firestore.rules,2214,match /users/{userId}/notifications/{noteId}
+rules,firestore.rules,2215,"allow get, list:"
+rules,firestore.rules,2216,allow update:
+rules,firestore.rules,2219,allow delete:
+rules,firestore.rules,2220,allow create:
+environment,server.ts,33,process.env.PORT
+environment,server.ts,39,process.env.APP_URL
+environment,server.ts,82,process.env.PAYMENT_SIGNING_SECRET
+environment,server.ts,85,process.env.NODE_ENV
+environment,server.ts,85,process.env.ALLOW_SIMULATED_PAYMENTS
+environment,server.ts,197,process.env.GEMINI_API_KEY
+API,server.ts,215,app.get('/api/public-config
+environment,server.ts,217,process.env.GOOGLE_MAPS_API_KEY
+API,server.ts,221,app.get('/healthz
+API,server.ts,234,app.post('/api/payments/session
+API,server.ts,329,app.post('/api/payments/confirm
+API,server.ts,389,app.get('/api/ical/:propertySlug
+API,server.ts,468,app.post('/api/gemini/chat
+API,server.ts,530,app.post('/api/gemini/investment
+environment,server.ts,608,process.env.NODE_ENV
+environment,server.ts,621,process.env.APP_URL
+API,server.ts,624,app.get('*
+function,server/analytics.ts,29,export function sanitizeEvent
+function,server/analytics.ts,49,export function registerAnalyticsRoutes
+API,server/analytics.ts,54,app.post('/api/events
+function,server/importFetch.ts,17,export function resolveImportUrl
+function,server/importFetch.ts,43,export function isAllowedImportHost
+function,server/importFetch.ts,60,export async function fetchImportSource
+function,server/ledger.ts,32,export function initLedger
+environment,server/ledger.ts,35,process.env.FIREBASE_SERVICE_ACCOUNT_JSON
+environment,server/ledger.ts,36,process.env.LEDGER_PROJECT_ID
+environment,server/ledger.ts,37,process.env.FIRESTORE_EMULATOR_HOST
+environment,server/ledger.ts,41,process.env.GOOGLE_APPLICATION_CREDENTIALS
+environment,server/ledger.ts,49,process.env.FIRESTORE_EMULATOR_HOST
+function,server/ledger.ts,62,export async function listApprovedProjectIds
+collection,server/ledger.ts,64,collection('properties
+function,server/ledger.ts,69,export async function getApprovedProjectSummary
+collection,server/ledger.ts,73,collection('properties
+function,server/ledger.ts,89,export async function recordAnalyticsEvent
+collection,server/ledger.ts,91,collection('analyticsEvents
+function,server/ledger.ts,95,export function ledgerActive
+environment,server/ledger.ts,113,process.env.STRIPE_SECRET_KEY
+environment,server/ledger.ts,118,process.env.ALLOW_SIMULATED_PAYMENTS
+environment,server/ledger.ts,119,process.env.ALLOW_SIMULATED_PAYMENTS
+environment,server/ledger.ts,120,process.env.NODE_ENV
+function,server/ledger.ts,124,export async function recordPaymentSession
+collection,server/ledger.ts,135,collection('paymentSessions
+collection,server/ledger.ts,170,collection('properties
+collection,server/ledger.ts,173,collection('properties
+collection,server/ledger.ts,173,collection('unitTypes
+collection,server/ledger.ts,194,collection('bookings
+collection,server/ledger.ts,221,collection('serviceTickets
+collection,server/ledger.ts,241,collection('bookings
+collection,server/ledger.ts,251,collection('properties
+collection,server/ledger.ts,260,collection('properties
+collection,server/ledger.ts,260,collection('unitTypes
+collection,server/ledger.ts,263,collection('bookings
+collection,server/ledger.ts,284,collection('invoices
+collection,server/ledger.ts,297,collection('invoices
+collection,server/ledger.ts,302,collection('bookings
+collection,server/ledger.ts,308,collection('users
+collection,server/ledger.ts,308,collection('notifications
+collection,server/ledger.ts,308,doc(`pay_${inv.id}
+collection,server/ledger.ts,320,collection('paymentSessions
+collection,server/ledger.ts,332,collection('invoices
+collection,server/ledger.ts,346,collection('platformRegistries
+collection,server/ledger.ts,346,doc('commissions
+collection,server/ledger.ts,354,collection('bookings
+collection,server/ledger.ts,363,collection('serviceTickets
+collection,server/ledger.ts,383,collection('partnerAccounts
+collection,server/ledger.ts,394,collection('paymentSessions
+collection,server/ledger.ts,439,collection('invoices
+collection,server/ledger.ts,446,collection('invoices
+collection,server/ledger.ts,470,collection('bookings
+collection,server/ledger.ts,473,collection('invoices
+collection,server/ledger.ts,475,collection('inventoryLocks
+collection,server/ledger.ts,489,collection('bookings
+function,server/ledger.ts,515,export async function handleStripeEvent
+collection,server/ledger.ts,517,collection('stripeEvents
+function,server/ledger.ts,552,export function registerStripeWebhook
+API,server/ledger.ts,554,app.post('/api/stripe/webhook
+environment,server/ledger.ts,555,process.env.STRIPE_WEBHOOK_SECRET
+function,server/ledger.ts,577,export function registerLedgerRoutes
+API,server/ledger.ts,578,app.get('/api/ledger/status
+API,server/ledger.ts,586,app.post('/api/ledger/settle
+API,server/ledger.ts,601,app.post('/api/ledger/pay
+environment,server/ledger.ts,613,process.env.APP_URL
+collection,server/ledger.ts,634,collection('paymentSessions
+API,server/ledger.ts,643,app.post('/api/import/fetch
+API,server/ledger.ts,663,app.post('/api/ledger/refund
+collection,server/ledger.ts,672,collection('invoices
+collection,server/ledger.ts,678,collection('paymentSessions
+collection,server/ledger.ts,704,collection('bookings
+collection,server/ledger.ts,706,collection('inventoryLocks
+collection,server/ledger.ts,719,collection('auditLog
+collection,server/ledger.ts,719,doc(`refund_${invoiceId}
+collection,server/ledger.ts,727,collection('users
+collection,server/ledger.ts,727,collection('notifications
+collection,server/ledger.ts,727,doc(`refund_${invoiceId}
+API,server/ledger.ts,750,app.post('/api/ledger/release
+collection,server/ledger.ts,758,collection('invoices
+collection,server/ledger.ts,776,collection('payouts
+collection,server/ledger.ts,785,collection('auditLog
+collection,server/ledger.ts,785,doc(`release_${invoiceId}
+collection,server/ledger.ts,794,collection('users
+collection,server/ledger.ts,794,collection('notifications
+collection,server/ledger.ts,794,doc(`payout_${invoiceId}
+collection,server/ledger.ts,815,collection('admins
+environment,server/ledger.ts,817,process.env.ADMIN_EMAILS
+collection,server/ledger.ts,826,collection('users
+collection,server/ledger.ts,826,collection('notifications
+collection,server/ledger.ts,839,collection('bookings
+collection,server/ledger.ts,856,collection('enquiries
+function,server/ledger.ts,891,export async function startLedger
+collection,server/ledger.ts,897,collection('appMeta
+collection,server/ledger.ts,897,doc('ledger
+environment,server/paymentConfig.ts,13,process.env.NODE_ENV
+function,server/paymentConfig.ts,25,export function thbPerUsd
+environment,server/paymentConfig.ts,26,process.env.THB_PER_USD
+function,server/paymentConfig.ts,30,export function bankWireDetails
+environment,server/paymentConfig.ts,31,process.env.BANK_WIRE_BANK_NAME
+environment,server/paymentConfig.ts,32,process.env.BANK_WIRE_SWIFT
+environment,server/paymentConfig.ts,33,process.env.BANK_WIRE_ACCOUNT_NAME
+environment,server/paymentConfig.ts,34,process.env.BANK_WIRE_ACCOUNT_NUMBER
+function,server/paymentConfig.ts,45,export function promptPayId
+function,server/paymentConfig.ts,49,export function publicPaymentRails
+function,server/prerender.ts,27,export function escapeHtml
+function,server/prerender.ts,43,export function normalizeRequest
+function,server/prerender.ts,69,export function renderPage
+function,server/prerender.ts,119,export function registerPrerender
+API,server/prerender.ts,125,app.get('/
+function,server/security.ts,4,export function securityHeaders
+environment,server/security.ts,5,process.env.NODE_ENV
+function,server/security.ts,25,export function createRateLimiter
+function,server/security.ts,58,export function clientIp
+function,server/seo.ts,12,export function buildRobots
+function,server/seo.ts,25,export function buildSitemap
+function,server/seo.ts,38,export function publicOrigin
+function,server/seo.ts,50,export function registerSeoRoutes
+API,server/seo.ts,55,app.get('/robots.txt
+API,server/seo.ts,58,app.get('/sitemap.xml
+function,src/assets/media.ts,85,export function resolveFloorplanImage
+function,src/assets/media.ts,101,export function resolveListingImage
+function,src/assets/media.ts,152,export function resolvePropertyGallery
+function,src/components/CaseAttachments.tsx,9,export function MessageAttachments
+function,src/components/CaseAttachments.tsx,30,export function AttachToCaseButton
+function,src/components/CheckoutSettlementPanel.tsx,39,export function resolvePromoDiscountPct
+function,src/components/CheckoutSettlementPanel.tsx,54,export async function verifyAndConfirmPayment
+environment,src/components/ContactActions.tsx,8,import.meta.env.VITE_TELEGRAM_HANDLE
+function,src/components/GoogleMapsLocationPicker.tsx,152,export function computeNearbyDistances
+function,src/components/studio/ProjectRulesStep.tsx,41,export function ProjectRulesStep
+function,src/currency.tsx,108,export function formatAmountWithMeta
+function,src/currency.tsx,135,export function formatAmountInCurrency
+function,src/currency.tsx,262,export function useCurrency
+function,src/data/seedCatalog.ts,338,export function buildSeedStays
+function,src/data/seedCatalog.ts,433,export function buildSeedProviders
+function,src/data/seedCatalog.ts,608,export function buildSeedCharters
+function,src/data/seedCatalog.ts,704,export function buildSeedInvestments
+function,src/data/seedCatalog.ts,777,export function buildDefaultRelocationTasks
+function,src/data/seedCatalog.ts,1862,export function buildSeedStructure
+function,src/data/seedCatalog.ts,1866,export function buildSeedProperties
+function,src/data/seedCatalog.ts,1871,export function buildSeedPropertyUnits
+function,src/data/seedCatalog.ts,1891,export function enrichProjectWithDefaults
+function,src/data/seedCatalog.ts,2013,export function buildSeedCatalogVerticals
+function,src/data/seedCatalog.ts,2139,export function buildSeedCatalogOfferings
+function,src/data/seedCatalog.ts,2468,export function buildSeedStaffRoster
+function,src/data/seedCatalog.ts,2688,export function buildDeveloperDirectory
+function,src/data/seedPaths.ts,18,export function seedDocumentPaths
+function,src/data/seedRu.ts,55,export function withSeedRu
+function,src/data/seedStructure.ts,110,export function applySeedStructure
+function,src/domain/authMessages.ts,2,export function describeSignInError
+function,src/domain/bulkUnits.ts,54,export function unitCodeFor
+function,src/domain/bulkUnits.ts,58,export function bulkUnitId
+function,src/domain/bulkUnits.ts,67,export function generateBulkUnits
+function,src/domain/bulkUnits.ts,115,export function parseUnitsCsv
+function,src/domain/buySearch.ts,45,export function isBuyCriteriaEmpty
+function,src/domain/buySearch.ts,51,export function isForSale
+function,src/domain/buySearch.ts,56,export function buyKindsOf
+function,src/domain/buySearch.ts,69,export function homeTypeOf
+function,src/domain/buySearch.ts,77,export function offersInstallment
+function,src/domain/buySearch.ts,83,export function matchesBuyCriteria
+function,src/domain/buySearch.ts,113,export function adviseRank
+function,src/domain/contactLinks.ts,30,export function buildContactMessage
+function,src/domain/contactLinks.ts,39,export function buildContactLinks
+function,src/domain/dealRoom.ts,27,export function statusesFor
+function,src/domain/dealRoom.ts,33,export function defaultStatusFor
+function,src/domain/dealRoom.ts,55,export function buildEntryBody
+function,src/domain/dealRoom.ts,88,export function localizedEntry
+function,src/domain/dealRoom.ts,95,export function sortEntries
+function,src/domain/dealRoom.ts,113,export function paymentSummary
+function,src/domain/dealRoom.ts,129,export function handoverProgress
+function,src/domain/dealRoom.ts,148,export function buyerStageIndex
+function,src/domain/dealRoom.ts,153,export function todayLocal
+function,src/domain/deals.ts,17,export function isOpenDeal
+function,src/domain/deals.ts,22,export function nextDealStages
+function,src/domain/deals.ts,28,export function canMoveDeal
+function,src/domain/deals.ts,32,export function advanceDeal
+function,src/domain/deals.ts,41,export function dealHoldsUnit
+function,src/domain/deals.ts,53,export function constructionRank
+function,src/domain/deals.ts,68,export function quarterKey
+function,src/domain/deals.ts,77,export function deriveProjectStatus
+function,src/domain/deals.ts,97,export function unitsLeft
+function,src/domain/deals.ts,110,export function completeChain
+function,src/domain/deals.ts,138,export function buildDealBody
+function,src/domain/deals.ts,166,export function buildDeveloperBody
+function,src/domain/legacyMigration.ts,14,export function migratedProjectId
+function,src/domain/legacyMigration.ts,19,export function hideMigrated
+function,src/domain/legacyMigration.ts,37,export function stayToProject
+function,src/domain/legacyMigration.ts,96,export function investmentToProject
+function,src/domain/localize.ts,4,export function pickText
+function,src/domain/localize.ts,8,export function pickList
+function,src/domain/localize.ts,15,export function lacksRussian
+function,src/domain/pageMeta.ts,10,export function pageMeta
+function,src/domain/pricing.ts,16,export function minimumLongStayTotal
+function,src/domain/pricing.ts,23,export function minimumShortStayTotal
+function,src/domain/pricing.ts,47,export function discountWithinSession
+function,src/domain/pricing.ts,59,export function splitIsConsistent
+function,src/domain/pricing.ts,68,export function rentalVertical
+function,src/domain/pricing.ts,77,export function expectedCommissionPct
+function,src/domain/pricing.ts,84,export function commissionIsSufficient
+function,src/domain/projectContent.ts,44,export function becomesOwnerAt
+function,src/domain/projectContent.ts,51,export function isOfferActive
+function,src/domain/projectContent.ts,64,export function visibleUpdates
+function,src/domain/projectContent.ts,72,export function activeOffers
+function,src/domain/projectContent.ts,77,export function feedWithoutOffers
+function,src/domain/projectContent.ts,82,export function localizedPost
+function,src/domain/projectContent.ts,91,export function phaseStageProposal
+function,src/domain/projectContent.ts,127,export function buildPostBody
+function,src/domain/projectContent.ts,154,export function buildDocumentBody
+function,src/domain/projectContent.ts,175,export function buildOwnerBody
+function,src/domain/projectContent.ts,183,export function batchIdFor
+function,src/domain/projectReadiness.ts,43,export function checkProjectReadiness
+function,src/domain/propertyBodies.ts,38,export function cleanLegal
+function,src/domain/propertyBodies.ts,68,export function unitExtrasFor
+function,src/domain/propertyBodies.ts,108,export function buildPhaseBody
+function,src/domain/propertyBodies.ts,124,export function buildBuildingBody
+function,src/domain/propertyBodies.ts,150,export function buildResaleUnitBody
+function,src/domain/realEstate.ts,39,export function stayBand
+function,src/domain/realEstate.ts,46,export function minAllowedStayDays
+function,src/domain/realEstate.ts,52,export function stayRange
+function,src/domain/realEstate.ts,69,export function rangesOverlap
+function,src/domain/realEstate.ts,80,export function checkRentOffer
+function,src/domain/realEstate.ts,93,export function minRentStayDays
+function,src/domain/realEstate.ts,99,export function dealModesFromOffers
+function,src/domain/realEstate.ts,109,export function leaseNeedsRegistration
+function,src/domain/realEstate.ts,113,export function quotaUsedPct
+function,src/domain/realEstate.ts,117,export function quotaRemainingSqm
+function,src/domain/realEstate.ts,122,export function canBuyCondoFreehold
+function,src/domain/realEstate.ts,130,export function foreignTenureOptions
+function,src/domain/realEstate.ts,157,export function estimatePurchaseCosts
+function,src/domain/realEstate.ts,189,export function offerMatchesIntent
+function,src/domain/realEstate.ts,197,export function offersForIntent
+function,src/domain/realEstate.ts,201,export function saleOfferTenures
+function,src/domain/realEstate.ts,210,export function offersFromPrices
+function,src/domain/realEstate.ts,244,export function unitKindFor
+function,src/domain/rentalOnboarding.ts,11,export function canStartRentalOnboarding
+function,src/domain/rentalOnboarding.ts,16,export function techPassportFor
+function,src/domain/rentalOnboarding.ts,28,export function rentalSteps
+function,src/domain/rentalOnboarding.ts,37,export function listingInputFromUnit
+function,src/domain/unitImport.ts,53,export function autoMapColumns
+function,src/domain/unitImport.ts,74,export function parseDelimited
+function,src/domain/unitImport.ts,109,export function detectHeaderRow
+function,src/domain/unitImport.ts,124,export function normalizeStatus
+function,src/domain/unitImport.ts,133,export function parsePrice
+function,src/domain/unitImport.ts,179,export function rowsFromTable
+function,src/domain/unitImport.ts,281,export function salePriceOf
+function,src/domain/unitImport.ts,287,export function withSalePrice
+function,src/domain/unitImport.ts,302,export function diffUnits
+function,src/domain/unitImport.ts,386,export function applicableChanges
+function,src/domain/unitImport.ts,393,export function dataAsOf
+function,src/domain/unitImport.ts,400,export function daysSince
+function,src/domain/unitImport.ts,408,export function heldUnitIdsFrom
+function,src/domain/unitImport.ts,417,export function journalLines
+function,src/domain/unitListing.ts,39,export function listingId
+function,src/domain/unitListing.ts,63,export function buildListingBody
+function,src/firebase.ts,14,export function isBootstrappedAdmin
+function,src/firebase.ts,44,export function handleFirestoreError
+function,src/firebase.ts,79,export function humanizeFirestoreError
+function,src/firebase.ts,103,export async function testConnection
+collection,src/firebase.ts,105,"doc(db, 'test"
+function,src/i18n.tsx,40,export function LanguageProvider
+function,src/i18n.tsx,72,export function useLanguage
+function,src/i18n.tsx,117,export function matchesBilingualQuery
+function,src/i18n.tsx,149,export function formatRuDate
+function,src/i18n.tsx,185,export function translateAmenity
+function,src/i18n.tsx,196,export function localizeDestinationName
+function,src/i18n.tsx,205,export function localizeDestinationCountry
+function,src/services/demoPurge.ts,12,export async function purgeDemoCatalog
+function,src/services/firestoreService.ts,96,export function sanitizeId
+function,src/services/firestoreService.ts,107,export async function checkCatalogSeeded
+collection,src/services/firestoreService.ts,110,"doc(db, 'appMeta"
+function,src/services/firestoreService.ts,118,export async function seedProductionCatalog
+collection,src/services/firestoreService.ts,124,"doc(db, 'destinations"
+collection,src/services/firestoreService.ts,131,"doc(db, 'stays"
+collection,src/services/firestoreService.ts,139,"doc(db, 'serviceProviders"
+collection,src/services/firestoreService.ts,147,"doc(db, 'investmentProperties"
+collection,src/services/firestoreService.ts,155,"doc(db, 'charters"
+collection,src/services/firestoreService.ts,163,"doc(db, 'properties"
+collection,src/services/firestoreService.ts,172,"doc(db, 'properties"
+collection,src/services/firestoreService.ts,179,"doc(db, 'properties"
+collection,src/services/firestoreService.ts,186,"doc(db, 'properties"
+collection,src/services/firestoreService.ts,193,"doc(db, 'properties"
+collection,src/services/firestoreService.ts,201,"doc(db, 'catalogVerticals"
+collection,src/services/firestoreService.ts,209,"doc(db, 'catalogOfferings"
+collection,src/services/firestoreService.ts,217,"doc(db, 'staffRoster"
+collection,src/services/firestoreService.ts,223,"doc(db, 'appMeta"
+function,src/services/firestoreService.ts,235,export async function ensureUserAccount
+collection,src/services/firestoreService.ts,247,"doc(db, 'users"
+collection,src/services/firestoreService.ts,248,"doc(db, 'users"
+collection,src/services/firestoreService.ts,254,"doc(db, 'admins"
+collection,src/services/firestoreService.ts,318,"doc(db, 'users"
+collection,src/services/firestoreService.ts,333,"doc(db, 'crmLeads"
+collection,src/services/firestoreService.ts,354,"collection(db, 'users"
+collection,src/services/firestoreService.ts,371,"doc(db, 'users"
+collection,src/services/firestoreService.ts,384,"collection(db, 'users"
+collection,src/services/firestoreService.ts,385,"collection(db, 'users"
+collection,src/services/firestoreService.ts,386,"collection(db, 'bookings"
+collection,src/services/firestoreService.ts,387,"collection(db, 'serviceTickets"
+collection,src/services/firestoreService.ts,388,"collection(db, 'investmentProperties"
+function,src/services/firestoreService.ts,457,export async function fetchDestinations
+collection,src/services/firestoreService.ts,459,"collection(db, 'destinations"
+function,src/services/firestoreService.ts,507,export async function fetchStays
+function,src/services/firestoreService.ts,518,export async function fetchServiceProviders
+function,src/services/firestoreService.ts,529,export async function fetchInvestmentProperties
+function,src/services/firestoreService.ts,540,export async function fetchCharters
+function,src/services/firestoreService.ts,552,export async function fetchOperationalRecords
+collection,src/services/firestoreService.ts,567,"collection(db, 'bookings"
+collection,src/services/firestoreService.ts,568,"collection(db, 'bookings"
+collection,src/services/firestoreService.ts,571,"collection(db, 'bookings"
+collection,src/services/firestoreService.ts,573,"collection(db, 'serviceTickets"
+collection,src/services/firestoreService.ts,574,"collection(db, 'serviceTickets"
+collection,src/services/firestoreService.ts,578,"collection(db, 'serviceTickets"
+collection,src/services/firestoreService.ts,581,"collection(db, 'investmentInquiries"
+collection,src/services/firestoreService.ts,583,"collection(db, 'investmentInquiries"
+collection,src/services/firestoreService.ts,589,"collection(db, 'investmentInquiries"
+collection,src/services/firestoreService.ts,595,"collection(db, 'invoices"
+collection,src/services/firestoreService.ts,596,"collection(db, 'invoices"
+collection,src/services/firestoreService.ts,599,"collection(db, 'invoices"
+collection,src/services/firestoreService.ts,601,"collection(db, 'workOrders"
+collection,src/services/firestoreService.ts,602,"collection(db, 'workOrders"
+collection,src/services/firestoreService.ts,604,"collection(db, 'crmLeads"
+collection,src/services/firestoreService.ts,605,"collection(db, 'crmLeads"
+function,src/services/firestoreService.ts,638,export async function createStayBooking
+collection,src/services/firestoreService.ts,687,"doc(db, 'bookings"
+collection,src/services/firestoreService.ts,717,"doc(db, 'invoices"
+collection,src/services/firestoreService.ts,743,"doc(db, 'users"
+collection,src/services/firestoreService.ts,755,"doc(db, 'users"
+collection,src/services/firestoreService.ts,769,"doc(db, 'crmLeads"
+function,src/services/firestoreService.ts,791,export async function createCharterBooking
+collection,src/services/firestoreService.ts,840,"doc(db, 'bookings"
+collection,src/services/firestoreService.ts,872,"doc(db, 'invoices"
+collection,src/services/firestoreService.ts,898,"doc(db, 'users"
+collection,src/services/firestoreService.ts,905,"doc(db, 'crmLeads"
+function,src/services/firestoreService.ts,925,export async function createServiceOrder
+collection,src/services/firestoreService.ts,978,"doc(db, 'serviceTickets"
+collection,src/services/firestoreService.ts,1001,"doc(db, 'invoices"
+collection,src/services/firestoreService.ts,1029,"doc(db, 'users"
+function,src/services/firestoreService.ts,1042,export async function completeServiceOrderAndReleaseEscrow
+collection,src/services/firestoreService.ts,1052,"doc(db, 'serviceTickets"
+collection,src/services/firestoreService.ts,1058,"doc(db, 'invoices"
+collection,src/services/firestoreService.ts,1065,"doc(db, 'users"
+function,src/services/firestoreService.ts,1081,export async function releaseBookingEscrow
+collection,src/services/firestoreService.ts,1090,"doc(db, 'bookings"
+collection,src/services/firestoreService.ts,1099,"doc(db, 'invoices"
+function,src/services/firestoreService.ts,1111,export async function settleUnpaidInvoice
+collection,src/services/firestoreService.ts,1129,"doc(db, 'invoices"
+collection,src/services/firestoreService.ts,1137,"doc(db, 'users"
+function,src/services/firestoreService.ts,1150,export async function cancelBookingAndProcessRefund
+collection,src/services/firestoreService.ts,1161,"doc(db, 'bookings"
+collection,src/services/firestoreService.ts,1175,"doc(db, 'invoices"
+collection,src/services/firestoreService.ts,1182,"doc(db, 'users"
+function,src/services/firestoreService.ts,1197,export async function issueInvoiceRefundOrRelease
+collection,src/services/firestoreService.ts,1213,"doc(db, 'invoices"
+collection,src/services/firestoreService.ts,1220,"doc(db, 'users"
+function,src/services/firestoreService.ts,1236,export async function createInvestmentInquiry
+collection,src/services/firestoreService.ts,1261,"doc(db, 'investmentInquiries"
+collection,src/services/firestoreService.ts,1280,"doc(db, 'crmLeads"
+function,src/services/firestoreService.ts,1294,export async function updateInvestmentInquiryStatus
+collection,src/services/firestoreService.ts,1301,"doc(db, 'investmentInquiries"
+collection,src/services/firestoreService.ts,1306,"doc(db, 'investmentProperties"
+function,src/services/firestoreService.ts,1318,export async function createStayListing
+collection,src/services/firestoreService.ts,1326,"doc(db, 'stays"
+function,src/services/firestoreService.ts,1352,export async function updateStayOtaSync
+collection,src/services/firestoreService.ts,1357,"doc(db, 'stays"
+function,src/services/firestoreService.ts,1366,export async function createServiceProviderListing
+collection,src/services/firestoreService.ts,1375,"doc(db, 'serviceProviders"
+function,src/services/firestoreService.ts,1396,export async function createInvestmentPropertyListing
+collection,src/services/firestoreService.ts,1404,"doc(db, 'investmentProperties"
+function,src/services/firestoreService.ts,1429,export async function createCharterListing
+collection,src/services/firestoreService.ts,1438,"doc(db, 'charters"
+function,src/services/firestoreService.ts,1461,export async function moderateListing
+function,src/services/firestoreService.ts,1487,export async function createWorkOrder
+collection,src/services/firestoreService.ts,1497,"doc(db, 'workOrders"
+function,src/services/firestoreService.ts,1514,export async function completeWorkOrder
+collection,src/services/firestoreService.ts,1516,"doc(db, 'workOrders"
+function,src/services/firestoreService.ts,1526,export async function updateUserIdentityProfile
+collection,src/services/firestoreService.ts,1539,"doc(db, 'users"
+collection,src/services/firestoreService.ts,1543,"doc(db, 'users"
+collection,src/services/firestoreService.ts,1551,"doc(db, 'crmLeads"
+function,src/services/firestoreService.ts,1563,export async function updateUserPreferences
+collection,src/services/firestoreService.ts,1586,"doc(db, 'users"
+function,src/services/firestoreService.ts,1595,export async function switchUserActiveRole
+collection,src/services/firestoreService.ts,1613,"doc(db, 'users"
+collection,src/services/firestoreService.ts,1617,"doc(db, 'users"
+function,src/services/firestoreService.ts,1628,export async function toggleProfileRole
+collection,src/services/firestoreService.ts,1643,"doc(db, 'users"
+function,src/services/firestoreService.ts,1652,export async function uploadKycDoc
+collection,src/services/firestoreService.ts,1675,"doc(db, 'users"
+collection,src/services/firestoreService.ts,1706,"doc(db, 'users"
+collection,src/services/firestoreService.ts,1710,"doc(db, 'users"
+function,src/services/firestoreService.ts,1721,export async function approveKycDoc
+collection,src/services/firestoreService.ts,1725,"doc(db, 'users"
+collection,src/services/firestoreService.ts,1732,"collection(db, 'users"
+collection,src/services/firestoreService.ts,1741,"doc(db, 'users"
+collection,src/services/firestoreService.ts,1745,"doc(db, 'users"
+function,src/services/firestoreService.ts,1755,export async function rejectKycDoc
+collection,src/services/firestoreService.ts,1763,"doc(db, 'users"
+collection,src/services/firestoreService.ts,1770,"collection(db, 'users"
+collection,src/services/firestoreService.ts,1779,"doc(db, 'users"
+collection,src/services/firestoreService.ts,1783,"doc(db, 'users"
+function,src/services/firestoreService.ts,1793,export async function fetchPendingKycUsers
+collection,src/services/firestoreService.ts,1795,"collection(db, 'users"
+collection,src/services/firestoreService.ts,1807,"doc(db, 'users"
+collection,src/services/firestoreService.ts,1810,"collection(db, 'users"
+function,src/services/firestoreService.ts,1844,export async function toggleUserRelocationTask
+collection,src/services/firestoreService.ts,1851,"doc(db, 'users"
+function,src/services/firestoreService.ts,1860,export async function addUserRelocationTask
+collection,src/services/firestoreService.ts,1867,"doc(db, 'users"
+function,src/services/firestoreService.ts,1884,export async function updateCrmLeadPipelineStage
+collection,src/services/firestoreService.ts,1889,"doc(db, 'crmLeads"
+function,src/services/firestoreService.ts,1898,export async function saveDestinationPreset
+collection,src/services/firestoreService.ts,1901,"doc(db, 'destinations"
+function,src/services/firestoreService.ts,1927,export async function deleteListing
+function,src/services/firestoreService.ts,1945,export async function fetchPropertyComplexes
+function,src/services/firestoreService.ts,1956,export async function fetchPropertyUnits
+collection,src/services/firestoreService.ts,1960,"collection(db, 'properties"
+function,src/services/firestoreService.ts,1968,export async function createPropertyComplex
+collection,src/services/firestoreService.ts,2115,"doc(db, 'properties"
+collection,src/services/firestoreService.ts,2217,"doc(db, 'properties"
+function,src/services/firestoreService.ts,2249,export async function updatePropertyComplex
+collection,src/services/firestoreService.ts,2297,"doc(db, 'properties"
+collection,src/services/firestoreService.ts,2524,"doc(db, 'properties"
+collection,src/services/firestoreService.ts,2550,"doc(db, 'properties"
+function,src/services/firestoreService.ts,2561,export async function bookPropertyUnitRental
+collection,src/services/firestoreService.ts,2643,"doc(db, 'bookings"
+collection,src/services/firestoreService.ts,2680,"doc(db, 'invoices"
+collection,src/services/firestoreService.ts,2707,"doc(db, 'users"
+collection,src/services/firestoreService.ts,2718,"doc(db, 'crmLeads"
+function,src/services/firestoreService.ts,2739,export async function createPropertyPurchaseInquiry
+collection,src/services/firestoreService.ts,2760,"doc(db, 'investmentInquiries"
+collection,src/services/firestoreService.ts,2782,"doc(db, 'crmLeads"
+collection,src/services/firestoreService.ts,2816,"doc(db, 'deals"
+function,src/services/firestoreService.ts,2826,export async function fetchCatalogVerticals
+collection,src/services/firestoreService.ts,2829,"collection(db, 'catalogVerticals"
+collection,src/services/firestoreService.ts,2830,"collection(db, 'catalogVerticals"
+function,src/services/firestoreService.ts,2840,export async function upsertCatalogVertical
+collection,src/services/firestoreService.ts,2844,"doc(db, 'catalogVerticals"
+collection,src/services/firestoreService.ts,2868,"doc(db, 'catalogVerticals"
+collection,src/services/firestoreService.ts,2870,"doc(db, 'catalogVerticals"
+function,src/services/firestoreService.ts,2880,export async function fetchCatalogOfferings
+function,src/services/firestoreService.ts,2891,export async function createCatalogOffering
+collection,src/services/firestoreService.ts,2899,"doc(db, 'catalogOfferings"
+function,src/services/firestoreService.ts,2926,export async function bookCatalogOffering
+collection,src/services/firestoreService.ts,2997,"doc(db, 'serviceTickets"
+collection,src/services/firestoreService.ts,3020,"doc(db, 'users"
+collection,src/services/firestoreService.ts,3027,"doc(db, 'bookings"
+collection,src/services/firestoreService.ts,3062,"doc(db, 'users"
+collection,src/services/firestoreService.ts,3069,"doc(db, 'crmLeads"
+collection,src/services/firestoreService.ts,3075,"doc(db, 'invoices"
+function,src/services/firestoreService.ts,3110,export async function fetchStaffRoster
+collection,src/services/firestoreService.ts,3112,"collection(db, 'staffRoster"
+function,src/services/firestoreService.ts,3119,export async function updateStaffShiftStatus
+collection,src/services/firestoreService.ts,3124,"doc(db, 'staffRoster"
+function,src/services/firestoreService.ts,3133,export async function fetchEmergencyRequests
+collection,src/services/firestoreService.ts,3140,"collection(db, 'emergencyRequests"
+collection,src/services/firestoreService.ts,3141,"collection(db, 'emergencyRequests"
+function,src/services/firestoreService.ts,3149,export async function createEmergencyRequest
+collection,src/services/firestoreService.ts,3166,"doc(db, 'emergencyRequests"
+function,src/services/firestoreService.ts,3190,export async function dispatchEmergencyRequest
+collection,src/services/firestoreService.ts,3210,"doc(db, 'emergencyRequests"
+function,src/services/firestoreService.ts,3216,export async function cancelOwnEmergencyRequest
+collection,src/services/firestoreService.ts,3218,"doc(db, 'emergencyRequests"
+function,src/services/firestoreService.ts,3228,export async function fetchCustomerEnquiries
+collection,src/services/firestoreService.ts,3235,"collection(db, 'enquiries"
+collection,src/services/firestoreService.ts,3239,"collection(db, 'enquiries"
+collection,src/services/firestoreService.ts,3240,"collection(db, 'enquiries"
+function,src/services/firestoreService.ts,3255,export async function createCustomerEnquiry
+collection,src/services/firestoreService.ts,3289,"doc(db, 'enquiries"
+function,src/services/firestoreService.ts,3332,export async function replyToCustomerEnquiry
+collection,src/services/firestoreService.ts,3346,"doc(db, 'enquiries"
+function,src/services/firestoreService.ts,3352,export async function appendEnquiryMessage
+collection,src/services/firestoreService.ts,3370,"doc(db, 'enquiries"
+collection,src/services/firestoreService.ts,3417,"doc(db, 'enquiries"
+function,src/services/firestoreService.ts,3424,export async function fetchPlatformRegistries
+collection,src/services/firestoreService.ts,3428,"doc(db, 'platformRegistries"
+collection,src/services/firestoreService.ts,3429,"doc(db, 'platformRegistries"
+collection,src/services/firestoreService.ts,3430,"doc(db, 'platformRegistries"
+function,src/services/firestoreService.ts,3462,export async function saveCanonicalCurrenciesRegistry
+collection,src/services/firestoreService.ts,3467,"doc(db, 'platformRegistries"
+function,src/services/firestoreService.ts,3478,export async function saveCanonicalTaxonomiesRegistry
+collection,src/services/firestoreService.ts,3482,"doc(db, 'platformRegistries"
+function,src/services/firestoreService.ts,3505,export async function saveCanonicalCommissionsRegistry
+collection,src/services/firestoreService.ts,3509,"doc(db, 'platformRegistries"
+function,src/services/firestoreService.ts,3533,export async function fetchPartnerAccounts
+collection,src/services/firestoreService.ts,3540,"collection(db, 'partnerAccounts"
+collection,src/services/firestoreService.ts,3541,"collection(db, 'partnerAccounts"
+function,src/services/firestoreService.ts,3549,export async function submitPartnerApplication
+collection,src/services/firestoreService.ts,3568,"doc(db, 'partnerAccounts"
+function,src/services/firestoreService.ts,3602,export async function updatePartnerAccountAdmin
+collection,src/services/firestoreService.ts,3613,"doc(db, 'partnerAccounts"
+collection,src/services/firestoreService.ts,3634,"doc(db, 'users"
+collection,src/services/firestoreService.ts,3661,"doc(db, 'users"
+function,src/services/firestoreService.ts,3681,export async function fetchPromotions
+collection,src/services/firestoreService.ts,3684,"collection(db, 'promotions"
+collection,src/services/firestoreService.ts,3685,"collection(db, 'promotions"
+function,src/services/firestoreService.ts,3695,export async function upsertPromotion
+collection,src/services/firestoreService.ts,3700,"doc(db, 'promotions"
+collection,src/services/firestoreService.ts,3724,"doc(db, 'promotions"
+collection,src/services/firestoreService.ts,3726,"doc(db, 'promotions"
+function,src/services/firestoreService.ts,3737,export async function deletePromotion
+collection,src/services/firestoreService.ts,3740,"doc(db, 'promotions"
+function,src/services/firestoreService.ts,3746,export async function confirmPartnerCalendarBooking
+collection,src/services/firestoreService.ts,3760,"doc(db, 'bookings"
+function,src/services/firestoreService.ts,3767,export async function fetchReviews
+collection,src/services/firestoreService.ts,3769,"collection(db, 'reviews"
+function,src/services/firestoreService.ts,3776,export async function createVerifiedReview
+collection,src/services/firestoreService.ts,3794,"doc(db, 'reviews"
+function,src/services/firestoreService.ts,3817,export async function saveCatalogTranslation
+function,src/services/inventory.ts,37,export function inventoryResourceId
+function,src/services/inventory.ts,46,export function nightsFor
+collection,src/services/inventory.ts,62,"collection(db, 'inventoryLocks"
+function,src/services/inventory.ts,73,export async function fetchFullyBookedNights
+function,src/services/inventory.ts,88,export async function stageInventoryLocks
+collection,src/services/inventory.ts,108,"doc(db, 'inventoryLocks"
+function,src/services/inventory.ts,120,export async function releaseInventoryLocks
+collection,src/services/inventory.ts,122,"collection(db, 'inventoryLocks"
+function,src/services/inventory.ts,129,export function isPermissionConflict
+function,src/services/inventory.ts,138,export async function fetchResourcesLockedOn
+collection,src/services/inventory.ts,140,"collection(db, 'inventoryLocks"
+function,src/services/ledgerClient.ts,11,export function loadLedgerMode
+collection,src/services/ledgerClient.ts,13,"doc(db, 'appMeta"
+function,src/services/ledgerClient.ts,21,export function ledgerEnforced
+function,src/services/ledgerClient.ts,25,export async function authHeaders
+function,src/services/ledgerClient.ts,47,export function onSettlement
+function,src/services/ledgerClient.ts,53,export async function settleWithLedger
+function,src/services/ledgerClient.ts,70,export async function payWithStripe
+function,src/services/ledgerClient.ts,82,export async function settleEscrowOnServer
+function,src/services/legacyMigrationService.ts,18,export async function migrateLegacyListings
+collection,src/services/legacyMigrationService.ts,22,"collection(db, 'stays"
+collection,src/services/legacyMigrationService.ts,23,"collection(db, 'investmentProperties"
+collection,src/services/legacyMigrationService.ts,24,"collection(db, 'properties"
+collection,src/services/legacyMigrationService.ts,36,"doc(db, 'properties"
+collection,src/services/legacyMigrationService.ts,41,"doc(db, 'properties"
+environment,src/services/mapsKey.ts,8,import.meta.env.VITE_GOOGLE_MAPS_API_KEY
+function,src/services/mapsKey.ts,21,export function useMapsApiKey
+function,src/services/paymentRails.ts,46,export function usePaymentRails
+function,src/services/projectChain.ts,23,export async function fetchDevelopers
+collection,src/services/projectChain.ts,30,"collection(db, 'developers"
+function,src/services/projectChain.ts,37,export async function saveDeveloper
+collection,src/services/projectChain.ts,44,"doc(db, 'developers"
+collection,src/services/projectChain.ts,48,"doc(db, 'developers"
+function,src/services/projectChain.ts,56,export async function deleteDeveloper
+collection,src/services/projectChain.ts,58,"doc(db, 'developers"
+function,src/services/projectChain.ts,68,export async function fetchProjectUpdates
+collection,src/services/projectChain.ts,70,"collection(db, 'properties"
+function,src/services/projectChain.ts,82,export async function addProjectPost
+collection,src/services/projectChain.ts,96,"doc(db, 'properties"
+collection,src/services/projectChain.ts,103,"doc(db, 'properties"
+function,src/services/projectChain.ts,115,export async function deleteProjectUpdate
+collection,src/services/projectChain.ts,117,"doc(db, 'properties"
+function,src/services/projectChain.ts,123,export async function fetchProjectDocuments
+collection,src/services/projectChain.ts,125,"collection(db, 'properties"
+function,src/services/projectChain.ts,134,export async function addProjectDocument
+collection,src/services/projectChain.ts,141,"doc(db, 'properties"
+function,src/services/projectChain.ts,152,export async function deleteProjectDocument
+collection,src/services/projectChain.ts,154,"doc(db, 'properties"
+function,src/services/projectChain.ts,161,export async function fetchIsProjectOwner
+collection,src/services/projectChain.ts,163,"doc(db, 'properties"
+function,src/services/projectChain.ts,171,export async function fetchDeals
+collection,src/services/projectChain.ts,173,"collection(db, 'deals"
+function,src/services/projectChain.ts,186,export async function moveDeal
+collection,src/services/projectChain.ts,191,"doc(db, 'deals"
+collection,src/services/projectChain.ts,198,"doc(db, 'properties"
+function,src/services/projectChain.ts,217,export async function fetchDealEntries
+collection,src/services/projectChain.ts,219,"collection(db, 'deals"
+function,src/services/projectChain.ts,227,export async function addDealEntry
+collection,src/services/projectChain.ts,231,"doc(db, 'deals"
+function,src/services/projectChain.ts,238,export async function setDealEntryStatus
+collection,src/services/projectChain.ts,240,"doc(db, 'deals"
+function,src/services/projectChain.ts,247,export async function deleteDealEntry
+collection,src/services/projectChain.ts,249,"doc(db, 'deals"
+function,src/services/projectChain.ts,256,export async function fetchProjectById
+collection,src/services/projectChain.ts,258,"doc(db, 'properties"
+function,src/services/propertyStructure.ts,35,export async function stageStructure
+collection,src/services/propertyStructure.ts,42,"collection(db, 'properties"
+collection,src/services/propertyStructure.ts,43,"collection(db, 'properties"
+collection,src/services/propertyStructure.ts,53,"doc(db, 'properties"
+collection,src/services/propertyStructure.ts,57,"doc(db, 'properties"
+collection,src/services/propertyStructure.ts,64,"doc(db, 'properties"
+collection,src/services/propertyStructure.ts,68,"doc(db, 'properties"
+function,src/services/propertyStructure.ts,75,export async function stageResaleUnits
+collection,src/services/propertyStructure.ts,81,"collection(db, 'properties"
+collection,src/services/propertyStructure.ts,93,"doc(db, 'properties"
+collection,src/services/propertyStructure.ts,97,"doc(db, 'properties"
+function,src/services/propertyStructure.ts,100,export async function fetchPropertyStructure
+collection,src/services/propertyStructure.ts,104,"collection(db, 'properties"
+collection,src/services/propertyStructure.ts,105,"collection(db, 'properties"
+collection,src/services/propertyStructure.ts,106,"collection(db, 'properties"
+function,src/services/propertyStructure.ts,129,export async function writeBulkUnits
+collection,src/services/propertyStructure.ts,138,"collection(db, 'properties"
+collection,src/services/propertyStructure.ts,145,"doc(db, 'properties"
+function,src/services/realtime.ts,67,export function subscribeUserOps
+collection,src/services/realtime.ts,94,"collection(db, 'users"
+function,src/services/realtime.ts,103,export async function markNotificationRead
+collection,src/services/realtime.ts,104,"doc(db, 'users"
+function,src/services/unitImport.ts,44,export async function tableFromBytes
+function,src/services/unitImport.ts,54,export async function tableFromFile
+function,src/services/unitImport.ts,60,export async function tableFromLink
+function,src/services/unitImport.ts,76,export async function fetchImportSource
+collection,src/services/unitImport.ts,79,"doc(db, 'properties"
+function,src/services/unitImport.ts,86,export async function saveImportSource
+collection,src/services/unitImport.ts,92,"doc(db, 'properties"
+function,src/services/unitImport.ts,112,export async function fetchImportJournal
+collection,src/services/unitImport.ts,115,"collection(db, 'properties"
+function,src/services/unitImport.ts,148,export async function applyUnitImport
+collection,src/services/unitImport.ts,161,"doc(db, 'properties"
+collection,src/services/unitImport.ts,172,"doc(db, 'properties"
+collection,src/services/unitImport.ts,199,"doc(db, 'properties"
+collection,src/services/unitImport.ts,222,"doc(db, 'properties"
+collection,src/services/unitListings.ts,19,"collection(db, 'properties"
+function,src/services/unitListings.ts,22,export async function fetchApprovedListings
+function,src/services/unitListings.ts,31,export async function fetchMyListings
+function,src/services/unitListings.ts,41,export async function fetchAllListings
+function,src/services/unitListings.ts,51,export async function saveUnitListing
+collection,src/services/unitListings.ts,52,"doc(db, 'properties"
+function,src/services/unitListings.ts,67,export async function moderateListing
+collection,src/services/unitListings.ts,69,"doc(db, 'properties"
+function,src/services/unitListings.ts,78,export async function removeListing
+collection,src/services/unitListings.ts,80,"doc(db, 'properties"
+function,src/services/uploads.ts,28,export function formatSize
+function,src/services/uploads.ts,33,export function validateUpload
+function,src/services/uploads.ts,55,export async function uploadFile
+function,src/tripBundle.tsx,247,export function useTripBundle
+function,src/utils/analytics.ts,24,export function track
+function,src/utils/contactRouting.ts,19,export function generateUniquePropertyCode
+function,src/utils/contactRouting.ts,35,export function getPropertyDisplayCode
+function,src/utils/contactRouting.ts,58,export function buildAdminWhatsAppUrl
+function,src/utils/contactRouting.ts,65,export function buildAdminMailtoUrl
+function,src/utils/enumLabels.ts,104,export function enumLabel
+function,src/utils/enumLabels.ts,116,export function handoverLabel
+function,src/utils/enumLabels.ts,123,export function promoBadge
+function,src/utils/federatedSearch.ts,51,export function federatedSearch
+function,src/utils/platformRegistries.ts,99,export function buildDefaultPlatformRegistries
+function,src/utils/platformRegistries.ts,116,export function buildSeedPromotions
+function,src/utils/platformRegistries.ts,192,export function resolveCommission
+function,src/utils/platformRegistries.ts,237,export function isPromoActiveNow
+function,src/utils/platformRegistries.ts,245,export function getActivePromosForDestination
+function,src/utils/platformRegistries.ts,258,export function getBestPromoForTarget
+function,src/utils/platformRegistries.ts,273,export function getEffectiveCalendarOwnership
+function,src/utils/platformRegistries.ts,288,export function normalizeCanonicalCurrencies
+function,src/utils/platformRegistries.ts,363,export function resolveServiceGroup
+function,src/utils/pricingCalendar.ts,49,export function toIsoDate
+function,src/utils/pricingCalendar.ts,56,export function parseIsoDate
+function,src/utils/pricingCalendar.ts,62,export function addDaysToIso
+function,src/utils/pricingCalendar.ts,68,export function diffDaysIso
+function,src/utils/pricingCalendar.ts,75,export function enumerateNights
+function,src/utils/pricingCalendar.ts,84,export function getSeasonForIso
+function,src/utils/pricingCalendar.ts,92,export function isWeekendIso
+function,src/utils/pricingCalendar.ts,102,export function buildBookedDatesMap
+function,src/utils/pricingCalendar.ts,158,export function findOverrideForDate
+function,src/utils/pricingCalendar.ts,180,export function getCanonicalDayInfo
+function,src/utils/pricingCalendar.ts,302,export function calculateAirbnbStayQuote
+function,src/utils/pricingCalendar.ts,458,export function buildMonthGrid
+function,src/utils/pricingCalendar.ts,476,export function findDateRangeOverlap
+rules,storage.rules,7,match /b/{bucket}/o
+rules,storage.rules,15,match /users/{uid}/kyc/{scope}/{file}
+rules,storage.rules,16,"allow read, delete:"
+rules,storage.rules,17,allow create:
+rules,storage.rules,20,match /users/{uid}/attachments/{scope}/{file}
+rules,storage.rules,21,"allow read, delete:"
+rules,storage.rules,22,allow create:
+rules,storage.rules,26,match /listings/{uid}/{scope}/{file}
+rules,storage.rules,27,allow read:
+rules,storage.rules,28,allow delete:
+rules,storage.rules,29,allow create:
+rules,storage.rules,33,match /{everythingElse=**}
+rules,storage.rules,34,"allow read, write:"
+environment,tests/e2e/run.ts,4,process.env.E2E_PORT
+environment,tests/e2e/smoke.test.ts,10,process.env.E2E_BASE_URL
+environment,tests/e2e/smoke.test.ts,17,process.env.E2E_CHROMIUM
+environment,tests/e2e/smoke.test.ts,17,process.env.E2E_CHROMIUM
+environment,tests/ledger.test.ts,15,process.env.FIREBASE_AUTH_EMULATOR_HOST
+collection,tests/ledger.test.ts,49,doc(`bookings/${bookingId}
+collection,tests/ledger.test.ts,50,doc(`invoices/inv_${bookingId}
+collection,tests/ledger.test.ts,69,doc('stays/stay_1
+collection,tests/ledger.test.ts,97,doc('appMeta/ledger
+collection,tests/ledger.test.ts,113,doc(`invoices/inv_${bookingId}
+collection,tests/ledger.test.ts,114,doc(`bookings/${bookingId}
+collection,tests/ledger.test.ts,115,doc(`users/${uid}/notifications/pay_inv_${bookingId}
+collection,tests/ledger.test.ts,122,doc(`invoices/inv_${bookingId}
+collection,tests/ledger.test.ts,146,doc(`bookings/${bookingId}
+collection,tests/ledger.test.ts,150,doc(`invoices/inv_${bookingId}
+collection,tests/ledger.test.ts,157,doc('properties/prop_res
+collection,tests/ledger.test.ts,158,doc('properties/prop_res/unitTypes/ut_res
+collection,tests/ledger.test.ts,163,doc(`invoices/inv_${bookingId}
+collection,tests/ledger.test.ts,167,doc('properties/prop_lic
+collection,tests/ledger.test.ts,168,doc('properties/prop_lic/unitTypes/ut_one
+collection,tests/ledger.test.ts,169,doc('bookings/bk_taken
+collection,tests/ledger.test.ts,192,doc(`bookings/${bookingId}
+collection,tests/ledger.test.ts,196,doc(`invoices/inv_${bookingId}
+collection,tests/ledger.test.ts,204,doc('properties/prop_px
+collection,tests/ledger.test.ts,205,doc('properties/prop_px/unitTypes/ut_a
+collection,tests/ledger.test.ts,264,doc(`bookings/${bookingId}
+collection,tests/ledger.test.ts,265,doc(`invoices/inv_${bookingId}
+collection,tests/ledger.test.ts,280,doc(`invoices/inv_${bookingId}
+collection,tests/ledger.test.ts,281,doc(`paymentSessions/${sessionId}
+collection,tests/ledger.test.ts,290,doc(`invoices/inv_${bookingId}
+collection,tests/ledger.test.ts,299,doc(`bookings/${bookingId}
+collection,tests/ledger.test.ts,308,doc(`bookings/${bookingId}
+collection,tests/ledger.test.ts,309,doc(`invoices/inv_${bookingId}
+collection,tests/ledger.test.ts,310,doc(`inventoryLocks/stay_1__2027-09-0${id.length % 9}
+collection,tests/ledger.test.ts,311,doc(`paymentSessions/${sessionId}
+collection,tests/ledger.test.ts,319,doc(`invoices/${invoiceId}
+collection,tests/ledger.test.ts,323,doc(`admins/${uid}
+collection,tests/ledger.test.ts,328,doc(`invoices/${invoiceId}
+collection,tests/ledger.test.ts,329,doc(`bookings/${bookingId}
+collection,tests/ledger.test.ts,330,collection('inventoryLocks
+collection,tests/ledger.test.ts,331,doc(`auditLog/refund_${invoiceId}
+collection,tests/ledger.test.ts,340,doc(`invoices/${invoiceId}
+collection,tests/ledger.test.ts,349,doc(`bookings/${bookingId}
+collection,tests/ledger.test.ts,353,doc(`invoices/inv_${bookingId}
+collection,tests/ledger.test.ts,363,doc('properties/prop_cm
+collection,tests/ledger.test.ts,364,doc('properties/prop_cm/unitTypes/ut_cm
+collection,tests/ledger.test.ts,365,doc('partnerAccounts/pa_low
+collection,tests/ledger.test.ts,366,doc('partnerAccounts/pa_pending
+collection,tests/ledger.test.ts,390,doc('bookings/bk_c_cat
+collection,tests/ledger.test.ts,400,doc(`invoices/inv_${bookingId}
+collection,tests/ledger.test.ts,412,doc(`invoices/${invoiceId}
+collection,tests/ledger.test.ts,413,doc(`payouts/${invoiceId}
+collection,tests/ledger.test.ts,416,doc(`auditLog/release_${invoiceId}
+collection,tests/ledger.test.ts,422,doc(`invoices/${invoiceId}
+collection,tests/ledger.test.ts,428,doc(`invoices/${invoiceId}
+collection,tests/ledger.test.ts,429,doc(`admins/${uid}
+collection,tests/realEstate.test.ts,883,doc('d1
+collection,tests/realEstate.test.ts,883,doc('d2
+collection,tests/realEstate.test.ts,883,doc('d3
+collection,tests/realEstate.test.ts,884,doc('d1
+collection,tests/realEstate.test.ts,884,doc('d9
+collection,tests/realEstate.test.ts,885,doc('d1
+collection,tests/rules.test.ts,161,"doc(db, 'bookings"
+collection,tests/rules.test.ts,162,"doc(db, 'inventoryLocks"
+collection,tests/rules.test.ts,207,"doc(db, 'admins"
+collection,tests/rules.test.ts,208,"doc(db, 'serviceProviders"
+collection,tests/rules.test.ts,262,"doc(db, 'properties"
+collection,tests/rules.test.ts,263,"doc(db, 'properties"
+collection,tests/rules.test.ts,334,"doc(db, 'properties"
+collection,tests/rules.test.ts,341,"doc(db, 'properties"
+collection,tests/rules.test.ts,346,"doc(db, 'properties"
+collection,tests/rules.test.ts,349,"doc(db, 'properties"
+collection,tests/rules.test.ts,353,"doc(db, 'properties"
+collection,tests/rules.test.ts,378,"doc(db, 'properties"
+collection,tests/rules.test.ts,399,"doc(db, 'properties"
+collection,tests/rules.test.ts,404,"doc(db, 'properties"
+collection,tests/rules.test.ts,409,"doc(db, 'properties"
+collection,tests/rules.test.ts,470,"doc(db, 'properties"
+collection,tests/rules.test.ts,471,"doc(db, 'properties"
+collection,tests/rules.test.ts,495,"doc(db, 'stays"
+collection,tests/rules.test.ts,497,"doc(db, 'stays"
+collection,tests/rules.test.ts,799,"doc(db, 'properties"
+collection,tests/rules.test.ts,800,"doc(db, 'deals"
+collection,tests/rules.test.ts,828,"collection(db, 'deals"
+environment,vite.config.ts,32,process.env.DISABLE_HMR
+environment,vite.config.ts,34,process.env.DISABLE_HMR

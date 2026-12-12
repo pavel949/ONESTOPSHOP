@@ -1,0 +1,66 @@
+418513e 2026-12-11 Merge pull request #19 from pavel949/claude/confident-darwin-htl328
+508acff 2026-12-11 Home and funnel sweep: honest trust copy, no duplicate hero funnel, friendly sign-in failure, no personal mailbox on screen
+8b33386 2026-12-11 Merge pull request #18 from pavel949/claude/confident-darwin-htl328
+af6e9b8 2026-12-11 Launch blockers: one commission engine for stays and charters, booking commission snapshot, shell-mode payments
+c401a52 2026-12-11 U2: rent-page Buy shows ready homes only; server-side prerender of public pages and projects
+3f786de 2026-12-11 C4: rental onboarding after handover and per-unit tech passport
+21e4f2f 2026-12-11 Stage D: developer dropdown in studio + project readiness checklist
+5db19e3 2026-12-11 Merge pull request #17 from pavel949/claude/confident-darwin-htl328
+1737523 2026-12-11 P2 audit fixes: bundle split, sitemap/robots, funnel analytics, phone menu and 44px targets, rent page layers, browser tests in CI
+0d43634 2026-12-11 P1 audit fixes: honest payment/team claims, Russian catalog text, tab titles, project page order, contact address
+1afd73d 2026-12-11 Merge pull request #16 from pavel949/claude/confident-darwin-htl328
+be9ff63 2026-12-11 docs: product readiness audit (UX, copy, CTO)
+e1fb543 2026-12-11 Stage C3: buyer deal room with payments, construction news, meetings, documents and handover
+e2277b6 2026-12-11 Merge pull request #15 from pavel949/claude/confident-darwin-htl328
+931bc11 2026-12-11 Stage C2: import unit availability from xlsx, csv or a Google Sheet link
+fe922f7 2026-12-11 Merge pull request #14 from pavel949/claude/confident-darwin-htl328
+937b9aa 2026-12-11 Stage C1: one feed for news, reports, offers and documents, with owners-only content
+ee8039d 2026-12-11 Merge pull request #13 from pavel949/claude/confident-darwin-htl328
+f42b3d2 2026-12-11 Stage B: project page shows status, progress, payment plan, developer and one-tap contact
+146dbc6 2026-12-11 Merge pull request #12 from pavel949/claude/confident-darwin-htl328
+e817df5 2026-12-11 Stage A: developers, project progress feed and deals tie the chain together
+5c9bcd0 2026-12-11 Merge pull request #11 from pavel949/claude/confident-darwin-htl328
+7e29835 2026-12-11 Hero search v2: buy filters (multi-select), services quick pick, yacht date filter, all-markets overview
+eb8914c 2026-12-11 Merge pull request #10 from pavel949/claude/confident-darwin-htl328
+f2baa0a 2026-12-11 Hero search: tabs change the form and give instant feedback; server honours bootstrap admin
+252d1d5 2026-12-11 Merge pull request #9 from pavel949/claude/confident-darwin-htl328
+6ae0561 2026-12-11 Stage 2: server commission authority, escrow release + payout queue, admin refund via server
+6a7dcd5 2026-12-11 Merge pull request #8 from pavel949/claude/confident-darwin-htl328
+dcc40b7 2026-12-11 Document ADMIN_EMAILS and the expired webhook event
+cb916e5 2026-12-11 Stage 1: server-side price floor, discount/split checks, webhook amount+expiry, admin refund
+4771ebd 2026-12-11 Merge pull request #7 from pavel949/claude/confident-darwin-htl328
+767b786 2026-12-11 Phase 0 hardening: AI route protection, configurable payment rails, catalog pagination, demo catalog removal
+ede201b 2026-12-11 Add commercial readiness audit with prioritised launch plan
+7a0a9da 2026-12-11 Merge pull request #6 from pavel949/claude/confident-darwin-htl328
+187f473 2026-12-11 Show the preview catalog when Firestore is unreachable; seed structure on preview project pages
+744b8b3 2026-12-11 Merge pull request #5 from pavel949/claude/confident-darwin-htl328
+8d0a7f0 2026-12-11 Migrate legacy stays and investment properties into the unified project model
+0e8116d 2026-12-11 Owners can list their own apartment inside an existing project (moderated)
+5630154 2026-12-11 Bulk creation of units: floors x units grid and CSV, chunked idempotent writes
+ae25748 2026-12-11 Merge pull request #4 from pavel949/claude/confident-darwin-htl328
+ff6db8c 2026-12-11 Storefront: phase/building filters on project page, intent labels (stay / relocate / buy)
+64b69b3 2026-12-11 Project page: rules for foreigners (min stay, tenure options, purchase costs, phases and buildings with quota)
+13b2185 2026-12-11 Studio: legal/phases/buildings step; fix batch create of project + children in rules
+3c87466 2026-12-11 Merge remote-tracking branch 'origin/main' into claude/confident-darwin-htl328
+bdb72d5 2026-12-11 Real estate model: phases, buildings, units, offers and Thai legal rules
+c9deb29 2026-12-11 Merge pull request #3 from pavel949/claude/confident-darwin-htl328
+e9f82c4 2026-12-10 Russian copy: calm, friendly, competent voice across the app
+d93b50e 2026-12-10 Merge pull request #2 from pavel949/claude/confident-darwin-htl328
+1ad6638 2026-12-10 Add missing MarketplacePageHeader component
+2958be0 2026-12-10 CI, setup guide, and runtime Google Maps key
+6b21ec2 2026-12-10 Footer uses the same marketplace names as the header nav
+e052755 2026-12-10 One header anatomy across all five marketplace pages
+9fed697 2026-12-10 Cleaner marketplace pages: one currency picker, no supply CTAs for guests, Places in forms
+c01fe9b 2026-12-10 Home becomes a real front door; Rentals gets its own page; Back button works
+556f167 2026-12-10 Search every marketplace from the first screen
+9d4daf7 2026-12-10 One light theme: consoles, studio, project page, calendar, map, SOS, registries
+fc1a500 2026-12-10 Partner approval hands listings to the partner so requests reach their cabinet
+7a9f14f 2026-12-10 Real file uploads: KYC documents, listing photos and case attachments
+e7f1fd0 2026-12-10 Booking calendar shows nights other guests have locked and refuses ranges across them
+a457b01 2026-12-10 Live updates for bookings, invoices, cases and SOS; notification inbox
+24c3b45 2026-12-10 Move payment settlement and anti-overbooking to the server
+774c5d6 2026-12-10 Merge pull request #1 from pavel949/claude/confident-darwin-htl328
+828ee36 2026-12-10 Remove local agent tooling state from the repo and ignore it
+c9be271 2026-12-10 Fix bundle checkout & search wiring, close promo exploit, unify type scale, localize UI
+e680387 2026-12-10 feat: initialize Phuket One-Stop Abroad platform configuration and architecture
+c03df15 2026-12-10 Initial commit

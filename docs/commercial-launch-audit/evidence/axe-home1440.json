@@ -1,0 +1,10 @@
+[
+  [
+    "color-contrast",
+    "serious",
+    4,
+    [
+      ".rounded-lg.hover\\:bg-\\[\\#FAF8F4\\].py-1\\.5:nth-child(4) > .ml-1\\.5.text-\\[10px\\].text-\\[\\#8A929A\\]"
+    ]
+  ]
+]

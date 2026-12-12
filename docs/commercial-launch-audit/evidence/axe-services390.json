@@ -1,0 +1,18 @@
+[
+  [
+    "button-name",
+    "critical",
+    1,
+    [
+      ".pl-3\\.5"
+    ]
+  ],
+  [
+    "color-contrast",
+    "serious",
+    16,
+    [
+      ".tracking-\\[0\\.12em\\]"
+    ]
+  ]
+]

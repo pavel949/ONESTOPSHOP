@@ -1,0 +1,33 @@
+clientx profile true lead true
+service_enquiry stored
+service_enquiry stored
+property_question stored
+booking_inquiry stored
+rental_booking stored
+purchase_inquiry stored
+experience_enquiry stored
+life_situation stored
+partner_application stored
+records 9
+operatorx profile true lead true
+options [
+  'owner',      'provider',
+  'promos',     'verticals',
+  'partners',   'commissions',
+  'developers', 'crm',
+  'finance',    'admin',
+  'dispatch'
+]
+owner selected owner marker count 0 width 768
+provider selected provider marker count 0 width 768
+promos selected promos marker count 0 width 768
+verticals selected verticals marker count 0 width 768
+partners selected partners marker count 0 width 768
+commissions selected commissions marker count 0 width 768
+developers selected developers marker count 0 width 768
+crm selected crm marker count 0 width 768
+finance selected finance marker count 0 width 768
+admin selected admin marker count 9 width 768
+dispatch selected dispatch marker count 0 width 768
+replied 1
+stored 121 displayed 120
