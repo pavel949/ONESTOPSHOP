@@ -53,6 +53,9 @@ test('Paid service fulfillment is sequential, idempotent and separate from payou
       currencyCode: 'USD',
       confirmedBy: 'operator',
     });
+    await invoice.update({refundStartedAt:new Date()});
+    await assert.rejects(run('accept'));
+    await invoice.update({refundStartedAt:null});
     await assert.rejects(run('accept', 'buyer'));
     await assert.rejects(run('accept', 'other'));
     await assert.rejects(run('complete'));

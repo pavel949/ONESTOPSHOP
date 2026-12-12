@@ -1,3 +1,4 @@
+import { buildExperience, emptyExperience, experienceCategories } from '../domain/supplierExperience';
 import { experienceVertical } from '../domain/market';
 import { fetchResourcesLockedOn, inventoryResourceId } from '../services/inventory';
 import React, { useState, useMemo, useEffect } from 'react';
@@ -288,34 +289,13 @@ export default function ExperiencesAndCatalog({
   const [publishing, setPublishing] = useState(false);
   const [publishMsg, setPublishMsg] = useState<string | null>(null);
   const [publishError, setPublishError] = useState<string | null>(null);
-  const defaultVert = experienceVerticals[0]?.id || 'sea_programs';
-  const [newOff, setNewOff] = useState<{
-    verticalId: string;
-    subcategory: string;
-    title: string;
-    area: string;
-    pricingUnit: OfferingPricingUnit;
-    priceAmount: number;
-    durationLabel: string;
-    capacity: number;
-    description: string;
+  const [newOff, setNewOff] = useState<typeof emptyExperience & {
     customAttributes: Record<string, string | number | boolean>;
-  }>({
-    verticalId: defaultVert,
-    subcategory: experienceVerticals[0]?.subcategories?.[0] || 'Island Excursions',
-    title: '',
-    area: 'Ao Po Grand Marina',
-    pricingUnit: 'per_trip',
-    priceAmount: 950,
-    durationLabel: '6 Hours',
-    capacity: 12,
-    description: '',
-    customAttributes: {},
-  });
+  }>({ ...emptyExperience, customAttributes: {} });
 
   const activeVertical = experienceVerticals.find((v) => v.id === selectedVerticalId);
   const modalVertical =
-    experienceVerticals.find((v) => v.id === newOff.verticalId) || experienceVerticals[0];
+    experienceVerticals.find((v) => v.id === newOff.verticalId);
 
   const scopedOfferings = offerings.filter(
     (o) =>
@@ -560,27 +540,18 @@ export default function ExperiencesAndCatalog({
   const handleSubmitNewOffering = async (e: React.FormEvent) => {
     e.preventDefault();
     setPublishError(null);
-    if (!newOff.title.trim() || !newOff.description.trim()) {
-      setPublishError(t('Заполните название и описание.', 'Please fill in title and description.'));
+    if (publishing) return;
+    const input = buildExperience(newOff, experienceVerticals, destinationId, isAdmin, 'catalog');
+    const keys = Object.keys(newOff.customAttributes);
+    if (!input || keys.length > 12 || keys.some(key => !modalVertical?.attributeSchema.some(field => field.key === key))) {
+      setPublishError(t('Проверьте направление, подкатегорию и обязательные поля.',
+        'Check the category, subcategory and required fields.'));
       return;
     }
     setPublishing(true);
     try {
-      await onCreateOffering({
-        destinationId,
-        verticalId: newOff.verticalId,
-        subcategory: newOff.subcategory || 'Featured',
-        title: newOff.title.trim(),
-        area: newOff.area.trim() || destinationName,
-        pricingUnit: newOff.pricingUnit,
-        priceAmount: Number(newOff.priceAmount) || 150,
-        durationLabel: newOff.durationLabel.trim() || '3 Hours',
-        capacity: Number(newOff.capacity) || 6,
-        highlights: ['Island support', 'Instant Booking'],
-        customAttributes: newOff.customAttributes,
-        managedByInHouseTeam: isAdmin,
-        description: newOff.description.trim(),
-      });
+      await onCreateOffering({ ...input, customAttributes: newOff.customAttributes });
+      setNewOff({ ...emptyExperience, customAttributes: {} });
       setPublishMsg(
         isAdmin
           ? t('Впечатление опубликовано в каталоге.', 'Experience published live to catalog.')
@@ -617,13 +588,10 @@ export default function ExperiencesAndCatalog({
               if (!isAuthenticated) {
                 onRequireAuth();
               } else {
-                setNewOff((prev) => ({
-                  ...prev,
-                  verticalId:
-                    selectedVerticalId !== 'all'
-                      ? selectedVerticalId
-                      : experienceVerticals[0]?.id || 'sea_programs',
-                }));
+                setPublishError(null);
+                if (!newOff.verticalId && activeVertical) {
+                  setNewOff(prev => ({ ...prev, verticalId: activeVertical.id }));
+                }
                 setShowPublishModal(true);
               }
             }}
@@ -1537,7 +1505,7 @@ export default function ExperiencesAndCatalog({
               initial={{ scale: 0.97, y: 10 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
-              className="bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-lg w-full overflow-hidden my-6 shadow-2xl"
+              className="bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-lg w-full max-h-[90dvh] overflow-y-auto my-6 shadow-2xl"
             >
               <div className="px-6 py-4 border-b border-[#14171A]/[0.08] bg-[#FAF8F4] flex items-center justify-between">
                 <span className="font-display font-semibold text-sm text-[#14171A] inline-flex items-center gap-2">
@@ -1546,7 +1514,7 @@ export default function ExperiencesAndCatalog({
                 </span>
                 <button
                   type="button"
-                  onClick={() => setShowPublishModal(false)}
+                  disabled={publishing} onClick={() => setShowPublishModal(false)}
                   className="text-[#5E666E] hover:text-[#14171A] cursor-pointer"
                 >
                   <X className="w-5 h-5" />
@@ -1563,7 +1531,7 @@ export default function ExperiencesAndCatalog({
                   {publishError && (
                     <div className="p-2.5 rounded-xl bg-[#FDECEC] border border-[#C53030]/25 text-[#C53030] flex items-center gap-2 font-medium">
                       <AlertCircle className="w-4 h-4 shrink-0" />
-                      <span>{publishError}</span>
+                      <span role="alert">{publishError}</span>
                     </div>
                   )}
                   <div
@@ -1589,18 +1557,18 @@ export default function ExperiencesAndCatalog({
                         {t('Направление каталога', 'Catalog Vertical')}
                       </label>
                       <select
-                        value={newOff.verticalId}
+                        required value={modalVertical?.id ?? ''}
                         onChange={(e) => {
-                          const v = experienceVerticals.find((x) => x.id === e.target.value);
                           setNewOff({
                             ...newOff,
                             verticalId: e.target.value,
-                            subcategory: v?.subcategories?.[0] || 'Featured',
+                            subcategory: '',
                             customAttributes: {},
                           });
                         }}
                         className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] focus:border-[#0F4C4C] outline-none"
                       >
+                        <option value="" disabled>{experienceVerticals.length ? t('Выберите', 'Choose') : t('Нет направлений', 'No categories')}</option>
                         {experienceVerticals.map((v) => (
                           <option key={v.id} value={v.id} className="bg-white text-[#14171A]">
                             {getVerticalTitle(v)}
@@ -1613,11 +1581,12 @@ export default function ExperiencesAndCatalog({
                         {t('Подкатегория', 'Subcategory')}
                       </label>
                       <select
-                        value={newOff.subcategory}
+                        required value={experienceCategories(modalVertical).includes(newOff.subcategory) ? newOff.subcategory : ''}
                         onChange={(e) => setNewOff({ ...newOff, subcategory: e.target.value })}
                         className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] focus:border-[#0F4C4C] outline-none"
                       >
-                        {(modalVertical?.subcategories || ['Featured']).map((sub) => (
+                        <option value="" disabled>{t('Выберите', 'Choose')}</option>
+                        {experienceCategories(modalVertical).map((sub) => (
                           <option key={sub} value={sub} className="bg-white text-[#14171A]">
                             {getSubcategoryLabel(sub)}
                           </option>
@@ -1637,7 +1606,7 @@ export default function ExperiencesAndCatalog({
                         'Например: Катамаран 60 фт на закат к Коралловому острову',
                         'e.g. 60ft Catamaran Sunset Charter to Coral Island'
                       )}
-                      value={newOff.title}
+                      minLength={2} maxLength={160} value={newOff.title}
                       onChange={(e) => setNewOff({ ...newOff, title: e.target.value })}
                       className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] placeholder:text-[#7C848D] focus:border-[#0F4C4C] outline-none"
                     />
@@ -1651,7 +1620,7 @@ export default function ExperiencesAndCatalog({
                       <GooglePlacesSearchInput
                         destinationId={destinationId}
                         required
-                        value={newOff.area}
+                        ariaLabel={t('Район / марина', 'Area / Marina')} value={newOff.area}
                         onChange={(v) => setNewOff({ ...newOff, area: v })}
                         onSelectPlace={(place) => setNewOff({ ...newOff, area: place.area || place.name })}
                         inputClassName="w-full px-3 py-2 pl-9 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] focus:border-[#0F4C4C] outline-none"
@@ -1665,9 +1634,9 @@ export default function ExperiencesAndCatalog({
                         type="number"
                         min={1}
                         required
-                        value={newOff.priceAmount}
+                        max={1000000} step={1} value={newOff.priceAmount}
                         onChange={(e) =>
-                          setNewOff({ ...newOff, priceAmount: Number(e.target.value) })
+                          setNewOff({ ...newOff, priceAmount: e.target.value === '' ? '' : Number(e.target.value) })
                         }
                         className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl font-mono text-[#14171A] focus:border-[#0F4C4C] outline-none"
                       />
@@ -1677,7 +1646,7 @@ export default function ExperiencesAndCatalog({
                         {t('Единица тарифа', 'Unit')}
                       </label>
                       <select
-                        value={newOff.pricingUnit}
+                        required value={newOff.pricingUnit}
                         onChange={(e) =>
                           setNewOff({
                             ...newOff,
@@ -1686,6 +1655,7 @@ export default function ExperiencesAndCatalog({
                         }
                         className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] focus:border-[#0F4C4C] outline-none"
                       >
+                        <option value="" disabled>{t('Выберите', 'Choose')}</option>
                         <option value="per_trip" className="bg-white text-[#14171A]">
                           {t('За весь рейс / группу', 'Per Trip / Group')}
                         </option>
@@ -1700,6 +1670,19 @@ export default function ExperiencesAndCatalog({
                         </option>
                       </select>
                     </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <label>{t('Длительность', 'Duration')}
+                      <input type="text" required maxLength={60} value={newOff.durationLabel}
+                        onChange={e => setNewOff({ ...newOff, durationLabel: e.target.value })}
+                        className="block mt-1 w-full rounded-xl border bg-[#FAF8F4] p-2" />
+                    </label>
+                    <label>{t('Макс. гостей', 'Max guests')}
+                      <input type="number" required min={1} max={500} step={1} value={newOff.capacity}
+                        onChange={e => setNewOff({ ...newOff, capacity: e.target.value === '' ? '' : Number(e.target.value) })}
+                        className="block mt-1 w-full rounded-xl border bg-[#FAF8F4] p-2" />
+                    </label>
                   </div>
 
                   {/* Dynamic Attribute Fields from Selected Vertical Schema */}
@@ -1765,7 +1748,7 @@ export default function ExperiencesAndCatalog({
                     <textarea
                       required
                       rows={2}
-                      value={newOff.description}
+                      maxLength={2000} value={newOff.description}
                       onChange={(e) => setNewOff({ ...newOff, description: e.target.value })}
                       placeholder={t(
                         'Маршрут, что включено, трансфер, на каких языках говорит команда',
@@ -1778,14 +1761,14 @@ export default function ExperiencesAndCatalog({
                   <div className="flex justify-end gap-3 pt-1">
                     <button
                       type="button"
-                      onClick={() => setShowPublishModal(false)}
+                      disabled={publishing} onClick={() => setShowPublishModal(false)}
                       className="px-4 py-2 border border-[#14171A]/[0.14] hover:border-[#0F4C4C] rounded-xl text-[#14171A] cursor-pointer font-medium transition-colors"
                     >
                       {t('Отмена', 'Cancel')}
                     </button>
                     <button
                       type="submit"
-                      disabled={publishing}
+                      disabled={publishing || !experienceVerticals.length}
                       className="px-5 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-xl cursor-pointer transition-colors"
                     >
                       {publishing

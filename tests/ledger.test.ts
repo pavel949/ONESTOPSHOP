@@ -281,13 +281,14 @@ describe('stripe webhook', () => {
   }
   const completed = (id: string, sessionId: string, amountCents: number, extra: Record<string, unknown> = {}) => ({
     id, type: 'checkout.session.completed',
-    data: { object: { metadata: { sessionId, uid }, payment_status: 'paid', amount_total: amountCents, currency: 'usd', payment_intent: 'pi_test_1', ...extra } },
+    data: { object: { id: 'cs_' + sessionId, metadata: { sessionId, uid }, payment_status: 'paid', amount_total: amountCents, currency: 'usd', payment_intent: 'pi_test_' + sessionId, ...extra } },
   });
   async function open(amount: number, id: string) {
     const session = await post('/api/payments/session', { amountUsd: amount, paymentMethod: 'card', itemTitle: 'Villa' });
     const sessionId = session.json.sessionId as string;
     const bookingId = `bk_${id}`;
-    await db.doc(`bookings/${bookingId}`).set({ id: bookingId, userId: uid, stayId: 'stay_1', durationMonths: 1, monthlyRate: 1000, status: 'pending', paymentMethod: 'card', createdAt: new Date() });
+    await db.doc(`paymentSessions/${sessionId}`).update({ stripeSessionId: 'cs_' + sessionId, stripeInvoiceIds: ['inv_' + bookingId] });
+    await db.doc(`bookings/${bookingId}`).set({ id: bookingId, paymentReference: sessionId, userId: uid, stayId: 'stay_1', durationMonths: 1, monthlyRate: 1000, status: 'pending', paymentMethod: 'card', createdAt: new Date() });
     await db.doc(`invoices/inv_${bookingId}`).set({ id: `inv_${bookingId}`, userId: uid, amount, status: 'unpaid', referenceId: bookingId, billingType: 'rental', paymentReference: sessionId });
     return { sessionId, bookingId };
   }
@@ -300,11 +301,14 @@ describe('stripe webhook', () => {
 
   it('moves a fully paid session to escrow once, and ignores a replayed event', async () => {
     const { sessionId, bookingId } = await open(1000, 'wh_ok');
+    const status = () => post('/api/ledger/checkout-status', {sessionId});
+    assert.equal((await status()).json.state, 'pending');
     const first = await webhook(completed('evt_ok_1_' + sessionId, sessionId, 100000));
     assert.equal(first.status, 200);
     assert.match(first.text, /"outcome":"escrow"/);
+    assert.equal((await status()).json.state, 'escrow');
     assert.equal((await db.doc(`invoices/inv_${bookingId}`).get()).data()?.status, 'escrow');
-    assert.equal((await db.doc(`paymentSessions/${sessionId}`).get()).data()?.stripePaymentIntent, 'pi_test_1');
+    assert.equal((await db.doc(`paymentSessions/${sessionId}`).get()).data()?.stripePaymentIntent, 'pi_test_' + sessionId);
     const again = await webhook(completed('evt_ok_1_' + sessionId, sessionId, 100000));
     assert.match(again.text, /"outcome":"duplicate"/);
   });
@@ -323,7 +327,7 @@ describe('stripe webhook', () => {
     const batch = db.batch();
     for (let n = 0; n < 480; n++) batch.set(db.doc(`inventoryLocks/long_${n}`), { bookingId });
     await batch.commit();
-    const event = { id: 'evt_long_exp_' + sessionId, type: 'checkout.session.expired', data: { object: { metadata: { sessionId, uid } } } };
+    const event = { id: 'evt_long_exp_' + sessionId, type: 'checkout.session.expired', data: { object: { id: 'cs_' + sessionId, metadata: { sessionId, uid } } } };
     const result = await webhook(event);
     assert.match(result.text, /"outcome":"released"/);
     assert.equal((await db.collection('inventoryLocks').where('bookingId', '==', bookingId).get()).size, 0);
@@ -331,7 +335,7 @@ describe('stripe webhook', () => {
 
   it('releases the hold when a checkout session expires', async () => {
     const { sessionId, bookingId } = await open(1000, 'wh_exp');
-    const r = await webhook({ id: 'evt_exp_' + sessionId, type: 'checkout.session.expired', data: { object: { metadata: { sessionId, uid } } } });
+    const r = await webhook({ id: 'evt_exp_' + sessionId, type: 'checkout.session.expired', data: { object: { id: 'cs_' + sessionId, metadata: { sessionId, uid } } } });
     assert.match(r.text, /"outcome":"released"/);
     assert.equal((await db.doc(`bookings/${bookingId}`).get()).data()?.status, 'cancelled');
   });
@@ -440,6 +444,27 @@ describe('release to partner', () => {
     });
     return `inv_${bookingId}`;
   }
+
+  it('blocks Stripe service payout until the provider completes the same paid ticket', async () => {
+    const invoiceId = await escrowed('card_job');
+    const invoice = db.doc('invoices/' + invoiceId);
+    const ticket = db.collection('serviceTickets').doc();
+    await invoice.update({billingType:'service', referenceId:ticket.id, paymentReference:'chk_123456', settledVia:'stripe'});
+    await ticket.set({status:'pending',userId:uid,providerOwnerId:'owner_9', paymentReference:'chk_123456'});
+    const release = () => post('/api/ledger/release',{invoiceId});
+    assert.equal((await release()).status,409);
+    assert.equal((await db.doc('payouts/' + invoiceId).get()).exists,false);
+    await ticket.update({status:'completed',acceptedInvoiceId:invoiceId,fulfilledBy:'owner_9',fulfilledAt:new Date()});
+    assert.equal((await release()).status,200);
+  });
+
+  it('blocks payout during an unresolved Stripe refund', async () => {
+    const invoiceId = await escrowed('refund_pending');
+    await db.doc('invoices/' + invoiceId).update({refundStartedAt:new Date()});
+    const r = await post('/api/ledger/release',{invoiceId});
+    assert.equal(r.status,409);
+    assert.equal((await db.doc('payouts/' + invoiceId).get()).exists,false);
+  });
 
   it('lets the payer release funds: invoice paid, payout queued, audit written', async () => {
     const invoiceId = await escrowed('rel_ok');

@@ -471,7 +471,7 @@ export default function RealEstateHub({
     setCheckOutDate(externalSearch.checkOutDate);
     setDurationCount(diffDays(externalSearch.checkInDate, externalSearch.checkOutDate));
     setGuestsCount(externalSearch.guests);
-    setMarketMode(externalSearch.marketMode === 'rent' ? 'rent_short' : externalSearch.marketMode);
+    setMarketMode(externalSearch.marketMode === 'rent' ? (externalSearch.rentalMode ?? 'rent_short') : externalSearch.marketMode);
     if (typeof window !== 'undefined') {
       window.setTimeout(() => {
         document

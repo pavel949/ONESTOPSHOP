@@ -3,7 +3,7 @@ import { usePaymentRails } from '../services/paymentRails';
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Clock, CreditCard, ShieldAlert, X } from 'lucide-react';
 import { useLanguage } from '../i18n';
-import { onSettlement, payWithStripe, settleWithLedger, SettlementResult } from '../services/ledgerClient';
+import { onSettlement, payWithStripe, authHeaders, SettlementResult } from '../services/ledgerClient';
 
 /**
  * One place that tells the guest what happens to their money after a reservation:
@@ -12,7 +12,7 @@ import { onSettlement, payWithStripe, settleWithLedger, SettlementResult } from 
 export default function SettlementBanner({ onOpenHub }: { onOpenHub: () => void }) {
   const { t } = useLanguage();
   const rails = usePaymentRails();
-  const [current, setCurrent] = useState<{ sessionId: string; result: SettlementResult; quote?: VerifiedCheckoutResult } | null>(null);
+  const [current, setCurrent] = useState<{ sessionId: string; result: SettlementResult | {state: 'pending'}; quote?: VerifiedCheckoutResult } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,8 +38,34 @@ export default function SettlementBanner({ onOpenHub }: { onOpenHub: () => void 
       setCurrent({ sessionId, result: { state: 'awaiting_payment' } });
       return;
     }
-    const timer = window.setTimeout(() => { clearCheckout(); void settleWithLedger(sessionId); }, 1500);
-    return () => window.clearTimeout(timer);
+    if (outcome !== 'success' || !/^chk_[a-zA-Z0-9_]{6,60}$/.test(sessionId)) return;
+    const abort = new AbortController();
+    let timer: number;
+    const check = async (attempt: number) => {
+      let state: 'pending' | 'review' | 'escrow' = 'pending';
+      try {
+        const headers = await authHeaders();
+        if (abort.signal.aborted) return;
+        const response = await fetch('/api/ledger/checkout-status', {
+          method:'POST', headers:{...headers, 'Content-Type':'application/json'},
+          signal: AbortSignal.any([abort.signal, AbortSignal.timeout(8000)]),
+          body:JSON.stringify({sessionId}),
+        });
+        if (response.ok) {
+          const data = await response.json();
+          if (data.state === 'escrow' || data.state === 'review') state = data.state;
+        }
+      } catch { /* An interrupted lookup cannot prove payment or failure. */ }
+      if (abort.signal.aborted) return;
+      setCurrent(previous => previous?.sessionId === sessionId ? {sessionId,result:{state}} : previous);
+      if (state === 'pending' && attempt < 4) timer = window.setTimeout(() => void check(attempt + 1), 3000);
+    };
+    timer = window.setTimeout(() => {
+      clearCheckout();
+      setCurrent({sessionId,result:{state:'pending'}});
+      void check(0);
+    }, 0);
+    return () => { abort.abort(); window.clearTimeout(timer); };
   }, []);
 
   if (!current || current.result.state === 'client_mode' || current.result.state === 'not_found') return null;
@@ -57,6 +83,12 @@ export default function SettlementBanner({ onOpenHub }: { onOpenHub: () => void 
       title: t('Оплата получена', 'Payment received'),
       body: t('Проверьте статус брони в кабинете.', 'Check booking status in your account.'),
       tone: 'border-[#157F56]/25 bg-[#ECF7F2]',
+    },
+    pending: {
+      icon: <Clock className="w-5 h-5" />,
+      title: t('Ждём подтверждения оплаты', 'Waiting for payment confirmation'),
+      body: t('Не платите повторно. Проверьте статус счёта в кабинете.', 'Do not pay again. Check your invoice in your account.'),
+      tone: 'border-amber-300 bg-amber-50',
     },
     awaiting_payment: {
       icon: <CreditCard className="w-5 h-5 text-[#0F4C4C]" />,

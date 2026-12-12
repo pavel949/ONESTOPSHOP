@@ -1,3 +1,4 @@
+import { availableExperiences, buildExperience, emptyExperience, experienceCategories } from '../domain/supplierExperience';
 import DirectDesk from './DirectDesk';
 import ServiceFulfillment from './ServiceFulfillment';
 import { authHeaders as offlineHeaders } from '../services/ledgerClient';
@@ -262,7 +263,7 @@ export default function Consoles({
   onAppendEnquiryMessage,
   onReleaseOrRefundInvoice,
 }: ConsolesProps) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const { formatPrice, currency } = useCurrency();
   const [studioOpen, setStudioOpen] = useState(false);
   const [editingComplex, setEditingComplex] = useState<PropertyComplex | null>(null);
@@ -289,17 +290,11 @@ export default function Consoles({
   const [expModalOpen, setExpModalOpen] = useState(false);
   const [savingExp, setSavingExp] = useState(false);
   const [expFormMsg, setExpFormMsg] = useState<string | null>(null);
-  const [expForm, setExpForm] = useState({
-    verticalId: 'sea_programs',
-    subcategory: 'Private Yachts',
-    title: '',
-    area: 'Ao Po Grand Marina',
-    pricingUnit: 'per_trip' as OfferingPricingUnit,
-    priceAmount: 950,
-    durationLabel: '6 Hours',
-    capacity: 10,
-    description: '',
-  });
+  const [expForm, setExpForm] = useState(emptyExperience);
+  const [expError, setExpError] = useState('');
+  const experienceOptions = availableExperiences(catalogVerticals);
+  const selectedExperience = experienceOptions.find(v => v.id === expForm.verticalId);
+  const subcategories = experienceCategories(selectedExperience);
 
   // Enquiry replies state
   const [replyDraftByEnq, setReplyDraftByEnq] = useState<Record<string, string>>({});
@@ -1376,6 +1371,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       type="button"
                       onClick={() => {
                         setExpFormMsg(null);
+                        setExpError('');
                         setExpModalOpen(true);
                       }}
                       className="w-full py-2 px-3 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#14171A] font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
@@ -1641,6 +1637,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         type="button"
                         onClick={() => {
                           setExpFormMsg(null);
+                          setExpError('');
                           setExpModalOpen(true);
                         }}
                         className="p-4 bg-[#F5F2EC] hover:bg-[#E9E4DA] border border-[#14171A]/[0.1] hover:border-[#0F4C4C]/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
@@ -3465,15 +3462,15 @@ Internal statement only. Not a tax receipt or proof of transfer.
               initial={{ scale: 0.97, y: 10 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
-              className="bg-white border border-[#14171A]/[0.12] rounded-xl max-w-md w-full overflow-hidden text-xs"
+              className="bg-white border border-[#14171A]/[0.12] rounded-xl max-w-md w-full max-h-[90dvh] overflow-y-auto text-xs"
             >
               <div className="px-6 py-4 border-b border-[#14171A]/[0.08] flex items-center justify-between">
                 <span className="font-display font-semibold text-sm text-[#14171A]">
-                  {isAdmin ? `Publish Experience (${destinationName})` : `Apply to List Experience (${destinationName})`}
+                  {t('Добавить впечатление', 'List experience')} · {destinationName}
                 </span>
                 <button
                   type="button"
-                  onClick={() => setExpModalOpen(false)}
+                  disabled={savingExp} onClick={() => setExpModalOpen(false)}
                   className="text-[#5E666E] hover:text-[#14171A] cursor-pointer"
                 >
                   <X className="w-5 h-5" />
@@ -3488,159 +3485,163 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 <form
                   onSubmit={async (e) => {
                     e.preventDefault();
-                    if (!expForm.title.trim() || !expForm.description.trim()) return;
+                    if (savingExp) return;
+                    const input = buildExperience(expForm, catalogVerticals, activeDestinationId, isAdmin);
+                    if (!input) {
+                      setExpError(t('Проверьте категорию, район и заполнение полей. Не используйте одни пробелы.',
+                        'Check the category, area and required fields. Enter more than whitespace.'));
+                      return;
+                    }
+                    setExpError('');
                     setSavingExp(true);
                     try {
-                      await onCreateOffering({
-                        destinationId: activeDestinationId,
-                        verticalId: expForm.verticalId,
-                        subcategory: expForm.subcategory || 'Featured',
-                        title: expForm.title.trim(),
-                        area: expForm.area.trim() || destinationName,
-                        pricingUnit: expForm.pricingUnit,
-                        priceAmount: Number(expForm.priceAmount) || 250,
-                        durationLabel: expForm.durationLabel.trim() || '4 Hours',
-                        capacity: Number(expForm.capacity) || 8,
-                        highlights: ['Verified Operator', 'Concierge Coordination'],
-                        customAttributes: {},
-                        managedByInHouseTeam: isAdmin,
-                        description: expForm.description.trim(),
-                      });
-                      setExpFormMsg(
-                        isAdmin ? 'Experience published live to catalog.' : 'Application submitted for Admin review.'
-                      );
-                      setExpForm({
-                        verticalId: 'sea_programs',
-                        subcategory: 'Private Yachts',
-                        title: '',
-                        area: 'Ao Po Grand Marina',
-                        pricingUnit: 'per_trip',
-                        priceAmount: 950,
-                        durationLabel: '6 Hours',
-                        capacity: 10,
-                        description: '',
-                      });
+                      await onCreateOffering(input);
+                      setExpFormMsg(isAdmin ? t('Предложение опубликовано.', 'Offering published.')
+                        : t('Заявка отправлена на модерацию.', 'Application submitted for review.'));
+                      setExpForm(emptyExperience);
                       setTimeout(() => {
                         setExpModalOpen(false);
                         setExpFormMsg(null);
                       }, 1500);
+                    } catch {
+                      setExpError(t('Сохранение не подтверждено. Данные формы сохранены на экране. Проверьте список перед повторной отправкой.',
+                        'Save not confirmed. Your entries are still here. Check the list before submitting again.'));
                     } finally {
                       setSavingExp(false);
                     }
                   }}
                   className="p-6 space-y-3.5"
                 >
-                  <div>
-                    <label className="text-[#5E666E] block mb-1">{t('Название впечатления *', 'Experience Title *')}</label>
-                    <input
-                      type="text"
-                      required
-                      value={expForm.title}
-                      onChange={(e) => setExpForm({ ...expForm, title: e.target.value })}
-                      placeholder={t('напр. Частный катамаран 55 футов на острова Рача', 'e.g. 55ft Private Catamaran to Racha Islands')}
-                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <fieldset disabled={savingExp || !experienceOptions.length} className="min-w-0 space-y-3.5">
                     <div>
-                      <label className="text-[#5E666E] block mb-1">{t('Вертикаль', 'Vertical')}</label>
-                      <select
-                        value={expForm.verticalId}
-                        onChange={(e) => {
-                          const v = catalogVerticals.find((x) => x.id === e.target.value);
-                          setExpForm({
-                            ...expForm,
-                            verticalId: e.target.value,
-                            subcategory: v?.subcategories?.[0] || 'Featured',
-                          });
-                        }}
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
-                      >
-                        {catalogVerticals.length > 0 ? (
-                          catalogVerticals.map((v) => (
-                            <option key={v.id} value={v.id}>
-                              {v.title}
-                            </option>
-                          ))
-                        ) : (
-                          <option value="sea_programs">{t('Морские программы и яхты', 'Sea Programs & Yachts')}</option>
-                        )}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="text-[#5E666E] block mb-1">{t('Район / марина', 'Area / Marina')}</label>
-                      <GooglePlacesSearchInput
-                        destinationId={activeDestinationId}
-                        required
-                        value={expForm.area}
-                        onChange={(v) => setExpForm({ ...expForm, area: v })}
-                        onSelectPlace={(place) => setExpForm({ ...expForm, area: place.area || place.name })}
-                        inputClassName="w-full px-3 py-2 pl-9 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
-                      />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-3 gap-3">
-                    <div>
-                      <label className="text-[#5E666E] block mb-1">{t('Цена ($ USD)', 'Price ($ USD)')}</label>
-                      <input
-                        type="number"
-                        min={10}
-                        required
-                        value={expForm.priceAmount}
-                        onChange={(e) =>
-                          setExpForm({ ...expForm, priceAmount: Number(e.target.value) })
-                        }
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[#5E666E] block mb-1">{t('Длительность', 'Duration')}</label>
+                      <label htmlFor="quick-title" className="text-[#5E666E] block mb-1">{t('Название впечатления *', 'Experience Title *')}</label>
                       <input
                         type="text"
-                        value={expForm.durationLabel}
-                        onChange={(e) => setExpForm({ ...expForm, durationLabel: e.target.value })}
+                        required
+                        minLength={2} maxLength={160} id="quick-title" value={expForm.title}
+                        onChange={(e) => setExpForm({ ...expForm, title: e.target.value })}
+                        placeholder={t('напр. Частный катамаран 55 футов на острова Рача', 'e.g. 55ft Private Catamaran to Racha Islands')}
                         className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       />
                     </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-[#5E666E] block mb-1">{t('Направление', 'Vertical')}</label>
+                        <select
+                          required
+                          aria-label={t('Направление', 'Vertical')}
+                          value={selectedExperience?.id ?? ''}
+                          onChange={(e) => setExpForm({ ...expForm, verticalId: e.target.value, subcategory: '' })}
+                          className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
+                        >
+                          <option value="" disabled>{t('Выберите', 'Choose')}</option>
+                          {experienceOptions.map(v => (
+                            <option key={v.id} value={v.id}>{lang === 'ru' ? v.titleRu || v.title : v.title}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-[#5E666E] block mb-1">{t('Район / марина', 'Area / Marina')}</label>
+                        <GooglePlacesSearchInput
+                          destinationId={activeDestinationId}
+                          required
+                          ariaLabel={t('Район / марина', 'Area / Marina')} value={expForm.area}
+                          onChange={(v) => setExpForm({ ...expForm, area: v })}
+                          onSelectPlace={(place) => setExpForm({ ...expForm, area: place.area || place.name })}
+                          inputClassName="w-full px-3 py-2 pl-9 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <label>{t('Подкатегория', 'Subcategory')}
+                        <select required disabled={!selectedExperience}
+                          value={subcategories.includes(expForm.subcategory) ? expForm.subcategory : ''}
+                          onChange={e => setExpForm({ ...expForm, subcategory: e.target.value })}
+                          className="block w-full rounded-md border bg-[#FAF8F4] px-3 py-2 mt-1">
+                          <option value="" disabled>{t('Выберите', 'Choose')}</option>
+                          {subcategories.map(sub => <option key={sub} value={sub}>{sub}</option>)}
+                        </select>
+                      </label>
+                      <label>{t('Единица цены', 'Pricing unit')}
+                        <select required value={expForm.pricingUnit}
+                          onChange={e => setExpForm({ ...expForm, pricingUnit: e.target.value as OfferingPricingUnit })}
+                          className="block w-full rounded-md border bg-[#FAF8F4] px-3 py-2 mt-1">
+                          <option value="" disabled>{t('Выберите', 'Choose')}</option>
+                          <option value="per_person">{t('За гостя', 'Per guest')}</option>
+                          <option value="per_trip">{t('За поездку', 'Per trip')}</option>
+                          <option value="per_day">{t('За день', 'Per day')}</option>
+                          <option value="per_hour">{t('За час', 'Per hour')}</option>
+                          <option value="per_visit">{t('За визит', 'Per visit')}</option>
+                          <option value="monthly">{t('За месяц', 'Monthly')}</option>
+                        </select>
+                      </label>
+                    </div>
+                    <div className="grid grid-cols-3 gap-3">
+                      <div>
+                        <label htmlFor="quick-priceAmount" className="text-[#5E666E] block mb-1">{t('Цена ($ USD)', 'Price ($ USD)')}</label>
+                        <input
+                          type="number"
+                          min={10}
+                          required
+                          max={1000000} step={1} id="quick-priceAmount" value={expForm.priceAmount}
+                          onChange={(e) =>
+                            setExpForm({ ...expForm, priceAmount: e.target.value === '' ? '' : Number(e.target.value) })
+                          }
+                          className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="quick-durationLabel" className="text-[#5E666E] block mb-1">{t('Длительность', 'Duration')}</label>
+                        <input
+                          type="text"
+                          required maxLength={60} id="quick-durationLabel" value={expForm.durationLabel}
+                          onChange={(e) => setExpForm({ ...expForm, durationLabel: e.target.value })}
+                          className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="quick-capacity" className="text-[#5E666E] block mb-1">{t('Макс. гостей', 'Max Guests')}</label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={80}
+                          required step={1} id="quick-capacity" value={expForm.capacity}
+                          onChange={(e) =>
+                            setExpForm({ ...expForm, capacity: e.target.value === '' ? '' : Number(e.target.value) })
+                          }
+                          className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
+                        />
+                      </div>
+                    </div>
                     <div>
-                      <label className="text-[#5E666E] block mb-1">{t('Макс. гостей', 'Max Guests')}</label>
-                      <input
-                        type="number"
-                        min={1}
-                        max={80}
-                        value={expForm.capacity}
-                        onChange={(e) =>
-                          setExpForm({ ...expForm, capacity: Number(e.target.value) })
-                        }
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
+                      <label htmlFor="quick-description" className="text-[#5E666E] block mb-1">{t('Маршрут и что включено *', 'Itinerary & Inclusions *')}</label>
+                      <textarea
+                        rows={3}
+                        required
+                        maxLength={2000} id="quick-description" value={expForm.description}
+                        onChange={(e) => setExpForm({ ...expForm, description: e.target.value })}
+                        placeholder={t('Что включено: капитан/экипаж, трансферы, еда и напитки...', 'What is included, captain/crew, transfers, food & drinks...')}
+                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       />
                     </div>
-                  </div>
-                  <div>
-                    <label className="text-[#5E666E] block mb-1">{t('Маршрут и что включено *', 'Itinerary & Inclusions *')}</label>
-                    <textarea
-                      rows={3}
-                      required
-                      value={expForm.description}
-                      onChange={(e) => setExpForm({ ...expForm, description: e.target.value })}
-                      placeholder={t('Что включено: капитан/экипаж, трансферы, еда и напитки...', 'What is included, captain/crew, transfers, food & drinks...')}
-                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
-                    />
-                  </div>
+                  </fieldset>
+                  {!experienceOptions.length && <p role="alert">{t('Нет доступных направлений. Обратитесь к администратору.',
+                    'No active categories. Contact the administrator.')}</p>}
+                  {expError && <p role="alert" className="text-rose-800">{expError}</p>}
                   <div className="flex justify-end gap-2 pt-1">
                     <button
                       type="button"
-                      onClick={() => setExpModalOpen(false)}
+                      disabled={savingExp} onClick={() => setExpModalOpen(false)}
                       className="px-4 py-2 border border-[#14171A]/[0.12] rounded-md text-[#14171A] cursor-pointer"
                     >
-                      Cancel
+                      {t('Отмена', 'Cancel')}
                     </button>
                     <button
                       type="submit"
-                      disabled={savingExp}
+                      disabled={savingExp || !experienceOptions.length}
                       className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md cursor-pointer"
                     >
-                      {savingExp ? 'Saving...' : isAdmin ? 'Publish Live' : 'Submit Application'}
+                      {savingExp ? t('Сохранение…', 'Saving…') : isAdmin ? t('Опубликовать', 'Publish Live') : t('Отправить заявку', 'Submit Application')}
                     </button>
                   </div>
                 </form>

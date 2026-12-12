@@ -8,6 +8,9 @@
  * client-written escrow states. Without credentials the app keeps working in "client mode".
  */
 import crypto from 'crypto';
+import { reconcileStripe, stripeAmountCents, type StripeEvent } from './stripe';
+import { refundProof } from './refundProof';
+import { stripeConfig } from './cardConfig';
 import type { Express, Request, Response } from 'express';
 import express from 'express';
 import { cert, getApps, initializeApp, applicationDefault, type App } from 'firebase-admin/app';
@@ -124,8 +127,7 @@ export async function requireUser(req: Request): Promise<{ uid: string; email?: 
 }
 
 function stripeKey(): string | null {
-  const k = process.env.STRIPE_SECRET_KEY;
-  return k && k.startsWith('sk_') ? k : null;
+  return stripeConfig()?.key ?? null;
 }
 
 function simulatedPaymentsAllowed(): boolean {
@@ -486,7 +488,7 @@ async function settle(sessionId: string, uid: string): Promise<{ state: SettleSt
 
 function verifyStripeSignature(raw: Buffer, header: string, secret: string): boolean {
   const parts = Object.fromEntries(header.split(',').map((p) => p.split('=') as [string, string]));
-  if (!parts.t || !parts.v1) return false;
+  if (!Buffer.isBuffer(raw) || !/^\d+$/.test(parts.t || '') || !/^[a-f0-9]{64}$/.test(parts.v1 || '')) return false;
   if (Math.abs(Date.now() / 1000 - Number(parts.t)) > 300) return false;
   const expected = crypto.createHmac('sha256', secret).update(`${parts.t}.${raw.toString('utf8')}`).digest('hex');
   return expected.length === parts.v1.length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(parts.v1));
@@ -518,70 +520,21 @@ async function sweepExpiredHolds(): Promise<void> {
   for (const doc of stale.docs) {
     const b = doc.data() as { paymentMethod?: string };
     if (!b.paymentMethod || !ONLINE_METHODS.includes(b.paymentMethod as PaymentMethod)) continue;
+    // Stripe Checkout can remain open beyond the local hold. Only its verified expiry may release it.
+    const paymentReference = doc.get('paymentReference');
+    if (paymentReference && (await db.collection('paymentSessions').doc(paymentReference).get()).get('stripeSessionId')) continue;
     await releaseBookingHold(doc.id, 'Payment not completed in time');
   }
 }
 
-interface StripeEvent {
-  id: string;
-  type: string;
-  data: {
-    object: {
-      metadata?: { sessionId?: string; uid?: string };
-      payment_status?: string;
-      amount_total?: number;
-      currency?: string;
-      payment_intent?: string;
-    };
-  };
-}
-
-/**
- * Applies one verified Stripe event. Safe to deliver twice: handled event ids are stored, and a
- * payment is only accepted when the amount Stripe collected equals the invoices on the session.
- */
 export async function handleStripeEvent(event: StripeEvent): Promise<string> {
-  const db = adminDb!;
-  const seenRef = db.collection('stripeEvents').doc(event.id);
-  if ((await seenRef.get()).exists) return 'duplicate';
-
-  const obj = event.data.object;
-  const { sessionId, uid } = obj.metadata || {};
-  let outcome = 'ignored';
-
-  if (sessionId && uid) {
-    if (offlineMethod((await db.collection('paymentSessions').doc(sessionId).get()).get('paymentMethod'))) return 'ignored';
-    if (event.type === 'checkout.session.completed' && obj.payment_status === 'paid') {
-      const unpaid = (await loadSessionInvoices(sessionId, uid)).filter((i) => i.status === 'unpaid');
-      if (unpaid.length === 0) {
-        outcome = 'nothing_to_settle';
-      } else {
-        const expectedCents = Math.round(unpaid.reduce((sum, i) => sum + Number(i.amount), 0) * 100);
-        const flagged = unpaid.some((i) => (i as InvoiceDoc & { reviewRequired?: boolean }).reviewRequired);
-        if (flagged || obj.amount_total !== expectedCents || (obj.currency && obj.currency !== 'usd')) {
-          await flagForReview(unpaid);
-          outcome = flagged ? 'held_for_review' : 'amount_mismatch';
-          console.warn(`[ledger] stripe payment for ${sessionId} not applied: ${outcome}`);
-        } else {
-          await moveToEscrow(unpaid, sessionId, 'stripe', obj.payment_intent ? { stripePaymentIntent: obj.payment_intent } : {});
-          outcome = 'escrow';
-        }
-      }
-    } else if (event.type === 'checkout.session.expired') {
-      const invoices = (await loadSessionInvoices(sessionId, uid)).filter((i) => i.status === 'unpaid');
-      let released = 0;
-      for (const inv of invoices) if (await releaseBookingHold(inv.referenceId, 'Checkout expired')) released += 1;
-      outcome = released > 0 ? 'released' : 'nothing_to_release';
-    }
-  }
-  await seenRef.set({ type: event.type, outcome, handledAt: FieldValue.serverTimestamp() });
-  return outcome;
+  return reconcileStripe(adminDb!, event);
 }
 
 export function registerStripeWebhook(app: Express): void {
   // Must be registered before express.json(): Stripe signs the raw body.
   app.post('/api/stripe/webhook', express.raw({ type: 'application/json', limit: '1mb' }), async (req: Request, res: Response) => {
-    const secret = process.env.STRIPE_WEBHOOK_SECRET;
+    const secret = process.env.FIRESTORE_EMULATOR_HOST ? process.env.STRIPE_WEBHOOK_SECRET : stripeConfig()?.webhook;
     if (!adminDb || !secret) return res.status(503).send('Webhook not configured');
     if (!verifyStripeSignature(req.body as Buffer, String(req.headers['stripe-signature'] || ''), secret)) {
       return res.status(400).send('Invalid signature');
@@ -592,7 +545,7 @@ export function registerStripeWebhook(app: Express): void {
     } catch {
       return res.status(400).send('Invalid payload');
     }
-    if (!event?.id || !event.type || !event.data?.object) return res.status(400).send('Invalid event');
+    if (!/^evt_[a-zA-Z0-9_-]{1,200}$/.test(event?.id || '') || !event.type || !event.data?.object) return res.status(400).send('Invalid event');
     try {
       const outcome = await handleStripeEvent(event);
       return res.json({ received: true, outcome });
@@ -773,6 +726,30 @@ export function registerLedgerRoutes(app: Express): void {
     });
   });
 
+  // A redirect is not proof of payment. Reading this route never settles or changes an order.
+  app.post('/api/ledger/checkout-status', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!adminDb) return res.sendStatus(503);
+    const user = await requireUser(req);
+    if (!user) return res.sendStatus(401);
+    const id = String(req.body?.sessionId || '');
+    if (!/^chk_[a-zA-Z0-9_]{6,60}$/.test(id)) return res.sendStatus(400);
+    try {
+      const session = await adminDb.collection('paymentSessions').doc(id).get();
+      if (!session.exists || session.get('uid') !== user.uid || !session.get('stripeSessionId')) return res.sendStatus(404);
+      if (session.get('reviewRequired')) return res.json({state:'review'});
+      if (session.get('status') === 'open') return res.json({state:'pending'});
+      const intent = session.get('stripePaymentIntent');
+      if (session.get('status') !== 'paid' || !intent) return res.json({state:'review'});
+      const receipt = await adminDb.collection('stripeReceipts').doc(intent).get();
+      const invoices = await loadSessionInvoices(id, user.uid);
+      const confirmed = receipt.get('sessionId') === id && invoices.length > 0 &&
+        JSON.stringify(invoices.map(i => i.id).sort()) === JSON.stringify(receipt.get('invoiceIds')) &&
+        invoices.every(i => ['escrow','paid'].includes(i.status) && !i.cancelledAt);
+      return res.json({state:confirmed ? 'escrow' : 'review'});
+    } catch { return res.sendStatus(503); }
+  });
+
   app.post('/api/ledger/settle', async (req, res) => {
     if (!adminDb) return res.status(503).json({ error: 'Ledger not configured' });
     const user = await requireUser(req);
@@ -789,8 +766,8 @@ export function registerLedgerRoutes(app: Express): void {
 
   /** Creates a Stripe Checkout from the invoices stored in Firestore, never from client amounts. */
   app.post('/api/ledger/pay', async (req, res) => {
-    const key = stripeKey();
-    if (!adminDb || !key) return res.status(503).json({ error: 'Online payments are not configured' });
+    const config = stripeConfig();
+    if (!adminDb || !config || !settlementReady()) return res.status(503).json({ error: 'Online payments are not configured' });
     const user = await requireUser(req);
     if (!user) return res.status(401).json({ error: 'Sign-in required' });
     const sessionId = String(req.body?.sessionId || '');
@@ -805,8 +782,14 @@ export function registerLedgerRoutes(app: Express): void {
     if (invoices.some((i) => (i as InvoiceDoc & { reviewRequired?: boolean }).reviewRequired)) {
       return res.status(409).json({ error: 'This reservation is waiting for a manager review before payment' });
     }
-    const amountCents = Math.round(invoices.reduce((s, i) => s + Number(i.amount), 0) * 100);
-    const origin = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
+    const amountCents = invoices.reduce((sum, i) => sum + stripeAmountCents(i.amount), 0);
+    const sessionRef = adminDb.collection('paymentSessions').doc(sessionId);
+    const quote = await sessionRef.get();
+    if (quote.get('uid') !== user.uid || quote.get('status') !== 'open' || quote.get('reviewRequired') ||
+        !Number.isSafeInteger(amountCents) || stripeAmountCents(quote.get('netAmountUsd')) !== amountCents) {
+      return res.status(409).json({ error: 'Invoice totals must match the open quote' });
+    }
+    const { origin, key } = config;
     const body = new URLSearchParams({
       mode: 'payment',
       success_url: `${origin}/?checkout=success&session_id=${sessionId}`,
@@ -820,15 +803,30 @@ export function registerLedgerRoutes(app: Express): void {
       'payment_intent_data[metadata][sessionId]': sessionId,
     });
     if (user.email) body.set('customer_email', user.email);
-    const stripeRes = await fetch('https://api.stripe.com/v1/checkout/sessions', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/x-www-form-urlencoded', 'Idempotency-Key': `checkout_${sessionId}` },
-      body: body.toString(),
-    });
-    const json = (await stripeRes.json()) as { url?: string; id?: string; error?: { message?: string } };
-    if (!stripeRes.ok || !json.url) return res.status(502).json({ error: json.error?.message || 'Stripe error' });
-    await adminDb.collection('paymentSessions').doc(sessionId).update({ stripeSessionId: json.id, updatedAt: FieldValue.serverTimestamp() }).catch(() => undefined);
-    return res.json({ url: json.url });
+    try {
+      const stripeRes = await fetch('https://api.stripe.com/v1/checkout/sessions', {
+        method: 'POST', signal: AbortSignal.timeout(12_000),
+        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/x-www-form-urlencoded', 'Idempotency-Key': `checkout_${sessionId}` },
+        body: body.toString(),
+      });
+      const json = (await stripeRes.json()) as { url?: string; id?: string };
+      if (!stripeRes.ok || !json.url || !json.id || !/^cs_[a-zA-Z0-9_]+$/.test(json.id) ||
+          !json.url.startsWith('https://checkout.stripe.com/')) {
+        return res.status(502).json({ error: 'Checkout unavailable' });
+      }
+      const ids = invoices.map(i => i.id).sort();
+      if (quote.get('stripeSessionId')) {
+        if (quote.get('stripeSessionId') !== json.id || JSON.stringify(quote.get('stripeInvoiceIds')) !== JSON.stringify(ids)) {
+          return res.status(409).json({ error: 'Checkout changed; reconciliation required' });
+        }
+      } else {
+        await sessionRef.update({ stripeSessionId: json.id, stripeInvoiceIds: ids, updatedAt: FieldValue.serverTimestamp() },
+          { lastUpdateTime: quote.updateTime! });
+      }
+      return res.json({ url: json.url });
+    } catch {
+      return res.status(503).json({ error: 'Checkout not confirmed. Retry the same reservation.' });
+    }
   });
 
   /**
@@ -882,7 +880,7 @@ export function registerLedgerRoutes(app: Express): void {
         return res.status(409).json({ error: 'Check payment and refund references' });
       }
       const service = inv.billingType === 'service';
-      const ticket = offline && service ? await db.collection('serviceTickets').doc(inv.referenceId).get() : null;
+      const ticket = (offline || paymentIntent) && service ? await db.collection('serviceTickets').doc(inv.referenceId).get() : null;
       const resolved = ticket?.get('status') === 'completed' && inv.reviewRequired === false &&
         inv.serviceReviewResolvedAt?.toMillis?.() && ticket.get('acceptedInvoiceId') === invoiceId;
       if (ticket && ((!resolved && !['pending', 'assigned'].includes(ticket.get('status'))) ||
@@ -890,26 +888,42 @@ export function registerLedgerRoutes(app: Express): void {
         return res.status(409).json({ error: 'Service is no longer refundable' });
       }
       let mode: 'stripe' | 'manual' = 'manual';
+      let version = invSnap.updateTime!;
+      let stripeRefundId: string | undefined;
+      if (!paymentIntent && (invSnap.get('settledVia') === 'stripe' || invSnap.get('refundStartedAt'))) {
+        return res.status(409).json({error:'Stripe reconciliation required'});
+      }
       if (paymentIntent) {
         const key = stripeKey();
         if (!key) return res.status(503).json({ error: 'Stripe is not configured; cannot refund a card payment' });
-        const stripeRes = await fetch('https://api.stripe.com/v1/refunds', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${key}`,
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'Idempotency-Key': `refund_${invoiceId}`,
-          },
-          body: new URLSearchParams({
-            payment_intent: paymentIntent,
-            amount: String(Math.round(Number(inv.amount) * 100)),
-            'metadata[invoiceId]': invoiceId,
-          }).toString(),
-        });
-        if (!stripeRes.ok) {
-          const err = (await stripeRes.json().catch(() => ({}))) as { error?: { message?: string } };
-          return res.status(502).json({ error: err.error?.message || 'Stripe refund failed' });
+        const amount = stripeAmountCents(inv.amount);
+        if (!Number.isFinite(amount)) return res.status(409).json({error:'Invalid refund amount'});
+        const prior = invSnap.get('stripeRefundId');
+        const started = invSnap.get('refundStartedAt');
+        // Reserve the invoice before Stripe. Concurrent release uses the same version precondition.
+        if (!started) {
+          const lock = await invRef.update({refundStartedAt: FieldValue.serverTimestamp()}, {lastUpdateTime:version});
+          version = lock.writeTime;
+        } else if (!prior && Date.now() - started.toMillis() >= 23 * 3600_000) {
+          return res.status(409).json({error:'Reconcile the original refund in Stripe before retrying'});
         }
+        const url = 'https://api.stripe.com/v1/refunds';
+        const auth = {Authorization: 'Bearer ' + key};
+        const stripeRes = prior
+          ? await fetch(url + '/' + encodeURIComponent(prior), {headers:auth, signal:AbortSignal.timeout(12000)})
+          : await fetch(url, {
+              method:'POST', signal:AbortSignal.timeout(12000),
+              headers:{...auth, 'Content-Type':'application/x-www-form-urlencoded','Idempotency-Key':'refund_' + invoiceId},
+              body:new URLSearchParams({payment_intent:paymentIntent, amount:String(amount),'metadata[invoiceId]':invoiceId}).toString(),
+            });
+        const proof = stripeRes.ok ? refundProof(await stripeRes.json(), paymentIntent, amount, invoiceId) : null;
+        if (!proof || (prior && proof.id !== prior)) return res.status(502).json({error:'Stripe refund requires reconciliation'});
+        stripeRefundId = proof.id;
+        if (!prior) {
+          const saved = await invRef.update({stripeRefundId}, {lastUpdateTime:version});
+          version = saved.writeTime;
+        }
+        if (!proof.confirmed) return res.status(409).json({error:'Stripe refund not confirmed. Check the refund status before retrying.'});
         mode = 'stripe';
       }
 
@@ -935,13 +949,14 @@ export function registerLedgerRoutes(app: Express): void {
         refundedAtText: new Date().toISOString().slice(0, 10),
         refundedBy: user.uid,
         updatedAt: FieldValue.serverTimestamp(),
-      }, { lastUpdateTime: invSnap.updateTime! });
+      }, { lastUpdateTime: version });
       if (bookingSnap?.exists && !['completed', 'cancelled'].includes(bookingSnap.data()!.status)) {
         batch.update(bookingRef, { status: 'cancelled', cancellationReason: 'Refunded by administrator', updatedAt: FieldValue.serverTimestamp() }, { lastUpdateTime: bookingSnap.updateTime! });
       }
       locks?.docs.forEach((l) => batch.delete(l.ref, { lastUpdateTime: l.updateTime }));
       batch.set(db.collection('auditLog').doc(`refund_${invoiceId}`), {
         action: 'refund',
+        ...(stripeRefundId ? {stripeRefundId} : {}),
         ...(reference ? { reference, paymentMethod: inv.paymentMethod, currency: 'USD' } : {}),
         invoiceId,
         amount: inv.amount,
@@ -988,10 +1003,19 @@ export function registerLedgerRoutes(app: Express): void {
       if (!invSnap.exists) return res.status(404).json({ error: 'Invoice not found' });
       const inv = invSnap.data() as InvoiceDoc & { payeeId?: string };
       const admin = await isLedgerAdmin(user);
+      if (invSnap.get('refundStartedAt')) return res.status(409).json({error:'Refund in progress'});
       if (inv.payeeId === user.uid) return res.status(403).json({ error: 'Cannot release your own payout' });
       if (!admin && inv.userId !== user.uid) return res.status(403).json({ error: 'Only the payer or an administrator can release funds' });
       if (inv.status !== 'escrow') return res.status(409).json({ error: `Only an escrowed invoice can be released (status: ${inv.status})` });
       if ((inv as { reviewRequired?: boolean }).reviewRequired) return res.status(409).json({ error: 'Invoice is under review' });
+      if (invSnap.get('settledVia') === 'stripe' && inv.billingType === 'service') {
+        const work = (await db.collection('serviceTickets').doc(inv.referenceId).get()).data();
+        if (work?.status !== 'completed' || work.userId !== inv.userId ||
+            work.paymentReference !== inv.paymentReference || work.acceptedInvoiceId !== invoiceId ||
+            work.fulfilledBy !== inv.payeeId || !work.fulfilledAt?.toMillis?.()) {
+          return res.status(409).json({error:'Service completion required before payout'});
+        }
+      }
       if (offlineMethod(inv.paymentMethod)) {
         const service = inv.billingType === 'service';
         const work = (await db.collection(service ? 'serviceTickets' : 'bookings').doc(inv.referenceId).get()).data();

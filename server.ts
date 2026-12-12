@@ -25,6 +25,7 @@ import { registerAnalyticsRoutes } from './server/analytics';
 import { registerFulfillment } from './server/fulfillment';
 import { registerOffline } from './server/offline';
 import { initLedger, settlementReady, ledgerActive, getApprovedProjectSummary, listApprovedProjectIds, recordAnalyticsEvent, recordPaymentSession, registerLedgerRoutes, registerStripeWebhook, startLedger } from './server/ledger';
+import { stripeConfig } from './server/cardConfig';
 import { bankWireDetails, promptPayId, publicPaymentRails, thbPerUsd } from './server/paymentConfig';
 import { clientIp, createRateLimiter, securityHeaders } from './server/security';
 
@@ -236,13 +237,13 @@ function getGeminiClient(): GoogleGenAI | null {
 // Public, non-secret runtime config for the browser. The Maps key must be a
 // browser key restricted by HTTP referrer in Google Cloud Console.
 app.get('/api/public-config', (_req, res) => {
-  res.set('Cache-Control', 'public, max-age=300');
+  res.set('Cache-Control', 'no-store');
   res.json({ mapsApiKey: process.env.GOOGLE_MAPS_API_KEY || '', paymentRails: {
     ...publicPaymentRails(),
     managerInvoice: paymentBackendReady(),
     directSupplier: paymentBackendReady() && Boolean(commissionDays()),
     bankWire: paymentBackendReady() ? bankWireDetails() : null,
-    card: paymentBackendReady() && Boolean(process.env.STRIPE_SECRET_KEY?.startsWith('sk_')),
+    card: paymentBackendReady() && Boolean(stripeConfig()),
   } });
 });
 
@@ -282,6 +283,10 @@ app.post('/api/payments/session', async (req, res) => {
 
   if (!getPaymentSigningSecret()) {
     return res.status(503).json({ error: 'Payments are not configured on this server' });
+  }
+  if ((method === 'card' || method === 'apple_pay') && process.env.NODE_ENV === 'production' &&
+      !process.env.FIRESTORE_EMULATOR_HOST && !stripeConfig()) {
+    return res.status(503).json({ error: 'Online payments are not configured' });
   }
   const bankDetails = bankWireDetails();
   if (method === 'bank_wire' && !bankDetails) {

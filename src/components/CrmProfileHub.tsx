@@ -1,3 +1,4 @@
+import { activeAssistanceRequests } from '../domain/crmRequests';
 import DirectDesk from './DirectDesk';
 import { usePaymentRails } from '../services/paymentRails';
 import ServiceFulfillment from './ServiceFulfillment';
@@ -422,9 +423,7 @@ export default function CrmProfileHub({
       (d) => d.type === 'passport' && (d.status === 'verified' || d.status === 'uploaded')
     )
   );
-  const activeSos = emergencyRequests.filter(
-    (r) => r.userId === profile.userId && r.status !== 'cancelled'
-  );
+  const activeSos = activeAssistanceRequests(emergencyRequests, profile.userId);
   const completedTasksCount = relocationTasks.filter((tk) => tk.status === 'completed').length;
   const savedTotal = savedComplexes.length + savedStays.length;
 

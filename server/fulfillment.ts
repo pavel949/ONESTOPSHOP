@@ -34,6 +34,7 @@ export async function fulfillService(
       inv.referenceId !== ticketId ||
       inv.billingType !== 'service' ||
       inv.status !== 'escrow' ||
+      inv.refundStartedAt ||
       inv.reviewRequired ||
       !Number.isFinite(inv.amount) ||
       inv.amount <= 0 ||
@@ -109,6 +110,7 @@ export async function setServiceReview(
       !inv ||
       inv.id !== invoiceId ||
       inv.status !== 'escrow' ||
+      inv.refundStartedAt ||
       inv.billingType !== 'service' ||
       !validId(inv.referenceId) ||
       inv.payeeId === uid ||

@@ -21,7 +21,7 @@ import { EMPTY_BUY_CRITERIA, isForSale, PRICE_BANDS, type BuyCriteria, type BuyH
 import { DESTINATION_HERO_MEDIA } from '../assets/media';
 import GooglePlacesSearchInput from './GooglePlacesSearchInput';
 import FederatedResults from './FederatedResults';
-import { federatedSearch, type MarketGroup, type SearchHit, type SearchSources } from '../utils/federatedSearch';
+import { rentalIntent, federatedSearch, type MarketGroup, type SearchHit, type SearchSources } from '../utils/federatedSearch';
 
 export type QuickActionTarget = {
   tab: 'stays' | 'experiences' | 'services' | 'relocation' | 'investments' | 'consoles';
@@ -38,6 +38,7 @@ export interface HeroSearchPayload {
   timestamp: number;
   /** Purchase criteria from the Buy tab. */
   buy?: BuyCriteria;
+  rentalMode?: 'rent_long' | 'rent_short';
   /** Quick-picked service group (see SERVICE_GROUPS_META). */
   serviceGroup?: string;
 }
@@ -69,7 +70,7 @@ const MODE_UI: Record<MarketMode, { dates: boolean; guests: boolean; date?: bool
   all: { dates: true, guests: true },
   rent: { dates: true, guests: true, group: 'rentals' },
   buy: { dates: false, guests: false, group: 'buy' },
-  experiences: { dates: false, guests: false, date: true, group: 'experiences' },
+  experiences: { dates: false, guests: true, date: true, group: 'experiences' },
   services: { dates: false, guests: false, group: 'services' },
 };
 
@@ -117,15 +118,6 @@ export default function FirstScreenConcierge({
   const { formatPrice } = useCurrency();
   const [buy, setBuy] = useState<BuyCriteria>(initialSearch?.buy ?? EMPTY_BUY_CRITERIA);
   const [hint, setHint] = useState(false);
-  const criteria = (): HeroSearchPayload => ({
-    query: query.trim(), checkInDate, checkOutDate, guests, marketMode, buy, timestamp: Date.now(),
-  });
-
-  // Store search text only in this tab's history, never in a shareable URL.
-  useEffect(() => {
-    window.history.replaceState({ ...window.history.state, draft: criteria() }, '');
-    setHint(false);
-  }, [query, checkInDate, checkOutDate, guests, marketMode, buy]);
   const toggle = <T,>(list: T[], v: T): T[] => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   // Choosing any concrete filter cancels "recommend something", and vice versa.
   const setBuyField = (patch: Partial<BuyCriteria>) => setBuy((b) => ({ ...b, ...patch, advise: false }));
@@ -145,19 +137,30 @@ export default function FirstScreenConcierge({
   const federated = useMemo(
     () =>
       searchSources
-        ? federatedSearch(query, searchSources, { destinationId: destId, isRu: lang === 'ru' })
+        ? federatedSearch(query, searchSources, { destinationId: destId, isRu: lang === 'ru', guests, buy: marketMode === 'buy' ? buy : undefined })
         : null,
-    [query, searchSources, destId, lang]
+    [query, searchSources, destId, lang, guests, marketMode, buy]
   );
 
+  const mode = rentalIntent(checkInDate, checkOutDate, federated?.groups.rentals || []);
+  const criteria = (): HeroSearchPayload => ({
+    query: query.trim(), checkInDate, checkOutDate, guests, marketMode, rentalMode: mode,
+    ...(marketMode === 'buy' ? { buy } : {}), timestamp: Date.now(),
+  });
+
+  // Store search text only in this tab's history, never in a shareable URL.
+  useEffect(() => {
+    window.history.replaceState({ ...window.history.state, draft: criteria() }, '');
+    setHint(false);
+  }, [query, checkInDate, checkOutDate, guests, marketMode, buy, mode]);
   // One event per finished search: fired after the visitor stops typing, with the number of hits.
   useEffect(() => {
     const text = query.trim();
     if (text.length < 2 || !federated) return undefined;
-    const total = (Object.values(federated.totals) as number[]).reduce((sum, n) => sum + n, 0);
+    const total = ui.group ? federated.totals[ui.group] : (Object.values(federated.totals) as number[]).reduce((sum, n) => sum + n, 0);
     const timer = window.setTimeout(() => track('search_submit', { results: total }), 1200);
     return () => window.clearTimeout(timer);
-  }, [query, federated]);
+  }, [query, federated, ui.group]);
 
   // A tab narrows the instant results to its own marketplace.
   const scoped = useMemo(() => {
@@ -193,15 +196,7 @@ export default function FirstScreenConcierge({
       }
     }
     if (marketMode === 'all') return; // FederatedResults already explains an empty result.
-    onHeroSearch?.({
-      query: query.trim(),
-      checkInDate,
-      checkOutDate,
-      guests,
-      marketMode,
-      timestamp: Date.now(),
-      ...(marketMode === 'buy' ? { buy } : {}),
-    });
+    onHeroSearch?.(criteria());
     if (marketMode === 'rent') {
       const catalogEl = document.getElementById('marketplace-catalog');
       if (catalogEl) {
@@ -241,8 +236,7 @@ export default function FirstScreenConcierge({
   };
   const copy = MODE_COPY[marketMode];
   const stat = marketMode === 'all' ? undefined : marketStats?.[marketMode];
-  const openMarket = () =>
-    onHeroSearch?.({ query: query.trim(), checkInDate, checkOutDate, guests, marketMode, timestamp: Date.now(), ...(marketMode === 'buy' ? { buy } : {}) });
+  const openMarket = () => onHeroSearch?.(criteria());
   const querySpan = QUERY_SPAN[10 - (ui.dates ? 3 : 0) - (ui.guests ? 2 : 0) - (ui.date ? 3 : 0)] || 'xl:col-span-5';
 
 
@@ -446,7 +440,7 @@ export default function FirstScreenConcierge({
                   <Calendar className="w-4 h-4 text-[#0F4C4C] shrink-0" strokeWidth={1.75} />
                   <div className="min-w-0 flex-1">
                     <label htmlFor="hero-exp-date" className="text-[11px] font-semibold text-[#5E666E] block">
-                      {t('Дата (свободно)', 'Date (available)')}
+                      {t('Желаемая дата', 'Preferred date')}
                     </label>
                     <input
                       id="hero-exp-date"

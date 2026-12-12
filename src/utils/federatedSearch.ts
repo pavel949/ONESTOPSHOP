@@ -6,6 +6,7 @@ import type {
   ServiceProvider,
   StayListing,
 } from '../types';
+import { matchesBuyCriteria, type BuyCriteria } from '../domain/buySearch';
 import { matchesBilingualQuery } from '../i18n';
 
 /**
@@ -50,10 +51,26 @@ function score(query: string, title: string, rest: string): number {
   return 0;
 }
 
+export function publishedSalePrice(c: PropertyComplex): number {
+  if (Number.isFinite(c.minSalePrice) && c.minSalePrice > 0) return c.minSalePrice;
+  const prices = (c.unitSummaries || []).map(u => u.salePrice).filter(v => Number.isFinite(v) && v > 0);
+  return prices.length ? Math.min(...prices) : 0;
+}
+
+export function matchesSaleSearch(c: PropertyComplex, criteria: BuyCriteria): boolean {
+  const price = publishedSalePrice(c);
+  return (!criteria.priceBands.length || price > 0) && matchesBuyCriteria(c, criteria, price);
+}
+
+export function rentalIntent(start: string, end: string, hits: SearchHit[]) {
+  const longStay = Date.parse(end) - Date.parse(start) >= 30 * 86400000;
+  return longStay || (hits.length > 0 && hits.every(h => h.priceUnit === 'month')) ? 'rent_long' : 'rent_short';
+}
+
 export function federatedSearch(
   query: string,
   src: SearchSources,
-  opts: { destinationId?: string; isRu: boolean; perGroup?: number }
+  opts: { destinationId?: string; isRu: boolean; perGroup?: number; guests?: number; buy?: BuyCriteria }
 ): { groups: Record<MarketGroup, SearchHit[]>; totals: Record<MarketGroup, number> } {
   const q = query.trim();
   const groups: Record<MarketGroup, SearchHit[]> = { rentals: [], experiences: [], services: [], situations: [], buy: [] };
@@ -66,13 +83,25 @@ export function federatedSearch(
 
   for (const c of src.complexes) {
     if (!inDest(c.destinationId)) continue;
-    if (src.saleIds?.has(c.id)) push(
-      {group: 'buy', id: c.id, title: c.title, subtitle: c.area, priceUsd: c.minSalePrice || undefined, priceUnit: 'total'},
-      `${c.area} ${c.developerOrBrand || ''}`
-    );
+    if (src.saleIds?.has(c.id)) {
+      const price = publishedSalePrice(c);
+      // A project without a published price cannot be promised to fit a budget.
+      if (!opts.buy || matchesSaleSearch(c, opts.buy)) {
+        push(
+          { group: 'buy', id: c.id, title: c.title, subtitle: c.area, priceUsd: price, priceUnit: 'total' },
+          [c.area, c.developerOrBrand].join(' ')
+        );
+      }
+    }
+    const nightly = c.minPricePerNight > 0 && (!c.dealModes || c.dealModes.includes('rent_short'));
+    const monthly = c.minPricePerMonth > 0 && (!c.dealModes || c.dealModes.includes('rent_long'));
+    if (!nightly && !monthly) continue;
+    const maxGuests = c.maxGuests ?? Math.max(2, (c.bedrooms ?? c.unitSummaries?.[0]?.bedrooms ?? 2) * 2);
+    if (opts.guests && maxGuests < opts.guests) continue;
     push(
-      { group: 'rentals', id: c.id, title: c.title, subtitle: String(c.area), image: c.galleryImages?.[0], priceUsd: c.minPricePerNight || undefined, priceUnit: 'night' },
-      `${c.area} ${c.developerOrBrand || ''}`
+      { group: 'rentals', id: c.id, title: c.title, subtitle: String(c.area), image: c.galleryImages?.[0],
+        priceUsd: nightly ? c.minPricePerNight : c.minPricePerMonth, priceUnit: nightly ? 'night' : 'month' },
+      [c.area, c.developerOrBrand, c.propertyClass, c.propertyCode, c.address, c.ownershipType, c.description, c.amenities?.join(' ')].join(' ')
     );
   }
   for (const s of src.stays) {
@@ -84,16 +113,20 @@ export function federatedSearch(
   }
   for (const o of src.offerings) {
     if (!inDest(o.destinationId)) continue;
+    const service = src.serviceIds?.has(o.id);
+    if (!service && opts.guests && o.capacity < opts.guests) continue;
     push(
-      { group: src.serviceIds?.has(o.id) ? 'services' : 'experiences', id: o.id, title: opts.isRu && o.titleRu || o.title, subtitle: String(o.area), image: o.image, priceUsd: o.priceAmount || undefined, priceUnit: 'item' },
-      `${o.area} ${o.verticalId} ${o.title} ${o.titleRu || ''} ${o.descriptionRu || ''} ${o.description}`
+      { group: service ? 'services' : 'experiences', id: o.id, title: opts.isRu && o.titleRu || o.title, subtitle: String(o.area), image: o.image, priceUsd: o.priceAmount || undefined, priceUnit: 'item' },
+      [o.area, o.verticalId, o.title, o.titleRu, o.descriptionRu, o.description, o.subcategory,
+        o.highlights?.join(' '), o.highlightsRu?.join(' ')].join(' ')
     );
   }
   for (const ch of src.charters) {
     if (!inDest(ch.destinationId)) continue;
+    if (ch.category === 'yacht' && opts.guests && ch.capacity < opts.guests) continue;
     push(
       { group: ch.category === 'car' ? 'services' : 'experiences', id: ch.id, title: opts.isRu && ch.titleRu || ch.title, subtitle: `${ch.area} · ${ch.category}`, image: ch.image, priceUsd: ch.pricePerDay || undefined, priceUnit: 'day' },
-      `${ch.area} ${ch.category} ${ch.title} ${ch.titleRu || ''} ${ch.descriptionRu || ''} ${ch.description}`
+      [ch.area, ch.category, ch.title, ch.titleRu, ch.descriptionRu, ch.description, ch.specs].join(' ')
     );
   }
   for (const p of src.providers) {

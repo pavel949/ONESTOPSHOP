@@ -3,7 +3,6 @@ import {
   adviseRank,
   EMPTY_BUY_CRITERIA,
   isBuyCriteriaEmpty,
-  matchesBuyCriteria,
   PRICE_BANDS,
   type BuyCriteria,
 } from '../domain/buySearch';
@@ -44,7 +43,8 @@ import {
 } from '../types';
 import PropertyMedia from './PropertyMedia';
 import { useCurrency } from '../currency';
-import { useLanguage } from '../i18n';
+import { matchesBilingualQuery, useLanguage } from '../i18n';
+import { publishedSalePrice as getEffectiveSalePrice, matchesSaleSearch } from '../utils/federatedSearch';
 import { handoverLabel } from '../utils/enumLabels';
 import CurrencyConverterWidget, { InstantPriceConverter } from './CurrencyConverterWidget';
 import AdminPropertyStudioModal, { StudioUnitDraft } from './AdminPropertyStudioModal';
@@ -98,13 +98,6 @@ interface InvestmentRealEstateProps {
   externalSearchQuery?: { query: string; timestamp: number; criteria?: BuyCriteria } | null;
 }
 
-function getEffectiveSalePrice(c: PropertyComplex): number {
-  if (c.minSalePrice > 0) return c.minSalePrice;
-  const firstUnitSale = c.unitSummaries.find((u) => (u.salePrice || 0) > 0)?.salePrice;
-  if (firstUnitSale && firstUnitSale > 0) return firstUnitSale;
-  return Math.max(165000, (c.minPricePerMonth || 2500) * 120);
-}
-
 function getEffectiveAdr(c: PropertyComplex): number {
   if (c.minPricePerNight > 0) return c.minPricePerNight;
   if (c.minPricePerMonth > 0) return Math.max(85, Math.round(c.minPricePerMonth / 22));
@@ -132,7 +125,7 @@ export default function InvestmentRealEstate({
 }: InvestmentRealEstateProps) {
   const { formatPrice, currency } = useCurrency();
   const { lang, t } = useLanguage();
-  const [activeSection, setActiveSection] = useState<'new_builds' | 'resale' | 'developers'>(
+  const [activeSection, setActiveSection] = useState<'all' | 'new_builds' | 'resale' | 'developers'>(
     initialSection
   );
   const [selectedDeveloperFilter, setSelectedDeveloperFilter] = useState<string>('All');
@@ -153,7 +146,7 @@ export default function InvestmentRealEstate({
     setSelectedArea('All');
     setSelectedDeveloperFilter('All');
     setCriteria(externalSearchQuery.criteria || EMPTY_BUY_CRITERIA);
-    if (externalSearchQuery.criteria && !isBuyCriteriaEmpty(externalSearchQuery.criteria)) setActiveSection('new_builds');
+    setActiveSection('all');
   }, [externalSearchQuery]);
 
   const [customPrice, setCustomPrice] = useState<number>(350000);
@@ -204,11 +197,7 @@ export default function InvestmentRealEstate({
     const q = searchIdOrTitle.trim().toLowerCase();
     return saleComplexes.filter((p) => {
       // A buyer's search from the home screen spans new builds, assignments and resale at once.
-      if (criteriaActive) {
-        if (!matchesBuyCriteria(p, criteria, getEffectiveSalePrice(p))) return false;
-        if (!q) return true;
-        return p.title.toLowerCase().includes(q) || p.area.toLowerCase().includes(q) || (p.developerOrBrand || '').toLowerCase().includes(q);
-      }
+      if (criteriaActive && !matchesSaleSearch(p, criteria)) return false;
       if (activeSection === 'new_builds' && !p.dealModes.includes('buy_new')) {
         return false;
       }
@@ -228,12 +217,7 @@ export default function InvestmentRealEstate({
       if (effectiveSelectedArea !== 'All' && p.area !== effectiveSelectedArea) return false;
       if (!q) return true;
       const code = getPropertyDisplayCode(p).toLowerCase();
-      return (
-        code.includes(q) ||
-        p.title.toLowerCase().includes(q) ||
-        p.area.toLowerCase().includes(q) ||
-        (p.developerOrBrand || '').toLowerCase().includes(q)
-      );
+      return matchesBilingualQuery([code, p.title, p.area, p.developerOrBrand].join(' '), q);
     });
   }, [
     saleComplexes,
@@ -246,8 +230,8 @@ export default function InvestmentRealEstate({
   ]);
 
   const advised = useMemo(
-    () => (criteria.advise ? adviseRank(saleComplexes) : []),
-    [criteria.advise, saleComplexes]
+    () => (criteria.advise ? adviseRank(filteredProperties.filter(p => getEffectiveSalePrice(p) > 0)) : []),
+    [criteria.advise, filteredProperties]
   );
   const KIND_LABEL: Record<string, [string, string]> = {
     new_build: ['Новостройка', 'New build'],
@@ -274,6 +258,7 @@ export default function InvestmentRealEstate({
 
   const handleOpenSimulator = (complex: PropertyComplex) => {
     const salePrice = getEffectiveSalePrice(complex);
+    if (!salePrice) return;
     const adr = getEffectiveAdr(complex);
     setSelectedComplex(complex);
     setSelectedUnitIdx(0);
@@ -525,6 +510,10 @@ export default function InvestmentRealEstate({
       {/* Structured Investments Section Switcher: New Builds / Resale / Developers */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="inline-flex flex-wrap items-center gap-1.5 bg-[#F2EFE9] p-1.5 rounded-2xl border border-[#14171A]/[0.08]">
+          <button type="button" onClick={() => { setActiveSection('all'); setSelectedDeveloperFilter('All'); }}
+            className={`px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer ${activeSection === 'all' ? 'bg-[#0F4C4C] text-white' : 'text-[#5E666E]'}`}>
+            {t('Все объекты', 'All properties')}
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -718,6 +707,7 @@ export default function InvestmentRealEstate({
                               )}
                               <button
                                 type="button"
+                                disabled={!getEffectiveSalePrice(proj)}
                                 onClick={() => handleOpenSimulator(proj)}
                                 className="px-2.5 py-1.5 rounded-lg bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white text-[11px] font-semibold cursor-pointer"
                               >
@@ -800,7 +790,8 @@ export default function InvestmentRealEstate({
           <div className="flex flex-col lg:flex-row justify-between lg:items-center gap-3 bg-white border border-[#14171A]/[0.08] p-3.5 rounded-2xl shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
             <div className="flex flex-wrap items-center gap-3 pl-1">
               <span className="text-xs font-medium text-[#5E666E] tabular-nums">
-                {activeSection === 'new_builds'
+                {activeSection === 'all' ? t(`Объектов: ${filteredProperties.length}`, `Properties: ${filteredProperties.length}`)
+                  : activeSection === 'new_builds'
                   ? t(
                       `Новостроек в каталоге: ${filteredProperties.length}`,
                       `${filteredProperties.length} off-plan ${filteredProperties.length === 1 ? 'project' : 'projects'}`
@@ -853,6 +844,7 @@ export default function InvestmentRealEstate({
                   setSelectedArea('All');
                   setSelectedDeveloperFilter('All');
                   setSearchIdOrTitle('');
+                  setCriteria(EMPTY_BUY_CRITERIA);
                 }}
                 className="px-4 py-2 bg-[#0F4C4C] text-white rounded-xl text-xs font-semibold cursor-pointer"
               >
@@ -864,7 +856,7 @@ export default function InvestmentRealEstate({
               {filteredProperties.map((p) => {
                 const propCode = getPropertyDisplayCode(p);
                 const salePrice = getEffectiveSalePrice(p);
-                const yieldPct = p.projectedYield || 8.6;
+                const yieldPct = p.projectedYield;
                 const supportsRental =
                   p.dealModes.includes('rent_short') || p.dealModes.includes('rent_long');
                 const displayAreaSqm = p.areaSqm || p.unitSummaries[0]?.areaSqm || 65;
@@ -1006,19 +998,19 @@ export default function InvestmentRealEstate({
                           <span className="text-[#5E666E] text-[11px] block mb-0.5">
                             {t('Стоимость от', 'Price from')}
                           </span>
-                          <InstantPriceConverter
+                          {salePrice ? <InstantPriceConverter
                             usdAmount={salePrice}
                             compact
                             tone="light"
                             priceClassName="font-mono font-bold text-[#14171A] tabular-nums"
-                          />
+                          /> : t('Цена не указана', 'Price unavailable')}
                         </div>
                         <div className="col-span-3">
                           <span className="text-[#5E666E] text-[11px] block mb-0.5">
                             {t('Доходность', 'Yield')}
                           </span>
                           <span className="font-mono font-bold text-[#A57A22] tabular-nums">
-                            +{yieldPct}%
+                            {yieldPct ? `${yieldPct}%` : "—"}
                           </span>
                         </div>
                         <div className="col-span-3">
@@ -1055,6 +1047,7 @@ export default function InvestmentRealEstate({
                         )}
                         <button
                           type="button"
+                          disabled={!salePrice}
                           onClick={() => handleOpenSimulator(p)}
                           className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                         >
