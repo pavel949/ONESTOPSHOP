@@ -37,6 +37,7 @@ let browser: Browser | undefined;
 const stamp = Date.now();
 const users = { buyer: 'buyer' + stamp, supplier: 'supplier' + stamp, admin: 'admin' + stamp };
 type Actor = keyof typeof users;
+const phone = process.env.MOBILE_ACCEPTANCE === "1";
 const pages = new Map<Actor, Page>();
 const requestTitle = 'Direct Test ' + stamp;
 
@@ -48,7 +49,8 @@ async function login(actor: Actor) {
   if (actor === 'admin') await db.doc('admins/' + uid).set({ uid });
   const page = await browser!.newPage({
     serviceWorkers: 'block',
-    viewport: { width: actor === 'buyer' ? 390 : actor === 'supplier' ? 768 : 1280, height: 920 },
+    ...(phone ? {hasTouch:true, isMobile:true} : {}),
+    viewport: { width: phone ? 390 : actor === 'buyer' ? 390 : actor === 'supplier' ? 768 : 1280, height: 920 },
   });
   pages.set(actor, page);
   page.setDefaultTimeout(18000);
@@ -81,12 +83,19 @@ async function show(actor: Actor) {
     base + (actor === 'buyer' ? 'crm-profile' : 'consoles&role=' + (actor === 'admin' ? 'admin' : 'provider')),
   );
   if (actor === 'supplier') await p.locator('select[aria-label*="консоли"]').selectOption('provider');
-  if (actor === 'admin') await p.locator('aside').getByRole('button', { name: 'Финансы и выплаты' }).click();
+  if (actor === 'admin' && phone) await p.locator('select[aria-label*="консоли"]').selectOption('finance');
+  if (actor === 'admin' && !phone) await p.locator('aside').getByRole('button', { name: 'Финансы и выплаты' }).click();
   const card = p
     .getByTestId('direct-' + actor)
     .locator('article')
     .filter({ hasText: requestTitle });
   await card.waitFor();
+  if (phone) {
+    await card.scrollIntoViewIfNeeded();
+    const bounds=await card.boundingBox();
+    assert.ok(bounds && bounds.x>=0 && bounds.x+bounds.width<=390, actor+' order overflows');
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=390),actor+' page overflows');
+  }
   return card;
 }
 
@@ -256,7 +265,9 @@ try {
   assert.equal((await doc.ref.get()).get('payments').length, 2);
   await show('admin');
   const totals=pages.get('admin')!.getByTestId('direct-admin').locator('dl');
-  assert.deepEqual(await totals.locator('dd').allTextContents(),['200.00 USD','20.00 USD','20.00 USD','0.00 USD','0.00 USD','0.00 USD','0.00 USD']);
+  assert.deepEqual(await totals.first().locator('dd').allTextContents(),['200.00 USD','20.00 USD','20.00 USD','0.00 USD','0.00 USD','0.00 USD','0.00 USD']);
+  assert.deepEqual(await totals.nth(1).locator('dd').allTextContents(),Array(3).fill('0.00 USD'));
+  assert.equal(await totals.count(),2);
   const paid = await show('supplier');
   assert.equal(await paid.getByRole('button', { name: 'Сообщить об уплате комиссии' }).count(), 0);
   console.log('PASS full UI cycle, 3 roles, 2 commission receipts');

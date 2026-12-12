@@ -21,8 +21,8 @@ export function describeSignInError(code: string, ru: boolean): { message: strin
       return {
         transient: false,
         message: ru
-          ? 'Вход через Google пока недоступен. Напишите нам в WhatsApp: команда оформит заявку и подтвердит её вручную.'
-          : 'Google sign-in is not available yet. Message us on WhatsApp and our team will take your request and confirm it by hand.',
+          ? 'Не удалось открыть вход через Google. Если вы в другом приложении, откройте сайт в Chrome или Safari. Помощь в WhatsApp.'
+          : 'Google sign-in is unavailable. If you’re using an in-app browser, open the site in Chrome or Safari. Get help on WhatsApp.',
       };
     default:
       return {

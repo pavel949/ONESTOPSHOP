@@ -329,6 +329,7 @@ function AppContent() {
   const nextSearch = useRef<HeroSearchPayload | undefined>(undefined);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
 
@@ -733,6 +734,7 @@ function AppContent() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setFirebaseUser(user);
+      if (user) setAuthError(null);
       setAuthReady(true);
       void loadWorkspaceData(user, activeDestinationId);
     });
@@ -740,6 +742,8 @@ function AppContent() {
   }, [activeDestinationId, loadWorkspaceData]);
 
   const handleSignIn = async () => {
+    if (signingIn) return;
+    setSigningIn(true);
     setAuthError(null);
     try {
       await signInWithPopup(auth, googleProvider);
@@ -753,6 +757,8 @@ function AppContent() {
         return;
       }
       setAuthError(describeSignInError(code, lang === 'ru').message);
+    } finally {
+      setSigningIn(false);
     }
   };
 
@@ -1985,7 +1991,7 @@ function AppContent() {
       <div className="min-h-screen bg-[#FAF8F4] text-[#14171A] font-sans flex flex-col overflow-x-hidden">
         {/* SINGLE UNIFIED STICKY HEADER (3-Zone Contract with Structured Submenus) */}
         <header className="sticky top-0 z-40 bg-[#FAF8F4]/92 backdrop-blur-xl border-b border-[#14171A]/[0.08]">
-          <div className="max-w-7xl mx-auto px-6 h-[72px] flex items-center justify-between gap-6">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 sm:h-[72px] flex items-center justify-between gap-1 sm:gap-6">
             {/* Zone 1: Clean single-line brand wordmark */}
             <button
               type="button"
@@ -1995,7 +2001,7 @@ function AppContent() {
                 setOpenNavMenu(null);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="font-display font-extrabold text-lg tracking-tight text-[#14171A] hover:text-[#0F4C4C] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="font-display font-extrabold text-sm min-[380px]:text-base sm:text-lg tracking-tight text-[#14171A] hover:text-[#0F4C4C] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               One-Stop Abroad
             </button>
@@ -2347,12 +2353,12 @@ function AppContent() {
             </nav>
 
             {/* Zone 3: Trip Bundle Bag + Unified Account & Workspace Popover */}
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setBundleDrawerOpen(true)}
                 aria-label={t('Открыть единый маршрут поездки', 'Open Trip Bundle Bag')}
-                className={`relative inline-flex items-center gap-2 px-3 py-2 rounded-full border text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                className={`relative inline-flex items-center justify-center min-h-11 min-w-11 gap-2 px-3 py-2 rounded-full border text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
                   bundleItems.length > 0
                     ? 'bg-[#0F4C4C] text-white border-[#0F4C4C] shadow-xs hover:bg-[#0B3A3A]'
                     : 'bg-white text-[#14171A] border-[#14171A]/[0.12] hover:border-[#0F4C4C]/40'
@@ -2386,6 +2392,14 @@ function AppContent() {
                 />
               )}
 
+              {!firebaseUser && (
+                <button type="button" onClick={handleSignIn} disabled={signingIn}
+                  aria-label={t('Войти через Google', 'Sign in with Google')}
+                  aria-busy={signingIn}
+                  className="sm:hidden inline-flex min-h-11 items-center justify-center rounded-full bg-[#0F4C4C] px-3 text-sm font-semibold text-white disabled:opacity-70">
+                  {signingIn ? t('Вход…', 'Wait…') : t('Войти', 'Sign in')}
+                </button>
+              )}
               <div ref={accountMenuRef} className="relative shrink-0">
                 <button
                   type="button"
@@ -2395,7 +2409,7 @@ function AppContent() {
                     : t('Меню и вход', 'Menu & Sign In')}
                   aria-expanded={accountMenuOpen}
                   aria-haspopup="menu"
-                  className="inline-flex items-center gap-2.5 pl-3.5 pr-2 py-1.5 bg-white border border-[#14171A]/[0.12] hover:border-[#0F4C4C]/40 rounded-full shadow-[0_1px_4px_rgba(20,23,26,0.06)] transition-all cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center justify-center min-h-11 min-w-11 gap-1 sm:gap-2.5 px-2 sm:pl-3.5 py-1.5 bg-white border border-[#14171A]/[0.12] hover:border-[#0F4C4C]/40 rounded-full shadow-[0_1px_4px_rgba(20,23,26,0.06)] transition-all cursor-pointer whitespace-nowrap"
                 >
                   {accountMenuOpen ? (
                     <X className="w-4 h-4 text-[#14171A]" strokeWidth={1.75} />
@@ -2407,7 +2421,7 @@ function AppContent() {
                       ? profile?.name?.split(' ')[0] || t('Кабинет', 'Account')
                       : t('Меню и вход', 'Menu & Sign In')}
                   </span>
-                  <span className="w-7 h-7 rounded-full bg-[#0F4C4C] text-white text-[11px] font-bold flex items-center justify-center">
+                  <span className={`w-7 h-7 rounded-full bg-[#0F4C4C] text-white text-[11px] font-bold items-center justify-center ${isAuthenticated ? "flex" : "hidden sm:flex"}`}>
                     {isAuthenticated ? userInitials : <LogIn className="w-3.5 h-3.5" strokeWidth={1.75} />}
                   </span>
                 </button>
@@ -2419,7 +2433,7 @@ function AppContent() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 6, scale: 0.98 }}
                     transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                    className="absolute right-0 mt-2.5 w-[320px] sm:w-[348px] bg-white border border-[#14171A]/[0.1] rounded-2xl shadow-[0_20px_50px_rgba(20,23,26,0.16)] p-4 space-y-4 z-50 text-xs"
+                    className="absolute right-0 mt-2.5 w-[min(340px,calc(100vw-24px))] sm:w-[348px] max-h-[calc(100dvh-80px)] overflow-y-auto overscroll-contain bg-white border border-[#14171A]/[0.1] rounded-2xl shadow-[0_20px_50px_rgba(20,23,26,0.16)] p-4 space-y-4 z-50 text-xs"
                   >
                     {/* Account Status */}
                     <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#14171A]/[0.08]">
@@ -2429,7 +2443,7 @@ function AppContent() {
                             ? profile?.name || firebaseUser?.displayName || t('Клиент', 'Guest')
                             : t('Гостевой доступ', 'Guest Mode')}
                         </div>
-                        <div className="text-[11px] text-[#5E666E] truncate">
+                        <div className="text-[11px] text-[#5E666E] break-words">
                           {isAuthenticated
                             ? `${firebaseUser?.email}${isAdmin ? ' · Admin' : ''}`
                             : t('Войдите, чтобы видеть брони и заявки', 'Sign in for bookings & My Hub')}
@@ -2727,9 +2741,10 @@ function AppContent() {
 
         {/* ADMIN INITIALIZATION / AUTH ALERT BANNERS */}
         {authError && (
-          <div className="bg-[#FDECEC] border-b border-[#C53030]/25 px-6 py-2.5 text-xs text-[#9B2C2C] flex items-center justify-between max-w-7xl mx-auto w-full">
+          <div role="alert" className="fixed bottom-3 left-0 right-0 z-[100] gap-2 rounded-xl shadow-lg bg-[#FDECEC] border-b border-[#C53030]/25 px-6 py-2.5 text-xs text-[#9B2C2C] flex items-center justify-between max-w-7xl mx-auto w-full">
             <span>
               {authError}{' '}
+              <button type="button" className="min-h-11 underline font-semibold mr-2" onClick={handleSignIn}>{t('Повторить вход', 'Retry sign-in')}</button>
               <a
                 href={`https://wa.me/${ADMIN_WHATSAPP_NUMBER}`}
                 target="_blank"
@@ -2742,7 +2757,7 @@ function AppContent() {
             <button
               type="button"
               onClick={() => setAuthError(null)}
-              className="underline font-medium cursor-pointer"
+              className="min-h-11 underline font-medium cursor-pointer"
             >
               {t('Закрыть', 'Dismiss')}
             </button>
@@ -3283,9 +3298,9 @@ function AppContent() {
                     />
                   ) : (
                     <div className="bg-white border border-[#14171A]/[0.08] shadow-[0_2px_14px_rgba(20,23,26,0.05)] rounded-2xl p-10 text-center space-y-4">
-                      <h2 className="text-section text-[#14171A]">
+                      <h1 className="text-section text-[#14171A]">
                         {t('Войдите в личный кабинет', 'Sign in to open My Abroad Hub')}
-                      </h2>
+                      </h1>
                       <p className="text-sm text-[#5E666E] max-w-md mx-auto leading-relaxed">
                         {t(
                           'Здесь собраны ваши брони, трансферы, избранное, документы для визы и заявки. Всё в одном месте.',
