@@ -1,0 +1,11 @@
+seed PASS 7/7 linked records, USD 25.00
+✔  emulators: Export complete.
+✔  Export complete
+seed wall time including CLI startup and shutdown: 14 s
+restore PASS 7/7 linked records, USD 25.00
+restore PASS original and new event IDs, one receipt, one notification
+restore wall time including CLI startup and shutdown: 11 s
+repeat PASS 7/7 linked records, USD 25.00
+repeat PASS original and new event IDs, one receipt, one notification
+repeat wall time including CLI startup and shutdown: 13 s
+PASS: Stripe replay after Firestore recovery

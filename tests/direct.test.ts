@@ -1,3 +1,6 @@
+import { connectFirestoreEmulator, doc, getDocFromServer, getFirestore as clientDb, serverTimestamp, setDoc } from 'firebase/firestore';
+import { changePublication, type SupplierListing } from '../src/services/supplierPublication';
+import { parseCredits, reconcileCredits } from '../src/domain/bankReconciliation';
 import { it, after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -199,7 +202,24 @@ it('checks server price, date, capacity and category commission at booking, reje
 });
 
 it('supplier receives the exact buyer payment, completes work, buyer approves and admin collects commission in parts', async () => {
-  const id = await create();
+  const [host, port] = process.env.FIRESTORE_EMULATOR_HOST!.split(':');
+  const [customer, supplier, operator] = clients.slice(0, 3).map(app => {
+    const client = clientDb(app);
+    connectFirestoreEmulator(client, host, Number(port));
+    return client;
+  });
+  const listingId = db.collection('serviceProviders').doc().id;
+  const path = 'serviceProviders/' + listingId;
+  await setDoc(doc(supplier, path), {
+    id: listingId, ownerId: users.supplier.uid, destinationId: 'phuket', approvalStatus: 'pending',
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp(), priceAmount: 100, description: 'Synthetic',
+    name: 'Synthetic service', category: 'legal', verifiedBadge: false, rating: 0, priceRate: '$100 / Session',
+  });
+  const read = async (client: typeof operator) => (await getDocFromServer(doc(client, path))).data() as SupplierListing;
+  await assert.rejects(read(customer), { code: 'permission-denied' });
+  await changePublication(operator, await read(operator), { type: 'approve' });
+  const live = await read(customer);
+  const id = await create({ ...input(), listingId: live.id, amountUsd: live.priceAmount! });
   await command('buyer', { id, action: 'accept' }, 403);
   await command('supplier', { id, action: 'complete' }, 409);
   await race('supplier', { id, action: 'accept' });
@@ -225,6 +245,14 @@ it('supplier receives the exact buyer payment, completes work, buyer approves an
   const pending = await order(id, 'admin');
   assert.equal(pending.collectedUsd, 0);
   assert.equal(pending.claim?.amountUsd, 5);
+  // A submitted claim and a matching statement still need independent approval.
+  const day = new Date().toISOString().slice(0, 10);
+  const header = 'reference,date,currency,amount';
+  const deposit = `bank-${id},${day},USD,5.00`;
+  const credits = parseCredits([header, deposit].join('\n'));
+  const claimed = reconcileCredits([pending], credits);
+  assert.equal(claimed.matchedCents, 0);
+  assert.equal(claimed.differences[0].state, 'claim');
   const buyer = await order(id);
   assert.ok(!('claim' in buyer) && !('dueAt' in buyer) && !('commissionRatePct' in buyer));
   await command('admin', { ...first, amountUsd: 6 }, 409);
@@ -243,6 +271,15 @@ it('supplier receives the exact buyer payment, completes work, buyer approves an
   await race('admin', { ...last, reference: 'final-' + id });
   const paid = await order(id, 'admin');
   assert.equal(paid.payments.length, 2);
+  const missing = reconcileCredits([paid], credits);
+  assert.equal(missing.matchedCents, 500);
+  assert.equal(missing.differences[0].state, 'missingBank');
+  const statement = [header, deposit, `final-${id},${day},USD,7.00`].join('\n');
+  const verified = reconcileCredits([paid], parseCredits(statement));
+  assert.deepEqual(verified, { matched: 2, matchedCents: 1200, differences: [], invalidOrders: 0 });
+  const duplicate = reconcileCredits([paid], parseCredits(statement + '\n' + deposit));
+  assert.equal(duplicate.matchedCents, 700);
+  assert.equal(duplicate.differences[0].state, 'duplicate');
   const masked = await order(id);
   assert.deepEqual(masked.payments, []);
   assert.equal(masked.commissionUsd, 0);
@@ -253,6 +290,8 @@ it('supplier receives the exact buyer payment, completes work, buyer approves an
     12,
   );
   await command('admin', { ...last, amountUsd: 1, reference: 'extra-' + id }, 409);
+  await changePublication(operator, await read(operator), { type: 'withdraw' });
+  await assert.rejects(read(customer), { code: 'permission-denied' });
   assert.equal((await db.doc('directOrders/' + id).get()).get('collectedUsd'), 12);
 });
 
