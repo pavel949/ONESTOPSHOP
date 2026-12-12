@@ -24,6 +24,22 @@ class WorkflowError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
 }
 
+// Serialize competing writes for the same review on one instance. Each caller
+// still performs its own transactional authorization and replay checks. Other
+// instances remain coordinated by Firestore, never by this local queue.
+const pendingReviews = new Map<string, Promise<void>>();
+async function serializeReview<T>(id: string, operation: () => Promise<T>): Promise<T> {
+  const previous = pendingReviews.get(id) ?? Promise.resolve();
+  const result = previous.then(operation);
+  const tail = result.then(() => {}, () => {});
+  pendingReviews.set(id, tail);
+  try {
+    return await result;
+  } finally {
+    if (pendingReviews.get(id) === tail) pendingReviews.delete(id);
+  }
+}
+
 /**
  * Record an operator's assessment. The original case status and the financial
  * holds are independent of this workflow. No command here can release funds.
@@ -91,7 +107,7 @@ export function registerReviewWorkflow(app: Express): void {
       if (!(await isLedgerAdmin(user))) return res.sendStatus(403);
       const command = parseCommand(req.body);
       if (!command) return res.status(400).json({ error: 'Invalid review action' });
-      return res.json(await applyCommand(db, user, command));
+      return res.json(await serializeReview(command.id, () => applyCommand(db, user, command)));
     } catch (error) {
       if (error instanceof WorkflowError) return res.status(error.status).json({ error: error.message });
       return res.status(503).json({ error: 'Review unavailable. Retry the same action.' });

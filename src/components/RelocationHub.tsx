@@ -114,7 +114,7 @@ export default function RelocationHub({
     try {
       await onToggleTask(task);
     } catch (err) {
-      console.error(err);
+      console.error('RelocationHub operation failed');
     } finally {
       setActiveTaskLoading(null);
     }
@@ -142,7 +142,7 @@ export default function RelocationHub({
       setNewTaskTitle('');
       setShowAddTask(false);
     } catch (err) {
-      console.error(err);
+      console.error('RelocationHub operation failed');
     } finally {
       setAddingTask(false);
     }
@@ -197,7 +197,7 @@ export default function RelocationHub({
         },
       ]);
     } catch (error) {
-      console.error(error);
+      console.error('RelocationHub operation failed');
       setChatHistory((prev) => [
         ...prev,
         {

@@ -73,7 +73,7 @@ export default function AdminDealRoom({ deal, currentUid }: { deal: Deal; curren
 
   return (
     <div className="mt-3 space-y-3 rounded-lg bg-slate-50 p-3">
-      {error && <p className="rounded bg-red-50 px-2 py-1 text-xs text-red-700">{error}</p>}
+      {error && <p role="alert" className="rounded bg-red-50 px-2 py-1 text-xs text-red-700">{error}</p>}
       <p className="text-xs text-slate-600">
         {t('Оплачено', 'Paid')} {formatPrice(sum.paidUsd)} ({sum.paidPct}%) · {t('график', 'schedule')} {formatPrice(sum.scheduledUsd)}
         {sum.overdue.length > 0 && <span className="ml-1 font-semibold text-amber-700">· {t(`просрочено: ${sum.overdue.length}`, `overdue: ${sum.overdue.length}`)}</span>}
@@ -88,31 +88,41 @@ export default function AdminDealRoom({ deal, currentUid }: { deal: Deal; curren
               {e.date} · {e.title}{e.amountUsd ? ` · ${formatPrice(e.amountUsd)}` : ''}
               {e.status && <span className="ml-2 text-xs text-slate-500">{ENTRY_STATUS_LABEL[e.status][L]}</span>}
             </span>
-            <span className="flex gap-1">
-              {(e.kind === 'payment' || e.kind === 'handover') && (
+            {e.kind === 'payment' && e.status === 'paid' ? (
+              <span className="text-xs font-medium text-emerald-800">
+                {t('Платёж подтверждён. Изменение и удаление недоступны.', 'Payment confirmed. Editing and deletion are disabled.')}
+              </span>
+            ) : (
+              <span className="flex gap-1">
+                {(e.kind === 'payment' || e.kind === 'handover') && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className={`${btn} bg-emerald-50 py-1 text-xs text-emerald-800`}
+                    onClick={() => guard(async () => {
+                      if (e.kind === 'payment' && !window.confirm(t(
+                        `Подтвердить получение ${e.amountUsd} USD за «${e.title}»? После подтверждения запись нельзя изменить или удалить.`,
+                        `Confirm receipt of ${e.amountUsd} USD for “${e.title}”? The payment record cannot be edited or deleted after confirmation.`
+                      ))) return;
+                      const done = e.kind === 'payment' ? 'paid' : 'done';
+                      const back = e.kind === 'payment' ? 'due' : 'open';
+                      await setDealEntryStatus(e, e.status === done ? back : done);
+                      await load();
+                    })}
+                  >
+                    {e.status === 'done' ? t('Вернуть', 'Undo') : e.kind === 'payment' ? t('Подтвердить оплату', 'Mark paid') : t('Устранено', 'Mark fixed')}
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={busy}
-                  className={`${btn} bg-emerald-50 py-1 text-xs text-emerald-800`}
-                  onClick={() => guard(async () => {
-                    const done = e.kind === 'payment' ? 'paid' : 'done';
-                    const back = e.kind === 'payment' ? 'due' : 'open';
-                    await setDealEntryStatus(e, e.status === done ? back : done);
-                    await load();
-                  })}
+                  className={`${btn} bg-red-50 py-1 text-xs text-red-700`}
+                  onClick={() => { if (window.confirm(t('Удалить запись? Покупатель её больше не увидит.', 'Delete this entry? The buyer will no longer see it.'))) void guard(async () => { await deleteDealEntry(e); await load(); }); }}
                 >
-                  {e.status === 'paid' || e.status === 'done' ? t('Вернуть', 'Undo') : e.kind === 'payment' ? t('Оплачен', 'Mark paid') : t('Устранено', 'Mark fixed')}
+                  {t('Удалить', 'Delete')}
                 </button>
-              )}
-              <button
-                type="button"
-                disabled={busy}
-                className={`${btn} bg-red-50 py-1 text-xs text-red-700`}
-                onClick={() => { if (window.confirm(t('Удалить запись? Покупатель её больше не увидит.', 'Delete this entry? The buyer will no longer see it.'))) void guard(async () => { await deleteDealEntry(e); await load(); }); }}
-              >
-                {t('Удалить', 'Delete')}
-              </button>
-            </span>
+              </span>
+            )}
           </li>
         ))}
         {entries.length === 0 && <li className="py-2 text-xs text-slate-500">{t('Записей пока нет. Покупатель увидит пустые вкладки с подсказками.', 'No entries yet. The buyer sees empty tabs with hints.')}</li>}

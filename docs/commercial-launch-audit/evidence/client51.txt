@@ -1,0 +1,24 @@
+✔ 136–137 ledger metadata read, cached and enforced in production (2633.089363ms)
+✔ 138 Auth emulator bearer and anonymous headers (14.078242ms)
+✔ 139–140 settlement events, unsubscribe, incomplete and invalid responses (23.672024ms)
+✔ 141 redirect limited to Checkout and never navigates during tests (4.918346ms)
+✔ 142 refund/release/cancel require explicit confirmation (10.38161ms)
+✔ 143 migration of stay and investment with protected replay (1040.91468ms)
+✔ 144 map key from build or server and recovery after failure (172.3021ms)
+✔ 145 payment rails fail closed and recover after HTTP outage (131.452008ms)
+✔ 169–170 CSV quoting, malformed workbook, file and size limit (54.660518ms)
+✔ 171 import over local transport accepts base64 and surfaces HTTP errors (3.722148ms)
+✔ 172–173 source create and edit preserve owner and creation date, guest denied (178.719806ms)
+✔ 174 journal latest 20 records, guests denied (126.629913ms)
+✔ 182 size units (0.319106ms)
+✔ 183 file types and strict Storage size bounds (0.486369ms)
+✔ 184 authenticated upload, scope, progress and byte-for-byte verification (144.786294ms)
+✔ 243 payment policy snapshots, override ownership and source switch (214.921809ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5123.499255

@@ -1,3 +1,4 @@
+import { isDemoDocument } from '../src/data/seedPaths';
 import { paymentReference as normalizeReceipt } from '../src/domain/paymentReference';
 /**
  * Server-side settlement ledger.
@@ -73,7 +74,7 @@ export async function listApprovedProjectIds(): Promise<string[]> {
   for (;;) {
     const page = await (ids.length ? base.startAfter(ids[ids.length - 1]) : base).get();
     ids.push(...page.docs.map(project => project.id));
-    if (page.size < pageSize) return ids;
+    if (page.size < pageSize) return ids.filter(id => !isDemoDocument('properties', id));
   }
 }
 
@@ -81,7 +82,7 @@ export async function listApprovedProjectIds(): Promise<string[]> {
 export async function getApprovedProjectSummary(id: string): Promise<{
   id: string; title: string; destinationId?: string; description?: string; area?: string; developer?: string; completionQuarter?: string; minSalePriceUsd?: number; image?: string;
 } | null> {
-  if (!adminDb) return null;
+  if (!adminDb || isDemoDocument('properties', id)) return null;
   const snap = await adminDb.collection('properties').doc(id).get();
   const d = snap.data();
   if (!d || d.approvalStatus !== 'approved' || typeof d.title !== 'string') return null;
@@ -99,7 +100,7 @@ export async function getApprovedProjectSummary(id: string): Promise<{
 }
 
 /** Appends one funnel event. Written by the server only; the rules deny every client read and write. */
-export async function recordAnalyticsEvent(event: { name: string; sessionId: string; lang: string; props: Record<string, unknown> }): Promise<boolean> {
+export async function recordAnalyticsEvent(event: { name: string; sessionId?: string; lang?: string; props: Record<string, unknown> }): Promise<boolean> {
   if (!adminDb) return false;
   await adminDb.collection('analyticsEvents').add({ ...event, at: FieldValue.serverTimestamp() });
   return true;
@@ -275,9 +276,20 @@ async function bookingRuleViolation(inv: InvoiceDoc, tx?: FirebaseFirestore.Tran
     durationMonths?: number;
     durationUnit?: 'months' | 'days';
   };
+  if (snap.get('calendarDecision') === 'unavailable') return 'Partner reported unavailable dates';
   if (!b.stayId) return null;
   const propertySnap = await read(db.collection('properties').doc(b.stayId));
-  if (!propertySnap.exists) return null;
+  if (!propertySnap.exists) {
+    const item = await read(db.collection('catalogOfferings').doc(b.stayId));
+    if (item.get('verticalId') === 'sea_programs' && item.get('pricingUnit') === 'per_trip') {
+      if (!b.checkInDate || !/^\d{4}-\d{2}-\d{2}$/.test(b.checkInDate)) return 'Invalid trip date';
+      const resource = b.stayId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80);
+      const lock = await read(db.collection('inventoryLocks').doc(resource + '__' + b.checkInDate));
+      if (lock.get('bookingId') !== inv.referenceId || lock.get('slot') !== b.checkInDate ||
+          lock.get('resourceId') !== resource) return 'Private trip reservation requires review';
+    }
+    return null;
+  }
 
   const range = stayRange(b.checkInDate || '', Number(b.durationMonths) || 0, b.durationUnit === 'days' ? 'days' : 'months');
   if (!range) return 'Invalid booking interval';
@@ -286,7 +298,8 @@ async function bookingRuleViolation(inv: InvoiceDoc, tx?: FirebaseFirestore.Tran
 
   if (b.unitId) {
     const unitSnap = await read(db.collection('properties').doc(b.stayId).collection('unitTypes').doc(b.unitId));
-    const capacity = Math.max(1, Number(unitSnap.data()?.availableCount) || 1);
+    const capacity = unitSnap.data()?.availableCount;
+    if (!Number.isSafeInteger(capacity) || capacity < 1) return 'No units left for these dates';
     const othersQuery = db
       .collection('bookings')
       .where('stayId', '==', b.stayId)
@@ -498,8 +511,7 @@ function verifyStripeSignature(raw: Buffer, header: string, secret: string): boo
 }
 
 /** Cancels an unpaid booking, refunds its unpaid invoice record and frees its inventory locks. */
-async function releaseBookingHold(bookingId: string, reason: string): Promise<boolean> {
-  const db = adminDb!;
+async function releaseBookingHold(db: Firestore, bookingId: string, reason: string): Promise<boolean> {
   const bookingRef = db.collection('bookings').doc(bookingId);
   const bookingSnap = await bookingRef.get();
   if (!bookingSnap.exists || bookingSnap.get('directOrderId') || bookingSnap.data()!.status !== 'pending') return false;
@@ -515,18 +527,20 @@ async function releaseBookingHold(bookingId: string, reason: string): Promise<bo
 }
 
 /** Releases unpaid online holds so abandoned checkouts don't block inventory. */
-async function sweepExpiredHolds(): Promise<void> {
-  if (!adminDb) return;
-  const db = adminDb;
+// Rotate through older pages too when the first 50 rows are all offline or open Stripe sessions.
+let holdCursor: FirebaseFirestore.QueryDocumentSnapshot | undefined;
+export async function sweepExpiredHolds(db: Firestore): Promise<void> {
   const cutoff = new Date(Date.now() - HOLD_MINUTES * 60_000);
-  const stale = await db.collection('bookings').where('status', '==', 'pending').where('createdAt', '<', cutoff).limit(50).get();
+  const page = db.collection('bookings').where('status', '==', 'pending').where('createdAt', '<', cutoff).limit(50);
+  const stale = await (holdCursor ? page.startAfter(holdCursor) : page).get();
+  holdCursor = stale.size === 50 ? stale.docs[49] : undefined;
   for (const doc of stale.docs) {
     const b = doc.data() as { paymentMethod?: string };
     if (!b.paymentMethod || !ONLINE_METHODS.includes(b.paymentMethod as PaymentMethod)) continue;
     // Stripe Checkout can remain open beyond the local hold. Only its verified expiry may release it.
     const paymentReference = doc.get('paymentReference');
     if (paymentReference && (await db.collection('paymentSessions').doc(paymentReference).get()).get('stripeSessionId')) continue;
-    await releaseBookingHold(doc.id, 'Payment not completed in time');
+    await releaseBookingHold(db, doc.id, 'Payment not completed in time');
   }
 }
 
@@ -557,7 +571,7 @@ export function registerStripeWebhook(app: Express): void {
       const outcome = await handleStripeEvent(event);
       return res.json({ received: true, outcome });
     } catch (err) {
-      console.error('[ledger] stripe event failed', (err as Error).message);
+      console.error('[ledger] stripe event failed');
       return res.status(500).send('Event handling failed'); // Stripe retries
     }
   });
@@ -794,7 +808,7 @@ export function registerLedgerRoutes(app: Express): void {
     try {
       return res.json(await settle(sessionId, user.uid));
     } catch (err) {
-      console.error('settle failed', err);
+      console.error('settle failed');
       return res.status(500).json({ error: 'Settlement failed' });
     }
   });
@@ -879,7 +893,7 @@ export function registerLedgerRoutes(app: Express): void {
       return res.json({ kind: out.kind, contentType: out.contentType, base64: out.body.toString('base64') });
     } catch (err) {
       if (err instanceof ImportFetchError) return res.status(err.status).json({ error: err.code, code: err.code });
-      console.warn('[import] fetch failed', (err as Error).message);
+      console.warn('[import] fetch failed');
       return res.status(502).json({ error: 'upstream', code: 'upstream' });
     }
   });
@@ -1017,7 +1031,7 @@ export function registerLedgerRoutes(app: Express): void {
       if ([6, 9].includes((err as {code?: number}).code ?? 0)) {
         return res.status(409).json({ error: 'Invoice or inventory changed; reconcile before retrying' });
       }
-      console.error('refund failed', err);
+      console.error('refund failed');
       return res.status(500).json({ error: 'Refund failed' });
     }
   });
@@ -1111,7 +1125,7 @@ export function registerLedgerRoutes(app: Express): void {
       if ([6, 9].includes((err as {code?: number}).code ?? 0)) {
         return res.status(409).json({ error: 'Invoice or inventory changed; reconcile before retrying' });
       }
-      console.error('release failed', err);
+      console.error('release failed');
       return res.status(500).json({ error: 'Release failed' });
     }
   });
@@ -1158,7 +1172,7 @@ function startNotifier(): void {
         }).catch(() => undefined);
       }
     },
-    (err) => console.warn('[ledger] booking notifier stopped:', err.message)
+    (err) => console.warn('[ledger] booking notifier stopped:')
   );
   const seenCounts = new Map<string, number>();
   adminDb.collection('enquiries').where('updatedAt', '>=', since).onSnapshot(
@@ -1192,7 +1206,7 @@ function startNotifier(): void {
         }).catch(() => undefined);
       }
     },
-    (err) => console.warn('[ledger] enquiry notifier stopped:', err.message)
+    (err) => console.warn('[ledger] enquiry notifier stopped:')
   );
 }
 
@@ -1213,5 +1227,5 @@ export async function startLedger(): Promise<void> {
     return;
   }
   startNotifier();
-  setInterval(() => sweepExpiredHolds().catch((e) => console.warn('[ledger] sweep failed', e.message)), 5 * 60_000);
+  setInterval(() => sweepExpiredHolds(adminDb!).catch((e) => console.warn('[ledger] sweep failed')), 5 * 60_000);
 }

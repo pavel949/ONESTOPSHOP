@@ -1,0 +1,66 @@
+{
+  "baseline": "5be645caea0597bc5d08073d4cba307fe2ab54e5",
+  "environment": "demo-onestop Firebase Emulator Suite",
+  "browser": "PAUSED",
+  "cloud": "NOT TESTED",
+  "verdict": "NO-GO",
+  "runs": {
+    "base": {
+      "tests": 14,
+      "pass": 14,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "crm1": {
+      "tests": 15,
+      "pass": 15,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "crm2": {
+      "tests": 15,
+      "pass": 15,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "crm3": {
+      "tests": 15,
+      "pass": 15,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "crmfinal": {
+      "tests": 17,
+      "pass": 17,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "cat": {
+      "tests": 31,
+      "pass": 31,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "direct": {
+      "tests": 6,
+      "pass": 6,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "build2": {
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    }
+  },
+  "sourceId": "5eb12ff2e1d21c029896f0da625e4f6bdcb0c7d39fb1fc3562d65d8d4a450019"
+}

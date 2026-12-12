@@ -28,7 +28,7 @@ function loadRails(): Promise<PaymentRails> {
   if (!cached) {
     cached = fetch('/api/public-config')
       .then((r) => (r.ok ? r.json() : null))
-      .then((cfg: { paymentRails?: PaymentRails } | null) => cfg?.paymentRails || FALLBACK)
+      .then((cfg: { paymentRails?: PaymentRails } | null) => cfg?.paymentRails || Promise.reject())
       .catch(() => { cached = null; return FALLBACK; });
   }
   return cached;

@@ -132,6 +132,9 @@ export interface BookingRecord {
   checkInDate: string;
   notes?: string;
   relatedBookingId?: string;
+  calendarDecision?: 'available' | 'unavailable';
+  calendarReviewedAt?: { toMillis(): number };
+  calendarReviewedBy?: string;
   calendarOwnership?: CalendarOwnership;
   protectionGuaranteeActive?: boolean;
   partnerConfirmationSlaHours?: number;

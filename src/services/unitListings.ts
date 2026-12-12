@@ -12,7 +12,7 @@ import {
 import { getAllPages } from './firestoreService';
 import { db, OperationType, handleFirestoreError } from '../firebase';
 import type { ApprovalStatus, PhysicalUnit } from '../types';
-import type { ListingBody } from '../domain/unitListing';
+import { listingId, type ListingBody } from '../domain/unitListing';
 
 export class ListingIdentityConflict extends Error {}
 
@@ -70,15 +70,25 @@ function checkIdentity(previous: UnitListing, body: ListingBody) {
 }
 
 export async function saveUnitListing(body: ListingBody, expected?: UnitListing): Promise<void> {
-  const ref = doc(db, 'properties', body.propertyId, 'listings', body.id);
+  // Older projects have IDs such as u99. The form generates a canonical ID for
+  // new listings, but editing must retain the selected document's identity.
+  if (expected && (expected.propertyId !== body.propertyId ||
+      (expected.id !== body.id && body.id !== listingId(body.ownerId, body.unitCode)))) {
+    throw new ListingIdentityConflict();
+  }
+  const id = expected?.id ?? body.id;
+  const ref = doc(db, 'properties', body.propertyId, 'listings', id);
   try {
     if (!expected) {
       // Missing documents have no owner and cannot be read by a seller in a
       // transaction. On concurrent creation the rules reject replacing createdAt.
-      const existing = await getDocsFromServer(query(col(body.propertyId),
-        where('ownerId', '==', body.ownerId), where('id', '==', body.id)));
-      if (!existing.empty) {
-        checkIdentity(existing.docs[0].data() as UnitListing, body);
+      const owned = query(col(body.propertyId), where('ownerId', '==', body.ownerId));
+      const [existing, byCode] = await Promise.all([
+        getDocsFromServer(query(owned, where('id', '==', id))),
+        getDocsFromServer(query(owned, where('unitCode', '==', body.unitCode))),
+      ]);
+      if (!existing.empty) checkIdentity(existing.docs[0].data() as UnitListing, body);
+      if (!existing.empty || byCode.docs.some(row => (row.get('buildingId') ?? '') === (body.buildingId ?? ''))) {
         throw new ListingVersionConflict();
       }
       await setDoc(ref, { ...body, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
@@ -87,9 +97,9 @@ export async function saveUnitListing(body: ListingBody, expected?: UnitListing)
     checkIdentity(expected, body);
     await runTransaction(db, async tx => {
       const snap = await tx.get(ref);
-      checkVersion(snap.data() as UnitListing | undefined, expected, body.propertyId, body.id);
+      checkVersion(snap.data() as UnitListing | undefined, expected, body.propertyId, id);
       // Full replace removes offers deliberately cleared by the owner.
-      tx.set(ref, { ...body, createdAt: snap.get('createdAt'), updatedAt: serverTimestamp() });
+      tx.set(ref, { ...body, id, createdAt: snap.get('createdAt'), updatedAt: serverTimestamp() });
     });
   } catch (err) {
     if (err instanceof ListingIdentityConflict || err instanceof ListingVersionConflict) throw err;

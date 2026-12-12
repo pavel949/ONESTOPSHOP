@@ -49,3 +49,44 @@ test('OSS-06: open operator queues receive new orders beyond historical page lim
     for(const k of queues)assert.equal(seen.get(k)?.size,122);
   }finally{ unsubscribe?.(); await env.cleanup(); }
 });
+
+test('OSS-06 supplier sees missed messages once after reconnect, without leaking unrelated leads', async () => {
+  const {disableNetwork,enableNetwork} = await import('firebase/firestore');
+  const host = process.env.FIRESTORE_EMULATOR_HOST ?? '';
+  assert.match(host,/^(localhost|127\.0\.0\.1):\d+$/);
+  const env = await initializeTestEnvironment({projectId:'demo-onestop',firestore:{
+    host:'127.0.0.1',port:Number(host.split(':')[1]),rules:readFileSync('firestore.rules','utf8')
+  }});
+  const uid = 'supplier_' + crypto.randomUUID();
+  const db = env.authenticatedContext(uid,{email_verified:true,email:'demo@example.test'}).firestore() as unknown as Firestore;
+  let ready=false;
+  let ids:string[]=[];
+  const wait=async(check:()=>boolean)=>{
+    const until=Date.now()+10000;
+    while(!check() && Date.now()<until) await new Promise(r=>setTimeout(r,50));
+    assert.ok(check());
+  };
+  const stop=subscribeUserOps(uid,false,{
+    enquiries:rows=>{ ids=rows.map(row=>row.id); },
+    enquiriesSynced:value=>{ ready=value; }
+  },db);
+  try {
+    await wait(()=>ready);
+    await disableNetwork(db);
+    await wait(()=>!ready);
+    await env.withSecurityRulesDisabled(async ctx=>{
+      const store=ctx.firestore();
+      const batch=writeBatch(store);
+      for(const [suffix,userId,targetOwnerId] of [['one','buyer',uid],['both',uid,uid],['other','buyer','other']]){
+        batch.set(doc(store,'enquiries',uid+suffix),{userId,targetOwnerId,status:'new'});
+      }
+      await batch.commit();
+    });
+    // Stay disconnected beyond the first listener restart.
+    await new Promise(resolve => setTimeout(resolve, 4500));
+    assert.equal(ready,false);
+    await enableNetwork(db);
+    await wait(()=>ready && ids.length===2);
+    assert.deepEqual(ids.sort(),[uid+'both',uid+'one']);
+  } finally { stop(); await env.cleanup(); }
+});

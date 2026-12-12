@@ -189,6 +189,16 @@ describe('server ledger', () => {
     assert.equal((await db.doc(`invoices/inv_${bookingId}`).get()).data()?.status, 'unpaid');
   });
 
+  it('never upgrades explicit zero inventory to one unit at settlement', async () => {
+    await db.doc('properties/prop_zero').set({id:'prop_zero',legal:{rentalLicense:'hotel_licensed',reviewedAt:'2026-12-11'}});
+    await db.doc('properties/prop_zero/unitTypes/empty').set({id:'empty',availableCount:0});
+    const {sessionId,bookingId}=await reserveUnit({id:'emptyStock',stayId:'prop_zero',unitId:'empty',checkInDate:'2027-04-03',days:3});
+    const result=await post('/api/ledger/settle',{sessionId});
+    assert.equal(result.json.state,'review');
+    assert.match(String(result.json.message),/No units left/);
+    assert.equal((await db.doc('invoices/inv_'+bookingId).get()).get('status'),'unpaid');
+  });
+
   it('refuses a booking when every unit is already taken for those dates', async () => {
     await db.doc('properties/prop_lic').set({ id: 'prop_lic', legal: { rentalLicense: 'hotel_licensed', reviewedAt: '2026-12-11' } });
     await db.doc('properties/prop_lic/unitTypes/ut_one').set({ id: 'ut_one', availableCount: 1 });

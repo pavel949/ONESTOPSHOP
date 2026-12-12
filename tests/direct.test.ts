@@ -749,3 +749,142 @@ it('platform and supplier checkout compete for the same charter night atomically
     assert.equal((await db.doc('inventoryLocks/' + lockId).get()).get('bookingId'), bookings.docs[0].id);
   }
 });
+
+it('quote confirmation checks owner and open session and is repeatable without a payment', async () => {
+  async function post(path:string, body:unknown, actor:Actor | 'guest', status:number) {
+    const response=await fetch(origin+'/api/payments/'+path,{
+      method:'POST', headers:{'Content-Type':'application/json',
+        ...(actor==='guest'?{}:{Authorization:'Bearer '+users[actor].token})},
+      body:JSON.stringify(body),
+    });
+    assert.equal(response.status,status);
+    return response.json();
+  }
+  const quote=await post('session',{amountUsd:100,paymentMethod:'manager_invoice'},'buyer',200);
+  const confirm=(actor:Actor|'guest',status:number,body=quote)=>post('confirm',body,actor,status);
+  await confirm('guest',401);
+  await confirm('other',403);
+  await confirm('buyer',400,{...quote,netAmountUsd:100.1});
+  await confirm('buyer',400,{...quote,issuedAt:Date.now()-16*60000});
+  await confirm('buyer',403,{...quote,netAmountUsd:101});
+  const [first,second]=await Promise.all([confirm('buyer',200),confirm('buyer',200)]);
+  assert.deepEqual(first,second);
+  assert.equal(first.invoiceStatus,'unpaid');
+  assert.equal(first.paymentReference,quote.sessionId);
+  const session=db.doc('paymentSessions/'+quote.sessionId);
+  assert.equal((await session.get()).get('status'),'open');
+  await session.update({status:'cancelled'});
+  await confirm('buyer',409);
+});
+
+it('public iCal derives only unavailable nights from server inventory, including multi-unit stays',async()=>{
+  const listing=db.collection('properties').doc();
+  const unit=listing.collection('unitTypes').doc();
+  const base=listing.id+'_'+unit.id;
+  const date='2036-02-29';
+  const url=origin+'/api/ical/'+listing.id+'.ics?unit='+unit.id;
+  await listing.set({approvalStatus:'pending'});
+  await unit.set({availableCount:2});
+  assert.equal((await fetch(url)).status,404);
+  await listing.update({approvalStatus:'approved'});
+  const reserve=(n:number)=>db.doc('inventoryLocks/'+base+'_u'+n+'__'+date).set({
+    resourceId:base+'_u'+n,slot:date,userId:'private_user',bookingId:'private_booking'
+  });
+  await reserve(1);
+  const feed=async()=>{
+    const response=await fetch(url);
+    assert.equal(response.status,200);
+    assert.match(response.headers.get('Content-Type')!,/^text\/calendar/);
+    return response.text();
+  };
+  assert.doesNotMatch(await feed(),/VEVENT/);
+  await reserve(2);
+  const full=await feed();
+  assert.match(full,/DTSTART;VALUE=DATE:20360229\r\nDTEND;VALUE=DATE:20360301/);
+  assert.doesNotMatch(full,/private_user|private_booking/);
+  assert.equal((await fetch(url+'&blocks=2026-01-01:2026-01-02')).status,400);
+  await db.doc('inventoryLocks/'+base+'_u1__'+date).delete();
+  assert.doesNotMatch(await feed(),/VEVENT/);
+  const stay=db.collection('stays').doc();
+  await stay.set({approvalStatus:'approved'});
+  await db.doc('inventoryLocks/'+stay.id+'__'+date).set({resourceId:stay.id,slot:date});
+  assert.match(await (await fetch(origin+'/api/ical/'+stay.id+'.ics')).text(),/DTSTART;VALUE=DATE:20360229/);
+});
+
+it('direct hold expiry releases exactly once, never touches accepted requests and refuses broken locks', async()=>{
+  const {expireDirectRequests}=await import('../server/direct');
+  const {createDirectOrder}=await import('../server/directOrder');
+  const listing=db.collection('charters').doc();
+  await listing.set({id:listing.id,ownerId:users.supplier.uid,destinationId:'phuket',title:'Deadline',
+    approvalStatus:'approved',pricePerDay:100,pricePerWeek:600,capacity:1});
+  await db.doc('paymentPolicies/charters/items/'+listing.id).set({ownerId:users.supplier.uid,recipient:'supplier'});
+  const request=():DirectInput=>({...input(),source:'charters',listingId:listing.id,durationUnit:'days'});
+  const previous=process.env.DIRECT_REQUEST_HOLD_MINUTES;
+  try {
+    process.env.DIRECT_REQUEST_HOLD_MINUTES='60';
+    const place=async()=>{
+      const {id}=await createDirectOrder(db,users.buyer.uid,request(),7);
+      return db.doc('directOrders/'+id);
+    };
+    const ref=await place();
+    const row=await ref.get();
+    assert.equal(Date.parse(row.get('holdExpiresAt'))-Date.parse(row.get('createdAt')),3600000);
+    assert.equal((await expireDirectRequests(db)).released,0);
+    const past='2020-01-01T00:00:00.000Z';
+    await ref.update({holdExpiresAt:past});
+    await command('supplier',{id:ref.id,action:'accept'},409);
+    const lock=db.doc('inventoryLocks/'+row.get('lockIds')[0]);
+    await lock.update({bookingId:'other'});
+    assert.equal((await expireDirectRequests(db)).failed,1);
+    assert.equal((await ref.get()).get('status'),'requested');
+    await lock.update({bookingId:ref.id});
+    const runs=await Promise.all([expireDirectRequests(db),expireDirectRequests(db)]);
+    assert.equal(runs[0].released+runs[1].released,1);
+    assert.equal((await ref.get()).get('status'),'cancelled');
+    assert.equal((await db.doc('bookings/'+ref.id).get()).get('status'),'cancelled');
+    assert.equal((await lock.get()).exists,false);
+    const audit=await db.collection('auditLog').where('orderId','==',ref.id).get();
+    assert.equal(audit.docs.filter(d=>d.get('action')==='direct_cancel').length,1);
+    const accepted=await place();
+    await command('supplier',{id:accepted.id,action:'accept'});
+    assert.equal((await accepted.get()).get('holdExpiresAt'),undefined);
+    assert.equal((await expireDirectRequests(db)).released,0);
+    assert.equal((await lock.get()).get('bookingId'),accepted.id);
+  } finally {
+    if (previous===undefined) delete process.env.DIRECT_REQUEST_HOLD_MINUTES;
+    else process.env.DIRECT_REQUEST_HOLD_MINUTES=previous;
+  }
+});
+
+it('stale offline bookings cannot hide a later expired checkout or cancel an open Stripe session', async () => {
+  assert.match(process.env.FIRESTORE_EMULATOR_HOST ?? '', /^(127\.0\.0\.1|localhost):\d+$/);
+  const {sweepExpiredHolds} = await import('../server/ledger');
+  const batch = db.batch();
+  const stale = {status:'pending', createdAt:new Date('2001-01-01'), paymentMethod:'bank_wire'};
+  for (let i=0;i<50;i++) batch.create(db.doc('bookings/olderOffline'+i), stale);
+  const online = {...stale,createdAt:new Date('2001-01-02'),paymentMethod:'card'};
+  const expired = db.doc('bookings/oldCheckout');
+  const open = db.doc('bookings/openStripe');
+  const lock = db.doc('inventoryLocks/oldCheckout');
+  batch.create(expired,online);
+  batch.create(lock,{bookingId:expired.id});
+  batch.create(open,{...online,paymentReference:'openQuote'});
+  batch.create(db.doc('paymentSessions/openQuote'),{stripeSessionId:'test_session'});
+  await batch.commit();
+  await sweepExpiredHolds(db);
+  assert.equal((await expired.get()).get('status'),'pending');
+  await sweepExpiredHolds(db);
+  assert.equal((await expired.get()).get('status'),'cancelled');
+  assert.equal((await lock.get()).exists,false);
+  assert.equal((await open.get()).get('status'),'pending');
+  assert.equal((await db.doc('bookings/olderOffline0').get()).get('status'),'pending');
+});
+
+it('OSS-01: a public-looking seed cannot create a supplier order or expose calendar dates', async () => {
+  const sample=db.doc('serviceProviders/prov_1');
+  await sample.set({...(await provider.get()).data(), id:sample.id});
+  await call('buyer','/create',{...input(),listingId:sample.id},409);
+  assert.equal((await db.collection('directOrders').where('listingId','==',sample.id).get()).size,0);
+  await db.doc('stays/stay_1').set({approvalStatus:'approved'});
+  assert.equal((await fetch(origin+'/api/ical/stay_1.ics')).status,404);
+});

@@ -328,7 +328,7 @@ export default function InvestmentRealEstate({
       const data = await res.json();
       setAiReport(data.text);
     } catch (err) {
-      console.error(err);
+      console.error('InvestmentRealEstate operation failed');
       setAiReport(
         t(
           'Не удалось сформировать отчёт. Попробуйте ещё раз.',
@@ -365,7 +365,7 @@ export default function InvestmentRealEstate({
       });
       setInquirySuccess('reserve');
     } catch (err) {
-      console.error(err);
+      console.error('InvestmentRealEstate operation failed');
       setInquiryError(
         t(
           'Не удалось сохранить заявку. Проверьте подключение и повторите попытку.',
@@ -406,7 +406,7 @@ export default function InvestmentRealEstate({
       setInquirySuccess('question');
       setQuestionText('');
     } catch (err) {
-      console.error(err);
+      console.error('InvestmentRealEstate operation failed');
       setInquiryError(
         t('Не удалось отправить вопрос. Попробуйте ещё раз.', 'Could not send your question. Please try again.')
       );

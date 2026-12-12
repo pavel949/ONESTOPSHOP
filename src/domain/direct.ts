@@ -29,6 +29,8 @@ export interface DirectInput {
 }
 export interface DirectOrder {
   rental?: boolean;
+  holdExpiresAt?: string;
+  expiredAt?: string;
   lockIds?: string[];
   endDate?: string;
   durationUnit?: 'days' | 'months';

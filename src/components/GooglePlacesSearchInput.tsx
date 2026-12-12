@@ -99,6 +99,7 @@ interface GooglePlacesSearchInputProps {
   required?: boolean;
   id?: string;
   ariaLabel?: string;
+  errorId?: string;
   className?: string;
   inputClassName?: string;
   leadingIcon?: 'pin' | 'search' | 'none';
@@ -123,6 +124,7 @@ function GooglePlacesSearchInputInner({
   required = false,
   id,
   ariaLabel,
+  errorId,
   className = '',
   inputClassName = '',
   leadingIcon = 'pin',
@@ -360,7 +362,7 @@ function GooglePlacesSearchInputInner({
   };
 
   const showDropdown =
-    focused && (id !== 'hero-search-query' || value.trim().length > 0) && (suggestions.length > 0 || quickAreas.length > 0 || loading || Boolean(fetchError));
+    focused && !errorId && (id !== 'hero-search-query' || value.trim().length > 0) && (suggestions.length > 0 || quickAreas.length > 0 || loading || Boolean(fetchError));
 
   const navigateSuggestions = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.nativeEvent.isComposing) return;
@@ -411,6 +413,8 @@ function GooglePlacesSearchInputInner({
           type="text"
           required={required}
           aria-label={ariaLabel || placeholder}
+          aria-invalid={errorId ? true : undefined}
+          aria-describedby={errorId}
           value={value}
           onClick={() => setFocused(true)}
           onFocus={() => setFocused(true)}

@@ -156,3 +156,15 @@ test('a contradictory payment failure freezes an already queued payout and appea
   assert.equal((await db.doc('stripeReviews/' + failure.id).get()).get('status'),'open');
   assert.equal(await reconcileStripe(db,failure),'duplicate');
 });
+
+test('OSS-25 payment after partner refusal requires review, never confirms the reservation',async()=>{
+  const {session,invoice,order,event}=await setup();
+  const booking=db.doc('bookings/'+order.id);
+  await booking.create({...(await order.get()).data(),calendarDecision:'unavailable'});
+  await invoice.update({billingType:'rental'});
+  assert.equal(await reconcileStripe(db,event),'calendar_unavailable');
+  assert.equal((await session.get()).get('reviewRequired'),true);
+  assert.equal((await invoice.get()).get('status'),'unpaid');
+  assert.equal((await booking.get()).get('status'),'pending');
+  assert.equal((await db.doc('stripeReviews/'+event.id).get()).get('status'),'open');
+});

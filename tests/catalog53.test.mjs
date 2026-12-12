@@ -1,0 +1,372 @@
+import assert from 'node:assert/strict';
+import { before, after, test } from 'node:test';
+import ts from 'typescript';
+import { readFileSync } from 'node:fs';
+import { build } from 'esbuild';
+import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
+import { doc, setDoc, writeBatch, disableNetwork, enableNetwork } from 'firebase/firestore';
+
+// Real client functions, different SDK contexts, local rules. No Firebase project config.
+let env, admin, user, guest, db, inputs, userDb, guestDb;
+const adminId = 'admin53',
+  userId = 'buyer53';
+async function bundle(enable) {
+  const result = await build({
+    stdin: {
+      resolveDir: process.cwd(),
+      contents: [
+        "export * from './src/services/firestoreService'",
+        "export * from './src/services/inventory'",
+        "export { resolvePropertyGallery } from './src/assets/media'",
+        "export {bind} from './src/firebase'",
+      ].join(';\n'),
+    },
+    define: { 'import.meta.env': JSON.stringify({ DEV: enable, VITE_CATALOG_PREVIEW: String(enable) }) },
+    loader: { '.webp': 'file', '.jpg': 'file', '.png': 'file' },
+    outdir: 'out',
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    write: false,
+    plugins: [
+      {
+        name: 'local-only',
+        setup(b) {
+          b.onResolve({ filter: /^firebase\/firestore$/ }, () => ({
+            path: import.meta.resolve('firebase/firestore'),
+            external: true,
+          }));
+          b.onLoad({ filter: /[/\\]src[/\\]firebase\.ts$/ }, () => ({
+            contents:
+              'export let db; export function bind(v){db=v}; export const auth=null, OperationType={}; export function handleFirestoreError(e){throw e}; export function isBootstrappedAdmin(){return false}',
+          }));
+        },
+      },
+    ],
+  });
+  return (
+    'data:text/javascript;base64,' +
+    Buffer.from(
+      result.outputFiles.find((f) => f.path.endsWith('.js')).text + '\n//# sourceURL=catalog53.mjs',
+    ).toString('base64')
+  );
+}
+
+before(async () => {
+  const host = process.env.FIRESTORE_EMULATOR_HOST || '';
+  assert.match(host, /^(127\.0\.0\.1|localhost):\d+$/);
+  env = await initializeTestEnvironment({
+    projectId: 'demo-catalog53',
+    firestore: {
+      host: '127.0.0.1',
+      port: Number(host.split(':')[1]),
+      rules: readFileSync('firestore.rules', 'utf8'),
+    },
+  });
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const store = ctx.firestore();
+    await setDoc(doc(store, 'admins', adminId), { active: true });
+  });
+  const url = await bundle(true);
+  const client = async (uid, source = url) => {
+    const api = await import(source + '#' + uid);
+    const ctx = uid
+      ? env.authenticatedContext(uid, { email_verified: true, email: uid + '@example.test' })
+      : env.unauthenticatedContext();
+    const store = ctx.firestore();
+    api.bind(store);
+    if (uid === userId) userDb = store;
+    if (!uid) guestDb = store;
+    if (uid === adminId && source === url) db = store;
+    return api;
+  };
+  admin = await client(adminId);
+  user = await client(userId);
+  guest = await client('');
+  if (!(await guest.checkCatalogSeeded())) await admin.seedProductionCatalog(adminId);
+  inputs = {
+    propertyComplexes: await guest.fetchPropertyComplexes(),
+    catalogOfferings: await guest.fetchCatalogOfferings(),
+    catalogVerticals: await guest.fetchCatalogVerticals(),
+    serviceProviders: await guest.fetchServiceProviders(),
+    charters: await guest.fetchCharters(),
+    reviews: [],
+    LIFE_SITUATIONS_CATALOG: [],
+  };
+});
+after(async () => {
+  await env?.cleanup();
+});
+import * as selectors from '../src/domain/market.ts';
+import { getPropertyDisplayCode } from '../src/utils/contactRouting.ts';
+import { matchesBilingualQuery } from '../src/i18n.tsx';
+import { enumLabel } from '../src/utils/enumLabels.ts';
+import { federatedSearch } from '../src/utils/federatedSearch.ts';
+
+// Run the application's selectors verbatim over known records read as a guest.
+function extract(file, names) {
+  const path = 'src/' + (file === 'App' ? '' : 'components/') + file + '.tsx';
+  const tree = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true);
+  const expr = new Map();
+  function walk(n) {
+    if (ts.isVariableDeclaration(n) && names.includes(n.name.getText(tree)))
+      expr.set(n.name.getText(tree), 'const ' + n.getText(tree) + ';');
+    if (ts.isFunctionDeclaration(n) && n.name && names.includes(n.name.text))
+      expr.set(n.name.text, n.getText(tree).replace(/^export /, ''));
+    ts.forEachChild(n, walk);
+  }
+  walk(tree);
+  assert.equal(expr.size, names.length);
+  const code = ts.transpile(names.map((n) => expr.get(n)).join('\n'), { target: ts.ScriptTarget.ES2022 });
+  return (values) => {
+    const context = {
+      ...selectors,
+      useMemo: (fn) => fn(),
+      getPropertyDisplayCode,
+      matchesBilingualQuery,
+      enumLabel,
+      ...values,
+    };
+    return Function(
+      ...Object.keys(context),
+      code + '\nreturn {' + names.join(',') + '}',
+    )(...Object.values(context));
+  };
+}
+const app = extract('App', ['market', 'marketplaceStats', 'searchSources']);
+const rentals = extract('RealEstateHub', ['unifiedItems', 'filteredItems']);
+const buy = extract('InvestmentRealEstate', ['saleComplexes', 'filteredProperties']);
+const trips = extract('ExperiencesAndCatalog', [
+  'parseDurationHours',
+  'hasIncludedTransfer',
+  'experienceVerticals',
+  'scopedOfferings',
+  'filteredOfferings',
+  'scopedCharters',
+  'showChartersSection',
+]);
+const service = extract('ServicesMarketplace', [
+  'scopedOfferings',
+  'matchesOfferingFilter',
+  'q',
+  'areaOptions',
+  'effectiveAreaFilter',
+  'filteredOfferings',
+  'scopedProviders',
+  'filteredProviders',
+  'scopedCars',
+  'showCarsSection',
+]);
+function view(destinationId, searchQuery = '', lang = 'ru', extra = {}) {
+  const { market, marketplaceStats, searchSources } = app({ ...inputs, activeDestinationId: destinationId });
+  const base = {
+    ...inputs,
+    criteria: {},
+    promotions: [],
+    destinationId,
+    complexes: market.projects,
+    lang,
+    searchQuery,
+    sortBy: 'featured',
+    t: (ru, en) => (lang === 'ru' ? ru : en),
+  };
+  const homes = rentals({
+    ...base,
+    resolvePropertyGallery: guest.resolvePropertyGallery,
+    marketMode: 'all',
+    searchArea: '',
+    categoryTab: 'all',
+    guestsCount: 1,
+    minBedrooms: 0,
+    maxMonthlyBudget: 0,
+    ownershipFilter: 'all',
+    instantBookOnly: false,
+  });
+  const sales = buy({
+    ...base,
+    searchIdOrTitle: '',
+    criteriaActive: false,
+    activeSection: 'all',
+    selectedDeveloperFilter: 'All',
+    effectiveSelectedArea: 'All',
+  });
+  const marine = trips({
+    ...base,
+    offerings: market.tours,
+    verticals: inputs.catalogVerticals,
+    charters: market.yachts,
+    selectedVerticalId: 'all',
+    selectedSubcategory: 'All',
+    inHouseOnly: false,
+    transferOnly: false,
+    pricingScopeFilter: 'all',
+    dateFilter: '',
+    busyOnDate: undefined,
+    minGuests: 0,
+    capacityFilter: 'all',
+    durationFilter: 'all',
+    includeFleet: true,
+    inventoryResourceId: guest.inventoryResourceId,
+    ...extra,
+  });
+  const work = service({
+    ...base,
+    catalogOfferings: market.services,
+    providers: market.providers,
+    carCharters: market.cars,
+    selectedCategory: 'All',
+    teamFilter: 'all',
+    billingFilter: 'all',
+    areaFilter: 'All',
+    carCapacityFilter: 'all',
+    canonicalServiceCategories: [],
+  });
+  return {
+    marketplaceStats,
+    searchSources,
+    stays: homes.filteredItems,
+    investments: sales.filteredProperties,
+    experiences: [...marine.filteredOfferings, ...(marine.showChartersSection ? marine.scopedCharters : [])],
+    services: [
+      ...work.filteredOfferings,
+      ...work.filteredProviders,
+      ...(work.showCarsSection ? work.scopedCars : []),
+    ],
+  };
+}
+
+const city = {
+  phuket: [
+    'prop_phuket_resort_1 prop_phuket_condo_layan prop_phuket_newbuild_1 prop_phuket_newbuild_2 prop_phuket_villa_resale',
+    'off_sea_catamaran_phuket off_sea_yacht_phuket off_show_carnival_phuket off_food_chef_phuket off_wellness_villa_phuket off_nature_golf_phuket ch_yacht_1',
+    'off_care_clean_phuket off_care_repair_phuket off_care_pest_phuket off_care_turnkey_phuket off_concierge_fasttrack_phuket off_concierge_transfer_phuket off_biz_company_phuket off_biz_tax_phuket prov_1 prov_2 prov_household_phuket ch_car_1 ch_car_2',
+    [215, 185000, 115, 65],
+  ],
+  bali: [
+    'prop_bali_newbuild_1 prop_bali_resort_1',
+    'off_sea_bali_penida off_wellness_ubud ch_yacht_bal_1',
+    'off_biz_pma_bali prov_bal_1 prov_bal_fasttrack ch_car_bal_1',
+    [210, 295000, 160, 85],
+  ],
+  chiang_mai: [
+    'prop_cm_condo_1',
+    '',
+    'prov_cm_1 prov_cm_transfer ch_car_cm_1',
+    [undefined, 128000, undefined, 40],
+  ],
+};
+const ids = (rows) => rows.map((x) => x.id).sort();
+for (const [dest, [homes, experiences, services, prices]] of Object.entries(city)) {
+  test('OSS-18 ' + dest + ' catalog IDs, counts and positive USD minima', () => {
+    const v = view(dest);
+    for (const [i, k] of ['stays', 'investments', 'experiences', 'services'].entries()) {
+      const expected = [homes, homes, experiences, services][i].split(' ').filter(Boolean).sort();
+      assert.deepEqual(ids(v[k]), expected, k);
+      assert.equal(v.marketplaceStats[k].count, expected.length, k);
+      assert.equal(v.marketplaceStats[k].fromUsd, prices[i], k);
+      const values = v[k]
+        .map((x) =>
+          i === 0 ? x.minPricePerNight : i === 1 ? x.minSalePrice : (x.pricePerDay ?? x.priceAmount),
+        )
+        .filter((x) => x > 0);
+      assert.equal(values.length ? Math.min(...values) : undefined, prices[i], k);
+    }
+  });
+}
+const cat = 'off_sea_catamaran_phuket',
+  yacht = 'ch_yacht_1';
+for (const lang of ['ru', 'en']) {
+  for (const [phrase, group, id] of [
+    ['катамаран', 'experiences', cat],
+    ['Генеральная уборка', 'services', 'off_care_clean_phuket'],
+    ['Catamaran', 'experiences', cat],
+    ['Deep Clean', 'services', 'off_care_clean_phuket'],
+    ['Linen Villa', 'services', 'off_care_clean_phuket'],
+    ['катамараны', 'experiences', cat],
+  ]) {
+    test('OSS-19 ' + lang + ' ' + phrase, () => {
+      const v = view('phuket', phrase, lang);
+      const hits = federatedSearch(phrase, v.searchSources, { destinationId: 'phuket', isRu: lang === 'ru' });
+      // The household provider also advertises AC deep cleaning (seedCatalog.ts).
+      const expected = phrase === 'Deep Clean' ? [id, 'prov_household_phuket'] : [id];
+      assert.deepEqual(ids(hits.groups[group]), expected, 'homepage');
+      assert.deepEqual(ids(v[group]), expected, 'marketplace');
+      for (const hit of hits.groups[group]) {
+        const item = v[group].find((row) => row.id === hit.id);
+        assert.equal(
+          hit.title,
+          lang === 'ru' ? item.titleRu || item.nameRu || item.title || item.name : item.title || item.name,
+        );
+      }
+    });
+  }
+}
+
+test('OSS-20 open catalog reacts to locks and release only on June 2', async () => {
+  const dateFilter = '2031-06-02',
+    resources = [cat, yacht];
+  const reference = 'audit53_lock';
+  await admin.releaseInventoryLocks(reference);
+  let latest;
+  const stop = guest.watchResourcesLockedOn(dateFilter, (set) => {
+    latest = set;
+  });
+  const matching = (busyOnDate) =>
+    ids(view('phuket', '', 'ru', { dateFilter, busyOnDate }).experiences).filter((id) =>
+      resources.includes(id),
+    );
+  async function waitFor(count) {
+    const end = Date.now() + 8000;
+    while (latest?.size !== count && Date.now() < end)
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    assert.equal(latest?.size, count);
+  }
+  try {
+    assert.deepEqual(matching(null), []);
+    await waitFor(0);
+    assert.deepEqual(matching(latest), resources.slice().sort());
+    await disableNetwork(guestDb);
+    const deadline = Date.now() + 5000;
+    while (latest !== null && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 30));
+    assert.equal(latest, null);
+    await enableNetwork(guestDb);
+    await waitFor(0);
+    const batch = writeBatch(db);
+    for (const base of resources)
+      await admin.stageInventoryLocks({
+        base,
+        batch,
+        nights: [dateFilter],
+        bookingId: reference,
+        userId: adminId,
+      });
+    await batch.commit();
+    await waitFor(2);
+    assert.deepEqual(matching(latest), []);
+    for (const base of resources)
+      await assert.rejects(
+        user.stageInventoryLocks({
+          base,
+          batch: writeBatch(userDb),
+          nights: [dateFilter],
+          bookingId: 'second',
+          userId,
+        }),
+        /Dates no longer available/,
+      );
+    for (const date of ['2031-06-01', '2031-06-03']) {
+      const busyOnDate = await guest.fetchResourcesLockedOn(date);
+      const rows = view('phuket', '', 'ru', { dateFilter: date, busyOnDate }).experiences;
+      assert.deepEqual(
+        ids(rows).filter((id) => resources.includes(id)),
+        resources.slice().sort(),
+      );
+    }
+    await admin.releaseInventoryLocks(reference);
+    await waitFor(0);
+    assert.deepEqual(matching(latest), resources.slice().sort());
+  } finally {
+    stop();
+    await admin.releaseInventoryLocks(reference);
+  }
+});

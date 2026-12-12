@@ -1,3 +1,4 @@
+import { isDemoDocument } from '../data/seedPaths';
 import { commitCrmReply } from './crmThread';
 import { fingerprint, operation } from '../domain/intent';
 import { track } from '../utils/analytics';
@@ -7,6 +8,7 @@ import {
   getDoc,
   getDocFromServer,
   getDocs,
+  getDocsFromServer,
   setDoc,
   updateDoc,
   deleteDoc,
@@ -14,6 +16,7 @@ import {
   where,
   limit,
   writeBatch,
+  runTransaction,
   serverTimestamp,
   increment,
   orderBy,
@@ -23,7 +26,7 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { User } from 'firebase/auth';
-import { db, OperationType, handleFirestoreError, isBootstrappedAdmin } from '../firebase';
+import { db, auth, OperationType, handleFirestoreError, isBootstrappedAdmin } from '../firebase';
 import { buildDealBody } from '../domain/deals';
 import {
   DestinationConfig,
@@ -176,7 +179,7 @@ export async function seedProductionCatalog(adminUid: string): Promise<void> {
     const structure = buildSeedStructure(adminUid);
     for (const unit of structure.unitTypes) {
       batch.set(doc(db, 'properties', unit.propertyId, 'unitTypes', unit.id), {
-        ...unit,
+        ...Object.fromEntries(Object.entries(unit).filter(([, value]) => value !== undefined)),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
@@ -197,13 +200,20 @@ export async function seedProductionCatalog(adminUid: string): Promise<void> {
     }
     for (const unit of structure.units) {
       batch.set(doc(db, 'properties', unit.propertyId, 'units', unit.id), {
-        ...unit,
+        ...Object.fromEntries(Object.entries(unit).filter(([, value]) => value !== undefined)),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
     }
 
-    for (const vertical of buildSeedCatalogVerticals()) {
+    // Purge preserves taxonomy. Do not overwrite an operator's settings or
+    // the immutable creation time on a subsequent demo installation.
+    const verticals = buildSeedCatalogVerticals();
+    const existingVerticals = await Promise.all(
+      verticals.map((vertical) => getDocFromServer(doc(db, 'catalogVerticals', vertical.id)))
+    );
+    for (const [index, vertical] of verticals.entries()) {
+      if (existingVerticals[index].exists()) continue;
       batch.set(doc(db, 'catalogVerticals', vertical.id), {
         ...vertical,
         createdAt: serverTimestamp(),
@@ -498,11 +508,17 @@ export async function getAllPages<T extends { id?: string }>(
 
 /** Admin: everything. Others: approved listings plus their own (any status). */
 async function fetchListed<T extends { id?: string }>(col: string, uid?: string, isAdmin = false): Promise<T[]> {
-  if (isAdmin) return (await getAllPages<T>(col)).map((r) => r.data);
+  const preview = import.meta.env?.DEV && import.meta.env?.VITE_CATALOG_PREVIEW === 'true';
   const merged = new Map<string, T>();
-  (await getAllPages<T>(col, where('approvalStatus', '==', 'approved'))).forEach((r) => merged.set(r.id, r.data));
-  if (uid) {
-    (await getAllPages<T>(col, where('ownerId', '==', uid))).forEach((r) => merged.set(r.id, r.data));
+  const add = ({id, data}: {id: string; data: T}) => {
+    if (!preview && (isDemoDocument(col, id) || (data.id && isDemoDocument(col, data.id)))) return;
+    merged.set(id, data);
+  };
+  if (isAdmin) {
+    (await getAllPages<T>(col)).forEach(add);
+  } else {
+    (await getAllPages<T>(col, where('approvalStatus', '==', 'approved'))).forEach(add);
+    if (uid) (await getAllPages<T>(col, where('ownerId', '==', uid))).forEach(add);
   }
   return Array.from(merged.values());
 }
@@ -552,7 +568,7 @@ export async function fetchCharters(
 }
 
 // 5. Fetch Scoped Operational Records
-export async function fetchOperationalRecords(uid: string, isAdmin: boolean) {
+export async function fetchOperationalRecords(uid: string, isAdmin: boolean, liveQueues = false) {
   try {
     const [
       bookingsUser,
@@ -566,16 +582,16 @@ export async function fetchOperationalRecords(uid: string, isAdmin: boolean) {
       workOrdersSnap,
       leadsSnap,
     ] = await Promise.all([
-      isAdmin
+      liveQueues ? null : isAdmin
         ? getDocs(query(collection(db, 'bookings')))
         : getDocs(query(collection(db, 'bookings'), where('userId', '==', uid))),
-      isAdmin
+      liveQueues ? null : isAdmin
         ? Promise.resolve(null)
         : getDocs(query(collection(db, 'bookings'), where('stayOwnerId', '==', uid))),
-      isAdmin
+      liveQueues ? null : isAdmin
         ? getDocs(query(collection(db, 'serviceTickets')))
         : getDocs(query(collection(db, 'serviceTickets'), where('userId', '==', uid))),
-      isAdmin
+      liveQueues ? null : isAdmin
         ? Promise.resolve(null)
         : getDocs(
             query(collection(db, 'serviceTickets'), where('providerOwnerId', '==', uid))
@@ -594,10 +610,10 @@ export async function fetchOperationalRecords(uid: string, isAdmin: boolean) {
               limit(50)
             )
           ),
-      isAdmin
+      liveQueues ? null : isAdmin
         ? getDocs(query(collection(db, 'invoices')))
         : getDocs(query(collection(db, 'invoices'), where('userId', '==', uid))),
-      isAdmin
+      liveQueues ? null : isAdmin
         ? Promise.resolve(null)
         : getDocs(query(collection(db, 'invoices'), where('payeeId', '==', uid))),
       isAdmin
@@ -697,6 +713,7 @@ export async function createStayBooking(params: {
       clientName: clampStr(profile.name, 120, 'Member'),
       clientEmail: clampStr(profile.email, 160, 'member@example.com'),
       durationMonths,
+      durationUnit: "months",
       monthlyRate: stay.pricePerMonth,
       totalAmount,
       status: isDeferred ? 'pending' : 'escrow',
@@ -1377,8 +1394,8 @@ export async function createStayListing(
       rating: 0,
       image: `local://${stayId}`,
       amenities: (input.amenities || []).slice(0, 20).map((a) => clampStr(a, 60)),
-      occupancyRate: Math.min(100, Math.max(0, Number(input.occupancyRate) || 75)),
-      adr: Math.max(0, Number(input.adr) || 120),
+      occupancyRate: Math.min(100, Math.max(0, Number(input.occupancyRate ?? 75))),
+      adr: Math.max(0, Number(input.adr ?? 120)),
       description: clampStr(input.description, 2000),
       ownerId: uid,
       approvalStatus: isAdmin ? 'approved' : 'pending',
@@ -1450,11 +1467,11 @@ export async function createInvestmentPropertyListing(
       title: clampStr(input.title, 160),
       area: clampStr(input.area, 80),
       purchasePrice: Math.max(1, Number(input.purchasePrice) || 200000),
-      projectedYield: Math.min(100, Math.max(0, Number(input.projectedYield) || 8.5)),
-      occupancyRate: Math.min(100, Math.max(0, Number(input.occupancyRate) || 80)),
-      adr: Math.max(0, Number(input.adr) || 150),
-      annualRevenue: Math.max(0, Number(input.annualRevenue) || 20000),
-      maintenanceCost: Math.max(0, Number(input.maintenanceCost) || 2500),
+      projectedYield: Math.min(100, Math.max(0, Number(input.projectedYield ?? 8.5))),
+      occupancyRate: Math.min(100, Math.max(0, Number(input.occupancyRate ?? 80))),
+      adr: Math.max(0, Number(input.adr ?? 150)),
+      annualRevenue: Math.max(0, Number(input.annualRevenue ?? 20000)),
+      maintenanceCost: Math.max(0, Number(input.maintenanceCost ?? 2500)),
       image: `local://${propertyId}`,
       description: clampStr(input.description, 2000),
       status: 'available',
@@ -1535,7 +1552,7 @@ export async function createWorkOrder(params: {
   priority: WorkOrder['priority'];
   ownerId: string;
 }): Promise<void> {
-  const workOrderId = sanitizeId(`wo_${Date.now()}`);
+  const workOrderId = `wo_${doc(collection(db, 'workOrders')).id}`;
   try {
     await setDoc(doc(db, 'workOrders', workOrderId), {
       id: workOrderId,
@@ -1615,8 +1632,8 @@ export async function updateUserPreferences(
       .map((a) => clampStr(a, 60))
       .filter(Boolean)
       .slice(0, 12),
-    bedroomsMin: Math.max(0, Math.min(20, Number(preferences.bedroomsMin) || 1)),
-    monthlyBudgetUsd: Math.max(0, Math.min(500000, Number(preferences.monthlyBudgetUsd) || 3500)),
+    bedroomsMin: Math.max(0, Math.min(20, Number.isFinite(preferences.bedroomsMin) ? preferences.bedroomsMin : 1)),
+    monthlyBudgetUsd: Math.max(0, Math.min(500000, Number.isFinite(preferences.monthlyBudgetUsd) ? preferences.monthlyBudgetUsd : 3500)),
     petFriendly: Boolean(preferences.petFriendly),
     nearBeach: Boolean(preferences.nearBeach),
     nearSchools: Boolean(preferences.nearSchools),
@@ -1676,16 +1693,24 @@ export async function toggleProfileRole(
 ): Promise<void> {
   if (!isAdmin && (role === 'admin' || role === 'finance')) return;
   const cleanUid = sanitizeId(uid);
-  let nextRoles = currentActiveRoles.includes(role)
-    ? currentActiveRoles.filter((r) => r !== role)
-    : [...currentActiveRoles, role];
-  if (nextRoles.length === 0) nextRoles = ['tourist'];
-  nextRoles = nextRoles.slice(0, 8);
-
+  const remove = currentActiveRoles.includes(role);
   try {
-    await updateDoc(doc(db, 'users', cleanUid, 'private', 'profile'), {
-      activeRoles: nextRoles,
-      updatedAt: serverTimestamp(),
+    const profile = doc(db, 'users', cleanUid, 'private', 'profile');
+    await runTransaction(db, async (tx) => {
+      const snapshot = await tx.get(profile);
+      if (!snapshot.exists()) throw new Error('Profile missing');
+      const { currentRole, activeRoles } = snapshot.data() as UnifiedUserProfile;
+      const next = new Set(activeRoles);
+      if (remove) next.delete(role);
+      else next.add(role);
+      if (!next.size) next.add('tourist');
+      if (next.size > 8) throw new Error('Role limit reached');
+      const nextRoles = [...next];
+      const selected = next.has(currentRole) ? currentRole : nextRoles[0];
+      if (selected !== currentRole) {
+        tx.update(doc(db, 'users', cleanUid), { currentRole: selected, updatedAt: serverTimestamp() });
+      }
+      tx.update(profile, { currentRole: selected, activeRoles: nextRoles, updatedAt: serverTimestamp() });
     });
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `users/${cleanUid}/private/profile`);
@@ -1761,38 +1786,43 @@ export async function uploadKycDoc(
   }
 }
 
-export async function approveKycDoc(targetUid: string, docId: string): Promise<void> {
-  const cleanUid = sanitizeId(targetUid);
-  const cleanDocId = sanitizeId(docId);
+async function reviewKycUpload(
+  targetUid: string,
+  docId: string,
+  status: 'verified' | 'missing',
+  notes: string
+): Promise<void> {
+  const uid = sanitizeId(targetUid);
+  const user = doc(db, 'users', uid);
+  const profile = doc(user, 'private', 'profile');
+  const documents = collection(user, 'kycDocuments');
+  const target = doc(documents, sanitizeId(docId));
   try {
-    await updateDoc(doc(db, 'users', cleanUid, 'kycDocuments', cleanDocId), {
-      status: 'verified',
-      notes: '',
-      updatedAt: serverTimestamp(),
+    await runTransaction(db, async (tx) => {
+      // Every upload and review from this service writes the parent user.
+      // Reading it before querying forces a retry on competing changes.
+      const [parent, privateProfile, upload] = await Promise.all([
+        tx.get(user), tx.get(profile), tx.get(target),
+      ]);
+      if (!parent.exists() || !privateProfile.exists()) throw new Error('Profile incomplete');
+      if (upload.get('userId') !== uid || upload.get('status') !== 'uploaded') {
+        throw new Error('Upload no longer pending');
+      }
+      const items = await getDocsFromServer(query(documents, where('userId', '==', uid)));
+      const states = items.docs.map(item => item.id === target.id ? status : item.get('status'));
+      const kycStatus = states.includes('uploaded') ? 'pending'
+        : states.includes('verified') ? 'verified' : 'unverified';
+      tx.update(target, { status, notes, updatedAt: serverTimestamp() });
+      tx.update(user, { kycStatus, updatedAt: serverTimestamp() });
+      tx.update(profile, { kycStatus, updatedAt: serverTimestamp() });
     });
-
-    const allDocsSnap = await getDocs(
-      query(collection(db, 'users', cleanUid, 'kycDocuments'), where('userId', '==', cleanUid), limit(25))
-    );
-    const docs = allDocsSnap.docs.map((d) => d.data() as KycDocument);
-    const hasVerified = docs.some((d) => d.status === 'verified');
-    const hasPendingUpload = docs.some((d) => d.status === 'uploaded');
-    const nextOverall: 'unverified' | 'pending' | 'verified' =
-      hasVerified && !hasPendingUpload ? 'verified' : hasPendingUpload ? 'pending' : 'unverified';
-
-    const batch = writeBatch(db);
-    batch.update(doc(db, 'users', cleanUid), {
-      kycStatus: nextOverall,
-      updatedAt: serverTimestamp(),
-    });
-    batch.update(doc(db, 'users', cleanUid, 'private', 'profile'), {
-      kycStatus: nextOverall,
-      updatedAt: serverTimestamp(),
-    });
-    await batch.commit();
   } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, `users/${cleanUid}/kycDocuments/${cleanDocId}`);
+    handleFirestoreError(err, OperationType.UPDATE, target.path);
   }
+}
+
+export async function approveKycDoc(targetUid: string, docId: string): Promise<void> {
+  await reviewKycUpload(targetUid, docId, 'verified', '');
 }
 
 export async function rejectKycDoc(
@@ -1800,42 +1830,14 @@ export async function rejectKycDoc(
   docId: string,
   notes: string
 ): Promise<void> {
-  const cleanUid = sanitizeId(targetUid);
-  const cleanDocId = sanitizeId(docId);
-  try {
-    await updateDoc(doc(db, 'users', cleanUid, 'kycDocuments', cleanDocId), {
-      status: 'missing',
-      notes: clampStr(notes, 500, 'Please upload a clearer copy.'),
-      updatedAt: serverTimestamp(),
-    });
-
-    const allDocsSnap = await getDocs(
-      query(collection(db, 'users', cleanUid, 'kycDocuments'), where('userId', '==', cleanUid), limit(25))
-    );
-    const docs = allDocsSnap.docs.map((d) => d.data() as KycDocument);
-    const hasVerified = docs.some((d) => d.status === 'verified');
-    const hasPendingUpload = docs.some((d) => d.status === 'uploaded');
-    const nextOverall: 'unverified' | 'pending' | 'verified' =
-      hasPendingUpload ? 'pending' : hasVerified ? 'verified' : 'unverified';
-
-    const batch = writeBatch(db);
-    batch.update(doc(db, 'users', cleanUid), {
-      kycStatus: nextOverall,
-      updatedAt: serverTimestamp(),
-    });
-    batch.update(doc(db, 'users', cleanUid, 'private', 'profile'), {
-      kycStatus: nextOverall,
-      updatedAt: serverTimestamp(),
-    });
-    await batch.commit();
-  } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, `users/${cleanUid}/kycDocuments/${cleanDocId}`);
-  }
+  await reviewKycUpload(targetUid, docId, 'missing', clampStr(notes, 500, 'Please upload a clearer copy.'));
 }
 
 export async function fetchPendingKycUsers(): Promise<AdminKycReviewItem[]> {
   try {
-    const usersSnap = await getDocs(query(collection(db, 'users'), limit(50)));
+    const usersSnap = await getDocs(
+      query(collection(db, 'users'), where('kycStatus', 'in', ['pending', 'verified']))
+    );
     const results: AdminKycReviewItem[] = [];
 
     await Promise.all(
@@ -1851,8 +1853,7 @@ export async function fetchPendingKycUsers(): Promise<AdminKycReviewItem[]> {
           getDocs(
             query(
               collection(db, 'users', targetUid, 'kycDocuments'),
-              where('userId', '==', targetUid),
-              limit(25)
+              where('userId', '==', targetUid)
             )
           ),
         ]);
@@ -1905,7 +1906,7 @@ export async function addUserRelocationTask(
   input: Omit<RelocationTask, 'id' | 'userId' | 'status'>
 ): Promise<void> {
   const cleanUid = sanitizeId(uid);
-  const taskId = sanitizeId(`rel_custom_${Date.now()}`);
+  const taskId = `rel_custom_${doc(collection(db, 'users', cleanUid, 'relocationTasks')).id}`;
   try {
     await setDoc(doc(db, 'users', cleanUid, 'relocationTasks', taskId), {
       id: taskId,
@@ -2029,6 +2030,7 @@ export async function createPropertyComplex(params: {
 
   const createdUnits = rawUnits.map((u, idx) => {
     const unitId = sanitizeId(`unit_${stamp}_${idx}`);
+    const availableCount = Math.max(0, Number(u.availableCount ?? 1));
     return {
       unitId,
       data: {
@@ -2042,11 +2044,11 @@ export async function createPropertyComplex(params: {
         ...(u.furnishing ? { furnishing: u.furnishing } : {}),
         ...(u.availableFrom ? { availableFrom: clampStr(u.availableFrom, 32) } : {}),
         ...(u.minLeaseMonths !== undefined
-          ? { minLeaseMonths: Math.max(0, Number(u.minLeaseMonths) || 1) }
+          ? { minLeaseMonths: Math.max(0, Number(u.minLeaseMonths ?? 1)) }
           : {}),
         name: clampStr(u.name, 120, `Unit Plan ${idx + 1}`),
-        bedrooms: Math.max(0, Number(u.bedrooms) || 1),
-        bathrooms: Math.max(0, Number(u.bathrooms) || 1),
+        bedrooms: Math.max(0, Number(u.bedrooms ?? 1)),
+        bathrooms: Math.max(0, Number(u.bathrooms ?? 1)),
         ...(u.maxGuests !== undefined ? { maxGuests: Math.max(1, Number(u.maxGuests) || 2) } : {}),
         ...(u.bedConfiguration ? { bedConfiguration: clampStr(u.bedConfiguration, 160) } : {}),
         areaSqm: Math.max(1, Number(u.areaSqm) || 55),
@@ -2068,8 +2070,8 @@ export async function createPropertyComplex(params: {
         pricePerNight: Math.max(0, Number(u.pricePerNight) || 0),
         pricePerMonth: Math.max(0, Number(u.pricePerMonth) || 0),
         salePrice: Math.max(0, Number(u.salePrice) || 0),
-        availableCount: Math.max(0, Number(u.availableCount) || 1),
-        availabilityStatus: 'available' as const,
+        availableCount,
+        availabilityStatus: availableCount > 0 ? 'available' as const : 'reserved' as const,
         ...(u.photos && u.photos.length > 0
           ? { photos: u.photos.slice(0, 10).map((p) => clampStr(p, 350)) }
           : {}),
@@ -2177,9 +2179,9 @@ export async function createPropertyComplex(params: {
       minPricePerNight: Math.max(0, Number(minNightly) || 0),
       minPricePerMonth: Math.max(0, Number(minMonthly) || 0),
       minSalePrice: Math.max(0, Number(minSale) || 0),
-      projectedYield: Math.min(100, Math.max(0, Number(complex.projectedYield) || 8.0)),
-      occupancyRate: Math.min(100, Math.max(0, Number(complex.occupancyRate) || 78)),
-      adr: Math.max(0, Number(complex.adr || minNightly) || 160),
+      projectedYield: Math.min(100, Math.max(0, Number(complex.projectedYield ?? 8.0))),
+      occupancyRate: Math.min(100, Math.max(0, Number(complex.occupancyRate ?? 78))),
+      adr: Math.max(0, Number(complex.adr ?? (minNightly || 160))),
       rating: 0,
       bedrooms: Math.max(0, Number(complex.bedrooms ?? createdUnits[0]?.data.bedrooms ?? 1)),
       bathrooms: Math.max(0, Number(complex.bathrooms ?? createdUnits[0]?.data.bathrooms ?? 1)),
@@ -2377,10 +2379,10 @@ export async function updatePropertyComplex(params: {
       updateBody.minSalePrice = Math.max(0, Number(patch.minSalePrice) || 0);
     }
     if (patch.projectedYield !== undefined) {
-      updateBody.projectedYield = Math.min(100, Math.max(0, Number(patch.projectedYield) || 8.0));
+      updateBody.projectedYield = Math.min(100, Math.max(0, Number(patch.projectedYield ?? 8.0)));
     }
     if (patch.occupancyRate !== undefined) {
-      updateBody.occupancyRate = Math.min(100, Math.max(0, Number(patch.occupancyRate) || 78));
+      updateBody.occupancyRate = Math.min(100, Math.max(0, Number(patch.occupancyRate ?? 78)));
     }
     if (patch.adr !== undefined) updateBody.adr = Math.max(0, Number(patch.adr) || 0);
     if (patch.bedrooms !== undefined) updateBody.bedrooms = Math.max(0, Number(patch.bedrooms) || 0);
@@ -2466,6 +2468,7 @@ export async function updatePropertyComplex(params: {
       for (let i = 0; i < Math.min(units.length, 20); i++) {
         const u = units[i];
         const unitId = u.id && isValidIdFormat(u.id) ? sanitizeId(u.id) : sanitizeId(`unit_${stamp}_${i}`);
+        const availableCount = Math.max(0, Number(u.availableCount ?? 1));
         const cleanUnit = {
           ...(u.unitCode ? { unitCode: clampStr(u.unitCode, 32) } : {}),
           ...(u.building ? { building: clampStr(u.building, 64) } : {}),
@@ -2474,11 +2477,11 @@ export async function updatePropertyComplex(params: {
           ...(u.furnishing ? { furnishing: u.furnishing } : {}),
           ...(u.availableFrom ? { availableFrom: clampStr(u.availableFrom, 32) } : {}),
           ...(u.minLeaseMonths !== undefined
-            ? { minLeaseMonths: Math.max(0, Number(u.minLeaseMonths) || 1) }
+            ? { minLeaseMonths: Math.max(0, Number(u.minLeaseMonths ?? 1)) }
             : {}),
           name: clampStr(u.name, 120, `Unit ${i + 1}`),
-          bedrooms: Math.max(0, Number(u.bedrooms) || 1),
-          bathrooms: Math.max(0, Number(u.bathrooms) || 1),
+          bedrooms: Math.max(0, Number(u.bedrooms ?? 1)),
+          bathrooms: Math.max(0, Number(u.bathrooms ?? 1)),
           ...(u.maxGuests !== undefined ? { maxGuests: Math.max(1, Number(u.maxGuests) || 2) } : {}),
           ...(u.bedConfiguration ? { bedConfiguration: clampStr(u.bedConfiguration, 160) } : {}),
           areaSqm: Math.max(1, Number(u.areaSqm) || 50),
@@ -2500,8 +2503,8 @@ export async function updatePropertyComplex(params: {
           pricePerNight: Math.max(0, Number(u.pricePerNight) || 0),
           pricePerMonth: Math.max(0, Number(u.pricePerMonth) || 0),
           salePrice: Math.max(0, Number(u.salePrice) || 0),
-          availableCount: Math.max(0, Number(u.availableCount) || 1),
-          availabilityStatus: 'available' as const,
+          availableCount,
+          availabilityStatus: availableCount > 0 ? 'available' as const : 'reserved' as const,
           ...(u.photos && u.photos.length > 0
             ? { photos: u.photos.slice(0, 10).map((p) => clampStr(p, 350)) }
             : {}),
@@ -2677,6 +2680,8 @@ export async function bookPropertyUnitRental(params: {
     isDeferred || calendarOwnership !== 'platform_owned' ? 'pending' : 'escrow';
   const today = new Date().toISOString().split('T')[0];
   const bookedUnit = (complex.unitSummaries || []).find((u) => u.name === unitName);
+  const capacity = bookedUnit?.availableCount ?? 1;
+  if (!Number.isSafeInteger(capacity) || capacity < 1) throw new Error('Unit unavailable');
 
   try {
     const batch = writeBatch(db);
@@ -2764,7 +2769,7 @@ export async function bookPropertyUnitRental(params: {
       batch,
       // Keyed by the stable unit id, so renaming a room category never splits its calendar.
       base: inventoryResourceId(complex.id, bookedUnit?.unitId ?? unitName),
-      capacity: Math.max(1, bookedUnit?.availableCount || 1),
+      capacity,
       nights: nightsFor(checkInDate || today, safeCount, durationUnit),
       bookingId,
       userId: uid,
@@ -2890,7 +2895,7 @@ export async function upsertCatalogVertical(vertical: CatalogVertical): Promise<
       ...(vertical.descriptionRu
         ? { descriptionRu: clampStr(vertical.descriptionRu, 600) }
         : {}),
-      commissionRate: Math.min(0.5, Math.max(0, Number(vertical.commissionRate) || 0.12)),
+      commissionRate: Math.min(0.5, Math.max(0, Number(vertical.commissionRate ?? 0.12))),
       slaMinutes: Math.min(10080, Math.max(1, Number(vertical.slaMinutes) || 30)),
       subcategories: (vertical.subcategories || [])
         .map((s) => clampStr(s, 60))
@@ -2898,7 +2903,7 @@ export async function upsertCatalogVertical(vertical: CatalogVertical): Promise<
         .slice(0, 15),
       attributeSchema: (vertical.attributeSchema || []).slice(0, 8),
       isActive: Boolean(vertical.isActive),
-      sortOrder: Math.min(999, Math.max(0, Number(vertical.sortOrder) || 10)),
+      sortOrder: Math.min(999, Math.max(0, Number(vertical.sortOrder ?? 10))),
       updatedAt: serverTimestamp(),
     };
 
@@ -3067,8 +3072,10 @@ export async function bookCatalogOffering(params: {
         });
       }
     } else {
-      referenceId = sanitizeId(`expbk_${Date.now()}`);
-      if (vertical?.group === 'mobility') {
+      referenceId = sanitizeId(`expbk_${key}`);
+      const privateTrip = offering.verticalId === 'sea_programs' && offering.pricingUnit === 'per_trip';
+      if (privateTrip && !scheduledDate) throw new Error('Select a trip date');
+      if (vertical?.group === 'mobility' || privateTrip) {
         await stageInventoryLocks({
           batch, base: inventoryResourceId(offering.id),
           nights: nightsFor(scheduledDate || today,
@@ -3162,8 +3169,7 @@ export async function bookCatalogOffering(params: {
 // --- 14. 40+ LOCAL STAFF ROSTER & 24/7 EMERGENCY LINE DISPATCH ---
 export async function fetchStaffRoster(): Promise<StaffMember[]> {
   try {
-    const snap = await getDocs(query(collection(db, 'staffRoster'), limit(60)));
-    return snap.docs.map((d) => d.data() as StaffMember);
+    return (await getAllPages<StaffMember>('staffRoster')).map(row => row.data);
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'staffRoster');
   }
@@ -3189,11 +3195,10 @@ export async function fetchEmergencyRequests(
 ): Promise<EmergencyRequest[]> {
   if (!uid) return [];
   try {
-    const qRef = isAdmin
-      ? query(collection(db, 'emergencyRequests'))
-      : query(collection(db, 'emergencyRequests'), where('userId', '==', uid), limit(30));
-    const snap = await getDocs(qRef);
-    return snap.docs.map((d) => d.data() as EmergencyRequest);
+    const rows = await getAllPages<EmergencyRequest>(
+      'emergencyRequests', ...(isAdmin ? [] : [where('userId', '==', uid)])
+    );
+    return rows.map(row => row.data);
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'emergencyRequests');
   }
@@ -3211,7 +3216,7 @@ export async function createEmergencyRequest(params: {
   description: string;
 }): Promise<string> {
   const uid = sanitizeId(params.userId);
-  const sosId = sanitizeId(`sos_${Date.now()}`);
+  const sosId = `sos_${doc(collection(db, 'emergencyRequests')).id}`;
   const slaTargetMinutes =
     params.urgency === 'critical' ? 10 : params.urgency === 'high' ? 15 : 30;
 
@@ -3260,7 +3265,14 @@ export async function dispatchEmergencyRequest(params: {
     if (dispatchNotes !== undefined) {
       patch.dispatchNotes = clampStr(dispatchNotes, 1000);
     }
-    await updateDoc(doc(db, 'emergencyRequests', sanitizeId(sosId)), patch);
+    const ref = doc(db, 'emergencyRequests', sanitizeId(sosId));
+    await runTransaction(db, async (tx) => {
+      const current = (await tx.get(ref)).data();
+      if (!current || ['resolved', 'cancelled'].includes(current.status)) {
+        throw new Error('Emergency request closed');
+      }
+      tx.update(ref, patch);
+    });
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `emergencyRequests/${sosId}`);
   }
@@ -3285,20 +3297,16 @@ export async function fetchCustomerEnquiries(
   if (!uid) return [];
   try {
     if (isAdmin) {
-      const snap = await getDocs(query(collection(db, 'enquiries')));
+      const snap = await getDocsFromServer(query(collection(db, 'enquiries')));
       return snap.docs.map((d) => d.data() as CustomerEnquiry);
     }
     const [ownSnap, targetSnap] = await Promise.all([
-      getDocs(query(collection(db, 'enquiries'), where('userId', '==', uid))),
-      getDocs(query(collection(db, 'enquiries'), where('targetOwnerId', '==', uid))).catch(
-        () => null
-      ),
+      getDocsFromServer(query(collection(db, 'enquiries'), where('userId', '==', uid))),
+      getDocsFromServer(query(collection(db, 'enquiries'), where('targetOwnerId', '==', uid))),
     ]);
     const map = new Map<string, CustomerEnquiry>();
     ownSnap.docs.forEach((d) => map.set(d.id, d.data() as CustomerEnquiry));
-    if (targetSnap) {
-      targetSnap.docs.forEach((d) => map.set(d.id, d.data() as CustomerEnquiry));
-    }
+    targetSnap.docs.forEach((d) => map.set(d.id, d.data() as CustomerEnquiry));
     return Array.from(map.values());
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'enquiries');
@@ -3330,7 +3338,11 @@ export async function createCustomerEnquiry(params: {
 }): Promise<string> {
   const uid = sanitizeId(params.userId);
   // Repeated submits share a document. Callers can opt into a fresh, distinct intent.
-  const key = await fingerprint(Object.entries(params).sort(([a], [b]) => a.localeCompare(b)));
+  // Optional fields disappear during JSON restore. Keep the same operation key
+  // when retrying a restored request in another locale.
+  const key = await fingerprint(Object.entries(params)
+    .filter(([, value]) => value !== undefined)
+    .sort(([a], [b]) => a.localeCompare(b, 'en')));
   const pending = operation(key);
   const enquiryId = 'enq_' + await fingerprint([key, params.intentId || pending.id]);
   const ref = doc(db, 'enquiries', enquiryId);
@@ -3402,14 +3414,22 @@ export async function replyToCustomerEnquiry(params: {
 }): Promise<void> {
   const cleanId = sanitizeId(params.enquiryId);
   try {
-    const patch: Record<string, unknown> = {
-      status: params.status,
-      updatedAt: serverTimestamp(),
-    };
-    if (params.adminReply !== undefined) {
-      patch.adminReply = clampStr(params.adminReply, 2000);
+    const ref = doc(db, 'enquiries', cleanId);
+    const text = clampStr(params.adminReply, 2000);
+    if (text) {
+      await commitCrmReply(ref, {
+        senderRole: 'admin',
+        senderName: 'Concierge',
+        text,
+        sentAtText: new Date().toISOString().split('T')[0],
+      }, params.status);
+      return;
     }
-    await updateDoc(doc(db, 'enquiries', cleanId), patch);
+    await runTransaction(db, async (tx) => {
+      const snapshot = await tx.get(ref);
+      if (!snapshot.exists() || snapshot.get('status') === 'closed') throw new Error('Enquiry closed');
+      tx.update(ref, { status: params.status, updatedAt: serverTimestamp() });
+    });
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `enquiries/${cleanId}`);
   }
@@ -3581,7 +3601,7 @@ export async function submitPartnerApplication(params: {
   unitOrServiceCount: number;
 }): Promise<string> {
   const uid = sanitizeId(params.userId);
-  const partnerId = sanitizeId(`prt_${Date.now()}`);
+  const partnerId = `prt_${doc(collection(db, 'partnerAccounts')).id}`;
   const createdAtText = new Date().toISOString().split('T')[0];
 
   try {
@@ -3725,10 +3745,10 @@ export async function upsertPromotion(
       title: clampStr(promo.title, 180, 'Special Platform Offer'),
       subtitle: clampStr(promo.subtitle, 500, 'Curated privilege with escrow protection'),
       badgeLabel: clampStr(promo.badgeLabel, 60, 'Featured'),
-      ...(typeof promo.discountPct === 'number' && promo.discountPct > 0
-        ? { discountPct: Math.min(80, Math.max(0, Number(promo.discountPct))) }
+      ...(typeof promo.discountPct === 'number'
+        ? { discountPct: Math.min(80, Math.max(0, promo.discountPct)) }
         : {}),
-      ...(promo.promoCode ? { promoCode: clampStr(promo.promoCode.toUpperCase(), 32) } : {}),
+      ...('promoCode' in promo ? { promoCode: clampStr(promo.promoCode?.toUpperCase(), 32) } : {}),
       ...(promo.ctaLabel ? { ctaLabel: clampStr(promo.ctaLabel, 60) } : {}),
       ...(promo.imageUrl ? { imageUrl: clampStr(promo.imageUrl, 500) } : {}),
       priority: Math.min(999, Math.max(0, Math.round(promo.priority ?? 50))),
@@ -3762,19 +3782,26 @@ export async function deletePromotion(promoId: string): Promise<void> {
 
 export async function confirmPartnerCalendarBooking(params: {
   bookingId: string;
-  status: 'escrow' | 'active' | 'cancelled';
-  notes?: string;
+  decision: 'available' | 'unavailable';
 }): Promise<void> {
   const cleanId = sanitizeId(params.bookingId);
+  if (!['available', 'unavailable'].includes(params.decision)) throw new Error('Invalid availability');
   try {
-    const patch: Record<string, unknown> = {
-      status: params.status,
-      updatedAt: serverTimestamp(),
-    };
-    if (params.notes !== undefined) {
-      patch.notes = clampStr(params.notes, 1000);
-    }
-    await updateDoc(doc(db, 'bookings', cleanId), patch);
+    const ref = doc(db, 'bookings', cleanId);
+    await runTransaction(db, async tx => {
+      const booking = (await tx.get(ref)).data();
+      if (!booking || booking.status !== 'pending' || booking.calendarOwnership !== 'partner_external'
+        || booking.calendarDecision || booking.directOrderId) {
+        throw new Error('Calendar decision no longer available');
+      }
+      // Availability does not authorize settlement, cancellation or release of inventory.
+      tx.update(ref, {
+        calendarDecision: params.decision,
+        calendarReviewedAt: serverTimestamp(),
+        calendarReviewedBy: auth.currentUser?.uid,
+        updatedAt: serverTimestamp(),
+      });
+    });
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `bookings/${cleanId}`);
   }

@@ -1,14 +1,58 @@
-import type { Invoice } from '../types';
+import type { BookingRecord, Invoice } from '../types';
 
 // The offline ledger marks an unpaid invoice with cancelledAt instead of rewriting its status.
 export function invoiceReportingStatus(invoice: Pick<Invoice, 'status' | 'cancelledAt'>) {
   return invoice.status === 'unpaid' && invoice.cancelledAt ? 'cancelled' : invoice.status;
 }
 
+type LedgerLine = Pick<Invoice, 'status' | 'cancelledAt' | 'amount' | 'platformCommission' | 'providerPayout'> & {
+  currency?: string;
+  currencyCode?: string;
+};
+
+export const invoiceUsd = (value: number) => 'USD ' + value.toFixed(2);
+
+function validAmount(value: number) {
+  if (!Number.isFinite(value)) return false;
+  const cents = Math.round(value * 100);
+  return Number.isSafeInteger(cents) && value >= 0 && Math.abs(value * 100 - cents) < 1e-6;
+}
+
+// Existing invoice documents omit the currency because the ledger stores USD only.
+export function reportableInvoice(i: LedgerLine) {
+  return (i.currency === undefined || i.currency === 'USD') &&
+    (i.currencyCode === undefined || i.currencyCode === 'USD') &&
+    ['paid','unpaid','refunded','escrow'].includes(i.status) &&
+    (!i.cancelledAt || i.status === 'unpaid') &&
+    [i.amount, i.providerPayout, i.platformCommission].every(validAmount) &&
+    Math.round(i.amount * 100) === Math.round(i.providerPayout * 100) + Math.round(i.platformCommission * 100);
+}
+
+export function canDownloadBookingReceipt(b: BookingRecord, i: Invoice, uid: string) {
+  return Boolean(uid && b.id && i.id && !b.directOrderId && b.status !== 'cancelled' &&
+    i.status === 'paid' && !i.reviewRequired && i.billingType === 'rental' &&
+    i.userId === uid && b.userId === uid && i.referenceId === b.id &&
+    i.payeeId && i.payeeId === b.stayOwnerId && i.paymentReference === b.paymentReference &&
+    (b.currencyCode === undefined || b.currencyCode === 'USD') &&
+    reportableInvoice(i) && i.amount > 0 && validAmount(b.totalAmount) &&
+    Math.round(b.totalAmount * 100) === Math.round(i.amount * 100));
+}
+
+export type MonthBasis = 'dateCreated' | 'paidAtText' | 'refundedAtText';
+export function invoicePeriod(i: Invoice, basis: MonthBasis) {
+  if ((basis === 'paidAtText' && i.status !== 'paid') ||
+      (basis === 'refundedAtText' && i.status !== 'refunded')) return '';
+  const date = i[basis];
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return '';
+  const timestamp = Date.parse(date);
+  return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0,10) === date ? date.slice(0,7) : '';
+}
+
 // Only released invoices contribute to earnings. A payable is not a bank transfer.
-export function financialSummary(invoices: readonly Pick<Invoice, 'status' | 'cancelledAt' | 'amount' | 'platformCommission' | 'providerPayout'>[]) {
+export function financialSummary(invoices: readonly LedgerLine[]) {
   const totals = { paid: 0, escrow: 0, unpaid: 0, refunded: 0, commission: 0, payable: 0 };
   for (const invoice of invoices) {
+    if (!reportableInvoice(invoice)) continue;
     const status = invoiceReportingStatus(invoice);
     if (status === 'cancelled') continue;
     totals[status] += Math.round(invoice.amount * 100);

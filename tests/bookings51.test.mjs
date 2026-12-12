@@ -1,0 +1,293 @@
+import assert from 'node:assert/strict';
+import { before, after, test } from 'node:test';
+import { spawn } from 'node:child_process';
+import { build } from 'esbuild';
+import { initializeApp, deleteApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { getFirestore } from 'firebase-admin/firestore';
+import { initializeApp as initializeClient, deleteApp as close } from 'firebase/app';
+import { getAuth as clientAuth, signInWithEmailAndPassword, connectAuthEmulator } from 'firebase/auth';
+import { getFirestore as clientDb, connectFirestoreEmulator, writeBatch } from 'firebase/firestore';
+
+const host = process.env.FIRESTORE_EMULATOR_HOST, authHost = process.env.FIREBASE_AUTH_EMULATOR_HOST;
+for (const target of [host, authHost]) assert.match(target ?? '', /^127\.0\.0\.1:\d+$/);
+const projectId = 'demo-bookings51';
+const app = initializeApp({projectId}, 'bookings51');
+const db = getFirestore(app);
+const suffix = crypto.randomUUID().slice(0, 8);
+const origin = 'http://127.0.0.1:3234';
+const clients = [];
+let server, buyer, owner, admin, profile;
+const date = '2032-02-01';
+const lookup = async path => (await db.doc(path).get()).data();
+const locks = async id => (await db.collection('inventoryLocks').where('bookingId', '==', id).get()).size;
+const listing = (id, data = {}) => ({
+  id: id + suffix, ownerId: owner.uid, title: 'Demo ' + id, destinationId:'phuket',
+  approvalStatus:'approved', ...data,
+});
+
+before(async () => {
+  // Use the application SDK and ledger client. Only inject emulator connections and the local HTTP origin.
+  const {outputFiles} = await build({
+    stdin: { resolveDir:process.cwd(), contents:`
+      export * from './src/services/inventory';
+      export {createStayBooking, createCharterBooking, createServiceOrder, completeServiceOrderAndReleaseEscrow,
+        releaseBookingEscrow, settleUnpaidInvoice, cancelBookingAndProcessRefund, issueInvoiceRefundOrRelease,
+        bookPropertyUnitRental, bookCatalogOffering, confirmPartnerCalendarBooking, ensureUserAccount}
+        from './src/services/firestoreService';
+      export {bind} from './src/firebase';` },
+    define: {'import.meta.env.PROD':'true'}, platform:'node', format:'esm', write:false, bundle:true,
+    banner: { js: 'const fetch=(path, init)=>globalThis.fetch(new URL(path, "' + origin + '"),init);' },
+    plugins:[{name:'emulators',setup(builder) {
+      builder.onResolve({filter:/^firebase\/firestore$/},()=>({path:import.meta.resolve('firebase/firestore'),external:true}));
+      builder.onLoad({filter:/\/src\/firebase\.ts$/},()=>({contents:`
+        export let db,auth;
+        export function bind(store,session){db=store;auth=session}
+        export const OperationType={};
+        export function handleFirestoreError(e){throw e}
+        export function isBootstrappedAdmin(){return false}
+      `}));
+    }}],
+  });
+  async function actor(name) {
+    const client = initializeClient({projectId, apiKey:'demo-only'},name);
+    clients.push(client);
+    const email = name+suffix+'@example.test', password = crypto.randomUUID();
+    const {uid} = await getAuth(app).createUser({email,password,emailVerified:true});
+    const auth = clientAuth(client);
+    connectAuthEmulator(auth,'http://'+authHost,{disableWarnings:true});
+    const {user} = await signInWithEmailAndPassword(auth,email,password);
+    const store = clientDb(client);
+    connectFirestoreEmulator(store,'127.0.0.1', Number(host.split(':')[1]));
+    const api = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64') + '#' + name);
+    api.bind(store,auth);
+    return {uid,user,store,...api};
+  }
+  [buyer,owner,admin] = await Promise.all(['buyer','owner','admin'].map(actor));
+  await db.doc('admins/'+admin.uid).create({active:true});
+  server = spawn(process.execPath,['--import','tsx','server.ts'],{stdio:'inherit',env:{
+    ...process.env, LEDGER_PROJECT_ID:projectId, NODE_ENV:'production', PORT:'3234',
+    PAYMENT_SIGNING_SECRET:crypto.randomUUID(), ALLOW_SIMULATED_PAYMENTS:'false', STRIPE_SECRET_KEY:'', STRIPE_WEBHOOK_SECRET:'',
+  }});
+  for (let i=0; i<80; i++) {
+    if (server.exitCode !== null) throw Error('Local server exited');
+    if (await fetch(origin+'/readyz').then(r=>r.ok).catch(()=>false)) break;
+    await new Promise(r=>setTimeout(r,300));
+  }
+  assert.equal((await fetch(origin+'/readyz')).status,200);
+  profile = (await buyer.ensureUserAccount(buyer.user,'phuket','Phuket')).profile;
+});
+after(async () => {
+  server?.kill();
+  await Promise.all(clients.map(c=>close(c)));
+  await deleteApp(app);
+});
+
+async function call(actor,path,body,status=200) {
+  const res = await fetch(origin+'/api/'+path,{ method:'POST', headers:{
+    'Content-Type':'application/json',Authorization:'Bearer '+await actor.user.getIdToken(),
+  },body:JSON.stringify(body)});
+  const text = await res.text();
+  assert.equal(res.status,status,path+' '+text.slice(0,140));
+  return res.ok ? JSON.parse(text) : null;
+}
+async function reserve(collection, item, amount, writer) {
+  await db.doc(collection+'/'+item.id).set(item);
+  const paymentMethod='manager_invoice';
+  const {sessionId} = await call(buyer,'payments/session',{paymentMethod,amountUsd:amount});
+  const params={userId:buyer.uid,profile,paymentMethod,paymentReference:sessionId};
+  await writer(params);
+  const invoices = await db.collection('invoices').where('paymentReference','==',sessionId).get();
+  assert.equal(invoices.size,1);
+  const invoice = invoices.docs[0].data();
+  assert.equal(invoice.amount,amount);
+  assert.equal(invoice.providerPayout + invoice.platformCommission,amount);
+  assert.equal(invoice.status,'unpaid');
+  assert.equal(invoice.payeeId,owner.uid);
+  assert.ok(!invoice.reviewRequired, 'ledger flagged quote');
+  const orderPath = (invoice.billingType === 'service' ? 'serviceTickets/' : 'bookings/')+invoice.referenceId;
+  const booking = await lookup(orderPath);
+  assert.equal(booking.status,'pending');
+  assert.equal(booking.paymentReference,sessionId);
+  const confirm = async () => {
+    await call(admin,'ledger/confirm-transfer',{sessionId, amountUsd:amount,currency:'USD',cashReceipt:'DEMO-'+sessionId});
+    const settled = await lookup('invoices/'+invoice.id);
+    assert.equal(settled.status,'escrow');
+    return settled;
+  };
+  return {invoice,booking,orderPath,confirm,params};
+}
+async function charter() {
+  const item = listing('boat'+crypto.randomUUID().slice(0,6),{pricePerDay:100,pricePerWeek:630});
+  return reserve('charters',item,630,p=>buyer.createCharterBooking({...p,charter:item,startDate:date,durationDays:7}));
+}
+test('63 monthly stay uses a calendar month, correct commission and an invoice accepted by the ledger',async()=>{
+  const stay=listing('stay',{pricePerMonth:800,pricePerNight:50});
+  const r=await reserve('stays',stay,800,p=>buyer.createStayBooking({...p,stay,durationMonths:1,checkInDate:date}));
+  assert.equal(r.invoice.platformCommission,64);
+  assert.equal(await locks(r.booking.id),29);
+  await r.confirm();
+});
+test('64 + 69 weekly charter, cancellation releases the seven locks and no funds',async()=>{
+  const {booking,invoice,orderPath}=await charter();
+  assert.equal(await locks(booking.id),7);
+  await buyer.cancelBookingAndProcessRefund({booking,invoice,actingUid:buyer.uid});
+  assert.equal((await lookup(orderPath)).status,'cancelled');
+  assert.ok((await lookup('invoices/'+invoice.id)).cancelledAt);
+  assert.equal(await locks(booking.id),0);
+});
+test('65 + 66 + 68 service cannot be paid by client, admin confirms, owner delivers and buyer releases once',async()=>{
+  const provider=listing('clean',{name:'Cleaning',category:'cleaning',priceAmount:100});
+  const writer=p=>buyer.createServiceOrder({...p,provider,dateScheduled:date});
+  const {invoice,booking,orderPath,confirm,params}=await reserve('serviceProviders',provider,100,writer);
+  await assert.rejects(writer(params));
+  assert.equal((await db.collection('invoices').where('paymentReference','==',invoice.paymentReference).get()).size,1);
+  const attempt={invoice,actingUid:buyer.uid,paymentMethod:'manager_invoice',paymentReference:'ignored',receiptNumber:'ignored'};
+  await assert.rejects(buyer.settleUnpaidInvoice(attempt),/not confirmed/);
+  assert.equal((await lookup('invoices/'+invoice.id)).status,'unpaid');
+  const paid=await confirm();
+  await buyer.settleUnpaidInvoice(attempt);
+  await assert.rejects(buyer.completeServiceOrderAndReleaseEscrow({ticket:booking,invoice:paid,actingUid:buyer.uid}),/complete/);
+  for (const action of ['accept','complete']) await call(owner,'ledger/fulfill',{action,invoiceId:invoice.id,ticketId:booking.id});
+  const ticket = await lookup(orderPath);
+  await buyer.completeServiceOrderAndReleaseEscrow({ticket,invoice:paid,actingUid:buyer.uid});
+  assert.equal((await lookup('payouts/'+invoice.id)).amountUsd,88);
+  await assert.rejects(buyer.completeServiceOrderAndReleaseEscrow({ticket,invoice:paid,actingUid:buyer.uid}));
+});
+test('67 charter releases only after owner completion',async()=>{
+  const {invoice,booking,confirm}=await charter();
+  const paid=await confirm();
+  await assert.rejects(buyer.releaseBookingEscrow(booking,paid,buyer.uid));
+  await call(owner,'ledger/complete-stay',{bookingId:booking.id});
+  await buyer.releaseBookingEscrow(booking,paid,buyer.uid);
+  assert.equal((await lookup('invoices/'+invoice.id)).status,'paid');
+  assert.equal((await lookup('payouts/'+invoice.id)).status,'queued');
+});
+test('70 admin refunds with a unique receipt, client and replay rejected',async()=>{
+  const {booking,confirm}=await charter();
+  const invoice=await confirm();
+  const request={invoice,nextStatus:'refunded',refundReference:'RF-'+invoice.id};
+  await assert.rejects(buyer.issueInvoiceRefundOrRelease({...request,actingUid:buyer.uid}));
+  const refund=()=>admin.issueInvoiceRefundOrRelease({...request,actingUid:admin.uid,isAdmin:true});
+  await refund();
+  await assert.rejects(refund());
+  assert.equal((await lookup('invoices/'+invoice.id)).status,'refunded');
+  assert.equal(await locks(booking.id),0);
+});
+
+async function property(capacity) {
+  const complex=listing('prop'+capacity,{minPricePerNight:50, legal:{rentalLicense:'hotel_licensed', reviewedAt:'2029-01-01'},
+    unitSummaries:[{unitId:'room1',name:'Room',availableCount:capacity}]});
+  await db.doc('properties/'+complex.id+'/unitTypes/room1').set({pricePerNight:50,availableCount:capacity});
+  return reserve('properties',complex,150,p=>buyer.bookPropertyUnitRental({...p,complex,unitName:'Room',
+    durationCount:3,durationUnit:'days',unitRate:50,checkInDate:date}));
+}
+test('98 licensed property stages one stable lock per night and passes the cashier checks',async()=>{
+  const {booking,confirm}=await property(2);
+  assert.equal(await locks(booking.id),3);
+  assert.equal(booking.unitId,'room1');
+  await confirm();
+});
+test('98 zero inventory cannot stage a booking, invoice or locks',async()=>{
+  const invoices = db.collection('invoices').where('payeeId','==',owner.uid);
+  const count = (await invoices.get()).size;
+  await assert.rejects(property(0),/unavailable|inventory/i);
+  assert.equal((await invoices.get()).size,count);
+  const stayId='prop0'+suffix;
+  assert.equal((await db.collection('bookings').where('stayId','==',stayId).get()).size,0);
+  assert.equal((await db.collection('inventoryLocks').where('resourceId','==',stayId+'_room1').get()).size,0);
+});
+for (const group of ['services','experiences','mobility','custom']) {
+  test('104 catalog '+group+' creates one line at the quoted quantity and commission',async()=>{
+    const vertical={id:group+suffix,group,isActive:true,commissionRate:0.15};
+    await db.doc('catalogVerticals/'+vertical.id).set(vertical);
+    const offering=listing(group,{verticalId:vertical.id,subcategory:'cleaning',priceAmount:50,
+      pricingUnit:group==='mobility'?'per_day':'per_person',capacity:2});
+    const {booking,invoice,confirm}=await reserve('catalogOfferings',offering,100,p=>buyer.bookCatalogOffering({
+      ...p,offering,vertical,quantity:2,scheduledDate:date,
+    }));
+    assert.equal(invoice.billingType,group==='services'?'service':'rental');
+    assert.equal(invoice.platformCommission,15);
+    assert.equal(await locks(booking.id),group==='mobility'?2:0);
+    await confirm();
+  });
+}
+test('125 partner must not override pending server ledger bookings using client calendar writes',async()=>{
+  const {booking,invoice,orderPath}=await charter();
+  for (const status of ['escrow','active','cancelled']) {
+    await assert.rejects(owner.confirmPartnerCalendarBooking({bookingId:booking.id,status}));
+    assert.equal((await lookup(orderPath)).status,'pending');
+    assert.equal(await locks(booking.id),7);
+  }
+  await buyer.cancelBookingAndProcessRefund({booking,invoice,actingUid:buyer.uid});
+  assert.equal((await lookup(orderPath)).status,'cancelled');
+  assert.ok((await lookup('invoices/'+invoice.id)).cancelledAt);
+  assert.equal(await locks(booking.id),0);
+});
+test('130 leap February, month clamping, invalid dates and 480-night boundary',()=>{
+  assert.equal(buyer.nightsFor(date,1,'months').length,29);
+  assert.equal(buyer.nightsFor('2032-01-31',1,'months').at(-1),'2032-02-28');
+  assert.equal(buyer.nightsFor(date,480,'days').length,480);
+  for (const [start,count] of [['2032-02-30',1],[date,481],[date,0],[date,1.5]]) {
+    assert.throws(()=>buyer.nightsFor(start,count,'days'),RangeError);
+  }
+});
+test('131 the 801st occupied date remains visible in a long calendar',async()=>{
+  const resourceId='long'+suffix;
+  for (let offset=0; offset<801; offset+=400) {
+    const batch=db.batch();
+    for (let i=offset;i<Math.min(offset+400,801);i++) {
+      const slot=new Date(Date.parse(date)+i*86400000).toISOString().slice(0,10);
+      batch.create(db.doc('inventoryLocks/'+resourceId+'__'+slot),{resourceId,slot,bookingId:'long'+suffix,userId:buyer.uid});
+    }
+    await batch.commit();
+  }
+  const full=await buyer.fetchFullyBookedNights(resourceId,1);
+  assert.equal(full.size,801);
+});
+test('132–134 concurrent writes, role restrictions and cancellation release', async()=>{
+  const base='unit'+suffix, nights=buyer.nightsFor(date,3,'days');
+  const stage=async(actor,id)=>{
+    const batch=writeBatch(actor.store);
+    await actor.stageInventoryLocks({batch,base,nights,bookingId:id,userId:actor.uid});
+    return batch;
+  };
+  const candidates=await Promise.all([stage(buyer,'first'+suffix),stage(buyer,'second'+suffix)]);
+  const results=await Promise.allSettled(candidates.map(batch=>batch.commit()));
+  assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
+  const conflict=results.find(r=>r.status==='rejected').reason;
+  assert.equal(buyer.isPermissionConflict(conflict),true);
+  assert.equal(buyer.isPermissionConflict(new Error('Network error')),false);
+  const id=(await lookup('inventoryLocks/'+base+'__'+date)).bookingId;
+  assert.equal(await locks(id),3);
+  await db.doc('bookings/'+id).create({status:'cancelled',userId:buyer.uid});
+  await owner.releaseInventoryLocks(id);
+  assert.equal(await locks(id),3);
+  await buyer.releaseInventoryLocks(id);
+  assert.equal(await locks(id),0);
+});
+
+test('OSS-20 private sea trip locks its day once, failed second reservation leaves no invoice', async()=>{
+  const vertical={id:'sea_programs',group:'experiences',isActive:true,commissionRate:0.15};
+  await db.doc('catalogVerticals/sea_programs').set(vertical);
+  const offering=listing('privateBoat',{verticalId:vertical.id,priceAmount:100,pricingUnit:'per_trip',capacity:8});
+  const write=p=>buyer.bookCatalogOffering({...p,offering,vertical,quantity:1,scheduledDate:date});
+  const {booking,params,confirm}=await reserve('catalogOfferings',offering,100,write);
+  assert.equal(await locks(booking.id),1);
+  const invoices=db.collection('invoices').where('paymentReference','==',params.paymentReference);
+  await assert.rejects(write(params));
+  assert.equal((await invoices.get()).size,1);
+  assert.equal((await db.collection('bookings').where('stayId','==',offering.id).get()).size,1);
+  await confirm();
+});
+
+test('OSS-25 an unavailable partner reservation cannot be confirmed via an offline receipt',async()=>{
+  const {params,invoice,orderPath}=await charter();
+  await db.doc(orderPath).update({calendarOwnership:'partner_external'});
+  await owner.confirmPartnerCalendarBooking({bookingId:invoice.referenceId,decision:'unavailable'});
+  const sessionId=params.paymentReference;
+  await call(admin,'ledger/confirm-transfer',{sessionId, amountUsd:invoice.amount,currency:'USD',cashReceipt:'DEMO-'+sessionId},409);
+  assert.equal((await lookup('invoices/'+invoice.id)).status,'unpaid');
+  assert.equal((await lookup(orderPath)).status,'pending');
+  assert.equal((await lookup(orderPath)).calendarDecision,'unavailable');
+});

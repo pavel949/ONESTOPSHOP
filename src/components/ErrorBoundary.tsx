@@ -3,7 +3,6 @@ import { AlertTriangle, RotateCw } from 'lucide-react';
 
 interface ErrorBoundaryState {
   hasError: boolean;
-  message: string;
 }
 
 export default class ErrorBoundary extends React.Component<
@@ -11,28 +10,14 @@ export default class ErrorBoundary extends React.Component<
   ErrorBoundaryState
 > {
   declare props: { children: React.ReactNode };
-  state: ErrorBoundaryState = { hasError: false, message: '' };
+  state: ErrorBoundaryState = { hasError: false };
 
-  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
-    let readable = error.message || 'An unexpected application error occurred.';
-    try {
-      const parsed = JSON.parse(error.message);
-      if (parsed && parsed.error) {
-        if (String(parsed.error).includes('Quota exceeded')) {
-          readable =
-            'Service capacity is temporarily full. Please try again in a few moments.';
-        } else {
-          readable = `${parsed.error}`;
-        }
-      }
-    } catch {
-      // Non-JSON error message
-    }
-    return { hasError: true, message: readable };
+  static getDerivedStateFromError(): ErrorBoundaryState {
+    return { hasError: true };
   }
 
-  componentDidCatch(error: Error, info: React.ErrorInfo) {
-    console.error('ErrorBoundary caught error:', error, info);
+  componentDidCatch() {
+    console.error('Application render failed');
   }
 
   render() {
@@ -45,11 +30,11 @@ export default class ErrorBoundary extends React.Component<
             <div className="flex items-center gap-3 text-[#A57A22]">
               <AlertTriangle className="w-5 h-5 shrink-0" />
               <h2 className="text-panel">
-                {isRu ? 'Временная проблема с подключением' : 'Temporary Connection Issue'}
+                {isRu ? 'Ошибка приложения' : 'Application error'}
               </h2>
             </div>
             <p className="text-sm text-[#5E666E] leading-relaxed break-words">
-              {this.state.message}
+              {isRu ? 'Обновите страницу и повторите действие.' : 'Reload the page and try again.'}
             </p>
             <button
               type="button"

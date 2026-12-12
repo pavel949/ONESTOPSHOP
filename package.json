@@ -13,10 +13,11 @@
     "test:rules": "npx -y firebase-tools@14 emulators:exec --only firestore --project demo-onestop \"tsx --test --test-concurrency=1 tests/rules.test.ts tests/crmConcurrency.test.ts tests/supplierPublication.test.ts tests/opsRealtime.test.ts tests/marketLifecycle.test.ts tests/newSupplier.test.ts tests/newCrm.test.ts tests/unitConcurrency.test.ts tests/catalogAccess.test.mjs\"",
     "test:ledger": "npx -y firebase-tools@14 emulators:exec --only firestore,auth --project demo-onestop \"tsx --test --test-concurrency=1 tests/ledger.test.ts tests/stripe.test.ts tests/stripeReview.test.ts tests/reviewWorkflow.test.ts\"",
     "test:import": "npx -y firebase-tools@14 emulators:exec --only firestore --project demo-onestop \"node --test tests/unitImportEmulator.test.mjs\"",
+    "test:acceptance": "bash scripts/acceptance51.sh",
     "test:restore": "bash scripts/firestore-restore-drill.sh",
     "test:storage": "npx -y firebase-tools@14 emulators:exec --only storage --project demo-onestop \"tsx --test tests/storage.test.ts\"",
-    "test:search": "tsx --test tests/search.test.ts tests/heroSearch.test.ts tests/newFilters.test.ts",
-    "test:domain": "tsx --test tests/realEstate.test.ts tests/supplierAcceptance.test.ts tests/supplierExperience.test.ts tests/crmRequests.test.ts tests/directReportIntegrity.test.ts tests/newFinance.test.ts tests/bankReconciliation.test.ts tests/unitImportScale.test.ts tests/checkoutPrice.test.ts",
+    "test:search": "tsx --test tests/hero53.test.mjs tests/search.test.ts tests/heroSearch.test.ts tests/newFilters.test.ts",
+    "test:domain": "tsx --test docs/commercial-launch-audit/51-logic.mjs tests/realEstate.test.ts tests/supplierAcceptance.test.ts tests/supplierExperience.test.ts tests/crmRequests.test.ts tests/directReportIntegrity.test.ts tests/newFinance.test.ts tests/bankReconciliation.test.ts tests/unitImportScale.test.ts tests/checkoutPrice.test.ts",
     "test": "npm run test:search && npm run test:domain && npm run test:server && npm run test:rules && npm run test:storage && npm run test:ledger && npm run test:offline && npm run test:direct",
     "test:server": "tsx --test tests/server.test.ts tests/ledgerHealth.test.ts tests/cardConfig.test.ts tests/refundProof.test.ts tests/checkStripe.test.mjs tests/checkReadiness.test.mjs tests/crmThread.test.ts tests/reconcileBank.test.mjs tests/readinessIncident.test.mjs tests/probeStripeSandbox.test.mjs tests/checkFirebaseTarget.test.mjs",
     "test:restore:stripe": "bash scripts/restoreStripe.sh",
@@ -48,6 +49,7 @@
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "read-excel-file": "^9.3.25",
+    "web-vitals": "4.2.4",
     "vite": "^6.2.3"
   },
   "devDependencies": {
@@ -60,6 +62,7 @@
     "tailwindcss": "^4.1.14",
     "tsx": "^4.21.0",
     "typescript": "~5.8.2",
+    "web-vitals": "4.2.4",
     "vite": "^6.2.3"
   }
 }

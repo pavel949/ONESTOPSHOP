@@ -474,5 +474,17 @@
     "Commercial": 25.0
   },
   "confidence": "low",
-  "decision": "NO-GO"
+  "decision": "NO-GO",
+  "acceptance51": {
+    "status": "NO-GO",
+    "report": "51-ACCEPTANCE.md",
+    "evidence": "evidence/51-results.json",
+    "matrix": {
+      "PARTIAL": 263,
+      "BLOCKED": 2,
+      "PASS": 2
+    },
+    "newReadinessScore": null,
+    "priorScoresHistorical": true
+  }
 }

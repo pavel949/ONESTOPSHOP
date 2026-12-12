@@ -26,6 +26,7 @@ export interface UploadedFile {
 export class UploadRejectedError extends Error {}
 
 export function formatSize(bytes: number): string {
+  if (bytes === 0) return "0 B";
   const kb = Math.max(1, Math.round(bytes / 1024));
   return kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`;
 }
@@ -37,9 +38,10 @@ export function validateUpload(kind: UploadKind, file: File, isRu: boolean): str
       ? isRu ? 'Нужно изображение JPG, PNG или WebP.' : 'Please choose a JPG, PNG or WebP image.'
       : isRu ? 'Поддерживаются PDF, JPG, PNG, WebP.' : 'Supported: PDF, JPG, PNG, WebP.';
   }
-  if (file.size > limit.maxBytes) {
+  if (file.size === 0) return isRu ? 'Файл пуст.' : 'The file is empty.';
+  if (file.size >= limit.maxBytes) {
     const mb = Math.round(limit.maxBytes / 1024 / 1024);
-    return isRu ? `Файл больше ${mb} МБ.` : `File is larger than ${mb} MB.`;
+    return isRu ? `Файл должен быть меньше ${mb} МБ.` : `File must be smaller than ${mb} MB.`;
   }
   return null;
 }

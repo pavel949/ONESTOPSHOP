@@ -1,4 +1,4 @@
-import { financialSummary, invoiceReportingStatus } from '../domain/financialSummary';
+import { financialSummary, invoiceReportingStatus, invoiceUsd, reportableInvoice, invoicePeriod, type MonthBasis } from '../domain/financialSummary';
 import React, { useMemo, useState } from 'react';
 import {
   Megaphone,
@@ -56,8 +56,7 @@ interface AdminPlatformGrowthPanelsProps {
   onDeletePromotion: (promoId: string) => Promise<void>;
   onConfirmPartnerBooking: (params: {
     bookingId: string;
-    status: 'escrow' | 'active' | 'cancelled';
-    notes?: string;
+    decision: 'available' | 'unavailable';
   }) => Promise<void>;
 }
 
@@ -82,7 +81,10 @@ export default function AdminPlatformGrowthPanels({
   const { formatPrice } = useCurrency();
 
   // Partner CRM inline edits
+  const [monthBasis, setMonthBasis] = useState<MonthBasis>('dateCreated');
   const [invoiceMonth, setInvoiceMonth] = useState('');
+  const [partnerSearch, setPartnerSearch] = useState('');
+  const [calendarError, setCalendarError] = useState(false);
   const [partnerFilter, setPartnerFilter] = useState<'all' | PartnerAccount['status']>('all');
   const [partnerEdits, setPartnerEdits] = useState<
     Record<
@@ -210,10 +212,12 @@ export default function AdminPlatformGrowthPanels({
 
   // --- MODE 1: PARTNER CRM & APPROVALS ---
   if (mode === 'partners') {
-    const filteredPartners =
-      partnerFilter === 'all'
-        ? partnerAccounts
-        : partnerAccounts.filter((p) => p.status === partnerFilter);
+    const filteredPartners = partnerAccounts.filter((p) => {
+      if (partnerFilter !== 'all' && p.status !== partnerFilter) return false;
+      const term = partnerSearch.trim().toLowerCase();
+      return !term || [p.id, p.companyName, p.contactName, p.email, p.phone]
+        .some(value => value?.toLowerCase().includes(term));
+    });
 
     return (
       <div className="space-y-6">
@@ -249,10 +253,15 @@ export default function AdminPlatformGrowthPanels({
           </div>
         </div>
 
+        <label className="block text-sm text-[#14171A]">
+          {t('Поиск по компании, контакту, телефону, почте или ID', 'Search company, contact, phone, email or ID')}
+          <input type="search" value={partnerSearch} onChange={e => setPartnerSearch(e.target.value)}
+            className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2" />
+        </label>
         {filteredPartners.length === 0 ? (
           <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-10 text-center space-y-2">
             <p className="text-sm font-medium text-[#14171A]">
-              {t('Пока нет заявок в этом статусе', 'No partner applications in this status yet')}
+              {t('Нет заявок по выбранным условиям', 'No matching applications')}
             </p>
             <p className="text-xs text-[#5E666E]">
               {t(
@@ -684,15 +693,30 @@ export default function AdminPlatformGrowthPanels({
   }
 
   // --- MODE 3: COMMISSION LEDGER & HYBRID CALENDAR QUEUE ---
-  const periodInvoices = invoiceMonth
-    ? invoices.filter(inv => inv.dateCreated?.slice(0, 7) === invoiceMonth)
-    : invoices;
+  const eligibleInvoices = invoices.filter(reportableInvoice);
+  const periodInvoices = eligibleInvoices.filter(inv =>
+    invoiceMonth ? invoicePeriod(inv, monthBasis) === invoiceMonth :
+      monthBasis === 'dateCreated' || Boolean(invoicePeriod(inv, monthBasis)));
   const { paid: grossVolume, commission: totalCommission, payable: totalPartnerPayout, unpaid, escrow, refunded } = financialSummary(periodInvoices);
   const effectiveTakeRate = grossVolume > 0 ? ((totalCommission / grossVolume) * 100).toFixed(1) : '0.0';
 
   const pendingPartnerBookings = bookings.filter(
-    (b) => b.status === 'pending' && b.calendarOwnership === 'partner_external'
+    (b) => b.calendarOwnership === 'partner_external' && !b.directOrderId && (
+      (b.status === 'pending' && !b.calendarDecision) ||
+      (b.calendarDecision === 'unavailable' && !['completed', 'cancelled'].includes(b.status))
+    )
   );
+  const reviewDates = async (bookingId: string, decision: 'available' | 'unavailable') => {
+    setCalendarError(false);
+    setBusyId(bookingId);
+    try {
+      await onConfirmPartnerBooking({ bookingId, decision });
+    } catch {
+      setCalendarError(true);
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -715,23 +739,32 @@ export default function AdminPlatformGrowthPanels({
       </div>
 
       <label className="flex flex-wrap items-center gap-2 text-sm">
-        {t('Месяц выставления счёта', 'Invoice issue month')}
+        {t('Период', 'Period')}
+        <select aria-label={t('Событие', 'Event')} className="rounded border p-2" value={monthBasis}
+          onChange={e => { setMonthBasis(e.target.value as MonthBasis); setInvoiceMonth(''); }}>
+          <option value="dateCreated">{t('Выставление счёта', 'Invoice issued')}</option>
+          <option value="paidAtText">{t('Начисление партнёру', 'Payout accrued')}</option>
+          <option value="refundedAtText">{t('Возврат', 'Refund')}</option>
+        </select>
         <select className="rounded border p-2" value={invoiceMonth} onChange={e => setInvoiceMonth(e.target.value)}>
           <option value="">{t('Все месяцы', 'All months')}</option>
-          {Array.from(new Set(invoices.map(inv => inv.dateCreated?.slice(0, 7)).filter(Boolean))).sort().reverse()
+          {Array.from(new Set(eligibleInvoices.map(inv => invoicePeriod(inv, monthBasis)).filter(Boolean))).sort().reverse()
             .map(month => <option key={month} value={month}>{month}</option>)}
         </select>
         <span>{t('База расчёта — USD. Начисления только по оплаченным счетам.', 'USD basis. Earnings include paid invoices only.')}</span>
       </label>
+      {eligibleInvoices.length < invoices.length && <p role="alert">
+        {t('Исключены счета с неверной валютой, статусом или разбивкой суммы', 'Excluded invoices with invalid currency, status or split')} · {invoices.length - eligibleInvoices.length}
+      </p>}
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4">
           <span className="text-[11px] text-[#5E666E] block">{t('Оплачено (paid)', 'Paid volume')}</span>
           <span className="font-mono font-bold text-xl text-[#14171A] tabular-nums mt-1 block">
-            {formatPrice(grossVolume)}
+            {invoiceUsd(grossVolume)}
           </span>
         <p className="text-xs text-[#495256]">
-            {t('Ожидают оплаты', 'Unpaid')} {formatPrice(unpaid)} · {t('Удержано', 'Escrow')} {formatPrice(escrow)} · {t('Возвращено', 'Refunded')} {formatPrice(refunded)}
+            {t('Ожидают оплаты', 'Unpaid')} {invoiceUsd(unpaid)} · {t('Удержано', 'Escrow')} {invoiceUsd(escrow)} · {t('Возвращено', 'Refunded')} {invoiceUsd(refunded)}
           </p>
           </div>
         <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4">
@@ -739,7 +772,7 @@ export default function AdminPlatformGrowthPanels({
             {t('Комиссия платформы', 'Earned Platform Commission')}
           </span>
           <span className="font-mono font-bold text-xl text-[#0F4C4C] tabular-nums mt-1 block">
-            {formatPrice(totalCommission)}
+            {invoiceUsd(totalCommission)}
           </span>
         </div>
         <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4">
@@ -747,7 +780,7 @@ export default function AdminPlatformGrowthPanels({
             {t('Начислено партнёрам', 'Partner payables')}
           </span>
           <span className="font-mono font-bold text-xl text-[#157F56] tabular-nums mt-1 block">
-            {formatPrice(totalPartnerPayout)}
+            {invoiceUsd(totalPartnerPayout)}
           </span>
         </div>
         <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4">
@@ -775,6 +808,11 @@ export default function AdminPlatformGrowthPanels({
             </span>
           </div>
 
+          <p className="text-xs">{t(
+            'Решение касается только дат. Оплату, отмену и возвраты проводите отдельно через реестр заказов.',
+            'Availability only. Handle payment, cancellation and refunds separately in the order ledger.'
+          )}</p>
+          {calendarError && <p role="alert">{t('Решение не сохранено. Обновите календарь.', 'Decision not saved. Refresh the calendar.')}</p>}
           <div className="space-y-2.5">
             {pendingPartnerBookings.map((b) => {
               const slaHours = b.partnerConfirmationSlaHours || registries.commissions.defaultPartnerSlaHours || 4;
@@ -812,17 +850,17 @@ export default function AdminPlatformGrowthPanels({
                     </div>
                   </div>
 
-                  {b.status === 'pending' && (
+                  {b.calendarDecision === 'unavailable' ? (
+                    <p className="font-semibold text-rose-800">{t(
+                      'Требуется решение оператора. Даты недоступны. Согласуйте замену или отмену с клиентом.',
+                      'Operator action required. Dates unavailable. Arrange alternatives or cancellation with the customer.'
+                    )}</p>
+                  ) : (
                     <div className="flex items-center gap-2 shrink-0">
                       <button
                         type="button"
-                        onClick={() =>
-                          onConfirmPartnerBooking({
-                            bookingId: b.id,
-                            status: 'escrow',
-                            notes: 'Partner availability verified under One-Stop Protection Guarantee.',
-                          })
-                        }
+                        disabled={busyId !== null}
+                        onClick={() => reviewDates(b.id, 'available')}
                         className="px-3 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-[#157F56] font-medium rounded-md inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
@@ -830,16 +868,11 @@ export default function AdminPlatformGrowthPanels({
                       </button>
                       <button
                         type="button"
-                        onClick={() =>
-                          onConfirmPartnerBooking({
-                            bookingId: b.id,
-                            status: 'cancelled',
-                            notes: 'Escalated to Concierge Backup Unit Guarantee & manager replacement.',
-                          })
-                        }
+                        disabled={busyId !== null}
+                        onClick={() => reviewDates(b.id, 'unavailable')}
                         className="px-3 py-1.5 border border-rose-500/30 text-[#C53030] hover:bg-rose-500/10 rounded-md cursor-pointer whitespace-nowrap"
                       >
-                        {t('Замена / Отмена', 'Escalate Backup')}
+                        {t('Даты недоступны', 'Dates unavailable')}
                       </button>
                     </div>
                   )}
@@ -890,7 +923,7 @@ export default function AdminPlatformGrowthPanels({
                     <tr key={inv.id} className="hover:bg-[#14171A]/[0.02]">
                       <td className="py-2.5 px-4">
                         <div className="font-medium text-[#14171A]">{inv.clientName}</div>
-                        <div className="text-[11px] font-mono text-[#5E666E]">{inv.dateCreated} · {inv.referenceId}</div>
+                        <div className="text-[11px] font-mono text-[#5E666E]">{inv[monthBasis]} · {inv.referenceId}</div>
                       </td>
                       <td className="py-2.5 px-4 font-mono text-[#424950]">
                         {(inv.verticalKey || inv.billingType).replace(/_/g, ' ')}
@@ -899,13 +932,13 @@ export default function AdminPlatformGrowthPanels({
                         {(inv.commissionSource || 'vertical_default').replace(/_/g, ' ')} ({pct}%)
                       </td>
                       <td className="py-2.5 px-4 text-right font-mono tabular-nums text-[#14171A]">
-                        {formatPrice(inv.amount)}
+                        {invoiceUsd(inv.amount)}
                       </td>
                       <td className="py-2.5 px-4 text-right font-mono tabular-nums font-semibold text-[#0F4C4C]">
-                        {formatPrice(inv.platformCommission)}
+                        {inv.status === 'paid' ? invoiceUsd(inv.platformCommission) : '—'}
                       </td>
                       <td className="py-2.5 px-4 text-right font-mono tabular-nums text-[#157F56]">
-                        {formatPrice(inv.providerPayout)}
+                        {inv.status === 'paid' ? invoiceUsd(inv.providerPayout) : '—'}
                       </td>
                       <td className="py-2.5 px-4 text-right font-mono uppercase text-[11px]">
                         <span

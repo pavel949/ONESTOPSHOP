@@ -3287,21 +3287,21 @@ export default function AdminPropertyStudioModal({
                   </div>
                 )}
 
-                {initialComplex?.id && (
+                {initialComplex?.id && activeCalendarUnit?.id && (
                   <div className="p-3.5 rounded-xl bg-[#FAF8F4] border border-[#14171A]/[0.1] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                     <div className="min-w-0">
                       <span className="font-semibold text-[#14171A] block">
-                        {t('Экспорт календаря iCal (.ics) для Airbnb / Booking.com', 'Live RFC 5545 iCal (.ics) Sync Feed')}
+                        {t('iCal · полностью занятые даты выбранного типа квартир', 'iCal · fully locked dates for this unit type')}
                       </span>
                       <span className="font-mono text-[11px] text-[#5E666E] truncate block">
-                        {`/api/ical/${initialComplex.id}.ics`}
+                        {`/api/ical/${initialComplex.id}.ics?unit=${encodeURIComponent(activeCalendarUnit.id)}`}
                       </span>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <button
                         type="button"
                         onClick={() => {
-                          const feedUrl = `${window.location.origin}/api/ical/${initialComplex.id}.ics?title=${encodeURIComponent(initialComplex.title)}`;
+                          const feedUrl = `${window.location.origin}/api/ical/${initialComplex.id}.ics?unit=${encodeURIComponent(activeCalendarUnit.id)}`;
                           navigator.clipboard?.writeText(feedUrl);
                         }}
                         className="px-3 py-1.5 rounded-lg bg-white hover:bg-[#F2EFE9] border border-[#14171A]/[0.14] text-[#0F4C4C] font-semibold inline-flex items-center gap-1 cursor-pointer"
@@ -3310,7 +3310,7 @@ export default function AdminPropertyStudioModal({
                         <span>{t('Копировать URL', 'Copy Feed URL')}</span>
                       </button>
                       <a
-                        href={`/api/ical/${initialComplex.id}.ics?title=${encodeURIComponent(initialComplex.title)}`}
+                        href={`/api/ical/${initialComplex.id}.ics?unit=${encodeURIComponent(activeCalendarUnit.id)}`}
                         download={`${initialComplex.id}.ics`}
                         className="px-3 py-1.5 rounded-lg bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold"
                       >

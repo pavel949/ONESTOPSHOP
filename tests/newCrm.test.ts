@@ -10,7 +10,7 @@ type Api = Pick<
   typeof import('../src/services/firestoreService'),
   'createCustomerEnquiry' | 'fetchCustomerEnquiries' | 'appendEnquiryMessage'
 > &
-  Pick<typeof import('../src/services/realtime'), 'subscribeUserOps'> & { bindDb(store: Firestore): void };
+  Pick<typeof import('../src/services/realtime'), 'subscribeUserOps'> & { loseAcknowledgement(): void; bindDb(store: Firestore): void };
 let env: RulesTestEnvironment;
 let bundle: string;
 const tag = crypto.randomUUID();
@@ -48,6 +48,7 @@ before(async () => {
       export {createCustomerEnquiry, fetchCustomerEnquiries, appendEnquiryMessage} from './src/services/firestoreService';
       export {subscribeUserOps} from './src/services/realtime';
       export {bindDb} from './src/firebase';
+      export {loseAcknowledgement} from 'firebase/firestore';
     `,
     },
     write: false,
@@ -58,9 +59,23 @@ before(async () => {
       {
         name: 'crm-local-bindings',
         setup(builder) {
-          builder.onResolve({ filter: /^firebase\/firestore$/ }, () => ({
-            path: import.meta.resolve('firebase/firestore'),
-            external: true,
+          builder.onResolve({filter:/^firebase\/firestore$/},()=>({path:'sdk',namespace:'fault'}));
+          builder.onResolve({filter:/^file:/},args=>({path:args.path,external:true}));
+          builder.onLoad({filter:/.*/,namespace:'fault'},()=>({
+            contents:`
+              import * as sdk from '${import.meta.resolve('firebase/firestore')}';
+              export * from '${import.meta.resolve('firebase/firestore')}';
+              let lost=false;
+              export function loseAcknowledgement(){ lost=true; }
+              export async function setDoc(...args){
+                await sdk.setDoc(...args);
+                if(lost) throw Error('Synthetic lost acknowledgement');
+              }
+              export async function getDocFromServer(...args){
+                if(lost){ lost=false; throw Error('Synthetic connection loss'); }
+                return sdk.getDocFromServer(...args);
+              }
+            `
           }));
           builder.onLoad({ filter: /[/\\]src[/\\]firebase\.ts$/ }, () => ({
             contents: `
@@ -295,4 +310,33 @@ it('writer clamps lengths, guest count and attachment metadata without downloadi
     (await find(admin, id))?.messages?.at(-1)?.attachments?.map((item) => item.name),
     ['file0', 'file1', 'file2', 'file3', 'file4'],
   );
+});
+
+it('OSS-17 lost commit acknowledgement, unavailable readback and module reload preserve the original enquiry',async()=>{
+  const original=Object.getOwnPropertyDescriptor(globalThis,'sessionStorage');
+  const storage=new Map<string,string>();
+  Object.defineProperty(globalThis,'sessionStorage',{configurable:true,value:{
+    getItem:(k:string)=>storage.get(k)??null, setItem:(k:string,v:string)=>storage.set(k,v)
+  }});
+  try {
+    const {intentId,...payload}=input('life_situation');
+    payload.subjectTitle='Recovery '+crypto.randomUUID();
+    const buyer=await api(user);
+    buyer.loseAcknowledgement();
+    await assert.rejects(buyer.createCustomerEnquiry({...payload,unitName:undefined}),/lost acknowledgement/);
+    const matches=async()=> (await (await api(admin)).fetchCustomerEnquiries(admin,true))
+      .filter(row=>row.subjectTitle===payload.subjectTitle);
+    const first=await matches();
+    assert.equal(first.length,1);
+    const fresh:Api=await import(bundle+'#reloaded-'+crypto.randomUUID());
+    fresh.bindDb(env.authenticatedContext(user,{email_verified:true,email:'buyer@example.test'}).firestore() as unknown as Firestore);
+    assert.equal(await fresh.createCustomerEnquiry(JSON.parse(JSON.stringify(payload))),first[0].id);
+    assert.equal((await matches()).length,1);
+    assert.notEqual(await fresh.createCustomerEnquiry({...payload,intentId}),first[0].id);
+    assert.equal((await matches()).length,2);
+    assert.ok(!JSON.stringify([...storage]).includes(payload.subjectTitle));
+  } finally {
+    if(original) Object.defineProperty(globalThis,'sessionStorage',original);
+    else Reflect.deleteProperty(globalThis,'sessionStorage');
+  }
 });

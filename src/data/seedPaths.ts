@@ -32,3 +32,10 @@ export function seedDocumentPaths(): string[][] {
   buildSeedProperties(owner).forEach((x) => paths.push(['properties', x.id]));
   return paths;
 }
+
+// Use the same exact, collection-scoped IDs as seed/purge. Never hide a whole prefix.
+let reserved: Set<string> | undefined;
+export function isDemoDocument(collection: string, id: string): boolean {
+  reserved ??= new Set(seedDocumentPaths().filter(path => path.length === 2).map(path => path.join('/')));
+  return reserved.has(collection + '/' + id);
+}

@@ -1,0 +1,373 @@
+{
+  "base": "f6c9716d8b841deb8e158726a60427c7c7d1dac9",
+  "initial": {
+    "bankReconciliation": {
+      "source": "../../tests/bankReconciliation.test.ts",
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "catalogAccess": {
+      "source": "../../tests/catalogAccess.test.mjs",
+      "tests": 18,
+      "pass": 18,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "checkoutPrice": {
+      "source": "../../tests/checkoutPrice.test.ts",
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "crmConcurrency": {
+      "source": "../../tests/crmConcurrency.test.ts",
+      "tests": 2,
+      "pass": 2,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "crmRequests": {
+      "source": "../../tests/crmRequests.test.ts",
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "crmThread": {
+      "source": "../../tests/crmThread.test.ts",
+      "tests": 3,
+      "pass": 3,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "directReport": {
+      "source": "../../tests/directReport.test.ts",
+      "tests": 11,
+      "pass": 11,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "directReportIntegrity": {
+      "source": "../../tests/directReportIntegrity.test.ts",
+      "tests": 3,
+      "pass": 3,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "heroSearch": {
+      "source": "../../tests/heroSearch.test.ts",
+      "tests": 6,
+      "pass": 6,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "logic": {
+      "source": "51-logic.mjs",
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "marketLifecycle": {
+      "source": "../../tests/marketLifecycle.test.ts",
+      "tests": 12,
+      "pass": 12,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "newCrm": {
+      "source": "../../tests/newCrm.test.ts",
+      "tests": 13,
+      "pass": 12,
+      "fail": 1,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "newFilters": {
+      "source": "../../tests/newFilters.test.ts",
+      "tests": 102,
+      "pass": 102,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "newFinance": {
+      "source": "../../tests/newFinance.test.ts",
+      "tests": 23,
+      "pass": 23,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "opsRealtime": {
+      "source": "../../tests/opsRealtime.test.ts",
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "realEstate": {
+      "source": "../../tests/realEstate.test.ts",
+      "tests": 86,
+      "pass": 86,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "search": {
+      "source": "../../tests/search.test.ts",
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "seo": {
+      "source": "../../tests/seo.test.mjs",
+      "tests": 6,
+      "pass": 6,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "supplierAcceptance": {
+      "source": "../../tests/supplierAcceptance.test.ts",
+      "tests": 10,
+      "pass": 10,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "unitConcurrency": {
+      "source": "../../tests/unitConcurrency.test.ts",
+      "tests": 7,
+      "pass": 7,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "unitImportEmulator": {
+      "source": "../../tests/unitImportEmulator.test.mjs",
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "unitImportScale": {
+      "source": "../../tests/unitImportScale.test.ts",
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "volume": {
+      "source": "51-volume.mjs",
+      "tests": 3,
+      "pass": 3,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    }
+  },
+  "totals": {
+    "tests": 340,
+    "pass": 339,
+    "fail": 1,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "repeats_excluded_from_totals": {
+    "crm1": {
+      "pass": 13,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "crm2": {
+      "pass": 13,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "crm3": {
+      "pass": 13,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "newCrm-repeat1": {
+      "pass": 13,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "newCrm-repeat2": {
+      "pass": 13,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "newCrm-final": {
+      "pass": 12,
+      "fail": 1,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "newCrm-clean": {
+      "pass": 12,
+      "fail": 1,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "opsRealtime-repeat1": {
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "opsRealtime-repeat2": {
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "opsRealtime-final": {
+      "pass": 0,
+      "fail": 1,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "opsRealtime-clean": {
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "crmConcurrency-final": {
+      "pass": 2,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "crmConcurrency-clean": {
+      "pass": 2,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    }
+  },
+  "diagnostics_excluded_from_totals": {
+    "diagnose-.diagnose51": {
+      "pass": 13,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "listen_resource_exhausted": false
+    },
+    "diagnose-opsRealtime.test": {
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "listen_resource_exhausted": false
+    },
+    "or1-opsRealtime.test": {
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "listen_resource_exhausted": false
+    },
+    "or1-newCrm.test": {
+      "pass": 12,
+      "fail": 1,
+      "cancelled": 0,
+      "skipped": 0,
+      "listen_resource_exhausted": true
+    },
+    "or2-opsRealtime.test": {
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "listen_resource_exhausted": false
+    },
+    "or2-newCrm.test": {
+      "pass": 13,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "listen_resource_exhausted": false
+    },
+    "or3-opsRealtime.test": {
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "listen_resource_exhausted": false
+    },
+    "or3-newCrm.test": {
+      "pass": 13,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "listen_resource_exhausted": false
+    },
+    "node22-opsRealtime.test": {
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "listen_resource_exhausted": false
+    },
+    "node22-newCrm.test": {
+      "case11": "FAIL",
+      "listen_resource_exhausted": true,
+      "pass": 12,
+      "fail": 1,
+      "cancelled": 0,
+      "skipped": 0
+    }
+  }
+}

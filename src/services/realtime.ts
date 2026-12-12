@@ -32,27 +32,63 @@ export interface AppNotification {
 
 type Setter<T> = (rows: T[]) => void;
 
-function mergedListener<T extends { id?: string }>(queries: Query[], set: Setter<T>): Unsubscribe {
-  const parts: Map<string, T>[] = queries.map(() => new Map());
+// A cache snapshot is not proof that the supplier queue is complete.
+function mergedListener<T extends { id?: string }>(
+  queries: Query[], set: Setter<T>, sync?: (ready: boolean) => void
+): Unsubscribe {
+  const parts = queries.map(() => new Map<string, T>());
+  const ready = queries.map(() => false);
   const emit = () => {
     const all = new Map<string, T>();
-    parts.forEach((p) => p.forEach((v, k) => all.set(k, v)));
+    parts.forEach(part => part.forEach((row, id) => all.set(id, row)));
     set(Array.from(all.values()));
   };
-  const unsubs = queries.map((q, i) =>
-    onSnapshot(
-      q,
-      (snap) => {
-        const m = new Map<string, T>();
-        snap.docs.forEach((d) => m.set(d.id, { ...(d.data() as T), id: d.id }));
-        parts[i] = m;
+  sync?.(false);
+  const unsubs = queries.map((q, i) => {
+    let generation = 0;
+    let stop: Unsubscribe = () => {};
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let delay = 4000;
+    const listen = () => {
+      const current = ++generation;
+      stop();
+      const retry = () => {
+        if (timer || current !== generation) return;
+        timer = setTimeout(() => {
+          timer = undefined;
+          if (current === generation) listen();
+        }, delay);
+        delay = Math.min(60000, delay * 2);
+      };
+      if (sync) retry();
+      stop = onSnapshot(q, { includeMetadataChanges: true }, snap => {
+        if (current !== generation) return;
+        ready[i] = !snap.metadata.fromCache;
+        sync?.(ready.every(Boolean));
+        if (!ready[i]) {
+          if (sync) retry();
+          return;
+        }
+        clearTimeout(timer);
+        timer = undefined;
+        delay = 4000;
+        parts[i] = new Map(snap.docs.map(d => [d.id, { ...(d.data() as T), id: d.id }]));
         emit();
-      },
-      // Drop stale results when a live subscription loses its read permission.
-      () => { parts[i].clear(); emit(); }
-    )
-  );
-  return () => unsubs.forEach((u) => u());
+      }, error => {
+        if (current !== generation) return;
+        clearTimeout(timer);
+        timer = undefined;
+        ready[i] = false;
+        sync?.(false);
+        parts[i].clear();
+        emit();
+        if (sync && error.code !== 'permission-denied' && error.code !== 'unauthenticated') retry();
+      });
+    };
+    listen();
+    return () => { ++generation; clearTimeout(timer); stop(); };
+  });
+  return () => unsubs.forEach(u => u());
 }
 
 export interface OpsSetters {
@@ -60,6 +96,7 @@ export interface OpsSetters {
   invoices?: Setter<any>;
   serviceTickets?: Setter<any>;
   enquiries?: Setter<any>;
+  enquiriesSynced?: (ready: boolean) => void;
   emergencyRequests?: Setter<any>;
   notifications?: Setter<AppNotification>;
 }
@@ -71,8 +108,8 @@ export function subscribeUserOps(uid: string, isAdmin: boolean, set: OpsSetters,
   const all = (name: string) => query(c(name));
 
   const unsubs: Unsubscribe[] = [];
-  const add = (queries: Query[], setter?: Setter<any>) => {
-    if (setter) unsubs.push(mergedListener(queries, setter));
+  const add = (queries: Query[], setter?: Setter<any>, sync?: (ready: boolean) => void) => {
+    if (setter) unsubs.push(mergedListener(queries, setter, sync));
   };
 
   add(isAdmin ? [all('bookings')] : [mine('bookings'), mine('bookings', 'stayOwnerId')], set.bookings);
@@ -83,7 +120,7 @@ export function subscribeUserOps(uid: string, isAdmin: boolean, set: OpsSetters,
   );
   add(
     isAdmin ? [all('enquiries')] : [mine('enquiries'), mine('enquiries', 'targetOwnerId')],
-    set.enquiries
+    set.enquiries, set.enquiriesSynced ?? (() => {})
   );
   add(isAdmin ? [all('emergencyRequests')] : [mine('emergencyRequests', 'userId')], set.emergencyRequests);
 

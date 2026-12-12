@@ -1,5 +1,7 @@
 # Ввод данных · 50/100
 
+> [Приёмка 51](51-ACCEPTANCE.md) · 12.12.2026 · **NO-GO**. Административный набор проверяет seed и очистку, сохранение нулевых значений и невалидные карточки. Нужен замер времени реального ввода. Ниже сохранён предыдущий срез.
+
 ONESTOPSHOP · 418513e · 12.12.2026 · [Оглавление](00-EXECUTIVE-SUMMARY.md)
 
 AdminPropertyStudioModal (3646 строк), ProjectRulesStep, PhotoUploadButton, AdminUnitImport, BulkUnitsModal, AdminCatalogTexts и CanonicalRegistriesManager распределяют создание проекта, правила, фото, переводы и справочники. Код показывает значительный объём функций. Время работы оператора не измерялось.

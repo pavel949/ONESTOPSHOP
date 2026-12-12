@@ -885,14 +885,17 @@ describe('deal room entries', () => {
     await assertSucceeds(getDocs(col(adminDb())));
   });
 
-  it('a buyer cannot mark their own payment paid, edit or delete; the admin can', async () => {
+  it('only admin can confirm here, and even admin cannot delete a confirmed payment', async () => {
     await assertSucceeds(setDoc(doc(adminDb(), 'deals', 'deal_r', 'entries', 'e1'), entry('e1')));
     await assertFails(updateDoc(doc(guest(), 'deals', 'deal_r', 'entries', 'e1'), { status: 'paid', updatedAt: serverTimestamp() }));
     await assertFails(deleteDoc(doc(guest(), 'deals', 'deal_r', 'entries', 'e1')));
     await assertSucceeds(updateDoc(doc(adminDb(), 'deals', 'deal_r', 'entries', 'e1'), { status: 'paid', updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(doc(adminDb(), 'deals', 'deal_r', 'entries', 'e1'), { userId: 'guestB', updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(doc(adminDb(), 'deals', 'deal_r', 'entries', 'e1'), { kind: 'note', updatedAt: serverTimestamp() }));
-    await assertSucceeds(deleteDoc(doc(adminDb(), 'deals', 'deal_r', 'entries', 'e1')));
+    await assertFails(deleteDoc(doc(adminDb(), 'deals', 'deal_r', 'entries', 'e1')));
+    const due = doc(adminDb(), 'deals', 'deal_r', 'entries', 'unpaid');
+    await assertSucceeds(setDoc(due, entry('unpaid')));
+    await assertSucceeds(deleteDoc(due));
   });
 });
 
@@ -1129,4 +1132,16 @@ describe('rental recipient and protected inventory', () => {
       await assertFails(deleteDoc(doc(admin,'inventoryLocks','rent_item__2027-01-01')));
     });
   }
+});
+
+it('ledger and checkout reservations cannot be cancelled without server settlement',async()=>{
+  const ref=doc(guest(),'bookings','bk_1');
+  await setLedger(false);
+  await assertSucceeds(setDoc(ref,{...booking('pending'),paymentMethod:'manager_invoice'}));
+  const cancel={status:'cancelled',updatedAt:serverTimestamp()};
+  await assertFails(updateDoc(ref,cancel));
+  const plain=doc(guest(),'bookings','bk_2');
+  await assertSucceeds(setDoc(plain,booking('pending','bk_2')));
+  await setLedger(true);
+  await assertFails(updateDoc(plain,cancel));
 });

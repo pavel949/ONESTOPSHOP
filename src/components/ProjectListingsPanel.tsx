@@ -50,6 +50,7 @@ export default function ProjectListingsPanel({
   const [approved, setApproved] = useState<UnitListing[]>([]);
   const [mine, setMine] = useState<UnitListing[]>([]);
   const [all, setAll] = useState<UnitListing[]>([]);
+  const editor = React.useRef<HTMLDivElement>(null);
   const [showForm, setShowForm] = useState(false);
   const [shown, setShown] = useState(PAGE);
   const [error, setError] = useState<string | null>(null);
@@ -160,6 +161,10 @@ export default function ProjectListingsPanel({
     void reload();
     return () => { scope.active = false; };
   }, [reload, scope]);
+
+  useEffect(() => {
+    if (showForm && editing) editor.current?.focus();
+  }, [showForm, editing]);
 
   const rows = useMemo<Row[]>(() => {
     const list: Row[] = [
@@ -289,7 +294,7 @@ export default function ProjectListingsPanel({
           <Home className="w-5 h-5" />
           <h2 className="text-section text-[#14171A]">{t('Квартиры в этом комплексе', 'Apartments in this complex')}</h2>
         </div>
-        {!isOperator && (
+        {(!isOperator || (editing && showForm)) && (
           <button
             type="button"
             disabled={busy}
@@ -306,8 +311,8 @@ export default function ProjectListingsPanel({
         <button type="button" className="ml-2 underline" disabled={busy} onClick={() => void reload()}>{t('Повторить', 'Retry')}</button>
       </div>}
       {notice && <p role="alert" className="text-sm text-red-800">{notice}</p>}
-      {showForm && isAuthenticated && !isOperator && (
-        <div className="rounded-2xl border border-[#14171A]/[0.1] bg-white p-4 space-y-3">
+      {showForm && isAuthenticated && (!isOperator || editing) && (
+        <div ref={editor} tabIndex={-1} className="rounded-2xl border border-[#14171A]/[0.1] bg-white p-4 space-y-3">
           {editing && <p className="text-sm">{t('Изменение объявления. Сохранение вернёт его на проверку.', 'Editing this listing. Saving returns it to review.')}</p>}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {field(t('Номер квартиры', 'Unit number'), 'unitCode', { readOnly: !!editing })}
@@ -365,8 +370,8 @@ export default function ProjectListingsPanel({
             <div key={l.id} className="space-y-2 text-xs">
               <div className="flex justify-between items-center gap-3">
                 <span>{l.unitCode} · {priceLine(l)} · <b>{status(l.approvalStatus)}</b></span>
-                {!isOperator && <button type="button" disabled={busy} className="underline cursor-pointer py-2"
-                  onClick={() => openEditor(l)}>{t('Изменить', 'Edit')}</button>}
+                <button type="button" disabled={busy} className="underline cursor-pointer py-2"
+                  onClick={() => openEditor(l)}>{t('Изменить', 'Edit')}</button>
                 <button type="button" disabled={busy || editing === l && showForm} aria-expanded={removal === l}
                   className="underline cursor-pointer py-2 disabled:opacity-50"
                   onClick={() => selectRemoval(removal === l ? null : l)}>

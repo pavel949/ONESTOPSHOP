@@ -1,4 +1,6 @@
-import {registerDirect, commissionDays} from './server/direct';
+import { requestFailure } from './server/requestFailure';
+import { calendarExport } from './server/calendarExport';
+import {registerDirect, commissionDays, startDirectExpiry} from './server/direct';
 import { existsSync } from 'node:fs';
 import express from 'express';
 import path from 'path';
@@ -154,7 +156,7 @@ async function resolveSinglePromoPct(code: string): Promise<number> {
       }
     });
   } catch (err) {
-    console.warn('Promo lookup failed; treating code as invalid:', (err as Error).message);
+    console.warn('Promo lookup failed; treating code as invalid:');
   }
   promoCache.set(code, { pct, at: Date.now() });
   return pct;
@@ -377,7 +379,8 @@ app.post('/api/payments/session', async (req, res) => {
 });
 
 // Phase 2 Payment Confirmation & Signed Receipt Generation
-app.post('/api/payments/confirm', (req, res) => {
+app.post('/api/payments/confirm', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
   const { sessionId, netAmountUsd, paymentMethod, issuedAt, intentToken } = req.body || {};
 
   const cleanSessionId = String(sessionId || '').trim();
@@ -389,19 +392,19 @@ app.post('/api/payments/confirm', (req, res) => {
   if (
     !/^[a-zA-Z0-9_-]{6,80}$/.test(cleanSessionId) ||
     !ALLOWED_PAYMENT_METHODS.has(method) ||
-    !Number.isFinite(amount) ||
+    typeof netAmountUsd !== "number" || amount !== netAmountUsd || !Number.isSafeInteger(amount) ||
     amount <= 0 ||
-    !Number.isFinite(ts) ||
+    !Number.isSafeInteger(ts) ||
     !/^[a-f0-9]{64}$/.test(token)
   ) {
     return res.status(400).json({ error: 'Invalid payment confirmation parameters' });
   }
 
-  // Reject expired intents (> 1 hour)
+  // Enforce the same 15-minute window advertised by /session.
   if (!getPaymentSigningSecret()) {
     return res.status(503).json({ error: 'Payments are not configured on this server' });
   }
-  if (Math.abs(Date.now() - ts) > 3600_000) {
+  if (ts > Date.now() || Date.now() - ts >= 15 * 60_000) {
     return res.status(400).json({ error: 'Payment session expired. Please refresh quote.' });
   }
 
@@ -417,80 +420,40 @@ app.post('/api/payments/confirm', (req, res) => {
     return res.status(403).json({ error: 'Invalid payment intent signature' });
   }
 
-  const paymentReference = `pay_${cleanSessionId.slice(4, 18)}_${crypto.randomBytes(3).toString('hex')}`;
-  const receiptNumber = `RCP-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${crypto
-    .randomBytes(3)
-    .toString('hex')
-    .toUpperCase()}`;
-
+  // Confirming the quote never transfers money or changes invoice or escrow status.
+  const db = ledgerDb();
+  if (!db) return res.status(503).json({error:'Settlement unavailable'});
+  const uid = await optionalUid(req);
+  if (!uid) return res.status(401).json({error:'Sign-in required'});
+  const session = await db.collection('paymentSessions').doc(cleanSessionId).get();
+  if (session.get('uid') !== uid) return res.status(403).json({error:'Quote unavailable'});
+  if (session.get('status') !== 'open' || session.get('reviewRequired') ||
+      session.get('paymentMethod') !== method || session.get('netAmountUsd') !== amount)
+    return res.status(409).json({error:'Quote is no longer available'});
   return res.json({
-    verified: true,
-    paymentMethod: method,
-    receiptNumber,
-    netAmountUsd: amount,
-    // With the server ledger active the receipt only proves the quote; escrow is set by /api/ledger/settle.
-    paymentReference: ledgerActive() ? cleanSessionId : paymentReference,
-    settlement: ledgerActive() ? 'server' : 'client',
-    invoiceStatus: ledgerActive() || method === 'manager_invoice' ? 'unpaid' : 'escrow',
-    confirmedAt: new Date().toISOString(),
+    verified:true, paymentMethod:method, receiptNumber:'QUOTE-'+cleanSessionId,
+    netAmountUsd:amount, paymentReference:cleanSessionId, settlement:'server', invoiceStatus:'unpaid',
   });
 });
 
-// Phase 2 RFC 5545 iCalendar Export Feed for Property & OTA Channel Sync
-app.get('/api/ical/:propertySlug', (req, res) => {
-  const rawSlug = String(req.params.propertySlug || '').replace(/\.ics$/i, '');
-  if (!/^[a-zA-Z0-9_-]{2,128}$/.test(rawSlug)) {
-    return res.status(400).type('text/plain').send('Invalid property ID');
+app.get('/api/ical/:propertySlug', createRateLimiter({
+  windowMs:60000, max:()=>30, key:req=>'calendar:'+clientIp(req), message:'Too many calendar requests',
+}), async (req,res)=>{
+  res.set('Cache-Control','no-store');
+  const id = String(req.params.propertySlug).replace(/\.ics$/i, '');
+  const unit = req.query.unit;
+  const valid = /^[a-zA-Z0-9_-]{2,128}$/;
+  if (!valid.test(id) || (unit !== undefined && (typeof unit !== 'string' || !valid.test(unit))) ||
+      req.query.blocks !== undefined) return res.status(400).send('Invalid calendar request');
+  const db=ledgerDb();
+  if (!db) return res.status(503).send('Calendar unavailable');
+  try {
+    const feed=await calendarExport(db,id,unit !== undefined,typeof unit==='string'?unit:undefined);
+    if (!feed) return res.status(404).send('Calendar unavailable');
+    return res.type('text/calendar').set('Content-Disposition', 'inline; filename="'+id+'.ics"').send(feed);
+  } catch {
+    return res.status(503).send('Calendar unavailable');
   }
-
-  const rawTitle = String(req.query.title || rawSlug)
-    .replace(/[\r\n,;]/g, ' ')
-    .slice(0, 100);
-  const rawBlocks = String(req.query.blocks || '').slice(0, 1500);
-
-  const events: string[] = [];
-  const dtStamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
-
-  if (rawBlocks) {
-    const items = rawBlocks.split(',').slice(0, 40);
-    items.forEach((item, idx) => {
-      const match = /^(\d{4}-\d{2}-\d{2}):(\d{4}-\d{2}-\d{2})(?::([a-zA-Z0-9 _-]{1,40}))?$/.exec(
-        item.trim()
-      );
-      if (!match) return;
-      const startCompact = match[1].replace(/-/g, '');
-      const endCompact = match[2].replace(/-/g, '');
-      const summary = match[3] || 'Reserved / Blocked';
-      events.push(
-        [
-          'BEGIN:VEVENT',
-          `UID:${rawSlug}-${startCompact}-${idx}@onestopabroad.local`,
-          `DTSTAMP:${dtStamp}`,
-          `DTSTART;VALUE=DATE:${startCompact}`,
-          `DTEND;VALUE=DATE:${endCompact}`,
-          `SUMMARY:${summary} (${rawTitle})`,
-          'STATUS:CONFIRMED',
-          'END:VEVENT',
-        ].join('\r\n')
-      );
-    });
-  }
-
-  const icsBody = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//One-Stop Abroad//Channel Calendar Sync//EN',
-    'CALSCALE:GREGORIAN',
-    'METHOD:PUBLISH',
-    `X-WR-CALNAME:${rawTitle}`,
-    ...events,
-    'END:VCALENDAR',
-    '',
-  ].join('\r\n');
-
-  res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
-  res.setHeader('Content-Disposition', `inline; filename="${rawSlug}.ics"`);
-  return res.send(icsBody);
 });
 
 // The AI routes spend paid quota. With the ledger active they need a signed-in user; anonymous
@@ -680,7 +643,9 @@ async function startServer() {
     app.use(notFound);
   }
 
+  app.use(requestFailure);
   await startLedger();
+  startDirectExpiry();
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server is running at http://localhost:${PORT}`);
   });
