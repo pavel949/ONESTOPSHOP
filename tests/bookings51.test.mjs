@@ -33,6 +33,7 @@ before(async () => {
   const {outputFiles} = await build({
     stdin: { resolveDir:process.cwd(), contents:`
       export * from './src/services/inventory';
+      export {calculateAirbnbStayQuote} from './src/utils/pricingCalendar';
       export {savedBundleItems} from './src/services/bundleRecovery85';
       export {stageBundle} from './src/domain/bundle83';
       export {createStayBooking, createCharterBooking, createServiceOrder, completeServiceOrderAndReleaseEscrow,
@@ -98,7 +99,9 @@ async function call(actor,path,body,status=200) {
 async function reserve(collection, item, amount, writer) {
   await db.doc(collection+'/'+item.id).set(item);
   const paymentMethod='manager_invoice';
-  const {sessionId} = await call(buyer,'payments/session',{paymentMethod,amountUsd:amount});
+  const session = await call(buyer,'payments/session',{paymentMethod,amountUsd:amount,...(collection==='properties'?{referenceType:'booking_short_stay'}:{})});
+  const {sessionId}=session;
+  if(!Number.isInteger(amount))assert.equal((await call(buyer,"payments/confirm",session)).netAmountUsd,amount);
   const params={userId:buyer.uid,profile,paymentMethod,paymentReference:sessionId};
   await writer(params);
   const invoices = await db.collection('invoices').where('paymentReference','==',sessionId).get();
@@ -451,4 +454,23 @@ test('87 remove a single unpaid trip item, release locks and reprice remaining s
  await call(admin,'ledger/confirm-transfer',receipt);
  assert.equal((await service.ref.get()).get('status'),'escrow');
  assert.equal((await boat.ref.get()).get('status'),'unpaid');
+});
+
+test('103 Thai seasonal quote reaches guest, locks, invoice and host without early completion',async()=>{
+ const unit={unitId:'suite',name:'Suite',availableCount:1,maxGuests:3,pricePerNight:140};
+ const rateCard={bahtRates:[{unitId:'suite',nightly:5500.25}],bookingPolicies:[{unitId:'suite',shortCancellation:'moderate'}],dateOverrides:[{id:'peak',unitId:'suite',nightlyThb:6000,startDate:'2030-02-02',endDate:'2030-02-04',annual:true}]};
+ const complex=listing('suite103',{managedByTeam:true,minPricePerNight:140,dealModes:['rent_short'],legal:{rentalLicense:'hotel_licensed',reviewedAt:'2029-01-01'},unitSummaries:[unit],rateCard});
+ await db.doc('properties/'+complex.id+'/unitTypes/suite').set(unit);
+ const quote=buyer.calculateAirbnbStayQuote({baseNightlyRate:140,rateCard,checkInDate:date,nights:3,guestsCount:3,unitId:'suite',destinationId:'phuket'});
+ assert.equal(quote.totalThb,17500.25);
+ const writer=p=>buyer.bookPropertyUnitRental({...p,complex,unitName:'Suite',unitId:'suite',durationCount:3,durationUnit:'days',unitRate:140,checkInDate:date,guestsCount:3,quotedThb:quote.totalThb,totalAmountOverride:quote.totalUsd});
+ const {booking,confirm,params}=await reserve('properties',complex,quote.totalUsd,writer);
+ assert.equal(booking.guestsCount,3);
+ assert.equal(booking.rentalTerms.quotedThb,17500.25);
+ assert.equal(booking.rentalTerms.cancellation,'moderate');
+ assert.equal(await locks(booking.id),3);
+ await confirm();
+ await call(owner,'ledger/complete-stay',{bookingId:booking.id},409);
+ await assert.rejects(writer(params));
+ assert.equal((await lookup('bookings/'+booking.id)).status,'escrow');
 });

@@ -161,6 +161,7 @@ export interface BookingRecord {
   paymentMethod?: PaymentMethodId;
   paymentReference?: string;
   receiptNumber?: string;
+  guestsCount?: number;
   rentalTerms?: ReturnType<typeof import('./domain/residenceTerms').rentalSnapshot> & {quotedThb?:number};
   cancellationReason?: string;
   /** Booked unit type (property bookings); the server checks capacity and stay length against it. */

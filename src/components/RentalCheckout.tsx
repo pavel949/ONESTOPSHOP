@@ -1,3 +1,4 @@
+import {destinationDay} from '../domain/destinationClock';
 import React, { useRef, useState } from 'react';
 import { useLanguage } from '../i18n';
 import { createDirect } from '../services/directClient';
@@ -6,7 +7,7 @@ import { usePaymentRails } from '../services/paymentRails';
 
 type Props = {
   source?: 'properties' | 'stays' | 'charters' | 'mobility';
-  item?: { id: string; ownerId: string; approvalStatus?: string; managedByInHouseTeam?: boolean; managedByTeam?: boolean } | null;
+  item?: { destinationId?:string; id: string; ownerId: string; approvalStatus?: string; managedByInHouseTeam?: boolean; managedByTeam?: boolean } | null;
   buyerId?: string;
   signedIn: boolean;
   onSignIn: () => void;
@@ -28,7 +29,7 @@ type Props = {
 export default function RentalCheckout(props: Props) {
   if (!props.source) return <>{props.children}</>;
   if (!props.item) return null;
-  const id = JSON.stringify([props.source, props.item.id, props.item.ownerId, props.buyerId]);
+  const id = JSON.stringify([props.source, props.item.id, props.item.ownerId, props.buyerId, props.date, props.unitId, props.durationUnit, props.quantity, props.guestsCount, props.amountUsd]);
   return <React.Fragment key={id}>
     <RecipientChoice {...props} source={props.source} item={props.item} />
   </React.Fragment>;
@@ -53,7 +54,7 @@ function RecipientChoice(props: Props & Required<Pick<Props, 'source'>> & {item:
   const direct = supplier && (chooseSupplier || !platform);
   const notesTooLong = (props.notes?.trim().length ?? 0) > 1000;
   const invalid = props.invalid || notesTooLong || !Number.isSafeInteger(quantity) || quantity < 1 ||
-    !(Number.isSafeInteger(amountUsd) || (source==='properties' && Number.isFinite(amountUsd)&& Math.round(amountUsd*100)/100===amountUsd)) || (source==="properties"?amountUsd<=0:amountUsd<1) || !date || date < new Date().toISOString().slice(0, 10);
+    !(Number.isSafeInteger(amountUsd) || (source==='properties' && Number.isFinite(amountUsd)&& Math.round(amountUsd*100)/100===amountUsd)) || (source==="properties"?amountUsd<=0:amountUsd<1) || !date || date < destinationDay(item.destinationId);
   const busy = props.busy || sending;
 
   async function submit() {
@@ -109,7 +110,7 @@ function RecipientChoice(props: Props & Required<Pick<Props, 'source'>> & {item:
     </div>
     {draft}
     {direct ? <div className="space-y-3 rounded-xl bg-teal-50 p-4 text-sm text-teal-950">
-      <strong>{t('Промокоды не действуют', 'No promo codes')} · {invalid ? '—' : amountUsd} USD</strong>
+      <strong>{t('К оплате поставщику без промокода', 'Supplier total without a promo code')} · {invalid ? '—' : amountUsd} USD</strong>
       {rails.demo && <p>{t('Тестовый режим. Не переводите деньги.', 'Demo mode. Do not send money.')}</p>}
       <p>{t('Когда поставщик примет заявку, он укажет сумму возвратного залога, если залог нужен. В цену аренды залог не входит. Сначала согласуйте сумму в профиле, затем заплатите напрямую поставщику. Платформа деньги не принимает.',
         'At acceptance the supplier may specify a refundable deposit in addition to the price. Agree to it in your profile before paying the supplier. The platform does not collect payment.')}</p>
@@ -120,7 +121,7 @@ function RecipientChoice(props: Props & Required<Pick<Props, 'source'>> & {item:
       {error && <p role="alert">{error}</p>}
       <button type="button" disabled={invalid || busy || (props.signedIn && !buyerId)} onClick={() => void submit()}
         className="w-full rounded-xl bg-teal-800 p-3 font-semibold text-white disabled:opacity-50">
-        {sending ? t('Отправляем…', 'Sending…') : props.signedIn ? t('Отправить заявку поставщику', 'Request from supplier') : t('Войти', 'Sign in')}
+        {sending ? t('Отправляем…', 'Sending…') : props.signedIn ? t('Отправить заявку поставщику', 'Request from supplier') : t('Войти и отправить заявку', 'Sign in to request')}
       </button>
     </div> : props.children}
   </>;

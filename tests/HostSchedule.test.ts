@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {hostBookings,hostWeek,hostEvent} from '../src/domain/HostSchedule';
+import {hostBookings,hostWeek,hostEvent,visitActions,confirmedStay,unitKey} from '../src/domain/HostSchedule';
 import type {PropertyComplex,BookingRecord} from '../src/types';
 
 const property={id:'p',title:'Kata',unitSummaries:[{unitId:'a',name:'Deluxe',availableCount:2},{unitId:'b',name:'Deluxe',availableCount:1}],
@@ -28,4 +28,33 @@ test('missing unit linkage remains visible for review without attributing a sale
   assert.equal(rows[2].capacity,null);
   assert.equal(rows[2].cells[0].conflict,true);
   assert.equal(rows[0].cells[0].total,0);
+});
+
+const nightly:BookingRecord={...base,checkInDate:'2028-03-01',durationUnit:'days',durationMonths:2,verticalKey:'short_term_rental',unitId:'b'};
+test('room IDs isolate equal category names; prep buffers are not guest nights',()=>{
+ const p={...property,rateCard:{prepBufferDays:1}};
+ const {rows}=hostWeek([p],[nightly],'2028-02-29');
+ assert.equal(unitKey(p,nightly),'b');
+ assert.equal(unitKey(p,{...nightly,unitId:'unknown'}),'');
+ assert.equal(rows[0].cells[0].closed,false);
+ assert.equal(rows[1].cells[0].closed,true);
+ assert.equal(rows[1].cells[0].total,0);
+ assert.equal(rows[1].cells[1].total,1);
+ assert.equal(rows[1].cells[3].prep,1);
+ assert.equal(rows[1].cells[3].total,0);
+ assert.equal(rows[1].cells[4].closed,false);
+ assert.equal(hostEvent(nightly,'2028-03-03','departure'),true);
+});
+test('closed stock, unavailable bookings and check-in controls match operational dates',()=>{
+ const p={...property,unitSummaries:property.unitSummaries.map(u=>({...u,availableCount:0}))};
+ assert.equal(hostWeek([p],[],'2028-03-01').rows[0].cells[0].closed,true);
+ const none={visit:false,complete:false};
+ assert.deepEqual(visitActions(nightly,'2028-02-29'),none);
+ assert.deepEqual(visitActions(nightly,'2028-03-01'),{visit:true,complete:false});
+ assert.deepEqual(visitActions(nightly,'2028-03-03'),{visit:false,complete:true});
+ assert.deepEqual(visitActions({...nightly,directOrderId:'d'},'2028-03-01'),none);
+ const unavailable:BookingRecord={...nightly,calendarDecision:'unavailable'};
+ assert.deepEqual(visitActions(unavailable,'2028-03-03'),none);
+ assert.equal(confirmedStay(unavailable),false);
+ assert.equal(confirmedStay(direct),false);
 });

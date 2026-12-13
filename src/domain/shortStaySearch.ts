@@ -1,0 +1,104 @@
+import type { BookingRecord, PropertyComplex } from '../types';
+import {
+  calculateAirbnbStayQuote,
+  diffDaysIso,
+} from '../utils/pricingCalendar';
+import { minAllowedStayDays, stayRange } from './realEstate';
+import { rentalProblem } from './rentalGuard';
+import { listedUsd } from './checkoutPrice';
+
+export function hasPool(values: string[]) {
+  return values.some(
+    (a) => /бассейн|\bpool\b/i.test(a) && !/без бассейна|no pool/i.test(a),
+  );
+}
+
+// Search uses the published inventory projection. Checkout rechecks live locks.
+export function shortStayMatch(
+  property: PropertyComplex,
+  start: string,
+  end: string,
+  guests: number,
+  beds: number,
+  pool: boolean,
+  bookings: BookingRecord[],
+) {
+  const nights = diffDaysIso(start, end);
+  if (
+    !property.dealModes.includes('rent_short') ||
+    nights < minAllowedStayDays(property.legal) ||
+    nights > 180 ||
+    stayRange(start, nights, 'days')?.end !== end
+  )
+    return;
+  let best:
+    | {
+        unitId?: string;
+        bedrooms: number;
+        maxGuests: number;
+        areaSqm: number;
+        totalUsd: number;
+        totalThb?: number;
+        nights: number;
+      }
+    | undefined;
+  for (const u of property.unitSummaries?.length
+    ? property.unitSummaries
+    : [undefined]) {
+    const bedrooms = u?.bedrooms ?? property.bedrooms ?? 0;
+    const capacity =
+      u?.maxGuests ??
+      property.maxGuests ??
+      Math.max(2, (bedrooms || (u ? 1 : 2)) * 2);
+    const rate = listedUsd(u ? u.pricePerNight : property.minPricePerNight);
+    if (!rate || bedrooms < beds || capacity < guests) continue;
+    if (
+      pool &&
+      !hasPool(property.amenities ?? []) &&
+      !hasPool(u?.unitAmenities ?? [])
+    )
+      continue;
+    if (
+      rentalProblem(
+        start,
+        nights,
+        'days',
+        u?.unitId,
+        u,
+        property.rateCard?.dateOverrides,
+      )
+    )
+      continue;
+    const quote = calculateAirbnbStayQuote({
+      destinationId: property.destinationId,
+      propertyId: property.id,
+      unitId: u?.unitId,
+      unitName: u?.name ?? property.title,
+      unitInventoryCount: u?.availableCount ?? 1,
+      baseNightlyRate: rate,
+      rateCard: property.rateCard,
+      checkInDate: start,
+      nights,
+      guestsCount: guests,
+      bookings,
+    });
+    if (
+      quote.aboveMaxNights ||
+      quote.belowMinNights ||
+      quote.violatesAdvanceNotice ||
+      quote.unavailableDates.length
+    )
+      continue;
+    if (!best || best.totalUsd > quote.totalUsd)
+      best = {
+        unitId: u?.unitId,
+        bedrooms,
+        maxGuests:capacity,
+        areaSqm: u?.areaSqm ?? property.areaSqm ?? 0,
+        totalUsd: quote.totalUsd,
+        totalThb: quote.totalThb,
+        nights,
+      };
+  }
+  return best;
+}

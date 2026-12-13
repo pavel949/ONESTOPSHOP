@@ -1,4 +1,5 @@
 import {registerCancelBundleItem} from './cancelBundleItem';
+import {destinationDay} from '../src/domain/destinationClock';
 import {stayRange} from '../src/domain/realEstate';
 import { paymentReference } from '../src/domain/paymentReference';
 import { createHash } from 'node:crypto';
@@ -547,7 +548,7 @@ export function registerOffline(app: Express) {
         const field=action==='arrival'?'arrivedAt':'departedAt';
         if(b.get(field))return true;
         const range=stayRange(b.get('checkInDate'),b.get('durationMonths'),b.get('durationUnit')??'months');
-        const today=new Intl.DateTimeFormat('sv-SE',{timeZone:listing.get('destinationId')==='phuket'?'Asia/Bangkok':'UTC'}).format(new Date());
+        const today=destinationDay(listing.get('destinationId'));
         if(!range||(action==='arrival'?(today<range.start||today>=range.end):!b.get('arrivedAt')))return false;
         const invoices = await tx.get(db.collection('invoices').where('referenceId', '==', id));
         const paid = invoices.docs.filter(
@@ -590,7 +591,15 @@ export function registerOffline(app: Express) {
         )
           return false;
         if (b.get('status') === 'completed' && b.get('fulfilledBy') === user.uid) return true;
-        if (b.get('arrivedAt') && !b.get('departedAt')) return false;
+        if (b.get('calendarDecision')==='unavailable'||(b.get('arrivedAt') && !b.get('departedAt'))) return false;
+        if(b.get('durationUnit')==='days'&&b.get('stayId')){
+          const property=await tx.get(db.doc('properties/'+b.get('stayId')));
+          if(property.exists){
+            const range=stayRange(b.get('checkInDate'),b.get('durationMonths'),'days');
+            const today=destinationDay(property.get('destinationId'));
+            if(!range||today<range.start||(!b.get('departedAt')&&today<range.end)||property.get('ownerId')!==user.uid)return false;
+          }
+        }
         if (!['escrow', 'active'].includes(b.get('status'))) return false;
         const invoices = await tx.get(db.collection('invoices').where('referenceId', '==', id));
         const paid = invoices.docs.filter(
@@ -604,7 +613,7 @@ export function registerOffline(app: Express) {
             (rails.includes(b.get('paymentMethod')) ? d.get('confirmationId') : d.get('settledVia') === 'stripe') &&
             !d.get('refundStartedAt') && !d.get('reviewRequired'),
         );
-        if (paid.length !== 1) return false;
+        if (paid.length !== 1 || cents(paid[0].get('amount'))!==cents(b.get('totalAmount'))) return false;
         const at = FieldValue.serverTimestamp();
         tx.update(b.ref, { status: 'completed', fulfilledBy: user.uid, fulfilledAt: at, updatedAt: at });
         tx.create(db.doc('auditLog/stay_' + id), {

@@ -518,46 +518,47 @@ service cloud.firestore {
           'calendarOwnership', 'calendarDecision', 'calendarReviewedAt', 'calendarReviewedBy', 'protectionGuaranteeActive', 'partnerConfirmationSlaHours',
           'appliedCommissionPct', 'commissionSource', 'verticalKey', 'platformCommission', 'providerPayout', 'currencyCode',
           'promoId', 'promoDiscountAmount',
-          'promoCode', 'paymentMethod', 'paymentReference', 'receiptNumber', 'cancellationReason', 'rentalTerms',
+          'promoCode', 'paymentMethod', 'paymentReference', 'receiptNumber', 'cancellationReason', 'rentalTerms', 'guestsCount',
           'unitId', 'createdAt', 'updatedAt'
         ])
         && (!('unitId' in data) || data.unitId.matches('^[a-zA-Z0-9_-]{1,128}$'))
-        && (!('durationUnit' in data) || data.durationUnit in ['months', 'days'])
+        && data.get('durationUnit', 'days') in ['months', 'days']
         && (!('deliveryPoint' in data) || validDeliveryPoint(data.deliveryPoint))
         && data.id.matches('^[a-zA-Z0-9_-]{1,128}$')
         && data.userId.matches('^[a-zA-Z0-9_-]{1,128}$')
         && data.stayId.matches('^[a-zA-Z0-9_-]{1,128}$')
-        && data.stayTitle is string && data.stayTitle.size() >= 1 && data.stayTitle.size() <= 160
+        && data.stayTitle.matches('(?s)^.{1,160}$')
         && data.stayOwnerId.matches('^[a-zA-Z0-9_-]{1,128}$')
         && data.destinationId.matches('^[a-zA-Z0-9_-]{1,128}$')
-        && data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 120
-        && data.clientEmail is string && data.clientEmail.size() >= 3 && data.clientEmail.size() <= 160
+        && data.clientName.matches('(?s)^.{1,120}$')
+        && data.clientEmail.matches('(?s)^.{3,160}$')
         && data.durationMonths is number && data.durationMonths >= 1 && data.durationMonths <= 180
         && data.monthlyRate is number && data.monthlyRate > 0
         && data.totalAmount is number && data.totalAmount > 0 && data.totalAmount <= 50000000
         && data.status in ['pending', 'escrow', 'active', 'completed', 'cancelled']
-        && data.checkInDate is string && data.checkInDate.size() <= 32
-        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+        && data.checkInDate.matches('(?s)^.{0,32}$')
+        && (!('notes' in data) || (data.notes.matches('(?s)^.{0,1000}$')))
         && (!('relatedBookingId' in data) || data.relatedBookingId.matches('^[a-zA-Z0-9_-]{1,128}$'))
-        && (!('calendarOwnership' in data) || data.calendarOwnership in ['platform_owned', 'partner_external'])
-        && (!('protectionGuaranteeActive' in data) || data.protectionGuaranteeActive is bool)
+        && data.get('calendarOwnership', 'platform_owned') in ['platform_owned', 'partner_external']
+        && data.get('protectionGuaranteeActive', true) is bool
         && (!('partnerConfirmationSlaHours' in data) || (data.partnerConfirmationSlaHours is number && data.partnerConfirmationSlaHours >= 1 && data.partnerConfirmationSlaHours <= 72))
         && (!('appliedCommissionPct' in data) || (data.appliedCommissionPct is number && data.appliedCommissionPct >= 0 && data.appliedCommissionPct <= 50))
-        && (!('commissionSource' in data) || data.commissionSource in ['listing_override', 'partner_override', 'vertical_default'])
-        && (!('verticalKey' in data) || data.verticalKey in ['short_term_rental', 'long_term_rental', 'property_sale', 'local_service', 'experience_charter'])
-        && (!('currencyCode' in data) || data.currencyCode == 'USD')
+        && data.get('commissionSource', 'vertical_default') in ['listing_override', 'partner_override', 'vertical_default']
+        && data.get('verticalKey', 'short_term_rental') in ['short_term_rental', 'long_term_rental', 'property_sale', 'local_service', 'experience_charter']
+        && data.get('currencyCode', 'USD') == 'USD'
         && (!('platformCommission' in data) || (data.platformCommission is number && data.platformCommission >= 0 && data.platformCommission <= data.totalAmount))
         && (!('providerPayout' in data) || (data.providerPayout is number && data.providerPayout >= 0 && data.providerPayout <= data.totalAmount))
         && (!('platformCommission' in data && 'providerPayout' in data) || (data.platformCommission + data.providerPayout <= data.totalAmount + 0.01 && data.platformCommission + data.providerPayout >= data.totalAmount - 0.01))
         && (!('promoId' in data) || data.promoId.matches('^[a-zA-Z0-9_-]{1,128}$'))
         && (!('promoDiscountAmount' in data) || (data.promoDiscountAmount is number && data.promoDiscountAmount >= 0))
-        && (!('promoCode' in data) || (data.promoCode is string && data.promoCode.size() <= 32))
+        && (!('promoCode' in data) || (data.promoCode.matches('(?s)^.{0,32}$')))
         && (!('paymentMethod' in data) || data.paymentMethod in ['card', 'promptpay_qr', 'apple_pay', 'bank_wire', 'manager_invoice'])
-        && (!('paymentReference' in data) || (data.paymentReference is string && data.paymentReference.size() <= 128))
-        && (!('receiptNumber' in data) || (data.receiptNumber is string && data.receiptNumber.size() <= 64))
+        && (!('paymentReference' in data) || (data.paymentReference.matches('(?s)^.{0,128}$')))
+        && (!('receiptNumber' in data) || (data.receiptNumber.matches('(?s)^.{0,64}$')))
+        && (!('guestsCount' in data) || (data.guestsCount is int && data.guestsCount >= 1 && data.guestsCount <= 100))
         && (!('rentalTerms' in data) || (data.rentalTerms is map && data.rentalTerms.size() <= 11
           && (!('quotedThb' in data.rentalTerms) || (data.rentalTerms.quotedThb is number && data.rentalTerms.quotedThb > 0)) && data.rentalTerms.date == data.checkInDate))
-        && (!('cancellationReason' in data) || (data.cancellationReason is string && data.cancellationReason.size() <= 300))
+        && (!('cancellationReason' in data) || (data.cancellationReason.matches('(?s)^.{0,300}$')))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }

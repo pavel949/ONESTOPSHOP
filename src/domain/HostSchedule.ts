@@ -4,6 +4,24 @@ import {addDaysToIso, findOverrideForDate} from '../utils/pricingCalendar';
 
 export type HostProperty = PropertyComplex | StayListing;
 export type HostEvent = 'arrival'|'departure'|'night';
+export function confirmedStay(b:BookingRecord) {
+  return ['active','escrow','completed'].includes(b.status)&&b.calendarDecision!=='unavailable';
+}
+
+// Never allow a property-wide click to hide unassigned legacy bookings.
+export function unitKey(p:HostProperty|undefined,b:BookingRecord) {
+  return b.unitId && p && 'unitSummaries' in p && p.unitSummaries?.some(u=>u.unitId===b.unitId)?b.unitId:'';
+}
+
+export function visitActions(b:BookingRecord,today:string) {
+  const r=stayRange(b.checkInDate,b.durationMonths,b.durationUnit??'months');
+  const eligible=!!r && !b.directOrderId && confirmedStay(b) && b.status!=='completed';
+  return {
+    visit:eligible&&!b.departedAt&&(!!b.arrivedAt||(today>=r!.start&&today<r!.end)),
+    complete:eligible&&(!!b.departedAt||(!b.arrivedAt&&today>=r!.end)),
+  };
+}
+
 export function hostEvent(b: BookingRecord, day:string, event:HostEvent) {
   const range = stayRange(b.checkInDate,b.durationMonths,b.durationUnit??'months');
   if (!range || b.status==='cancelled' || b.calendarDecision==='unavailable') return false;
@@ -31,10 +49,11 @@ export function hostWeek(properties:HostProperty[],bookings:BookingRecord[],star
     const orders=byProperty.get(p.id)??[];
     const units='unitSummaries' in p?p.unitSummaries??[]:[];
     const overrides='rateCard' in p?p.rateCard?.dateOverrides:undefined;
+    const buffer='rateCard' in p?Math.min(3,Math.max(0,Math.floor(p.rateCard?.prepBufferDays??0))):0;
     const groups=new Map<string,BookingRecord[]>();
     for(const unit of units)groups.set(unit.unitId,[]);
     for(const b of orders){
-      const key=b.unitId&&groups.has(b.unitId)?b.unitId:'';
+      const key=unitKey(p,b);
       if(!groups.has(key))groups.set(key,[]);
       groups.get(key)!.push(b);
     }
@@ -45,10 +64,16 @@ export function hostWeek(properties:HostProperty[],bookings:BookingRecord[],star
       const cells=days.map(day=>{
         const occupied=records.filter(b=>hostEvent(b,day,'night'));
         const held=occupied.filter(b=>b.status==='pending').length;
-        const closed=!!findOverrideForDate(overrides,day,id||undefined)?.blocked ||
+        // A buffer consumes inventory but is not a guest night or an arrival.
+        const prep=buffer ? records.filter(b=>{
+          if(!['active','pending','escrow'].includes(b.status)||occupied.includes(b))return false;
+          const r=stayRange(b.checkInDate,b.durationMonths,b.durationUnit??'months');
+          return r&&addDaysToIso(r.start,-buffer)<=day&&day<addDaysToIso(r.end,buffer);
+        }).length:0;
+        const closed=capacity===0 || (capacity!==null&&!occupied.length&&prep>=capacity) || !!findOverrideForDate(overrides,day,id||undefined)?.blocked ||
           (!!unit?.availableFrom && /^\d{4}-\d{2}-\d{2}$/.test(unit.availableFrom) && day<unit.availableFrom);
         const conflict=occupied.length>0&&(closed||capacity===null||occupied.length>capacity);
-        return {day,total:occupied.length,held,closed,conflict};
+        return {day,total:occupied.length,held,closed,conflict,...(prep?{prep}:{})};
       });
       return {property:p.id,title:p.title,id,unit:unit?.name,capacity,cells};
     });

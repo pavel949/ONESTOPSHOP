@@ -2656,6 +2656,7 @@ export async function bookPropertyUnitRental(params: {
   durationUnit: 'months' | 'days';
   unitRate: number;
   totalAmountOverride?: number;
+    guestsCount?:number;
     quotedThb?: number;
   checkInDate: string;
   notes?: string;
@@ -2701,6 +2702,8 @@ export async function bookPropertyUnitRental(params: {
   const matches=(complex.unitSummaries||[]).filter(u=>params.unitId?u.unitId===params.unitId:u.name===unitName);
   if((complex.unitSummaries?.length||params.unitId)&&matches.length!==1)throw Error('Select a unique unit');
   const bookedUnit=matches[0];
+  const guestLimit=bookedUnit?.maxGuests??complex.maxGuests??100;
+  if(params.guestsCount!=null&&(!Number.isSafeInteger(params.guestsCount)||params.guestsCount<1||params.guestsCount>Math.min(guestLimit,100)))throw Error('Invalid guest count');
   if(bookingNotice(complex.rateCard,checkInDate,bookedUnit?.unitId,complex.destinationId).closed)throw Error('Booking deadline passed');
   const rentalTerms=rentalSnapshot(complex,checkInDate,bookedUnit?.unitId,stayRange(checkInDate,safeCount,durationUnit)?.days);
   if(durationUnit==='days'&&safeCount<rentalTerms.minNights)throw Error('Below arrival minimum');
@@ -2760,6 +2763,7 @@ export async function bookPropertyUnitRental(params: {
       status: initialStatus,
       checkInDate: clampStr(checkInDate || today, 32),
       notes: clampStr(notes, 1000),
+      ...(params.guestsCount?{guestsCount:params.guestsCount}:{}),
       rentalTerms: params.quotedThb && Number.isFinite(params.quotedThb) && params.quotedThb>0
         ? {...rentalTerms,quotedThb:params.quotedThb}:rentalTerms,
       ...(bookedUnit?.unitId && isValidIdFormat(bookedUnit.unitId) ? { unitId: bookedUnit.unitId } : {}),

@@ -237,6 +237,7 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
         destinationId:listing.destinationId, clientName:'', clientEmail:'',
         checkInDate:date, checkOutDate:quote.endDate, durationUnit:body.durationUnit,
         durationMonths: body.durationUnit === 'months' ? quantity : quote.durationDays,
+        ...(body.guestsCount?{guestsCount:body.guestsCount}:{}),
         ...(order.rentalTerms?{rentalTerms:order.rentalTerms}:{}),
         monthlyRate:amountUsd / quantity, totalAmount:amountUsd, currencyCode:'USD',
         ...(body.unitId ? {unitId:body.unitId} : {}),

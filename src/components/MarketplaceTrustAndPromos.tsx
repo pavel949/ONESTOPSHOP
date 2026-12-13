@@ -122,23 +122,9 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
           )}
           <span>
             {isOwned
-              ? t('Мгновенная бронь', 'Instant Book · Owned Calendar')
+              ? t('Проверка дат онлайн', 'Online availability check')
               : t(`На ответ — до ${slaHours} ч`, `Verified Request · ${slaHours}h SLA`)}
           </span>
-        </span>
-        <span className={isDark ? 'text-white/20' : 'text-ink/20'} aria-hidden="true">
-          ·
-        </span>
-        <span
-          className={`inline-flex items-center gap-1 ${
-            isDark ? 'text-[#424950]' : 'text-ink'
-          }`}
-        >
-          <ShieldCheck
-            className={`w-3.5 h-3.5 shrink-0 ${isDark ? 'text-confirmed' : 'text-brand'}`}
-            strokeWidth={1.6}
-          />
-          <span>{t('Оплата картой', 'Card payment')}</span>
         </span>
       </div>
     );
@@ -175,8 +161,8 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
             <span>
               {isOwned
                 ? t(
-                    'При мгновенном бронировании даты проверяются автоматически',
-                    'Instant Book · Live Platform Calendar'
+                    'Перед бронированием проверим доступность на выбранные даты',
+                    'We check availability before booking'
                   )
                 : t(
                     `Владелец проверит даты. На ответ отведено до ${slaHours} ч`,
@@ -196,7 +182,7 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
             <span>
               {t(
                 'Статус бронирования можно проверить в личном кабинете',
-                'One-Stop Abroad: we vet listings and confirm every booking by hand'
+                'Check the booking status in your account'
               )}
             </span>
           </div>

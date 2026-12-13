@@ -1004,6 +1004,7 @@ function AppContent() {
     durationUnit: 'months' | 'days';
     unitRate: number;
     totalAmountOverride?: number;
+    guestsCount?:number;
     quotedThb?: number;
     checkInDate: string;
     notes?: string;

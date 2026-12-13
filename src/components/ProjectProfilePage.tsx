@@ -1,3 +1,5 @@
+import RentalCheckout from './RentalCheckout';
+import {destinationDay} from '../domain/destinationClock';
 import {formatThb} from '../domain/seasonRules';
 import {useResidence} from './ResidenceLanding';
 import {ProfileFields} from './BangGuide';
@@ -116,6 +118,7 @@ interface ProjectProfilePageProps {
     durationCount: number;
     durationUnit: 'months' | 'days';
     unitRate: number;
+    guestsCount?: number;
     totalAmountOverride?: number;
     quotedThb?: number;
     checkInDate: string;
@@ -335,12 +338,12 @@ export default function ProjectProfilePage({
 
   // Booking Panel inputs
   const [checkInDate, setCheckInDate] = useState(
-    () => new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0]
+    () => destinationDay(project.destinationId,new Date(Date.now()+7*86400000))
   );
   const [durationMonths, setDurationMonths] = useState(3);
   const [durationNights, setDurationNights] = useState(7);
   const [guestsCount, setGuestsCount] = useState(2);
-  const [includeTransfer, setIncludeTransfer] = useState(true);
+  const [includeTransfer, setIncludeTransfer] = useState(false);
   const [bookingNotes, setBookingNotes] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>('card');
   const [promoCode, setPromoCode] = useState('');
@@ -512,7 +515,7 @@ export default function ProjectProfilePage({
 
   const rentalRange = effectiveBookingMode === 'buy' ? null : effectiveBookingMode === 'rent_long'
     ? stayRange(checkInDate, durationMonths, 'months') : stayRange(checkInDate, durationNights, 'days');
-  const legalMinimum = minAllowedStayDays(project.legal);
+  const legalMinimum = Math.max(minAllowedStayDays(project.legal),selectedUnit?.minRentStayDays??1);
 
   // Live pricing breakdown for Instant Booking Panel
   const bookingCalculation = useMemo(() => {
@@ -563,6 +566,7 @@ export default function ProjectProfilePage({
       cleaningFee: q.cleaningFee,
       securityDeposit: q.securityDeposit,
       unavailableDates: q.unavailableDates,
+      maxNightsAllowed: Math.min(180,q.maxNightsAllowed),
       belowMinNights: q.belowMinNights || !rentalRange || rentalRange.days < legalMinimum,
       minNightsRequired: Math.max(legalMinimum, q.minNightsRequired),
       violatesAdvanceNotice: q.violatesAdvanceNotice,
@@ -574,6 +578,17 @@ export default function ProjectProfilePage({
   const blockedRental=effectiveBookingMode!=='buy'&&selectedUnit&&(!inventory?.locked||rentalProblem(checkInDate,
     effectiveBookingMode==='rent_long'?durationMonths:durationNights,effectiveBookingMode==='rent_long'?'months':'days',
     selectedUnit.id,selectedUnit,project.rateCard?.dateOverrides,inventory.locked));
+  const guestLimit = selectedUnit?.maxGuests ?? project.maxGuests;
+  const transferNote = includeTransfer ? t('Нужна помощь с трансфером и регистрацией TM30','Airport pickup and TM30 assistance requested') : '';
+  const rentalWarning = effectiveBookingMode==='buy' ? '' :
+    !rentalRange ? t('Проверьте даты','Check dates') :
+    guestLimit!=null && guestsCount>guestLimit ? t('Максимальное число гостей','Maximum guests')+' · '+guestLimit :
+    effectiveBookingMode==='rent_short'&&durationNights>(bookingCalculation.maxNightsAllowed??180) ? t('Максимум ночей','Maximum nights')+' · '+(bookingCalculation.maxNightsAllowed??180) :
+    bookingCalculation.violatesAdvanceNotice ? t('Приём заявок на эту дату завершён. Выберите более поздний заезд.','Booking closed. Choose a later arrival.') :
+    inventory?.error ? t('Не удалось проверить наличие. Откройте карточку заново.','Availability check failed. Reopen the listing.') :
+    !inventory?.locked ? t('Проверяем наличие…','Checking availability…') :
+    blockedRental&&!bookingCalculation.belowMinNights&&!bookingCalculation.unavailableDates?.length ? t('Этот вариант недоступен. Измените даты или выберите другое жильё.','Unavailable. Change dates or choose another unit.') : '';
+  const invalidRental=effectiveBookingMode!=='buy'&&Boolean(rentalWarning||blockedRental||bookingCalculation.belowMinNights||bookingCalculation.unavailableDates?.length||!(bookingCalculation.totalUsd>0));
   const handleSubmitUnitBooking = async () => {
     if (!selectedUnit) return;
     setSubmitError(null);
@@ -581,6 +596,7 @@ export default function ProjectProfilePage({
       onRequireAuth();
       return;
     }
+    if(rentalWarning){setSubmitError(rentalWarning);return;}
     if(blockedRental||!(bookingCalculation.totalUsd>0)){
       setSubmitError(t('Не удалось подтвердить наличие или цену. Проверьте даты и выбранное жильё.','Cannot confirm price or availability. Check dates and unit.'));
       return;
@@ -619,7 +635,7 @@ export default function ProjectProfilePage({
       const extraNotes = [
         bookingNotes.trim(),
         `${guestsCount} ${lang === 'ru' ? 'гост.' : 'guests'}`,
-        includeTransfer ? (lang === 'ru' ? 'Нужен трансфер из аэропорта' : 'Airport transfer requested') : '',
+        transferNote,
       ]
         .filter(Boolean)
         .join(' · ');
@@ -660,6 +676,7 @@ export default function ProjectProfilePage({
         });
         const effPerNight = Math.max(1, Math.round(payment.netAmountUsd / durationNights));
         await onBookComplexUnit({
+          guestsCount,
           unitId:selectedUnit.id,
           complex: project,
           unitName: unitLabel,
@@ -699,6 +716,7 @@ export default function ProjectProfilePage({
           referenceType: 'booking_long_lease',
         });
         await onBookComplexUnit({
+          guestsCount,
           unitId:selectedUnit.id,
           complex: project,
           unitName: unitLabel,
@@ -2011,15 +2029,15 @@ export default function ProjectProfilePage({
                     <div className="grid grid-cols-2 divide-x divide-[#14171A]/[0.08]">
                       <div className="p-3">
                         <label className="text-[10px] uppercase tracking-wider text-muted block">
-                          {t('Дата заезда', 'Move-in / Check-in')}
+                          {t('Заезд', 'Check-in')}
                         </label>
                         <div className="flex items-center gap-1.5 mt-1">
                           <Calendar className="w-3.5 h-3.5 text-brand shrink-0" />
                           <input
-                            type="date"
+                            type="date" aria-label={t('Заезд','Check-in')} min={destinationDay(project.destinationId)}
                             value={checkInDate}
-                            onChange={(e) => setCheckInDate(e.target.value)}
-                            className="w-full bg-transparent text-ink font-mono outline-none [color-scheme:dark]"
+                            onChange={(e) => {if(e.target.value&&e.target.validity.valid)setCheckInDate(e.target.value)}}
+                            className="w-full min-w-0 bg-transparent text-ink font-mono outline-none [color-scheme:light]"
                           />
                         </div>
                       </div>
@@ -2033,18 +2051,20 @@ export default function ProjectProfilePage({
                           <input
                             type="number"
                             min={1}
-                            max={effectiveBookingMode === 'rent_short' ? 60 : 24}
+                            aria-label={effectiveBookingMode==='rent_short'?t('Количество ночей','Nights'):t('Месяцев','Months')}
+                            max={effectiveBookingMode === 'rent_short' ? 180 : 12}
                             value={
                               effectiveBookingMode === 'rent_short'
                                 ? durationNights
                                 : durationMonths
                             }
                             onChange={(e) => {
-                              const val = Math.max(1, Number(e.target.value) || 1);
+                              const val = Number(e.target.value) || 1;
+                              if(!Number.isSafeInteger(val)||val<1||val>(effectiveBookingMode==="rent_short"?180:12))return;
                               if (effectiveBookingMode === 'rent_short') {
-                                setDurationNights(Math.min(60, val));
+                                setDurationNights(val);
                               } else {
-                                setDurationMonths(Math.min(24, val));
+                                setDurationMonths(val);
                               }
                             }}
                             className="w-16 bg-white border border-ink/[0.1] rounded px-2 py-0.5 text-ink font-mono outline-none"
@@ -2070,15 +2090,17 @@ export default function ProjectProfilePage({
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
+                          aria-label={t('Уменьшить число гостей','Remove a guest')} disabled={guestsCount<=1}
                           onClick={() => setGuestsCount((g) => Math.max(1, g - 1))}
-                          className="w-6 h-6 rounded-md border border-ink/[0.15] text-ink flex items-center justify-center cursor-pointer"
+                          className="w-11 h-11 rounded-md border border-ink/[0.15] text-ink flex items-center justify-center cursor-pointer"
                         >
                           -
                         </button>
                         <button
                           type="button"
-                          onClick={() => setGuestsCount((g) => Math.min(12, g + 1))}
-                          className="w-6 h-6 rounded-md border border-ink/[0.15] text-ink flex items-center justify-center cursor-pointer"
+                          aria-label={t('Увеличить число гостей','Add a guest')} disabled={guestsCount>=16}
+                          onClick={() => setGuestsCount((g) => Math.min(16, g + 1))}
+                          className="w-11 h-11 rounded-md border border-ink/[0.15] text-ink flex items-center justify-center cursor-pointer"
                         >
                           +
                         </button>
@@ -2102,7 +2124,7 @@ export default function ProjectProfilePage({
                     selectedCheckOut={addDaysIso(checkInDate, durationNights)}
                     onSelectGuestRange={(startIso, endIso) => {
                       setCheckInDate(startIso);
-                      setDurationNights(Math.max(1, Math.min(60, diffDaysIso(startIso, endIso))));
+                      setDurationNights(Math.max(1,diffDaysIso(startIso,endIso)));
                       setSubmitError(null);
                     }}
                   />
@@ -2197,6 +2219,7 @@ export default function ProjectProfilePage({
                   </div>
                 )}
 
+                {rentalWarning&&<p role="status" className="text-sm text-rose-800">{rentalWarning}</p>}
                 {/* Arrival Add-on & Notes */}
                 <div className="space-y-2.5">
                   <label className="flex items-center gap-2 text-[#424950] cursor-pointer">
@@ -2226,6 +2249,13 @@ export default function ProjectProfilePage({
                 </div>
 
                 {effectiveBookingMode!=='buy'&&selectedUnit&&<ArrivalTerms nights={rentalRange?.days??durationNights} property={project} date={checkInDate} unitId={selectedUnit.id} nightly={effectiveBookingMode==='rent_short'}/>}
+                <RentalCheckout source={effectiveBookingMode==='buy'?undefined:'properties'} item={project}
+                  buyerId={profile?.userId} signedIn={isAuthenticated} onSignIn={onRequireAuth}
+                  busy={submitting} unitId={selectedUnit.id} guestsCount={guestsCount}
+                  date={checkInDate} notes={[bookingNotes.trim(),transferNote].filter(Boolean).join(' · ')}
+                  durationUnit={effectiveBookingMode==='rent_short'?'days':'months'}
+                  quantity={effectiveBookingMode==='rent_short'?durationNights:durationMonths}
+                  amountUsd={bookingCalculation.totalUsd} invalid={invalidRental}>
                 {effectiveBookingMode !== 'buy' && (
                   <CheckoutSettlementPanel
                     tone="light"
@@ -2246,20 +2276,14 @@ export default function ProjectProfilePage({
 
                 <button
                   type="button"
-                  disabled={
-                    submitting ||
-                    (effectiveBookingMode !== 'buy' && bookingCalculation.belowMinNights) ||
-                    (effectiveBookingMode !== 'buy' &&
-                      (bookingCalculation.unavailableDates.length > 0 ||
-                        bookingCalculation.violatesAdvanceNotice))
-                  }
+                  disabled={submitting||invalidRental}
                   onClick={handleSubmitUnitBooking}
                   className="w-full py-3 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer"
                 >
                   {submitting
                     ? t('Проверяем оплату и бронирование…', 'Verifying Payment & Booking...')
                     : !isAuthenticated
-                      ? t('Войти через Google и забронировать', 'Sign In to Reserve Unit')
+                      ? effectiveBookingMode==='buy'?t('Войти и записаться на просмотр','Sign in to request a viewing'):t('Войти и забронировать','Sign in to reserve')
                       : effectiveBookingMode === 'buy'
                         ? t('Запросить просмотр и расчёт стоимости', 'Request Viewing & Purchase Terms')
                         : paymentMethod === 'manager_invoice'
@@ -2270,9 +2294,10 @@ export default function ProjectProfilePage({
                 <p className="text-[11px] text-muted text-center">
                   {t(
                     'Статус бронирования можно проверить в личном кабинете.',
-                    'Booking confirmed by our team · on call'
+                    'Check booking status in your account.'
                   )}
                 </p>
+                </RentalCheckout>
                   </>
                 )}
               </>

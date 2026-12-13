@@ -11,7 +11,8 @@ import {ShowcaseEditor} from './Showcase';
 import {CategorySales} from './CategorySales';
 import {ShelfEditor,VerticalEditor} from './Shelf';
 import HostBoard from './HostBoard';
-import {hostBookings,hostEvent,type HostEvent,type HostProperty} from '../domain/HostSchedule';
+import {formatThb} from '../domain/seasonRules';
+import {confirmedStay,unitKey,visitActions,hostBookings,hostEvent,type HostEvent,type HostProperty} from '../domain/HostSchedule';
 import {stayRange} from '../domain/realEstate';
 import {services as serviceTypes,formats,label} from '../domain/marketTree';
 import {OfferType} from './MarketTree';
@@ -454,24 +455,31 @@ export default function Consoles({
   const journal=hostBookings(bookings,hostProperties,activeDestinationId,isAdmin,currentUid);
   const ownerBookings=journal.filter(b=>!b.directOrderId);
   const [event,setEvent]=useState<HostEvent>('arrival');
+  const [unitFilter,setUnitFilter]=useState<string|null>(null);
+  const [bookingFilter,setBookingFilter]=useState('');
+  const propertyById=new Map(hostProperties.map(p=>[p.id,p] as const));
+  const hostToday=destinationDay(activeDestinationId);
   const [propertyId,setPropertyId]=useState('');
   const [channel,setChannel]=useState('');
   const [confirmedOnly,setConfirmedOnly]=useState(false);
   const [directOpen,setDirectOpen]=useState(false);
   React.useEffect(()=>{
-    setArrival('');setPropertyId('');setChannel('');setConfirmedOnly(false);setDirectOpen(false);
+    setArrival('');setPropertyId('');setUnitFilter(null);setBookingFilter('');setChannel('');setConfirmedOnly(false);setDirectOpen(false);
   },[activeDestinationId,currentUid]);
   const arrivals=journal.filter(b=>(!propertyId||propertyId===b.stayId)&&
     (!channel||(channel==='direct')===!!b.directOrderId)&&
-    (!confirmedOnly||!['pending','cancelled'].includes(b.status))&&
+    (unitFilter===null||unitKey(propertyById.get(b.stayId),b)===unitFilter)&&
+    (!bookingFilter||bookingFilter===b.id)&&
+    (!confirmedOnly||confirmedStay(b))&&
     (!arrival||hostEvent(b,arrival,event)));
-  const showBookings=(date:string,kind:HostEvent,id?:string)=>{
+  const showBookings=(date:string,kind:HostEvent,id?:string,unit?:string)=>{
+    setUnitFilter(unit??null);setBookingFilter('');
     setEvent(kind);setArrival(date);setPropertyId(id||'');setChannel('');
     setConfirmedOnly(!!date&&!id);
     requestAnimationFrame(()=>document.getElementById('host-journal')?.scrollIntoView());
   };
 
-  const commitments = bookingCommitments(ownerBookings);
+  const commitments = bookingCommitments(ownerBookings.filter(confirmedStay));
   // Transport is a booking, not a service ticket or an accommodation arrival.
   const deliveryBookings = bookings.filter(b => b.deliveryPoint && !b.directOrderId &&
     b.verticalKey === 'experience_charter' && b.destinationId === activeDestinationId &&
@@ -843,7 +851,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
         {isAdmin&&currentUid&&<React.Suspense fallback={<p>Загрузка…</p>}>
           {consoleView==='overview'&&<Operations uid={currentUid} reply={onAppendEnquiryMessage} ready={synced} destination={activeDestinationId} owner={platformOwner} go={setConsoleView} settings={settings}
             pending={[...pendingProviders,...pendingStays,...pendingProperties,...pendingComplexes,...pendingCharters,...pendingOfferings].filter(r=>r.destinationId===activeDestinationId).length}
-            {...{bookings,enquiries,emergencyRequests,invoices,partnerAccounts}}/>}
+            bookings={journal} openStay={b=>{
+              setConsoleView('owner');
+              showBookings('','arrival');
+              setBookingFilter(b.id);
+            }}
+            {...{enquiries,emergencyRequests,invoices,partnerAccounts}}/>}
           {consoleView==='tasks'&&isAdmin&&<SlotIncidents key={activeDestinationId} destination={activeDestinationId}/>}
           {consoleView==='tasks'&&<BusinessTasks uid={currentUid} admin={isAdmin} destination={activeDestinationId}/>}
           {consoleView==='contracts'&&<BusinessContracts destination={activeDestinationId}/>}
@@ -1266,10 +1279,16 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   <option value="arrival">{t('Заезды','Arrivals')}</option><option value="departure">{t('Выезды','Departures')}</option><option value="night">{t('Ночёвки','Stays')}</option>
                 </select>
                 <label>{event==='arrival'?t('Дата заезда','Arrival date'):event==='departure'?t('Дата выезда','Departure date'):t('Ночь','Night')} <input className="border rounded p-2" type="date" value={arrival} onChange={e=>setArrival(e.target.value)}/></label>
-                <select className="border rounded-lg p-2 max-w-full" aria-label={t('Объект','Property')} value={propertyId} onChange={e=>setPropertyId(e.target.value)}>
+                <select className="border rounded-lg p-2 max-w-full" aria-label={t('Объект','Property')} value={propertyId} onChange={e=>{setPropertyId(e.target.value);setUnitFilter(null);setBookingFilter('')}}>
                   <option value="">{t('Все объекты','All properties')}</option>
                   {hostProperties.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}
                 </select>
+                {propertyId&&rentals.some(p=>p.id===propertyId&&p.unitSummaries?.length>0)&&<select className="border rounded-lg p-2 max-w-full" aria-label={t('Номер или категория','Room or category')} value={unitFilter===null?'':JSON.stringify(unitFilter)} onChange={e=>setUnitFilter(e.target.value?JSON.parse(e.target.value):null)}>
+                  <option value="">{t('Все номера и категории','All rooms and categories')}</option>
+                  {rentals.find(p=>p.id===propertyId)?.unitSummaries.map(u=><option key={u.unitId} value={JSON.stringify(u.unitId)}>{u.name} · {u.unitCode||u.unitId}</option>)}
+                  <option value={JSON.stringify('')}>{t('Без привязки','Unassigned')}</option>
+                </select>}
+                {bookingFilter&&<button type="button" className="p-2 underline break-all" onClick={()=>setBookingFilter('')}>{t('Бронь','Booking')} {bookingFilter} ×</button>}
                 <select className="border rounded-lg p-2" aria-label={t('Канал','Channel')} value={channel} onChange={e=>setChannel(e.target.value)}>
                   <option value="">{t('Все каналы','All channels')}</option><option value="direct">{t('Напрямую','Direct')}</option><option value="platform">{t('Платформа','Platform')}</option>
                 </select>
@@ -1284,6 +1303,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {arrivals.map((bk) => {
+                    const actions=visitActions(bk,hostToday);
+                    const unit=rentals.find(p=>p.id===bk.stayId)?.unitSummaries?.find(u=>u.unitId===bk.unitId);
                     const offlineStay = ['manager_invoice','bank_wire','card','apple_pay'].includes(bk.paymentMethod);
                     const canManageBooking = isAdmin || bk.stayOwnerId === currentUid;
                     const direct = bk as BookingRecord & {directStatus?:string;directDispute?:boolean};
@@ -1325,12 +1346,15 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           </div>
                           <span className="text-muted block">
                             {bk.directOrderId?t('Прямой заказ','Direct order'):t('Платформа','Platform')} · <span className="break-all">{bk.id}</span>
+                            {bk.unitId&&<span className="block break-all">{t('Номер или категория','Room or category')} · {unit?.name} {unit?.unitCode||bk.unitId}</span>}
+                            {!!bk.guestsCount&&<span className="block">{t('Гостей','Guests')} · {bk.guestsCount}</span>}
                             {bk.clientName&&<span className="block">{t('Гость','Guest')} · {bk.clientName} {bk.clientEmail}</span>}
                           </span>
                           <span className="text-muted font-mono tabular-nums block">
-                            {t('Заезд', 'Start')} {bk.checkInDate} → {stayRange(bk.checkInDate,bk.durationMonths,bk.durationUnit??'months')?.end||'—'} {bk.departedAt?t('Выезд отмечен','Checked out'):bk.arrivedAt?t('Гость заехал','Checked in'):''} · {bk.durationMonths}{' '}
-                            {bk.durationUnit === 'days' ? t('дн.', 'days') : t('мес.', 'mo')} ·{' '}
-                            <strong className="text-ink">{formatPrice(bk.totalAmount)}</strong> ({currency})
+                            {t('Заезд', 'Check-in')} {bk.checkInDate} → {stayRange(bk.checkInDate,bk.durationMonths,bk.durationUnit??'months')?.end||'—'} {bk.departedAt?t('Выезд отмечен','Checked out'):bk.arrivedAt?t('Гость заехал','Checked in'):''} · {bk.durationMonths}{' '}
+                            {bk.durationUnit === 'days' ? t('ноч.', 'nights') : t('мес.', 'mo')} ·{' '}
+                            <strong className="text-ink">{Number.isFinite(bk.totalAmount)?invoiceUsd(bk.totalAmount):t('Сумма не указана','Amount unavailable')}</strong>
+                            {typeof bk.rentalTerms?.quotedThb==='number'&&<span className="block">{t('Стоимость до промокода','Quoted before promo code')} · {formatThb(bk.rentalTerms.quotedThb)}</span>}
                           </span>
                           {bk.calendarOwnership === 'partner_external' && bk.status === 'pending' && !bk.calendarDecision && (
                             <span className="inline-flex items-center gap-1 text-[11px] text-ochre mt-0.5 font-medium">
@@ -1395,7 +1419,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             </>
                           )}
 
-                          {offlineStay && bk.userId!==currentUid && !bk.departedAt && ['escrow','active'].includes(bk.status) &&
+                          {offlineStay && bk.userId!==currentUid && actions.visit &&
                             (bk.stayOwnerId===currentUid || (isAdmin && rentals.some(p=>p.id===bk.stayId&&p.managedByTeam))) && (
                             <button type="button" disabled={!!busyBookingId} className="border rounded p-3" onClick={async()=>{
                               if(!window.confirm(t('Отметить визит? Даты бронирования и сумма оплаты останутся прежними.','Record visit? Payment and reserved dates stay unchanged.')))return;
@@ -1408,7 +1432,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               finally{setBusyBookingId(null)}
                             }}>{bk.arrivedAt?t('Отметить выезд','Record departure'):t('Отметить заезд','Record arrival')}</button>
                           )}
-                          {offlineStay && (!bk.arrivedAt||bk.departedAt) && bk.stayOwnerId===currentUid && ['escrow','active'].includes(bk.status) && (
+                          {offlineStay && actions.complete && bk.userId!==currentUid && bk.stayOwnerId===currentUid && (
                             <button type="button" disabled={!!busyBookingId} className="p-2 rounded bg-teal-900 text-white"
                               onClick={async()=>{
                                 if(!window.confirm(t('Подтверждаете, что услуга оказана полностью?', 'Confirm that the stay is complete?'))) return;

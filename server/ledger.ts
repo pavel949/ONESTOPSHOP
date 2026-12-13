@@ -1,4 +1,5 @@
 import {arrivalTerms,bookingNotice} from '../src/domain/residenceTerms';
+import {addDaysToIso} from '../src/utils/pricingCalendar';
 import {fullDuring,rentalProblem} from '../src/domain/rentalGuard';
 import { isDemoDocument } from '../src/data/seedPaths';
 import { paymentReference as normalizeReceipt } from '../src/domain/paymentReference';
@@ -307,6 +308,9 @@ async function bookingRuleViolation(inv: InvoiceDoc, tx?: FirebaseFirestore.Tran
   if (b.unitId) {
     const unitSnap = await read(db.collection('properties').doc(b.stayId).collection('unitTypes').doc(b.unitId));
     const capacity = unitSnap.data()?.availableCount;
+    const guests=snap.get('guestsCount')??1;
+    if(guests>(unitSnap.get('maxGuests')??propertySnap.get('maxGuests')??100))return 'Too many guests';
+    const buffer=Math.max(0,Math.min(3,Math.floor(propertySnap.get('rateCard')?.prepBufferDays??0)));
     if (!Number.isSafeInteger(capacity) || capacity < 1) return 'No units left for these dates';
     if(rentalProblem(range.start,Number(b.durationMonths),b.durationUnit??'months',b.unitId,unitSnap.data()))
       return 'Unit unavailable for this interval';
@@ -320,7 +324,7 @@ async function bookingRuleViolation(inv: InvoiceDoc, tx?: FirebaseFirestore.Tran
       if (d.id === inv.referenceId) return [];
       const o = d.data() as { checkInDate?: string; durationMonths?: number; durationUnit?: 'months' | 'days' };
       const r = stayRange(o.checkInDate || '', Number(o.durationMonths) || 0, o.durationUnit === 'days' ? 'days' : 'months');
-      return r ? [r] : [];
+      return r ? [{start:addDaysToIso(r.start,-buffer),end:addDaysToIso(r.end,buffer)}] : [];
     });
     if (fullDuring(range,capacity,overlapping)) return 'No units left for these dates';
   }

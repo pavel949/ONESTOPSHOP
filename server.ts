@@ -439,6 +439,7 @@ app.post('/api/payments/confirm', async (req, res) => {
     !/^[a-zA-Z0-9_-]{6,80}$/.test(cleanSessionId) ||
     !ALLOWED_PAYMENT_METHODS.has(method) ||
     typeof netAmountUsd !== "number" || amount !== netAmountUsd || !Number.isSafeInteger(Math.round(amount*100)) ||
+    (!Number.isInteger(amount) && req.body.referenceType !== 'booking_short_stay') ||
     amount <= 0 ||
     !Number.isSafeInteger(ts) ||
     !/^[a-f0-9]{64}$/.test(token)

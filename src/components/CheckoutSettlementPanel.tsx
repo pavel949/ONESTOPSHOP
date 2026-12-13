@@ -111,6 +111,7 @@ export async function verifyAndConfirmPayment(params: {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify({
+      referenceType: params.referenceType || "booking",
       sessionId: sessionData.sessionId,
       netAmountUsd: sessionData.netAmountUsd,
       paymentMethod: sessionData.paymentMethod,

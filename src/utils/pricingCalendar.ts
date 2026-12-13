@@ -148,8 +148,8 @@ export function buildBookedDatesMap(params: {
     const range=stayRange(startIso,b.durationMonths,b.durationUnit??'months');
     if(!range)continue;
     const stayNights=Math.min(480,range.days);
-    const totalBlocked = stayNights + Math.max(0, Math.min(3, prepBufferDays));
-    for (let i = 0; i < totalBlocked; i++) {
+    const buffer = Math.max(0, Math.min(3, Math.floor(prepBufferDays)));
+    for (let i = -buffer; i < stayNights + buffer; i++) {
       const dIso = addDaysToIso(startIso, i);
       const list = map.get(dIso) || [];
       list.push(b);

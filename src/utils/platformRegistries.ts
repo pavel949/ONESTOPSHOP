@@ -222,7 +222,7 @@ export function resolveCommission(params: {
   const rateDecimal = clampedPct / 100;
   const gross = Math.max(0, params.grossAmount);
   const platformCommissionAmount = Math.round(gross * rateDecimal);
-  const providerPayoutAmount = Math.max(0, Math.round(gross - platformCommissionAmount));
+  const providerPayoutAmount = Math.max(0, Math.round(gross * 100) - platformCommissionAmount * 100) / 100;
 
   return {
     ratePct: clampedPct,

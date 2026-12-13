@@ -18,7 +18,7 @@ import {
   needsCalendarReview,
 } from '../domain/financialSummary';
 import { hostEvent } from '../domain/HostSchedule';
-import { phuketDay } from '../domain/guides';
+import { destinationDay } from '../domain/destinationClock';
 import type {
   BookingRecord,
   Invoice,
@@ -255,6 +255,7 @@ export function Operations({
   destination,
   go,
   bookings,
+  openStay,
   invoices,
   enquiries,
   emergencyRequests,
@@ -269,6 +270,7 @@ export function Operations({
   uid: string;
   go: (s: Target) => void;
   bookings: BookingRecord[];
+  openStay:(booking:BookingRecord)=>void;
   invoices: Invoice[];
   enquiries: CustomerEnquiry[];
   emergencyRequests: EmergencyRequest[];
@@ -278,7 +280,7 @@ export function Operations({
   owner: boolean;
   settings: () => void;
 }) {
-  const today = phuketDay(Date.now());
+  const today = destinationDay(destination);
   const [day, date] = useState(today),
     [month, period] = useState('');
   const local = (x: { destinationId: string }) =>
@@ -422,9 +424,9 @@ export function Operations({
             <button
               className={button + ' block w-full'}
               key={b.id}
-              onClick={() => go('owner')}
+              onClick={() => openStay(b)}
             >
-              {event} · {b.stayTitle} · {b.clientName}{' '}
+              {event} · {b.stayTitle} · {b.clientName || b.unitId || b.id}{' '}
               <ArrowUpRight className="inline" size={15} />
             </button>
           ))

@@ -169,6 +169,7 @@ export function formatRuDate(dateStr: string, lang: AppLang): string {
 }
 
 const AMENITY_RU_MAP: Record<string, string> = {
+  'Pool': 'Бассейн',
   'Private Pool': 'Свой бассейн',
   'Beachfront Access': 'Выход на пляж',
   'Fiber 1Gbps Wi-Fi': 'Оптика Wi-Fi 1 Гбит/с',
