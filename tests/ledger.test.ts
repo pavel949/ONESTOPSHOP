@@ -400,7 +400,7 @@ describe('administrator refund', () => {
     const session = await post('/api/payments/session', { amountUsd: 500, paymentMethod: 'card', itemTitle: 'Villa' });
     const sessionId = session.json.sessionId as string;
     const bookingId = `bk_${id}`;
-    await db.doc(`bookings/${bookingId}`).set({ id: bookingId, userId: uid, stayId: 'stay_1', durationMonths: 1, monthlyRate: 500, status: 'escrow', paymentMethod: 'card', createdAt: new Date() });
+    await db.doc(`bookings/${bookingId}`).set({ id: bookingId, userId: uid, stayId: 'stay_1', durationMonths: 1, monthlyRate: 500, paymentReference: sessionId, status: 'escrow', paymentMethod: 'card', createdAt: new Date() });
     await db.doc(`invoices/inv_${bookingId}`).set({ id: `inv_${bookingId}`, userId: uid, amount: 500, status: 'escrow', referenceId: bookingId, billingType: 'rental', paymentReference: sessionId });
     await db.doc(`inventoryLocks/stay_1__2027-09-0${id.length % 9}`).set({ resourceId: 'stay_1', slot: '2027-09-01', bookingId, userId: uid });
     if (viaStripe) await db.doc(`paymentSessions/${sessionId}`).update({ stripePaymentIntent: 'pi_test_refund' });
@@ -426,6 +426,23 @@ describe('administrator refund', () => {
     assert.equal((await db.doc(`auditLog/refund_${invoiceId}`).get()).exists, true);
     const again = await post('/api/ledger/refund', { invoiceId });
     assert.equal(again.status, 409, 'a refunded invoice cannot be refunded twice');
+  });
+
+  it('refuses a missing, mismatched or completed booking before starting a card refund', async () => {
+    await db.doc(`admins/${uid}`).set({ uid, createdAt: new Date() });
+    const { invoiceId, bookingId } = await escrowed('rf_link', true);
+    const ref = db.doc('bookings/' + bookingId);
+    const original = (await ref.get()).data()!;
+    for (const patch of [{ userId: 'other' }, { paymentReference: 'other' }, { status: 'completed' }, null]) {
+      if (patch) await ref.set({ ...original, ...patch });
+      else await ref.delete();
+      const r = await post('/api/ledger/refund', { invoiceId });
+      assert.equal(r.status, 409);
+      assert.equal(r.json.error, 'Booking is no longer refundable');
+      const invoice = await db.doc('invoices/' + invoiceId).get();
+      assert.equal(invoice.get('status'), 'escrow');
+      assert.equal(invoice.get('refundStartedAt'), undefined);
+    }
   });
 
   it('will not mark a card payment refunded when Stripe is not configured', async () => {
@@ -904,4 +921,192 @@ describe('offline marketplace fulfillment and payout', () => {
       assert.equal(row.fee, fee * 100);
     });
   }
+});
+
+describe('R16 mixed basket receipts', () => {
+  const confirm = '/api/ledger/confirm-transfer';
+  const adjustment = '/api/ledger/adjust-payout';
+  let adminToken: string;
+  before(async () => {
+    const email = crypto.randomUUID() + '@example.test',
+      password = crypto.randomUUID();
+    const admin = await getAuth(app).createUser({ email, password, emailVerified: true });
+    await db.doc('admins/' + admin.uid).set({ active: true });
+    const response = await fetch(
+      'http://' + AUTH_HOST + '/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, returnSecureToken: true }),
+      },
+    );
+    assert.equal(response.status, 200);
+    adminToken = (await response.json()).idToken;
+  });
+  async function account(path: string, body: unknown, expected = 200, drop = false) {
+    const response = await fetch(BASE + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken },
+      body: JSON.stringify(body),
+    });
+    // The transaction committed, but the caller never receives the application response.
+    if (drop) {
+      await response.body?.cancel();
+      return;
+    }
+    const text = await response.text();
+    assert.equal(response.status, expected, text);
+    if (response.ok) return JSON.parse(text);
+  }
+
+  async function basket(mixed: boolean) {
+    const paymentMethod = 'manager_invoice',
+      promoCode = 'BUNDLE5';
+    const create = () =>
+      post('/api/payments/session', { amountUsd: 200, paymentMethod, promoCode, itemTitle: 'Test bundle' });
+    let session = await create();
+    if (session.status === 429) {
+      await new Promise((resolve) => setTimeout(resolve, 61000));
+      session = await create();
+    }
+    assert.equal(session.status, 200, JSON.stringify(session.json));
+    const { sessionId, discountUsd, netAmountUsd, appliedPromoCode } = session.json;
+    assert.deepEqual([discountUsd, netAmountUsd, appliedPromoCode], [10, 190, promoCode]);
+    const batch = db.batch();
+    const entries = [true, !mixed].map((service, index) => {
+      const id = sessionId + '_' + index;
+      const payeeId = 'provider_' + index;
+      const listing = db.doc((service ? 'serviceProviders/' : 'stays/') + id);
+      const order = db.doc((service ? 'serviceTickets/' : 'bookings/') + 'trip_' + id);
+      const invoice = db.doc('invoices/inv_trip_' + id);
+      const common = { paymentMethod, promoCode, userId: uid, paymentReference: sessionId, createdAt: new Date() };
+      batch.set(listing, {
+        id,
+        ownerId: payeeId,
+        approvalStatus: 'approved',
+        priceAmount: 100,
+        pricePerMonth: 100,
+      });
+      batch.set(order, {
+        ...common,
+        id: order.id,
+        status: 'pending',
+        ...(service
+          ? { providerId: id, providerOwnerId: payeeId, quantity: 1, price: 95 }
+          : { stayId: id, stayOwnerId: payeeId, durationMonths: 1, totalAmount: 95 }),
+      });
+      const platformCommission = service ? 11 : 8;
+      batch.set(invoice, {
+        ...common,
+        id: invoice.id,
+        status: 'unpaid',
+        amount: 95,
+        discountAmount: 5,
+        referenceId: order.id,
+        payeeId,
+        platformCommission,
+        providerPayout: 95 - platformCommission,
+        appliedCommissionPct: service ? 12 : 8,
+        billingType: service ? 'service' : 'rental',
+        verticalKey: service ? 'local_service' : 'long_term_rental',
+      });
+      return { order, invoice, payeeId };
+    });
+    await batch.commit();
+    return {
+      entries,
+      session: db.doc('paymentSessions/' + sessionId),
+      proof: { sessionId, amountUsd: 190, currency: 'USD', cashReceipt: 'R16-' + sessionId },
+    };
+  }
+
+  it('rejects BUNDLE5 on two services in one category without partial confirmation', async () => {
+    const { proof, session, entries } = await basket(false);
+    await account(confirm, proof, 409);
+    assert.equal((await session.get()).get('status'), 'open');
+    for (const { invoice } of entries) assert.equal((await invoice.get()).get('status'), 'unpaid');
+    assert.equal((await db.collection('auditLog').where('sessionId', '==', session.id).get()).size, 0);
+  });
+
+  it('reconciles one discounted receipt after response loss and credits just the selected line once', async () => {
+    const { proof, session, entries } = await basket(true);
+    const [service, rental] = entries;
+    await rental.order.update({ calendarDecision: 'unavailable' });
+    await account(confirm, proof, 409);
+    assert.equal((await service.invoice.get()).get('status'), 'unpaid');
+    await rental.order.update({ calendarDecision: 'available' });
+    await account(confirm, proof, 200, true);
+    const receipt = (await session.get()).get('confirmationId');
+    assert.ok(receipt);
+    assert.equal((await account(confirm, proof)).duplicate, true);
+    await account(confirm, { ...proof, cashReceipt: 'ANOTHER-' + session.id }, 409);
+    const logs = await db.collection('auditLog').where('sessionId', '==', session.id).get();
+    assert.equal(logs.size, 1);
+    assert.equal(logs.docs[0].get('amount'), 190);
+    assert.deepEqual(logs.docs[0].get('invoiceIds').sort(), entries.map((e) => e.invoice.id).sort());
+    for (const { invoice, order } of entries) {
+      const row = await invoice.get();
+      assert.equal(row.get('status'), 'escrow');
+      assert.equal(row.get('confirmationId'), receipt);
+      assert.equal(
+        (
+          await db
+            .collection('users/' + uid + '/notifications')
+            .where('referenceId', '==', order.id)
+            .get()
+        ).size,
+        1,
+      );
+    }
+    const invoiceId = service.invoice.id;
+    await service.order.update({
+      status: 'completed',
+      fulfilledAt: new Date(),
+      fulfilledBy: service.payeeId,
+      acceptedInvoiceId: invoiceId,
+    });
+    await account('/api/ledger/release', { invoiceId });
+    await account(adjustment, { invoiceId, action: 'hold', version: 0, reason: 'Service adjustment' });
+    const credit = {
+      invoiceId,
+      action: 'partial',
+      version: 1,
+      reason: 'Shorter service',
+      amountUsd: 20,
+      feeReductionUsd: 2.4,
+      reference: 'CREDIT-' + session.id,
+      currency: 'USD',
+    };
+    await account(adjustment, credit, 200, true);
+    assert.equal((await account(adjustment, credit)).duplicate, true);
+    await account(adjustment, { ...credit, amountUsd: 21 }, 409);
+    assert.equal((await account(confirm, proof)).duplicate, true);
+    const adjusted = await service.invoice.get(),
+      other = await rental.invoice.get();
+    assert.deepEqual(
+      [adjusted.get('partialRefundUsd'), adjusted.get('platformCommission'), adjusted.get('providerPayout')],
+      [20, 8.6, 66.4],
+    );
+    assert.equal((await db.doc('payouts/' + invoiceId).get()).get('amountUsd'), 66.4);
+    assert.equal((await db.doc('auditLog/partial_' + invoiceId).get()).get('amountUsd'), 20);
+    assert.deepEqual(
+      [other.get('status'), other.get('amount'), other.get('partialRefundUsd')],
+      ['escrow', 95, undefined],
+    );
+    assert.equal((await db.doc('payouts/' + other.id).get()).exists, false);
+    const { financialSummary } = await import('../src/domain/financialSummary');
+    const totals = financialSummary(
+      [adjusted, other].map((row) => ({
+        status: row.get('status'),
+        amount: row.get('amount'),
+        partialRefundUsd: row.get('partialRefundUsd'),
+        platformCommission: row.get('platformCommission'),
+        providerPayout: row.get('providerPayout'),
+      })),
+    );
+    assert.deepEqual(
+      [totals.paid, totals.escrow, totals.refunded, totals.commission, totals.payable],
+      [75, 95, 20, 8.6, 66.4],
+    );
+  });
 });

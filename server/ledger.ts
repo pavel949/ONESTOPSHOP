@@ -1004,6 +1004,14 @@ export function registerLedgerRoutes(app: Express): void {
           ticket.get('paymentReference') !== inv.paymentReference || ticket.get('userId') !== inv.userId)) {
         return res.status(409).json({ error: 'Service is no longer refundable' });
       }
+      // Validate before any provider call. Keep the original snapshot version
+      // through the final batch so a concurrent change cannot be overwritten.
+      const bookingRef = db.collection('bookings').doc(inv.referenceId);
+      const bookingSnap = service ? null : await bookingRef.get();
+      if (!service && (!inv.paymentReference || !inv.userId || bookingSnap?.get('status') !== 'escrow' ||
+          bookingSnap.get('paymentReference') !== inv.paymentReference || bookingSnap.get('userId') !== inv.userId)) {
+        return res.status(409).json({ error: 'Booking is no longer refundable' });
+      }
       let mode: 'stripe' | 'manual' = 'manual';
       let version = invSnap.updateTime!;
       let stripeRefundId: string | undefined;
@@ -1047,12 +1055,6 @@ export function registerLedgerRoutes(app: Express): void {
         mode = 'stripe';
       }
 
-      const bookingRef = db.collection('bookings').doc(inv.referenceId);
-      const bookingSnap = service ? null : await bookingRef.get();
-      if (offline && !service && (bookingSnap?.get('status') !== 'escrow' ||
-          bookingSnap.get('paymentReference') !== inv.paymentReference || bookingSnap.get('userId') !== inv.userId)) {
-        return res.status(409).json({ error: 'Booking is no longer refundable' });
-      }
       const locks = service ? null : await db.collection('inventoryLocks').where('bookingId', '==', inv.referenceId).get();
       const batch = db.batch();
       if (ticket) batch.update(ticket.ref, { ...(resolved ? { refundedAt: FieldValue.serverTimestamp() } : { status: 'cancelled' }), updatedAt: FieldValue.serverTimestamp() }, { lastUpdateTime: ticket.updateTime! });

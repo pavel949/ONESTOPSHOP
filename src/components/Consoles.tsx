@@ -1,3 +1,4 @@
+import { savedCancellation } from '../domain/savedCancellation';
 import type {CrmEntry} from './CrmOverview';
 import CommercialCRM from './CommercialCRM';
 import PortfolioRates from "./PortfolioRates";
@@ -1361,6 +1362,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             {t('Заезд', 'Check-in')} {bk.checkInDate} → {stayRange(bk.checkInDate,bk.durationMonths,bk.durationUnit??'months')?.end||'—'} {bk.departedAt?t('Выезд отмечен','Checked out'):bk.arrivedAt?t('Гость заехал','Checked in'):''} · {bk.durationMonths}{' '}
                             {bk.durationUnit === 'days' ? t('ноч.', 'nights') : t('мес.', 'mo')} ·{' '}
                             <strong className="text-ink">{Number.isFinite(bk.totalAmount)?invoiceUsd(bk.totalAmount):t('Сумма не указана','Amount unavailable')}</strong>
+                            {bk.rentalTerms && <span className="block break-words">{savedCancellation(bk.rentalTerms, lang === 'ru')}</span>}
                             {typeof bk.rentalTerms?.quotedThb==='number'&&<span className="block">{t('Стоимость до промокода','Quoted before promo code')} · {formatThb(bk.rentalTerms.quotedThb)}</span>}
                           </span>
                           {bk.calendarOwnership === 'partner_external' && bk.status === 'pending' && !bk.calendarDecision && (

@@ -1,5 +1,6 @@
 import {
-  ownerLoadError,
+  ownerBreakdown,
+  loadOwnerSnapshot,
   ownerState,
   paymentFlags,
   paymentLabels,
@@ -53,37 +54,21 @@ function OwnerRegion({
     const ctl = new AbortController();
     set(undefined);
     say('');
-    async function load() {
-      try {
-        const r = await fetch(
+    void loadOwnerSnapshot(
+      destination,
+      ctl.signal,
+      async () =>
+        fetch(
           '/api/owner/results?destination=' + encodeURIComponent(destination),
           {
             headers: await authHeaders(),
             signal: ctl.signal,
             cache: 'no-store',
           },
-        );
-        if (!r.ok) {
-          if (!ctl.signal.aborted) say(ownerLoadError(r.status));
-          return;
-        }
-        const x = await r.json();
-        try {
-          checkOwnerReport(x.report, destination);
-        } catch {
-          if (!ctl.signal.aborted)
-            say(
-              'Не удалось подтвердить данные всех реестров. Регион, операции или суммы не совпадают. Обновите отчёт перед расчётами.',
-            );
-          return;
-        }
-        results(x, '', '');
-        if (!ctl.signal.aborted) set(x);
-      } catch {
-        if (!ctl.signal.aborted) say(ownerLoadError(0));
-      }
-    }
-    void load();
+        ),
+      set,
+      say,
+    );
     return () => ctl.abort();
   }, [destination, refresh]);
   const state = ownerState(data, destination, error);
@@ -145,33 +130,7 @@ function Summary({ data, go }: { data: Results; go: Go }) {
   const payout = checkOwnerReport(data.report, data.report.destination);
   const { offline, direct, sales } = data.report;
   const view = results(data, month, model);
-  const match = (values: unknown[]) =>
-    values.join(' ').toLowerCase().includes(find.trim().toLowerCase());
-  const lines = view.lines.filter(
-    (r) =>
-      (!flag || paymentFlags(r, data.report.asOf)[flag]) &&
-      match([
-        r.source + '/' + r.id,
-        r.orderSource + '/' + r.orderId,
-        r.id,
-        r.orderId,
-        r.contract?.title,
-        r.contract?.counterparty,
-        r.contract?.reference,
-        r.assetId,
-        r.partnerId,
-      ]),
-  );
-  const costs = view.costs.filter((c) =>
-    match([
-      'cost/' + c.id,
-      c.id,
-      c.refId,
-      c.contract?.title,
-      c.contract?.counterparty,
-      c.contract?.reference,
-    ]),
-  );
+  const { lines, costs } = ownerBreakdown(view, data.report.asOf, find, flag);
   const cash = [
     ['Подтверждено от клиентов', offline.receivedUsd],
     ['Возвращено клиентам', offline.refundedUsd],
@@ -339,8 +298,9 @@ function Summary({ data, go }: { data: Results; go: Go }) {
         </select>
       </label>
       <p>
-        Поиск и состояние меняют только расшифровку. Для поиска споров и
-        возвратов без даты начисления сбросьте месяц.
+        Для точной сверки скопируйте ID вместе с названием реестра, например
+        bookings/123. Поиск и состояние меняют только расшифровку. Для поиска
+        споров и возвратов без даты начисления сбросьте месяц.
       </p>
       {!lines.length && (
         <p role="status">По выбранным условиям операций нет.</p>
@@ -444,7 +404,13 @@ function Summary({ data, go }: { data: Results; go: Go }) {
             {c.date} · {groups[c.category as keyof typeof groups] ?? c.category}{' '}
             · {c.contract?.reference ?? c.refId} ·{' '}
             {invoiceUsd(c.amountCents / 100)} ·{' '}
-            {c.state === 'paid' ? 'Оплачено' : 'Одобрено'} · {c.id}
+            {c.state === 'paid' ? 'Оплачено' : 'Одобрено'} · cost/{c.id}
+            {c.refId && (
+              <>
+                {' '}
+                · Связь · {c.source}/{c.refId}
+              </>
+            )}
           </p>
         ))}
       </details>

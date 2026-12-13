@@ -37,6 +37,7 @@ before(async () => {
       export {destinationDay} from './src/domain/destinationClock';
       export {createPropertyComplex, moderateListing, updatePropertyComplex} from './src/services/firestoreService';
       export {calculateAirbnbStayQuote} from './src/utils/pricingCalendar';
+      export {syncCart,restoreCart} from './src/cartSync';
       export {savedBundleItems} from './src/services/bundleRecovery85';
       export {stageBundle} from './src/domain/bundle83';
       export {createStayBooking, createCharterBooking, createServiceOrder, completeServiceOrderAndReleaseEscrow,
@@ -618,4 +619,99 @@ test('R11 hotel search through stay, guest inbox and payout, with a parallel can
   const payout=await lookup('payouts/'+paid.id);
   assert.equal(payout.status,'queued');
   assert.equal(payout.amountUsd,paid.providerPayout);
+});
+
+// R17. A confirmed time slot and a supplier payment are separate from a trip
+// invoice. Verify the distinction at the public HTTP routes, not only in UI.
+for(const verticalId of ['flowers','restaurants']){
+  test('R17 '+verticalId+' confirms a local hour, preserves details and releases capacity once',async()=>{
+    const flower=verticalId==='flowers';
+    const target={source:'catalogOfferings',listingId:verticalId+suffix};
+    const date=buyer.destinationDay('phuket',new Date(Date.now()+3*86400000));
+    await db.doc('catalogVerticals/'+verticalId).set({isActive:true,group:flower?'services':'experiences'});
+    await db.doc(target.source+'/'+target.listingId).set(listing(verticalId,{verticalId,capacity:4,priceAmount:50}));
+    const resource={id:'single',name:flower?'Courier':'Table 1',capacity:4,hours:[11,14]};
+    await call(owner,'slots/configure',{...target,resources:[resource],version:0});
+    if(flower)await call(owner,'slots/stock',{...target,quantity:2,version:0,note:'Test stock'});
+    const read=()=>call(buyer,'slots/read',{...target,date});
+    const before=await read();
+    const request={...target,date,resourceId:resource.id,hour:14,quantity:2,
+      version:before.version,requestId:crypto.randomUUID(),contact:'guest@example.test'};
+    const delivery={address:'Bang Tao, villa 14',deliveryPoint:{lat:7.998,lng:98.301}};
+    if(flower){
+      const offering=(await getDocFromServer(doc(buyer.store,target.source,target.listingId))).data();
+      const draft=[{id:'tb_'+Date.now()+'_'+suffix,title:offering.title,pillar:'services',
+        grossUsd:100,destinationId:'phuket',dateLabel:date,
+        payload:{kind:'offering',offering,bookingDate:date,participants:2,
+          notes:delivery.address+' · 14:00–15:00',deliveryPoint:delivery.deliveryPoint}}];
+      await buyer.syncCart(buyer.store,buyer.uid,[],draft);
+      const restored=await buyer.restoreCart(buyer.store,buyer.uid);
+      assert.deepEqual(restored,draft);
+      await assert.rejects(owner.restoreCart(owner.store,buyer.uid),/permission/i);
+      assert.deepEqual((await read()).slots,before.slots);
+      await buyer.syncCart(buyer.store,buyer.uid,restored,[]);
+      assert.deepEqual(await buyer.restoreCart(buyer.store,buyer.uid),[]);
+      await call(buyer,'slots/reserve',request,400);
+    }
+    else await call(buyer,'slots/reserve',{...request,...delivery},400);
+    const valid=flower?{...request,...delivery}:request;
+    const receipt=await call(buyer,'slots/reserve',valid);
+    assert.equal(receipt.status,'confirmed');
+    assert.deepEqual(await call(buyer,'slots/reserve',valid),receipt);
+    await call(buyer,'slots/reserve',{...valid,hour:11},409);
+    const saved=await lookup('slotReservations/'+receipt.id);
+    assert.equal(saved.zone,'Asia/Bangkok');
+    assert.equal(saved.units,flower?2:4);
+    assert.equal(saved.invoiceId,undefined);
+    for(const actor of [buyer,owner]){
+      const rows=(await call(actor,'slots/list',{...target,date})).reservations;
+      assert.equal(rows.length,1);
+      const [row]=rows;
+      assert.equal(row.id,receipt.id);
+      assert.equal(row.kind,flower?'flowers':'restaurant');
+      assert.equal(row.hour,14);
+      assert.equal(row.date,date);
+      assert.equal(row.quantity,2);
+      assert.equal(row.address,flower?delivery.address:'');
+      assert.deepEqual(row.deliveryPoint,flower?delivery.deliveryPoint:undefined);
+    }
+    assert.deepEqual((await read()).slots.map(s=>s.hour),flower?[]:[11]);
+    const lockPath='slotLocks/'+saved.lockId;
+    const lock=await lookup(lockPath);
+    assert.equal(lock.used,saved.units);
+    for(const field of ['contact','address','deliveryPoint'])assert.ok(!(field in lock));
+    for(let i=0;i<2;i++)assert.equal((await call(buyer,'slots/cancel',{id:receipt.id})).status,'cancelled');
+    assert.equal(await lookup(lockPath),undefined);
+    assert.deepEqual((await read()).slots,before.slots);
+    if(flower)assert.equal((await call(owner,'slots/read',{...target,date})).stock.available,2);
+    assert.equal((await lookup('slotReservations/'+receipt.id)).status,'cancelled');
+  });
+}
+
+test('R17 direct supplier payment records a commission and no platform invoice or payout',async()=>{
+  const provider=listing('supplier17',{name:'Cleaning',category:'cleaning',priceAmount:100});
+  await db.doc('serviceProviders/'+provider.id).set(provider);
+  const request={requestId:crypto.randomUUID(),source:'serviceProviders',listingId:provider.id,
+    date,quantity:1,amountUsd:100};
+  const create=()=>call(buyer,'ledger/direct/create',request);
+  const {id,duplicate}=await create();
+  assert.equal(duplicate,false);
+  assert.deepEqual(await create(),{id,duplicate:true});
+  const action=(actor,action,extra={},status=200)=>call(actor,'ledger/direct/action',{id,action,...extra},status);
+  await action(buyer,'accept',{},403);
+  await action(owner,'accept');
+  const payment={reference:'receipt-'+id,amountUsd:100};
+  await action(owner,'receive',{...payment,amountUsd:99},409);
+  await action(owner,'receive',payment);
+  await action(owner,'receive',payment);
+  await action(owner,'complete');
+  await action(buyer,'approve');
+  const order=await lookup('directOrders/'+id);
+  assert.equal(order.status,'approved');
+  assert.equal(order.buyerId,buyer.uid);
+  assert.equal(order.supplierId,owner.uid);
+  assert.equal(order.commissionUsd,12);
+  assert.equal(order.collectedUsd,0);
+  assert.equal((await db.collection('invoices').where('referenceId','==',id).get()).size,0);
+  assert.equal(await lookup('payouts/'+id),undefined);
 });

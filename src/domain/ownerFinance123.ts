@@ -1,5 +1,5 @@
 import type { BusinessRow, BusinessReport } from '../../server/businessReport';
-import type { Results } from './businessResults';
+import { results, type Results } from './businessResults';
 
 // Keep the owner view independent of the browser's clock and local time zone.
 export function paymentFlags(row: BusinessRow, asOf: string) {
@@ -158,4 +158,93 @@ export function checkOwnerReport(report: BusinessReport, destination: string) {
     blocked: blocked / 100,
     available: (sums.payableUsd - blocked) / 100,
   };
+}
+
+// Firestore IDs are case-sensitive. A copied source/ID must never pull in
+// another operation with the same prefix or a different register.
+export function ownerBreakdown(
+  view: ReturnType<typeof results>,
+  asOf: string,
+  find: string,
+  flag: PaymentFilter | '',
+) {
+  const query = find.trim();
+  const scoped =
+    /^(offline|sale|direct|serviceTickets|bookings|directOrders|deals|cost)\//.test(
+      query,
+    );
+  const match = (paths: string[], fields: (string | undefined)[]) =>
+    scoped
+      ? paths.includes(query)
+      : fields.some((field) =>
+          String(field ?? '')
+            .toLowerCase()
+            .includes(query.toLowerCase()),
+        );
+  const lines = view.lines.filter(
+    (r) =>
+      (!flag || paymentFlags(r, asOf)[flag]) &&
+      match(
+        [r.source + '/' + r.id, r.orderSource + '/' + r.orderId],
+        [
+          r.id,
+          r.orderId,
+          r.contract?.title,
+          r.contract?.counterparty,
+          r.contract?.reference,
+          r.assetId,
+          r.partnerId,
+        ],
+      ),
+  );
+  const costs = view.costs.filter((c) =>
+    match(
+      ['cost/' + c.id, 'cost/' + c.id.split('/')[0], c.source + '/' + c.refId],
+      [
+        c.id,
+        c.refId,
+        c.contract?.title,
+        c.contract?.counterparty,
+        c.contract?.reference,
+      ],
+    ),
+  );
+  return { lines, costs };
+}
+
+export async function loadOwnerSnapshot(
+  destination: string,
+  signal: AbortSignal,
+  request: () => Promise<Response>,
+  publish: (snapshot: Results) => void,
+  fail: (message: string) => void,
+) {
+  let snapshot: Results;
+  try {
+    const response = await request();
+    if (signal.aborted) return;
+    if (!response.ok) return fail(ownerLoadError(response.status));
+    snapshot = await response.json();
+  } catch {
+    if (!signal.aborted) fail(ownerLoadError(0));
+    return;
+  }
+  if (signal.aborted) return;
+  try {
+    checkOwnerReport(snapshot.report, destination);
+    for (const records of [snapshot.contracts, snapshot.costs]) {
+      const ids = new Set<string>();
+      for (const record of records) {
+        if (!record.id || ids.has(record.id)) throw Error('duplicate');
+        ids.add(record.id);
+      }
+    }
+    results(snapshot, '', '');
+  } catch {
+    fail(
+      'Не удалось подтвердить данные всех реестров. Регион, операции или суммы не совпадают. Обновите отчёт перед расчётами.',
+    );
+    return;
+  }
+  publish(snapshot);
 }

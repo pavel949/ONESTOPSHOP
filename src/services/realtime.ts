@@ -10,7 +10,7 @@ import {
   type Query,
   type Unsubscribe,
 } from 'firebase/firestore';
-import { db as defaultDb } from '../firebase';
+import { auth, db as defaultDb, isBootstrappedAdmin } from '../firebase';
 
 /**
  * Live subscriptions for everything a signed-in person acts on: their own
@@ -93,6 +93,7 @@ function mergedListener<T extends { id?: string }>(
 }
 
 export interface OpsSetters {
+  adminRevoked?: () => void;
   bookings?: Setter<any>;
   invoices?: Setter<any>;
   serviceTickets?: Setter<any>;
@@ -104,6 +105,59 @@ export interface OpsSetters {
 }
 
 export function subscribeUserOps(uid: string, isAdmin: boolean, set: OpsSetters, db = defaultDb): Unsubscribe {
+  if (!isAdmin) return subscribeQueues(uid, false, set, db);
+
+  // A query need not emit when only admins/{uid} changes. Watch the grant itself
+  // and never start (or resume) privileged listeners on cache evidence alone.
+  let closed = false;
+  let queues: Unsubscribe | undefined;
+  let stopGrant: Unsubscribe = () => {};
+  const suspend = () => {
+    queues?.();
+    queues = undefined;
+    set.opsSynced?.(false);
+    set.enquiriesSynced?.(false);
+  };
+  const revoke = () => {
+    if (closed) return;
+    closed = true;
+    stopGrant();
+    suspend();
+    set.bookings?.([]);
+    set.invoices?.([]);
+    set.serviceTickets?.([]);
+    set.enquiries?.([]);
+    set.emergencyRequests?.([]);
+    set.notifications?.([]);
+    set.adminRevoked?.();
+  };
+  stopGrant = onSnapshot(
+    doc(db, 'admins', uid),
+    { includeMetadataChanges: true },
+    snapshot => {
+      if (closed) return;
+      if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) {
+        suspend();
+        return;
+      }
+      // Keep precedence identical to firestore.rules: explicit deactivation
+      // overrides even the verified bootstrap email.
+      const allowed = snapshot.exists()
+        ? snapshot.get('active') !== false
+        : auth?.currentUser?.uid === uid && isBootstrappedAdmin(auth.currentUser);
+      if (!allowed) return revoke();
+      queues ??= subscribeQueues(uid, true, set, db);
+    },
+    revoke,
+  );
+  return () => {
+    closed = true;
+    stopGrant();
+    queues?.();
+  };
+}
+
+function subscribeQueues(uid: string, isAdmin: boolean, set: OpsSetters, db: typeof defaultDb): Unsubscribe {
   const c = (name: string) => collection(db, name);
   const mine = (name: string, field = 'userId') =>
     query(c(name), where(field, '==', uid));

@@ -1,3 +1,4 @@
+import { savedCancellation } from './domain/savedCancellation';
 import {CatalogState} from './domain/catalogState';
 import {TripRequest} from './components/TripRequest';
 import DestinationDiscovery from './components/DestinationDiscovery';
@@ -330,7 +331,7 @@ function getInitialUrlParams() {
   };
 }
 
-function AppContent() {
+function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const { lang, setLang, t } = useLanguage();
   const demo=typeof window!=='undefined'&&new URLSearchParams(location.search).get('demo')==='1';
   const { syncCanonicalCurrencies } = useCurrency();
@@ -418,6 +419,7 @@ function AppContent() {
   const [visaType, setVisaType] = useState<VisaType>('nomad');
   const [showQuiz, setShowQuiz] = useState(false);
   const [showSosModal, setShowSosModal] = useState(false);
+  const [retryingCatalog, setRetryingCatalog] = useState(false);
   const [catalogError, setCatalogError] = useState(false);
   const [dbLoading, setDbLoading] = useState(true);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
@@ -526,6 +528,11 @@ function AppContent() {
       return;
     }
     return subscribeUserOps(liveUid, isAdmin, {
+      adminRevoked: () => {
+        // Discard cached privileged views and in-flight reads, including nested editors.
+        loadGeneration.current++;
+        resetWorkspace();
+      },
       bookings: setBookings,
       invoices: (rows) => setInvoices(rows.filter((invoice) => !invoice.cancelledAt)),
       serviceTickets: setServiceTickets,
@@ -535,17 +542,30 @@ function AppContent() {
       emergencyRequests: setEmergencyRequests,
       notifications: setNotifications,
     });
-  }, [liveUid, isAdmin, queueRetry]);
+  }, [liveUid, isAdmin, queueRetry, resetWorkspace]);
 
   const loadGeneration = useRef(0);
   const loadWorkspaceData = useCallback(
-    async (user: User | null, destId: string) => {
+    async (user: User | null, destId: string, retry = false) => {
       // Late refreshes from an old booking form cannot replace another region.
       if (destId !== destinationRef.current) return;
       const generation = ++loadGeneration.current;
+      setRetryingCatalog(retry);
       try {
         setCatalogError(false);
-        const seeded = await checkCatalogSeeded();
+        // The SDK can remain offline briefly after connectivity has returned.
+        // Only repeat the read probe, never writes or a superseded user's load.
+        let seeded = false;
+        for (const wait of [0, ...(retry ? [500, 1500, 4000, 6000] : [])]) {
+          if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+          if (generation !== loadGeneration.current) return;
+          try {
+            seeded = await checkCatalogSeeded(retry);
+            break;
+          } catch (err) {
+            if (!retry || wait === 6000 || !/offline|unavailable|network|Нет соединения/i.test(String(err))) throw err;
+          }
+        }
         if (generation !== loadGeneration.current) return;
         setCatalogSeeded(seeded);
 
@@ -710,7 +730,7 @@ function AppContent() {
         setPromotions(buildSeedPromotions());
         setReviews([]);
       } finally {
-        if (generation === loadGeneration.current) setDbLoading(false);
+        if (generation === loadGeneration.current) { setDbLoading(false); setRetryingCatalog(false); }
       }
     },
     [syncCanonicalCurrencies]
@@ -1307,7 +1327,15 @@ function AppContent() {
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
 
-  const requestRefundReference = (invoice?: Invoice) => {
+  const requestRefundReference = (invoice?: Invoice, booking?: BookingRecord) => {
+    if (invoice?.status === 'escrow' && isAdmin && invoice.billingType !== 'service') {
+      const order = booking ?? bookings.find(b => b.id === invoice.referenceId);
+      const terms = savedCancellation(order?.rentalTerms, lang === 'ru');
+      if (terms && !window.confirm([
+        terms,
+        t('Проверили право на полный возврат по сохранённым условиям?', 'Have you verified eligibility for a full refund under the saved terms?')
+      ].join('\n\n'))) throw new Error(t('Возврат не подтверждён.', 'Refund not confirmed.'));
+    }
     if (invoice?.status !== 'escrow' || !offlinePayment(invoice.paymentMethod)) return;
     if (!isAdmin) throw new Error(t('Чтобы оформить возврат, обратитесь к администратору.', 'Contact the administrator for a refund.'));
     const reference = window.prompt(t(
@@ -1332,7 +1360,7 @@ function AppContent() {
       booking: params.booking,
       invoice: matchingInvoice,
       reason: params.reason,
-      refundReference: requestRefundReference(matchingInvoice),
+      refundReference: requestRefundReference(matchingInvoice, params.booking),
       actingUid: firebaseUser.uid,
       isAdmin,
     });
@@ -2067,10 +2095,12 @@ function AppContent() {
     activeTab === 'investments' || activeTab === 'stays') && marketplaceStats[activeTab].count === 0;
   const catalogNotice = preview ? (
     <p role="status" className="py-1 text-xs text-center">{t('Демонстрационный каталог', 'Demo catalog')}</p>
+  ) : retryingCatalog ? (
+    <p role="status" className="p-3 text-center">{t('Восстанавливаем соединение…', 'Reconnecting…')}</p>
   ) : catalogError ? (
     <div role="alert" className="p-3 text-center">
       {t('Каталог временно недоступен.', 'Catalog temporarily unavailable.')}
-      <button className="ml-3 underline" onClick={() => void loadWorkspaceData(firebaseUser, activeDestinationId)}>
+      <button className="ml-3 underline" onClick={() => void loadWorkspaceData(firebaseUser, activeDestinationId, true)}>
         {t('Повторить', 'Retry')}
       </button>
     </div>
@@ -2109,7 +2139,7 @@ function AppContent() {
     .toUpperCase();
 
   return (
-    <CatalogState.Provider value={dbLoading ? 'loading' : catalogError && !(preview && catalogVerticals.length) ? 'error' : 'ready'}>
+    <CatalogState.Provider value={dbLoading || retryingCatalog ? 'loading' : catalogError && !(preview && catalogVerticals.length) ? 'error' : 'ready'}>
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-white text-[#172321] font-sans flex flex-col overflow-x-clip">
         {/* SINGLE UNIFIED STICKY HEADER (3-Zone Contract with Structured Submenus) */}
@@ -3748,9 +3778,11 @@ function AppContent() {
 }
 
 export default function App() {
+  const [workspace, setWorkspace] = useState(0);
+  const resetWorkspace = useCallback(() => setWorkspace(w => w + 1), []);
   return (
     <TripBundleProvider>
-      <AppContent />
+      <React.Fragment key={workspace}><AppContent resetWorkspace={resetWorkspace} /></React.Fragment>
     </TripBundleProvider>
   );
 }

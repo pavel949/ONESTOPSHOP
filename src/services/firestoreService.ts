@@ -119,10 +119,10 @@ function clampStr(val: string | undefined, max: number, fallback = ''): string {
 }
 
 // 1. Check whether initial catalog has been seeded in Firestore
-export async function checkCatalogSeeded(): Promise<boolean> {
+export async function checkCatalogSeeded(fromServer = false): Promise<boolean> {
   const path = 'appMeta/seedState';
   try {
-    const snap = await getDoc(doc(db, 'appMeta', 'seedState'));
+    const snap = await (fromServer ? getDocFromServer : getDoc)(doc(db, 'appMeta', 'seedState'));
     return snap.exists() && snap.data()?.seeded === true;
   } catch (err) {
     handleFirestoreError(err, OperationType.GET, path);
@@ -276,7 +276,7 @@ export async function ensureUserAccount(
     const [publicSnap, privateSnap, adminSnap] = await Promise.all([
       getDoc(publicRef),
       getDoc(privateRef),
-      getDoc(doc(db, 'admins', uid)).catch(() => null),
+      getDocFromServer(doc(db, 'admins', uid)).catch(() => null),
     ]);
 
     const verifiedAdmin = Boolean(adminSnap && (adminSnap.exists() ? adminSnap.get('active') !== false : adminFlag));
@@ -447,6 +447,7 @@ export async function ensureUserAccount(
       };
     });
 
+    const allowed = (role: PlatformRole) => verifiedAdmin || !['admin', 'finance', 'crm'].includes(role);
     const profile: UnifiedUserProfile = {
       id: pData.id,
       userId: pData.userId,
@@ -457,8 +458,8 @@ export async function ensureUserAccount(
       preferredLanguages: pData.preferredLanguages || ['English'],
       kycStatus: pData.kycStatus || 'unverified',
       kycDocuments,
-      activeRoles: pData.activeRoles || ['tourist'],
-      currentRole: pData.currentRole || 'tourist',
+      activeRoles: (pData.activeRoles || ['tourist']).filter(allowed),
+      currentRole: pData.currentRole && allowed(pData.currentRole) ? pData.currentRole : 'tourist',
       lifecycleStagePerRole: pData.lifecycleStagePerRole || {},
       bookings,
       servicesUsed,
