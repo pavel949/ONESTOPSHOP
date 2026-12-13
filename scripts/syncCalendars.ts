@@ -8,7 +8,14 @@ async function run(){
   const keys=rows.map(f=>JSON.stringify([f.property,f.unit,f.channel]));
   if(new Set(keys).size!==rows.length)throw Error();
   for(const [i,row] of rows.entries()){
-    try{console.log('Feed',i,await pullCalendar(ledgerDb()!,row,process.argv.includes('--apply')))}
+    try{
+      const result=await pullCalendar(ledgerDb()!,row,process.argv.includes('--apply'));
+      console.log('Feed',i,result);
+      if(result.conflicts){
+        console.error('Inventory overlap requires review',i);
+        process.exitCode=1;
+      }
+    }
     catch{console.error('Feed requires review',i);process.exitCode=1}
   }
 }

@@ -1,4 +1,4 @@
-import {FieldValue,type Firestore} from 'firebase-admin/firestore';
+import {FieldPath,FieldValue,type Firestore} from 'firebase-admin/firestore';
 import {maxCalendarBytes, readIcal, replaceSnapshot} from '../src/domain/ical';
 import {destinationDay} from '../src/domain/destinationClock';
 import type {CalendarDateOverride} from '../src/types';
@@ -53,11 +53,21 @@ export async function pullCalendar(db:Firestore,feed:Feed,apply=false,read=downl
     if(!dates.length&&removed.some(row=>row.endDate>=today))throw Error('Review empty feed manually');
     const changed=JSON.stringify(previous.map(row=>row.id).sort())!==JSON.stringify(next.map(row=>row.id).sort())||
       dates.some(d=>!removed.some(o=>o.blocked&&o.startDate===d.startDate&&o.endDate===d.endDate));
+    // Keep both inventory locks and external blocks until an operator resolves the conflict.
+    const key=feed.property.slice(0,80)+'_'+feed.unit.slice(0,30);
+    const locks=dates.length ? await tx.get(db.collection('inventoryLocks').orderBy(FieldPath.documentId())
+      .startAt(key+'__'+dates[0].startDate).endAt(key+'__'+dates[dates.length-1].endDate)
+      .select('slot','resourceId')) : null;
+    const conflicts=locks?.docs.filter(lock=>{
+      const day=lock.get('slot');
+      return lock.get('resourceId')===key && lock.id===key+'__'+day &&
+        dates.some(range=>day>=range.startDate && day<=range.endDate);
+    }).length??0;
     if(changed&&apply){
       const at=FieldValue.serverTimestamp();
       tx.update(ref,{'rateCard.dateOverrides':next,updatedAt:at});
       tx.create(db.collection('auditLog').doc(),{action:'calendar_import',propertyId:ref.id,unitId:unit.id,channel:feed.channel,blocks:dates.length,at});
     }
-    return {changed,blocks:dates.length,applied:changed&&apply};
+    return {changed,conflicts,blocks:dates.length,applied:changed&&apply};
   });
 }
