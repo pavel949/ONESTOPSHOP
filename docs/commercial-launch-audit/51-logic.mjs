@@ -102,7 +102,7 @@ test('HIST-27-P1 receipt action requires matching customer, booking and paid inv
 });
 test('OSS-04 five draft payloads and history restoration for each routed marketplace',()=>{
   const fields=['setHeroSearchRequest','setHeroBuySearch','setHeroExpSearch','setHeroServiceSearch'];
-  const controls=['setServiceCategoryFilter','setExperienceVerticalFilter','setInvestmentSection','setRealEstateDealIntent','setActiveTab','setActiveProjectId','setRealEstateView'];
+  const controls=['setSituationCategoryFilter','setServiceCategoryFilter','setExperienceVerticalFilter','setInvestmentSection','setRealEstateDealIntent','setActiveTab','setActiveProjectId','setRealEstateView'];
   for(const [i, marketMode] of ['rent','buy','experiences','services','all'].entries()) {
     const draft=extract('FirstScreenConcierge',['criteria'],{query:' Test ',checkInDate:'2030-01-01',checkOutDate:'2030-01-03',guests:4,marketMode,mode:'night',buy:{areas:['Kata']}})();
     assert.equal(draft.query,'Test');
@@ -110,9 +110,10 @@ test('OSS-04 five draft payloads and history restoration for each routed marketp
     if(marketMode==='all') continue;
     const values={};
     extract('App',['onPop'],{
-      getInitialUrlParams:()=>({}),restoringHistoryRef:{},window:{history:{state:{search:draft}},scrollTo(){}},
+      getInitialUrlParams:()=>({sit:'arrival_everyday'}),restoringHistoryRef:{},window:{history:{state:{search:draft}},scrollTo(){}},
       ...Object.fromEntries([...fields,...controls].map(k=>[k,v=>values[k]=v])),
     })();
+    assert.equal(values.setSituationCategoryFilter,'arrival_everyday');
     assert.equal(values[fields[i]].query,'Test');
     assert.equal(values[fields[i]].guests,4);
     assert.equal(fields.filter(k=>values[k]).length,1);

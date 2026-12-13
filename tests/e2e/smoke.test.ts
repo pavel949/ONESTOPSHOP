@@ -64,10 +64,11 @@ describe('public pages', () => {
     await ctx.close();
   });
 
-  it('shows all five menu items inside the phone screen', async () => {
+  it('shows three top-level markets and keeps every menu inside the phone screen', async () => {
     const ctx = await browser.newContext(MOBILE);
     const page = await ctx.newPage();
     await open(page, 'tab=home&lang=ru');
+    assert.deepEqual(await page.getByRole('navigation',{name:'Мобильная навигация'}).getByRole('button').allTextContents().then(items=>items.map(x=>x.trim())),['Недвижимость','Впечатления','Услуги']);
     const rights = await page.$$eval('nav[aria-label] button', (els) =>
       els.filter((e) => e.getBoundingClientRect().height > 0).map((e) => Math.round(e.getBoundingClientRect().right))
     );
@@ -168,10 +169,12 @@ describe('search history and constraints', () => {
       await form.locator('button[type=submit]').click();
       await page.waitForURL(/tab=experiences/, {timeout:10000});
       await page.reload();
+      await page.getByRole("button",{name:/^Фильтры/}).click();
       await page.locator('input[type=date]:visible').first().waitFor({timeout:12000});
       await page.waitForFunction(() => [...document.querySelectorAll('input')].some(i=>i.value==='Catamaran'));
       assert.equal(await page.locator('input[type=date]:visible').first().inputValue(), date);
       assert.equal(await page.getByLabel('Размер группы').inputValue(), 'requested');
+      assert.match(await page.getByLabel("Размер группы").locator("option:checked").innerText(), /4/);
       await page.goBack();
       await page.locator('#hero-search-query').waitFor();
       assert.equal(await page.locator('#hero-search-query').inputValue(), 'Catamaran');

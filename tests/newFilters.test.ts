@@ -269,7 +269,10 @@ const tracks=[
   {...base,id:'sail',verticalId:'sports',subcategory:'Sail',capacity:4,durationLabel:'3 h 30 min',customAttributes:{transferIncluded:false}},
   {...base,id:'dive',verticalId:'sports',subcategory:'Dive',capacity:7,managedByInHouseTeam:true,durationLabel:'6 ч',customAttributes:{transferIncluded:true}},
 ];
+const marine=[{...tracks[0],id:'cat',subcategory:'Sailing Catamarans'},{...tracks[0],id:'island',subcategory:'Island Excursions'}];
 cases('202-211 tracks',tours,[
+  ['Yachts only',{scopedOfferings:marine,selectedVerticalId:'hub:yachts'},['cat']],
+  ['Tours only',{scopedOfferings:marine,selectedVerticalId:'hub:tours'},['island']],
   ['202 single vertical',{scopedOfferings:tracks,selectedVerticalId:'sports'},['sail','dive']],
   ['202 unknown vertical',{scopedOfferings:tracks,selectedVerticalId:'unknown'},[]],
   ['203 same subcategory in two tracks',{scopedOfferings:tracks,selectedVerticalId:'sports',selectedSubcategory:'Sail'},['sail']],
@@ -301,11 +304,13 @@ test('202/204/206 reset restores the default track, fleet, day and all secondary
     MinGuests:0, CapacityFilter:'all', DateFilter:'', PricingScopeFilter:'all',
     DurationFilter:'all', TransferOnly:false, InHouseOnly:false, SortBy:'featured',
   };
+  let cleared=false;
   const changes: Inputs = {};
   const setters = Object.fromEntries(Object.keys(expected).map(key =>
     ['set'+key, (value: unknown) => { changes[key] = value; }]));
   const code = declarations('components/ExperiencesAndCatalog.tsx', ['resetAllFilters']);
-  runInNewContext(code+'\nresetAllFilters();', {...setters,browse:{reset(){}}}, {timeout:1000});
+  runInNewContext(code+'\nresetAllFilters();', {...setters,resetVertical(){cleared=true},browse:{reset(){}}}, {timeout:1000});
+  assert.equal(cleared,true);
   assert.deepEqual(changes, expected);
 });
 

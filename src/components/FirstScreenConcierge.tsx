@@ -307,8 +307,8 @@ export default function FirstScreenConcierge({
             <p className="sm:hidden text-sm text-white">{t('Аренда, покупка, туры и помощь на месте.', 'Rent, buy, explore and get local support.')}</p>
             <p className="hidden sm:block text-base text-white/85 max-w-2xl leading-relaxed">
               {t(
-                'Проверенные виллы, аренда авто, яхты, юристы и поддержка 24/7. Всё в одном месте, с одной командой.',
-                'Verified villas, residential complexes, chauffeur & car rentals, private yachts, and 24/7 local assistance in one unified ecosystem.'
+                'Жильё, экскурсии, рестораны и услуги местных специалистов.',
+                'Homes, tours, restaurants and local services.'
               )}
             </p>
           </div>
@@ -324,28 +324,25 @@ export default function FirstScreenConcierge({
               <div className="flex max-w-full flex-wrap items-center gap-1 pb-0.5">
                 {[
                   { id: 'all' as const, label: t('Везде', 'Everything') },
-                  { id: 'rent' as const, label: t('Аренда жилья', 'Rent Homes') },
-                  { id: 'buy' as const, label: t('Покупка и ROI', 'Buy & ROI') },
-                  { id: 'experiences' as const, label: t('Яхты и туры', 'Experiences') },
-                  { id: 'services' as const, label: t('Сервисы и авто', 'Services & Cars') },
+                  { id: 'rent' as const, label: t('Недвижимость', 'Real estate') },
+
+                  { id: 'experiences' as const, label: t('Впечатления', 'Experiences') },
+                  { id: 'services' as const, label: t('Услуги', 'Services') },
                 ].map((tab) => {
-                  const n = tab.id === 'all' ? undefined : marketStats?.[tab.id]?.count;
+                  const selected=marketMode===tab.id||(tab.id==='rent'&&marketMode==='buy');
                   return (
                     <button
                       key={tab.id}
                       type="button"
-                      aria-pressed={marketMode === tab.id}
-                      onClick={() => setMarketMode(tab.id)}
+                      aria-pressed={selected}
+                      onClick={() => setMarketMode(selected?marketMode:tab.id)}
                       className={`px-1 sm:px-3 py-1.5 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors cursor-pointer ${
-                        marketMode === tab.id
+                        selected
                           ? 'bg-[#0F4C4C] text-white'
                           : 'text-[#5E666E] hover:text-[#14171A] hover:bg-[#FAF8F4]'
                       }`}
                     >
                       {tab.label}
-                      {typeof n === 'number' && n > 0 && (
-                        <span className={`ml-1.5 font-mono text-[10px] ${marketMode === tab.id ? 'text-white' : 'text-[#5E666E]'}`}>{n}</span>
-                      )}
                     </button>
                   );
                 })}
@@ -361,6 +358,11 @@ export default function FirstScreenConcierge({
               </button>
             </div>
 
+            {(marketMode==='rent'||marketMode==='buy')&&<div className="flex gap-2 px-2">
+              {(['rent','buy'] as const).map(mode=><button key={mode} type="button" aria-pressed={marketMode===mode}
+                className={'min-h-11 px-4 rounded-xl text-sm font-medium '+(marketMode===mode?'bg-teal-100 text-teal-950':'text-stone-600')}
+                onClick={()=>setMarketMode(mode)}>{mode==='rent'?t('Арендовать','Rent'):t('Купить','Buy')}</button>)}
+            </div>}
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-2 items-center pt-1 border-t border-[#14171A]/[0.06]">
               {/* 1. Destination + Google Places Autocomplete */}
               <div className={`${querySpan} flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[#FAF8F4] transition-colors`}>

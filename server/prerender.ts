@@ -1,3 +1,4 @@
+import {marketRoute} from '../src/domain/marketHubs';
 import type { Express, Request, Response } from 'express';
 import { pageMeta, type MetaTab } from '../src/domain/pageMeta';
 import { PUBLIC_TABS, publicOrigin } from './seo';
@@ -46,6 +47,7 @@ function jsonLd(data: unknown): string {
 }
 
 export interface PageRequest {
+  market?:string;
   tab?: string;
   lang?: string;
   project?: string;
@@ -84,9 +86,12 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
   const useProject = projectId && project && project.id === projectId ? project : undefined;
   // A project's stored location takes precedence over a visitor's previous search.
   const destination = useProject ? useProject.destinationId : req.dest;
-  const place = destination === 'bali' ? 'Bali' : destination === 'chiang_mai' ? 'Chiang Mai' : 'Phuket';
+  const place = destination==='bangkok'?'Bangkok':destination === 'bali' ? 'Bali' : destination === 'chiang_mai' ? 'Chiang Mai' : 'Phuket';
   const knownLocation = !!destination && ['phuket', 'chiang_mai', 'bali'].includes(destination);
+  const route=req.market?marketRoute(req.market):undefined;
+  const heading=route?.niche?.[lang==='ru'?2:3]??route?.hub[lang];
   const meta = pageMeta(tab, lang, place, place === 'Bali' ? 'Indonesia' : 'Thailand', useProject?.title);
+  if(heading)meta.title=heading+' · '+place+' | OneStopShop';
   const description = useProject?.description ? useProject.description.slice(0, 280) :
     useProject && !knownLocation ? meta.title : meta.description;
   const qs = new URLSearchParams();
@@ -96,6 +101,7 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
   const forLang = (language: string) => {
     const params = new URLSearchParams(qs);
     params.set('lang', language);
+    if(route)return origin+req.market+'?lang='+language;
     return `${origin}/?${params}`;
   };
   const url = forLang(lang);
@@ -141,7 +147,7 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
   }
   if (extraHead) html = html.replace('</head>', () => `${extraHead}\n  </head>`);
 
-  const h1 = escapeHtml(useProject ? useProject.title : h1For(tab, lang, place));
+  const h1 = escapeHtml(useProject ? useProject.title : heading || h1For(tab, lang, place));
   const extra = useProject
     ? [useProject.developer, useProject.area, useProject.completionQuarter].filter(Boolean).map((x) => escapeHtml(String(x))).join(' · ')
     : '';
@@ -172,14 +178,17 @@ export function registerPrerender(
   loadProject: (id: string) => Promise<ProjectSummary | null>,
   appUrl: string | undefined
 ): void {
-  app.get(['/', '/index.html'], async (req: Request, res: Response, next) => {
+  app.get(['/','/index.html',/^\/[a-z_]+\/(real-estate|experiences|services)(\/[a-z-]+)?\/?$/], async (req: Request, res: Response, next) => {
     try {
       const origin = publicOrigin(appUrl, req.get('host'), req.protocol);
       const explicitLang = req.query.lang === 'ru' || req.query.lang === 'en';
       if (!explicitLang) res.vary('Accept-Language');
       const firstLanguage = req.get('accept-language')?.split(/[,;]/)[0].trim();
       const preferred = /^ru(?:-|$)/i.test(firstLanguage ?? '') ? 'ru' : 'en';
-      const q = { dest: String(req.query.dest ?? ''), tab: String(req.query.tab ?? ''), lang: explicitLang ? String(req.query.lang) : preferred, project: String(req.query.project ?? '') };
+      const route=marketRoute(req.path);
+      if(!route&&!['/','/index.html'].includes(req.path))return notFound(req,res);
+      const q:PageRequest = { dest: String(req.query.dest ?? ''), tab: String(req.query.tab ?? ''), lang: explicitLang ? String(req.query.lang) : preferred, project: String(req.query.project ?? '') };
+      if(route){q.market=req.path.replace(/\/$/,'');q.tab=route.tab;q.dest=route.dest;q.project=''}
       const { projectId } = normalizeRequest(q);
       const isPrivate = PRIVATE_TABS.has(q.tab) || Boolean(req.query.checkout || req.query.session_id);
       if ((q.tab && !KNOWN_TABS.has(q.tab) && !PRIVATE_TABS.has(q.tab)) || (q.project && !projectId)) {

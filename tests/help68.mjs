@@ -35,12 +35,42 @@ try {
     await panel.getByText(/Fast Track не влияет/).waitFor();
     await p.screenshot({path:'/tmp/help68.png'});
     console.log('PASS guest dial links and border guidance');
-    for(const [index,param,value] of [[0,'reMode','rent_short'],[1,'reMode','rent_long'],[2,'reMode','buy'],[3,'exp','sea_programs'],[4,'svc','auto_rental'],[5,'exp','restaurants'],[6,'svc','flowers'],[7,'svc','fast_track'],[8,'svc','legal']]){
-      await open('home');
-      const nav=p.getByRole('navigation',{name:'Быстрый выбор'});
-      await nav.getByRole('button').nth(index).tap();
+    await open('home');
+    const hubs=p.getByRole('navigation',{name:'Маркетплейсы',exact:true});
+    await hubs.waitFor();
+    const hero=p.locator("form").filter({has:p.locator("#hero-search-query")});
+    await hero.getByRole("button",{name:"Недвижимость",exact:true}).tap();
+    await hero.getByRole("button",{name:"Купить",exact:true}).tap();
+    await hero.getByRole("button",{name:"Купить",pressed:true,exact:true}).waitFor();
+    await hero.getByRole("button",{name:"Арендовать",exact:true}).tap();
+    await hero.getByRole("button",{name:"Везде",exact:true}).tap();
+    assert.equal(await hubs.getByRole('button').count(),3);
+    await hubs.locator('img').evaluateAll(images=>Promise.all(images.map(i=>i.decode())));
+    await hubs.locator('..').screenshot({path:'/tmp/hub70.png'});
+    for(const width of [360,390,430,768,1024,1280,1440,1920]){
+      await p.setViewportSize({width,height:800});
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    }
+    await p.setViewportSize({width:360,height:740});
+    const nav=p.getByRole('navigation',{name:'Быстрый выбор'});
+    for(const [name,param,value] of [['Яхты и катамараны','exp','hub:yachts'],['Авто и байки','svc','auto_rental'],['Рестораны','exp','restaurants'],['Цветы','svc','flowers'],['Fast Track','svc','fast_track'],['Визы','svc','visa']]){
+      await nav.getByRole('button',{name,exact:true}).tap();
       await p.waitForURL(url=>url.searchParams.get(param)===value);
+      await p.goBack();
+      await hubs.waitFor();
       console.log('PASS routing',value);
+    }
+    const categories=p.getByRole('navigation',{name:'Разделы каталога'});
+    for(const [hub,name,param,value] of [['Недвижимость','Аренда жилья','reMode','rent_short'],['Недвижимость','Новостройки','inv','new_builds'],['Недвижимость','Вторичное жильё','inv','resale'],['Впечатления','Экскурсии','exp','hub:tours'],['Услуги','Юристы','svc','legal']]){
+      await hubs.getByRole('button',{name:hub,exact:true}).tap();
+      await categories.getByRole('button',{name,exact:true}).tap();
+      await p.waitForURL(url=>url.searchParams.get(param)===value);
+      const path=new URL(p.url()).pathname;
+      assert.ok(path.startsWith('/phuket/'));
+      await p.goto(base+path+'?lang=ru');
+      await categories.getByRole('button',{name,exact:true,pressed:true}).waitFor();
+      console.log('PASS deep link',path);
+      await open('home');
     }
     await open('home');
     const login=async email=>p.evaluate(async({email,password})=>{

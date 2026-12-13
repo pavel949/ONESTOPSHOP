@@ -64,6 +64,7 @@ interface InvestmentRealEstateProps {
   destinationName: string;
   /** Developers stored in Firestore (published ones); merged into the directory over the seed. */
   storedDevelopers?: DeveloperProfile[];
+  onSectionChange?:(section:'all'|'new_builds'|'resale'|'developers')=>void;
   initialSection?: 'all' | 'new_builds' | 'resale' | 'developers';
   taxonomies?: CanonicalTaxonomiesRegistry;
   isAuthenticated: boolean;
@@ -112,6 +113,7 @@ export default function InvestmentRealEstate({
   complexes,
   destinationId,
   destinationName,
+  onSectionChange,
   initialSection = 'all',
   taxonomies,
   isAuthenticated,
@@ -129,7 +131,7 @@ export default function InvestmentRealEstate({
 }: InvestmentRealEstateProps) {
   const { formatPrice, currency } = useCurrency();
   const { lang, t } = useLanguage();
-  const [activeSection, setActiveSection] = useState<'all' | 'new_builds' | 'resale' | 'developers'>(
+  const [activeSection, changeSection] = useState<'all' | 'new_builds' | 'resale' | 'developers'>(
     initialSection
   );
   const [selectedDeveloperFilter, setSelectedDeveloperFilter] = useState<string>('All');
@@ -141,8 +143,9 @@ export default function InvestmentRealEstate({
   const [selectedUnitIdx, setSelectedUnitIdx] = useState(0);
 
   useEffect(() => {
-    setActiveSection(initialSection);
+    changeSection(initialSection);
   }, [initialSection]);
+  function setActiveSection(section:typeof activeSection){changeSection(section);onSectionChange?.(section)}
 
   useEffect(() => {
     if (!externalSearchQuery) return;

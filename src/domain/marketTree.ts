@@ -86,7 +86,7 @@ export const privateYacht=(sub:string)=>['private yachts','частные яхт
 // Split broad legacy tracks without reassigning the supplier's stored vertical.
 export const tourRoots=[
   branch('restaurants','Рестораны','Restaurants'),
-  yachtPath[0],branch('islands','Острова','Island tours'),branch('shows_events','Шоу и билеты','Shows & tickets'),
+  yachtPath[0],branch('islands','Морские экскурсии','Island tours'),branch('shows_events','Шоу и билеты','Shows & tickets'),
   branch('food_culture','Гастрономия','Food'),branch('wellness_nature','Спа','Spa'),branch('nature','Природа','Nature'),
   branch('golf','Гольф','Golf'),branch('diving','Дайвинг','Diving'),
 ];

@@ -181,6 +181,7 @@ interface RealEstateHubProps {
   commissionsRegistry?: CanonicalCommissionsRegistry;
   taxonomies?: CanonicalTaxonomiesRegistry;
   externalSearch?: HeroSearchPayload | null;
+  onModeChange?:(mode:'all'|'rent_short'|'rent_long'|'buy')=>void;
   externalDealIntent?: 'all' | 'rent_short' | 'rent_long' | 'buy' | null;
   /** Off-plan projects and developers live in "Покупка и ROI": this opens that tab. */
   onOpenInvestments?: () => void;
@@ -368,6 +369,7 @@ export default function RealEstateHub({
   commissionsRegistry,
   taxonomies,
   externalSearch,
+  onModeChange,
   externalDealIntent,
   onOpenInvestments,
 }: RealEstateHubProps) {
@@ -1085,6 +1087,7 @@ export default function RealEstateHub({
 
   const resetAllFilters = () => {
     setMarketMode('all');
+    onModeChange?.('all');
     setCategoryTab('all');
     setSearchArea('');
     setGuestsCount(2);
@@ -1239,7 +1242,7 @@ export default function RealEstateHub({
                     </button>
                   </div>
         {currentHubView === 'listings' && (
-            <PropertyMenu scope="stays" active={marketMode} select={id=>setMarketMode(id as typeof marketMode)}/>
+            <PropertyMenu scope="stays" active={marketMode} select={id=>{setMarketMode(id as typeof marketMode);onModeChange?.(id as typeof marketMode)}}/>
           )}
 
 {canPublish && (

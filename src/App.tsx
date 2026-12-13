@@ -208,7 +208,8 @@ import { useCurrency } from './currency';
 import NotificationInbox from './components/NotificationInbox';
 import { subscribeUserOps, type AppNotification } from './services/realtime';
 import type { SearchSources } from './utils/federatedSearch';
-import MarketplaceGrid from './components/MarketplaceGrid';
+import MarketplaceGrid,{NicheLinks} from './components/MarketplaceGrid';
+import {hubs,marketParams,marketPath,marketRoute,parentHub,niches,type Hub,type Niche} from './domain/marketHubs';
 import SettlementBanner from './components/SettlementBanner';
 import { loadLedgerMode } from './services/ledgerClient';
 import { hideMigrated } from './domain/legacyMigration';
@@ -269,7 +270,7 @@ function getInitialUrlParams() {
       inv: 'all' as 'all' | 'new_builds' | 'resale' | 'developers',
     };
   }
-  const params = new URLSearchParams(window.location.search);
+  const params=marketParams(window.location.pathname,window.location.search);
   const rawDest = params.get('dest') || 'phuket';
   const rawTabParam = params.get('tab');
   const normalizedTab = (rawTabParam === 'charters' ? 'experiences' : rawTabParam) as AppTab | null;
@@ -403,7 +404,7 @@ function AppContent() {
       setServiceCategoryFilter(next.svc);
       setExperienceVerticalFilter(next.exp);
       setInvestmentSection(next.inv);
-      setRealEstateDealIntent(next.reMode);
+      setRealEstateDealIntent(next.reMode??"all");setSituationCategoryFilter(next.sit);
       setActiveTab(next.tab);
       setActiveProjectId(next.project);
       setRealEstateView(next.view);
@@ -1858,10 +1859,12 @@ function AppContent() {
       params.delete('inv');
     }
     if(new URLSearchParams(location.search).get('demo')==='1')params.set('demo','1');
-    const nextUrl = `${window.location.pathname}?${params.toString()}`;
+    const path=marketPath(params);
+    const route=marketRoute(path);
+    const nextUrl=path+'?'+params.toString();
     // A new page (tab or project) gets its own history entry so Back works;
     // filter tweaks only replace the current one.
-    const pageKey = `${activeTab}|${activeTab === 'stays' && activeProjectId || ''}`;
+    const pageKey = `${activeTab}|${activeTab === 'stays' && activeProjectId || route?.niche?.[1] || ''}`;
     if (lastPageKeyRef.current && lastPageKeyRef.current !== pageKey && !restoringHistoryRef.current) {
       const search = searchForNewPage(window.history.state, pageKey, nextSearch.current);
       window.history.pushState({ pageKey, search }, '', nextUrl);
@@ -1887,12 +1890,13 @@ function AppContent() {
     lastPageKeyRef.current = pageKey;
     restoringHistoryRef.current = false;
 
-    const { title: nextTitle, description: nextDesc } = pageMeta(
+    const { title: baseTitle, description: nextDesc } = pageMeta(
       activeTab as MetaTab,
       lang,
       activeDestinationName,
       activeDestinationCountry
     );
+    const nextTitle=route?.niche? t(route.niche[2],route.niche[3])+' · '+activeDestinationName+' | OneStopShop':baseTitle;
     document.title = nextTitle;
 
     const metaDesc = document.querySelector('meta[name="description"]');
@@ -1913,7 +1917,7 @@ function AppContent() {
     if (activeDestinationId !== 'phuket') publicParams.set('dest', activeDestinationId);
     const publicUrl = (locale: string) => {
       publicParams.set('lang', locale);
-      return `${window.location.origin}/?${publicParams}`;
+    return window.location.origin+(route?path+'?lang='+locale:'/?'+publicParams.toString());
     };
     canonical.setAttribute('href', publicUrl(lang));
     document.querySelectorAll<HTMLLinkElement>('link[rel="alternate"][hreflang]').forEach(link => {
@@ -1965,17 +1969,25 @@ function AppContent() {
       )
     );
 
-  const primaryNavItems: {
-    id: AppTab;
-    label: string;
-    hasSubmenu?: 'stays' | 'experiences' | 'services' | 'situations' | 'investments';
-  }[] = [
-    { id: 'stays', label: t('Аренда', 'Stays'), hasSubmenu: 'stays' },
-    { id: 'experiences', label: t('Впечатления', 'Experiences'), hasSubmenu: 'experiences' },
-    { id: 'services', label: t('Услуги', 'Services'), hasSubmenu: 'services' },
-    { id: 'situations', label: t('Особые ситуации', 'Expat Life'), hasSubmenu: 'situations' },
-    { id: 'investments', label: t('Покупка и ROI', 'Buy & ROI'), hasSubmenu: 'investments' },
-  ];
+  const primaryNavItems=hubs.map(h=>({id:h.id,label:t(h.ru,h.en),hasSubmenu:h.id}));
+  const activeHub=parentHub(activeTab);
+  const currentNiche=niches.find(n=>n[0]===activeTab&&n[5]===(
+    activeTab==='services'?serviceCategoryFilter:activeTab==='experiences'?experienceVerticalFilter:
+    activeTab==='investments'?investmentSection:realEstateDealIntent?.startsWith("rent_")?"rent_short":null));
+  function openMarket(entry:Hub|Niche){
+    const niche=typeof entry==='string'?undefined:entry;
+    const tab=typeof entry==='string'?entry:entry[0];
+    setOpenNavMenu(null);
+    setActiveProjectId(null);
+    setHeroSearchRequest(null);setHeroBuySearch(null);setHeroServiceSearch(null);setHeroExpSearch(null);
+    setRealEstateView('listings');
+    setRealEstateDealIntent(niche?.[4]==="reMode"?"rent_short":"all");
+    setInvestmentSection(niche?.[4]==='inv'?niche[5]:'all');
+    setExperienceVerticalFilter(niche?.[4]==='exp'?niche[5]:'all');
+    setServiceCategoryFilter(niche?.[4]==='svc'?niche[5]:'All');
+    setActiveTab(tab);
+    window.scrollTo(0,0);
+  }
 
   const perspectiveRoles: { id: PlatformRole; label: string }[] = [
     { id: 'tourist', label: t('Турист', 'Tourist') },
@@ -2048,7 +2060,7 @@ function AppContent() {
               aria-label={t('Основная навигация', 'Primary navigation')}
             >
               {primaryNavItems.map((item) => {
-                const isActive = activeTab === item.id;
+              const isActive=activeHub?.id===item.id;
                 const menuKey = item.hasSubmenu;
                 const isMenuOpen = Boolean(menuKey && openNavMenu === menuKey);
 
@@ -2065,22 +2077,7 @@ function AppContent() {
                   >
                     <button
                       type="button"
-                      onClick={() => {
-                        setActiveTab(item.id);
-                        if (item.id === 'stays') {
-                          setActiveProjectId(null);
-                        }
-                        if (item.id === 'services') {
-                          setServiceCategoryFilter('All');
-                        }
-                        if (item.id === 'experiences') {
-                          setExperienceVerticalFilter('all');
-                        }
-                        if (item.id === 'situations') {
-                          setSituationCategoryFilter('all');
-                        }
-                        setOpenNavMenu(null);
-                      }}
+                      onClick={()=>openMarket(item.id)}
                       className={`relative py-6 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1 ${
                         isActive ? 'text-[#0F4C4C] font-semibold' : 'text-[#5E666E] hover:text-[#14171A]'
                       }`}
@@ -2109,84 +2106,13 @@ function AppContent() {
                           exit={{ opacity: 0, y: 4, scale: 0.98 }}
                           transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
                           className={`absolute top-full -mt-1 bg-white border border-[#14171A]/[0.1] rounded-2xl shadow-[0_20px_48px_rgba(20,23,26,0.14)] p-2 z-50 text-xs ${
-                            menuKey === 'situations' ? '-left-20 w-[440px]' : 'left-0 w-72'
+                            'left-0 w-72 max-h-[75vh] overflow-y-auto'
                           }`}
                         >
-                          {menuKey === 'stays' && (
-                            <div className="space-y-0.5">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveTab('stays');
-                                  setActiveProjectId(null);
-                                  setRealEstateView('listings');
-                                  setRealEstateDealIntent('rent_short');
-                                  setOpenNavMenu(null);
-                                }}
-                                className="w-full px-3 py-2.5 rounded-xl text-left hover:bg-[#FAF8F4] transition-colors cursor-pointer"
-                              >
-                                <div className="font-semibold text-[#14171A]">
-                                  {t('Жильё для отпуска', 'Holiday Stays & Villas')}
-                                </div>
-                                <div className="text-[11px] text-[#5E666E]">
-                                  {t('Посуточная аренда, отели и виллы с сервисом', 'Nightly hotels, resorts & serviced villas')}
-                                </div>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveTab('stays');
-                                  setActiveProjectId(null);
-                                  setRealEstateView('listings');
-                                  setRealEstateDealIntent('rent_long');
-                                  setOpenNavMenu(null);
-                                }}
-                                className="w-full px-3 py-2.5 rounded-xl text-left hover:bg-[#FAF8F4] transition-colors cursor-pointer"
-                              >
-                                <div className="font-semibold text-[#14171A]">
-                                  {t('Долгосрочная аренда', 'Long-Term Leases')}
-                                </div>
-                                <div className="text-[11px] text-[#5E666E]">
-                                  {t('Договор на 1–12 месяцев и помощь с переездом', 'Monthly contracts 1–12 mos & family leases')}
-                                </div>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveTab('stays');
-                                  setActiveProjectId(null);
-                                  setRealEstateView('projects');
-                                  setOpenNavMenu(null);
-                                }}
-                                className="w-full px-3 py-2.5 rounded-xl text-left hover:bg-[#FAF8F4] transition-colors cursor-pointer"
-                              >
-                                <div className="font-semibold text-[#14171A]">
-                                  {t('Жилые комплексы', 'Featured Rental Complexes')}
-                                </div>
-                                <div className="text-[11px] text-[#5E666E]">
-                                  {t('Планировки, расположение и свободные квартиры', 'Project directory with floorplans & amenities')}
-                                </div>
-                              </button>
-                              <div className="h-px bg-[#14171A]/[0.07] my-1" />
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveTab('stays');
-                                  setActiveProjectId(null);
-                                  setRealEstateView('listings');
-                                  setRealEstateDealIntent('all');
-                                  setOpenNavMenu(null);
-                                }}
-                                className="w-full px-3 py-2 rounded-xl text-left font-semibold text-[#0F4C4C] hover:bg-[#0F4C4C]/[0.06] transition-colors cursor-pointer"
-                              >
-                                {t('Все объекты на карте →', 'Browse All Rentals →')}
-                              </button>
-                            </div>
-                          )}
-
+                          <NicheLinks menu open={openMarket} hub={menuKey}/>
                           {menuKey === 'experiences' && (
                             <div className="space-y-0.5">
-                              {activeExperienceVerticals.map((v) => {
+                              {activeExperienceVerticals.filter(v=>!['restaurants','shows_events'].includes(v.id)).map((v) => {
                                 const ruFallback: Record<string, { title: string; desc: string }> = {
                                   sea_programs: {
                                     title: 'Морские прогулки, яхты и катамараны',
@@ -2277,108 +2203,7 @@ function AppContent() {
                             </div>
                           )}
 
-                          {menuKey === 'situations' && (
-                            <div className="space-y-1">
-                              <div className="grid grid-cols-2 gap-1">
-                                {LIFE_SITUATION_CATEGORIES.map((cat) => {
-                                  const Icon = cat.icon;
-                                  return (
-                                    <button
-                                      key={cat.id}
-                                      type="button"
-                                      onClick={() => {
-                                        setActiveTab('situations');
-                                        setSituationCategoryFilter(cat.id);
-                                        setOpenNavMenu(null);
-                                      }}
-                                      className="px-3 py-2 rounded-xl text-left hover:bg-[#FAF8F4] transition-colors cursor-pointer flex items-start gap-2"
-                                    >
-                                      <Icon
-                                        className={`w-4 h-4 shrink-0 mt-0.5 ${
-                                          cat.id === 'emergency_24_7'
-                                            ? 'text-[#C53030]'
-                                            : 'text-[#0F4C4C]'
-                                        }`}
-                                      />
-                                      <div className="min-w-0">
-                                        <div className="font-semibold text-[#14171A] truncate">
-                                          {lang === 'ru' ? cat.labelRu : cat.labelEn}
-                                        </div>
-                                        <div className="text-[10px] text-[#5E666E] line-clamp-1">
-                                          {lang === 'ru' ? cat.subtitleRu : cat.subtitleEn}
-                                        </div>
-                                      </div>
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                              <div className="h-px bg-[#14171A]/[0.07] my-1" />
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveTab('situations');
-                                  setSituationCategoryFilter('all');
-                                  setOpenNavMenu(null);
-                                }}
-                                className="w-full px-3 py-2 rounded-xl text-left font-semibold text-[#0F4C4C] hover:bg-[#0F4C4C]/[0.06] transition-colors cursor-pointer"
-                              >
-                                {t('Все особые ситуации →', 'Explore All Expat Life Situations →')}
-                              </button>
-                            </div>
-                          )}
 
-                          {menuKey === 'investments' && (
-                            <div className="space-y-0.5">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveTab('investments');
-                                  setInvestmentSection('new_builds');
-                                  setOpenNavMenu(null);
-                                }}
-                                className="w-full px-3 py-2.5 rounded-xl text-left hover:bg-[#FAF8F4] transition-colors cursor-pointer"
-                              >
-                                <div className="font-semibold text-[#14171A]">
-                                  {t('Новостройки', 'New Builds (Off-Plan)')}
-                                </div>
-                                <div className="text-[11px] text-[#5E666E]">
-                                  {t('Этапы стройки, EIA, рассрочка и квота Freehold', 'Construction stages, EIA status & payment schedules')}
-                                </div>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveTab('investments');
-                                  setInvestmentSection('resale');
-                                  setOpenNavMenu(null);
-                                }}
-                                className="w-full px-3 py-2.5 rounded-xl text-left hover:bg-[#FAF8F4] transition-colors cursor-pointer"
-                              >
-                                <div className="font-semibold text-[#14171A]">
-                                  {t('Вторичное жильё', 'Resale Properties')}
-                                </div>
-                                <div className="text-[11px] text-[#5E666E]">
-                                  {t('Готовые виллы и апартаменты с подтверждённой доходностью', 'Title-ready villas & condos with audited yield')}
-                                </div>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveTab('investments');
-                                  setInvestmentSection('developers');
-                                  setOpenNavMenu(null);
-                                }}
-                                className="w-full px-3 py-2.5 rounded-xl text-left hover:bg-[#FAF8F4] transition-colors cursor-pointer"
-                              >
-                                <div className="font-semibold text-[#14171A]">
-                                  {t('Застройщики', 'Vetted Developers')}
-                                </div>
-                                <div className="text-[11px] text-[#5E666E]">
-                                  {t('Проверенные застройщики и их сданные объекты', 'Track record, delivered units & live projects')}
-                                </div>
-                              </button>
-                            </div>
-                          )}
                         </motion.div>
                       )}
                     </AnimatePresence>
@@ -2747,19 +2572,16 @@ function AppContent() {
 
           {/* Mobile compact nav row */}
           <nav
-            className="grid lg:hidden grid-cols-5 gap-1 px-2 pb-1 border-t border-[#14171A]/[0.06]"
+            className="grid lg:hidden grid-cols-3 gap-1 px-2 pb-1 border-t border-[#14171A]/[0.06]"
             aria-label={t('Мобильная навигация', 'Mobile navigation')}
           >
             {primaryNavItems.map((item) => {
-              const isActive = activeTab === item.id;
+              const isActive=activeHub?.id===item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => {
-                    setActiveTab(item.id);
-                    if (item.id === 'stays') setActiveProjectId(null);
-                  }}
+                  onClick={()=>openMarket(item.id)}
                   className={`flex min-h-[44px] items-center justify-center px-1 text-center text-[11px] leading-tight font-medium border-b-2 transition-colors cursor-pointer ${
                     isActive
                       ? 'border-[#0F4C4C] text-[#0F4C4C] font-semibold'
@@ -2881,6 +2703,7 @@ function AppContent() {
               <button type="button" className="min-h-11 underline underline-offset-4" onClick={()=>{setActiveTab('situations');setSituationCategoryFilter('emergency_24_7');window.scrollTo(0,0)}}>{t('Особые ситуации','Special assistance')} →</button>
             </aside>
           )}
+          {activeHub&&!demo&&<NicheLinks hub={activeHub.id} active={currentNiche?.[1]} open={openMarket}/>}
           {/* Onboarding Wizard Modal */}
           <AnimatePresence>
             {showQuiz && (
@@ -2946,7 +2769,7 @@ function AppContent() {
           {!canPublish && ['stays','investments'].includes(activeTab) && (
             <div className="flex justify-end mb-2">
               <a className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-900 underline underline-offset-4"
-                href={`?tab=become-partner&lang=${lang}&dest=${encodeURIComponent(activeDestinationId)}&track=${'property_owner'}`}>
+                href={`/?tab=become-partner&lang=${lang}&dest=${encodeURIComponent(activeDestinationId)}&track=${'property_owner'}`}>
                 {t('Разместить предложение','List your offer')}
               </a>
             </div>
@@ -3036,55 +2859,8 @@ function AppContent() {
                         }}
                       />
 
-                      <nav aria-label={t('Быстрый выбор','Quick access')} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 my-4">
-                        {([
-                          ['rent_short',t('Жильё на отпуск','Holiday rentals')],
-                          ['rent_long',t('Долгосрочная аренда','Long stays')],
-                          ['buy',t('Купить жильё','Buy a home')],
-                          ['sea_programs',t('Яхты и катамараны','Yachts & catamarans')],
-                          ['auto_rental',t('Авто и байки','Cars & bikes')],
-                          ['restaurants',t('Рестораны','Restaurants')],
-                          ['flowers',t('Цветы','Flowers')],
-                          ['fast_track','Fast Track'],
-                          ['legal',t('Юридическая помощь','Legal help')],
-                          ['sos',t('Экстренная помощь','Emergency help')],
-                        ] as const).map(([key,title])=>
-                          <button key={key} type="button" className={'min-h-12 rounded-xl border p-2 text-sm font-semibold '+(key==='sos'?'bg-red-800 text-white':'bg-white text-teal-950 border-teal-900/15 hover:bg-teal-50')}
-                            onClick={()=>{
-                              if(key==='sos'){setShowSosModal(true);return}
-                              if(key==='sea_programs'||key==='restaurants'){
-                                setHeroExpSearch(null);
-                                setExperienceVerticalFilter(key);
-                                setActiveTab('experiences');
-                              }else if(key==='flowers'||key==='auto_rental'||key==='fast_track'||key==='legal'){
-                                setHeroServiceSearch(null);
-                                setServiceCategoryFilter(key);
-                                setActiveTab('services');
-                              }else{
-                                setActiveProjectId(null);
-                                setRealEstateView('listings');
-                                setRealEstateDealIntent(key);
-                                setHeroSearchRequest(null);
-                                setActiveTab('stays');
-                              }
-                              window.scrollTo(0,0);
-                            }}>{title}</button>)}
-                      </nav>
+                      <MarketplaceGrid open={openMarket} concierge={()=>{setSituationCategoryFilter('all');setActiveTab('situations');window.scrollTo(0,0)}}/>
                       {catalogNotice}
-                      <MarketplaceGrid
-                        stats={marketplaceStats}
-                        staffLabel={
-                          activeDestinationId === 'phuket'
-                            ? t('Команда на месте', 'Local team on site')
-                            : t('Команда на месте', 'Local team on site')
-                        }
-                        onOpenSos={() => setShowSosModal(true)}
-                        onOpen={(tab) => {
-                          setActiveTab(tab);
-                          setActiveProjectId(null);
-                          window.scrollTo({ top: 0, behavior: 'smooth' });
-                        }}
-                      />
 
                       <PromoSpotlightBand
                         promotions={getActivePromosForDestination(
@@ -3137,7 +2913,7 @@ function AppContent() {
                       commissionsRegistry={registries.commissions}
                       taxonomies={registries.taxonomies}
                       externalSearch={heroSearchRequest}
-                      externalDealIntent={realEstateDealIntent}
+                      externalDealIntent={realEstateDealIntent} onModeChange={setRealEstateDealIntent}
                       onOpenInvestments={() => setActiveTab('investments')}
                     />
                   </div>
@@ -3163,7 +2939,7 @@ function AppContent() {
                     promotions={promotions}
                     destinationId={activeDestinationId}
                     destinationName={activeDestinationName}
-                    initialVerticalId={experienceVerticalFilter}
+                    initialVerticalId={experienceVerticalFilter} resetVertical={()=>setExperienceVerticalFilter('all')}
                     isAuthenticated={isAuthenticated}
                     isAdmin={isAdmin}
                       canPublish={canPublish}
@@ -3233,7 +3009,7 @@ function AppContent() {
                     promotions={promotions}
                     destinationId={activeDestinationId}
                     destinationName={activeDestinationName}
-                    initialCategory={serviceCategoryFilter}
+                    initialCategory={serviceCategoryFilter} resetCategory={()=>setServiceCategoryFilter('All')}
                     isAuthenticated={isAuthenticated}
                     isAdmin={isAdmin}
                       canPublish={canPublish}
@@ -3304,7 +3080,7 @@ function AppContent() {
                     complexes={market.projects}
                     destinationId={activeDestinationId}
                     destinationName={activeDestinationName}
-                    initialSection={investmentSection}
+                    initialSection={investmentSection} onSectionChange={setInvestmentSection}
                     taxonomies={registries.taxonomies}
                     isAuthenticated={isAuthenticated}
                     isAdmin={isAdmin}
@@ -3529,7 +3305,7 @@ function AppContent() {
             {(activeTab==='services'||activeTab==='experiences') && catalogNotice}
             {!canPublish && (activeTab==='services'||activeTab==='experiences') &&
               <a className="block text-center rounded-xl bg-teal-900 text-white font-semibold p-4"
-                href={`?tab=become-partner&lang=${lang}&dest=${encodeURIComponent(activeDestinationId)}&track=${activeTab==='services'?'service_provider':'experience_operator'}`}>
+                href={`/?tab=become-partner&lang=${lang}&dest=${encodeURIComponent(activeDestinationId)}&track=${activeTab==='services'?'service_provider':'experience_operator'}`}>
                 {t('Стать поставщиком →','Become a supplier →')}
               </a>}
 
@@ -3622,7 +3398,7 @@ function AppContent() {
               <ul className="space-y-2">
                 {[
                   {
-                    label: t('Аренда', 'Stays'),
+                    label: t('Недвижимость', 'Real estate'),
                     onClick: () => {
                       setActiveTab('stays');
                       setActiveProjectId(null);
@@ -3644,14 +3420,14 @@ function AppContent() {
                     },
                   },
                   {
-                    label: t('Особые ситуации', 'Expat Life'),
+                    label: t('Консьерж', 'Concierge'),
                     onClick: () => {
                       setActiveTab('situations');
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     },
                   },
                   {
-                    label: t('Покупка и ROI', 'Buy & ROI'),
+                    label: t('Покупка недвижимости', 'Homes for sale'),
                     onClick: () => {
                       setActiveTab('investments');
                       window.scrollTo({ top: 0, behavior: 'smooth' });

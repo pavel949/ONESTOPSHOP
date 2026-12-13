@@ -95,6 +95,7 @@ interface ServicesMarketplaceProps {
   destinationId: string;
   destinationName: string;
   initialCategory?: ServicesFilterKey;
+  resetCategory?:()=>void;
   isAuthenticated: boolean;
   isAdmin: boolean;
   canPublish?: boolean;
@@ -199,7 +200,7 @@ export default function ServicesMarketplace({
   promotions = [],
   destinationId,
   destinationName,
-  initialCategory = 'All',
+  initialCategory = 'All',resetCategory,
   isAuthenticated,
   isAdmin,
   canPublish = false,
@@ -288,7 +289,7 @@ export default function ServicesMarketplace({
   const [carCapacityFilter, setCarCapacityFilter] = useState<'all' | 'up_to_5' | 'mpv_6_plus'>('all');
 
   useEffect(() => {
-    setSelectedCategory(initialCategory);browse.choose([]);setCarCapacityFilter('all');
+    if(initialCategory!==selectedCategory){setSelectedCategory(initialCategory);browse.choose([]);}setCarCapacityFilter('all');
   }, [initialCategory]);
 
   const [targetDate, setTargetDate] = useState(
@@ -507,7 +508,7 @@ export default function ServicesMarketplace({
 
   const resetFilters = () => {
     browse.reset();setSortBy('featured');
-    setSelectedCategory('All');
+    resetCategory?.();setSelectedCategory('All');
     setSearchQuery('');
     setTeamFilter('all');
     setBillingFilter('all');
@@ -851,7 +852,7 @@ export default function ServicesMarketplace({
   return (
     <div className="space-y-4">
       {browse.header(destinationName)}
-      {selectedCategory!=='All'&&<button className="min-h-11 underline" onClick={()=>setSelectedCategory('All')}>
+      {selectedCategory!=='All'&&<button className="min-h-11 underline" onClick={()=>{resetCategory?.();setSelectedCategory('All')}}>
         {t('Все услуги','All services')} · {selectedCategory==='flowers'?t('Цветы','Flowers'):canonicalServiceCategories.find(c=>c.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']||SERVICE_GROUPS_META.find(g=>'group:'+g.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']} ×
       </button>}
 
@@ -873,7 +874,7 @@ export default function ServicesMarketplace({
             />
           </div>
           <MarketTree scope="services" paths={paths} roots={primaryServices.filter(r=>paths.some(p=>p[0].id===r.id))} trail={browse.trail} choose={trail=>{
-            setSelectedCategory('All');browse.choose(trail);setCarCapacityFilter('all');
+            resetCategory?.();setSelectedCategory('All');browse.choose(trail);setCarCapacityFilter('all');
           }}/>
           <MobileFilters quick={browse.quick}
             activeCount={browse.count+[sortBy!=='featured',selectedCategory !== 'All', teamFilter !== 'all', billingFilter !== 'all',
@@ -1142,7 +1143,7 @@ export default function ServicesMarketplace({
                   <button
                     type="button"
                     onClick={() => {
-                      setSelectedCategory('All');
+                      resetCategory?.();setSelectedCategory('All');
                       resetFilters();
                     }}
                     className="px-4 py-2 bg-[#F2EFE9] hover:bg-[#E7E2D8] text-[#14171A] text-xs font-medium rounded-xl cursor-pointer"

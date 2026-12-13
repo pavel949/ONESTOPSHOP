@@ -1,0 +1,161 @@
+// Stable public links reuse the existing catalogues, booking flows and query keys.
+export const hubs = [
+  {
+    id: 'stays',
+    slug: 'real-estate',
+    ru: 'Недвижимость',
+    en: 'Real estate',
+    photo: 'c15',
+  },
+  {
+    id: 'experiences',
+    slug: 'experiences',
+    ru: 'Впечатления',
+    en: 'Experiences',
+    photo: 'p08',
+  },
+  {
+    id: 'services',
+    slug: 'services',
+    ru: 'Услуги',
+    en: 'Services',
+    photo: 'p00',
+  },
+] as const;
+export type Hub = (typeof hubs)[number]['id'];
+export function parentHub(tab: string) {
+  return hubs.find((h) => h.id === (tab === 'investments' ? 'stays' : tab));
+}
+export const niches = [
+  [
+    'stays',
+    'rentals',
+    'Аренда жилья',
+    'Rentals',
+    'reMode',
+    'rent_short',
+    'c16',
+  ],
+  [
+    'investments',
+    'new-developments',
+    'Новостройки',
+    'New developments',
+    'inv',
+    'new_builds',
+    'c17',
+  ],
+  [
+    'investments',
+    'resale',
+    'Вторичное жильё',
+    'Resale',
+    'inv',
+    'resale',
+    'c15',
+  ],
+  [
+    'investments',
+    'developers',
+    'Застройщики',
+    'Developers',
+    'inv',
+    'developers',
+    'c18',
+  ],
+  [
+    'experiences',
+    'yachts',
+    'Яхты и катамараны',
+    'Yachts & catamarans',
+    'exp',
+    'hub:yachts',
+    'p09',
+  ],
+  ['experiences', 'tours', 'Экскурсии', 'Tours', 'exp', 'hub:tours', 'c08'],
+  [
+    'experiences',
+    'restaurants',
+    'Рестораны',
+    'Restaurants',
+    'exp',
+    'restaurants',
+    'c10',
+  ],
+  [
+    'experiences',
+    'shows',
+    'Шоу и билеты',
+    'Shows & tickets',
+    'exp',
+    'shows_events',
+    'c09',
+  ],
+  [
+    'services',
+    'car-rental',
+    'Авто и байки',
+    'Cars & bikes',
+    'svc',
+    'auto_rental',
+    'p04',
+  ],
+  [
+    'services',
+    'fast-track',
+    'Fast Track',
+    'Fast Track',
+    'svc',
+    'fast_track',
+    'c24',
+  ],
+  ['services', 'flowers', 'Цветы', 'Flowers', 'svc', 'flowers', 'p12'],
+  ['services', 'legal', 'Юристы', 'Legal help', 'svc', 'legal', 'c04'],
+  ['services', 'visas', 'Визы', 'Visas', 'svc', 'visa', 'c02'],
+  ['services', 'transfers', 'Трансферы', 'Transfers', 'svc', 'transfer', 'c01'],
+] as const;
+export type Niche = (typeof niches)[number];
+const regions = ['phuket', 'chiang_mai', 'bali', 'bangkok'];
+export function marketRoute(path: string) {
+  const [, dest, slug, leaf, extra] = path.replace(/\/$/, '').split('/');
+  const hub = hubs.find((h) => h.slug === slug);
+  if (!hub || !regions.includes(dest) || extra !== undefined) return;
+  const niche = niches.find((n) => n[1] === leaf && parentHub(n[0]) === hub);
+  if (leaf && !niche) return;
+  return { dest, tab: niche?.[0] ?? hub.id, hub, niche };
+}
+export function marketPath(p: URLSearchParams) {
+  const tab = p.get('tab') || '';
+  const dest = p.get('dest') || 'phuket';
+  const hub = parentHub(tab);
+  if (!hub || !regions.includes(dest) || p.has('project')) return '/';
+  const niche = niches.find((n) => n[0] === tab && p.get(n[4]) === n[5]);
+  if (tab === 'investments' && !niche) return '/';
+  const rental = tab === 'stays' && p.get('reMode')?.startsWith('rent_');
+  if (tab === 'stays' && (p.get('reMode') === 'buy' || p.has('view')))
+    return '/';
+  return (
+    '/' +
+    dest +
+    '/' +
+    hub.slug +
+    (niche ? '/' + niche[1] : rental ? '/rentals' : '')
+  );
+}
+export function marketParams(path: string, search: string) {
+  const p = new URLSearchParams(search);
+  const route = marketRoute(path);
+  if (route) {
+    p.set('tab', route.tab);
+    p.set('dest', route.dest);
+    if (route.niche) {
+      const [, , , , key, value] = route.niche;
+      if (
+        key !== 'reMode' ||
+        !['rent_short', 'rent_long'].includes(p.get(key) || '')
+      )
+        p.set(key, value);
+    }
+  }
+  return p;
+}

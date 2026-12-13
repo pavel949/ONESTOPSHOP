@@ -116,6 +116,7 @@ interface ExperiencesAndCatalogProps {
     message: string;
   }) => Promise<void>;
   initialVerticalId?: string;
+  resetVertical?:()=>void;
   bookingLoading: string | null;
 }
 
@@ -209,7 +210,7 @@ export default function ExperiencesAndCatalog({
   onCreateOffering,
   onBookCharter,
   onCreateEnquiry,
-  initialVerticalId = 'all',
+  initialVerticalId = 'all',resetVertical,
   bookingLoading,
   externalSearchQuery,
 }: ExperiencesAndCatalogProps) {
@@ -263,7 +264,7 @@ export default function ExperiencesAndCatalog({
   const [sortBy, setSortBy] = useState<'featured' | 'price_asc' | 'price_desc' | 'capacity_desc'>('featured');
 
   useEffect(() => {
-    setSelectedVerticalId(initialVerticalId || 'all');browse.choose([]);
+    if(initialVerticalId!==selectedVerticalId){setSelectedVerticalId(initialVerticalId || 'all');browse.choose([]);}
     setSelectedSubcategory('All');
   }, [initialVerticalId]);
 
@@ -341,7 +342,11 @@ export default function ExperiencesAndCatalog({
     const q = searchQuery.trim().toLowerCase();
     const list = scopedOfferings.filter((o) => {
       if(!browse.matches(o,tourPath(o)))return false;
-      if (selectedVerticalId !== 'all' && o.verticalId !== selectedVerticalId) return false;
+      if(selectedVerticalId==='hub:yachts'||selectedVerticalId==='hub:tours'){
+        const marine=o.verticalId==='sea_programs';
+        const yacht=marine&&(privateYacht(o.subcategory)||/catamaran|катамаран|yacht|яхт/i.test(o.subcategory));
+        if(selectedVerticalId==='hub:yachts'?!yacht:!(marine&&!yacht||/tour|excursion|экскурси/i.test(o.subcategory)))return false;
+      }else if (selectedVerticalId !== 'all' && o.verticalId !== selectedVerticalId) return false;
       if (selectedSubcategory !== 'All' && o.subcategory !== selectedSubcategory) return false;
       if (inHouseOnly && !o.managedByInHouseTeam) return false;
       if (transferOnly && !hasIncludedTransfer(o)) return false;
@@ -411,7 +416,7 @@ export default function ExperiencesAndCatalog({
 
   const showChartersSection =
     includeFleet &&
-    (selectedVerticalId === 'all' || selectedVerticalId === 'sea_programs');
+    (selectedVerticalId === 'all' || selectedVerticalId==='hub:yachts' || selectedVerticalId === 'sea_programs');
 
   const hasActiveFilters = browse.count>0 ||
     selectedVerticalId !== 'all' || !includeFleet || Boolean(dateFilter) ||
@@ -426,7 +431,7 @@ export default function ExperiencesAndCatalog({
 
   const resetAllFilters = () => {
     browse.reset();
-    setSelectedVerticalId('all');
+    resetVertical?.();setSelectedVerticalId('all');
     setIncludeFleet(true);
     setSelectedSubcategory('All');
     setSearchQuery('');
@@ -635,8 +640,8 @@ export default function ExperiencesAndCatalog({
     <section className="space-y-4 text-[#14171A]" aria-label={t('Подборка впечатлений и чартеров', 'Curated Experiences and Charters')}>
       {browse.header(destinationName)}
       {selectedVerticalId==='restaurants'&&<div className="rounded-xl bg-teal-50 p-4"><h2 className="font-bold text-lg">{t('Рестораны','Restaurants')}</h2><p>{t('Выберите кухню, район и число гостей. Средний чек ориентировочный. Столик требует подтверждения ресторана.','Choose cuisine, area and party size. Spend is indicative. The restaurant must confirm your table.')}</p></div>}
-      {selectedVerticalId!=='all'&&<button className="min-h-11 underline" onClick={()=>setSelectedVerticalId('all')}>
-        {t('Все впечатления','All experiences')} · {activeVertical?getVerticalTitle(activeVertical):selectedVerticalId==='restaurants'?t('Рестораны','Restaurants'):selectedVerticalId} ×
+      {selectedVerticalId!=='all'&&<button className="min-h-11 underline" onClick={()=>{resetVertical?.();setSelectedVerticalId('all')}}>
+        {t('Все впечатления','All experiences')} · {activeVertical?getVerticalTitle(activeVertical):selectedVerticalId==='hub:yachts'?t('Яхты и катамараны','Yachts & catamarans'):selectedVerticalId==='hub:tours'?t('Экскурсии','Tours'):selectedVerticalId==='restaurants'?t('Рестораны','Restaurants'):selectedVerticalId} ×
       </button>}
 
       <>
@@ -654,9 +659,10 @@ export default function ExperiencesAndCatalog({
         />
       </div>
       <MarketTree scope="experiences" paths={paths} roots={roots} trail={browse.trail} choose={trail=>{
-        setSelectedVerticalId('all');setSelectedSubcategory('All');browse.choose(trail);
+        resetVertical?.();setSelectedVerticalId('all');setSelectedSubcategory('All');browse.choose(trail);
         if(trail[0]==='sea_programs')setIncludeFleet(true);
       }}/>
+      {(dateFilter||minGuests>0)&&<p className="md:hidden text-sm font-semibold text-teal-900">{[dateFilter,minGuests>0?t('Гости','Guests')+' · '+minGuests:''].filter(Boolean).join(' · ')}</p>}
       <MobileFilters quick={browse.quick}
         activeCount={browse.count+[selectedVerticalId !== 'all', !includeFleet, Boolean(dateFilter), minGuests > 0 || capacityFilter !== 'all',
           pricingScopeFilter !== 'all', durationFilter !== 'all', transferOnly, inHouseOnly, sortBy !== 'featured', selectedSubcategory !== 'All'].filter(Boolean).length}

@@ -681,7 +681,9 @@ async function startServer() {
       res.setHeader('Content-Encoding', 'gzip');
       res.sendFile(compressed, { immutable: true, maxAge: '1y' });
     });
-    // The client router uses query parameters at /. Only hashed frontend assets are public.
+    app.get(/^\/demo\/(c(0[0-9]|1[0-9]|2[0-4])|p(0[0-9]|1[0-5]))\.webp$/, (req,res)=>{
+      res.sendFile(path.join(distPath,req.path),{maxAge:'1h'});
+    });
     app.use('/assets', express.static(path.join(distPath, 'assets'), { index: false, redirect: false }));
     app.use(notFound);
   }
