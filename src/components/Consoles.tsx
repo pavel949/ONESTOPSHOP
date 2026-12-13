@@ -1,3 +1,4 @@
+import {ShowcaseEditor} from './Showcase';
 import {CategorySales} from './CategorySales';
 import {ShelfEditor,VerticalEditor} from './Shelf';
 import HostBoard from './HostBoard';
@@ -3137,6 +3138,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               <div className="space-y-3">
                 {isAdmin&&<CategorySales destination={activeDestinationId} {...{providers,catalogOfferings,catalogVerticals,charters,bookings,tickets,invoices}}/>}
                 {isAdmin&&<ShelfEditor verticals={catalogVerticals}/>}
+                {isAdmin&&<ShowcaseEditor/>}
                 {catalogButton}
                 {catalogVerticals.map((v) => {
                   const count = catalogOfferings.filter((o) => o.verticalId === v.id).length;

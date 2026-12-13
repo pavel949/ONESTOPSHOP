@@ -1,3 +1,4 @@
+import {photos,photoCodes} from '../data/photos';
 import {BrushCleaning,Wrench,PlaneLanding,BookOpenCheck,Scale,GraduationCap,BriefcaseBusiness,Drama,Utensils,Flower2,MountainSnow,FlagTriangleRight,Waves,Compass,HeartPulse,LifeBuoy,Gift,KeyRound,HardHat,Building2,MapPinned,Boxes,Plane,ShieldCheck,type LucideIcon} from 'lucide-react';
 
 const glyphs:Record<string,LucideIcon>={home:BrushCleaning,repairs:Wrench,travel:PlaneLanding,visas:BookOpenCheck,law:Scale,family:GraduationCap,business:BriefcaseBusiness,shows_events:Drama,food_culture:Utensils,wellness_nature:Flower2,nature:MountainSnow,golf:FlagTriangleRight,diving:Waves,developers:HardHat,resale:KeyRound,new_builds:Building2,all:Boxes,arrival_everyday:Plane,family_kids:GraduationCap,events_celebrations:Gift,relocation_pmzh:MapPinned,health_safety:HeartPulse,legal_property_protection:ShieldCheck,business_finance:BriefcaseBusiness,emergency_24_7:LifeBuoy};
@@ -8,7 +9,7 @@ const tones=[
   ['#efe5fb','#5b4488','#c0a6df','#ffac63'],
 ];
 const colors:Record<string,number>={cars:2,bikes:1,travel:0,visas:3,home:2,law:1,sea_programs:2,islands:0,emergency_24_7:1};
-export const artwork=['cars','bikes','islands','sea_programs','rent_short','rent_long','buy',...Object.keys(glyphs)];
+export const artwork=[...photoCodes,'flowers','cars','bikes','islands','sea_programs','rent_short','rent_long','buy',...Object.keys(glyphs)];
 
 function Illustration({id,accent,shade}:{id:string;accent:string;shade:string}){
   const wheel=(x:number)=><g><circle cx={x} cy="40" r="6" fill="currentColor"/><circle cx={x} cy="40" r="3" fill="white"/></g>;
@@ -40,6 +41,8 @@ function Illustration({id,accent,shade}:{id:string;accent:string;shade:string}){
   }
 }
 export function CategoryArt({id,small=false}:{id:string;small?:boolean}){
+  const photo=photoCodes.includes(id)?id:Object.hasOwn(photos,id)?photos[id]:null;
+  if(photo)return <span aria-hidden className={small?'inline-block shrink-0 w-10 h-9 rounded-lg overflow-hidden align-middle mr-1':'block w-full mb-1.5 h-16 rounded-xl overflow-hidden'}><img src={'/demo/'+photo+'.webp'} loading="lazy" alt="" className="w-full h-full object-cover"/></span>;
   const [sky,ink,shade,accent]=tones[Object.hasOwn(colors,id)?colors[id]:Array.from(id).reduce((n,ch)=>n+ch.charCodeAt(0),0)%4];
   return <span aria-hidden className={small?'inline-block shrink-0 w-10 h-9 rounded-lg overflow-hidden':'block w-full mb-1.5 h-16 rounded-xl overflow-hidden'} style={{backgroundColor:sky,color:ink}}>
     <svg viewBox="0 0 100 60" className="h-full w-full" fill="none">

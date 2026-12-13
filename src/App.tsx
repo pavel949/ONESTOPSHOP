@@ -1,3 +1,4 @@
+import {DemoMarket} from './components/Showcase';
 import {ShelfProvider} from './components/Shelf';
 import { searchForNewPage } from './domain/heroNavigation';
 import { experienceVertical, saleProject, serviceOfferings, uniqueProviders } from './domain/market';
@@ -314,6 +315,7 @@ function getInitialUrlParams() {
 
 function AppContent() {
   const { lang, setLang, t } = useLanguage();
+  const demo=typeof window!=='undefined'&&new URLSearchParams(location.search).get('demo')==='1';
   const { syncCanonicalCurrencies } = useCurrency();
   const {
     items: bundleItems,
@@ -1855,6 +1857,7 @@ function AppContent() {
     } else {
       params.delete('inv');
     }
+    if(new URLSearchParams(location.search).get('demo')==='1')params.set('demo','1');
     const nextUrl = `${window.location.pathname}?${params.toString()}`;
     // A new page (tab or project) gets its own history entry so Back works;
     // filter tweaks only replace the current one.
@@ -2871,6 +2874,7 @@ function AppContent() {
 
         {/* MAIN VIEWPORT */}
         <ShelfProvider><main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 py-6 md:py-9 w-full">
+          {(activeTab==='services'||activeTab==='experiences')&&<a className="block w-fit mb-3 text-sm text-teal-900 underline py-2" href={'?tab='+activeTab+'&lang='+lang+(demo?'':'&demo=1')}>{demo?t('Вернуться к предложениям поставщиков','Return to supplier offers'):t('Посмотреть демокаталог','Explore demo catalog')}</a>}
            {['stays','services','experiences','investments','situations','transport','mobility','home'].includes(activeTab)&&(
             <aside aria-label={t('Связь с командой','Contact the team')} className="mb-4 flex flex-wrap items-center justify-between gap-x-3 rounded-2xl bg-teal-950 px-4 text-sm text-white">
               <a className="inline-flex items-center gap-2 min-h-11 font-medium" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)} target="_blank" rel="noopener noreferrer"><MessageCircle size={17}/>{t('Написать нам','Contact us')}</a>
@@ -3114,7 +3118,7 @@ function AppContent() {
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16 }}
                 >
-                  <ExperiencesAndCatalog
+                  {demo?<DemoMarket sea/>:<ExperiencesAndCatalog
                     profile={profile}
                     verticals={catalogVerticals}
                     offerings={market.tours}
@@ -3136,7 +3140,7 @@ function AppContent() {
                     onCreateEnquiry={handleCreateEnquiry}
                     bookingLoading={charterBookingLoading}
                     externalSearchQuery={heroExpSearch}
-                  />
+                  />}
                 </motion.div>
               )}
 
@@ -3179,7 +3183,7 @@ function AppContent() {
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16 }}
                 >
-                  <ServicesMarketplace
+                  {demo?<DemoMarket sea={false}/>:<ServicesMarketplace
                     onGoToMyHub={() => setActiveTab("crm-profile")}
                     providers={market.providers}
                     catalogOfferings={market.services}
@@ -3209,7 +3213,7 @@ function AppContent() {
                     profile={profile}
                     loading={serviceLoading}
                     externalSearchQuery={heroServiceSearch}
-                  />
+                  />}
                 </motion.div>
               )}
 

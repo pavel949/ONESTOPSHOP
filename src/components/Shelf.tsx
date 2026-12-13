@@ -72,7 +72,7 @@ export function ShelfEditor({verticals=[]}:{verticals?:CatalogVertical[]}){
   const [level,setLevel]=useState(0);
   const property=scope==='stays'||scope==='investments';
   const custom=verticals.filter(v=>scope==='services'?['services','mobility'].includes(v.group):['custom','experiences'].includes(v.group)).map(v=>branch(scope==='services'&&v.group==='services'?'catalog:'+v.id:v.id,v.titleRu||v.title,v.title));
-  const nodes=property?propertyMenus[scope]:scope==='services'?services.map(s=>s.path[level]):level===0?tourRoots:formats;
+  const nodes=property?propertyMenus[scope]:scope==='services'?services.map(s=>s.path[level]):level===0?tourRoots:level===1?[branch('Private Yachts','Частные яхты','Private Yachts'),...verticals.filter(v=>['custom','experiences'].includes(v.group)).flatMap(v=>(v.subcategories||[]).map(s=>branch(s,s,s)))]:formats;
   const roots=new Set(nodes.map(n=>n.id));
   const options=[...new Map([...nodes,...(!level&&!property?custom.filter(n=>!roots.has(n.id)):[])].map(n=>[n.id,n])).values()];
   const [id,select]=useState('');
@@ -95,7 +95,7 @@ export function ShelfEditor({verticals=[]}:{verticals?:CatalogVertical[]}){
         <option value="services">{t('Услуги','Services')}</option><option value="experiences">{t('Впечатления','Experiences')}</option>
       </select>
       <select disabled={property} aria-label={t('Уровень','Level')} value={level} onChange={e=>{setLevel(Number(e.target.value));select('');set('')}}>
-        <option value="0">{t('Категория','Category')}</option>{scope==='services'&&<option value="1">{t('Подкатегория','Subcategory')}</option>}<option value="2">{t('Тип предложения','Offer type')}</option>
+        <option value="0">{t('Категория','Category')}</option>{!property&&<option value="1">{t('Подкатегория','Subcategory')}</option>}<option value="2">{t('Тип предложения','Offer type')}</option>
       </select>
       <select className="min-w-0" aria-label={t('Элемент витрины','Shelf item')} value={item.id} onChange={e=>{select(e.target.value);set('')}}>
         {options.map(n=><option key={n.id} value={n.id}>{label(n,lang)} · {n.id}</option>)}
@@ -113,7 +113,7 @@ export function ShelfEditor({verticals=[]}:{verticals?:CatalogVertical[]}){
       }catch{set(t('Ошибка записи в каталог','Catalog write failed'))}finally{wait(false)}
     }}>
       {(['ru','en'] as const).map(l=><label key={l}>{l.toUpperCase()} <input className="border rounded-lg p-2" maxLength={60} required name={l} defaultValue={current?.[l]??item[l]}/></label>)}
-      {!level&&<label className="flex items-center gap-3"><span className="w-24"><CategoryArt id={preview||current?.art||item.id}/></span>
+      {<label className="flex items-center gap-3"><span className="w-24"><CategoryArt id={preview||current?.art||item.id}/></span>
         {t('Иллюстрация','Artwork')}<select className="min-w-0 border p-2 rounded-lg" name="art" defaultValue={current?.art||''} onChange={e=>show(e.target.value||item.id)}>
         <option value="">{t('Автоматически','Automatic')}</option>
         {artwork.map(code=><option key={code} value={code}>{label([...primaryServices,...tourRoots,...propertyMenus.stays,...propertyMenus.investments].find(n=>n.id===code)??branch(code,code,code),lang)}</option>)}

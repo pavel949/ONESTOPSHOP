@@ -16,7 +16,8 @@ const law=branch('law','Юристы и налоги','Legal & tax');
 const visas=branch('visas','Визы','Visas');
 const business=branch('business','Бизнес','Business');
 const family=branch('family','Семья и обучение','Family & education');
-export const primaryServices=[cars,bikes,travel,visas,home,law,repairs,business,family];
+const flowers=branch('flowers','Цветы','Flowers');
+export const primaryServices=[cars,bikes,flowers,travel,visas,home,law,repairs,business,family];
 const cleaning=branch('cleaning','Уборка','Cleaning');
 const ac=branch('ac','Кондиционеры','Air conditioning');
 const transfer=branch('transfer','Трансфер','Transfer');
@@ -42,6 +43,8 @@ add('household',home,branch('garden','Участок','Grounds'),'garden','Ба�
 add('household',family,branch('child','Уход за детьми','Childcare'),'nanny','Няня','Nanny');
 add('household',home,branch('food','Питание','Meals'),'chef','Повар на дому','Private Chef');
 add('tutor',family,branch('education','Образование','Education'),'tutor','Репетитор','Tutor');
+add('household',flowers,branch('bouquets','Букеты','Bouquets'),'bouquet','Доставка букета','Bouquet delivery');
+add('household',flowers,branch('baskets','Корзины','Baskets'),'basket','Цветочная корзина','Flower basket');
 add('auto_rental',cars,rental,'rental','Прокат','Car Rental');
 add('auto_rental',bikes,branch('scooters','Скутеры','Scooters'),'scooter','Прокат скутера','Scooter rental','Scooters','Аренда скутера','Скутеры');
 add('auto_rental',bikes,branch('motorbikes','Мотоциклы','Motorcycles'),'motorbike','Аренда байка','Motorbike rental','Bike rental','Motorbike','Motorcycles','Байки','Аренда байков');
