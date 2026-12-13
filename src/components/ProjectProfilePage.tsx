@@ -1,3 +1,6 @@
+import {useResidence} from './ResidenceLanding';
+import {ProfileFields} from './BangGuide';
+import {ArrivalTerms} from './ArrivalTerms';
 import {UnitBoard} from './UnitBoard';
 import {rentalProblem} from '../domain/rentalGuard';
 import {useRentalInventory} from './useRentalInventory';
@@ -345,11 +348,12 @@ export default function ProjectProfilePage({
   const [questionPhone, setQuestionPhone] = useState(profile?.phone || '');
   const [questionMessage, setQuestionMessage] = useState('');
 
+  const reference=useResidence(project.id,project.destinationId)?.item;
   const gallery = useMemo(() => {
     if (demo) return resolvePropertyGallery(project.id, project.area, project.destinationId, project.galleryImages);
-    const sources = [...(project.galleryImages || []), project.image].filter(Boolean);
+    const sources = [...(project.galleryImages || []), project.image,...(reference?.images??[])].filter(Boolean);
     return [...new Set(sources.map(src => resolveListingImage(src, project.area, project.destinationId)))];
-  }, [project, demo]);
+  }, [project, demo,reference]);
 
   // Fetch live units from Firestore subcollection
   useEffect(() => {
@@ -790,7 +794,7 @@ export default function ProjectProfilePage({
   ].filter(([,value]) => Boolean(value));
 
   const totalAvailableUnits = units.reduce(
-    (sum, u) => sum + Math.max(0, u.availableCount || 0),
+    (sum, u) => sum + (u.availabilityStatus==="available"?Math.max(0, u.availableCount || 0):0),
     0
   );
 
@@ -898,6 +902,9 @@ export default function ProjectProfilePage({
         </div>
       </div>
 
+      <nav className="flex gap-2 flex-wrap" aria-label={t('Разделы комплекса','Residence sections')}>
+        {[[ "project-available-units", t('Выбрать жильё','Choose a unit') ],['residence-info',t('О комплексе','Overview')],['residence-rules',t('Правила','House rules')],['residence-location',t('Расположение','Location')]].map(([id,label])=><button type="button" key={id} className="rounded-full bg-teal-50 text-teal-900 px-4 py-2 min-h-11 text-sm" onClick={()=>document.getElementById(id)?.scrollIntoView({block:'start'})}>{label}</button>)}
+      </nav>
       {/* SECTION 1: HERO MEDIA HUB (Photos + Video Walkthroughs) */}
       {(gallery.length > 0 || videos.length > 0) && <section className="space-y-3" aria-label={t('Фото и видео проекта', 'Project Media Hub')}>
         <div className="flex items-center justify-between gap-3">
@@ -1061,13 +1068,19 @@ export default function ProjectProfilePage({
         <div className={facts.length ? "lg:col-span-7 space-y-5" : "lg:col-span-12 space-y-5"}>
           <div>
             <h2 className="text-panel text-ink">
-              {t('О комплексе и проживании', 'About This Project & Living Standards')}
+              <span id="residence-info" className="scroll-mt-32"/>{t('О комплексе и проживании', 'About This Project & Living Standards')}
             </h2>
             <p className="text-sm text-[#424950] leading-relaxed mt-2">
               {project.description}
             </p>
           </div>
 
+          {reference&&<ProfileFields item={reference}/>}
+          <section id="residence-rules" className="scroll-mt-32 rounded-2xl border border-line p-4 space-y-2">
+            <h3 className="text-lg font-semibold">{t('Общие правила проживания','Property rules')}</h3>
+            {project.houseRules?.length?<ul className="space-y-2 list-disc pl-5">{project.houseRules.map((r,i)=><li key={i}>{r}</li>)}</ul>:<p>{t('Правила пока не опубликованы. Уточните их до бронирования.','Ask for house rules before booking.')}</p>}
+            <p className="text-sm text-muted">{t('Выберите жильё и дату заезда, чтобы проверить условия аренды.','Choose a unit and arrival date for rental terms.')}</p>
+          </section>
           {project.highlights && project.highlights.length > 0 && (
             <div className="bg-white border border-line rounded-2xl p-5 space-y-2.5">
               <h3 className="text-eyebrow text-brand">
@@ -1108,6 +1121,7 @@ export default function ProjectProfilePage({
             <h2 className="text-panel text-ink">
               {t('Что рядом', 'Location & Nearby Distances')}
             </h2>
+            <span id="residence-location" className="scroll-mt-32"/>
             {!!project.distances?.length && <p className="text-xs text-muted mt-1">
               {t(
                 'Нажмите на карточку — место появится на карте.',
@@ -1382,7 +1396,7 @@ export default function ProjectProfilePage({
           )}
 
           {/* Rate Term Switch */}
-          <div className="inline-flex bg-white border border-ink/[0.1] p-1 rounded-xl shrink-0">
+          <div className="inline-flex flex-wrap bg-white border border-ink/[0.1] p-1 rounded-xl">
             {project.dealModes?.includes('rent_long') && (
               <button
                 type="button"
@@ -2205,6 +2219,7 @@ export default function ProjectProfilePage({
                   />
                 </div>
 
+                {effectiveBookingMode!=='buy'&&selectedUnit&&<ArrivalTerms property={project} date={checkInDate} unitId={selectedUnit.id} nightly={effectiveBookingMode==='rent_short'}/>}
                 {effectiveBookingMode !== 'buy' && (
                   <CheckoutSettlementPanel
                     tone="light"

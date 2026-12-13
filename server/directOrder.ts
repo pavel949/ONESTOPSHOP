@@ -1,3 +1,4 @@
+import {rentalSnapshot} from '../src/domain/residenceTerms';
 import {touchPattern} from '../src/domain/attribution';
 import { isDeliveryPoint } from '../src/domain/deliveryPoint';
 import { isDemoDocument } from '../src/data/seedPaths';
@@ -195,6 +196,7 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
       holdExpiresAt = new Date(Date.parse(createdAt) + Number(minutes) * 60000).toISOString();
     }
     const order: DirectOrder = {
+      ...(source==='properties'?{rentalTerms:rentalSnapshot({rateCard:listing.rateCard,houseRules:listing.houseRules,unitSummaries:listing.unitSummaries??[]},date,body.unitId)}:{}),
       ...(holdExpiresAt ? {holdExpiresAt} : {}),
       ...(quote ? {rental:true,
         rentalKind: source === 'charters' && listing.category === 'yacht' ? 'yacht'

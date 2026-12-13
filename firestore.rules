@@ -518,7 +518,7 @@ service cloud.firestore {
           'calendarOwnership', 'calendarDecision', 'calendarReviewedAt', 'calendarReviewedBy', 'protectionGuaranteeActive', 'partnerConfirmationSlaHours',
           'appliedCommissionPct', 'commissionSource', 'verticalKey', 'platformCommission', 'providerPayout', 'currencyCode',
           'promoId', 'promoDiscountAmount',
-          'promoCode', 'paymentMethod', 'paymentReference', 'receiptNumber', 'cancellationReason',
+          'promoCode', 'paymentMethod', 'paymentReference', 'receiptNumber', 'cancellationReason', 'rentalTerms',
           'unitId', 'createdAt', 'updatedAt'
         ])
         && (!('unitId' in data) || data.unitId.matches('^[a-zA-Z0-9_-]{1,128}$'))
@@ -555,6 +555,7 @@ service cloud.firestore {
         && (!('paymentMethod' in data) || data.paymentMethod in ['card', 'promptpay_qr', 'apple_pay', 'bank_wire', 'manager_invoice'])
         && (!('paymentReference' in data) || (data.paymentReference is string && data.paymentReference.size() <= 128))
         && (!('receiptNumber' in data) || (data.receiptNumber is string && data.receiptNumber.size() <= 64))
+        && (!('rentalTerms' in data) || (data.rentalTerms is map && data.rentalTerms.size() <= 10 && data.rentalTerms.date == data.checkInDate))
         && (!('cancellationReason' in data) || (data.cancellationReason is string && data.cancellationReason.size() <= 300))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -1017,7 +1018,7 @@ service cloud.firestore {
         && data.pricePerNight is number && data.pricePerNight >= 0 && data.pricePerNight <= 250000
         && data.pricePerMonth is number && data.pricePerMonth >= 0 && data.pricePerMonth <= 2000000
         && data.salePrice is number && data.salePrice >= 0 && data.salePrice <= 500000000
-        && data.availableCount is number && data.availableCount >= 0 && data.availableCount <= 5000
+        && data.availableCount is int && data.availableCount >= 0 && data.availableCount <= 5000
         && data.availabilityStatus in ['available', 'reserved', 'sold']
         && (!('photos' in data) || (data.photos is list && data.photos.size() <= 10 && (data.photos.size() == 0 || data.photos[0] is string)))
         && (!('floorplanImage' in data) || (data.floorplanImage is string && data.floorplanImage.size() <= 500))

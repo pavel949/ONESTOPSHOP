@@ -1,3 +1,4 @@
+import {rentalSnapshot} from '../domain/residenceTerms';
 import { profilePhone } from '../domain/profilePhone';
 import {attribution} from '../domain/attribution';
 import { isDeliveryPoint, type DeliveryPoint } from '../domain/deliveryPoint';
@@ -2063,6 +2064,7 @@ export async function createPropertyComplex(params: {
   const stamp = Date.now();
   const propertyId = sanitizeId(`prop_${stamp}`);
 
+  if(units && units.length>20)throw Error('Use import for more than 20 units');
   const rawUnits =
     units && units.length > 0
       ? units.slice(0, 20)
@@ -2697,6 +2699,8 @@ export async function bookPropertyUnitRental(params: {
   const matches=(complex.unitSummaries||[]).filter(u=>params.unitId?u.unitId===params.unitId:u.name===unitName);
   if((complex.unitSummaries?.length||params.unitId)&&matches.length!==1)throw Error('Select a unique unit');
   const bookedUnit=matches[0];
+  const rentalTerms=rentalSnapshot(complex,checkInDate,bookedUnit?.unitId);
+  if(durationUnit==='days'&&safeCount<rentalTerms.minNights)throw Error('Below arrival minimum');
   if(rentalProblem(checkInDate,safeCount,durationUnit,bookedUnit?.unitId,bookedUnit,complex.rateCard?.dateOverrides))
     throw Error('Unit unavailable for this interval');
   const baseTotal =
@@ -2752,6 +2756,7 @@ export async function bookPropertyUnitRental(params: {
       status: initialStatus,
       checkInDate: clampStr(checkInDate || today, 32),
       notes: clampStr(notes, 1000),
+      rentalTerms,
       ...(bookedUnit?.unitId && isValidIdFormat(bookedUnit.unitId) ? { unitId: bookedUnit.unitId } : {}),
       ...(relatedBookingId ? { relatedBookingId: sanitizeId(relatedBookingId) } : {}),
       calendarOwnership,

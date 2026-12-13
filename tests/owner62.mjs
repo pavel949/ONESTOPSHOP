@@ -102,7 +102,7 @@ try {
     await btn('Добавить юнит').tap();
     await fillUnit('Studio B','50','950');
     await studio.getByRole('button',{name:/5. Тарифы/}).tap();
-    await studio.locator('select:has(option[value=unit_1])').selectOption('unit_1');
+    await studio.getByLabel('Область календаря').selectOption('unit_1');
     await btn('Следующий месяц').tap();
     await studio.locator('button[title*="/ night"]').first().tap();
     await studio.getByRole('button',{name:'Закрыть',exact:true}).tap();

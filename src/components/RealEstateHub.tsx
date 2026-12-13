@@ -1,3 +1,5 @@
+import ResidenceLanding,{useResidence} from './ResidenceLanding';
+import {ArrivalTerms} from './ArrivalTerms';
 import {Discover} from './Discover';
 import {SearchAssistance} from './SearchAssistance';
 import ProjectInteractiveMap from './ProjectInteractiveMap';
@@ -420,12 +422,14 @@ export default function RealEstateHub({
     [complexes, destinationId]
   );
 
+  const reference=useResidence(currentProjectId,destinationId);
+  const projectKey=reference?.linked??currentProjectId;
   const selectedFullProject = useMemo(
     () =>
       currentProjectId
-        ? complexes.find((c) => c.id === currentProjectId) || null
+        ? complexes.find((c) => c.id === projectKey && c.destinationId===destinationId) || null
         : null,
-    [complexes, currentProjectId]
+    [complexes, currentProjectId,projectKey,destinationId]
   );
 
   const defaultCheckIn = useMemo(
@@ -1154,9 +1158,11 @@ export default function RealEstateHub({
       ? resolvePropertyGallery(activeStay.id, activeStay.area, activeStay.destinationId)
       : [];
 
+  if(reference&&!selectedFullProject)return <div key={reference.item.id}><ResidenceLanding item={reference.item} back={()=>{setCurrentProjectId(null);setCurrentHubView('projects');window.scrollTo(0,0)}}/></div>;
   if (selectedFullProject) {
     return (
       <section
+        key={selectedFullProject.id}
         aria-label={t('О жилом комплексе', 'Residential Project Profile')}
         className="bg-white text-ink rounded-3xl p-5 md:p-7 border border-line shadow-[0_8px_30px_rgba(20,23,26,0.08)]"
       >
@@ -1412,7 +1418,7 @@ export default function RealEstateHub({
             className="min-h-11 rounded-full px-3 border border-[#E2E8E5] aria-pressed:bg-[#075E59] aria-pressed:text-white">{t('Бассейн','Pool')}</button>
           <button type="button" aria-pressed={minBedrooms>=2} onClick={()=>setMinBedrooms(minBedrooms>=2?0:2)}
             className="min-h-11 rounded-full px-3 border border-[#E2E8E5] aria-pressed:bg-[#075E59] aria-pressed:text-white">{t('2+ спальни','2+ beds')}</button>
-          {mapped.length>0 && <button type="button" aria-pressed={split} onClick={()=>setMapVisible(!split)}
+          {mapped.length>0 && <button type="button" aria-label={split?t("Скрыть карту","Hide map"):t("На карте","Map")} aria-pressed={split} onClick={()=>setMapVisible(!split)}
             className="ml-auto inline-flex gap-1 items-center min-h-11 text-[#075E59]"><MapPin size={16}/>{split?t('Скрыть карту','Hide map'):t('На карте','Map')+' · '+mapped.length}</button>}
         </div>
         <div id="stay-criteria" hidden={!editingStay}>
@@ -2470,17 +2476,7 @@ export default function RealEstateHub({
                         </h3>
                         <ul className="space-y-1.5 text-muted">
                           {(
-                            activeComplex?.houseRules || [
-                              t(
-                                'Уточните у координатора, можно ли заехать после 15:00.',
-                                'Check-in after 15:00 with on-island team greeting'
-                              ),
-                              t('Уточните, нужно ли выехать до 11:00.', 'Check-out before 11:00'),
-                              t(
-                                'Перед заездом узнайте, кто подаёт уведомление о вашем проживании (TM30).',
-                                'TM30 local registration handled automatically'
-                              ),
-                            ]
+                            activeComplex?.houseRules?.length ? activeComplex.houseRules : [t('Правила пока не опубликованы. Уточните их перед бронированием.', 'Please confirm house rules before booking.')]
                           ).map((rule) => (
                             <li key={rule}>· {rule}</li>
                           ))}
@@ -3060,6 +3056,7 @@ export default function RealEstateHub({
                         />
                       </div>
 
+                      {activeComplex&&modalActionMode!=='buy'&&<ArrivalTerms property={activeComplex} date={checkInDate} unitId={selectedUnit.id} nightly={modalActionMode==='rent_short'}/>}
                       <RentalCheckout
                         source={modalActionMode === 'buy' ? undefined : activeComplex ? 'properties' : 'stays'}
                         item={activeComplex ?? activeStay}

@@ -1,3 +1,4 @@
+import {ArrivalEditor} from './ArrivalTerms';
 import HostRatePreview from './HostRatePreview';
 import IcalImport from './IcalImport';
 import {RentalIntake} from './RentalIntake';
@@ -190,12 +191,7 @@ const UNIT_SAFETY_OPTIONS = [
   'Child Pool Fence',
 ];
 
-const DEFAULT_HOUSE_RULES = [
-  'Check-in after 15:00 · Self check-in or team greeting',
-  'Check-out before 11:00',
-  'No smoking inside indoor rooms',
-  'Passport copy required for local TM30 registration',
-];
+const DEFAULT_HOUSE_RULES: string[] = [];
 
 type StudioStep = 'scope_location' | 'project_details' | 'rules' | 'units' | 'rates_calendar' | 'media';
 
@@ -379,6 +375,7 @@ export default function AdminPropertyStudioModal({
   const [partnerConfirmationSlaHours, setPartnerConfirmationSlaHours] = useState<number>(4);
   const [commissionOverridePct, setCommissionOverridePct] = useState<string>('');
   const [featuredPriority, setFeaturedPriority] = useState<number>(0);
+  const [bookingWindows,setWindows]=useState<CalendarDateOverride[]>([]);
   const [dateOverrides, setDateOverrides] = useState<CalendarDateOverride[]>([]);
   const [calendarScopeUnitId, setCalendarScopeUnitId] = useState<string>('all');
   const [occupancyRate, setOccupancyRate] = useState(82);
@@ -445,7 +442,7 @@ export default function AdminPropertyStudioModal({
     if (initialComplex) {
       const inferredScope: ListingScope =
         initialComplex.listingScope ||
-        (initialComplex.propertyClass === 'resort' || initialComplex.propertyClass === 'hotel'
+        (initialComplex.propertyClass === 'hotel' ? 'hotel' : initialComplex.propertyClass === 'resort'
           ? 'full_resort'
           : initialComplex.propertyClass === 'villa' && (initialComplex.unitSummaries?.length || 1) <= 1
             ? 'standalone'
@@ -584,6 +581,7 @@ export default function AdminPropertyStudioModal({
           : ''
       );
       setFeaturedPriority(initialComplex.featuredPriority ?? 0);
+      setWindows(rc?.bookingWindows??[]);
       setDateOverrides(rc?.dateOverrides || []);
       setOccupancyRate(initialComplex.occupancyRate ?? 0);
 
@@ -763,6 +761,7 @@ export default function AdminPropertyStudioModal({
       setPartnerConfirmationSlaHours(4);
       setCommissionOverridePct('');
       setFeaturedPriority(0);
+      setWindows([]);
       setDateOverrides([]);
       setOccupancyRate(0);
       setGalleryImages([
@@ -816,6 +815,7 @@ export default function AdminPropertyStudioModal({
       prepBufferDays: Math.min(3, Math.max(0, Number(prepBufferDays) || 0)),
       cancellationPolicy,
       instantBook,
+      bookingWindows,
       dateOverrides,
     }),
     [
@@ -842,6 +842,7 @@ export default function AdminPropertyStudioModal({
       prepBufferDays,
       cancellationPolicy,
       instantBook,
+      bookingWindows,
       dateOverrides,
     ]
   );
@@ -933,6 +934,7 @@ export default function AdminPropertyStudioModal({
     instantBook: [instantBook, setInstantBook],
     calendarOwnership: [calendarOwnership, setCalendarOwnership],
     partnerConfirmationSlaHours: [partnerConfirmationSlaHours, setPartnerConfirmationSlaHours],
+    bookingWindows: [bookingWindows,setWindows],
     dateOverrides: [dateOverrides, setDateOverrides],
     calendarScopeUnitId: [calendarScopeUnitId, setCalendarScopeUnitId],
     occupancyRate: [occupancyRate, setOccupancyRate],
@@ -988,7 +990,7 @@ export default function AdminPropertyStudioModal({
   const handleSelectScope = (nextScope: ListingScope) => {
     setListingScope(nextScope);
     if (nextScope === 'standalone') {
-      if (propertyClass === 'condo' || propertyClass === 'resort' || propertyClass === 'hotel') {
+      if (propertyClass === 'resort' || propertyClass === 'hotel') {
         setPropertyClass('villa');
       }
       setTotalUnitsSpec(1);
@@ -998,7 +1000,7 @@ export default function AdminPropertyStudioModal({
       setPropertyClass('hotel');
       setOwnershipType('hotel_managed');
       setDealModes(['rent_short', 'rent_long']);
-      setLegal((l) => ({ ...l, rentalLicense: 'hotel_licensed', reviewedAt: undefined }));
+      // A hotel listing is not proof of a verified licence.
     } else if (nextScope === 'full_resort') {
       if (propertyClass !== 'resort') {
         setPropertyClass('resort');
@@ -1108,6 +1110,7 @@ export default function AdminPropertyStudioModal({
 
   const removeUnitRow = (index: number) => {
     if (units.length <= 1) return;
+    setWindows(prev=>removeCalendarUnit(units,index,prev));
     setDateOverrides(prev => removeCalendarUnit(units, index, prev));
     setCalendarScopeUnitId('all');
     setUnitPhotoDrafts({});
@@ -1208,6 +1211,12 @@ export default function AdminPropertyStudioModal({
       setFormError(t('Укажите район.', 'Select a district.'));
       return;
     }
+    if(isSingleUnitScope && (units.length!==1||units[0].availableCount>1)){
+      setStep('units');setFormError(t('Для одного объекта оставьте один вариант и количество 0 или 1. Для нескольких объектов выберите портфель.','One home requires a single row and quantity 0 or 1. Use a portfolio for multiple homes.'));return;
+    }
+    if((listingScope==='hotel')!==(propertyClass==='hotel')){
+      setStep('scope_location');setFormError(t('Для отеля выберите формат и тип «Отель».','Select Hotel for both scope and property type.'));return;
+    }
     if (!units.length || units.length > 20) {
       setStep('units');
       setFormError(t('Здесь можно добавить от 1 до 20 квартир, вилл или категорий номеров. Для большего количества используйте импорт.', 'Use 1–20 units in this editor. Use import for larger projects.'));
@@ -1217,6 +1226,9 @@ export default function AdminPropertyStudioModal({
       setStep('media');
       setFormError(t('Добавьте фото объекта или ссылку на фото, которая начинается с https://.', 'Upload a property photo or add an HTTPS photo link.'));
       return;
+    }
+    if(units.some(u=>(u.unitHouseRules?.length??0)>12||u.unitHouseRules?.some(r=>r.length>120))){
+      setStep('units');setFormError(t('До 12 правил на вариант, до 120 знаков в каждом.','Use up to 12 rules of 120 characters each.'));return;
     }
     const badUnit = invalidStudioUnit(units, supportsNightly, supportsMonthly, supportsSale);
     if (badUnit !== -1) {
@@ -1371,6 +1383,7 @@ export default function AdminPropertyStudioModal({
         ...(typeof u.wifiMbps === 'number' ? { wifiMbps: u.wifiMbps } : {}),
         ...(u.kitchenType ? { kitchenType: u.kitchenType } : {}),
         ...(u.unitAmenities?.length ? { unitAmenities: u.unitAmenities.slice(0, 20) } : {}),
+        ...(u.unitHouseRules?.length?{unitHouseRules:u.unitHouseRules.slice(0,12)}:{}),
         ...(u.safetyFeatures?.length ? { safetyFeatures: u.safetyFeatures.slice(0, 12) } : {}),
         pricePerNight: u.pricePerNight,
         pricePerMonth: u.pricePerMonth,
@@ -1748,6 +1761,7 @@ export default function AdminPropertyStudioModal({
                       onChange={(e) => setPropertyClass(e.target.value as PropertyClass)}
                       className="w-full px-3.5 py-2.5 bg-mist border border-line rounded-lg text-ink"
                     >
+                      {taxonomies?.propertyClasses?.length ? ['hotel','condo','villa','resort'].filter(id=>!taxonomies.propertyClasses.some(c=>c.id===id)).map(id=><option key={id} value={id}>{({hotel:t('Отель','Hotel'),villa:t('Вилла','Villa'),condo:t('Квартира','Condo'),resort:t('Курорт','Resort')} as Record<string,string>)[id]}</option>):null}
                       {taxonomies?.propertyClasses && taxonomies.propertyClasses.length > 0 ? (
                         taxonomies.propertyClasses.map((cls) => (
                           <option key={cls.id} value={cls.id}>
@@ -2554,11 +2568,11 @@ export default function AdminPropertyStudioModal({
                     <button
                       type="button"
                       onClick={addUnitRow}
-                      disabled={units.length >= 20}
+                      disabled={isSingleUnitScope || units.length >= 20}
                       className="px-3 py-1.5 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-40 text-white font-semibold inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>{t('Добавить юнит', 'Add Unit')}</span>
+                      <span>{isHotelScope?t('Добавить категорию номеров','Add room category'):t('Добавить юнит','Add unit')}</span>
                     </button>
                   </div>
                 </div>
@@ -2623,7 +2637,10 @@ export default function AdminPropertyStudioModal({
                         {isExpanded && (
                           <div className="px-4 pb-4 pt-2 border-t border-ink/[0.06] space-y-4">
                             {/* Row 1: Identity & Placement */}
-                            <div className="grid grid-cols-2 sm:grid-cols-12 gap-2.5">
+                            <label className="block text-sm">{t('Правила этого жилья или категории номеров · по одному на строку','Unit or room category rules · one per line')}
+                                <textarea rows={3} className="mt-1 p-3 rounded-xl border w-full bg-white" value={(unit.unitHouseRules??[]).join('\n')} onChange={e=>updateUnitRow(idx,{unitHouseRules:e.target.value.split('\n')})}/>
+                              </label>
+                              <div className="grid grid-cols-2 sm:grid-cols-12 gap-2.5">
                               <div className="col-span-2 sm:col-span-4">
                                 <label className="text-muted block mb-1">{t('Название варианта', 'Unit / Room Title')}</label>
                                 <input
@@ -2635,7 +2652,7 @@ export default function AdminPropertyStudioModal({
                                 />
                               </div>
                               <div className="sm:col-span-2">
-                                <label className="text-muted block mb-1">{t('Номер квартиры или виллы', 'Unit Code')}</label>
+                                <label className="text-muted block mb-1">{isHotelScope?t('Код категории','Category code'):t('Номер квартиры или виллы', 'Unit Code')}</label>
                                 <input
                                   type="text"
                                   value={unit.unitCode || ''}
@@ -2687,11 +2704,12 @@ export default function AdminPropertyStudioModal({
                                 />
                               </div>
                               <div className="sm:col-span-1">
-                                <label className="text-muted block mb-1">{t('Количество', 'Qty')}</label>
+                                <label className="text-muted block mb-1">{isHotelScope?t('Номеров этой категории','Rooms in category'):t('Количество', 'Qty')}</label>
                                 <input
                                   type="number"
                                   min={0}
                                   aria-label={t("Количество", "Quantity")}
+                                  max={isSingleUnitScope?1:5000}
                                   value={unit.availableCount}
                                   onChange={(e) => updateUnitRow(idx, { availableCount: Number(e.target.value) })}
                                   className="w-full px-2 py-2 bg-white border border-ink/[0.1] rounded-md font-mono text-ink"
@@ -3052,6 +3070,7 @@ export default function AdminPropertyStudioModal({
             {/* ================================================================= */}
             {step === 'rates_calendar' && (
               <div className="space-y-5">
+                {(supportsNightly||supportsMonthly)&&<ArrivalEditor units={units} rows={bookingWindows} change={setWindows}/>}
                 {(supportsNightly || supportsMonthly) && <HostRatePreview
                   units={units} bookings={bookings} propertyId={initialComplex?.id}
                   card={liveRateCardDraft} nightly={supportsNightly} monthly={supportsMonthly}
@@ -3532,9 +3551,9 @@ export default function AdminPropertyStudioModal({
                   activeScopeUnitId={calendarScopeUnitId}
                   onChangeScopeUnitId={setCalendarScopeUnitId}
                   onChangeOverrides={next => {
-                    if (dateOverrides.length >= 30 && next.some(n => !dateOverrides.some(o => o.id === n.id))) {
+                    if (next.length > 30 && next.length > dateOverrides.length) {
                       setFormError(t('В календаре уже 30 исключений. Чтобы добавить новое, удалите устаревшие.', '30 calendar exceptions reached. Remove expired entries first.'));
-                      return;
+                      return false;
                     }
                     setDateOverrides(next);
                   }}

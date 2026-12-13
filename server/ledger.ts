@@ -1,3 +1,4 @@
+import {arrivalTerms} from '../src/domain/residenceTerms';
 import {fullDuring,rentalProblem} from '../src/domain/rentalGuard';
 import { isDemoDocument } from '../src/data/seedPaths';
 import { paymentReference as normalizeReceipt } from '../src/domain/paymentReference';
@@ -296,6 +297,7 @@ async function bookingRuleViolation(inv: InvoiceDoc, tx?: FirebaseFirestore.Tran
   if (!range) return 'Invalid booking interval';
   if(rentalProblem(range.start,Number(b.durationMonths),b.durationUnit??'months',b.unitId,undefined,propertySnap.get('rateCard')?.dateOverrides))
     return 'Calendar closed or invalid interval';
+  if(b.durationUnit==='days' && range.days<arrivalTerms(propertySnap.get('rateCard'),range.start,b.unitId).minNights)return 'Below arrival minimum';
   const minDays = minAllowedStayDays(propertySnap.data()!.legal);
   if (range.days < minDays) return `Stay is shorter than the ${minDays}-day minimum for this property`;
 

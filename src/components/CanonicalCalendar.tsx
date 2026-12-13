@@ -6,12 +6,12 @@ import {
   Calendar as CalendarIcon,
   Lock,
   Unlock,
-  DollarSign,
   Trash2,
   CheckCircle,
 } from 'lucide-react';
 import { BookingRecord, CalendarDateOverride, PropertyRateCard } from '../types';
 import {
+  clearCalendarRange,
   buildBookedDatesMap,
   buildMonthGrid,
   diffDaysIso,
@@ -37,7 +37,7 @@ interface CanonicalCalendarProps {
   selectedCheckOut?: string;
   onSelectGuestRange?: (checkIn: string, checkOut: string) => void;
   // Host override editing props
-  onChangeOverrides?: (nextOverrides: CalendarDateOverride[]) => void;
+  onChangeOverrides?: (nextOverrides: CalendarDateOverride[]) => void | false;
   unitOptions?: Array<{ id: string; label: string }>;
   activeScopeUnitId?: string;
   onChangeScopeUnitId?: (unitId: string) => void;
@@ -75,7 +75,13 @@ export default function CanonicalCalendar({
   onChangeScopeUnitId,
 }: CanonicalCalendarProps) {
   const { lang, t } = useLanguage();
-  const { formatPrice } = useCurrency();
+  const { formatPrice, currency, convertFromUsd } = useCurrency();
+  const shortRate=(price:number)=>{
+    const value=convertFromUsd(price);
+    if(value<1000)return formatPrice(price);
+    const divisor=value>=1000000?1000000:1000;
+    return (value/divisor).toLocaleString(lang==='ru'?'ru':'en',{maximumFractionDigits:1})+(divisor===1000?'k':'M');
+  };
   const isLight = tone === 'light';
 
   const todayIso = useMemo(() => toIsoDate(new Date()), []);
@@ -98,6 +104,12 @@ export default function CanonicalCalendar({
 
   // Host override editor fields
   const [customRateInput, setCustomRateInput] = useState<string>(String(baseNightlyRate || 200));
+  const [adjust,setAdjust]=useState(false);
+  const [season,setSeason]=useState<CalendarDateOverride['seasonKey']>();
+  const [weekly,setWeekly]=useState('');
+  const [monthly,setMonthly]=useState('');
+  const seasons={green:t('Низкий','Low'),shoulder:t('Переходный','Shoulder'),high:t('Высокий','High'),peak:t('Пиковый','Peak')};
+  const invalidPrice=!customRateInput.trim()||!Number.isFinite(+customRateInput)||(adjust?(+customRateInput < -95||+customRateInput>500):+customRateInput<10)||[weekly,monthly].some(x=>!(+x>=0&&+x<=95));
   const [overrideLabel, setOverrideLabel] = useState<string>('');
 
   const effectiveUnitId =
@@ -188,6 +200,10 @@ export default function CanonicalCalendar({
 
     // Host mode: select single day or range to block/unblock/override price
     if (!rangeStart || (rangeStart && rangeEnd)) {
+      const current=getCanonicalDayInfo(iso,{baseNightlyRate,rateCard,unitId:effectiveUnitId});
+      setAdjust(false);
+      setCustomRateInput(String(current.priceUsd));
+      setWeekly('');setMonthly('');setSeason(undefined);setOverrideLabel('');
       setRangeStart(iso);
       setRangeEnd(null);
     } else {
@@ -210,18 +226,14 @@ export default function CanonicalCalendar({
     const existing = rateCard?.dateOverrides || [];
 
     if (action === 'reset') {
-      const cleaned = existing.filter((ov) => {
-        if (ov.id.startsWith('ical_')) return true;
-        const sameScope = (ov.unitId || 'all') === (effectiveUnitId || 'all');
-        const overlaps = !(ov.endDate < start || ov.startDate > end);
-        return !(sameScope && overlaps);
-      });
-      onChangeOverrides(cleaned);
+      const cleaned=clearCalendarRange(existing,start,end,effectiveUnitId);
+      if(onChangeOverrides(cleaned)===false)return;
       setRangeStart(null);
       setRangeEnd(null);
       return;
     }
 
+    if(action==='price'&&invalidPrice)return;
     const newOv: CalendarDateOverride = {
       id: `ov_${Date.now()}`,
       startDate: start,
@@ -231,12 +243,15 @@ export default function CanonicalCalendar({
         ? { blocked: true, label: overrideLabel.trim() || 'Host Blocked' }
         : {
             blocked: false,
-            nightlyRate: Math.max(10, Number(customRateInput) || baseNightlyRate || 150),
-            label: overrideLabel.trim() || 'Custom Rate',
+            ...(adjust?{adjustmentPct:+customRateInput}:{nightlyRate:Math.round(+customRateInput)}),
+            ...(weekly!==''?{weeklyPct:+weekly}:{}),
+            ...(monthly!==''?{monthlyPct:+monthly}:{}),
+            ...(season?{seasonKey:season}:{}),
+            label: overrideLabel.trim() || (season?seasons[season]:t('Особый тариф','Custom rate')),
           }),
     };
 
-    onChangeOverrides([...existing, newOv]);
+    if(onChangeOverrides([...existing, newOv])===false)return;
     setOverrideLabel('');
     setRangeStart(null);
     setRangeEnd(null);
@@ -279,10 +294,11 @@ export default function CanonicalCalendar({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full [&>select]:w-full [&>div]:max-w-full [&>div]:justify-between [&>div]:grow [&_button]:min-h-11 [&_button]:min-w-11">
-          {mode === 'host' && unitOptions && unitOptions.length > 1 && onChangeScopeUnitId && (
+          {mode === 'host' && unitOptions && unitOptions.length > 0 && onChangeScopeUnitId && (
             <select
+              aria-label={t('Область календаря','Calendar scope')}
               value={activeScopeUnitId}
-              onChange={(e) => onChangeScopeUnitId(e.target.value)}
+              onChange={(e) => {setRangeStart(null);setRangeEnd(null);onChangeScopeUnitId(e.target.value)}}
               className={
                 isLight
                   ? 'px-2.5 py-1.5 bg-white border border-ink/[0.14] rounded-lg text-[11px] text-ink'
@@ -322,8 +338,13 @@ export default function CanonicalCalendar({
                 isLight ? 'text-ink' : 'text-ink'
               }`}
             >
-              {monthLabel}
+              {monthLabel} · {currency}
             </span>
+            <button type="button" className="text-brand px-1 py-2 text-xs" onClick={()=>{
+              setViewMonth(Number(todayIso.slice(5,7))-1);
+              setViewYear(Number(todayIso.slice(0,4)));
+              inspect(todayIso);
+            }}>{t('Сегодня','Today')}</button>
             <button
               type="button"
               onClick={goNextMonth}
@@ -400,7 +421,7 @@ export default function CanonicalCalendar({
       <div className="min-h-10 rounded-xl bg-white px-3 py-2 text-sm text-ink" aria-live="polite">
         {inspected && cells.includes(inspected) ? (() => {
           const day = getCanonicalDayInfo(inspected, { baseNightlyRate, rateCard, unitId: effectiveUnitId, bookedMap, lockedNights, unitInventoryCount });
-          return <><time dateTime={inspected}>{inspected.split('-').reverse().join('.')}</time> · <strong>{day.status==='booked'?t('Забронировано','Booked'):day.status==='blocked'?t('Закрыто','Blocked'):formatPrice(day.priceUsd)+t(' за ночь',' per night')}</strong></>;
+          return <><time dateTime={inspected}>{inspected.split('-').reverse().join('.')}</time> · <strong>{day.status==='booked'?t('Забронировано','Booked'):day.status==='blocked'?t('Закрыто','Blocked'):formatPrice(day.priceUsd)+t(' за ночь',' per night')}</strong>{day.status==="available"&&day.label&&mode==="host"&&" · "+day.label}</>;
         })() : t('Выберите дату, чтобы увидеть тариф','Select a date to see the rate')}
       </div>
       {/* Day Grid */}
@@ -486,7 +507,7 @@ export default function CanonicalCalendar({
             >
               <span className="text-sm leading-none font-semibold tabular-nums">{dayNum}</span>
               <span
-                className={`text-[9px] leading-none font-mono truncate max-w-full ${
+                className={`text-[10px] leading-tight tabular-nums max-w-full break-all ${
                   isRangeEdge
                     ? isLight
                       ? 'text-white/95'
@@ -512,7 +533,7 @@ export default function CanonicalCalendar({
                   ? t('Бронь', 'Booked')
                   : info.status === 'blocked'
                     ? t('Закр.', 'Off')
-                    : formatPrice(info.priceUsd)}
+                    : shortRate(info.priceUsd)}
               </span>
             </button>
           );
@@ -550,24 +571,21 @@ export default function CanonicalCalendar({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-            <div className="sm:col-span-4 relative">
-              <DollarSign
-                className={`w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 ${
-                  isLight ? 'text-brand' : 'text-brand'
-                }`}
-              />
-              <input
-                type="number"
-                min={10}
-                value={customRateInput}
-                onChange={(e) => setCustomRateInput(e.target.value)}
-                placeholder={t('USD / ночь', 'USD / night')}
-                className={
-                  isLight
-                    ? 'w-full pl-7 pr-2.5 py-1.5 bg-mist border border-ink/[0.14] rounded-lg font-mono text-ink'
-                    : 'w-full pl-7 pr-2.5 py-1.5 bg-mist border border-line rounded-lg font-mono text-ink'
-                }
-              />
+            <div className="sm:col-span-12 grid grid-cols-2 gap-2 text-xs [&_input]:w-full [&_input]:border [&_input]:rounded-lg [&_input]:p-2 [&_label]:min-w-0">
+              <select className="min-w-0" aria-label={t('Сезон','Season')} value={season??''} onChange={e=>setSeason(e.target.value as CalendarDateOverride['seasonKey'])}>
+                <option value="">{t('Особые даты','Custom dates')}</option>
+                {Object.entries(seasons).map(([key,name])=><option key={key} value={key}>{name}</option>)}
+              </select>
+              <select className="min-w-0" aria-label={t('Расчёт цены','Pricing')} value={adjust?'pct':'fixed'} onChange={e=>{setAdjust(e.target.value==='pct');setCustomRateInput('')}}>
+                <option value="fixed">{t('Цена за ночь','Nightly rate')}</option><option value="pct">{t('Изменение, %','Adjustment, %')}</option>
+              </select>
+              <label className="col-span-2">{adjust?t('К сезонной цене с учётом выходных, от −95 до +500 %','Season/weekend adjustment, −95 to +500 %'):t('За ночь, USD (от 10)','Per night, USD (min 10)')}
+                <input type="number" step="any" value={customRateInput} onChange={e=>setCustomRateInput(e.target.value)}/>
+              </label>
+              <label>{t('От 7 ночей, %','7+ nights, %')}<input type="number" step="any" placeholder={t('По умолчанию','Default')} value={weekly} onChange={e=>setWeekly(e.target.value)}/></label>
+              <label>{t('От 28 ночей, %','28+ nights, %')}<input type="number" step="any" placeholder={t('По умолчанию','Default')} value={monthly} onChange={e=>setMonthly(e.target.value)}/></label>
+              {!invalidPrice&&!adjust&&<p className="col-span-2">{t('После округления за ночь','Rounded nightly rate')} · {formatPrice(Math.round(+customRateInput))}</p>}
+              <p className="col-span-2">{t('Скидка 0–95 % только на выбранные ночи. Новое правило заменяет предыдущее на этих датах. Закрытые даты остаются закрытыми. Сохраните объект после изменений.','Discount 0–95% on selected nights only. Latest rule replaces previous pricing. Closed nights stay closed. Save the listing after editing.')}</p>
             </div>
             <input
               type="text"
@@ -584,7 +602,7 @@ export default function CanonicalCalendar({
             <div className="sm:col-span-4 flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => applyHostOverride('price')}
+                disabled={invalidPrice} onClick={() => applyHostOverride('price')}
                 className={
                   isLight
                     ? 'flex-1 px-2.5 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-lg inline-flex items-center justify-center gap-1 cursor-pointer'
@@ -649,7 +667,9 @@ export default function CanonicalCalendar({
                     </span>
                   ) : (
                     <span className={`font-mono font-semibold ${isLight ? 'text-ochre' : 'text-brand'}`}>
-                      ${ov.nightlyRate}/nt
+                      {ov.adjustmentPct!=null?ov.adjustmentPct+'%':formatPrice(ov.nightlyRate??0)}
+                      {ov.weeklyPct!=null&&' · 7+ −'+ov.weeklyPct+'%'}
+                      {ov.monthlyPct!=null&&' · 28+ −'+ov.monthlyPct+'%'}
                     </span>
                   )}
                   {ov.label && (

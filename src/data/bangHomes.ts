@@ -12,6 +12,7 @@ function gallery(project: 'heritage' | 'legendary' | 'base') {
 
 export const homes: BangCard[] = [
   {
+    area:'Bangtao',
     id: 'the-title-heritage-bang-tao',
     name: 'The Title Heritage Bang-Tao',
     address: 'Boat Avenue area, Choeng Thale, Thalang, Phuket 83110',
@@ -45,6 +46,7 @@ export const homes: BangCard[] = [
     ],
   },
   {
+    area:'Bangtao',
     id: 'the-title-legendary-bang-tao',
     name: 'The Title Legendary Bang-Tao',
     address: '154 Soi Cherngtalay 14, Choeng Thale, Thalang, Phuket 83110',
@@ -78,6 +80,7 @@ export const homes: BangCard[] = [
     ],
   },
   {
+    area:'Bangtao',
     id: 'the-base-cherngtalay',
     name: 'THE BASE Cherngtalay',
     address: '310 Bandon-Cherngtalay Road, Choeng Thale, Thalang, Phuket 83110',

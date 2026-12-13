@@ -67,7 +67,7 @@ export const phuketHomes: (BangCard & { project: ProjectFacts })[] = [
           en: 'The site covers 6,497 m². The brochure lists 7,038 m² of common areas and 1,798 m² of pool space.',
         },
       ],
-      sources: [
+      sources: ['https://fantaseaplus.com/projects/capri-condo-bangtao',
         capri,
         'https://capri-residence.com/',
         'https://novasia.estate/en/projects/capri-residences/',
@@ -169,6 +169,7 @@ export const phuketHomes: (BangCard & { project: ProjectFacts })[] = [
         'В реестре MBK Guarantee и каталоге BKK Finder указана компания Millstone. В других описаниях встречается бренд X2 Resorts. Перед сделкой проверьте по документам, с кем вы заключаете договор.',
       developerDescriptionEn:
         'MBK Guarantee and BKK Finder list Millstone. Some descriptions also mention the X2 Resorts brand. Verify the contractual entity against the unit documents.',
+      buildingLabels:['Oceanstone'],
       specifications: { totalUnits: 84, buildings: 1, floors: 7 },
       minAreaSqm: 40,
       maxAreaSqm: 87,

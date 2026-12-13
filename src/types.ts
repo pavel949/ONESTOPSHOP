@@ -161,6 +161,7 @@ export interface BookingRecord {
   paymentMethod?: PaymentMethodId;
   paymentReference?: string;
   receiptNumber?: string;
+  rentalTerms?: ReturnType<typeof import('./domain/residenceTerms').rentalSnapshot>;
   cancellationReason?: string;
   /** Booked unit type (property bookings); the server checks capacity and stay length against it. */
   unitId?: string;
@@ -530,6 +531,11 @@ export interface ProjectFacilityGroup {
 }
 
 export interface CalendarDateOverride {
+  seasonKey?: 'green'|'shoulder'|'high'|'peak';
+  adjustmentPct?: number;
+  weeklyPct?: number;
+  monthlyPct?: number;
+  minNights?: number;
   id: string;
   startDate: string; // YYYY-MM-DD
   endDate: string; // YYYY-MM-DD (inclusive)
@@ -598,6 +604,7 @@ export interface PropertyRateCard {
   prepBufferDays?: number;
   cancellationPolicy?: 'flexible' | 'moderate' | 'strict' | 'non_refundable';
   instantBook?: boolean;
+  bookingWindows?: CalendarDateOverride[];
   dateOverrides?: CalendarDateOverride[];
 }
 

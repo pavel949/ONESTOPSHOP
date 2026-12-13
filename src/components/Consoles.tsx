@@ -1,3 +1,4 @@
+import {destinationDay} from '../domain/destinationClock';
 import {ListingSteps} from './ListingSteps87';
 import {listingSteps} from '../domain/listingSteps87';
 import {SlotIncidents} from './SlotIncidents';
@@ -438,6 +439,15 @@ export default function Consoles({
 
   const [arrival,setArrival]=useState('');
   const [propertyQuery,setPropertyQuery]=useState('');
+  const [hostSearch,setHostSearch]=useState('');
+  const [hostStatus,setHostStatus]=useState('');
+  const [tiles,setTiles]=useState(false);
+  const statusNames:Record<string,string>={approved:t('Одобрено','Approved'),pending:t('На проверке','Pending'),rejected:t('Нужны исправления','Changes requested')};
+  const portfolio=propertyComplexes.filter(p=>p.destinationId===activeDestinationId&&(isAdmin||currentUid&&p.ownerId===currentUid));
+  const visiblePortfolio=portfolio.filter(p=>(!hostStatus||p.approvalStatus===hostStatus)&&
+    [p.title,p.area,p.id,getPropertyDisplayCode(p)].join(' ').toLowerCase().includes(hostSearch.trim().toLowerCase()));
+  const questions=enquiries.filter(e=>currentUid&&e.targetOwnerId===currentUid);
+  const jumpTo=(id:string)=>document.getElementById(id)?.scrollIntoView({block:'center'});
   const rentals=propertyComplexes.filter(p=>p.destinationId===activeDestinationId&&(isAdmin||p.ownerId===currentUid)&&p.dealModes?.some(mode=>mode.startsWith('rent_')));
   const hostProperties=[...new Map<string,HostProperty>([...ownerStays,...rentals].map(p=>[p.id,p])).values()];
   const journal=hostBookings(bookings,hostProperties,activeDestinationId,isAdmin,currentUid);
@@ -936,6 +946,13 @@ Internal statement only. Not a tax receipt or proof of transfer.
             transition={{ duration: 0.16 }}
             className="grid grid-cols-1 lg:grid-cols-3 gap-6"
           >
+            <nav aria-label={t('Кабинет хозяина','Host tools')} className="lg:col-span-3 flex flex-wrap gap-2 text-sm text-brand [&_button]:rounded-full [&_button]:bg-mist [&_button]:px-3 [&_button]:py-3">
+              <button type="button" onClick={()=>showBookings(destinationDay(activeDestinationId),'arrival')}>{t('Заезды сегодня','Arrivals today')}</button>
+              <button type="button" onClick={()=>jumpTo('host-week')}>{t('Календарь','Calendar')}</button>
+              {onCreateComplex&&<button type="button" onClick={()=>jumpTo('host-listings')}>{t('Объявления','Listings')} · {portfolio.length}</button>}
+              <button type="button" onClick={()=>jumpTo('host-journal')}>{t('Бронирования','Bookings')}</button>
+              <button type="button" onClick={()=>jumpTo('host-messages')}>{t('Вопросы гостей','Guest questions')} · {questions.length}</button>
+            </nav>
             <div className="lg:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="bg-white p-5 border border-line rounded-xl">
                 <span className="text-xs text-muted block">{t('Объекты в управлении', 'Managed stays')}</span>
@@ -962,7 +979,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 <button type="button" className="text-xs underline text-teal-900" onClick={()=>{showBookings('','arrival');setChannel('direct')}}>{t('Оплата поставщику','Supplier payments')}</button>
               </div>
             </div>
-            <div className="lg:col-span-3 min-w-0" key={activeDestinationId}><HostBoard properties={hostProperties} orders={journal} destination={activeDestinationId} show={showBookings} refresh={onRefresh}/></div>
+            <div id="host-week" className="lg:col-span-3 min-w-0" key={activeDestinationId}><HostBoard properties={hostProperties} orders={journal} destination={activeDestinationId} show={showBookings} refresh={onRefresh}/></div>
 
             {/* Maintenance Work Orders */}
             <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-2">
@@ -1129,18 +1146,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
 
             {/* Property Listings & Seasonal Rate Manager */}
             {onCreateComplex && (
-              <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-3">
+              <div id="host-listings" className="min-w-0 bg-white border border-line p-4 rounded-xl space-y-4 lg:col-span-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <h3 className="text-card text-ink">
-                      {isAdmin
-                        ? 'Property Portfolio & Seasonal Rate Cards'
-                        : 'My Property Applications & Active Listings'}
+                      {t('Ваши объявления','Your listings')}
                     </h3>
                     <p className="text-xs text-muted mt-0.5">
-                      {isAdmin
-                        ? 'Add rental or sale properties with unique Property IDs, seasonal rates, and unit plans.'
-                        : 'Apply to list your villa or condo for rental or sale. Each property receives a unique Property ID and goes to Admin review.'}
+                      {t('Откройте редактор объекта, чтобы изменить фото, цены и доступность.', 'Edit a listing to manage photos, rates and availability.')}
                     </p>
                   </div>
                   <button
@@ -1153,20 +1166,28 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>
-                      {isAdmin ? 'Add Rental / Sale Property' : 'Apply to List Property'}
+                      {t('Добавить объект недвижимости','Add property')}
                     </span>
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
-                  {propertyComplexes
-                    .filter((p) => isAdmin || (currentUid && p.ownerId === currentUid))
-                    .map((prop) => (
+                <div className="flex flex-wrap gap-2">
+                  <input type="search" className="rounded-xl border p-3 min-w-0 flex-1 basis-48" aria-label={t('Поиск объявлений','Search listings')} placeholder={t('Название, район или код','Name, area or code')} value={hostSearch} onChange={e=>setHostSearch(e.target.value)}/>
+                  <select className="border rounded-xl p-2" aria-label={t('Статус объявления','Listing status')} value={hostStatus} onChange={e=>setHostStatus(e.target.value)}>
+                    <option value="">{t('Все статусы','All statuses')}</option>
+                    {Object.entries(statusNames).map(([id,name])=><option key={id} value={id}>{name}</option>)}
+                  </select>
+                  <button type="button" className="text-brand px-2" onClick={()=>setTiles(!tiles)}>{tiles?t('Список','List'):t('Плитка','Grid')}</button>
+                </div>
+                {!visiblePortfolio.length&&<p>{portfolio.length?t('Измените запрос или статус.','Try another search or status.'):t('Здесь появится ваш первый объект.','Your first listing will appear here.')}</p>}
+                <div className={tiles?'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs':'grid grid-cols-1 gap-3 text-xs'}>
+                  {visiblePortfolio.map((prop) => (
                       <div
                         key={prop.id}
                         className="p-4 bg-mist border border-line rounded-xl flex flex-col justify-between gap-3"
                       >
                         <div>
+                          {(prop.galleryImages?.[0]||prop.image)&&<img alt="" loading="lazy" src={prop.galleryImages?.[0]||prop.image} className={tiles?'w-full aspect-video object-cover rounded-xl mb-3':'float-left mr-3 w-20 h-20 rounded-xl object-cover'}/>}
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-mist border border-ink/[0.1] text-brand inline-flex items-center gap-1">
                               <Hash className="w-3 h-3" />
@@ -1181,14 +1202,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     : 'bg-rose-500/15 text-[#C53030]'
                               }`}
                             >
-                              {prop.approvalStatus}
+                              {statusNames[prop.approvalStatus]??prop.approvalStatus}
                             </span>
                           </div>
                           <span className="font-semibold text-sm text-ink block mt-2">
                             {prop.title}
                           </span>
-                          <span className="text-muted capitalize block text-[11px] mt-0.5">
-                            {prop.propertyClass} · {prop.area} · {Math.max(1, prop.unitSummaries.length)} plan(s)
+                          <span className="text-muted block mt-1">
+                            {prop.area} · {t('Планировок','Plans')} {prop.unitSummaries.length}
                           </span>
                           <span className="text-muted font-mono tabular-nums block mt-1">
                             {prop.minPricePerNight > 0 && `${formatPrice(prop.minPricePerNight)}/${t('ночь', 'nt')} `}
@@ -1417,8 +1438,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
             </div>
 
             {/* Direct Partner Inquiries Routed to This Owner */}
-            {enquiries.filter((e) => currentUid && e.targetOwnerId === currentUid).length > 0 && (
-              <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-3">
+            {currentUid && (
+              <div id="host-messages" className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-3">
+                {!questions.length&&<p>{t('Вопросов пока нет.','No questions yet.')}</p>}
                 <div>
                   <h3 className="text-card text-ink flex items-center gap-2">
                     <MessageSquare className="w-4 h-4 text-brand" />
@@ -1432,8 +1454,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   </p>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                  {enquiries
-                    .filter((e) => currentUid && e.targetOwnerId === currentUid)
+                  {questions
                     .map((enq) => {
                       const thread =
                         Array.isArray(enq.messages) && enq.messages.length > 0

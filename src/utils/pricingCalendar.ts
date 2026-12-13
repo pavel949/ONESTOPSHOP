@@ -1,7 +1,8 @@
+import {arrivalTerms} from '../domain/residenceTerms';
 import {stayRange} from '../domain/realEstate';
 import { BookingRecord, CalendarDateOverride, PropertyRateCard } from '../types';
 
-export type SeasonKey = 'peak' | 'high' | 'green';
+export type SeasonKey = 'peak' | 'high' | 'green' | 'shoulder';
 
 export interface CanonicalDayInfo {
   iso: string;
@@ -157,6 +158,17 @@ export function buildBookedDatesMap(params: {
  * Resolves the highest-priority override for a given ISO date and unitId.
  * Unit-specific overrides take precedence over property-wide overrides.
  */
+// Reset only the selected nights. Keep both tails and imported reservations.
+export function clearCalendarRange(entries: CalendarDateOverride[], start:string,end:string,unitId?:string) {
+  return entries.flatMap(ov=>{
+    if(ov.id.startsWith('ical_') || ov.unitId!==unitId || ov.endDate<start || ov.startDate>end)return [ov];
+    const tails:CalendarDateOverride[]=[];
+    if(ov.startDate<start)tails.push({...ov,endDate:addDaysToIso(start,-1)});
+    if(ov.endDate>end)tails.push({...ov,id:ov.id+'_'+end,startDate:addDaysToIso(end,1)});
+    return tails;
+  });
+}
+
 export function findOverrideForDate(
   overrides: CalendarDateOverride[] | undefined,
   iso: string,
@@ -168,6 +180,8 @@ export function findOverrideForDate(
   const imported = unitId && overrides.find(ov => ov.blocked && ov.unitId === unitId &&
     ov.id?.startsWith('ical_') && ov.startDate <= iso && iso <= ov.endDate);
   if (imported) return imported;
+  const closure=overrides.find(ov=>ov.blocked&&(!ov.unitId||ov.unitId===unitId)&&ov.startDate<=iso&&iso<=ov.endDate);
+  if(closure)return closure;
   let propertyWideMatch: CalendarDateOverride | null = null;
   for (let i = overrides.length - 1; i >= 0; i--) {
     const ov = overrides[i];
@@ -275,6 +289,10 @@ export function getCanonicalDayInfo(
       priceUsd = Math.round(override.nightlyRate);
       source = 'override';
     }
+    else if (typeof override.adjustmentPct==='number' && override.adjustmentPct>=-95 && override.adjustmentPct<=500) {
+      priceUsd=Math.max(1,Math.round(priceUsd*(100+override.adjustmentPct)/100));
+      source='override';
+    }
     if (override.blocked) {
       status = 'blocked';
     }
@@ -299,7 +317,7 @@ export function getCanonicalDayInfo(
     status,
     priceUsd,
     source,
-    season,
+    season:override?.seasonKey??season,
     label,
     bookingId,
     guestName,
@@ -386,7 +404,19 @@ export function calculateAirbnbStayQuote(params: {
     losDiscountPct = rateCard?.weeklyDiscountPct ?? 0;
   }
 
-  const losDiscountUsd = Math.round(subtotalUsd * (losDiscountPct / 100));
+  // The length of the entire stay qualifies each night. A local zero disables the tier.
+  const tier=safeNights>=28?'monthlyPct':safeNights>=7?'weeklyPct':null;
+  let customTier=false;
+  const losDiscountUsd = Math.round(nightlyBreakdown.reduce((sum,night)=>{
+    const local=tier?findOverrideForDate(rateCard?.dateOverrides,night.iso,unitId)?.[tier]:undefined;
+    const useLocal=typeof local==='number'&&local>=0&&local<=95;
+    if(useLocal)customTier=true;
+    return sum+night.priceUsd*(useLocal?local:losDiscountPct);
+  },0)/100);
+  if(customTier){
+    losDiscountPct=subtotalUsd?Math.round(losDiscountUsd*10000/subtotalUsd)/100:0;
+    losDiscountType=!losDiscountUsd?null:safeNights>=28?'monthly':'weekly';
+  }
   const afterLosSubtotal = Math.max(1, subtotalUsd - losDiscountUsd);
 
   // Early-bird or Last-minute promotional discount
@@ -429,8 +459,8 @@ export function calculateAirbnbStayQuote(params: {
     Math.round(subtotalUsd - losDiscountUsd - promoDiscountUsd + extraGuestFeeTotal + cleaningFee)
   );
 
-  const minNightsRequired = Math.max(1, rateCard?.minNights ?? 1);
-  const maxNightsAllowed = Math.max(minNightsRequired, rateCard?.maxNights ?? 365);
+  const minNightsRequired = arrivalTerms(rateCard,checkInDate,unitId).minNights;
+  const maxNightsAllowed = Math.max(1, rateCard?.minNights ?? 1, rateCard?.maxNights ?? 365);
   const advanceNoticeDays = Math.max(0, rateCard?.advanceNoticeDays ?? 0);
 
   return {
@@ -458,7 +488,7 @@ export function calculateAirbnbStayQuote(params: {
     aboveMaxNights: safeNights > maxNightsAllowed,
     violatesAdvanceNotice: daysUntilCheckIn < advanceNoticeDays,
     advanceNoticeDays,
-    seasonSummary: getSeasonForIso(checkInDate),
+    seasonSummary: nightlyBreakdown[0]?.season??getSeasonForIso(checkInDate),
   };
 }
 

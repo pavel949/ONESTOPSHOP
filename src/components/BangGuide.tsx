@@ -249,16 +249,16 @@ function Details({ item, close }: { item: BangCard; close: () => void }) {
               value={addressOf(item)}
             />
           )}
-          {linked && (
+          {item.project && (
             <button
               type="button"
               className="min-h-12 w-full rounded-xl bg-teal-900 text-white"
               onClick={() => {
                 close();
-                contact?.openProject?.(linked.propertyId);
+                contact?.openProject?.(linked?.propertyId??item.id);
               }}
             >
-              {item.project?.propertyClass === 'villa'
+              {!linked?t('Открыть страницу комплекса','Open full residence page'):item.project?.propertyClass === 'villa'
                 ? t('Виллы и предложения', 'Villas and offers')
                 : t('Квартиры и предложения', 'Units and offers')}
             </button>
@@ -380,7 +380,7 @@ export function BangGuide({
             key={row.id}
             type="button"
             data-offer-card="" className="group text-left flex flex-col min-w-0 rounded-3xl bg-white overflow-hidden border border-stone-200 hover:shadow-md focus-visible:outline-teal-800"
-            onClick={() => select(row)}
+            onClick={() => row.project && contact?.openProject?contact.openProject(row.id):select(row)}
           >
             <div
               className={
@@ -435,7 +435,7 @@ export function BangGuide({
   );
 }
 
-function ProfileFields({ item }: { item: BangCard }) {
+export function ProfileFields({ item }: { item: BangCard }) {
   const { lang, t } = useLanguage();
   const p = item.project;
   return (
@@ -511,7 +511,7 @@ function ProfileFields({ item }: { item: BangCard }) {
   );
 }
 
-function GuideRequest({ item }: { item: BangCard }) {
+export function GuideRequest({ item,intent }: { item: BangCard;intent?:"rent"|"buy" }) {
   const contact = React.useContext(GuideContact);
   const { t } = useLanguage();
   const [note, edit] = useState('');
@@ -527,7 +527,7 @@ function GuideRequest({ item }: { item: BangCard }) {
         )}
       </p>
     );
-  const subjectTitle = [item.name, item.supplier, item.area || 'Bang Tao']
+  const subjectTitle = [intent==='rent'?t('Аренда','Rent'):intent==='buy'?t('Покупка','Buy'):'',item.name, item.supplier, item.area || 'Bang Tao']
     .filter(Boolean)
     .join(' · ');
   return (
