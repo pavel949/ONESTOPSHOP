@@ -280,3 +280,19 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
     return { id, duplicate: false };
   });
 }
+
+// Only for the transaction keyed by (buyer, requestId). An ambiguous commit
+// must be checked with the same key. A persistent transport error stays a 503.
+export async function retryDirectWrite<T>(write: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await write();
+    } catch (error) {
+      const code = (error as {code?: number})?.code;
+      // gRPC CANCELLED, UNKNOWN, DEADLINE_EXCEEDED, ALREADY_EXISTS,
+      // ABORTED, INTERNAL and UNAVAILABLE. Do not retry business rejections.
+      if (attempt >= 2 || !code || ![1, 2, 4, 6, 10, 13, 14].includes(code)) throw error;
+      await new Promise(resolve => setTimeout(resolve, 100 * 2 ** attempt + Math.random() * 100));
+    }
+  }
+}

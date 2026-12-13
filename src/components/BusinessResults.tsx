@@ -1,3 +1,4 @@
+import {destinationZone} from '../domain/destinationClock';
 import {AgentPayments87} from "./AgentPayments87";
 import {CashCheck} from './CashCheck';
 import {PropertyReview} from './PropertyReview';
@@ -65,12 +66,12 @@ export default function BusinessResults({
       <div className="flex justify-between flex-wrap gap-2 items-center">
         <p role="status">
           {error ||
-            (data
+            (data && data.report.destination === destination
               ? 'Состояние реестров на ' +
                 new Date(data.report.asOf).toLocaleString('ru-RU', {
-                  timeZone: 'Asia/Bangkok',
+                  timeZone: destinationZone(destination),
                 }) +
-                ' · Пхукет'
+                ' · ' + destinationZone(destination)
               : 'Сверяем операции…')}
         </p>
         <button className={field} onClick={() => update((n) => n + 1)}>

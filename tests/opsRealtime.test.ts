@@ -12,7 +12,7 @@ test('OSS-06: open operator queues receive new orders beyond historical page lim
     host:'127.0.0.1',port:Number(address.split(':')[1]),rules:readFileSync('firestore.rules','utf8'),
   }});
   const seen = new Map<string,Set<string>>();
-  const queues=['bookings','invoices','enquiries'] as const;
+  const queues=['bookings','invoices','enquiries','serviceTickets','emergencyRequests'] as const;
   const uid='queue_admin';
   const db=env.authenticatedContext(uid,{email_verified:true,email:'admin@example.test'}).firestore() as unknown as Firestore;
   async function insert(first:number,count:number){
@@ -37,10 +37,16 @@ test('OSS-06: open operator queues receive new orders beyond historical page lim
   }
   let unsubscribe:undefined|(()=>void);
   try {
-    await insert(0,121);
+    await insert(0,80);
+    await insert(80,41);
+    let initialQueues:string[]|undefined;
     const record=(key:string)=>(rows:{id:string}[])=>seen.set(key,new Set(rows.map(r=>r.id).filter(id=>id.startsWith('ops_'))));
-    unsubscribe=subscribeUserOps(uid,true,{bookings:record('bookings'),invoices:record('invoices'),enquiries:record('enquiries')},db);
+    unsubscribe=subscribeUserOps(uid,true,{bookings:record('bookings'),invoices:record('invoices'),enquiries:record('enquiries'),
+      serviceTickets:record('serviceTickets'),emergencyRequests:record('emergencyRequests'),
+      opsSynced:ready=>{if(ready&&!initialQueues) initialQueues=[...seen.keys()]},
+    },db);
     await waitFor(121);
+    for(const key of queues.filter(k=>k!=='enquiries')) assert.ok(initialQueues?.includes(key),key+' missing at first ready');
     await insert(121,1);
     await waitFor(122);
     unsubscribe();

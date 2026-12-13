@@ -63,9 +63,9 @@ function mergedListener<T extends { id?: string }>(
       if (sync) retry();
       stop = onSnapshot(q, { includeMetadataChanges: true }, snap => {
         if (current !== generation) return;
-        ready[i] = !snap.metadata.fromCache;
-        sync?.(ready.every(Boolean));
+        ready[i] = !snap.metadata.fromCache && !(sync && snap.metadata.hasPendingWrites);
         if (!ready[i]) {
+          sync?.(false);
           if (sync) retry();
           return;
         }
@@ -74,6 +74,7 @@ function mergedListener<T extends { id?: string }>(
         delay = 4000;
         parts[i] = new Map(snap.docs.map(d => [d.id, { ...(d.data() as T), id: d.id }]));
         emit();
+        sync?.(ready.every(Boolean));
       }, error => {
         if (current !== generation) return;
         clearTimeout(timer);
@@ -116,13 +117,13 @@ export function subscribeUserOps(uid: string, isAdmin: boolean, set: OpsSetters,
   const synced=new Set<string>()
   const syncFor=(name:string)=>set.opsSynced?(ready:boolean)=>{
     if(ready)synced.add(name);else synced.delete(name)
-    set.opsSynced?.(synced.size===3)
+    set.opsSynced?.(synced.size===4)
   }:undefined
   add(isAdmin ? [all('bookings')] : [mine('bookings'), mine('bookings', 'stayOwnerId')], set.bookings, syncFor('bookings'));
   add(isAdmin ? [all('invoices')] : [mine('invoices'), mine('invoices', 'payeeId')], set.invoices, syncFor('invoices'));
   add(
     isAdmin ? [all('serviceTickets')] : [mine('serviceTickets'), mine('serviceTickets', 'providerOwnerId')],
-    set.serviceTickets
+    set.serviceTickets, syncFor('serviceTickets')
   );
   add(
     isAdmin ? [all('enquiries')] : [mine('enquiries'), mine('enquiries', 'targetOwnerId')],

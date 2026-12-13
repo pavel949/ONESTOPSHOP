@@ -1,3 +1,4 @@
+import type {CrmEntry} from './CrmOverview';
 import CommercialCRM from './CommercialCRM';
 import PortfolioRates from "./PortfolioRates";
 import {destinationDay} from '../domain/destinationClock';
@@ -400,6 +401,7 @@ export default function Consoles({
   const [savingVert, setSavingVert] = useState(false);
 
   const platformOwner=isAdmin&&auth.currentUser?.uid===currentUid&&isBootstrappedAdmin(auth.currentUser)
+  const [crmEntry,enterCrm]=useState<CrmEntry|undefined>(undefined);
   const [consoleView, setConsoleView] = useState<
     | 'contracts'|'tasks'|'costs'|'results'|'signals'
     | 'overview' | 'customers' | 'portfolio' | 'access' | 'content'
@@ -456,6 +458,7 @@ export default function Consoles({
   const jumpTo=(id:string)=>document.getElementById(id)?.scrollIntoView({block:'center'});
   const rentals=propertyComplexes.filter(p=>p.destinationId===activeDestinationId&&(isAdmin||p.ownerId===currentUid)&&p.dealModes?.some(mode=>mode.startsWith('rent_')));
   const hostProperties=[...new Map<string,HostProperty>([...ownerStays,...rentals].map(p=>[p.id,p])).values()];
+  React.useEffect(()=>{if(consoleView!=='crm')enterCrm(undefined)},[consoleView]);
   const journal=hostBookings(bookings,hostProperties,activeDestinationId,isAdmin,currentUid);
   const ownerBookings=journal.filter(b=>!b.directOrderId);
   const [event,setEvent]=useState<HostEvent>('arrival');
@@ -853,7 +856,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
           </div>
 
         {isAdmin&&currentUid&&<React.Suspense fallback={<p>Загрузка…</p>}>
-          {consoleView==='overview'&&<Operations uid={currentUid} reply={onAppendEnquiryMessage} ready={synced} destination={activeDestinationId} owner={platformOwner} go={setConsoleView} settings={settings}
+          {consoleView==='overview'&&<Operations enterCrm={entry=>{enterCrm(entry);setConsoleView('crm')}} uid={currentUid} reply={onAppendEnquiryMessage} ready={synced} destination={activeDestinationId} owner={platformOwner} go={setConsoleView} settings={settings}
             pending={[...pendingProviders,...pendingStays,...pendingProperties,...pendingComplexes,...pendingCharters,...pendingOfferings].filter(r=>r.destinationId===activeDestinationId).length}
             bookings={journal} openStay={b=>{
               setConsoleView('owner');
@@ -2725,7 +2728,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             transition={{ duration: 0.16 }}
             className="bg-white border border-line p-6 rounded-xl space-y-5"
           >
-            {isAdmin && currentUid && <CommercialCRM key={activeDestinationId+':'+currentUid} actor={currentUid}
+            {isAdmin && currentUid && <CommercialCRM entry={crmEntry} key={activeDestinationId+':'+currentUid} actor={currentUid}
               region={activeDestinationId} ready={queueReady} ops={synced}
               rows={enquiries} bookings={journal} invoices={invoices} leads={leads} tickets={tickets}
               profile={platformOwner?uid=>{focusClient(uid);setConsoleView('customers')}:undefined}

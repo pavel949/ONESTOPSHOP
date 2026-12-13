@@ -1,3 +1,4 @@
+import {CrmOverview,type CrmEntry} from './CrmOverview';
 import LaunchStatus from './LaunchStatus';
 import {addDaysToIso} from '../utils/pricingCalendar';
 import DailyInbox, { type QuickReply } from './DailyInbox';
@@ -252,6 +253,7 @@ export function Portfolio({
   );
 }
 export function Operations({
+  enterCrm,
   reply,
   uid,
   destination,
@@ -270,6 +272,7 @@ export function Operations({
   destination: string;
   reply?: QuickReply;
   uid: string;
+  enterCrm:(entry:CrmEntry)=>void;
   go: (s: Target) => void;
   bookings: BookingRecord[];
   openStay:(booking:BookingRecord)=>void;
@@ -317,7 +320,7 @@ export function Operations({
     [
       'Новые обращения',
       enquiries.filter(local).filter((e) => e.status === 'new').length,
-      'admin',
+      'crm',
     ],
     [
       'Согласовать даты',
@@ -355,7 +358,7 @@ export function Operations({
             <button
               key={caption}
               className="border-t border-white/15 py-3 flex items-center gap-3 text-left hover:underline"
-              onClick={() => go(target)}
+              onClick={() => target==='crm'?enterCrm('Новые'):go(target)}
             >
               <span
                 className={
@@ -373,6 +376,7 @@ export function Operations({
           ))}
         </div>
       </div>
+      {ready && <CrmOverview destination={destination} today={today} rows={enquiries} open={enterCrm}/> }
       {ready && <DailyInbox key={JSON.stringify([destination, uid])} destination={destination} rows={enquiries} reply={reply} open={()=>go('admin')}/>}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
         {(

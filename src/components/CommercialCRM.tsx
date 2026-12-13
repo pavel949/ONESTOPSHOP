@@ -51,6 +51,7 @@ type Contact = {
   contact: string;
 };
 type Props = {
+  entry?: import('./CrmOverview').CrmEntry;
   key?: string;
   actor: string;
   region: string;
@@ -244,9 +245,11 @@ export default function CommercialCRM(props: Props) {
     leads,
   } = props;
   const rows = props.rows.filter((r) => r.destinationId === region);
-  const [tab, select] = useState('Обращения'),
+  const direct =
+    props.entry && props.entry !== 'Новые' ? props.entry : undefined;
+  const [tab, select] = useState(direct ? 'Сделки' : 'Обращения'),
     [q, search] = useState(''),
-    [filter, choose] = useState('Все');
+    [filter, choose] = useState<string>(direct ?? 'Все');
   const [p, config] = useState<Pipeline>(initial),
     [options, edit] = useState<Pipeline | null>(null);
   const [deals, index] = useState<Record<string, Opportunity>>({}),
@@ -471,6 +474,7 @@ export default function CommercialCRM(props: Props) {
     if (tab === 'Обращения')
       return (
         <CrmCases
+          initialNew={props.entry === 'Новые'}
           rows={rows}
           ready={ready}
           open={open}

@@ -1,3 +1,4 @@
+import {hasPool,shortStayMatch} from '../src/domain/shortStaySearch';
 import { matchesSituation } from '../src/domain/arrivalSituations';
 import { LIFE_SITUATION_CATEGORIES } from '../src/components/LifeSituationsHub';
 import {activeFleet,groupMinimum,matchesVesselType,matchesStorefront,sortPrices,catalogServicePath} from '../src/domain/storefrontSearch';
@@ -66,7 +67,8 @@ const home = {
   maxGuests:4, bedrooms:2, ownershipType:'mixed_quota', instantBook:true, amenities:['pool'],
   minPricePerMonth:1500, minPricePerNight:140, projectedYield:6,
 };
-const rentals = catalog('RealEstateHub', ['filteredItems'], {
+const rentals = catalog('RealEstateHub', ['stayMatches','filteredItems'], {
+  shortStayMatch,hasPool,checkInDate:'2030-03-01',checkOutDate:'2030-03-31',bookings:[],
   unifiedItems:[
     {...home,id:'a'},
     {...home,id:'b',maxGuests:3,bedrooms:1,propertyClass:'condo',ownershipType:'leasehold',
@@ -74,7 +76,7 @@ const rentals = catalog('RealEstateHub', ['filteredItems'], {
     {...home,id:'c',dealModes:['rent_short'],minPricePerMonth:0,minPricePerNight:50},
     {...home,id:'d',dealModes:['buy_new'],minSalePrice:300000},
     {...home,id:'e',dealModes:['buy_assignment'],minSalePrice:180000},
-  ],
+  ].map(item=>({...item,kind:'complex',complex:{...item,destinationId:'phuket'}})),
   marketMode:'rent_long', searchArea:'', categoryTab:'all', guestsCount:1, minBedrooms:0,
   maxMonthlyBudget:0, ownershipFilter:'all', instantBookOnly:false, poolOnly:false, sortBy:'featured',
 });
@@ -84,7 +86,9 @@ cases('rentals', rentals, [
   ['monthly descending uses monthly price',{sortBy:'price_desc'},['b','a']],
   ['nightly ascending',{marketMode:'rent_short',sortBy:'price_asc'},['c','b','a']],
   ['monthly budget inclusive',{maxMonthlyBudget:1500},['a']],
-  ['below budget + missing monthly rate',{marketMode:'rent_short',maxMonthlyBudget:1499},[]],
+  ['nightly budget independent of missing monthly rate',{marketMode:'rent_short',maxMonthlyBudget:1499},['a','b','c']],
+  ['below monthly budget',{marketMode:'rent_long',maxMonthlyBudget:1499},[]],
+  ['below all nightly rates',{marketMode:'rent_short',maxMonthlyBudget:49},[]],
   ['guests at capacity',{guestsCount:4},['a']],
   ['guests above capacity',{guestsCount:5},[]],
   ['bedrooms minimum',{minBedrooms:2},['a']],

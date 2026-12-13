@@ -4,6 +4,7 @@ import { useLanguage } from '../i18n';
 import { needsAnswer } from '../domain/dailyInbox';
 
 export default function CrmCases({
+  initialNew = false,
   rows,
   open,
   ready,
@@ -12,6 +13,7 @@ export default function CrmCases({
   saved,
   showBooking,
 }: {
+  initialNew?: boolean;
   rows: CustomerEnquiry[];
   open: (id: string) => void;
   ready: boolean;
@@ -23,6 +25,7 @@ export default function CrmCases({
   const { t } = useLanguage();
   const [text, search] = useState('');
   const [list, view] = useState(false);
+  const [onlyNew, newOnly] = useState(initialNew);
   const [urgent, filter] = useState(false);
   const [answer, waiting] = useState(false);
   const stages = {
@@ -34,6 +37,7 @@ export default function CrmCases({
   const term = text.trim().toLowerCase();
   const found = rows.filter(
     (r) =>
+      (!onlyNew || r.status === 'new') &&
       (!urgent || r.urgency === 'urgent') &&
       (!answer || needsAnswer(r)) &&
       [
@@ -139,6 +143,14 @@ export default function CrmCases({
         <button
           type="button"
           className={pill}
+          aria-pressed={onlyNew}
+          onClick={() => newOnly(!onlyNew)}
+        >
+          {t('Только новые', 'New only')}
+        </button>
+        <button
+          type="button"
+          className={pill}
           aria-pressed={answer}
           onClick={() => waiting(!answer)}
         >
@@ -178,6 +190,7 @@ export default function CrmCases({
               search('');
               filter(false);
               waiting(false);
+              newOnly(false);
             }}
           >
             {t('Сбросить фильтры', 'Reset filters')}

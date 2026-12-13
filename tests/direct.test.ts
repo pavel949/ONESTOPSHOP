@@ -684,14 +684,20 @@ it('direct rental race: one confirmed hold and no double refund after deposit re
   await call('buyer','/create',request(),409);
   const override = db.doc('paymentPolicies/charters/items/'+listing.id);
   await override.set({ownerId:users.supplier.uid,recipient:'supplier'});
-  const attempts = await Promise.all(['buyer','other'].map(actor=>fetch(origin+'/api/ledger/direct/create',{
+  const payloads=[request(),request()];
+  const attempts = await Promise.all(['buyer','other'].map((actor,i)=>fetch(origin+'/api/ledger/direct/create',{
     method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+users[actor as Actor].token},
-    body:JSON.stringify(request())
+    body:JSON.stringify(payloads[i])
   })));
   assert.deepEqual(attempts.map(r=>r.status).sort(),[200,409]);
   const winner = attempts.findIndex(r=>r.ok);
   const {id} = await attempts[winner].json();
   const buyer = winner === 0 ? 'buyer' : 'other';
+  const replay=await call(buyer,'/create',payloads[winner]);
+  assert.equal(replay.id,id);
+  assert.equal(replay.duplicate,true);
+  await call(winner===0?'other':'buyer','/create',payloads[1-winner],409);
+  assert.equal((await db.collection('directOrders').where('listingId','==',listing.id).get()).size,1);
   await override.set({ownerId:users.supplier.uid,recipient:'platform'});
   await command('supplier',{id,action:'accept',depositUsd:30});
   await command(buyer,{id,action:'agreeDeposit',depositUsd:30});

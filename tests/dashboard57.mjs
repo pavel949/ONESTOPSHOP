@@ -22,9 +22,10 @@ try {
   batch.set(db.doc('admins/'+uid),{uid});
   batch.set(db.doc('appMeta/seedState'),{seeded:true});
   const common={userId:uid,destinationId:'phuket',clientName:'QA'};
-  for(const [i,pipelineStage] of ['lead','lead','contacted','negotiation','closed'].entries()){
+  for(const [i,stage] of ['a','a','b','c','won'].entries()){
     const id='qaLead'+i;
-    batch.set(db.doc('crmLeads/'+id),{id,...common,name:id,pipelineStage,lifecycleStage:'lead',dealSize:50});
+    batch.set(db.doc('enquiries/'+id),{id,...common,subjectTitle:id,status:'new',message:'Test',enquiryType:'service_enquiry',createdAtText:'2026-12-13'});
+    batch.set(db.doc('crmOpportunities/'+id),{...common,stage,amount:5000,currency:'USD',source:'',action:'',due:'',reason:'',assigned:'',note:'',rev:1});
   }
   for(const [i,status] of ['new','resolved','dispatched'].entries()){
     const id='qaSos'+i;
@@ -61,13 +62,14 @@ try {
     await choose.locator('option[value=commissions]').waitFor({state:'attached'});
     await choose.selectOption('crm');
     const check=async(key,value)=>p.getByText(key,{exact:true}).locator('..').getByText(value,{exact:true}).waitFor();
-    await p.getByText('qaLead4',{exact:true}).waitFor();
-    const leads=(await db.collection('crmLeads').get()).docs;
-    const counts=['lead','contacted','negotiation','closed'].map(stage=>leads.filter(doc=>doc.get('pipelineStage')===stage).length);
-    assert.ok(counts[0]>=2 && counts.slice(1).every(n=>n>=1));
-    assert.equal(counts.reduce((x,y)=>x+y,0),leads.length);
-    for(const [i,key] of ['Новые лиды','Квалифицированы','Оформление','Активный клиент'].entries()) await check(key,String(counts[i]));
-    console.log('PASS CRM',counts);
+    await p.getByRole('button',{name:'Сделки',exact:true}).click();
+    const sales=await db.collection('crmOpportunities').where('destinationId','==','phuket').get();
+    await p.getByText('Сделки · '+sales.size,{exact:true}).waitFor();
+    await choose.selectOption('overview');
+    const overview=p.getByRole('region',{name:'Сводка CRM'});
+    await overview.getByRole('button',{name:/Все сделки.*5/}).waitFor();
+    await overview.getByRole('button',{name:/Без следующего шага.*4/}).waitFor();
+    console.log('PASS CRM',sales.size);
     await choose.selectOption('dispatch');
     await p.getByText(/Экстренные обращения \(3\)/).waitFor();
     assert.match(await choose.locator('option[value=dispatch]').innerText(),/\(2\)/);

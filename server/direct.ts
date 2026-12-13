@@ -8,7 +8,7 @@ import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 import type { DirectAction, DirectCommand, DirectOrder } from '../src/domain/direct';
 import { ledgerDb, requireUser, isLedgerAdmin, settlementReady } from './ledger';
 import { setSupplierAvailability } from './supplierAvailability';
-import { createDirectOrder } from './directOrder';
+import { createDirectOrder, retryDirectWrite } from './directOrder';
 import { clientIp, createRateLimiter } from './security';
 
 const day = 86400000;
@@ -583,20 +583,8 @@ export function registerDirect(app: Express) {
         // Firestore may report contention at commit, after the availability read.
         // Re-read under the same idempotency key before reporting a conflict.
         const days=commissionDays();
-        for(let attempt=0; ;attempt++){
-          try{return res.json(await createDirectOrder(db,user.uid,req.body,days))}
-          catch(error){
-            const code=(error as {code?:number})?.code;
-            // A timed-out commit can have succeeded. Retry the identical request once,
-            // then preserve 503 for an unknown outcome rather than claiming a conflict.
-            if (code === 4 || code === 14) {
-              if (attempt) throw error;
-              continue;
-            }
-            if(code!==6 && code!==10)throw error;
-            if(attempt)throw new Failure(409);
-          }
-        }
+        const input = req.body;
+        return res.json(await retryDirectWrite(() => createDirectOrder(db,user.uid,input,days)));
       }
       if (op === 'action') return res.json(await apply(db, user.uid, await isLedgerAdmin(user), req.body));
       const role = req.query.role;

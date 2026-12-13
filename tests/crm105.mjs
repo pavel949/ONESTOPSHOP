@@ -123,6 +123,19 @@ try {
     await click('Сохранить');
     await p.getByText('Сделки · 2', { exact: true }).waitFor();
     await p.screenshot({ path: '/tmp/deals108.png' });
+    await click('Обзор');
+    const summary = p.getByRole('region', { name: 'Сводка CRM' });
+    await summary.getByRole('button', { name: /Все сделки.*2/ }).waitFor();
+    await db.doc('enquiries/OSS-C-1041').update({ status: 'closed' });
+    await p.getByRole('button', { name: /1.*Новые обращения/ }).click();
+    await p.getByText('Найдено · 1', { exact: true }).waitFor();
+    await click('Обзор');
+    await summary
+      .getByRole('button', { name: /Без следующего шага.*1/ })
+      .click();
+    await p.getByText('Сделки · 1', { exact: true }).waitFor();
+    await p.getByText('Группа на 10 человек', { exact: true }).waitFor();
+    console.log('PASS dashboard, server update and filtered CRM');
     await click('Уведомления');
     const opt = p.getByLabel('Получать рекламные предложения здесь');
     await opt.click();
