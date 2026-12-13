@@ -35,7 +35,7 @@ try {
     await panel.getByText(/Fast Track не влияет/).waitFor();
     await p.screenshot({path:'/tmp/help68.png'});
     console.log('PASS guest dial links and border guidance');
-    for(const [index,param,value] of [[0,'reMode','rent_short'],[1,'reMode','rent_long'],[2,'reMode','buy'],[3,'exp','sea_programs'],[4,'svc','auto_rental'],[5,'svc','fast_track'],[6,'svc','legal']]){
+    for(const [index,param,value] of [[0,'reMode','rent_short'],[1,'reMode','rent_long'],[2,'reMode','buy'],[3,'exp','sea_programs'],[4,'svc','auto_rental'],[5,'exp','restaurants'],[6,'svc','flowers'],[7,'svc','fast_track'],[8,'svc','legal']]){
       await open('home');
       const nav=p.getByRole('navigation',{name:'Быстрый выбор'});
       await nav.getByRole('button').nth(index).tap();

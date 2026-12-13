@@ -689,6 +689,7 @@ async function confirmTransfer(req: Request, res: Response) {
           }
         } else {
           if (col === 'catalogOfferings') {
+            checkTransfer(listing.verticalId !== 'restaurants', 'Restaurant requests are not payable');
             const category = (await tx.get(db.collection('catalogVerticals').doc(listing.verticalId))).data();
             checkTransfer(category?.isActive && (category.group === 'services') === service, 'Invalid catalog category');
             if (typeof category.commissionRate === 'number') override ??= Math.round(category.commissionRate * 1000) / 10;

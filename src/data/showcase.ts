@@ -1,5 +1,6 @@
 // Illustrative Phuket inventory. Prices in THB. Never convert to a bookable listing.
 export const groups = {
+  restaurants:['Рестораны','Restaurants','гость','guest'],
   cars: ['Авто', 'Cars', 'сутки', 'day'],
   bikes: ['Байки', 'Bikes', 'сутки', 'day'],
   flowers: ['Цветы', 'Flowers', 'заказ', 'order'],
@@ -37,6 +38,7 @@ function row(
   return { group, photo, ru, en, area, price, details, english, size, deposit };
 }
 export const samples = [
+  row('restaurants','c10','Морская кухня у пирса','Seafood by the pier','Rawai',750,'Средний чек · терраса · 17:00–22:00','Average spend · terrace · 17:00–22:00',6),
   row(
     'cars',
     'p00',

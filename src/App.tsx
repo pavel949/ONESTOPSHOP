@@ -3043,6 +3043,8 @@ function AppContent() {
                           ['buy',t('Купить жильё','Buy a home')],
                           ['sea_programs',t('Яхты и катамараны','Yachts & catamarans')],
                           ['auto_rental',t('Авто и байки','Cars & bikes')],
+                          ['restaurants',t('Рестораны','Restaurants')],
+                          ['flowers',t('Цветы','Flowers')],
                           ['fast_track','Fast Track'],
                           ['legal',t('Юридическая помощь','Legal help')],
                           ['sos',t('Экстренная помощь','Emergency help')],
@@ -3050,11 +3052,11 @@ function AppContent() {
                           <button key={key} type="button" className={'min-h-12 rounded-xl border p-2 text-sm font-semibold '+(key==='sos'?'bg-red-800 text-white':'bg-white text-teal-950 border-teal-900/15 hover:bg-teal-50')}
                             onClick={()=>{
                               if(key==='sos'){setShowSosModal(true);return}
-                              if(key==='sea_programs'){
+                              if(key==='sea_programs'||key==='restaurants'){
                                 setHeroExpSearch(null);
                                 setExperienceVerticalFilter(key);
                                 setActiveTab('experiences');
-                              }else if(key==='auto_rental'||key==='fast_track'||key==='legal'){
+                              }else if(key==='flowers'||key==='auto_rental'||key==='fast_track'||key==='legal'){
                                 setHeroServiceSearch(null);
                                 setServiceCategoryFilter(key);
                                 setActiveTab('services');

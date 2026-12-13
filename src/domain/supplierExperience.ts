@@ -31,6 +31,7 @@ export function buildExperience(draft: Draft, rows: Category[], destinationId: s
   const durationLabel = draft.durationLabel.trim();
   const description = draft.description.trim();
   if (!destinationId || !category || !experienceCategories(category).includes(subcategory) ||
+      (verticalId==='restaurants'&&pricingUnit!=='per_person')||(verticalId==='flowers'&&pricingUnit!=='per_visit')||
       !subcategory.trim() || subcategory.length > 80 || !pricingUnit ||
       !['per_trip', 'per_day', 'per_person', 'per_hour', 'per_visit', 'monthly'].includes(pricingUnit) ||
       priceAmount === '' || !Number.isInteger(priceAmount) || priceAmount < (form === 'quick' ? 10 : 1) || priceAmount > 1000000 ||

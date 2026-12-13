@@ -1,4 +1,5 @@
 export const photos: Record<string, string> = {
+  restaurants: 'c10',
   cars: 'p00',
   bikes: 'p04',
   flowers: 'p12',

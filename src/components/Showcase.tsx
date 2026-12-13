@@ -175,7 +175,7 @@ export function DemoMarket({ sea }: { sea: boolean }) {
       ? ' ≈ ' + formatPrice(n / ratesPerUsd.THB)
       : '');
   const tabs: Group[] = sea
-    ? ['sea_programs', 'islands', 'food_culture']
+    ? ['sea_programs', 'restaurants', 'islands', 'food_culture']
     : ['cars', 'bikes', 'flowers', 'home'];
   const [group, set] = useState(tabs[0]);
   const [query, search] = useState('');
@@ -227,7 +227,7 @@ export function DemoMarket({ sea }: { sea: boolean }) {
       {error && (
         <p>{t('Показаны исходные примеры', 'Showing default samples')}</p>
       )}
-      <div className="grid grid-cols-4 gap-2 mb-2">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2">
         {tabs.map((g) => (
           <button
             key={g}

@@ -54,8 +54,13 @@ export async function commitCrmReply(
   await runTransaction(ref.firestore, async (tx) => {
     const snapshot = await tx.get(ref);
     if (!snapshot.exists()) throw new Error('Enquiry unavailable');
+    let status=nextStatus;
+    if(snapshot.get('subjectTitle')?.startsWith('Table request · ')&&snapshot.get('status')==='scheduled'){
+      if(nextStatus==='scheduled')throw new Error('Already confirmed');
+      if(nextStatus!=='closed')status='scheduled';
+    }
     tx.update(ref, {
-      ...crmReplyPatch(snapshot.data() as Thread, message, nextStatus),
+      ...crmReplyPatch(snapshot.data() as Thread, message, status),
       updatedAt: serverTimestamp(),
     });
   });

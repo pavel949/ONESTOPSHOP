@@ -1,3 +1,4 @@
+import {LocalMarkets,TableDecision} from './LocalMarkets';
 import {CatalogIntake} from './CatalogIntake';
 import {ShowcaseEditor} from './Showcase';
 import {CategorySales} from './CategorySales';
@@ -1407,6 +1408,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               </div>
                             ))}
                           </div>
+                          <TableDecision item={enq} reply={onAppendEnquiryMessage}/>
                           {enq.status !== 'closed' && (onAppendEnquiryMessage || onReplyEnquiry) && (
                             <div className="flex gap-2 pt-1">
                               <input
@@ -1628,6 +1630,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               </div>
                             ))}
                           </div>
+                          <TableDecision item={enq} reply={onAppendEnquiryMessage}/>
                           {enq.status !== 'closed' && (onAppendEnquiryMessage || onReplyEnquiry) && (
                             <div className="flex gap-2 pt-1">
                               <input
@@ -2377,6 +2380,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               ))}
                             </div>
 
+                            <TableDecision item={enq} reply={onAppendEnquiryMessage}/>
                             {(onAppendEnquiryMessage || onReplyEnquiry) && enq.status !== 'closed' && (
                               <div className="space-y-2 pt-2 border-t border-[#14171A]/[0.06]">
                                 <input
@@ -3138,6 +3142,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
 
               <div className="space-y-3">
                 {isAdmin&&<CategorySales destination={activeDestinationId} {...{providers,catalogOfferings,catalogVerticals,charters,bookings,tickets,invoices}}/>}
+                {isAdmin&&onUpsertVertical&&<LocalMarkets rows={catalogVerticals} save={onUpsertVertical}/>}
                 {isAdmin&&<ShelfEditor verticals={catalogVerticals}/>}
                 {isAdmin&&<ShowcaseEditor/>}
                 {catalogButton}
@@ -3699,6 +3704,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   <fieldset disabled={savingExp || !experienceOptions.length}>
                     <PublisherTools scope="tour" draft={expDraft} summary={[expForm.title,destinationName,expForm.area,expForm.subcategory,formats.find(f=>f.id===expForm.offerType)?.[lang==='ru'?'ru':'en'],expForm.durationLabel,expForm.capacity+' '+t('мест','places'),'USD '+expForm.priceAmount+' / '+expForm.pricingUnit,expForm.description].join('\n')}/>
                   </fieldset>
+                    {expForm.verticalId==='restaurants'&&<p>{t('Название ресторана, средний чек за гостя в USD, максимум гостей за одним столом. В описании укажите адрес, часы и меню.','Enter restaurant name, average USD spend per guest and party limit. Include address, opening hours and menu in description.')}</p>}
+                    {expForm.verticalId==='flowers'&&<p>{t('Укажите состав букета, зону и срок доставки. Включите доставку в цену.','Describe stems, delivery area and lead time. Include delivery in price.')}</p>}
                   <fieldset hidden={expDraft.review} disabled={savingExp || expDraft.busy || !experienceOptions.length} className="min-w-0 space-y-3.5">
                     <CatalogIntake admin={isAdmin} apply={d=>setExpForm({...expForm,...d})}/>
                     <div>
@@ -3719,7 +3726,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           required
                           aria-label={t('Направление', 'Vertical')}
                           value={selectedExperience?.id ?? ''}
-                          onChange={(e) => setExpForm({ ...expForm, verticalId: e.target.value, subcategory: '' })}
+                          onChange={(e) => setExpForm({ ...expForm, verticalId: e.target.value, subcategory: '', pricingUnit:e.target.value==='restaurants'?'per_person':e.target.value==='flowers'?'per_visit':'' })}
                           className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                         >
                           <option value="" disabled>{t('Выберите', 'Choose')}</option>
@@ -3751,7 +3758,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         </select>
                       </label>
                       <label>{t('Единица цены', 'Pricing unit')}
-                        <select required value={expForm.pricingUnit}
+                        <select disabled={['restaurants','flowers'].includes(expForm.verticalId)} required value={expForm.pricingUnit}
                           onChange={e => setExpForm({ ...expForm, pricingUnit: e.target.value as OfferingPricingUnit })}
                           className="block w-full rounded-md border bg-[#FAF8F4] px-3 py-2 mt-1">
                           <option value="" disabled>{t('Выберите', 'Choose')}</option>
@@ -3812,7 +3819,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       />
                     </div>
-                    {!catalogService&&<OfferType value={expForm.offerType} onChange={offerType=>setExpForm({...expForm,offerType})}/>}
+                    {!catalogService&&expForm.verticalId!=='restaurants'&&<OfferType value={expForm.offerType} onChange={offerType=>setExpForm({...expForm,offerType})}/>}
                   </fieldset>
                   {!experienceOptions.length && <p role="alert">{t('Нет доступных направлений. Обратитесь к администратору.',
                     'No active categories. Contact the administrator.')}</p>}

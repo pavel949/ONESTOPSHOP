@@ -78,12 +78,14 @@ export const carPath:Path=[cars,rental,branch('fleet','Выбор модели',
 export const yachtPath:Path=[branch('sea_programs','Море и яхты','Sea & yachts'),branch('Private Yachts','Частные яхты','Private Yachts'),branch('charter','Аренда яхты','Yacht rental')];
 export const formats=[branch('private','Индивидуальная программа','Private experience'),branch('group','Групповая программа','Group experience'),branch('ticket','Входной билет','Admission ticket'),branch('lesson','Мастер-класс','Workshop')];
 export function experienceFormat(o:CatalogOffering) {
+  if(o.verticalId==='restaurants')return branch('table','Столик','Table');
   return formats.find(f=>f.id===o.offerType) ?? branch('standard','Программа','Experience');
 }
 export const privateYacht=(sub:string)=>['private yachts','частные яхты'].includes(sub.trim().toLowerCase());
 
 // Split broad legacy tracks without reassigning the supplier's stored vertical.
 export const tourRoots=[
+  branch('restaurants','Рестораны','Restaurants'),
   yachtPath[0],branch('islands','Острова','Island tours'),branch('shows_events','Шоу и билеты','Shows & tickets'),
   branch('food_culture','Гастрономия','Food'),branch('wellness_nature','Спа','Spa'),branch('nature','Природа','Nature'),
   branch('golf','Гольф','Golf'),branch('diving','Дайвинг','Diving'),

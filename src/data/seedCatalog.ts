@@ -1,3 +1,4 @@
+import {localMarkets} from '../domain/localMarkets';
 import { defaultPolicy } from '../domain/destinationPolicy';
 import { withSeedRu } from './seedRu';
 import {
@@ -2014,6 +2015,7 @@ export function enrichProjectWithDefaults(complex: PropertyComplex): PropertyCom
 
 export function buildSeedCatalogVerticals(): CatalogVertical[] {
   return [
+    ...localMarkets,
     {
       id: 'sea_programs',
       slug: 'sea_programs',

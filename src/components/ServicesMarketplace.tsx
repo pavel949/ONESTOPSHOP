@@ -75,6 +75,7 @@ import {
 import { enumLabel } from '../utils/enumLabels';
 
 export type ServicesFilterKey =
+  | 'flowers'
   | 'All'
   | `group:${ServiceGroupId}`
   | ServiceProvider['category'];
@@ -378,6 +379,7 @@ export default function ServicesMarketplace({
 
   const matchesOfferingFilter = (o:CatalogOffering) => {
     if(selectedCategory==='All')return true;
+    if(selectedCategory==='flowers')return offeringPath(o)[0].id==='flowers';
     if(['auto_rental','group:auto_rental'].includes(selectedCategory)&&['cars','bikes'].includes(offeringPath(o)[0].id))return true;
     const item=serviceNode(o);
     if(!item)return false;
@@ -459,7 +461,7 @@ export default function ServicesMarketplace({
     if (billingFilter === 'one_off' && isMonthlyProvider) return false;
 
     if (selectedCategory !== 'All') {
-      if (selectedCategory.startsWith('group:')) {
+      if(selectedCategory==='flowers'){if(servicePath(prov)[0].id!=='flowers')return false;}else if (selectedCategory.startsWith('group:')) {
         const grp = SERVICE_GROUPS_META.find((g) => `group:${g.id}` === selectedCategory);
         if (grp && !grp.categories.includes(prov.category)) return false;
       } else if (prov.category !== selectedCategory || (selectedCategory==='cleaning'&&servicePath(prov)[1].id!=='cleaning')) {
@@ -850,7 +852,7 @@ export default function ServicesMarketplace({
     <div className="space-y-4">
       {browse.header(destinationName)}
       {selectedCategory!=='All'&&<button className="min-h-11 underline" onClick={()=>setSelectedCategory('All')}>
-        {t('Все услуги','All services')} · {canonicalServiceCategories.find(c=>c.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']||SERVICE_GROUPS_META.find(g=>'group:'+g.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']} ×
+        {t('Все услуги','All services')} · {selectedCategory==='flowers'?t('Цветы','Flowers'):canonicalServiceCategories.find(c=>c.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']||SERVICE_GROUPS_META.find(g=>'group:'+g.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']} ×
       </button>}
 
       {policyNotice && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{policyChanged}</p>}
