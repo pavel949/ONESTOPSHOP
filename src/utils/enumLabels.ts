@@ -77,7 +77,7 @@ const LABELS: Record<string, [ru: string, en: string]> = {
   transfer: ['Трансфер', 'Transfer'],
   household: ['Хозяйство', 'Household'],
   business: ['Бизнес', 'Business'],
-  auto_rental: ['Прокат авто', 'Car rental'],
+  auto_rental: ['Аренда авто и байков', 'Car & motorbike rental'],
   developer: ['Застройщик', 'Developer'],
   // Distance / landmark categories
   beach: ['Пляж', 'Beach'],

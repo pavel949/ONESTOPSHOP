@@ -9,7 +9,7 @@ export function useListingClosed(id: string | undefined, date: string, days = 1)
   const key = id + '/' + date + '/' + days;
   useEffect(() => {
     if (!id || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) ||
-        !Number.isInteger(days) || days < 1 || days > 60) return;
+        !Number.isInteger(days) || days < 1 || days > 480) return;
     const prefix = inventoryResourceId(id) + '__';
     const last = new Date(Date.parse(date) + (days - 1)*86400000).toISOString().slice(0,10);
     return onSnapshot(query(collection(db,'inventoryLocks'),orderBy(documentId()),

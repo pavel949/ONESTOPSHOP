@@ -1,0 +1,36 @@
+PASS Firestore category artwork and preservation
+PASS admin vertical and shelf persist
+PASS admin creates vertical and publishes service
+PASS scooter category and three-day rental amount
+PASS guest services
+PASS guest services
+PASS guest experiences
+PASS emergency assistance links and arrival services
+PASS services empty
+PASS experiences empty
+PASS stays empty
+PASS investments empty
+PASS services published
+PASS category, subcategory, type, saved, area, date and price services
+PASS search and eight widths services
+PASS partner navigation services
+PASS experiences published
+PASS category, subcategory, type, saved, area, date and price experiences
+PASS search and eight widths experiences
+PASS partner navigation experiences
+PASS stays published
+PASS search and eight widths stays
+PASS partner navigation stays
+PASS investments published
+PASS search and eight widths investments
+PASS partner navigation investments
+PASS recommendations, popularity and AC repair path
+life66:ℹ tests 13
+life66:ℹ pass 13
+life66:ℹ fail 0
+domainend66:ℹ tests 201
+domainend66:ℹ pass 201
+domainend66:ℹ fail 0
+searchb66:ℹ tests 137
+searchb66:ℹ pass 137
+searchb66:ℹ fail 0

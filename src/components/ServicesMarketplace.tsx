@@ -1,3 +1,4 @@
+import {stayRange} from '../domain/realEstate';
 import {destinationDay} from '../domain/destinationClock';
 import {useShelf} from './Shelf';
 import {activeFleet,catalogServicePath,matchesStorefront,sameFleetQuote,sortPrices,type ServiceSort} from '../domain/storefrontSearch';
@@ -217,10 +218,12 @@ export default function ServicesMarketplace({
   const { formatPrice, currency } = useCurrency();
   const rails = usePaymentRails();
   const providerPolicy = usePaymentPolicy('serviceProviders');
+  const mobilityPolicy=usePaymentPolicy('mobility');
+  const isVehicle=(item:CatalogOffering)=>catalogVerticals.some(v=>v.isActive&&v.id===item.verticalId&&v.group==='mobility');
   const catalogPolicy = usePaymentPolicy('catalogOfferings');
   const [policyNotice, setPolicyNotice] = useState(false);
   const options = (item: ServiceProvider | CatalogOffering) => 'verticalId' in item
-    ? servicePaymentOptions(catalogPolicy(item), item.managedByInHouseTeam)
+    ? servicePaymentOptions(isVehicle(item)?mobilityPolicy(item):catalogPolicy(item), item.managedByInHouseTeam)
     : servicePaymentOptions(providerPolicy(item));
   const policyChanged = t('Способ оплаты изменился или недоступен. Проверьте заказы в профиле, затем выберите доступный вариант.',
     'Payment options changed or are unavailable. Check your orders in your profile before choosing an available option.');
@@ -236,6 +239,7 @@ export default function ServicesMarketplace({
   };
   const paymentActions = (item: ServiceProvider | CatalogOffering, title: string, unit: string) => {
     const catalog = 'verticalId' in item;
+    if('verticalId' in item && isVehicle(item))return <button type="button" className="min-h-11 rounded-xl bg-teal-900 text-white px-4 text-sm font-semibold" onClick={()=>handleOpenOfferingBooking(item)}>{t('Оформить аренду','Book rental')}</button>;
     const platform = options(item).platform && (!catalog || !!onBookOffering);
     const supplier = directAllowed(item);
     if (!platform && !supplier) return (
@@ -299,14 +303,21 @@ export default function ServicesMarketplace({
   const [bookingForProvider, setBookingForProvider] = useState<ServiceProvider | null>(null);
   const [bookingForOffering, setBookingForOffering] = useState<CatalogOffering | null>(null);
   const [bookingForCar, setBookingForCar] = useState<CharterListing | null>(null);
+  const today=destinationDay(destinationId);
+  const vehicle=bookingForOffering&&isVehicle(bookingForOffering)?bookingForOffering:null;
+  const [units,setUnits]=useState(1);
+  const qty=vehicle?units:1;
+  const unit=vehicle?.pricingUnit;
+  const maxUnits=unit==='monthly'?12:unit==='per_day'?60:unit==='per_hour'?24:unit==='per_person'?Math.min(60,vehicle!.capacity):1;
+  const duration=unit==='monthly'?stayRange(targetDate,qty,'months')?.days:unit==='per_day'?qty:1;
+  const invalidRental=!!vehicle&&(!duration||!Number.isInteger(qty)||qty<1||qty>maxUnits||targetDate<today);
   const closed = useListingClosed(bookingForCar?.id || bookingForProvider?.id || bookingForOffering?.id,
-    targetDate, bookingForCar ? carRentalDays : 1);
+    targetDate, bookingForCar ? carRentalDays : invalidRental?1:duration??1);
   const [submittedReference, setSubmittedReference] = useState<string | null>(null);
   const [bookingError, setBookingError] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>('bank_wire');
   const [checkoutReady, setCheckoutReady] = useState(false);
   const checkoutLock = React.useRef(false);
-  const today=destinationDay(destinationId);
   const [promoCode, setPromoCode] = useState('');
   const [submittingPayment, setSubmittingPayment] = useState(false);
 
@@ -367,6 +378,7 @@ export default function ServicesMarketplace({
 
   const matchesOfferingFilter = (o:CatalogOffering) => {
     if(selectedCategory==='All')return true;
+    if(['auto_rental','group:auto_rental'].includes(selectedCategory)&&['cars','bikes'].includes(offeringPath(o)[0].id))return true;
     const item=serviceNode(o);
     if(!item)return false;
     if(selectedCategory.startsWith('group:'))return SERVICE_GROUPS_META.some(g=>'group:'+g.id===selectedCategory&&g.categories.includes(item.category));
@@ -417,7 +429,8 @@ export default function ServicesMarketplace({
   const platformItem = bookingForOffering ?? bookingForProvider;
   const currentPlatform = platformItem && (bookingForOffering ? scopedOfferings : scopedProviders)
     .find(item => item.id === platformItem.id);
-  const canSubmitPlatform = !platformItem || !!(currentPlatform && options(currentPlatform).platform &&
+  const canSubmitPlatform = !platformItem || !!(currentPlatform && (vehicle||options(currentPlatform).platform) &&
+    (!bookingForOffering||('verticalId' in currentPlatform&&currentPlatform.verticalId===bookingForOffering.verticalId&&currentPlatform.pricingUnit===bookingForOffering.pricingUnit&&currentPlatform.capacity===bookingForOffering.capacity)) &&
     currentPlatform.priceAmount === platformItem.priceAmount && currentPlatform.ownerId === platformItem.ownerId);
   const platformAllowed = React.useRef(canSubmitPlatform);
   React.useLayoutEffect(() => {
@@ -524,6 +537,7 @@ export default function ServicesMarketplace({
     setBookingForProvider(null);
     setBookingForCar(null);
     setTargetDate(quickDate || new Date(Date.parse(today)+3*86400000).toISOString().slice(0,10));
+    setUnits(1);
     setBookingForOffering(offering);
     setOrderNotes('');
     setPromoCode('');
@@ -577,7 +591,7 @@ export default function ServicesMarketplace({
 
   const handleConfirmBooking = async () => {
     setBookingError(null);
-    if (closed || !canSubmitPlatform || checkoutLock.current || submittingPayment || !checkoutReady || loading) return;
+    if (invalidRental || (vehicle&&!options(vehicle).platform) || closed || !canSubmitPlatform || checkoutLock.current || submittingPayment || !checkoutReady || loading) return;
     if (bookingForCar && !sameFleetQuote(bookingForCar,localCars)){
       setBookingError(t('Автомобиль или тариф изменился. Выберите автомобиль заново.','Availability or pricing changed. Select the vehicle again.'));
       return;
@@ -658,19 +672,19 @@ export default function ServicesMarketplace({
       try {
         const vert = catalogVerticals.find((v) => v.id === bookingForOffering.verticalId);
         const payment = await verifyAndConfirmPayment({
-          grossAmountUsd: bookingForOffering.priceAmount,
+          grossAmountUsd: bookingForOffering.priceAmount*qty,
           paymentMethod,
           itemTitle: bookingForOffering.title,
           promoCode,
           promoDiscountPct: promoPct,
           customerEmail: profile?.email,
-          referenceType: 'service_offering',
+          referenceType: vehicle?'experience_offering':'service_offering',
         });
         if (!platformAllowed.current) throw new Error('policy_changed');
         await onBookOffering({
           offering: bookingForOffering,
           vertical: vert,
-          quantity: 1,
+          quantity: qty,
           scheduledDate: targetDate,
           notes: fullOrderNotes,
           relatedBookingId: linkedBooking,
@@ -1417,8 +1431,8 @@ export default function ServicesMarketplace({
             >
               <div className="px-6 py-4 bg-[#FAF8F4] border-b border-[#14171A]/[0.08] flex items-center justify-between">
                 <span className="font-display font-semibold text-sm text-[#14171A]">
-                  {bookingForCar
-                    ? t('Бронирование авто', 'Request a vehicle')
+                  {bookingForCar||vehicle
+                    ? t('Прокат транспорта', 'Request a vehicle')
                     : bookingForOffering
                       ? t('Вызов нашей команды', 'Request a service')
                       : t('Заказ услуги', 'Request a service')}
@@ -1517,6 +1531,11 @@ export default function ServicesMarketplace({
                       />
                       {closed && <p role="alert" className="text-red-700">{t('Выбранные даты недоступны. Укажите другие.', 'Dates unavailable. Choose different dates.')}</p>}
                     </div>
+                    {vehicle&&maxUnits>1&&<label className="text-xs">
+                      {unit==='monthly'?t('Месяцев','Months'):unit==='per_person'?t('Пассажиров','Passengers'):unit==='per_hour'?t('Часов','Hours'):t('Количество дней','Rental days')}
+                      <input className="block w-full rounded-xl border p-3" type="number" min={1} max={maxUnits} value={units||''} onChange={e=>setUnits(Number(e.target.value))}/>
+                      {invalidRental&&<span role="alert">{t('Допустимо от 1 до ','Enter 1 to ')}{maxUnits}</span>}
+                    </label>}
                     {bookingForCar && (
                       <div className="space-y-1.5">
                         <label className="text-xs font-medium text-[#5E666E] block">
@@ -1586,17 +1605,20 @@ export default function ServicesMarketplace({
                     />
                   </div>
 
-                  {platformItem && <p className="rounded-xl bg-teal-50 p-3 text-xs text-teal-950">
+                  {vehicle&&!invalidRental&&<output data-testid="rental-quote" className="block rounded-xl bg-teal-50 p-3 text-sm text-teal-950">
+                    {t('Аренда до скидок','Rental before discounts')} · {formatPrice(vehicle.priceAmount)} × {qty} = <strong>{formatPrice(vehicle.priceAmount*qty)}</strong>
+                  </output>}
+                  {platformItem && !vehicle && <p className="rounded-xl bg-teal-50 p-3 text-xs text-teal-950">
                     {t('Получатель оплаты — платформа. Не переводите деньги поставщику отдельно.',
                       'Pay the platform. Do not pay the supplier separately.')}
                   </p>}
                   <RentalCheckout
-                    source={bookingForCar ? 'charters' : undefined} item={bookingForCar}
+                    source={bookingForCar?'charters':vehicle?'mobility':undefined} item={bookingForCar??vehicle} durationUnit={unit==='monthly'?'months':'days'}
                     buyerId={profile?.userId} signedIn={isAuthenticated} onSignIn={onRequireAuth}
                     busy={submittingPayment || !!loading}
-                    date={targetDate} quantity={carRentalDays} notes={fullOrderNotes}
-                    amountUsd={bookingForCar ? charterGrossUsd(bookingForCar, carRentalDays) : 0}
-                    invalid={closed || !!bookingForCar && carRentalDays > 0 && carRentalDays <= 60 && findDateRangeOverlap({
+                    date={targetDate} quantity={vehicle?qty:carRentalDays} notes={fullOrderNotes}
+                    amountUsd={vehicle?vehicle.priceAmount*qty:bookingForCar ? charterGrossUsd(bookingForCar, carRentalDays) : 0}
+                    invalid={invalidRental||!canSubmitPlatform||closed || !!bookingForCar && carRentalDays > 0 && carRentalDays <= 60 && findDateRangeOverlap({
                       bookings: userBookings, targetId: bookingForCar.id, startDate: targetDate, daysOrNights: carRentalDays
                     }).hasConflict}
                   >
@@ -1606,7 +1628,7 @@ export default function ServicesMarketplace({
                       bookingForCar
                         ? charterGrossUsd(bookingForCar, carRentalDays)
                         : bookingForOffering
-                          ? bookingForOffering.priceAmount
+                          ? bookingForOffering.priceAmount*qty
                           : bookingForProvider?.priceAmount || 0
                     }
                     paymentMethod={paymentMethod}
@@ -1632,7 +1654,7 @@ export default function ServicesMarketplace({
                     <button
                       type="button"
                       onClick={() => void handleConfirmBooking()}
-                      disabled={closed || loading || submittingPayment || !checkoutReady || !canSubmitPlatform}
+                      disabled={invalidRental || closed || loading || submittingPayment || !checkoutReady || !canSubmitPlatform}
                       className="px-4 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl cursor-pointer disabled:opacity-60"
                     >
                       {loading || submittingPayment

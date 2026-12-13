@@ -1,3 +1,4 @@
+import {CategoryArt} from './CategoryArt';
 import {destinationDay} from '../domain/destinationClock';
 import { arrivalSituations, matchesSituation } from '../domain/arrivalSituations';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -1290,12 +1291,7 @@ export default function LifeSituationsHub({
           }`}
         >
           <div className="flex items-center justify-between">
-            <Icon
-              className={`w-10 h-10 p-2 rounded-xl bg-gradient-to-br from-amber-200/30 via-teal-400/10 to-sky-200/25 ${
-                isActive ? 'text-white' : isSosCat ? 'text-[#C53030]' : 'text-[#0F4C4C]'
-              }`}
-              strokeWidth={1.75}
-            />
+            <CategoryArt id={cat.id} small/>
             <span
               className={`text-[11px] font-mono font-semibold ${
                 isActive ? 'text-white/80' : 'text-[#7C848D]'

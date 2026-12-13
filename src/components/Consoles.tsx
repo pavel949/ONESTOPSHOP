@@ -1,3 +1,4 @@
+import {CategorySales} from './CategorySales';
 import {ShelfEditor,VerticalEditor} from './Shelf';
 import HostBoard from './HostBoard';
 import {hostBookings,hostEvent,type HostEvent,type HostProperty} from '../domain/HostSchedule';
@@ -324,7 +325,7 @@ export default function Consoles({
   const [savingExp, setSavingExp] = useState(false);
   const [expFormMsg, setExpFormMsg] = useState<string | null>(null);
   const [catalogService,setCatalogService]=useState(false);
-  const catalogServices=catalogVerticals.filter(v=>v.isActive&&v.group==='services');
+  const catalogServices=catalogVerticals.filter(v=>v.isActive&&(v.group==='services'||v.group==='mobility'));
   const catalogDraft=usePublisherDraft([currentUid,activeDestinationId,'catalogService'],{...emptyExperience,image:'',offerType:''});
   const tourDraft = usePublisherDraft([currentUid,activeDestinationId,'tour'],{...emptyExperience,image:'',offerType:''});
   const expDraft=catalogService?catalogDraft:tourDraft;
@@ -3134,7 +3135,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
               </div>
 
               <div className="space-y-3">
-                {isAdmin&&<ShelfEditor/>}
+                {isAdmin&&<CategorySales destination={activeDestinationId} {...{providers,catalogOfferings,catalogVerticals,charters,bookings,tickets,invoices}}/>}
+                {isAdmin&&<ShelfEditor verticals={catalogVerticals}/>}
                 {catalogButton}
                 {catalogVerticals.map((v) => {
                   const count = catalogOfferings.filter((o) => o.verticalId === v.id).length;
@@ -3280,7 +3282,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       >
                         <option value="experiences">{t('Раздел «Впечатления»', 'Experiences Tab')}</option>
                         <option value="services">{t('Раздел «Сервисы»', 'Services Tab')}</option>
-                        <option value="mobility">{t('Транспорт / автопарк', 'Mobility / Fleet')}</option>
+                        <option value="mobility">{t('Услуги · Прокат транспорта', 'Services · Vehicle rentals')}</option>
                         <option value="custom">{t('Свой раздел', 'Custom Track')}</option>
                       </select>
                     </div>
@@ -3553,7 +3555,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <option value="legal">{t('Юридическая помощь', 'Legal Counsel')}</option>
                             <option value="tax">{t('Налоги и бухгалтерия', 'Tax & Accounting')}</option>
                             <option value="business">{t('Открытие бизнеса и BOI', 'Business Setup & BOI')}</option>
-                            <option value="auto_rental">{t('Прокат автомобилей', 'Car Rental Fleet')}</option>
+                            <option value="auto_rental">{t('Аренда авто и байков', 'Car & bike rentals Fleet')}</option>
                             <option value="driver">{t('Личный водитель', 'Private Driver')}</option>
                             <option value="tutor">{t('Репетитор по языку', 'Language Tutor')}</option>
                           </>

@@ -39,8 +39,15 @@ try {
     await consoleTab('verticals');
     await p.getByText('Названия и порядок категорий витрины',{exact:true}).tap();
     await p.locator('input[name=ru]').fill('Чистый дом');
+    await p.locator('select[name=art]').selectOption('home');
     await btn('Сохранить на витрине').tap();
     await p.getByText('Витрина обновлена').waitFor();
+    await btn('Добавить недостающие категории в Firebase').tap();
+    await p.getByText('Базовые категории сохранены').waitFor();
+    const labels=(await db.doc('platformRegistries/storefrontLabels').get()).data().payload.labels;
+    for(const [scope,id] of [['services','bikes'],['services','cars'],['experiences','diving'],['stays','rent_short'],['investments','new_builds']])
+      assert.equal(labels[JSON.stringify([scope,0,id])].art,id);
+    console.log('PASS Firestore category artwork and preservation');
     assert.equal((await db.doc('platformRegistries/storefrontLabels').get()).data().payload.labels['["services",0,"home"]'].ru,'Чистый дом');
     await p.getByText('Изменить вертикаль',{exact:true}).first().tap();
     await p.locator('input[name=titleRu]').first().fill('Каяки');
@@ -73,9 +80,45 @@ try {
     assert.equal(rows.size,1);
     assert.equal(rows.docs[0].get('approvalStatus'),'approved');
     console.log('PASS admin creates vertical and publishes service');
+    const batch66=db.batch();
+    const testData=[
+      ['wheels','mobility',['Scooters','Car Rental']],
+      ['wellness_nature','experiences',['Spa','Golf Tee Times','Ethical Sanctuaries']],
+      ['sea_programs','experiences',['Diving & Snorkeling','Island Excursions','Private Yachts']],
+      ['shows_events','experiences',['Shows']],
+      ['food_culture','experiences',['Dining']]
+    ];
+    for(const [id,group,subcategories] of testData){
+      batch66.set(db.doc('catalogVerticals/'+id),{id,slug:id,title:id,group,description:'Demo',commissionRate:0.1,slaMinutes:20,subcategories,attributeSchema:[],isActive:true,sortOrder:1,createdAt:new Date(),updatedAt:new Date()});
+      for(const [i,subcategory] of subcategories.entries()){
+        const key=id+i;
+        batch66.set(db.doc('catalogOfferings/'+key),{...common,id:key,title:subcategory+' QA',verticalId:id,subcategory,pricingUnit:'per_day',priceAmount:35,durationLabel:'day',capacity:2,highlights:[],customAttributes:{},managedByInHouseTeam:false});
+      }
+    }
+    for(const category of ['transfer','visa','legal','tax','business']){
+      batch66.set(db.doc('serviceProviders/'+category),{...common,id:category,name:category+' QA',category,rating:0,priceRate:'$75',priceAmount:75,verifiedBadge:false});
+    }
+    await batch66.commit();
+    await open('services');
+    const tree=p.getByRole('navigation',{name:'Каталог предложений'});
+    await tree.getByRole('button',{name:'Байки',exact:true}).waitFor();
+    await p.screenshot({path:'/tmp/bikes66.png',animations:'disabled'});
+    await tree.getByRole('button',{name:'Байки',exact:true}).tap();
+    await p.getByText('Scooters QA',{exact:true}).first().waitFor();
+    assert.equal(await p.getByText('Car Rental QA',{exact:true}).count(),0);
+    await btn('Оформить аренду').first().tap();
+    await p.getByLabel('Количество дней').first().fill('3');
+    assert.match(await p.getByTestId('rental-quote').innerText(),/105/);
+    console.log('PASS scooter category and three-day rental amount');
     await p.evaluate(async()=>{const sdk=await import('/src/firebase.ts');await sdk.auth.signOut()});
     for(const [tab,category,title] of [['services','Чистый дом','House QA'],['services','Pet care','Dog walk QA'],['experiences','Каяки','Kayak QA']]){
       await open(tab);
+      const nav=p.getByRole('navigation',{name:'Каталог предложений'});
+      await nav.waitFor();
+      await nav.getByRole('button').first().waitFor();
+      if(category==='Чистый дом')await p.screenshot({path:'/tmp/services66.png',animations:'disabled'});
+      if(tab==='experiences'){assert.equal(await p.getByText('Scooters QA',{exact:true}).count(),0);await p.screenshot({path:'/tmp/tours66.png',animations:'disabled'})}
+      if(!await nav.getByRole('button',{name:category}).count())await nav.getByText(/Все категории/).tap();
       await p.getByRole('navigation',{name:'Каталог предложений'}).getByRole('button',{name:category}).tap();
       await p.getByText(title,{exact:true}).first().waitFor();
       await p.getByRole('link',{name:'Написать нам',exact:true}).first().waitFor();

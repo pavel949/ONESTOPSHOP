@@ -10,12 +10,13 @@ export const under=(path:Path,trail:string[])=>trail.every((id,i)=>path[i]?.id==
 const home=branch('home','Уборка и быт','Home care');
 const repairs=branch('repairs','Ремонт','Repairs');
 const travel=branch('travel','Трансфер','Transfers');
+const bikes=branch('bikes','Байки','Motorbikes');
 const cars=branch('cars','Аренда авто','Car rental');
 const law=branch('law','Юристы и налоги','Legal & tax');
 const visas=branch('visas','Визы','Visas');
 const business=branch('business','Бизнес','Business');
 const family=branch('family','Семья и обучение','Family & education');
-export const primaryServices=[home,repairs,cars,travel,visas,law,business,family];
+export const primaryServices=[cars,bikes,travel,visas,home,law,repairs,business,family];
 const cleaning=branch('cleaning','Уборка','Cleaning');
 const ac=branch('ac','Кондиционеры','Air conditioning');
 const transfer=branch('transfer','Трансфер','Transfer');
@@ -42,6 +43,8 @@ add('household',family,branch('child','Уход за детьми','Childcare'),
 add('household',home,branch('food','Питание','Meals'),'chef','Повар на дому','Private Chef');
 add('tutor',family,branch('education','Образование','Education'),'tutor','Репетитор','Tutor');
 add('auto_rental',cars,rental,'rental','Прокат','Car Rental');
+add('auto_rental',bikes,branch('scooters','Скутеры','Scooters'),'scooter','Прокат скутера','Scooter rental','Scooters','Аренда скутера','Скутеры');
+add('auto_rental',bikes,branch('motorbikes','Мотоциклы','Motorcycles'),'motorbike','Аренда байка','Motorbike rental','Bike rental','Motorbike','Motorcycles','Байки','Аренда байков');
 add('transfer',travel,transfer,'transfer','Трансфер','Transfer','Transfers','Executive Transfers','Трансферы');
 add('transfer',travel,transfer,'airport','Трансфер из аэропорта','Airport Transfer');
 add('driver',travel,branch('driver','Водитель','Driver'),'driver','Личный водитель','Chauffeur','Driver');

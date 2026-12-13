@@ -14,7 +14,7 @@ export const emptyExperience: Draft = {
 
 // Keep quick publishing aligned with App.activeExperienceVerticals and the public category filters.
 export function availableExperiences<T extends Category>(rows: T[]) {
-  return rows.filter(row => row.isActive && ['experiences', 'mobility', 'custom'].includes(row.group));
+  return rows.filter(row => row.isActive && ['experiences', 'custom'].includes(row.group));
 }
 
 export function experienceCategories(row?: Category): string[] {
@@ -25,7 +25,7 @@ export function experienceCategories(row?: Category): string[] {
 export function buildExperience(draft: Draft, rows: Category[], destinationId: string, isAdmin: boolean, form: 'quick' | 'catalog' = 'quick', channel:'experiences'|'services'='experiences'):
   Omit<CatalogOffering, 'id' | 'ownerId' | 'approvalStatus' | 'image'> | null {
   const { verticalId, subcategory, pricingUnit, priceAmount, capacity } = draft;
-  const category = (channel==='services'?rows.filter(v=>v.isActive&&v.group==='services'):availableExperiences(rows)).find(row => row.id === verticalId);
+  const category = (channel==='services'?rows.filter(v=>v.isActive&&(v.group==='services'||v.group==='mobility')):availableExperiences(rows)).find(row => row.id === verticalId);
   const title = draft.title.trim();
   const area = draft.area.trim();
   const durationLabel = draft.durationLabel.trim();

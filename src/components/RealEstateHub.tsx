@@ -1,3 +1,4 @@
+import {PropertyMenu} from './Shelf';
 import {useRentalInventory} from './useRentalInventory';
 import {rentalProblem} from '../domain/rentalGuard';
 import RentalCheckout from './RentalCheckout';
@@ -1238,28 +1239,7 @@ export default function RealEstateHub({
                     </button>
                   </div>
         {currentHubView === 'listings' && (
-            <div className="inline-flex flex-wrap bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1 rounded-xl">
-              {[
-                { id: 'all' as const, label: t('Все', 'All') },
-                { id: 'rent_short' as const, label: t('Пожить', 'Stay'), hint: t('Аренда до месяца', 'Rent for under a month') },
-                { id: 'rent_long' as const, label: t('Переехать', 'Relocate'), hint: t('Аренда от 30 дней', 'Rent for 30+ days') },
-                { id: 'buy' as const, label: t('Купить', 'Buy'), hint: t('Готовое жильё. Новостройки: «Покупка и ROI»', 'Ready homes. New builds: "Buy & ROI"') },
-              ].map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  title={'hint' in m ? m.hint : undefined}
-                  onClick={() => setMarketMode(m.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                    marketMode === m.id
-                      ? 'bg-[#0F4C4C] text-white font-semibold shadow-xs'
-                      : 'text-[#5E666E] hover:text-[#14171A]'
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
+            <PropertyMenu scope="stays" active={marketMode} select={id=>setMarketMode(id as typeof marketMode)}/>
           )}
 
 {canPublish && (

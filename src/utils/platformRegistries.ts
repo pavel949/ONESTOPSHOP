@@ -48,7 +48,7 @@ export const DEFAULT_TAXONOMIES_REGISTRY: CanonicalTaxonomiesRegistry = {
   serviceCategories: [
     { id: 'cleaning', labelEn: 'Cleaning, Repairs & Pest', labelRu: 'Клининг, ремонт и дезинсекция' },
     { id: 'household', labelEn: 'Household, Nanny & Chef', labelRu: 'Персонал, няня и шеф-повар' },
-    { id: 'auto_rental', labelEn: 'Car & SUV Rental', labelRu: 'Аренда авто и доставка' },
+    { id: 'auto_rental', labelEn: 'Car & motorbike rental', labelRu: 'Аренда авто и байков' },
     { id: 'transfer', labelEn: 'Airport & VIP Transfers', labelRu: 'Трансферы и аэропорт' },
     { id: 'fast_track', labelEn: 'VIP Airport Fast-Track', labelRu: 'VIP Fast-Track в аэропорту' },
     { id: 'driver', labelEn: 'Personal Chauffeur', labelRu: 'Личный водитель' },
@@ -333,10 +333,10 @@ export const SERVICE_GROUPS_META: ServiceGroupMeta[] = [
   },
   {
     id: 'auto_rental',
-    labelRu: 'Аренда авто',
-    labelEn: 'Auto Rental & Transfers',
-    subtitleRu: 'Авто с доставкой к вилле, Fast Track в аэропорту и трансферы',
-    subtitleEn: 'Villa-delivered SUVs & MPVs, VIP airport fast-track, and private chauffeur transfers',
+    labelRu: 'Авто, байки и трансфер',
+    labelEn: 'Cars, motorbikes & transfers',
+    subtitleRu: 'Авто и байки с доставкой, Fast Track в аэропорту и трансферы',
+    subtitleEn: 'Cars and motorbikes, VIP airport fast-track, and private chauffeur transfers',
     categories: ['auto_rental', 'transfer', 'driver', 'fast_track'],
     verticalIds: ['arrival_concierge'],
   },

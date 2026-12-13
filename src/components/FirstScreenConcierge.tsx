@@ -233,7 +233,7 @@ export default function FirstScreenConcierge({
     },
     services: {
       label: t('Какая услуга нужна', 'What do you need'),
-      placeholder: t('Аренда авто, юрист, виза…', 'Car rental, lawyer, visa…'),
+      placeholder: t('Авто, байки, юристы, визы…', 'Cars, scooters, legal help…'),
       cta: t('Найти услуги', 'Find services'),
     },
   };

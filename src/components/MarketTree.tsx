@@ -135,7 +135,7 @@ export function MarketTree({paths,trail,choose,roots=primaryServices,scope='serv
             return <button type="button" key={n.id} aria-pressed={active}
               onClick={()=>choose(active?prefix:[...prefix,n.id])}
               className={'min-h-11 min-w-0 break-words rounded-2xl border p-1.5 pb-2 text-xs font-semibold transition-colors sm:text-sm focus-visible:outline-offset-2 '+(active?'border-teal-900 bg-teal-900 text-white':'bg-white border-stone-200 text-slate-800 hover:border-teal-700')}>
-              {!i&&<CategoryArt id={n.id}/>}
+              {!i&&<CategoryArt id={caption?.art||n.id}/>}
               {caption?(lang==='ru'?caption.ru:caption.en):!i&&lang==='ru'?(({home:'Уборка',cars:'Авто',law:'Юристы'} as Record<string,string>)[n.id]||n.ru):label(n,lang)}
             </button>
           })}

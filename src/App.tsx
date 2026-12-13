@@ -1950,7 +1950,7 @@ function AppContent() {
   }
 
   const activeExperienceVerticals = catalogVerticals.filter(
-    (v) => v.isActive && (v.group === 'experiences' || v.group === 'mobility' || v.group === 'custom')
+    experienceVertical
   );
 
   const hasOperatorOrPartnerAccess =

@@ -1,21 +1,47 @@
+import {CategoryArt,artwork} from './CategoryArt';
+import {branch,primaryServices} from '../domain/marketTree';
 import {createContext,useContext,useEffect,useState,type ReactNode} from 'react';
-import {doc,onSnapshot,serverTimestamp,setDoc} from 'firebase/firestore';
+import {runTransaction,doc,onSnapshot,serverTimestamp,setDoc} from 'firebase/firestore';
 import {db} from '../firebase';
 import {useLanguage} from '../i18n';
 import {services,tourRoots,formats,type Path,type Branch,label} from '../domain/marketTree';
 import type {CatalogVertical} from '../types';
 
-type Scope='services'|'experiences';
-type Caption={ru:string;en:string;rank:number};
+const propertyMenus={
+  stays:[branch('all','Все','All'),branch('rent_short','Посуточно','Nightly'),branch('rent_long','Помесячно','Monthly'),branch('buy','Купить','Buy')],
+  investments:[branch('all','Все объекты','All properties'),branch('new_builds','Новостройки','New builds'),branch('resale','Вторичное жильё','Resale homes'),branch('developers','Застройщики','Developers')]
+};
+type Scope='services'|'experiences'|keyof typeof propertyMenus;
+
+type Caption={ru:string;en:string;rank:number;art?:string};
 type Store=Record<string,Caption>;
 const ref=()=>doc(db,'platformRegistries','storefrontLabels');
 const key=(scope:Scope,level:number,id:string)=>JSON.stringify([scope,level,id]);
+// Only fill missing presentation records. Never create offers or rewrite commercial IDs.
+async function publishMissing(){
+  const defaults:Store={};
+  const add=(scope:Scope,level:number,n:Branch,rank:number)=>{
+    const k=key(scope,level,n.id);
+    defaults[k]??={ru:n.ru,en:n.en,rank,art:level===0&&artwork.includes(n.id)?n.id:''};
+  };
+  primaryServices.forEach((n,i)=>add('services',0,n,10+i*5));
+  services.forEach(({path})=>path.slice(1).forEach((n,i)=>add('services',i+1,n,50)));
+  tourRoots.forEach((n,i)=>add('experiences',0,n,10+i*5));
+  formats.forEach(n=>add('experiences',2,n,50));
+  for(const scope of ['stays','investments'] as const)propertyMenus[scope].forEach((n,i)=>add(scope,0,n,10+i*5));
+  await runTransaction(db,async tx=>{
+    const reference=ref();
+    const data=(await tx.get(reference)).data();
+    const missing=Object.fromEntries(Object.entries(defaults).filter(([id])=>!data?.payload?.labels?.[id]));
+    if(Object.keys(missing).length)tx.set(reference,{id:'storefrontLabels',registryType:'taxonomies',updatedAt:serverTimestamp(),payload:{labels:missing}},{merge:true});
+  });
+}
 const Context=createContext<Store>({});
 export function ShelfProvider({children}:{children:ReactNode}){
   const [store,set]=useState<Store>({});
   useEffect(()=>onSnapshot(ref(),snap=>{
     const rows=snap.data()?.payload?.labels??{};
-    set(Object.fromEntries(Object.entries(rows as Store).filter(([,v])=>typeof v?.en==='string'&&typeof v.ru==='string'&&Number.isFinite(v.rank))));
+    set(Object.fromEntries(Object.entries(rows as Store).filter(([,v])=>typeof v?.en==='string'&&typeof v.ru==='string'&&Number.isFinite(v.rank)&&(!v.art||typeof v.art==='string'))));
   },()=>set({})),[]);
   return <Context.Provider value={store}>{children}</Context.Provider>
 }
@@ -27,26 +53,48 @@ export function useShelf(){
     return v?[v.ru,v.en].join(' '):'';
   }).join(' ')};
 }
-export function ShelfEditor(){
+export function PropertyMenu({scope,active,select,counts={}}:{scope:keyof typeof propertyMenus;active:string;select:(id:string)=>void;counts?:Record<string,number>}){
+  const {lang,t}=useLanguage();
+  const shelf=useShelf();
+  const options=propertyMenus[scope].map(n=>({...n,...shelf.find(scope,0,n)})).sort((a,b)=>(a.rank??50)-(b.rank??50));
+  return <nav aria-label={t('Категории недвижимости','Property categories')} className="grid grid-cols-2 min-[520px]:grid-cols-4 gap-1.5 w-full max-w-2xl">
+    {options.map(n=><button key={n.id} type="button" aria-pressed={n.id===active} onClick={()=>select(n.id)}
+      className={'min-w-0 flex min-[520px]:flex-col items-center rounded-2xl p-1 min-[520px]:pb-2 text-xs font-semibold border transition-colors '+(n.id===active?'bg-teal-900 text-white border-teal-900':'bg-white border-stone-200 hover:border-teal-700')}>
+      <span className="w-14 shrink-0 min-[520px]:w-full [&>span]:max-[519px]:h-11 [&>span]:max-[519px]:mb-0"><CategoryArt id={n.art||n.id}/></span><span className="w-full min-w-0 break-words text-[11px] min-[520px]:text-xs">{label(n,lang)}</span>
+      {counts[n.id]!=null&&<span className="text-[11px] opacity-80 px-0.5">{counts[n.id]}</span>}
+    </button>)}
+  </nav>
+}
+export function ShelfEditor({verticals=[]}:{verticals?:CatalogVertical[]}){
   const {t,lang}=useLanguage();
   const shelf=useShelf();
   const [scope,setScope]=useState<Scope>('services');
   const [level,setLevel]=useState(0);
-  const nodes=scope==='services'?services.map(s=>s.path[level]):level===0?tourRoots:formats;
-  const options=[...new Map(nodes.map(n=>[n.id,n])).values()];
+  const property=scope==='stays'||scope==='investments';
+  const custom=verticals.filter(v=>scope==='services'?['services','mobility'].includes(v.group):['custom','experiences'].includes(v.group)).map(v=>branch(scope==='services'&&v.group==='services'?'catalog:'+v.id:v.id,v.titleRu||v.title,v.title));
+  const nodes=property?propertyMenus[scope]:scope==='services'?services.map(s=>s.path[level]):level===0?tourRoots:formats;
+  const roots=new Set(nodes.map(n=>n.id));
+  const options=[...new Map([...nodes,...(!level&&!property?custom.filter(n=>!roots.has(n.id)):[])].map(n=>[n.id,n])).values()];
   const [id,select]=useState('');
   const item=options.find(n=>n.id===id)??options[0];
   const current=shelf.find(scope,level,item);
   const [message,set]=useState('');
   const [busy,wait]=useState(false);
-  return <details className="rounded-xl border p-4 text-sm">
+  const [preview,show]=useState('');
+  return <details className="rounded-xl border p-4 text-sm" onChange={e=>{if((e.target as HTMLSelectElement).name!=='art'&&(e.target as HTMLElement).tagName==='SELECT')show('')}}>
     <summary className="font-semibold cursor-pointer">{t('Названия и порядок категорий витрины','Storefront labels and order')}</summary>
     <p className="my-3">{t('Для всех регионов. Меняет подписи, сохраняя коды услуг и расчёты. У новых вертикалей используйте редактор ниже.','All regions. Preserves billing and service IDs. Edit new verticals below.')}</p>
+    <button type="button" disabled={busy} className="rounded-xl px-3 py-2 border text-teal-900 mb-3" onClick={async()=>{
+      wait(true);
+      try{await publishMissing();set(t('Базовые категории сохранены','Base categories saved'))}
+      catch{set(t('Не удалось обновить реестр','Registry update failed'))}finally{wait(false)}
+    }}>{t('Добавить недостающие категории в Firebase','Add missing categories to Firebase')}</button>
     <div className="grid gap-2 sm:grid-cols-2">
       <select aria-label={t('Витрина','Storefront')} value={scope} onChange={e=>{setScope(e.target.value as Scope);setLevel(0);select('');set('')}}>
+        <option value="stays">{t('Аренда','Stays')}</option><option value="investments">{t('Покупка','Buy')}</option>
         <option value="services">{t('Услуги','Services')}</option><option value="experiences">{t('Впечатления','Experiences')}</option>
       </select>
-      <select aria-label={t('Уровень','Level')} value={level} onChange={e=>{setLevel(Number(e.target.value));select('');set('')}}>
+      <select disabled={property} aria-label={t('Уровень','Level')} value={level} onChange={e=>{setLevel(Number(e.target.value));select('');set('')}}>
         <option value="0">{t('Категория','Category')}</option>{scope==='services'&&<option value="1">{t('Подкатегория','Subcategory')}</option>}<option value="2">{t('Тип предложения','Offer type')}</option>
       </select>
       <select className="min-w-0" aria-label={t('Элемент витрины','Shelf item')} value={item.id} onChange={e=>{select(e.target.value);set('')}}>
@@ -60,11 +108,16 @@ export function ShelfEditor(){
       if(!ru||!en)return set(t('Укажите оба названия','Enter both names'));
       wait(true);
       try{
-        await setDoc(ref(),{id:'storefrontLabels',registryType:'taxonomies',updatedAt:serverTimestamp(),payload:{labels:{[key(scope,level,item.id)]:{ru,en,rank}}}},{merge:true});
+        await setDoc(ref(),{id:'storefrontLabels',registryType:'taxonomies',updatedAt:serverTimestamp(),payload:{labels:{[key(scope,level,item.id)]:{ru,en,rank,art:String(data.get('art')||'')}}}},{merge:true});
         set(t('Витрина обновлена','Storefront updated'));
       }catch{set(t('Ошибка записи в каталог','Catalog write failed'))}finally{wait(false)}
     }}>
       {(['ru','en'] as const).map(l=><label key={l}>{l.toUpperCase()} <input className="border rounded-lg p-2" maxLength={60} required name={l} defaultValue={current?.[l]??item[l]}/></label>)}
+      {!level&&<label className="flex items-center gap-3"><span className="w-24"><CategoryArt id={preview||current?.art||item.id}/></span>
+        {t('Иллюстрация','Artwork')}<select className="min-w-0 border p-2 rounded-lg" name="art" defaultValue={current?.art||''} onChange={e=>show(e.target.value||item.id)}>
+        <option value="">{t('Автоматически','Automatic')}</option>
+        {artwork.map(code=><option key={code} value={code}>{label([...primaryServices,...tourRoots,...propertyMenus.stays,...propertyMenus.investments].find(n=>n.id===code)??branch(code,code,code),lang)}</option>)}
+        </select></label>}
       <label>{t('Порядок','Order')} <input name="rank" className="border p-2 rounded-lg" type="number" min="0" max="999" required defaultValue={current?.rank??50}/></label>
       <button disabled={busy} className="bg-teal-900 text-white rounded-lg p-3">{t('Сохранить на витрине','Save to storefront')}</button>
     </form>

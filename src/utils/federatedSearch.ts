@@ -123,7 +123,7 @@ export function federatedSearch(
     if (!inDest(o.destinationId)) continue;
     const v=verticals.get(o.verticalId);
     if(src.verticals && !v?.isActive)continue;
-    const service = src.serviceIds?.has(o.id)??v?.group==='services';
+    const service = v?.group==='mobility'||(src.serviceIds?.has(o.id)??v?.group==='services');
     const caption=service?labels('services',catalogServicePath(o,v)):v?
       labels('experiences',[catalogTourRoot(o,v),branch(o.subcategory,o.subcategory,o.subcategory),experienceFormat(o)]):'';
     if (!service && opts.guests && o.capacity < opts.guests) continue;

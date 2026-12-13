@@ -8,6 +8,13 @@ export function verticalBranch(v:CatalogVertical) {
 
 export function catalogServicePath(o:CatalogOffering, vertical?:CatalogVertical):Path {
   if (serviceNode(o) || !vertical) return servicePath(o);
+  if(vertical.group==='mobility'){
+    const sub=o.subcategory.trim();
+    const bike=/scooter|motorbike|motorcycle|байк|скутер|мотоцикл|\bbikes?\b/i.test(sub);
+    const car=/\bcars?\b|suv|sedan|авто|машин/i.test(sub);
+    const root=bike?branch('bikes','Байки','Motorbikes'):car?branch('cars','Авто','Cars'):verticalBranch(vertical);
+    return [root,branch(sub,sub,sub),branch(o.pricingUnit,'Прокат','Rental')];
+  }
   return [{...verticalBranch(vertical), id:'catalog:'+vertical.id},
     branch(o.subcategory,o.subcategory,o.subcategory),branch('service','Услуга','Service')];
 }

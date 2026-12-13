@@ -1,3 +1,4 @@
+import {PropertyMenu} from './Shelf';
 import { saleProject } from '../domain/market';
 import {
   adviseRank,
@@ -503,59 +504,9 @@ export default function InvestmentRealEstate({
 
       {/* Structured Investments Section Switcher: New Builds / Resale / Developers */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap items-center gap-1.5 bg-[#F2EFE9] p-1.5 rounded-2xl border border-[#14171A]/[0.08]">
-          <button type="button" onClick={() => { setActiveSection('all'); setSelectedDeveloperFilter('All'); }}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer ${activeSection === 'all' ? 'bg-[#0F4C4C] text-white' : 'text-[#5E666E]'}`}>
-            {t('Все объекты', 'All properties')}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveSection('new_builds');
-              setSelectedDeveloperFilter('All');
-            }}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
-              activeSection === 'new_builds'
-                ? 'bg-[#0F4C4C] text-white shadow-xs'
-                : 'text-[#5E666E] hover:text-[#14171A]'
-            }`}
-          >
-            <Hammer className="w-3.5 h-3.5" />
-            <span>{t('Новостройки', 'New Builds')}</span>
-            <span className="font-mono text-[11px] opacity-80">{newBuildCount}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveSection('resale');
-              setSelectedDeveloperFilter('All');
-            }}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
-              activeSection === 'resale'
-                ? 'bg-[#0F4C4C] text-white shadow-xs'
-                : 'text-[#5E666E] hover:text-[#14171A]'
-            }`}
-          >
-            <Building2 className="w-3.5 h-3.5" />
-            <span>{t('Вторичное жильё', 'Resale Homes')}</span>
-            <span className="font-mono text-[11px] opacity-80">{resaleCount}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveSection('developers')}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
-              activeSection === 'developers'
-                ? 'bg-[#0F4C4C] text-white shadow-xs'
-                : 'text-[#5E666E] hover:text-[#14171A]'
-            }`}
-          >
-            <Award className="w-3.5 h-3.5" />
-            <span>{t('Застройщики', 'Developers')}</span>
-            <span className="font-mono text-[11px] opacity-80">{developerDirectory.length}</span>
-          </button>
-        </div>
+        <PropertyMenu scope="investments" active={activeSection}
+          counts={{new_builds:newBuildCount,resale:resaleCount,developers:developerDirectory.length}}
+          select={id=>{setActiveSection(id as typeof activeSection);setSelectedDeveloperFilter('All')}}/>
 
         {selectedDeveloperFilter !== 'All' && activeSection !== 'developers' && (
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#FDF6E9] border border-[#C89B3C]/35 text-xs text-[#9A6B17]">

@@ -3,10 +3,10 @@ import { isForSale } from './buySearch';
 
 export const saleProject = (c: PropertyComplex) => c.minSalePrice > 0 || isForSale(c.dealModes);
 export const experienceVertical = (v: CatalogVertical) =>
-  v.isActive && (v.group === 'experiences' || v.group === 'mobility' || v.group === 'custom');
+  v.isActive && (v.group === 'experiences' || v.group === 'custom');
 
 export function serviceOfferings(rows: CatalogOffering[], verticals: CatalogVertical[], destination: string) {
-  const services = new Set(verticals.filter(v => v.group === 'services' && v.isActive).map(v => v.id));
+  const services = new Set(verticals.filter(v => (v.group === 'services'||v.group==='mobility') && v.isActive).map(v => v.id));
   return rows.filter(o => o.approvalStatus === 'approved' && o.destinationId === destination && services.has(o.verticalId));
 }
 

@@ -75,7 +75,9 @@ async function search(col: Market, id: string, title: string, expected?: [Market
       sources.charters = [item as CharterListing];
     } else {
       const vertical = await getDocFromServer(doc(guest, 'catalogVerticals', item.verticalId));
-      assert.ok(experienceVertical(vertical.data() as CatalogVertical));
+      const mobility=vertical.data()?.group==='mobility';
+      assert.equal(experienceVertical(vertical.data() as CatalogVertical),!mobility);
+      sources.verticals=[vertical.data() as CatalogVertical];
       sources.offerings = [item as CatalogOffering];
     }
   }
@@ -121,7 +123,7 @@ for (const group of ['experiences', 'mobility', 'custom']) {
   scenarios.push({ label: group, col: 'catalogOfferings',
     fields: { ...common, verticalId: group + '_' + suffix, subcategory: 'Demo', pricingUnit: 'per_person',
       priceAmount: 45, durationLabel: '2 hours', capacity: 8, highlights: [], customAttributes: {}, managedByInHouseTeam: false },
-    expected: ['experiences', 45, 'item'] });
+    expected: [group==='mobility'?'services':'experiences', 45, 'item'] });
 }
 
 describe('publication, guest discovery and withdrawal', () => {
