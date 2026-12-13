@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 // Deliberate allowlist. Never hash environment files, private credentials or generated output.
 export function sourceId(root = process.cwd()) {
   const files = ['index.html','server.ts','vite.config.ts','tsconfig.json','package.json',
-    'scripts/release.mjs','scripts/build.mjs','firebase-applet-config.json'];
+    'firestore.rules','firebase.target.json','scripts/release.mjs','scripts/build.mjs','firebase-applet-config.json'];
   for (const folder of ['src','server','public/guides']) {
     const base = join(root, folder);
     for (const entry of readdirSync(base, {recursive:true, withFileTypes:true})) {
