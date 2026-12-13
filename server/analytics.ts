@@ -2,7 +2,7 @@ import type { Express, RequestHandler } from 'express';
 
 /** The funnel events the product measures (docs/PRODUCT_AUDIT.md, section 8). Anything else is dropped. */
 export const EVENT_NAMES = [
-  'web_vital', 'tab_view', 'search_submit', 'filter_apply', 'project_view', 'contact_click', 'enquiry_submit',
+  'web_vital', 'tab_view', 'search_submit', 'filter_apply', 'project_view', 'contact_click', 'enquiry_submit','partner_submit','order_submit',
 ] as const;
 export type EventName = (typeof EVENT_NAMES)[number];
 
@@ -13,7 +13,7 @@ export interface AnalyticsEvent {
   props: Record<string, string | number | boolean>;
 }
 
-const ALLOWED_PROPS = new Set(['tab', 'query', 'results', 'filter', 'value', 'project', 'channel', 'kind', 'destination']);
+const ALLOWED_PROPS = new Set(['tab', 'query', 'results', 'filter', 'value', 'project', 'channel', 'kind', 'destination','origin']);
 const SESSION = /^[A-Za-z0-9_-]{8,64}$/;
 
 function cleanString(value: string): string {
@@ -42,6 +42,7 @@ export function sanitizeEvent(body: unknown): AnalyticsEvent | null {
   if (raw.props && typeof raw.props === 'object') {
     for (const [key, value] of Object.entries(raw.props as Record<string, unknown>)) {
       if (!ALLOWED_PROPS.has(key)) continue;
+      if(key==='origin'&&!['google','instagram','facebook','line','telegram','partner','organic','other'].includes(String(value))) continue;
       if (typeof value === 'number' && Number.isFinite(value)) props[key] = value;
       else if (typeof value === 'boolean') props[key] = value;
       else if (typeof value === 'string') {
@@ -66,6 +67,8 @@ export function registerAnalyticsRoutes(
     }
     let stored = false;
     try {
+      delete event.props.query
+      delete event.props.filter
       stored = await store(event);
     } catch {
       stored = false;

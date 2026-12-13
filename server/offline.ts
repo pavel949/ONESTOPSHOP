@@ -2,7 +2,7 @@ import {stayRange} from '../src/domain/realEstate';
 import { paymentReference } from '../src/domain/paymentReference';
 import { createHash } from 'node:crypto';
 import type { Express, Request, Response } from 'express';
-import { FieldValue, type Firestore, type DocumentData } from 'firebase-admin/firestore';
+import { FieldValue, type Firestore, type DocumentData, type Transaction } from 'firebase-admin/firestore';
 import { requireUser, ledgerDb, isLedgerAdmin } from './ledger';
 
 const rails = ['manager_invoice', 'bank_wire'];
@@ -53,12 +53,16 @@ function receiptMatches(i: DocumentData, receipt?: DocumentData) {
 
 async function report(db: Firestore) {
   // Read a single consistent snapshot. Fail the report instead of returning partial totals.
-  return db.runTransaction(
-    async (tx) => {
+  return db.runTransaction((tx) => readOfflineRows(db, tx), {readOnly:true});
+}
+
+// Shared proof validation for the business dashboard; source metadata stays on the server.
+export async function readOfflineRows(db: Firestore, tx: Transaction, metadata?: Map<string, DocumentData>) {
       const invoices = await tx.get(db.collection('invoices').where('paymentMethod', 'in', rails));
       const refs = new Set<string>();
       for (const doc of invoices.docs) {
         const i = doc.data();
+        metadata?.set(doc.id, i);
         if (validId(i.paymentReference)) refs.add('paymentSessions/' + i.paymentReference);
         if (validId(i.confirmationId)) refs.add('auditLog/' + i.confirmationId);
         if (i.status === 'paid') {
@@ -180,9 +184,6 @@ async function report(db: Firestore) {
           return { ...row, received, released, state: 'sent', sent: payout.sentAt.toDate().toISOString() };
         return row;
       });
-    },
-    { readOnly: true },
-  );
 }
 export type OfflineRow = Awaited<ReturnType<typeof report>>[number];
 

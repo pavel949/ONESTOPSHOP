@@ -123,6 +123,10 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
     }
 
+    match /businessStaff/{uid} {
+      allow get: if isOwner(uid);
+    }
+
     match /portfolioAssignments/{id} {
       allow read: if isAdmin();
       allow create, update: if isAdmin() &&
@@ -197,6 +201,12 @@ service cloud.firestore {
     function serverPayment(data) {
       return data.get('paymentMethod', '') in ['bank_wire', 'manager_invoice']
         || data.get('paymentReference', '').matches('^chk_.*');
+    }
+
+    function ownRelatedBooking(data) {
+      return !('relatedBookingId' in data) || (isValidId(data.relatedBookingId)
+        && get(/databases/$(database)/documents/bookings/$(data.relatedBookingId)).data.userId == request.auth.uid
+        && get(/databases/$(database)/documents/bookings/$(data.relatedBookingId)).data.destinationId == data.destinationId);
     }
 
     function isValidId(id) {
@@ -2161,7 +2171,7 @@ service cloud.firestore {
       allow list: if isVerifiedUser()
         && (resource.data.userId == request.auth.uid || resource.data.stayOwnerId == request.auth.uid || isAdmin());
       function bookingCreate(data) {
-        return isValidBooking(data)
+        return isValidBooking(data) && ownRelatedBooking(data)
         && !data.keys().hasAny(['calendarDecision', 'calendarReviewedAt', 'calendarReviewedBy'])
         && data.id == bookingId
         && data.userId == request.auth.uid
@@ -2288,7 +2298,7 @@ service cloud.firestore {
         && (existing().userId == request.auth.uid || existing().providerOwnerId == request.auth.uid || isAdmin());
       allow list: if isVerifiedUser()
         && (resource.data.userId == request.auth.uid || resource.data.providerOwnerId == request.auth.uid || isAdmin());
-      allow create: if isVerifiedUser() && isValidId(ticketId) && isValidServiceTicket(incoming())
+      allow create: if isVerifiedUser() && isValidId(ticketId) && ownRelatedBooking(incoming()) && isValidServiceTicket(incoming())
         && incoming().id == ticketId
         && notSupplierBlocked(incoming().providerId, incoming().dateScheduled)
         && (!('deliveryPoint' in incoming()) ||
@@ -2444,7 +2454,7 @@ service cloud.firestore {
         && (existing().userId == request.auth.uid || ('targetOwnerId' in existing() && existing().targetOwnerId == request.auth.uid) || isAdmin());
       allow list: if isVerifiedUser()
         && (resource.data.userId == request.auth.uid || resource.data.targetOwnerId == request.auth.uid || isAdmin());
-      allow create: if isVerifiedUser() && isValidId(enquiryId) && isValidEnquiry(incoming())
+      allow create: if isVerifiedUser() && isValidId(enquiryId) && ownRelatedBooking(incoming()) && isValidEnquiry(incoming())
         && !enquiryId.matches('^slot_.*')
         && incoming().id == enquiryId
         && incoming().userId == request.auth.uid

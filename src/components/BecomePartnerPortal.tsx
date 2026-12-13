@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useRef } from 'react';
 import {
   Building2,
   Briefcase,
@@ -181,6 +181,24 @@ export default function BecomePartnerPortal({
     },
   ];
 
+  const sending = useRef(false);
+  const guide = {
+    property_owner: t('Укажите комплекс, корпус и номер объекта, сроки аренды или продажи, цену и залог. Если объект уже есть в реестре, выберите его при размещении.', 'List the project, building, unit, rental or sale terms, price and deposit. Reuse the existing unit when listing.'),
+    service_provider: t('Укажите услугу, районы выезда, длительность и цену. Что входит в стоимость и за что нужно доплатить?', 'Include coverage, duration, price, inclusions and extra charges.'),
+    experience_operator: t('Опишите маршрут, место встречи, расписание и размер группы. Уточните, за что указана цена — за человека или за всю группу.', 'Include the route, meeting point, times and group size. Specify whether the price is per guest or per group.')
+  }[selectedTrack];
+  const templates = {
+    property_owner: t('Комплекс и объект — \nАренда или продажа — \nЦена и валюта — \nЗалог и условия — ', 'Project and unit — \nRent or sale — \nPrice and currency — \nDeposit and terms — '),
+    service_provider: t('Услуга — \nРайоны и часы работы — \nЦена и валюта — \nЧто входит в стоимость — ', 'Service — \nArea and hours — \nPrice and currency — \nInclusions — '),
+    experience_operator: t('Программа и место встречи — \nРасписание и длительность — \nРазмер группы — \nЦена и валюта — ', 'Activity and meeting point — \nSchedule and duration — \nGroup size — \nPrice and currency — ')
+  };
+  const template = templates[selectedTrack];
+  const emptyOutline = Object.values(templates).some(text => text.trim() === portfolioSummary.trim());
+  const same = myPartnerAccounts.find(a =>
+    a.track === selectedTrack && a.destinationId === destinationId &&
+    a.companyName.trim().toLowerCase() === companyName.trim().toLowerCase() &&
+    (a.status === 'pending' || a.status === 'approved')
+  );
   const toggleDistrict = (name: string) => {
     setSelectedDistricts((prev) =>
       prev.includes(name) ? prev.filter((item) => item !== name) : [...prev, name]
@@ -197,8 +215,17 @@ export default function BecomePartnerPortal({
       return;
     }
 
-    if (submitting) return;
+    if (sending.current) return;
+    if (same || !selectedDest || selectedDest.id !== destinationId || emptyOutline || !/^[+]?[(0-9][0-9 .()/-]*$/.test(phone.trim()) || !/^\d{7,15}$/.test(phone.replace(/\D/g,''))) {
+      setErrorMsg(same ? t('Анкета уже есть. Проверьте её статус в списке заявок.', 'An application already exists. Check your applications.')
+        : !selectedDest || selectedDest.id !== destinationId ? t('Выберите регион работы.', 'Select a destination.')
+        : emptyOutline ? t('Заполните шаблон описания.', 'Complete the outline.')
+        : t('Проверьте телефон. Укажите от 7 до 15 цифр, включая код страны.', 'Use 7 to 15 digits including the country code.'));
+      document.getElementById('partner-form')?.scrollIntoView({block:'start'});
+      return;
+    }
     if (companyName.trim().length < 2 || !contactName.trim() || !email.trim() || phone.trim().length < 3 || portfolioSummary.trim().length < 2) {
+      document.getElementById('partner-form')?.scrollIntoView({block:'start'});
       setErrorMsg(
         t(
           'Укажите название, контактные данные и кратко опишите объекты или услуги.',
@@ -208,6 +235,7 @@ export default function BecomePartnerPortal({
       return;
     }
 
+    sending.current = true;
     setSubmitting(true);
     try {
       await onSubmitApplication({
@@ -233,19 +261,25 @@ export default function BecomePartnerPortal({
       setCompanyName('');
       setPortfolioSummary('');
     } catch (err) {
+      document.getElementById('partner-form')?.scrollIntoView({block:'start'});
       setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : t('Не удалось отправить заявку.', 'Failed to submit partner application.')
+        err instanceof Error && err.message === 'partner-already-reviewed'
+          ? t('Заявка уже рассмотрена. Проверьте статус или напишите нам.', 'Application already reviewed. Check its status or contact us.')
+          : t('Не удалось подтвердить отправку. Проверьте список заявок и повторите попытку.', 'Submission unconfirmed. Check your applications and try again.')
       );
     } finally {
+      sending.current = false;
       setSubmitting(false);
     }
   };
 
-  const waDirectUrl = buildWhatsAppUrl(
-    `Hello Pavel, I would like to join One-Stop Abroad as a ${selectedTrack.replace('_', ' ')} partner in ${selectedDest?.name || destinationId}. Company: ${companyName || 'New Partner'}, Portfolio: ${unitOrServiceCount} listings.`
+  const market = localizeDestinationName(destinationId, selectedDest?.name || destinationId, lang);
+  const subject = tracks.find(track => track.id === selectedTrack)?.title;
+  const enquiry = t(
+    `Здравствуйте! Хочу обсудить условия сотрудничества. Направление — ${subject}. Регион — ${market}.`,
+    `Hello! I'd like to discuss joining as a partner. Track — ${subject}. Region — ${market}.`
   );
+  const waDirectUrl = buildWhatsAppUrl(enquiry);
 
   return (
     <div className="space-y-10 text-[#14171A]">
@@ -301,7 +335,7 @@ export default function BecomePartnerPortal({
             </a>
             <span className="text-[#14171A]/20">·</span>
             <a
-              href={buildMailtoUrl('Partner Onboarding — One-Stop Abroad', 'Hello Pavel, I would like to discuss partner terms.')}
+              href={buildMailtoUrl(t('Условия сотрудничества', 'Partner onboarding'), enquiry)}
               className="inline-flex items-center gap-1.5 text-[#14171A] hover:text-[#0F4C4C] font-medium transition-colors"
             >
               <Mail className="w-3.5 h-3.5 text-[#0F4C4C]" />
@@ -397,7 +431,12 @@ export default function BecomePartnerPortal({
               key={track.id}
               type="button"
               aria-pressed={isSelected}
-              onClick={() => setSelectedTrack(track.id)}
+              onClick={() => {
+                setSelectedTrack(track.id);
+                setErrorMsg(null);
+                setSubmittedNotice(null);
+                document.getElementById('partner-form')?.scrollIntoView({block:'start'});
+              }}
               className={`text-left p-6 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-5 ${
                 isSelected
                   ? 'bg-white border-[#0F4C4C] ring-2 ring-[#0F4C4C]/15 shadow-[0_6px_22px_rgba(15,76,76,0.08)]'
@@ -468,6 +507,11 @@ export default function BecomePartnerPortal({
             </label>
           </div>
 
+          <aside className="rounded-xl bg-teal-50 p-3 text-sm leading-relaxed text-teal-950">
+            <strong>{t('Что подготовить','What to prepare')}</strong>
+            <p>{guide}</p>
+            <p>{t('Не прикладывайте паспортные и банковские данные.', 'Leave out identity documents and bank details.')}</p>
+          </aside>
           {submittedNotice && (
             <div role="status" className="p-3.5 rounded-xl bg-[#ECF7F2] border border-[#157F56]/25 text-xs text-[#157F56] flex items-center gap-2 font-medium">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -475,6 +519,9 @@ export default function BecomePartnerPortal({
             </div>
           )}
 
+          {same && <p role="status" className="text-teal-900 text-sm">{same.status === 'pending'
+            ? t('Мы уже получили вашу заявку по этому направлению. Повторно отправлять её не нужно.', 'We have your application for this category. No need to reapply.')
+            : t('Заявка уже одобрена. Откройте кабинет партнёра в списке заявок выше.', 'Already approved. Open the partner workspace above.')}</p>}
           {errorMsg && (
             <div role="alert" className="p-3.5 rounded-xl bg-[#FDECEC] border border-[#C53030]/25 text-xs text-[#C53030] font-medium">
               {errorMsg}
@@ -489,7 +536,7 @@ export default function BecomePartnerPortal({
               <input
                 type="text"
                 required
-                maxLength={160} value={companyName}
+                autoComplete="organization" minLength={2} maxLength={160} value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
                 placeholder={t('Например, Andaman Luxury Villas', 'e.g. Andaman Luxury Villas')}
                 className="w-full bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl px-3 py-2 text-[#14171A] placeholder:text-[#7C848D] focus:border-[#0F4C4C] outline-none"
@@ -503,7 +550,7 @@ export default function BecomePartnerPortal({
               <input
                 type="text"
                 required
-                maxLength={120} value={contactName}
+                autoComplete="name" maxLength={120} value={contactName}
                 onChange={(e) => setContactName(e.target.value)}
                 placeholder={t('Имя и фамилия', 'Full name')}
                 className="w-full bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl px-3 py-2 text-[#14171A] placeholder:text-[#7C848D] focus:border-[#0F4C4C] outline-none"
@@ -515,7 +562,7 @@ export default function BecomePartnerPortal({
               <input
                 type="email"
                 required
-                maxLength={160} value={email}
+                autoComplete="email" maxLength={160} value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="partner@domain.com"
                 className="w-full bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl px-3 py-2 text-[#14171A] placeholder:text-[#7C848D] focus:border-[#0F4C4C] outline-none"
@@ -614,6 +661,7 @@ export default function BecomePartnerPortal({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <button
                 type="button"
+                aria-pressed={calendarPreference === 'platform_owned'}
                 onClick={() => setCalendarPreference('platform_owned')}
                 className={`p-3.5 rounded-xl border text-left space-y-1 transition-colors cursor-pointer ${
                   calendarPreference === 'platform_owned'
@@ -623,18 +671,19 @@ export default function BecomePartnerPortal({
               >
                 <div className="flex items-center gap-2 font-semibold text-[#14171A]">
                   <CalendarCheck2 className="w-4 h-4 text-[#157F56]" />
-                  <span>{t('Календарь платформы · бронирование сразу', 'Platform-Owned Calendar · Instant Book')}</span>
+                  <span>{t('Календарь платформы', 'Platform calendar')}</span>
                 </div>
                 <p className="text-[11px] text-[#5E666E]">
                   {t(
-                    'Обновляйте свободные даты на платформе. Гости смогут забронировать их без дополнительного согласования.',
-                    'Live availability managed directly on One-Stop Abroad for instant booking and top grid ranking.'
+                    'Обновляйте свободные даты на платформе. Возможность мгновенной брони зависит от настроек предложения.',
+                    'Manage availability on the platform. Instant booking depends on the listing settings.'
                   )}
                 </p>
               </button>
 
               <button
                 type="button"
+                aria-pressed={calendarPreference === 'partner_external'}
                 onClick={() => setCalendarPreference('partner_external')}
                 className={`p-3.5 rounded-xl border text-left space-y-1 transition-colors cursor-pointer ${
                   calendarPreference === 'partner_external'
@@ -661,6 +710,10 @@ export default function BecomePartnerPortal({
             </div>
           </div>
 
+          {!portfolioSummary.trim() && <button className="min-h-11 text-sm text-teal-900 underline" type="button" onClick={()=>{
+            setPortfolioSummary(template);
+            document.getElementById('partner-description')?.focus();
+          }}>{t('Вставить шаблон описания', 'Use an outline')}</button>}
           <label className="space-y-1.5 text-xs block">
             <span className="text-[#5E666E] font-medium block">
               {t('Предложения, цены и условия *', 'Portfolio Details, Rates & Key Highlights *')}
@@ -668,12 +721,9 @@ export default function BecomePartnerPortal({
             <textarea
               required
               rows={4}
-              maxLength={1500} value={portfolioSummary}
+              id="partner-description" minLength={2} maxLength={1500} value={portfolioSummary}
               onChange={(e) => setPortfolioSummary(e.target.value)}
-              placeholder={t(
-                'Опишите объекты или услуги, укажите цены и условия. Можно добавить ссылки на фотографии или лицензии.',
-                'Describe your properties, unit types, rental/sales availability, service licenses, or fleet details...'
-              )}
+              placeholder={guide}
               className="w-full bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl px-3 py-2 text-[#14171A] placeholder:text-[#7C848D] focus:border-[#0F4C4C] outline-none"
             />
           </label>
@@ -692,7 +742,7 @@ export default function BecomePartnerPortal({
             </div>
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || !!same}
               className="px-5 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] disabled:opacity-50 text-white text-xs font-semibold rounded-xl inline-flex items-center gap-2 cursor-pointer transition-colors"
             >
               <Sparkles className="w-3.5 h-3.5" />

@@ -1,0 +1,132 @@
+import React, { useState, useEffect } from 'react';
+import { authHeaders } from '../services/ledgerClient';
+import { phuketDay } from '../domain/guides';
+type Staff = {
+  email: string;
+  uid: string;
+  active: boolean;
+  expires: number;
+  version: number;
+};
+export default function OperatorAccess({
+  destination,
+}: {
+  destination: string;
+}) {
+  const [rows, load] = useState<Staff[]>([]);
+  const [busy, wait] = useState(false),
+    [status, say] = useState('');
+  async function send(action: string, params: object = {}) {
+    wait(true);
+    say('');
+    try {
+      const r = await fetch('/api/owner/team', {
+        method: 'POST',
+        headers: {
+          ...(await authHeaders()),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ destination, action, ...params }),
+      });
+      if (!r.ok) {
+        say(
+          r.status === 422
+            ? 'Проверьте адрес. Нужен действующий аккаунт сотрудника с подтверждённой почтой без прав администратора.'
+            : r.status === 409
+              ? 'Доступ уже выдан или изменён. Обновите список.'
+              : 'Не удалось проверить права. Проверьте соединение и доступ владельца.',
+        );
+        return;
+      }
+      if (action === 'list') load((await r.json()).rows);
+      else await send('list');
+    } catch {
+      say('Нет связи с сервером. Обновите список перед повторной попыткой.');
+    } finally {
+      wait(false);
+    }
+  }
+  useEffect(() => {
+    load([]);
+    void send('list');
+  }, [destination]);
+  return (
+    <section className="border rounded-2xl p-4 text-sm space-y-3">
+      <h3 className="text-lg font-semibold">Операционная команда</h3>
+      <p>
+        Оператор видит назначенные ему задания в личном кабинете. Доступ
+        действует в одном регионе. Чтобы сменить регион или продлить срок,
+        отзовите действующее назначение.
+      </p>
+      <form
+        className="flex flex-wrap gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const form = new FormData(e.currentTarget),
+            email = String(form.get('email')).trim(),
+            days = Number(form.get('days'));
+          if (
+            confirm('Назначить оператором ' + email + ' на ' + days + ' дн.?')
+          )
+            void send('grant', { email, days });
+        }}
+      >
+        <input
+          name="email"
+          className="border rounded-xl p-3 max-w-full"
+          type="email"
+          placeholder="Почта сотрудника"
+          aria-label="Почта сотрудника"
+          required
+        />
+        <select
+          className="border rounded-xl p-3"
+          name="days"
+          aria-label="Срок работы"
+        >
+          {[7, 30, 90].map((k) => (
+            <option key={k} value={k}>
+              {k} дн.
+            </option>
+          ))}
+        </select>
+        <button
+          disabled={busy}
+          className="rounded-xl px-3 py-3 bg-teal-900 text-white"
+        >
+          Назначить оператора
+        </button>
+      </form>
+      <button
+        disabled={busy}
+        className="min-h-11 underline"
+        onClick={() => send('list')}
+      >
+        Обновить список
+      </button>
+      <p role="status">{status}</p>
+      {rows.map((s) => (
+        <div key={s.uid} className="border-t py-2 break-all">
+          {s.email} ·{' '}
+          {!s.active
+            ? 'Доступ отозван'
+            : s.expires <= Date.now()
+              ? 'Срок истёк'
+              : 'До ' + phuketDay(s.expires)}{' '}
+          {s.active && (
+            <button
+              className="min-h-11 underline"
+              disabled={busy}
+              onClick={() => {
+                if (confirm('Отозвать доступ у ' + s.email + '?'))
+                  void send('revoke', { uid: s.uid, version: s.version });
+              }}
+            >
+              Отозвать доступ
+            </button>
+          )}
+        </div>
+      ))}
+    </section>
+  );
+}

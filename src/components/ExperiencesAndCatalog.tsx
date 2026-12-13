@@ -1,3 +1,5 @@
+import {SearchAssistance} from './SearchAssistance';
+import {customerStays} from '../domain/customerStay81';
 import {findCards} from '../data/bangGuide';
 import {BangGuide,AddressPresets} from './BangGuide';
 import DeliveryPointPicker from './DeliveryPointPicker';
@@ -297,6 +299,8 @@ export default function ExperiencesAndCatalog({
     .filter(Boolean)
     .join(' · ');
   const [selectedBookingId, setSelectedBookingId] = useState<string>(preselectedBookingId || '');
+  const personalStays=customerStays(userBookings,isAuthenticated?profile?.userId:undefined,destinationId);
+  const activeLink=personalStays.find(b=>b.id===selectedBookingId)?.id;
   const [submittingBook, setSubmittingBook] = useState(false);
   const [bookSuccess, setBookSuccess] = useState(false);
   const [bookError, setBookError] = useState<string | null>(null);
@@ -534,7 +538,7 @@ export default function ExperiencesAndCatalog({
         scheduledDate,
         notes: fullNotes,
           ...(deliveryPoint ? {deliveryPoint} : {}),
-        relatedBookingId: selectedBookingId || undefined,
+        relatedBookingId: activeLink,
         paymentMethod: payment.paymentMethod,
         paymentReference: payment.paymentReference,
         receiptNumber: payment.receiptNumber,
@@ -574,7 +578,7 @@ export default function ExperiencesAndCatalog({
         serviceId: bookingOffering.id,
         targetOwnerId: bookingOffering.ownerId,
         partnerId: bookingOffering.partnerId,
-        relatedBookingId: selectedBookingId || undefined,
+        relatedBookingId: activeLink,
         checkInDate: scheduledDate,
         message: table ? [table.message,questionText.trim()].filter(Boolean).join('\n') : questionText.trim(),
         ...(table?{guests:table.guests}:{}),
@@ -631,7 +635,7 @@ export default function ExperiencesAndCatalog({
         startDate: scheduledDate,
         notes: charterNotes,
           ...(deliveryPoint ? {deliveryPoint} : {}),
-        relatedBookingId: selectedBookingId || undefined,
+        relatedBookingId: activeLink,
         paymentMethod: payment.paymentMethod,
         paymentReference: payment.paymentReference,
         receiptNumber: payment.receiptNumber,
@@ -880,7 +884,7 @@ export default function ExperiencesAndCatalog({
         <p role="status">{busyOnDate === null
           ? t('Не удалось проверить доступность. Выберите дату заново.', 'Availability unavailable. Select the date again.')
           : t('Проверяем доступность…', 'Checking availability…')}</p>
-      ) : !(restaurantNiche&&destinationId==='phuket'&&activeCriteria===Number(!!searchQuery.trim())&&findCards('dining',searchQuery).length>0) && (scopedOfferings.length>0||localYachts.length>0||hasActiveFilters) && filteredOfferings.length === 0 && !(showChartersSection && scopedCharters.length > 0) && (
+      ) : !(restaurantNiche&&destinationId==='phuket'&&activeCriteria===Number(!!searchQuery.trim())&&findCards('dining',searchQuery).length>0) && filteredOfferings.length === 0 && !(showChartersSection && scopedCharters.length > 0) && (
         <div className="bg-white border border-dashed border-[#14171A]/[0.15] rounded-2xl p-10 text-center space-y-3">
           <p className="text-sm font-semibold text-[#14171A]">
             {restaurantNiche&&destinationId==='phuket'?t('Бронирование через платформу пока недоступно.','On-platform booking is not available yet.'):emptyNiche?t('В этом разделе пока нет опубликованных предложений.','There are no published listings in this section yet.'):t(
@@ -895,6 +899,9 @@ export default function ExperiencesAndCatalog({
           >
             {emptyNiche?t('Все впечатления','All experiences'):t('Сбросить все фильтры', 'Clear all filters')}
           </button>
+          <SearchAssistance key={JSON.stringify([profile?.userId, destinationId, selectedVerticalId])} type="experience_enquiry" topic={t('Подбор впечатлений','Experience request')+' · '+destinationName}
+            criteria={[activeVertical?getVerticalTitle(activeVertical):restaurantNiche?t('Рестораны','Restaurants'):selectedVerticalId==='hub:yachts'?t('Яхты','Yachts'):'',searchQuery.trim(),dateFilter,guests>0?t('Гостей','Guests')+' · '+guests:'']}
+            authenticated={isAuthenticated} login={onRequireAuth} send={onCreateEnquiry}/>
         </div>
       )}
 
@@ -1148,7 +1155,7 @@ export default function ExperiencesAndCatalog({
                   <p className="text-sm font-semibold text-[#14171A]">
                     {offeringActionMode === 'ask'
                       ? dining?t('Заявка отправлена. Дождитесь подтверждения ресторана.','Request sent. Await restaurant confirmation.'):t('Вопрос отправлен', 'Question Sent')
-                      : t('Заявка на бронирование отправлена', 'Experience Confirmed')}
+                      : t('Заявка на бронирование отправлена', 'Booking request sent')}
                   </p>
                   <p className="text-[#5E666E]">
                     {t(
@@ -1340,18 +1347,18 @@ export default function ExperiencesAndCatalog({
                           />
                         </div>
                       </div>
-                      {userBookings.length > 0 && (
+                      {personalStays.length > 0 && (
                         <div>
                           <label className="text-[#5E666E] font-medium block mb-1">
                             {t('Выберите бронирование жилья, если услуга с ним связана', 'Link to your stay booking (optional)')}
                           </label>
                           <select
-                            value={selectedBookingId}
+                            value={activeLink||''}
                             onChange={(e) => setSelectedBookingId(e.target.value)}
                             className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] focus:border-[#0F4C4C] outline-none"
                           >
                             <option value="">{t('Без бронирования жилья', 'Standalone booking')}</option>
-                            {userBookings.map((bk) => (
+                            {personalStays.map((bk) => (
                               <option key={bk.id} value={bk.id}>
                                 {bk.stayTitle} ({bk.checkInDate})
                               </option>

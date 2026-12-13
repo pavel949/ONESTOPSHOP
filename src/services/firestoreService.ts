@@ -3666,12 +3666,7 @@ export async function submitPartnerApplication(params: {
   unitOrServiceCount: number;
 }): Promise<string> {
   const uid = sanitizeId(params.userId);
-  const partnerId = `prt_${doc(collection(db, 'partnerAccounts')).id}`;
-  const createdAtText = new Date().toISOString().split('T')[0];
-
-  try {
-    await setDoc(doc(db, 'partnerAccounts', partnerId), {
-      id: partnerId,
+  const application = {
       userId: uid,
       companyName: clampStr(params.companyName, 160, 'Partner Studio'),
       contactName: clampStr(params.contactName, 120, 'Partner'),
@@ -3682,19 +3677,37 @@ export async function submitPartnerApplication(params: {
       districtsServed: (params.districtsServed || [])
         .map((d) => clampStr(d, 60))
         .filter(Boolean)
-        .slice(0, 15),
+        .slice(0, 15).sort(),
       track: params.track,
       calendarPreference: params.calendarPreference,
       portfolioSummary: clampStr(params.portfolioSummary, 1500, 'Partner portfolio'),
       unitOrServiceCount: Math.min(5000, Math.max(1, Math.round(params.unitOrServiceCount || 1))),
+  };
+  // Derive a stable ID across tabs. The rules forbid changing createdAt, so a
+  // retry cannot overwrite an already moderated application or reset its status.
+  const partnerId = 'prt_' + await fingerprint(application);
+  const ref = doc(db, 'partnerAccounts', partnerId);
+  try {
+    await setDoc(ref, {
+      ...application,
+      id: partnerId,
       status: 'pending',
       verificationTier: 'pending_review',
-      createdAtText,
+      createdAtText: new Date().toISOString().split('T')[0],
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
     return partnerId;
   } catch (err) {
+    // Reading a missing partner account is intentionally denied. Only an
+    // authoritative, identical, pending record counts as a successful retry.
+    const prior = (await getDocFromServer(ref).catch(() => null))?.data();
+    if (prior && prior.userId === uid) {
+      if (prior.status === 'pending' && Object.entries(application).every(
+        ([key, value]) => JSON.stringify(prior[key]) === JSON.stringify(value)
+      )) return partnerId;
+      throw new Error('partner-already-reviewed');
+    }
     handleFirestoreError(err, OperationType.CREATE, `partnerAccounts/${partnerId}`);
   }
 }

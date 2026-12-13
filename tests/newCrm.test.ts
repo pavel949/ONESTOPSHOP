@@ -107,6 +107,14 @@ before(async () => {
       rules: readFileSync('firestore.rules', 'utf8'),
     },
   });
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    for (const id of ['rental1','stay1','foreign81','away81'])
+      await setDoc(doc(db,'bookings',id), {
+        userId: id === 'foreign81' ? owner : user,
+        destinationId: id === 'away81' ? 'samui' : 'phuket',
+      });
+  });
   await env.withSecurityRulesDisabled((ctx) =>
     setDoc(doc(ctx.firestore(), 'admins', admin), { active: true }),
   );
@@ -339,4 +347,10 @@ it('OSS-17 lost commit acknowledgement, unavailable readback and module reload p
     if(original) Object.defineProperty(globalThis,'sessionStorage',original);
     else Reflect.deleteProperty(globalThis,'sessionStorage');
   }
+});
+
+it('rejects missing, foreign and out-of-region stay links', async () => {
+  const buyer = await api(user);
+  for (const relatedBookingId of ['missing81', 'foreign81', 'away81'])
+    await assert.rejects(buyer.createCustomerEnquiry({...input('life_situation'), relatedBookingId}), {code:'permission-denied'});
 });

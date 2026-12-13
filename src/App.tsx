@@ -174,6 +174,7 @@ import {
   AdminKycReviewItem,
 } from './types';
 
+const OperatorTasks = lazy(()=>import('./components/BusinessTasks'))
 const EmployeeDesk = lazy(()=>import('./components/StaffAccess').then(m=>({default:m.EmployeeDesk})))
 const IslandLibrary = lazy(() => import('./components/IslandLibrary'));
 const OnboardingQuiz = lazy(() => import('./components/OnboardingQuiz'));
@@ -935,6 +936,7 @@ function AppContent() {
         profile,
         userId: firebaseUser.uid,
       });
+      track('order_submit',{kind:'stay',destination:activeDestinationId});
       await loadWorkspaceData(firebaseUser, activeDestinationId);
     } finally {
       setBookingLoading(null);
@@ -996,6 +998,7 @@ function AppContent() {
         profile,
         userId: firebaseUser.uid,
       });
+      track('order_submit',{kind:'charter',destination:activeDestinationId});
       await loadWorkspaceData(firebaseUser, activeDestinationId);
     } finally {
       setCharterBookingLoading(null);
@@ -1245,6 +1248,7 @@ function AppContent() {
         partnerAccount: matchedPartner || null,
         commissionsRegistry: registries.commissions,
       });
+      track('order_submit',{kind:'service',destination:activeDestinationId});
       await loadWorkspaceData(firebaseUser, activeDestinationId);
     } finally {
       setServiceLoading(false);
@@ -1661,7 +1665,8 @@ function AppContent() {
       ...input,
       userId: firebaseUser.uid,
     });
-    await loadWorkspaceData(firebaseUser, activeDestinationId);
+    track('partner_submit',{kind:'supplier',destination:activeDestinationId});
+      await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
 
   const [guideLinks,setGuideLinks] = useState<Record<string,ProjectLink>>({});
@@ -1711,11 +1716,11 @@ function AppContent() {
     const min = (values: number[]) => values.reduce<number | undefined>(
       (best, n) => n > 0 && (best === undefined || n < best) ? n : best, undefined);
     return {
-      stays: { count: projects.length, fromUsd: min(projects.map(c => c.minPricePerNight)), unit: 'night' as const },
+      stays: { count: projects.length, priced: projects.filter(p => p.minPricePerNight > 0 || p.minPricePerMonth > 0).length, fromUsd: min(projects.map(c => c.minPricePerNight)), unit: 'night' as const },
       experiences: { count: tours.length + yachts.length, fromUsd: min([...tours.map(o => o.priceAmount), ...yachts.map(c => c.pricePerDay)]), unit: 'item' as const },
       services: { count: services.length + providers.length + cars.length, fromUsd: min([...services.map(o => o.priceAmount), ...providers.map(p => p.priceAmount), ...cars.map(c => c.pricePerDay)]), unit: 'item' as const },
       situations: { count: LIFE_SITUATIONS_CATALOG.length },
-      investments: { count: sales.length, fromUsd: min(sales.map(c => c.minSalePrice)), unit: 'total' as const },
+      investments: { count: sales.length, priced: sales.filter(p => p.minSalePrice > 0).length, fromUsd: min(sales.map(c => c.minSalePrice)), unit: 'total' as const },
     };
   }, [market]);
 
@@ -1923,7 +1928,7 @@ function AppContent() {
     nextSearch.current = undefined;
     if (lastPageKeyRef.current !== pageKey) {
       track('tab_view', { tab: activeTab, destination: activeDestinationId });
-      if (activeProjectId) track('project_view', { project: activeProjectId });
+      if (activeProjectId) track('project_view', { project: activeProjectId,destination:activeDestinationId });
     } else {
       // Same page, different filters: report which filters are set, so we learn which ones are used.
       const filterKeys = ['svc', 'sit', 'view', 'reMode', 'exp', 'inv'].filter((k) => params.has(k));
@@ -2042,7 +2047,7 @@ function AppContent() {
     ...(isAdmin ? [{ id: 'admin' as PlatformRole, label: t('Админ', 'Admin') }] : []),
   ];
 
-  const hasDirectory = activeDestinationId==='phuket' && ['new-developments','developers','restaurants','flowers'].includes(currentNiche?.[1] || '');
+  const hasDirectory = activeDestinationId==='phuket' && (activeTab==='services'||['new-developments','developers','restaurants','flowers'].includes(currentNiche?.[1] || ''));
   const emptyMarket = !hasDirectory && (activeTab === 'services' || activeTab === 'experiences' ||
     activeTab === 'investments' || activeTab === 'stays') && marketplaceStats[activeTab].count === 0;
   const catalogNotice = preview ? (
@@ -2057,8 +2062,8 @@ function AppContent() {
   ) : emptyMarket ? (
     <div role="status" className="mb-5 rounded-2xl border border-teal-900/15 bg-teal-50 p-4 text-sm text-teal-950">
       <p className="font-semibold">{t(
-        `${activeDestinationName} · В этом разделе пока нет опубликованных предложений.`,
-        `${activeDestinationName} · No listings have been published here yet.`
+        `${activeDestinationName} · Пока нет предложений поставщиков в этом разделе. По справочным карточкам можно отправить запрос.`,
+        `${activeDestinationName} · No supplier listings yet. You can enquire about directory entries.`
       )}</p>
       {isAdmin && <p className="mt-2">{t(
         'В кабинете администратора проверьте регион, категорию и статус проверки.',
@@ -3172,7 +3177,7 @@ function AppContent() {
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16 }}
                 >
-                    {liveUid&&!isAdmin&&<Suspense fallback={null}><EmployeeDesk uid={liveUid}/></Suspense>}
+                    {liveUid&&!isAdmin&&<Suspense fallback={null}><OperatorTasks admin={false} uid={liveUid} destination={activeDestinationId}/><EmployeeDesk uid={liveUid}/></Suspense>}
                   {profile ? (
                     <CrmProfileHub
                       profile={profile}

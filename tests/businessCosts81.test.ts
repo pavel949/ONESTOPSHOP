@@ -1,0 +1,151 @@
+import { it } from 'node:test';
+import assert from 'node:assert/strict';
+import express from 'express';
+import { once } from 'node:events';
+import { getApp, deleteApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { initLedger, ledgerDb } from '../server/ledger';
+import {
+  registerBusinessCosts,
+  usdCents,
+  businessCosts,
+} from '../server/businessCosts';
+it('parses only exact USD strings', () => {
+  assert.equal(usdCents('15.21'), 1521);
+  assert.equal(usdCents('0.01'), 1);
+  for (const v of [12, 0, '12.123', '1e3', '-17', '0', '8.'])
+    assert.equal(usdCents(v), 0);
+});
+it('authenticated journal, duplicate bills, approval, settlement, cancellation, invariant checks', async (t) => {
+  const host = process.env.FIREBASE_AUTH_EMULATOR_HOST!;
+  for (const h of [host, process.env.FIRESTORE_EMULATOR_HOST])
+    assert.match(h!, /^127\.0\.0\.1:\d+$/);
+  process.env.LEDGER_PROJECT_ID = 'demo-onestop';
+  assert.ok(initLedger());
+  const db = ledgerDb()!,
+    app = express();
+  app.use(express.json());
+  registerBusinessCosts(app);
+  const server = app.listen(0, '127.0.0.1');
+  t.after(async () => {
+    server.close();
+    await deleteApp(getApp('ledger'));
+  });
+  await once(server, 'listening');
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const email = crypto.randomUUID() + '@example.test',
+    password = crypto.randomUUID();
+  const user = await getAuth(getApp('ledger')).createUser({
+    email,
+    password,
+    emailVerified: true,
+  });
+  const { idToken } = await (
+    await fetch(
+      'http://' +
+        host +
+        '/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, returnSecureToken: true }),
+      },
+    )
+  ).json();
+  const call = (b?: object) =>
+    fetch(
+      'http://127.0.0.1:' +
+        address.port +
+        '/api/admin/business-costs?destination=phuket',
+      {
+        method: b ? 'POST' : 'GET',
+        headers: {
+          Authorization: 'Bearer ' + idToken,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(b),
+      },
+    );
+  const draft = {
+    destinationId: 'phuket',
+    action: 'submit',
+    date: '2025-12-14',
+    amountUsd: '123.45',
+    receipt: 'Cleaning-77',
+    category: 'cleaning',
+    source: 'properties',
+    refId: 'apartment81',
+    memo: 'Clean after departure',
+  };
+  assert.equal((await call()).status, 403);
+  assert.equal((await call(draft)).status, 403);
+  await db.doc('admins/' + user.uid).set({ active: true });
+  await db.doc('properties/apartment81').set({ destinationId: 'phuket' });
+  for (const date of ['2025-02-29', '2099-01-01', '2024-2-1'])
+    assert.equal((await call({ ...draft, date })).status, 400);
+  assert.equal((await call({ ...draft, destinationId: 'other' })).status, 409);
+  const submissions = await Promise.all([
+    call(draft),
+    call({ ...draft, receipt: 'clean ing-77' }),
+  ]);
+  assert.deepEqual(submissions.map((r) => r.status).sort(), [200, 409]);
+  const { id } = await submissions.find((r) => r.ok)!.json();
+  const a = { destinationId: 'phuket', id, version: 1, action: 'approve' };
+  const payment = {
+    ...a,
+    action: 'pay',
+    paidDate: draft.date,
+    amountUsd: draft.amountUsd,
+    paymentRef: 'Ref 00081',
+  };
+  assert.equal((await call(payment)).status, 409);
+  assert.equal((await call(a)).status, 200);
+  assert.equal((await call(a)).status, 409);
+  payment.version = 2;
+  assert.equal((await call({ ...payment, amountUsd: '123.46' })).status, 400);
+  assert.equal(
+    (await call({ ...payment, paidDate: '2025-01-01' })).status,
+    400,
+  );
+  assert.deepEqual(
+    (await Promise.all([call(payment), call(payment)]))
+      .map((r) => r.status)
+      .sort(),
+    [200, 409],
+  );
+  assert.equal(
+    (await call({ ...a, version: 3, action: 'void', reason: 'test' })).status,
+    409,
+  );
+  const row2 = await (await call({ ...draft, receipt: 'Cleaning-88' })).json();
+  assert.equal((await call({ ...a, id: row2.id })).status, 200);
+  assert.equal(
+    (await call({ ...payment, id: row2.id, paymentRef: 'ref00081' })).status,
+    409,
+  );
+  assert.equal(
+    (
+      await call({
+        ...a,
+        id: row2.id,
+        action: 'void',
+        reason: 'incorrect',
+        version: 2,
+      })
+    ).status,
+    200,
+  );
+  const costs = await businessCosts(db, 'phuket');
+  assert.equal(costs.find((c) => c.state === 'paid')?.amountCents, 12345);
+  assert.equal(costs.find((c) => c.state === 'void')?.id, row2.id);
+  assert.equal(
+    (await db.collection('businessCosts/' + id + '/events').get()).size,
+    3,
+  );
+  assert.equal((await call()).status, 200);
+  await db.doc('businessCosts/' + id).update({ amountCents: 1 });
+  assert.equal((await call()).status, 409);
+  await db.doc('admins/' + user.uid).update({ active: false });
+  assert.equal((await call()).status, 403);
+});

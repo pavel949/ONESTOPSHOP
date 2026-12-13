@@ -144,7 +144,7 @@ async function record(db: Firestore, tx: Transaction, uid: string, input: Docume
   });
 }
 
-async function report(db: Firestore, tx: Transaction): Promise<SaleFinanceReport> {
+export async function readSaleRows(db: Firestore, tx: Transaction, metadata?: Map<string, DocumentData>): Promise<SaleFinanceReport> {
   const entries = await tx.get(db.collection('saleCommissions'));
   const rows: SaleFinanceRow[] = [];
   let received = 0,
@@ -163,6 +163,7 @@ async function report(db: Firestore, tx: Transaction): Promise<SaleFinanceReport
     const docs = new Map((await tx.getAll(...refs)).map((d) => [d.ref.path, d.data()]));
     for (const entry of batch) {
       const r = entry.data();
+      metadata?.set(entry.id, r);
       const { projectId, projectTitle, dealMode, agreedPriceUsd, rateBps, commissionUsd, status, reference } =
         r;
       const needsReview =
@@ -219,7 +220,7 @@ export function registerSaleFinance(app: Express) {
       if (!user) throw new Rejected(401);
       const result = await db.runTransaction(async (tx) => {
         if (!(await isLedgerAdmin(user, tx))) throw new Rejected(403);
-        if (req.method !== 'POST') return report(db, tx);
+        if (req.method !== 'POST') return readSaleRows(db, tx);
         await record(db, tx, user.uid, req.body ?? {});
         return { ok: true };
       });

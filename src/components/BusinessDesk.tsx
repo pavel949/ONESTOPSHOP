@@ -42,6 +42,11 @@ import {
 const button =
   'rounded-xl border border-stone-200 bg-white min-h-11 p-3 text-left hover:border-teal-800 text-sm font-medium';
 type Target =
+  | 'tasks'
+  | 'contracts'
+  | 'costs'
+  | 'results'
+  | 'signals'
   | 'dispatch'
   | 'admin'
   | 'partners'
@@ -361,7 +366,12 @@ export function Operations({
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
         {(
           [
-            ...(owner ? ['customers' as const] : []),
+            ...(owner
+              ? ['customers' as const, 'results' as const, 'signals' as const]
+              : []),
+            'tasks',
+            'contracts',
+            'costs',
             'portfolio',
             'verticals',
             'access',
@@ -371,6 +381,11 @@ export function Operations({
             {
               {
                 customers: 'Клиенты',
+                results: 'Результат',
+                signals: 'Спрос',
+                tasks: 'Задания',
+                contracts: 'Договоры',
+                costs: 'Расходы',
                 portfolio: 'Портфель',
                 verticals: 'Каталоги',
                 access: 'Сотрудники',

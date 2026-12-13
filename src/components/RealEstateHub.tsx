@@ -1,3 +1,4 @@
+import {SearchAssistance} from './SearchAssistance';
 import {PropertyMenu} from './Shelf';
 import {useRentalInventory} from './useRentalInventory';
 import {rentalProblem} from '../domain/rentalGuard';
@@ -940,7 +941,7 @@ export default function RealEstateHub({
           payment.invoiceStatus === 'unpaid'
             ? t(
                 `Счёт № ${payment.receiptNumber} на $${netTotal} доступен в личном кабинете. Он ещё не оплачен.`,
-                `Reservation confirmed! Deferred invoice ${payment.receiptNumber} ($${netTotal}) is ready to pay anytime in My Hub.`
+                `Invoice ${payment.receiptNumber} ($${netTotal}) is in your account. Payment is still pending.`
               )
             : calOwnership === 'platform_owned'
               ? t(
@@ -949,7 +950,7 @@ export default function RealEstateHub({
                 )
               : t(
                   `Оплата получена. Номер квитанции — ${payment.receiptNumber}. Владелец должен подтвердить даты в течение ${slaHours} ч. Если подтверждение не придёт, свяжитесь с нами.`,
-                  `Payment received (${payment.receiptNumber}). The owner confirms the dates within ${slaHours}h; if not, our concierge finds an equivalent option.`
+                  `Payment received (${payment.receiptNumber}). The owner has ${slaHours}h to confirm the dates. Contact us if you do not receive confirmation.`
                 )
         );
       }
@@ -968,7 +969,7 @@ export default function RealEstateHub({
     e.preventDefault();
     if (!activeComplex) return;
     setActionError(null);
-    if (!questionText.trim()) {
+    if (questionText.trim().length<2) {
       setActionError(
         t('Напишите, что вы хотите узнать об объекте.', 'Please enter your question about this property.')
       );
@@ -1064,7 +1065,7 @@ export default function RealEstateHub({
         payment.invoiceStatus === 'unpaid'
           ? t(
               `Бронирование оформлено. В личном кабинете доступен счёт № ${payment.receiptNumber}. Он ещё не оплачен.`,
-              `Residence reserved! Invoice ${payment.receiptNumber} is ready to settle in My Hub.`
+              `Invoice ${payment.receiptNumber} is in your account. Payment is still pending.`
             )
           : t(
               `Бронь подтверждена. Номер квитанции — ${payment.receiptNumber}. Подробности смотрите в личном кабинете.`,
@@ -1639,6 +1640,9 @@ export default function RealEstateHub({
           >
             {t('Показать все объекты', 'Show All Listings')}
           </button>
+          <SearchAssistance key={JSON.stringify([profile?.userId, destinationId, marketMode])} type={marketMode==='buy'?'purchase_inquiry':'booking_inquiry'} topic={t('Подбор жилья','Home search')+' · '+destinationName}
+            criteria={[marketMode==='buy'?t('Покупка','Buy'):marketMode==='rent_short'?t('Краткосрочная аренда','Short stay'):marketMode==='rent_long'?t('Долгосрочная аренда','Long stay'):'',searchArea.trim(),minBedrooms?t('Спален от','Min bedrooms')+' '+minBedrooms:'',marketMode==='buy'?'':checkInDate+' — '+checkOutDate,marketMode==='buy'?'':t('Гостей','Guests')+' · '+guestsCount]}
+            authenticated={isAuthenticated} login={onRequireAuth} send={onCreateEnquiry}/>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -2019,9 +2023,9 @@ export default function RealEstateHub({
                 <div className="p-10 sm:p-14 text-center space-y-4">
                   <CheckCircle className="w-12 h-12 text-[#157F56] mx-auto" />
                   <h4 className="text-subhead text-[#14171A]">
-                    {modalActionMode === 'buy'
+                    {activeComplex && widgetIntent==='question' ? t('Вопрос отправлен','Question sent') : modalActionMode === 'buy'
                       ? t('Заявка на просмотр отправлена', 'Acquisition Inquiry Confirmed')
-                      : t('Заявка на бронирование принята', 'Booking Request Confirmed')}
+                      : t('Заявка на бронирование принята', 'Booking request submitted')}
                   </h4>
                   <p className="text-sm text-[#5E666E] max-w-md mx-auto leading-relaxed">
                     {actionSuccess}

@@ -1,0 +1,436 @@
+import React, { useEffect, useState } from 'react';
+import { authHeaders } from '../services/ledgerClient';
+import type { Cost } from '../../server/businessCosts';
+export const groups: Record<Cost['category'], string> = {
+  cleaning: 'Уборка',
+  maintenance: 'Ремонт и обслуживание',
+  utilities: 'Коммунальные услуги',
+  marketing: 'Продвижение',
+  payroll: 'Оплата труда',
+  supplies: 'Расходные материалы',
+  transport: 'Транспорт',
+  insurance: 'Страхование',
+  tax: 'Налоги',
+  other: 'Другое',
+};
+const sources: Record<Cost['source'], string> = {
+  general: 'Общие расходы',
+  stays: 'Объявление об аренде',
+  properties: 'Недвижимость',
+  investmentProperties: 'Объявление о продаже',
+  charters: 'Прокат и яхты',
+  catalogOfferings: 'Предложение каталога',
+  serviceProviders: 'Поставщик услуг',
+  bookings: 'Бронирование',
+  serviceTickets: 'Заказ услуги',
+  directOrders: 'Прямой заказ',
+};
+const states = {
+  submitted: 'На согласовании',
+  approved: 'К оплате',
+  paid: 'Оплачено',
+  void: 'Отменено',
+};
+const field = 'block w-full min-w-0 rounded-lg border p-2 bg-white min-h-11';
+const button = 'rounded-lg bg-teal-900 p-3 text-white disabled:opacity-50';
+const options = (map: Record<string, string>) =>
+  Object.entries(map).map(([key, label]) => (
+    <option key={key} value={key}>
+      {label}
+    </option>
+  ));
+export default function BusinessCosts({
+  destination,
+  onChange,
+}: {
+  destination: string;
+  onChange: () => void;
+}) {
+  return (
+    <Journal key={destination} destination={destination} onChange={onChange} />
+  );
+}
+function Journal({
+  destination,
+  onChange,
+}: {
+  destination: string;
+  onChange: () => void;
+  key?: string;
+}) {
+  const [rows, setRows] = useState<Cost[]>([]),
+    [state, filter] = useState(''),
+    [query, find] = useState(''),
+    [category, group] = useState(''),
+    [scope, choose] = useState('general'),
+    [busy, setBusy] = useState(false),
+    [message, say] = useState(''),
+    [page, limit] = useState(25);
+  const today = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+  const shown = rows.filter(
+    (c) =>
+      (!state || state === c.state) &&
+      (!category || category === c.category) &&
+      [c.id, c.receipt, c.memo, c.refId, c.paymentRef]
+        .join(' ')
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
+  async function run(body?: Record<string, unknown>, reset?: () => void) {
+    if (busy) return;
+    setBusy(true);
+    say('');
+    const url =
+      '/api/admin/business-costs?destination=' +
+      encodeURIComponent(destination);
+    try {
+      const headers = {
+        ...(await authHeaders()),
+        'Content-Type': 'application/json',
+      };
+      if (body) {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ ...body, destinationId: destination }),
+          signal: AbortSignal.timeout(15000),
+        });
+        if (!res.ok)
+          throw Error(
+            (await res.json().catch(() => null))?.error ||
+              'Операция не подтверждена. Проверьте доступ.',
+          );
+        reset?.();
+        onChange();
+      }
+      const result = await fetch(url, {
+        headers,
+        cache: 'no-store',
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!result.ok)
+        throw Error(
+          'Обновить журнал не удалось. Проверьте соединение и доступ.',
+        );
+      setRows((await result.json()).rows);
+      if (body) say('Изменения сохранены.');
+    } catch (e) {
+      say(
+        e instanceof Error && e.message.match(/[А-Яа-я]/)
+          ? e.message
+          : 'Проверьте состояние журнала перед повторной отправкой.',
+      );
+      setRows([]);
+    } finally {
+      setBusy(false);
+    }
+  }
+  useEffect(() => {
+    void run();
+  }, []);
+  return (
+    <section className="min-w-0 space-y-3 text-sm">
+      <h3 className="text-lg font-semibold">Расходы платформы</h3>
+      <p>
+        Здесь учитываются расходы за счёт платформы в долларах США. Выплаты
+        собственникам, возвраты клиентам и транзитные платежи учитывайте в
+        соответствующих реестрах. Денежных переводов на этой странице нет.
+      </p>
+      <fieldset disabled={busy} className="space-y-3 min-w-0">
+        <details className="p-3 border rounded-xl">
+          <summary className="font-semibold cursor-pointer">
+            Добавить расход
+          </summary>
+          <form
+            className="grid gap-3 mt-3 sm:grid-cols-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const form = e.currentTarget;
+              void run(
+                {
+                  action: 'submit',
+                  refId: '',
+                  ...Object.fromEntries(new FormData(form)),
+                },
+                () => {
+                  form.reset();
+                  choose('general');
+                },
+              );
+            }}
+          >
+            <label>
+              Категория
+              <select className={field} name="category">
+                {options(groups)}
+              </select>
+            </label>
+            <label>
+              Дата расхода
+              <input
+                className={field}
+                type="date"
+                name="date"
+                required
+                max={today}
+                defaultValue={today}
+              />
+            </label>
+            <label>
+              Сумма в USD
+              <input
+                name="amountUsd"
+                inputMode="decimal"
+                required
+                className={field}
+                placeholder="120.50"
+              />
+            </label>
+            <label>
+              Номер документа с кодом поставщика
+              <input
+                className={field}
+                name="receipt"
+                required
+                minLength={4}
+                maxLength={128}
+                placeholder="HKT-2026-708"
+              />
+            </label>
+            <label>
+              Привязка
+              <select
+                className={field}
+                name="source"
+                value={scope}
+                onChange={(e) => choose(e.target.value)}
+              >
+                {options(sources)}
+              </select>
+            </label>
+            {scope !== 'general' && (
+              <label>
+                ID исходной записи
+                <input
+                  key={scope}
+                  className={field}
+                  name="refId"
+                  required
+                  maxLength={128}
+                />
+              </label>
+            )}
+            <label className="sm:col-span-2">
+              Назначение расхода
+              <input
+                className={field}
+                name="memo"
+                required
+                minLength={2}
+                maxLength={300}
+                placeholder="Уборка после выезда"
+              />
+            </label>
+            <p className="sm:col-span-2">
+              Номера документов и платежей указывайте латиницей и цифрами. Для
+              дробной части используйте точку. Один документ можно
+              зарегистрировать только один раз.
+            </p>
+            <button className={button}>Передать на согласование</button>
+          </form>
+        </details>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <input
+            className={field}
+            type="search"
+            aria-label="Поиск расхода"
+            placeholder="Документ, назначение или ID"
+            value={query}
+            onChange={(e) => find(e.target.value)}
+          />
+          <select
+            className={field}
+            aria-label="Статус расхода"
+            value={state}
+            onChange={(e) => filter(e.target.value)}
+          >
+            <option value="">Все статусы</option>
+            {options(states)}
+          </select>
+          <select
+            className={field}
+            aria-label="Категория расходов"
+            value={category}
+            onChange={(e) => group(e.target.value)}
+          >
+            <option value="">Все категории</option>
+            {options(groups)}
+          </select>
+          <button
+            type="button"
+            className="underline min-h-11"
+            onClick={() => run()}
+          >
+            Обновить журнал
+          </button>
+        </div>
+        <p role="status">
+          {busy
+            ? 'Обновляем журнал…'
+            : message || 'Записей по фильтру — ' + shown.length}
+        </p>
+        {shown.slice(0, page).map((c) => {
+          const transition = { id: c.id, version: c.version };
+          return (
+            <article
+              className="space-y-2 rounded-xl p-3 border [overflow-wrap:anywhere]"
+              key={c.id}
+            >
+              <div className="flex flex-wrap justify-between gap-2">
+                <strong>
+                  {groups[c.category]} · {(c.amountCents / 100).toFixed(2)} USD
+                </strong>
+                <b>{states[c.state]}</b>
+              </div>
+              <p>
+                {c.date} · {c.receipt} · {c.memo}
+              </p>
+              <p>
+                {sources[c.source]} {c.refId}
+              </p>
+              {c.paymentRef && (
+                <p>
+                  Платёж {c.paymentRef} · {c.paidDate}
+                </p>
+              )}
+              {c.reason && <p>Причина отмены — {c.reason}</p>}
+              <details>
+                <summary className="cursor-pointer">
+                  История согласования
+                </summary>
+                <p>
+                  Документ {c.id} · версия {c.version}
+                </p>
+                <p>Создал {c.submittedBy}</p>
+                {c.approvedBy && <p>Согласовал {c.approvedBy}</p>}
+                {c.paidBy && <p>Оплату подтвердил {c.paidBy}</p>}
+                {c.voidBy && <p>Отменил {c.voidBy}</p>}
+              </details>
+              {c.state === 'submitted' && (
+                <button
+                  className={button}
+                  onClick={() => {
+                    if (
+                      confirm(
+                        'Согласовать расход по документу ' + c.receipt + '?',
+                      )
+                    )
+                      void run({ ...transition, action: 'approve' });
+                  }}
+                >
+                  Согласовать
+                </button>
+              )}
+              {c.state === 'approved' && (
+                <details>
+                  <summary className="cursor-pointer py-2 font-semibold">
+                    Подтвердить совершённый платёж
+                  </summary>
+                  <form
+                    className="grid gap-3"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (
+                        confirm(
+                          'Платёж проведён и проверен по выписке? Отменить запись после подтверждения нельзя.',
+                        )
+                      )
+                        void run({
+                          ...transition,
+                          action: 'pay',
+                          ...Object.fromEntries(new FormData(e.currentTarget)),
+                        });
+                    }}
+                  >
+                    <label>
+                      Сумма из выписки в USD
+                      <input
+                        className={field}
+                        name="amountUsd"
+                        inputMode="decimal"
+                        required
+                      />
+                    </label>
+                    <label>
+                      Дата оплаты
+                      <input
+                        className={field}
+                        name="paidDate"
+                        type="date"
+                        max={today}
+                        min={c.date}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Номер платежа
+                      <input
+                        className={field}
+                        name="paymentRef"
+                        required
+                        minLength={4}
+                        maxLength={128}
+                      />
+                    </label>
+                    <button className={button}>Подтвердить по выписке</button>
+                  </form>
+                </details>
+              )}
+              {(c.state === 'submitted' || c.state === 'approved') && (
+                <details>
+                  <summary className="cursor-pointer py-2">
+                    Отменить расход
+                  </summary>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (
+                        confirm(
+                          'Отменить расход? Номер документа останется в журнале.',
+                        )
+                      )
+                        void run({
+                          ...transition,
+                          action: 'void',
+                          reason: new FormData(e.currentTarget).get('reason'),
+                        });
+                    }}
+                  >
+                    <label>
+                      Причина отмены
+                      <input
+                        className={field}
+                        name="reason"
+                        minLength={3}
+                        maxLength={200}
+                        required
+                      />
+                    </label>
+                    <button className="p-3 text-red-800">
+                      Подтвердить отмену
+                    </button>
+                  </form>
+                </details>
+              )}
+            </article>
+          );
+        })}
+        {shown.length > page && (
+          <button className={button} onClick={() => limit(page + 25)}>
+            Показать ещё
+          </button>
+        )}
+      </fieldset>
+    </section>
+  );
+}

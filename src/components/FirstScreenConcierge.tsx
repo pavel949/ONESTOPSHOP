@@ -62,7 +62,7 @@ interface FirstScreenConciergeProps {
   onOpenSearchHit?: (hit: SearchHit, criteria: HeroSearchPayload) => void;
   onSeeAllInGroup?: (group: MarketGroup, criteria: HeroSearchPayload) => void;
   /** Live size of each marketplace, shown on the tabs and in the preview strip. */
-  marketStats?: Partial<Record<'rent' | 'buy' | 'experiences' | 'services', { count: number; fromUsd?: number; unit?: 'night' | 'item' | 'total' }>>;
+  marketStats?: Partial<Record<'rent' | 'buy' | 'experiences' | 'services', { count: number; priced?: number; fromUsd?: number; unit?: 'night' | 'item' | 'total' }>>;
 }
 
 type MarketMode = HeroSearchPayload['marketMode'];
@@ -614,12 +614,13 @@ export default function FirstScreenConcierge({
             <button
               type="button"
               onClick={openMarket}
-              className="mt-2 w-full flex items-center justify-between gap-3 rounded-2xl bg-white/95 border border-[#14171A]/[0.08] px-5 py-3 text-left text-sm text-[#14171A] hover:bg-white cursor-pointer"
+              className="mt-2 w-full flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/95 border border-[#14171A]/[0.08] px-5 py-3 text-left text-sm text-[#14171A] hover:bg-white cursor-pointer"
             >
               <span>
-                {t('Предложений в разделе:', 'Options in this section:')}{' '}
+                {stat.priced !== undefined ? t('Объекты и комплексы', 'Properties and complexes') : t('В каталоге', 'Catalog entries')}{' '}
                 <strong className="font-semibold">{stat.count}</strong>
-                {stat.fromUsd ? (
+                {stat.priced !== undefined && <span className="block text-xs text-slate-600">{stat.priced ? t('С указанной ценой', 'With a price') + ' · ' + stat.priced : t('Уточните условия у менеджера', 'Ask us for details')}</span>}
+                {stat.unit !== 'item' && stat.fromUsd ? (
                   <span className="text-[#5E666E]">
                     {' · '}
                     {t('от', 'from')} ${Math.round(stat.fromUsd).toLocaleString('en-US')}

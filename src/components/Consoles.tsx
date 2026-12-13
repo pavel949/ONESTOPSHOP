@@ -103,6 +103,12 @@ import {
 } from '../types';
 import { enumLabel } from '../utils/enumLabels';
 
+const BusinessTasks=React.lazy(()=>import('./BusinessTasks'))
+const BusinessContracts=React.lazy(()=>import('./BusinessContracts'))
+const BusinessCosts=React.lazy(()=>import('./BusinessCosts'))
+const BusinessResults=React.lazy(()=>import('./BusinessResults'))
+const OperatorAccess=React.lazy(()=>import('./OperatorAccess'))
+const MarketSignals=React.lazy(()=>import('./MarketSignals'))
 const StaffAccess=React.lazy(()=>import('./StaffAccess'))
 const OwnerCustomers=React.lazy(()=>import('./OwnerCustomers'))
 const Library=React.lazy(()=>import('./IslandLibrary'))
@@ -384,6 +390,7 @@ export default function Consoles({
 
   const platformOwner=isAdmin&&auth.currentUser?.uid===currentUid&&isBootstrappedAdmin(auth.currentUser)
   const [consoleView, setConsoleView] = useState<
+    | 'contracts'|'tasks'|'costs'|'results'|'signals'
     | 'overview' | 'customers' | 'portfolio' | 'access' | 'content'
     | 'owner'
     | 'provider'
@@ -587,6 +594,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
     ...(isAdmin?[{title:t('Мой бизнес','Business'),items:[
       {id:'overview' as const,label:t('Обзор','Overview'),icon:Layers},
       ...(platformOwner?[{id:'customers' as const,label:t('Клиенты и заказы','Customer records'),icon:Users}]:[]),
+      {id:'tasks' as const,label:t('Работа команды','Team tasks'),icon:Kanban},
+      {id:'contracts' as const,label:t('Договоры','Agreements'),icon:Building2},
+      {id:'costs' as const,label:t('Расходы','Expenses'),icon:Wallet},
+      ...(platformOwner?[{id:'results' as const,label:t('Результат бизнеса','Business results'),icon:Percent},{id:'signals' as const,label:t('Спрос и предложение','Marketplace signals'),icon:Layers}]:[]),
       {id:'portfolio' as const,label:t('Портфель объектов','Portfolio'),icon:Building2},
       {id:'access' as const,label:t('Сотрудники и доступ','Team access'),icon:ShieldAlert},
       ...(activeDestinationId==='phuket'?[{id:'content' as const,label:t('Гиды и новости','Guides and news'),icon:Megaphone}]:[])
@@ -729,9 +740,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
               {t('Управление заказами', 'Operations & Partner Portal')} {isAdmin ? t('· Доступ администратора', '· Admin Access') : ''}
             </p>
             <h2 className="text-section text-[#14171A]">
+              {['tasks','contracts','costs','results','signals'].includes(consoleView)&&allSidebarItems.find(item=>item.id===consoleView)?.label}
               {consoleView==='overview'&&t('Обзор бизнеса','Business overview')}
               {consoleView==='customers'&&t('Клиенты и заказы','Customers and orders')}
-              {consoleView==='portfolio'&&t('Портфель объектов','Portfolio')}
+          {consoleView==='portfolio'&&t('Портфель объектов','Portfolio')}
               {consoleView==='access'&&t('Сотрудники и доступ','Staff access')}
               {consoleView==='content'&&t('Гиды и новости','Guides and news')}
               {consoleView === 'owner' && t('Кабинет владельца', 'Owner portal')}
@@ -804,6 +816,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
           {consoleView==='overview'&&<Operations ready={synced} destination={activeDestinationId} owner={platformOwner} go={setConsoleView} settings={settings}
             pending={[...pendingProviders,...pendingStays,...pendingProperties,...pendingComplexes,...pendingCharters,...pendingOfferings].filter(r=>r.destinationId===activeDestinationId).length}
             {...{bookings,enquiries,emergencyRequests,invoices,partnerAccounts}}/>}
+          {consoleView==='tasks'&&<BusinessTasks uid={currentUid} admin={isAdmin} destination={activeDestinationId}/>}
+          {consoleView==='contracts'&&<BusinessContracts destination={activeDestinationId}/>}
+          {consoleView==='costs'&&<BusinessCosts destination={activeDestinationId} onChange={()=>{}}/>}
+          {consoleView==='results'&&platformOwner&&<BusinessResults destination={activeDestinationId} go={setConsoleView}/>}
+          {consoleView==='signals'&&platformOwner&&<MarketSignals destination={activeDestinationId}/>}
+          {consoleView==='access'&&platformOwner&&<OperatorAccess destination={activeDestinationId}/>}
           {consoleView==='portfolio'&&<Portfolio key={activeDestinationId} destination={activeDestinationId} uid={currentUid} {...{propertyComplexes,stays,charters,properties}}/>}
           {consoleView==='access'&&<StaffAccess uid={currentUid} admin={isAdmin}/>}
           {consoleView==='customers'&&platformOwner&&<OwnerCustomers/>}

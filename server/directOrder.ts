@@ -215,6 +215,7 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
       payments: [],
     };
     const pricing = {
+      ...(validId(listing.destinationId) ? {destinationId: listing.destinationId} : {}),
       source,
       listingId,
       quantity,

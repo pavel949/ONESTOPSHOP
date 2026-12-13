@@ -1,0 +1,127 @@
+import type { BusinessReport } from '../../server/businessReport';
+import type { BusinessContract } from './businessContracts';
+
+export type Agreement = Pick<
+  BusinessContract,
+  | 'assetId'
+  | 'assetSource'
+  | 'counterparty'
+  | 'title'
+  | 'reference'
+  | 'start'
+  | 'end'
+  | 'mode'
+  | 'ownerId'
+  | 'revision'
+  | 'rateBps'
+  | 'id'
+>;
+export type Expense = {
+  id: string;
+  date: string;
+  paidDate?: string;
+  amountCents: number;
+  category: string;
+  source: string;
+  refId: string;
+  state: string;
+};
+export type Results = {
+  report: BusinessReport;
+  contracts: Agreement[];
+  costs: Expense[];
+};
+export const models = {
+  owned: 'Свой бизнес',
+  managed: 'В управлении',
+  partner: 'Партнёры',
+  unmatched: 'Без привязки',
+};
+export type Model = keyof typeof models;
+type Line = BusinessReport['rows'][number];
+const cents = (usd: number) => {
+  const c = Math.round(usd * 100);
+  if (!Number.isSafeInteger(c) || Math.abs(c - usd * 100) > 0.0001)
+    throw Error('amount');
+  return c;
+};
+const key = (source: string, id: string) => source + ':' + id;
+const add = (total: number, amount: number) => {
+  if (!Number.isSafeInteger(total + amount)) throw Error('overflow');
+  return total + amount;
+};
+export function results(data: Results, month: string, model: Model | '') {
+  const assets = new Map<string, Agreement[]>();
+  for (const c of data.contracts) {
+    const k = key(c.assetSource, c.assetId);
+    assets.set(k, [...(assets.get(k) ?? []), c]);
+  }
+  function resolve(
+    source: string | undefined,
+    id: string | undefined,
+    day?: string,
+    owner?: string,
+  ) {
+    if (!source || !id || !day) return;
+    const matches = assets
+      .get(key(source, id))
+      ?.filter(
+        (c) =>
+          c.start <= day && c.end >= day && (!owner || c.ownerId === owner),
+      );
+    if (matches?.length === 1) return matches[0];
+  }
+  function recognized(r: Line) {
+    return (
+      !r.review &&
+      (r.source === 'offline'
+        ? ['queued', 'closed', 'sent'].includes(r.state)
+        : r.source === 'sale'
+          ? r.state === 'received'
+          : r.state === 'approved')
+    );
+  }
+  const rows = data.report.rows.map((r) => {
+    const contract = resolve(r.assetSource, r.assetId, r.date, r.partnerId);
+    const earned = recognized(r);
+    return {
+      ...r,
+      contract,
+      mode: contract?.mode ?? 'unmatched',
+      earned,
+      fee: earned ? cents(r.feeUsd) : 0,
+    };
+  });
+  const inPeriod = (day?: string) => !month || day?.slice(0, 7) === month;
+  const lines = rows.filter(
+    (r) => inPeriod(r.date) && (!model || r.mode === model),
+  );
+  const costs = data.costs
+    .filter((c) => ['approved', 'paid'].includes(c.state) && inPeriod(c.date))
+    .map((c) => {
+      const order = rows.filter(
+        (r) => c.refId && r.orderId === c.refId && r.orderSource === c.source,
+      );
+      const contract =
+        order.length === 1
+          ? order[0].contract
+          : resolve(c.source, c.refId, c.date);
+      return { ...c, contract, mode: contract?.mode ?? 'unmatched' };
+    })
+    .filter((c) => !model || c.mode === model);
+  const income = lines.reduce((sum, r) => add(sum, r.fee), 0);
+  const out = costs.reduce((sum, c) => add(sum, c.amountCents), 0);
+  const due = data.report.direct.dueUsd;
+  const failures = rows.filter((r) => r.review || (r.earned && !r.date));
+  const excluded = failures.length + data.report.unassignedCount;
+  return {
+    lines,
+    costs,
+    income,
+    out,
+    margin: add(income, -out),
+    excluded,
+    failures,
+    due,
+  };
+}

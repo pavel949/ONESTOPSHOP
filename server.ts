@@ -1,3 +1,9 @@
+import {registerMarketSignals} from './server/marketSignals';
+import {registerBusinessOverview} from './server/businessOverview';
+import {registerBusinessCosts} from './server/businessCosts';
+import {registerBusinessContracts} from './server/businessContracts';
+import {registerBusinessTasks} from './server/businessTasks';
+import {registerBusinessStaff} from './server/businessStaff';
 import {startGuideDelivery} from './server/guideDelivery';
 import {registerOwnerCrm} from './server/ownerCrm';
 import { registerSlots } from './server/slots';
@@ -90,6 +96,12 @@ app.get('/api/admin/readiness',async(req,res)=>{
   })
 })
 registerOwnerCrm(app);
+registerMarketSignals(app);
+registerBusinessOverview(app);
+registerBusinessCosts(app);
+registerBusinessContracts(app);
+registerBusinessTasks(app);
+registerBusinessStaff(app);
 registerReviewWorkflow(app);
 registerOffline(app);
 registerDirect(app);
