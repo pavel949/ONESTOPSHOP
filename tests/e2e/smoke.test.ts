@@ -42,6 +42,7 @@ describe('public pages', () => {
     page.on('pageerror', (e) => errors.push(e.message));
     for (const tab of PUBLIC_TABS) {
       await open(page, `tab=${tab}&lang=ru`);
+      await page.locator("h1").first().waitFor({state:"attached",timeout:15000});
       const m = await page.evaluate(() => ({
         overflow: document.documentElement.scrollWidth > innerWidth + 1,
         h1: document.querySelectorAll('h1').length,
@@ -67,13 +68,34 @@ describe('public pages', () => {
   it('shows three top-level markets and keeps every menu inside the phone screen', async () => {
     const ctx = await browser.newContext(MOBILE);
     const page = await ctx.newPage();
-    await open(page, 'tab=home&lang=ru');
-    assert.deepEqual(await page.getByRole('navigation',{name:'Мобильная навигация'}).getByRole('button').allTextContents().then(items=>items.map(x=>x.trim())),['Недвижимость','Впечатления','Услуги']);
-    const rights = await page.$$eval('nav[aria-label] button', (els) =>
-      els.filter((e) => e.getBoundingClientRect().height > 0).map((e) => Math.round(e.getBoundingClientRect().right))
-    );
-    assert.ok(rights.length >= 5, 'menu items present');
-    assert.ok(Math.max(...rights) <= 390, `menu cut off at ${Math.max(...rights)}px`);
+    for (const width of [360,390]) {
+      await page.setViewportSize({width,height:844});
+      for (const [name,tab] of [['Недвижимость','stays'],['Впечатления','experiences'],['Услуги','services']]) {
+        await open(page,'tab=home&lang=ru');
+        const menu=page.locator('nav[aria-label] button:visible');
+        assert.ok(await menu.count()>=5);
+        const form=page.locator('form:has(#hero-search-query)');
+        const mode=form.getByRole('button',{name,exact:true});
+        await mode.click();
+        assert.equal(await mode.getAttribute('aria-pressed'),'true');
+        const box=await mode.boundingBox();
+        assert.ok(box && box.x>=0 && box.x+box.width<=width+1 && box.height>=43.5);
+        await form.locator('button[type=submit]').click();
+        await page.waitForURL(url=>url.searchParams.get('tab')===tab,{timeout:10000});
+        await page.locator('h1').first().waitFor({state:'attached'});
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+        // Scrollable category strips may be wider than the screen. Every button must be reachable.
+        const buttons=page.locator('nav[aria-label] button:visible');
+        await buttons.first().waitFor({state:'visible'});
+        const checked=await buttons.evaluateAll(nodes=>nodes.map(el=>{
+          el.scrollIntoView({behavior:'instant',inline:'center',block:'nearest'});
+          const r=el.getBoundingClientRect();
+          return {label:el.textContent,left:r.left,right:r.right};
+        }));
+        assert.ok(checked.length>0);
+        for(const r of checked)assert.ok(r.left>=-1 && r.right<=width+1,tab+' unreachable '+JSON.stringify(r));
+      }
+    }
     await ctx.close();
   });
 
@@ -145,7 +167,8 @@ describe('search history and constraints', () => {
     try {
       await open(page, 'tab=home&lang=ru');
       const form = page.locator('form:has(#hero-search-query)');
-      await form.locator('select').last().selectOption('4');
+      await form.getByRole('button',{name:/^Даты/}).click();
+      await form.locator('#hero-guests').selectOption('4');
       await page.locator('#hero-search-query').fill('Bangtao');
       await form.locator('button[type=submit]').click();
       await page.waitForURL(/tab=services/, {timeout:10000});
@@ -163,7 +186,8 @@ describe('search history and constraints', () => {
     try {
       await open(page, 'tab=home&lang=ru');
       const form = page.locator('form').filter({has:page.locator('#hero-search-query')});
-      await form.locator('select').last().selectOption('4');
+      await form.getByRole('button',{name:/^Даты/}).click();
+      await form.locator('#hero-guests').selectOption('4');
       const date = await form.locator('input[type=date]').first().inputValue();
       await page.locator('#hero-search-query').fill('Catamaran');
       await form.locator('button[type=submit]').click();

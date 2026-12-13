@@ -1,3 +1,4 @@
+import {syncCart} from '../src/cartSync';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -86,6 +87,13 @@ test('admin pipeline, client privacy, atomic audit and concurrent edits', async 
         .firestore() as unknown as Firestore;
     const db = session('op'),
       guest = session('guest');
+    const first=[{id:'a',quantity:1}];
+    await syncCart(guest,'guest',[],first);
+    await syncCart(guest,'guest',[{quantity:1,id:'a'}]);
+    await assert.rejects(syncCart(guest,'guest',[],[{id:'b'}]),/another device/);
+    await assert.rejects(syncCart(db,'guest',first,[]),/permission/i);
+    await syncCart(guest,'guest',first,[]);
+    await assert.rejects(syncCart(guest,'guest',first),/another device/);
     const campaignRef = doc(db, 'crmCampaigns', 'a'.repeat(20));
     const campaign = {
       destinationId: 'phuket',

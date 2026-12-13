@@ -1,3 +1,4 @@
+import {syncCart} from '../cartSync';
 import {charterGrossUsd} from '../domain/checkoutPrice';
 import {destinationDay} from '../domain/destinationClock';
 import {doc,getDocFromServer,writeBatch} from 'firebase/firestore';
@@ -127,7 +128,7 @@ export default function TripBundleDrawer({
     const uid=auth.currentUser?.uid;
 
     setErrorMsg(null);
-    if (storage==='loading'||storage==='saving'||!ready || !permitted || submitting || items.length === 0) return;
+    if (storage!=='ready'||!ready || !permitted || submitting || items.length === 0) return;
     if (!uid || !isAuthenticated) {
       onRequireAuth();
       return;
@@ -137,6 +138,7 @@ export default function TripBundleDrawer({
     setSubmitting(true);
     try {
       // A lost commit response or a second tab must not start another payment session.
+      await syncCart(db,uid,items);
       const saved = await savedBundleItems(db, uid, items);
       if (!allowedRef.current || current.current !== items || auth.currentUser?.uid !== uid) {
         setErrorMsg(t('Корзина или условия изменились. Проверьте маршрут.', 'Basket or terms changed. Review your trip.'));
@@ -379,7 +381,7 @@ export default function TripBundleDrawer({
                       <button type="button" className="underline block min-h-11" onClick={()=>{setDrawerOpen(false);onGoToMyHub()}}>{t('Проверить заказы','Check orders')}</button>
                     </div>
                   )}
-              {storage==='error'&&<p role="alert">{t('Не удалось синхронизировать корзину. Проверьте заказы в профиле перед оформлением.','Basket sync failed. Check existing orders before checkout.')}</p>}
+              {storage==='error'&&<p role="alert">{t('Не удалось синхронизировать корзину. Обновите страницу и проверьте заказы в профиле.','Basket sync failed. Reload and check existing orders before checkout.')}</p>}
               {storage==='saving'&&<p role="status">{t('Сохраняем корзину…','Saving basket…')}</p>}
               {receiptInfo ? (
                 <div className="bg-white border border-confirmed/30 rounded-2xl p-6 text-center space-y-4">
@@ -578,7 +580,7 @@ export default function TripBundleDrawer({
                 </button>
                 <button
                   type="button"
-                  disabled={submitting || storage==="loading" || storage==="saving" || !permitted || !ready}
+                  disabled={submitting || storage!=="ready" || !permitted || !ready}
                   onClick={() => void handleCheckoutBundle()}
                   className="px-5 py-3 rounded-xl bg-brand hover:bg-brand-hover text-white font-semibold text-xs inline-flex items-center gap-2 cursor-pointer disabled:opacity-60 shadow-sm"
                 >

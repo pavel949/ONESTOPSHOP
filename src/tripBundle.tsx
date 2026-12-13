@@ -1,5 +1,6 @@
 import {charterGrossUsd} from './domain/checkoutPrice';
-import {doc,getDocFromServer,setDoc,serverTimestamp,deleteDoc} from 'firebase/firestore';
+import {doc,getDocFromServer,} from 'firebase/firestore';
+import {syncCart} from './cartSync';
 import {db,auth} from './firebase';
 import {useLanguage} from './i18n';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
@@ -179,11 +180,14 @@ export const TripBundleProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const [storage,status]=useState<TripBundleContextValue['storage']>('loading');
   const [scope,setScope]=useState('');
+  const writes=React.useRef(Promise.resolve());
+  const generation=React.useRef(0);
   const restored=React.useRef<TripBundleItem[]>([]);
   useEffect(()=>{
     try { localStorage.removeItem(STORAGE_KEY); } catch {}
     let current=true;
     const stop=auth.onAuthStateChanged(async user=>{
+      const epoch=++generation.current;
       setScope('');
       setItems([]);
       setDrawerOpen(false);
@@ -193,7 +197,7 @@ export const TripBundleProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       const uid=user.uid;
       try {
         const snapshot=await getDocFromServer(doc(db,'users',uid,'cart','current'));
-        if(!current || auth.currentUser?.uid!==uid)return;
+        if(!current || epoch!==generation.current || auth.currentUser?.uid!==uid)return;
         const lines=snapshot.data()?.lines ?? [];
         if(!Array.isArray(lines)||lines.length>10||!lines.every(validDraft))throw Error('Invalid draft');
         restored.current=lines;
@@ -208,11 +212,17 @@ export const TripBundleProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   },[]);
   useEffect(()=>{
     if(!scope || scope!==auth.currentUser?.uid || restored.current===items)return;
-    const ref=doc(db,'users',scope,'cart','current');
     let current=true;
+    const epoch=generation.current;
     status('saving');
-    const write=items.length?setDoc(ref,{lines:JSON.parse(JSON.stringify(items)),updatedAt:serverTimestamp()}):deleteDoc(ref);
-    write.then(()=>{if(current)status('ready')},()=>{if(current)status('error')});
+    writes.current=writes.current.then(async()=>{
+      if(epoch!==generation.current || scope!==auth.currentUser?.uid)return;
+      await syncCart(db,scope,restored.current,items);
+      if(epoch===generation.current){
+        restored.current=items;
+        if(current)status('ready');
+      }
+    }).catch(()=>{if(current && epoch===generation.current)status('error')});
     return ()=>{current=false};
   },[items,scope]);
 

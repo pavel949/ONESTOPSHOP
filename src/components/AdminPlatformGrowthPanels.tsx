@@ -861,7 +861,7 @@ export default function AdminPlatformGrowthPanels({
 
                   {b.calendarDecision === 'unavailable' ? (
                     <p className="font-semibold text-rose-800">{t(
-                      'Даты заняты. Согласуйте с клиентом другой вариант или отмену.',
+                      'Даты заняты. Требуется решение оператора. Согласуйте с клиентом другой вариант или отмену.',
                       'Operator action required. Dates unavailable. Arrange alternatives or cancellation with the customer.'
                     )}</p>
                   ) : (

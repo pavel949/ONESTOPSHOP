@@ -221,7 +221,7 @@ describe('server pricing checks', () => {
     id: string; unitId?: string; count: number; unit: 'months' | 'days'; checkInDate: string;
     amount: number; discount?: number; sessionAmount?: number; split?: { platformCommission: number; providerPayout: number };
   }) {
-    const session = await post('/api/payments/session', { amountUsd: o.sessionAmount ?? o.amount, paymentMethod: 'card', itemTitle: 'Unit' });
+    const session = await post('/api/payments/session', { amountUsd: o.sessionAmount ?? o.amount, referenceType:o.unit==='days'?'booking_short_stay':undefined, paymentMethod: 'card', itemTitle: 'Unit' });
     assert.equal(session.status, 200, JSON.stringify(session.json));
     const sessionId = session.json.sessionId as string;
     const bookingId = `bk_${o.id}`;
@@ -254,7 +254,10 @@ describe('server pricing checks', () => {
   it('applies the same check to short stays using the nightly rate', async () => {
     const low = await reserveProject({ id: 'short_low', unitId: 'ut_a', count: 5, unit: 'days', checkInDate: '2027-06-07', amount: 200 });
     assert.equal((await post('/api/ledger/settle', { sessionId: low })).json.state, 'review');
-    const ok = await reserveProject({ id: 'short_ok', unitId: 'ut_a', count: 5, unit: 'days', checkInDate: '2027-06-07', amount: 700 });
+    const ok = await reserveProject({ id: 'short_ok', unitId: 'ut_a', count: 5, unit: 'days', checkInDate: '2027-06-07', amount: 700.25 });
+    const row=await db.doc('paymentSessions/'+ok).get();
+    assert.equal(row.get('thbAmount'),24158.63);
+    assert.equal(row.get('thbPerUsd'),34.5);
     const r = await post('/api/ledger/settle', { sessionId: ok });
     assert.equal(r.json.state, 'escrow', JSON.stringify(r.json));
   });
@@ -429,6 +432,7 @@ describe('administrator refund', () => {
 describe('commission authority', () => {
   async function reserve(id: string, o: { amount: number; platformCommission?: number; providerPayout?: number; partnerId?: string; verticalKey?: string; stayId?: string }) {
     const session = await post('/api/payments/session', { amountUsd: o.amount, paymentMethod: 'card', itemTitle: 'Unit' });
+    assert.equal(session.status,200,JSON.stringify(session.json.error));
     const sessionId = session.json.sessionId as string;
     const bookingId = `bk_${id}`;
     await db.doc(`bookings/${bookingId}`).set({

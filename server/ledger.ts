@@ -47,7 +47,7 @@ export function initLedger(): boolean {
       ? { projectId } // local emulator suite (tests)
       : raw
         ? { credential: cert(JSON.parse(raw)), projectId }
-        : process.env.GOOGLE_APPLICATION_CREDENTIALS || (process.env.K_SERVICE && process.env.K_REVISION)
+        : process.env.GOOGLE_APPLICATION_CREDENTIALS || (process.env.K_SERVICE && process.env.K_REVISION) || process.env.CLOUD_RUN_JOB
           ? { credential: applicationDefault(), projectId }
           : null;
     if (!options) {
@@ -146,6 +146,8 @@ function simulatedPaymentsAllowed(): boolean {
 
 /** Called by /api/payments/session when the ledger is active: the server keeps the quote. */
 export async function recordPaymentSession(session: {
+  thbPerUsd: number;
+  thbAmount: number;
   sessionId: string;
   uid: string | null;
   grossAmountUsd: number;

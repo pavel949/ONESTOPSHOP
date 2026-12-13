@@ -1,3 +1,4 @@
+import {shortStayMatch,hasPool} from '../src/domain/shortStaySearch';
 import assert from 'node:assert/strict';
 import { before, after, test } from 'node:test';
 import ts from 'typescript';
@@ -140,7 +141,7 @@ function extract(file, names) {
   };
 }
 const app = extract('App', ['market', 'marketplaceStats', 'searchSources']);
-const rentals = extract('RealEstateHub', ['listingPhotos', 'unifiedItems', 'filteredItems']);
+const rentals = extract('RealEstateHub', ['listingPhotos', 'unifiedItems', 'stayMatches', 'filteredItems']);
 const buy = extract('InvestmentRealEstate', ['saleComplexes', 'filteredProperties']);
 const trips = extract('ExperiencesAndCatalog', [
   'parseDurationHours',
@@ -179,6 +180,7 @@ function view(destinationId, searchQuery = '', lang = 'ru', extra = {}) {
     t: (ru, en) => (lang === 'ru' ? ru : en),
   };
   const homes = rentals({
+    shortStayMatch,hasPool,checkInDate:'2030-03-01',checkOutDate:'2030-03-31',bookings:[],
     ...base,
     resolvePropertyGallery: guest.resolvePropertyGallery,
     marketMode: 'all',

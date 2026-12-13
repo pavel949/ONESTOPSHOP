@@ -7,7 +7,7 @@ import {registerBusinessContracts} from './server/businessContracts';
 import {registerBusinessTasks} from './server/businessTasks';
 import {registerBusinessStaff} from './server/businessStaff';
 import {startGuideDelivery} from './server/guideDelivery';
-import {startGuestMessages} from './server/guestMessages';
+import {deliverGuestMessages,startGuestMessages} from './server/guestMessages';
 import {registerOwnerCrm} from './server/ownerCrm';
 import { registerSlots } from './server/slots';
 import { registerSaleFinance } from './server/saleFinance';
@@ -47,7 +47,7 @@ import { registerReviewWorkflow } from './server/reviewWorkflow';
 import { createLedgerProbe } from './server/ledgerHealth';
 import { initLedger, ledgerDb, settlementReady, ledgerActive, getApprovedProjectSummary, listApprovedProjectIds, recordAnalyticsEvent, recordPaymentSession, registerLedgerRoutes, registerStripeWebhook, startLedger } from './server/ledger';
 import { stripeConfig } from './server/cardConfig';
-import { bankWireDetails, promptPayId, publicPaymentRails, thbPerUsd } from './server/paymentConfig';
+import { bankWireDetails, promptPayId, publicPaymentRails, checkoutFx, thbPerUsd } from './server/paymentConfig';
 import { clientIp, createRateLimiter, securityHeaders } from './server/security';
 
 dotenv.config();
@@ -374,7 +374,10 @@ app.post('/api/payments/session', async (req, res) => {
       ? Math.min(Math.round((grossUsd * appliedDiscountPct) / 100), Math.max(0, grossUsd - 1))
       : 0;
   const netAmountUsd = Math.max(1, Math.round((grossUsd - discountUsd)*100)/100);
-  const thbAmount = Math.round(netAmountUsd * thbPerUsd());
+  const fx = checkoutFx(netAmountUsd,referenceType==='booking_short_stay');
+  if(method==='promptpay_qr' && fx.thbPerUsd!==thbPerUsd())
+    return res.status(409).json({error:'The quoted and settlement rates differ. No payment was taken.'});
+  const {thbAmount}=fx;
   const issuedAt = Date.now();
   const sessionId = `chk_${issuedAt}_${crypto.randomBytes(4).toString('hex')}`;
   const intentToken = signPaymentIntentPayload({
@@ -392,6 +395,7 @@ app.post('/api/payments/session', async (req, res) => {
     await recordPaymentSession({
       sessionId,
       uid,
+      ...fx,
       grossAmountUsd: grossUsd,
       netAmountUsd,
       discountPct: appliedDiscountPct,
@@ -413,7 +417,7 @@ app.post('/api/payments/session', async (req, res) => {
     appliedDiscountPct,
     discountUsd,
     netAmountUsd,
-    thbAmount,
+    ...fx,
     promptPayPayload:
       method === 'promptpay_qr' ? buildThaiPromptPayPayload(thbAmount) : undefined,
     bankWireDetails:
@@ -742,4 +746,13 @@ async function startServer() {
   });
 }
 
-startServer();
+if (process.argv[2] === '--guest-messages-once') {
+  const db=ledgerDb();
+  if (!db || process.env.GUEST_MESSAGES_ENABLED !== 'true') throw Error('Guest job requires configured database and explicit enablement');
+  deliverGuestMessages(db).then(result=>{
+    console.log(JSON.stringify(result));
+    if(result.failed)process.exitCode=1;
+  }).catch(()=>{console.error('Guest job failed');process.exitCode=1}).finally(()=>db.terminate());
+} else {
+  startServer();
+}

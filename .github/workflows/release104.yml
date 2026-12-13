@@ -1,6 +1,8 @@
 name: OneStopShop release
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 permissions:
@@ -10,17 +12,27 @@ concurrency:
   cancel-in-progress: false
 jobs:
   release:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.OSS_AUTO_RELEASE == 'true')
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (vars.OSS_AUTO_RELEASE == 'true' && github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == github.sha))
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 45
     permissions:
       contents: read
       id-token: write
+      actions: read
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - name: Require passing CI on the exact main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/require-ci.sh
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -28,7 +40,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - run: npm install --no-audit --no-fund --package-lock=true
+      - run: npm ci --no-audit --no-fund
       - run: npm run lint && npm run build && node --test tests/release.test.mjs
       - run: node scripts/publish104.mjs --check
       - name: Check launch configuration and catalogue
@@ -52,5 +64,5 @@ jobs:
           REGION: ${{ vars.RUN_REGION }}
           SERVICE: ${{ vars.RUN_SERVICE }}
         run: |
-          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          bash scripts/require-ci.sh
           node scripts/publish104.mjs --publish

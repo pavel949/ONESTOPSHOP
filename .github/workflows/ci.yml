@@ -17,13 +17,15 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - name: Typecheck
         run: npm run lint
       - name: Build
         run: npm run build
       - name: Verify built client and server release
         run: node --test tests/release.test.mjs tests/seo.test.mjs
+      - name: Check built HTML and API under local concurrency
+        run: node scripts/accept-local.mjs
       - name: Search tests
         run: npm run test:search
       - name: Domain rules tests
@@ -39,11 +41,13 @@ jobs:
       - name: Server ledger tests (emulator)
         run: npm run test:ledger
       - name: Install browser for end-to-end tests
-        if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[no-browser]')
         run: npx playwright install --with-deps chromium
       - name: Browser smoke tests (phone and desktop)
-        if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[no-browser]')
         run: npm run test:e2e
+      - name: Verify live dashboard, CRM and campaign permissions
+        run: |
+          export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+          npm run test:dashboard
       - name: Offline cashier and supplier fulfillment (emulators)
         run: |
           if [ "${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[no-browser]') }}" = true ]; then
@@ -53,7 +57,6 @@ jobs:
       - name: Direct supplier payments and configuration checks (emulators)
         run: npm run test:direct
       - name: Three-role direct commission flow in Chromium
-        if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[no-browser]')
         run: |
           export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
           npm run test:direct:browser
@@ -68,5 +71,5 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: npm run test:acceptance

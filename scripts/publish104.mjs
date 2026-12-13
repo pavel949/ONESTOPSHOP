@@ -6,7 +6,7 @@ import { verify, sourceId } from './release.mjs';
 import assert from 'node:assert/strict';
 
 const json = file => JSON.parse(readFileSync(file, 'utf8'));
-const { projectId, firestoreDatabaseId } = json('firebase-applet-config.json');
+const { projectId, firestoreDatabaseId, storageBucket } = json('firebase-applet-config.json');
 const cfg = json('firebase.target.json').firestore;
 assert.equal(cfg.database, firestoreDatabaseId);
 assert.match(cfg.database, /^[a-z][a-z0-9-]+$/);
@@ -57,6 +57,15 @@ const matches = async name => {
   return files.length===1 && files[0].content===content;
 };
 const setRules = name => api(release,'PATCH',{release:{name:release,rulesetName:name}});
+// Storage releases are separate. Refuse to switch traffic under unverified rules.
+async function verifyStorage() {
+  assert.match(storageBucket, /^[a-z0-9.-]+$/);
+  const name = (await api(base+'/releases/firebase.storage/'+storageBucket)).rulesetName;
+  const files = (await api(name)).source.files;
+  assert.ok(files.length===1 && files[0].content===readFileSync('storage.rules','utf8'),
+    'Publish reviewed Storage rules for the configured bucket before switching traffic');
+}
+await verifyStorage();
 const before = describe();
 const old = before.traffic.find(t=>t.percent===100)?.revisionName;
 assert.ok(old,'Expected one live revision');
@@ -75,9 +84,11 @@ assert.ok(describe().traffic.some(t=>t.percent===100 && t.revisionName===old));
 try {
   if (next!==previous) await setRules(next);
   assert.ok(await matches(await current()));
+  if (process.env.GITHUB_ACTIONS==='true') execFileSync('bash',['scripts/require-ci.sh'],{stdio:'inherit'});
   traffic(candidate.revisionName);
   await verify(before.url,id);
   assert.ok(await matches(await current()));
+  await verifyStorage();
   console.log('Verified client, API and active Firestore rules',id);
 } catch (error) {
   const live = describe().traffic.find(t=>t.percent===100)?.revisionName;

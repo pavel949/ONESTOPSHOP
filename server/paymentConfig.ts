@@ -1,3 +1,4 @@
+import {THB_PER_USD} from '../src/domain/seasonRules';
 /**
  * Payment rail configuration. Nothing here is a real account: production reads every value
  * from the environment, and a rail without complete settings is switched off instead of
@@ -24,7 +25,7 @@ const DEMO_PROMPTPAY_ID = '0000000000000';
 /** THB per 1 USD, used for display and the PromptPay amount. Set THB_PER_USD to the rate you settle at. */
 export function thbPerUsd(): number {
   const raw = Number(process.env.THB_PER_USD);
-  return Number.isFinite(raw) && raw >= 10 && raw <= 100 ? raw : 34.5;
+  return Number.isFinite(raw) && raw >= 10 && raw <= 100 ? raw : THB_PER_USD;
 }
 
 export function bankWireDetails(): BankWireDetails | null {
@@ -53,4 +54,11 @@ export function publicPaymentRails() {
     bankWire: bankWireDetails(),
     demo: !isProduction(),
   };
+}
+
+// USD remains the settlement currency. Keep the display quote at session creation.
+export function checkoutFx(netUsd: number, shortStay: boolean) {
+  const rate = shortStay ? THB_PER_USD : thbPerUsd();
+  const cents = Math.round(netUsd * 100);
+  return { thbPerUsd: rate, thbAmount: Math.round(cents * rate) / 100 };
 }

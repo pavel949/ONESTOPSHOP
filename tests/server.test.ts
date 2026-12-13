@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Request, Response } from 'express';
-import { bankWireDetails, promptPayId, publicPaymentRails, thbPerUsd } from '../server/paymentConfig';
+import { checkoutFx, bankWireDetails, promptPayId, publicPaymentRails, thbPerUsd } from '../server/paymentConfig';
 import { createRateLimiter } from '../server/security';
 import { sanitizeEvent } from '../server/analytics';
 import { buildRobots, buildSitemap, publicOrigin } from '../server/seo';
@@ -346,4 +346,11 @@ test('OSS-11 nearest-rank p75 distinguishes missing samples and viewport classes
   assert.deepEqual(report[0],{kind:'LCP',count:4,viewport:'narrow',p75:2500,target:2500,withinTarget:true});
   assert.equal(report[1].withinTarget,null);
   assert.equal(report[3].withinTarget,false);
+});
+
+test('stay sessions preserve the tariff rate and quote satang even with a different rail rate', () => {
+  withEnv({ THB_PER_USD: '36.2' }, () => {
+    assert.deepEqual(checkoutFx(100.25,true),{thbPerUsd:34.5,thbAmount:3458.63});
+    assert.deepEqual(checkoutFx(100.25,false),{thbPerUsd:36.2,thbAmount:3629.05});
+  });
 });
