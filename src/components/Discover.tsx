@@ -178,13 +178,13 @@ export function Suggestions({
           ? t('По вашим интересам', 'Based on your interests')
           : t('Рекомендуем', 'Recommended for you')}
       </h2>
-      <div className="grid grid-flow-col auto-cols-[88%] overflow-x-auto snap-x gap-3 sm:grid-flow-row sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {picks.map((o) => (
           <button
             type="button"
             key={o.id}
             data-offer-card=""
-            className="snap-start relative flex flex-col border rounded-2xl border-line text-left overflow-hidden hover:border-teal-700"
+            className="relative flex items-stretch sm:flex-col border rounded-2xl border-line text-left overflow-hidden hover:border-teal-700"
             onClick={() =>
               search(services.includes(o) ? 'services' : 'experiences', o.title)
             }
@@ -197,14 +197,14 @@ export function Suggestions({
               onError={(e) => {
                 e.currentTarget.hidden = true;
               }}
-              className="w-full aspect-[2.35/1] sm:aspect-[1.8/1] object-cover"
+              className="w-[32%] max-sm:min-h-28 max-sm:self-stretch sm:w-full sm:aspect-[1.8/1] object-cover"
             />
-            <span className="block p-3">
-              <strong>{(lang === 'ru' && o.titleRu) || o.title}</strong>
-              <span className="absolute top-3 left-3 rounded-lg bg-white px-3 py-1.5 text-sm font-bold tabular-nums text-brand">
+            <span className="flex min-w-0 flex-col items-start p-3 text-sm sm:text-base">
+              <strong className="leading-snug">{(lang === 'ru' && o.titleRu) || o.title}</strong>
+              <span className="mt-2 sm:mt-0 sm:absolute sm:top-3 sm:left-3 rounded-lg bg-white sm:px-3 sm:py-1.5 text-sm font-bold tabular-nums text-brand">
                 {t('от ', 'from ')}{formatPrice(o.priceAmount)}
               </span>
-              <span className="mt-1 block text-sm text-muted">{o.area}</span>
+              <span className="mt-1 block text-xs sm:text-sm text-muted max-sm:order-last">{o.area}</span>
             </span>
           </button>
         ))}

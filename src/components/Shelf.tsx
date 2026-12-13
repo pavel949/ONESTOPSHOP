@@ -57,11 +57,11 @@ export function PropertyMenu({scope,active,select,counts={}}:{scope:keyof typeof
   const {lang,t}=useLanguage();
   const shelf=useShelf();
   const options=propertyMenus[scope].map(n=>({...n,...shelf.find(scope,0,n)})).sort((a,b)=>(a.rank??50)-(b.rank??50));
-  return <nav aria-label={t('Категории недвижимости','Property categories')} className="grid grid-cols-2 min-[640px]:grid-cols-4 gap-1 min-[520px]:gap-1.5 w-full max-w-2xl">
+  return <nav aria-label={t('Категории недвижимости','Property categories')} className="grid grid-cols-2 min-[640px]:grid-cols-4 gap-2 sm:gap-3 w-full min-w-0">
     {options.map(n=><button key={n.id} type="button" aria-pressed={n.id===active} onClick={()=>select(n.id)}
-      className={'min-w-0 flex flex-col items-center justify-center min-h-11 rounded-2xl p-1 min-[520px]:pb-2 text-xs font-semibold border transition-colors '+(n.id===active?'bg-teal-900 text-white border-teal-900':'bg-white border-stone-200 hover:border-teal-700')}>
-      <span className="hidden min-[520px]:block shrink-0 w-full"><CategoryArt id={n.art||n.id}/></span><span className="w-full min-w-0 break-words text-sm min-[640px]:text-xs">{label(n,lang)}</span>
-      {counts[n.id]!=null&&<span className="text-[11px] opacity-80 px-0.5">{counts[n.id]}</span>}
+      className={'min-w-0 flex flex-wrap items-center justify-center gap-x-1.5 min-h-11 overflow-hidden rounded-xl max-sm:px-1 sm:pb-2 text-xs font-semibold border transition-colors '+(n.id===active?'bg-teal-900 text-white border-teal-900':'bg-white border-stone-200 hover:border-teal-700')}>
+      <span className="hidden sm:block shrink-0 w-full [&>span]:aspect-[3/1] [&>span]:rounded-none"><CategoryArt id={n.art||n.id}/></span><span className="min-w-0 break-words text-xs sm:text-sm">{label(n,lang)}</span>
+      {counts[n.id]!=null&&<span className="text-xs opacity-80">{counts[n.id]}</span>}
     </button>)}
   </nav>
 }

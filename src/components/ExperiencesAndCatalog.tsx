@@ -383,7 +383,7 @@ export default function ExperiencesAndCatalog({
     : selectedVerticalId==='hub:tours' ? t('Остров, заповедник, маршрут…','Island, sanctuary, route…')
     : selectedVerticalId==='shows_events' ? t('Название шоу, площадка, район…','Show, venue, district…')
     : activeVertical ? getVerticalTitle(activeVertical)+'…'
-    : t('Катамаран, гольф, шеф-повар, Пхи-Пхи…','Catamaran, golf, chef, Phi Phi…');
+    : t('Катамаран, гольф, экскурсии…','Catamaran, golf, tours…');
   const fleetPath:Path=[verticalById.has('sea_programs')?verticalBranch(verticalById.get('sea_programs')!):yachtPath[0],yachtPath[1],yachtPath[2]];
   const browse=useBrowse(JSON.stringify(['experiences',destinationId,profile?.userId]),[...nicheOfferings,...localYachts],dateFilter,setDateFilter,today);
   const configured=[...experienceVerticals].sort((a,b)=>a.sortOrder-b.sortOrder).map(verticalBranch);

@@ -1090,11 +1090,11 @@ export default function ServicesMarketplace({
               return (
               <div
                 key={off.id} data-offer-card="" id={'offer-'+off.id} tabIndex={-1}
-                className="bg-white border border-line p-4 md:p-6 rounded-2xl hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] transition-colors flex flex-col md:flex-row justify-between gap-5 items-start md:items-center group"
+                className="service-result bg-white border border-line p-4 md:p-6 rounded-2xl hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] transition-colors flex flex-col md:flex-row justify-between gap-5 items-start md:items-center group"
               >
                   {browse.heart(off)}
+                <MarketplaceMedia kind="service" listing={off} />
                 <div className="space-y-2.5 w-full max-w-xl min-w-0 [overflow-wrap:anywhere]">
-                  <MarketplaceMedia kind="service" listing={off} />
                   {off.area && <p className="text-xs font-semibold text-brand">{off.area}</p>}
                   <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
                     <span className="text-ochre font-semibold">{subLabel}</span>
@@ -1266,13 +1266,13 @@ export default function ServicesMarketplace({
                 return (
                 <div
                   key={provider.id} data-offer-card="" id={'provider-'+provider.id} tabIndex={-1}
-                  className="bg-white border border-line p-4 md:p-6 rounded-2xl hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] transition-colors flex flex-col md:flex-row justify-between gap-5 items-start md:items-center group"
+                  className="service-result bg-white border border-line p-4 md:p-6 rounded-2xl hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] transition-colors flex flex-col md:flex-row justify-between gap-5 items-start md:items-center group"
                 >
                   {browse.heart(provider)}
-                  <div className="space-y-2 w-full max-w-xl min-w-0 [overflow-wrap:anywhere]">
-                    <MarketplaceMedia kind="service" listing={{
+                  <MarketplaceMedia kind="service" listing={{
                       title: pickText(lang, provider.name, provider.nameRu), image: provider.image, area: provider.area || ''
                     }} />
+                <div className="space-y-2 w-full max-w-xl min-w-0 [overflow-wrap:anywhere]">
                     {provider.area && <p className="text-xs font-semibold text-brand">{provider.area}</p>}
                     <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
                       <span className="text-ochre font-semibold">

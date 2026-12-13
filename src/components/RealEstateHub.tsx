@@ -1253,7 +1253,7 @@ export default function RealEstateHub({
           )}
       </div>
       {currentHubView==='listings' && <div role="group" aria-label={t('Тип сделки','Transaction')}
-        className="flex gap-1 rounded-xl bg-[#F3F6F5] p-1 text-xs sm:text-sm font-semibold">
+        className="flex gap-1 rounded-xl bg-[#F3F6F5] p-1 text-xs sm:text-sm font-semibold lg:max-w-2xl">
         {(['all','rent_short','rent_long','buy'] as const).map((id,i)=>(
           <button type="button" key={id} aria-pressed={marketMode===id}
             onClick={()=>{setMarketMode(id);onModeChange?.(id);setCategoryTab('all');setMaxMonthlyBudget(0);setOwnershipFilter('all');setInstantBookOnly(false)}}
@@ -1282,7 +1282,7 @@ export default function RealEstateHub({
         <>
 
       {/* Compact District & Filter Toolbar (Hero owns the primary search capsule) */}
-      <div className="space-y-1">
+      <div className="space-y-1 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-3 lg:space-y-0 lg:[&>*]:col-span-full">
       {showFiltersPanel && <div id="stay-categories">
       <div className="flex items-center gap-1 overflow-x-auto border-b border-line">
         {[
@@ -1342,7 +1342,7 @@ export default function RealEstateHub({
         })}
       </div></div>}
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 lg:!col-span-1">
           {/* Inline District / Keyword Filter */}
           <div className="flex-1 min-w-0 min-h-11 flex items-center gap-2 px-3 py-2 rounded-xl bg-[#F7F8F6] border border-line focus-within:border-[#075E59] transition-colors">
             <Search className="w-3.5 h-3.5 text-[#075E59] shrink-0" strokeWidth={1.75} />
@@ -1390,7 +1390,7 @@ export default function RealEstateHub({
           </button>
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto sm:flex-wrap text-xs font-semibold [&>button]:shrink-0">
+        <div className="flex items-center gap-2 overflow-x-auto sm:flex-wrap text-xs font-semibold [&>button]:shrink-0 lg:!col-span-1">
           {/* Keep the active criteria visible even when the home search is unmounted. */}
           <button
             type="button"
