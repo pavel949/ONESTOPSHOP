@@ -473,7 +473,12 @@ try {
   await show('admin');
   const totals=pages.get('admin')!.getByTestId('direct-admin').locator('dl');
   assert.deepEqual(await totals.first().locator('dd').allTextContents(),['200.00 USD','20.00 USD','20.00 USD','0.00 USD','0.00 USD','0.00 USD','0.00 USD']);
-  assert.deepEqual(await totals.nth(1).locator('dd').allTextContents(),Array(3).fill('0.00 USD'));
+  const deposits = totals.nth(1);
+  assert.deepEqual(await deposits.locator('dt').allTextContents(), [
+    'У поставщиков сейчас', 'Получено за период',
+    'Удержания за вычетом возвратов', 'Возвращено за период',
+  ]);
+  assert.deepEqual(await deposits.locator('dd').allTextContents(),Array(4).fill('0.00 USD'));
   assert.equal(await totals.count(),2);
   const paid = await show('supplier');
   assert.equal(await paid.getByRole('button', { name: 'Сообщить об уплате комиссии' }).count(), 0);
