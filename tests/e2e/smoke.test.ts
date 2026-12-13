@@ -68,7 +68,17 @@ describe('public pages', () => {
     const ctx = await browser.newContext(MOBILE);
     const page = await ctx.newPage();
     await open(page, 'tab=home&lang=ru');
-    assert.deepEqual(await page.getByRole('navigation',{name:'Мобильная навигация'}).getByRole('button').allTextContents().then(items=>items.map(x=>x.trim())),['Недвижимость','Впечатления','Услуги']);
+    const modes = page.locator('form:has(#hero-search-query) .intro-modes');
+    await modes.getByRole('button', {name:'Везде', exact:true}).waitFor({state:'visible'});
+    assert.deepEqual(await modes.getByRole('button').allTextContents().then(items=>items.map(x=>x.trim())),['Везде','Недвижимость','Впечатления','Услуги']);
+    for (const name of ['Недвижимость','Впечатления','Услуги']) {
+      const button = modes.getByRole('button',{name,exact:true});
+      await button.click();
+      assert.equal(await button.getAttribute('aria-pressed'),'true');
+      const box = await button.boundingBox();
+      assert.ok(box && box.x >= 0 && box.x + box.width <= 391 && box.height >= 43.5, name);
+    }
+    await modes.getByRole('button',{name:'Везде',exact:true}).click();
     const rights = await page.$$eval('nav[aria-label] button', (els) =>
       els.filter((e) => e.getBoundingClientRect().height > 0).map((e) => Math.round(e.getBoundingClientRect().right))
     );
@@ -145,7 +155,8 @@ describe('search history and constraints', () => {
     try {
       await open(page, 'tab=home&lang=ru');
       const form = page.locator('form:has(#hero-search-query)');
-      await form.locator('select').last().selectOption('4');
+      await form.getByRole('button',{name:/^Даты ·/}).click();
+      await form.locator('#hero-guests').selectOption('4');
       await page.locator('#hero-search-query').fill('Bangtao');
       await form.locator('button[type=submit]').click();
       await page.waitForURL(/tab=services/, {timeout:10000});
@@ -153,8 +164,11 @@ describe('search history and constraints', () => {
       await page.waitForFunction(() => [...document.querySelectorAll('input')].some(i=>i.value==='Bangtao'));
       await page.goBack();
       await page.locator('#hero-search-query').waitFor();
+      const expand = form.getByRole('button',{name:/^Даты ·/});
+      if (await expand.isVisible()) await expand.click();
+      await form.locator('#hero-guests').waitFor({state:'visible'});
       assert.equal(await page.locator('#hero-search-query').inputValue(),'Bangtao');
-      assert.equal(await form.locator('select').last().inputValue(),'4');
+      assert.equal(await form.locator('#hero-guests').inputValue(),'4');
     } finally { await page.close(); }
   });
 
@@ -163,8 +177,16 @@ describe('search history and constraints', () => {
     try {
       await open(page, 'tab=home&lang=ru');
       const form = page.locator('form').filter({has:page.locator('#hero-search-query')});
-      await form.locator('select').last().selectOption('4');
-      const date = await form.locator('input[type=date]').first().inputValue();
+      await form.getByRole('button',{name:/^Даты ·/}).click();
+      await form.locator('#hero-guests').selectOption('4');
+      const dateField = form.getByLabel('Дата заезда');
+      const date = await dateField.inputValue();
+      assert.ok(date);
+      // Select a different valid date, rather than testing only the default.
+      const later = new Date(date + 'T12:00:00Z');
+      later.setUTCDate(later.getUTCDate() + 1);
+      const chosenDate = later.toISOString().slice(0,10);
+      await dateField.fill(chosenDate);
       await page.locator('#hero-search-query').fill('Catamaran');
       await form.locator('button[type=submit]').click();
       await page.waitForURL(/tab=experiences/, {timeout:10000});
@@ -172,13 +194,17 @@ describe('search history and constraints', () => {
       await page.getByRole("button",{name:/^Фильтры/}).click();
       await page.locator('input[type=date]:visible').first().waitFor({timeout:12000});
       await page.waitForFunction(() => [...document.querySelectorAll('input')].some(i=>i.value==='Catamaran'));
-      assert.equal(await page.locator('input[type=date]:visible').first().inputValue(), date);
+      assert.equal(await page.locator('input[type=date]:visible').first().inputValue(), chosenDate);
       assert.equal(await page.getByLabel('Размер группы').inputValue(), 'requested');
       assert.match(await page.getByLabel("Размер группы").locator("option:checked").innerText(), /4/);
       await page.goBack();
       await page.locator('#hero-search-query').waitFor();
+      const expand = form.getByRole('button',{name:/^Даты ·/});
+      if (await expand.isVisible()) await expand.click();
+      await form.locator('#hero-guests').waitFor({state:'visible'});
       assert.equal(await page.locator('#hero-search-query').inputValue(), 'Catamaran');
-      assert.equal(await form.locator('select').last().inputValue(),'4');
+      assert.equal(await form.getByLabel('Дата заезда').inputValue(), chosenDate);
+      assert.equal(await form.locator('#hero-guests').inputValue(),'4');
     } finally { await page.close(); }
   });
 });
