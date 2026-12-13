@@ -1,7 +1,12 @@
-import { homes } from './bangHomes';
+import { facts } from './bangFacts';
+import { homes as residences } from './bangHomes';
 import { dining } from './bangDining';
 import { flowers } from './bangFlowers';
 import type { BangCard } from './bangTypes';
+export const homes = residences.map((row) => ({
+  ...row,
+  project: facts[row.id],
+}));
 export const bangGuide = { homes, dining, flowers };
 export type Section = keyof typeof bangGuide;
 export const reviewedOn = '2026-12-13';
@@ -17,6 +22,14 @@ export function findCards(section: Section, query = '') {
       r.name,
       r.address,
       r.supplier,
+      r.project?.developerOrBrand,
+      r.openingHours,
+      ...(r.cuisine || []),
+      ...(r.composition || []),
+      ...(r.project?.amenities || []),
+      ...(r.project?.amenitiesEn || []),
+      ...(r.project?.nearby || []),
+      ...(r.project?.nearbyEn || []),
       r.description,
       r.en,
       ...r.tags,

@@ -36,6 +36,21 @@ service cloud.firestore {
       );
     }
 
+    // Internal reference records. No authenticated owner, inventory or settlement privileges.
+    match /destinationReferences/{referenceId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(referenceId)
+        && incoming().id == referenceId && incoming().destinationId == 'phuket'
+        && incoming().section in ['homes','dining','flowers']
+        && incoming().mode == 'enquiry' && incoming().source.matches('https://.+')
+        && incoming().address is string && incoming().title is string
+        && incoming().galleryImages is list && incoming().galleryImages.size() > 0
+        && !incoming().keys().hasAny(['ownerId','approvalStatus','partnerId','projectedYield'])
+        && (incoming().section != 'homes' || (incoming().projectSpecs.totalUnits > 0
+          && incoming().residentialBuildings.size() == incoming().projectSpecs.buildings
+          && incoming().developerId is string && incoming().amenities is list));
+    }
+
     // Server settlement ledger: once the server holds Firebase admin credentials it publishes
     // appMeta/ledger.serverEnforced = true, and only the server may move money into escrow.
     function ledgerEnforced() {
@@ -189,7 +204,7 @@ service cloud.firestore {
     function isValidInvestmentProperty(data) {
       return data.keys().hasAll([
           'id', 'destinationId', 'title', 'area', 'purchasePrice',
-          'projectedYield', 'occupancyRate', 'annualRevenue', 'maintenanceCost',
+          'occupancyRate', 'annualRevenue', 'maintenanceCost',
           'image', 'description', 'status', 'ownerId', 'approvalStatus',
           'createdAt', 'updatedAt'
         ])
@@ -204,7 +219,7 @@ service cloud.firestore {
         && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
         && data.area is string && data.area.size() >= 1 && data.area.size() <= 80
         && data.purchasePrice is number && data.purchasePrice > 0 && data.purchasePrice <= 100000000
-        && data.projectedYield is number && data.projectedYield >= 0 && data.projectedYield <= 100
+        && (!('projectedYield' in data) || (data.projectedYield is number && data.projectedYield >= 0 && data.projectedYield <= 100))
         && data.occupancyRate is number && data.occupancyRate >= 0 && data.occupancyRate <= 100
         && (!('adr' in data) || (data.adr is number && data.adr >= 0 && data.adr <= 100000))
         && data.annualRevenue is number && data.annualRevenue >= 0
@@ -434,7 +449,7 @@ service cloud.firestore {
       return data.keys().hasAll([
           'id', 'userId', 'propertyId', 'propertyTitle', 'propertyOwnerId',
           'destinationId', 'clientName', 'clientEmail', 'customBudget',
-          'occupancyProjection', 'adrProjection', 'projectedNetYield',
+          'occupancyProjection', 'adrProjection',
           'status', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
@@ -454,7 +469,7 @@ service cloud.firestore {
         && data.customBudget is number && data.customBudget > 0
         && data.occupancyProjection is number && data.occupancyProjection >= 0 && data.occupancyProjection <= 100
         && data.adrProjection is number && data.adrProjection >= 0
-        && data.projectedNetYield is number && data.projectedNetYield >= 0 && data.projectedNetYield <= 100
+        && (!('projectedNetYield' in data) || (data.projectedNetYield is number && data.projectedNetYield >= 0 && data.projectedNetYield <= 100))
         && data.status in ['new', 'in_review', 'reserved', 'closed']
         && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
         && data.createdAt is timestamp
@@ -752,7 +767,7 @@ service cloud.firestore {
         && data.minPricePerNight >= 0 && data.minPricePerNight <= 250000
         && data.minPricePerMonth >= 0 && data.minPricePerMonth <= 2000000
         && data.minSalePrice >= 0 && data.minSalePrice <= 500000000
-        && data.projectedYield >= 0 && data.projectedYield <= 100
+        && (!('projectedYield' in data) || (data.projectedYield is number && data.projectedYield >= 0 && data.projectedYield <= 100))
         && data.occupancyRate >= 0 && data.occupancyRate <= 100
         && data.adr >= 0 && data.adr <= 250000
         && data.rating >= 0 && data.rating <= 5

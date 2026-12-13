@@ -1,3 +1,4 @@
+import {findCards,homes} from '../data/bangGuide';
 import {BangGuide} from './BangGuide';
 import {PropertyMenu} from './Shelf';
 import { saleProject } from '../domain/market';
@@ -9,17 +10,12 @@ import {
   type BuyCriteria,
 } from '../domain/buySearch';
 import React, { useState, useMemo, useEffect } from 'react';
-import { authHeaders } from '../services/ledgerClient';
 import MarketplacePageHeader from './MarketplacePageHeader';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Landmark,
-  Percent,
   ShieldCheck,
-  Cpu,
   X,
-  Calculator,
-  FileText,
   Plus,
   CheckCircle,
   MessageCircle,
@@ -103,13 +99,6 @@ interface InvestmentRealEstateProps {
   externalSearchQuery?: { query: string; timestamp: number; criteria?: BuyCriteria } | null;
 }
 
-function getEffectiveAdr(c: PropertyComplex): number {
-  if (Number.isFinite(c.adr) && c.adr >= 0) return c.adr;
-  if (c.minPricePerNight > 0) return c.minPricePerNight;
-  if (c.minPricePerMonth > 0) return Math.max(85, Math.round(c.minPricePerMonth / 22));
-  return Math.max(140, Math.round(getEffectiveSalePrice(c) / 1800));
-}
-
 export default function InvestmentRealEstate({
   complexes,
   destinationId,
@@ -157,18 +146,13 @@ export default function InvestmentRealEstate({
     setActiveSection('all');
   }, [externalSearchQuery]);
 
-  const [customPrice, setCustomPrice] = useState<number>(350000);
-  const [occupancyProj, setOccupancyProj] = useState<number>(80);
-  const [adrProj, setAdrProj] = useState<number>(180);
+  const [customPrice, setCustomPrice] = useState(0);
   const [modalActionMode, setModalActionMode] = useState<'reserve' | 'question'>('reserve');
   const [inquiryNotes, setInquiryNotes] = useState('');
   const [questionText, setQuestionText] = useState('');
   const [inquirySaving, setInquirySaving] = useState(false);
   const [inquirySuccess, setInquirySuccess] = useState<'reserve' | 'question' | null>(null);
   const [inquiryError, setInquiryError] = useState<string | null>(null);
-
-  const [aiReport, setAiReport] = useState<string | null>(null);
-  const [aiLoading, setAiLoading] = useState(false);
 
   // Unified Property Studio modal (same data model for rentals & sales)
   const [studioOpen, setStudioOpen] = useState(false);
@@ -201,6 +185,10 @@ export default function InvestmentRealEstate({
 
   const effectiveSelectedArea = areaOptions.includes(selectedArea) ? selectedArea : 'All';
 
+  const showDirectory = destinationId==='phuket' && ['all','new_builds'].includes(activeSection) &&
+    !criteriaActive && selectedDeveloperFilter==='All' && effectiveSelectedArea==='All';
+  const directoryCount = showDirectory ? findCards('homes',searchIdOrTitle).length : 0;
+  const companies = destinationId==='phuket' ? Array.from(new Map(homes.map(h=>[h.project.developerId,h.project])).values()) : [];
   const filteredProperties = useMemo(() => {
     const q = searchIdOrTitle.trim().toLowerCase();
     return saleComplexes.filter((p) => {
@@ -249,7 +237,6 @@ export default function InvestmentRealEstate({
     condo: ['Кондо', 'Condo'],
   };
   const REASON_LABEL: Record<string, [string, string]> = {
-    yield: ['доходность от 7%', 'yield 7%+'],
     installment: ['есть рассрочка', 'payment plan'],
     handover: ['скоро сдача', 'handover soon'],
   };
@@ -264,21 +251,17 @@ export default function InvestmentRealEstate({
     ...(criteria.installment ? [t('Рассрочка', 'Payment plan')] : []),
   ];
 
-  const handleOpenSimulator = (complex: PropertyComplex) => {
+  const openPurchaseInquiry = (complex: PropertyComplex) => {
     const salePrice = getEffectiveSalePrice(complex);
     if (!salePrice) return;
-    const adr = getEffectiveAdr(complex);
     setSelectedComplex(complex);
     setSelectedUnitIdx(0);
-    setCustomPrice(salePrice);
-    setOccupancyProj(complex.occupancyRate ?? 80);
-    setAdrProj(adr);
+    setCustomPrice(complex.unitSummaries?.[0]?.salePrice > 0 ? complex.unitSummaries[0].salePrice : salePrice);
     setModalActionMode('reserve');
     setInquiryNotes('');
     setQuestionText('');
     setInquirySuccess(null);
     setInquiryError(null);
-    setAiReport(null);
   };
 
   const handleOpenStudio = (complexToEdit: PropertyComplex | null = null) => {
@@ -298,58 +281,6 @@ export default function InvestmentRealEstate({
     : modes.includes('buy_assignment') && !modes.includes('buy_resale') ? 'buy_assignment'
     : 'buy_resale';
 
-  const simulatedGrossRevenue = Math.round(adrProj * 365 * (occupancyProj / 100));
-  const estimatedManagementDeductions = Math.round(simulatedGrossRevenue * 0.15);
-  const simulatedMaintenanceCost = Math.round(customPrice * 0.012);
-  const simulatedNetRevenue = simulatedGrossRevenue - estimatedManagementDeductions - simulatedMaintenanceCost;
-  const simulatedNetYield = parseFloat(((simulatedNetRevenue / Math.max(1, customPrice)) * 100).toFixed(2));
-
-  const handleRunGeminiAnalyst = async () => {
-    if (!selectedComplex) return;
-    setAiLoading(true);
-    setAiReport(null);
-    try {
-      const res = await fetch('/api/gemini/investment', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
-        body: JSON.stringify({
-          propertyTitle: `${selectedComplex.title} (${getPropertyDisplayCode(selectedComplex)})`,
-          propertyArea: selectedComplex.area,
-          destinationName,
-          purchasePrice: getEffectiveSalePrice(selectedComplex),
-          projectedYield: selectedComplex.projectedYield ?? 0,
-          occupancyRate: occupancyProj,
-          maintenanceCost: simulatedMaintenanceCost,
-          customBudget: customPrice,
-          occupancyProjection: occupancyProj,
-          adrProjection: adrProj,
-          lang,
-        }),
-      });
-      if (res.status === 401 || res.status === 429) {
-        setAiReport(
-          res.status === 401
-            ? t('Войдите в аккаунт, чтобы построить отчёт.', 'Sign in to build the report.')
-            : t('Лимит отчётов на этот час исчерпан. Попробуйте позже.', 'Report limit reached for this hour. Try again later.')
-        );
-        return;
-      }
-      if (!res.ok) throw new Error('Report failed');
-      const data = await res.json();
-      setAiReport(data.text);
-    } catch (err) {
-      console.error('InvestmentRealEstate operation failed');
-      setAiReport(
-        t(
-          'Не удалось сформировать отчёт. Попробуйте ещё раз.',
-          'Failed to build investment report. Please try again.'
-        )
-      );
-    } finally {
-      setAiLoading(false);
-    }
-  };
-
   const handleReserveInquiry = async () => {
     if (!selectedComplex) return;
     if (!isAuthenticated) {
@@ -367,7 +298,6 @@ export default function InvestmentRealEstate({
         dealMode: activeDealMode,
         notes: [
           `Property ID: ${code}`,
-          `Target yield: ${simulatedNetYield}% (${occupancyProj}% occ @ $${adrProj}/nt)`,
           inquiryNotes.trim(),
         ]
           .filter(Boolean)
@@ -404,7 +334,7 @@ export default function InvestmentRealEstate({
       const code = getPropertyDisplayCode(selectedComplex);
       await onCreateEnquiry({
         enquiryType: 'property_question',
-        subjectTitle: `Investment Question: ${selectedComplex.title}`,
+        subjectTitle: `Property Question: ${selectedComplex.title}`,
         propertyId: selectedComplex.id,
         propertyCode: code,
         unitName: activeUnitName,
@@ -428,15 +358,15 @@ export default function InvestmentRealEstate({
   const selectedCode = selectedComplex ? getPropertyDisplayCode(selectedComplex) : '';
   const directWhatsappUrl = selectedComplex
     ? buildAdminWhatsAppUrl(
-        `Hello! Investment enquiry for ${selectedComplex.title} (ID: ${selectedCode}, ${selectedComplex.area}). Unit: ${activeUnitName}, Budget: $${customPrice.toLocaleString()} USD. ${
+        `Hello! Property enquiry for ${selectedComplex.title} (ID: ${selectedCode}, ${selectedComplex.area}). Unit: ${activeUnitName}, Budget: $${customPrice.toLocaleString()} USD. ${
           inquiryNotes || questionText || 'Please share quota, payment plan & availability.'
         }`
       )
     : '#';
   const directMailtoUrl = selectedComplex
     ? buildAdminMailtoUrl(
-        `Investment Enquiry [${selectedCode}] — ${selectedComplex.title}`,
-        `Hello,\n\nI am interested in ${selectedComplex.title} (Property ID: ${selectedCode}) in ${selectedComplex.area}.\nUnit: ${activeUnitName}\nModeled Budget: $${customPrice.toLocaleString()} USD\nNotes: ${
+        `Property Enquiry [${selectedCode}] — ${selectedComplex.title}`,
+        `Hello,\n\nI am interested in ${selectedComplex.title} (Property ID: ${selectedCode}) in ${selectedComplex.area}.\nUnit: ${activeUnitName}\nBudget: $${customPrice.toLocaleString()} USD\nNotes: ${
           inquiryNotes || questionText || 'Please send ownership structure & availability.'
         }\n\nClient: ${userContext.name} (${userContext.email})`
       )
@@ -488,7 +418,7 @@ export default function InvestmentRealEstate({
       <MarketplacePageHeader
         eyebrow={destinationName}
         title={t('Покупка недвижимости','Property for sale')}
-        description={t('Сравните новостройки, вторичное жильё и доходность.','Compare new builds, resale homes and estimated yields.')}
+        description={t('Сравните цены, планировки и условия покупки в новостройках и на вторичном рынке.','Compare prices, floor plans and purchase terms for new builds and resale homes.')}
         actions={<>
           {canPublish && (
           <button
@@ -509,7 +439,7 @@ export default function InvestmentRealEstate({
       {/* Structured Investments Section Switcher: New Builds / Resale / Developers */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <PropertyMenu scope="investments" active={activeSection}
-          counts={{new_builds:newBuildCount,resale:resaleCount,developers:developerDirectory.length}}
+          counts={{new_builds:newBuildCount+(destinationId==='phuket'?homes.length:0),resale:resaleCount,developers:developerDirectory.length+companies.length}}
           select={id=>{setActiveSection(id as typeof activeSection);setSelectedDeveloperFilter('All')}}/>
 
         {selectedDeveloperFilter !== 'All' && activeSection !== 'developers' && (
@@ -530,6 +460,14 @@ export default function InvestmentRealEstate({
 
       {activeSection === 'developers' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {companies.map(p=><article key={p.developerId} className="rounded-2xl bg-white p-5 space-y-3 border">
+            <a className="text-lg font-semibold underline text-teal-900" target="_blank" rel="noreferrer" href={p.developerWebsite}>{p.developerOrBrand}</a>
+            <p className="text-sm">{t(p.developerDescription,p.developerDescriptionEn)}</p>
+            {homes.filter(r=>r.project.developerId===p.developerId).map(r=><button key={r.id} className="block min-h-11 text-teal-900 underline" onClick={()=>{
+              setSelectedDeveloperFilter('All');setSelectedArea('All');setCriteria(EMPTY_BUY_CRITERIA);
+              setSearchIdOrTitle(r.name);setActiveSection('new_builds')
+            }}>{r.name} →</button>)}
+          </article>)}
           {developerDirectory.map((entry) => {
             const dev = entry.profile;
             const summaryText =
@@ -555,15 +493,6 @@ export default function InvestmentRealEstate({
                         <span className="text-[#0F4C4C]">{dev.specialtyArea}</span>
                       </div>
                       <h3 className="text-card text-[#14171A]">{dev.name}</h3>
-                    </div>
-
-                    <div className="text-right shrink-0">
-                      <span className="text-[11px] text-[#5E666E] block">
-                        {t('Средняя доходность', 'Avg Yield')}
-                      </span>
-                      <span className="font-mono font-bold text-base text-[#157F56]">
-                        +{entry.avgYield}%
-                      </span>
                     </div>
                   </div>
 
@@ -657,10 +586,10 @@ export default function InvestmentRealEstate({
                               <button
                                 type="button"
                                 disabled={!getEffectiveSalePrice(proj)}
-                                onClick={() => handleOpenSimulator(proj)}
+                                onClick={() => openPurchaseInquiry(proj)}
                                 className="px-2.5 py-1.5 rounded-lg bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white text-[11px] font-semibold cursor-pointer"
                               >
-                                ROI
+                                {t('Запрос', 'Enquire')}
                               </button>
                             </div>
                           </div>
@@ -696,7 +625,7 @@ export default function InvestmentRealEstate({
             );
           })}
         </div>
-      ) : !saleComplexes.length ? null : (
+      ) : !saleComplexes.length && !showDirectory ? null : (
         /* Filters & Portfolio List (New Builds / Resale) */
         <div className="space-y-6">
           {criteriaActive && (
@@ -722,7 +651,7 @@ export default function InvestmentRealEstate({
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => handleOpenSimulator(item)}
+                  onClick={() => openPurchaseInquiry(item)}
                   className="text-left rounded-2xl bg-white border border-[#0F4C4C]/25 p-4 space-y-2 hover:border-[#0F4C4C] cursor-pointer"
                 >
                   <div className="text-sm font-semibold text-[#14171A]">{item.title}</div>
@@ -739,15 +668,15 @@ export default function InvestmentRealEstate({
           <div className="flex flex-col lg:flex-row justify-between lg:items-center gap-3 bg-white border border-[#14171A]/[0.08] p-3.5 rounded-2xl shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
             <div className="flex flex-wrap items-center gap-3 pl-1">
               <span className="text-xs font-medium text-[#5E666E] tabular-nums">
-                {activeSection === 'all' ? t(`Объектов: ${filteredProperties.length}`, `Properties: ${filteredProperties.length}`)
+                {activeSection === 'all' ? t(`Объектов: ${(filteredProperties.length + directoryCount)}`, `Properties: ${(filteredProperties.length + directoryCount)}`)
                   : activeSection === 'new_builds'
                   ? t(
-                      `Новостроек в каталоге: ${filteredProperties.length}`,
-                      `${filteredProperties.length} off-plan ${filteredProperties.length === 1 ? 'project' : 'projects'}`
+                      `Новостроек в каталоге: ${(filteredProperties.length + directoryCount)}`,
+                      `${(filteredProperties.length + directoryCount)} ${(filteredProperties.length + directoryCount) === 1 ? 'project' : 'projects'}`
                     )
                   : t(
-                      `Вторичных объектов: ${filteredProperties.length}`,
-                      `${filteredProperties.length} resale ${filteredProperties.length === 1 ? 'property' : 'properties'}`
+                      `Вторичных объектов: ${(filteredProperties.length + directoryCount)}`,
+                      `${(filteredProperties.length + directoryCount)} resale ${(filteredProperties.length + directoryCount) === 1 ? 'property' : 'properties'}`
                     )}
               </span>
               <input
@@ -788,8 +717,8 @@ export default function InvestmentRealEstate({
             </div>
           </div>
 
-          {['all','new_builds'].includes(activeSection)&&!criteriaActive&&selectedDeveloperFilter==='All'&&effectiveSelectedArea==='All'&&<BangGuide destinationId={destinationId} section="homes" query={searchIdOrTitle}/>}
-          {filteredProperties.length === 0 ? (
+          {showDirectory&&<BangGuide destinationId={destinationId} section="homes" query={searchIdOrTitle}/>}
+          {filteredProperties.length === 0 ? directoryCount ? null : (
             <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-10 text-center space-y-3">
               <p className="text-sm font-semibold text-[#14171A]">
                 {t(
@@ -816,7 +745,6 @@ export default function InvestmentRealEstate({
               {filteredProperties.map((p) => {
                 const propCode = getPropertyDisplayCode(p);
                 const salePrice = getEffectiveSalePrice(p);
-                const yieldPct = p.projectedYield;
                 const supportsRental =
                   p.dealModes.includes('rent_short') || p.dealModes.includes('rent_long');
                 const displayAreaSqm = p.areaSqm || p.unitSummaries[0]?.areaSqm || 65;
@@ -943,11 +871,6 @@ export default function InvestmentRealEstate({
                                   {devSpecs.paymentPlanSteps.map((s) => `${s.pct}%`).join(' / ')}
                                 </span>
                               )}
-                              {typeof devSpecs.expectedAppreciationPct === 'number' && (
-                                <span className="text-[#157F56] font-semibold">
-                                  +{devSpecs.expectedAppreciationPct}% {t('прогноз роста цены', 'forecast upside')}
-                                </span>
-                              )}
                             </div>
                           </div>
                         )}
@@ -965,15 +888,7 @@ export default function InvestmentRealEstate({
                             priceClassName="font-mono font-bold text-[#14171A] tabular-nums"
                           /> : t('Цена не указана', 'Price unavailable')}
                         </div>
-                        <div className="col-span-3">
-                          <span className="text-[#5E666E] text-[11px] block mb-0.5">
-                            {t('Доходность', 'Yield')}
-                          </span>
-                          <span className="font-mono font-bold text-[#A57A22] tabular-nums">
-                            {yieldPct ? `${yieldPct}%` : "—"}
-                          </span>
-                        </div>
-                        <div className="col-span-3">
+                        <div className="col-span-6">
                           <span className="text-[#5E666E] text-[11px] block mb-0.5">
                             {devSpecs?.offPlanUnitsLeft
                               ? t('Осталось', 'Left')
@@ -1008,11 +923,11 @@ export default function InvestmentRealEstate({
                         <button
                           type="button"
                           disabled={!salePrice}
-                          onClick={() => handleOpenSimulator(p)}
+                          onClick={() => openPurchaseInquiry(p)}
                           className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                         >
-                          <Calculator className="w-3.5 h-3.5" />
-                          <span>{t('Калькулятор и запрос', 'Model & Reserve')}</span>
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          <span>{t('Условия и заявка', 'Details & enquiry')}</span>
                         </button>
                       </div>
                     </div>
@@ -1024,7 +939,7 @@ export default function InvestmentRealEstate({
         </div>
       )}
 
-      {/* MODAL: Real-Time Scenario Planner & Reservation / Question */}
+      {/* Purchase enquiry */}
       <AnimatePresence>
         {selectedComplex && (
           <motion.div
@@ -1039,13 +954,13 @@ export default function InvestmentRealEstate({
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
               transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-              className="bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-4xl w-full overflow-hidden grid grid-cols-1 md:grid-cols-12 max-h-[90vh] shadow-2xl"
+              className="bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-4xl w-full overflow-y-auto grid grid-cols-1 md:grid-cols-12 max-h-[90dvh] shadow-2xl"
             >
               <div className="px-6 py-4 border-b border-[#14171A]/[0.08] col-span-full flex justify-between items-center bg-[#FAF8F4]">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <Landmark className="w-4 h-4 text-[#0F4C4C]" />
                   <span className="font-display font-semibold text-sm text-[#14171A]">
-                    {t('Расчёт доходности и покупка', 'ROI Scenario & Reservation')} ·{' '}
+                    {t('Покупка недвижимости', 'Purchase enquiry')} ·{' '}
                     {selectedComplex.title}
                   </span>
                   <span className="font-mono text-[11px] font-semibold text-[#A57A22]">
@@ -1053,6 +968,7 @@ export default function InvestmentRealEstate({
                   </span>
                 </div>
                 <button
+                  aria-label={t('Закрыть', 'Close')}
                   type="button"
                   onClick={() => setSelectedComplex(null)}
                   className="text-[#5E666E] hover:text-[#14171A] cursor-pointer"
@@ -1061,8 +977,8 @@ export default function InvestmentRealEstate({
                 </button>
               </div>
 
-              {/* LEFT COLUMN: Controls & Cashflow Table */}
-              <div className="md:col-span-5 p-6 border-r border-[#14171A]/[0.08] space-y-5 overflow-y-auto max-h-[78vh] bg-white">
+              {/* Floor plans, budget and payment schedule */}
+              <div className="md:col-span-5 p-6 border-r border-[#14171A]/[0.08] space-y-5 md:overflow-y-auto md:max-h-[78dvh] bg-white">
                 {selectedComplex.unitSummaries.length > 0 && (
                   <div className="space-y-1.5">
                     <label className="text-xs font-medium text-[#5E666E] block">
@@ -1074,8 +990,7 @@ export default function InvestmentRealEstate({
                         const idx = Number(e.target.value);
                         setSelectedUnitIdx(idx);
                         const u = selectedComplex.unitSummaries[idx];
-                        if (u?.salePrice && u.salePrice > 0) setCustomPrice(u.salePrice);
-                        if (u?.pricePerNight && u.pricePerNight > 0) setAdrProj(u.pricePerNight);
+                        setCustomPrice(u?.salePrice > 0 ? u.salePrice : getEffectiveSalePrice(selectedComplex));
                       }}
                       className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-xs text-[#14171A]"
                     >
@@ -1090,17 +1005,6 @@ export default function InvestmentRealEstate({
                 )}
 
                 <div className="space-y-3">
-                  <div>
-                    <h4 className="text-subhead text-[#14171A]">
-                      {t('Параметры расчёта', 'Scenario Assumptions')}
-                    </h4>
-                    <p className="text-xs text-[#5E666E] mt-0.5">
-                      {t(
-                        'Укажите бюджет, загрузку и среднюю цену за сутки — расчёт обновится сразу.',
-                        'Adjust capital allocation, seasonal occupancy, and average daily rate.'
-                      )}
-                    </p>
-                  </div>
                   <CurrencyConverterWidget
                     compact
                     showRateHint
@@ -1120,97 +1024,14 @@ export default function InvestmentRealEstate({
                   </div>
                   <input
                     type="range"
-                    min={Math.max(50000, Math.round(getEffectiveSalePrice(selectedComplex) * 0.75))}
-                    max={Math.round(getEffectiveSalePrice(selectedComplex) * 1.4)}
-                    step={5000}
+                    aria-label={t('Бюджет покупки', 'Acquisition budget')}
+                    min={Math.max(1, Math.round((selectedUnit?.salePrice || getEffectiveSalePrice(selectedComplex)) * 0.75))}
+                    max={Math.round((selectedUnit?.salePrice || getEffectiveSalePrice(selectedComplex)) * 1.4)}
+                    step={1}
                     value={customPrice}
                     onChange={(e) => setCustomPrice(Number(e.target.value))}
                     className="w-full h-1.5 bg-[#F2EFE9] cursor-pointer accent-[#0F4C4C]"
                   />
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex justify-between text-xs">
-                    <span className="text-[#5E666E]">{t('Загрузка в год', 'Occupancy rate')}</span>
-                    <span className="font-mono font-semibold text-[#0F4C4C] tabular-nums">
-                      {occupancyProj}%
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    aria-label={t("Загрузка в год", "Occupancy rate")}
-                    min={0}
-                    max={100}
-                    step={1}
-                    value={occupancyProj}
-                    onChange={(e) => setOccupancyProj(Number(e.target.value))}
-                    className="w-full h-1.5 bg-[#F2EFE9] cursor-pointer accent-[#0F4C4C]"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex justify-between text-xs">
-                    <span className="text-[#5E666E]">
-                      {t('Средняя цена за сутки (ADR)', 'Average daily rate (ADR)')}
-                    </span>
-                    <span className="font-mono font-semibold text-[#14171A] tabular-nums">
-                      {formatPrice(adrProj)} / {t('ночь', 'night')}
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    aria-label={t("Средняя цена за сутки", "Average daily rate")}
-                    min={0}
-                    max={Math.max(1200, adrProj)}
-                    step={1}
-                    value={adrProj}
-                    onChange={(e) => setAdrProj(Number(e.target.value))}
-                    className="w-full h-1.5 bg-[#F2EFE9] cursor-pointer accent-[#0F4C4C]"
-                  />
-                </div>
-
-                <div className="bg-[#FAF8F4] p-4 rounded-xl border border-[#14171A]/[0.08] space-y-2.5 text-xs">
-                  <h5 className="font-semibold text-[#5E666E]">
-                    {t('Годовая модель денежного потока', 'Annual cashflow model')} ({currency})
-                  </h5>
-                  <div className="flex justify-between">
-                    <span className="text-[#5E666E]">
-                      {t('Валовый доход от аренды', 'Gross rental revenue')}
-                    </span>
-                    <span className="text-[#14171A] font-mono font-medium tabular-nums">
-                      {formatPrice(simulatedGrossRevenue)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-[#5E666E]">
-                    <span>{t('Управление (15%)', 'Management fee (15%)')}</span>
-                    <span className="font-mono tabular-nums">
-                      -{formatPrice(estimatedManagementDeductions)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-[#5E666E]">
-                    <span>{t('Резерв обслуживания', 'Maintenance reserve')}</span>
-                    <span className="font-mono tabular-nums">
-                      -{formatPrice(simulatedMaintenanceCost)}
-                    </span>
-                  </div>
-                  <div className="h-px bg-[#14171A]/[0.08]" />
-                  <div className="flex justify-between font-semibold">
-                    <span className="text-[#14171A]">
-                      {t('Чистый доход в год', 'Estimated net')}
-                    </span>
-                    <span className="text-[#157F56] font-mono tabular-nums">
-                      {formatPrice(simulatedNetRevenue)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center bg-[#ECF7F2] p-2.5 rounded-lg border border-[#157F56]/25">
-                    <span className="font-semibold flex items-center gap-1.5 text-[#157F56]">
-                      <Percent className="w-3.5 h-3.5" />
-                      <span>{t('Чистая доходность', 'Net cash yield')}</span>
-                    </span>
-                    <span className="font-mono font-bold text-sm text-[#157F56] tabular-nums">
-                      {simulatedNetYield}%
-                    </span>
-                  </div>
                 </div>
 
                 {selectedComplex.newDevelopmentSpecs && (
@@ -1249,56 +1070,10 @@ export default function InvestmentRealEstate({
                     )}
                   </div>
                 )}
-
-                <button
-                  type="button"
-                  onClick={handleRunGeminiAnalyst}
-                  disabled={aiLoading}
-                  className="w-full py-2.5 px-4 bg-[#FAF8F4] hover:bg-[#F2EFE9] border border-[#14171A]/[0.14] text-[#14171A] rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-                >
-                  <Cpu className={`w-4 h-4 text-[#0F4C4C] ${aiLoading ? 'animate-spin' : ''}`} />
-                  <span>
-                    {aiLoading
-                      ? t('Готовим отчёт…', 'Compiling due diligence...')
-                      : t('Получить AI-разбор объекта', 'Generate AI Due-Diligence Memo')}
-                  </span>
-                </button>
               </div>
 
-              {/* RIGHT COLUMN: Memo & Real Reservation / Question */}
-              <div className="md:col-span-7 p-6 bg-[#FAF8F4] flex flex-col justify-between overflow-y-auto max-h-[78vh] gap-5">
-                {aiLoading ? (
-                  <div className="flex-1 flex flex-col items-center justify-center p-8 space-y-3 text-center">
-                    <Cpu className="w-8 h-8 text-[#0F4C4C] animate-spin" />
-                    <h5 className="font-display font-semibold text-[#14171A] text-sm">
-                      {t('Готовим разбор…', 'Drafting scenario due diligence...')}
-                    </h5>
-                  </div>
-                ) : aiReport ? (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-[#0F4C4C]">
-                      <FileText className="w-4 h-4" />
-                      <span>{t('Разбор объекта', 'Turnkey Due-Diligence Report')}</span>
-                    </div>
-                    <div className="bg-white border border-[#14171A]/[0.08] p-4 rounded-xl max-h-[30vh] overflow-y-auto text-sm leading-relaxed text-[#424950]">
-                      <div className="whitespace-pre-wrap">{aiReport}</div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="p-5 border border-dashed border-[#14171A]/[0.14] rounded-xl bg-white text-center space-y-2">
-                    <Cpu className="w-7 h-7 text-[#8A929A] mx-auto" />
-                    <span className="font-display font-semibold text-sm text-[#14171A] block">
-                      {t('Расчёт готов', 'Investment Scenario Ready')}
-                    </span>
-                    <p className="text-xs text-[#5E666E] leading-relaxed">
-                      {t(
-                        'Оставьте заявку на просмотр или покупку — или задайте вопрос брокеру.',
-                        'Submit a formal reservation inquiry or ask our property advisor a question below.'
-                      )}
-                    </p>
-                  </div>
-                )}
-
+              {/* Contact the broker */}
+              <div className="md:col-span-7 p-6 bg-[#FAF8F4] flex flex-col justify-between md:overflow-y-auto md:max-h-[78dvh] gap-5">
                 {/* Real Reservation Inquiry or Question Box */}
                 <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-5 space-y-3.5 shadow-xs">
                   <div className="grid grid-cols-2 gap-1.5 bg-[#F2EFE9] p-1 rounded-xl border border-[#14171A]/[0.08] text-xs">
@@ -1415,8 +1190,8 @@ export default function InvestmentRealEstate({
                         required
                         maxLength={1500}
                         placeholder={t(
-                          'Квота Freehold, налоги при сделке, гарантия доходности, онлайн-показ',
-                          'Ask about Freehold quota, closing taxes, rental pool terms, or a live video tour...'
+                          'Квота Freehold, налоги при сделке, график платежей, онлайн-показ',
+                          'Ask about Freehold quota, closing taxes, payment schedule, or a live video tour...'
                         )}
                         value={questionText}
                         onChange={(e) => setQuestionText(e.target.value)}

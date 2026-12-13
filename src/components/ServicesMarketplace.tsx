@@ -1,4 +1,5 @@
-import {BangGuide,AddressPresets,guideEnabled} from './BangGuide';
+import {findCards} from '../data/bangGuide';
+import {BangGuide,AddressPresets} from './BangGuide';
 import { DeliveryPointLink } from './DeliveryPointLink';
 import DeliveryPointPicker from './DeliveryPointPicker';
 import type { DeliveryPoint } from '../domain/deliveryPoint';
@@ -909,7 +910,7 @@ export default function ServicesMarketplace({
           <MarketTree scope="services" paths={paths} roots={primaryServices.filter(r=>paths.some(p=>p[0].id===r.id))} trail={browse.trail} choose={trail=>{
             browse.choose(trail);setCarCapacityFilter('all');
           }}/>
-          <MobileFilters quick={browse.quick} inventoryLabel={guideEnabled&&destinationId==='phuket'&&selectedCategory==='flowers'}
+          <MobileFilters quick={browse.quick} inventoryLabel={destinationId==='phuket'&&selectedCategory==='flowers'}
             activeCount={browse.count+[sortBy!=='featured', teamFilter !== 'all', billingFilter !== 'all',
               carCapacityFilter !== 'all'].filter(Boolean).length}
             resultCount={filteredOfferings.length + filteredProviders.length + (showCarsSection ? scopedCars.length : 0)}
@@ -1167,7 +1168,7 @@ export default function ServicesMarketplace({
               </div>
             )}
 
-            {!(guideEnabled&&destinationId==='phuket'&&selectedCategory==='flowers'&&!hasActiveFilters) && (hasInventory||browse.count>0) && filteredProviders.length === 0 &&
+            {!(destinationId==='phuket'&&selectedCategory==='flowers'&&!browse.count&&teamFilter==='all'&&billingFilter==='all'&&findCards('flowers',searchQuery).length>0) && (hasInventory||browse.count>0) && filteredProviders.length === 0 &&
             filteredOfferings.length === 0 &&
             !(showCarsSection && scopedCars.length > 0) ? (
               <div className="bg-white border border-dashed border-[#14171A]/[0.15] rounded-2xl p-10 text-center space-y-3">

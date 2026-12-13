@@ -1,3 +1,4 @@
+import { purchaseNotes } from '../domain/purchaseNotes';
 import { DeliveryPointLink } from './DeliveryPointLink';
 import {stayRange} from '../domain/realEstate';
 import { canDownloadBookingReceipt, invoiceReportingStatus, invoiceUsd } from '../domain/financialSummary';
@@ -1936,7 +1937,7 @@ export default function CrmProfileHub({
                 onClick={() => onNavigateAction?.({ tab: 'investments' })}
                 className="text-xs font-semibold text-[#0F4C4C] hover:underline cursor-pointer"
               >
-                {t('Калькулятор доходности', 'Open Investment Simulator')}
+                {t('Выбрать недвижимость', 'Browse properties')}
               </button>
             </div>
             {myInquiries.length === 0 ? (
@@ -1962,10 +1963,9 @@ export default function CrmProfileHub({
                       </span>
                     </div>
                     <p className="font-mono text-[#5E666E] tabular-nums">
-                      {t('Бюджет', 'Budget')} {formatPrice(inq.customBudget)} · {inq.projectedNetYield}%{' '}
-                      {t('прогноз чистой доходности', 'projected net yield')}
+                      {t('Бюджет', 'Budget')} {formatPrice(inq.customBudget)}
                     </p>
-                    {inq.notes && <p className="text-[#5E666E] italic">{inq.notes}</p>}
+                    {purchaseNotes(inq.notes) && <p className="text-[#5E666E] italic">{purchaseNotes(inq.notes)}</p>}
                   </div>
                 ))}
               </div>
@@ -2229,7 +2229,7 @@ export default function CrmProfileHub({
                   {
                     id: 'investor' as PlatformRole,
                     label: t('Инвестор / Покупатель', 'Property Buyer'),
-                    desc: t('Новостройки, готовое жильё и расчёт доходности', 'New builds, resale titles & rental yield tools'),
+                    desc: t('Новостройки, готовое жильё и условия покупки', 'New builds, resale homes and purchase terms'),
                   },
                   {
                     id: 'owner' as PlatformRole,

@@ -217,9 +217,9 @@ const TEMPLATE = `<!doctype html><html lang="en"><head><title>Old</title>
 test('prerender: public tab gets its own title, canonical, language and H1', () => {
   const html = renderPage(TEMPLATE, 'https://x.test', { tab: 'investments', lang: 'ru' });
   assert.match(html, /<html lang="ru"/);
-  assert.match(html, /<title>Покупка и ROI — Phuket \| One-Stop Abroad<\/title>/);
+  assert.match(html, /<title>Покупка недвижимости — Phuket \| One-Stop Abroad<\/title>/);
   assert.match(html, /href="https:\/\/x\.test\/\?tab=investments&amp;lang=ru"/);
-  assert.match(html, /<h1>Покупка и ROI<\/h1>/);
+  assert.match(html, /<h1>Покупка недвижимости<\/h1>/);
   assert.doesNotMatch(html, /content="old"/);
 });
 

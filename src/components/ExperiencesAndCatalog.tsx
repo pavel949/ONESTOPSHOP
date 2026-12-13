@@ -1,4 +1,5 @@
-import {BangGuide,AddressPresets,guideEnabled} from './BangGuide';
+import {findCards} from '../data/bangGuide';
+import {BangGuide,AddressPresets} from './BangGuide';
 import DeliveryPointPicker from './DeliveryPointPicker';
 import type { DeliveryPoint } from '../domain/deliveryPoint';
 import CustomerSlots from './CustomerSlots';
@@ -712,7 +713,7 @@ export default function ExperiencesAndCatalog({
         if(trail[0]==='sea_programs')setIncludeFleet(true);
       }}/>}
       {(dateFilter||minGuests>0)&&<p className="md:hidden text-sm font-semibold text-teal-900">{[dateFilter,minGuests>0?t('Гости','Guests')+' · '+minGuests:''].filter(Boolean).join(' · ')}</p>}
-      <MobileFilters quick={browse.quick} inventoryLabel={guideEnabled&&destinationId==='phuket'&&restaurantNiche}
+      <MobileFilters quick={browse.quick} inventoryLabel={destinationId==='phuket'&&restaurantNiche}
         activeCount={activeCriteria}
         resultCount={filteredOfferings.length + (showChartersSection ? scopedCharters.length : 0)}
         onClear={()=>resetAllFilters(false)}
@@ -879,10 +880,10 @@ export default function ExperiencesAndCatalog({
         <p role="status">{busyOnDate === null
           ? t('Не удалось проверить доступность. Выберите дату заново.', 'Availability unavailable. Select the date again.')
           : t('Проверяем доступность…', 'Checking availability…')}</p>
-      ) : (scopedOfferings.length>0||localYachts.length>0||hasActiveFilters) && filteredOfferings.length === 0 && !(showChartersSection && scopedCharters.length > 0) && (
+      ) : !(restaurantNiche&&destinationId==='phuket'&&activeCriteria===Number(!!searchQuery.trim())&&findCards('dining',searchQuery).length>0) && (scopedOfferings.length>0||localYachts.length>0||hasActiveFilters) && filteredOfferings.length === 0 && !(showChartersSection && scopedCharters.length > 0) && (
         <div className="bg-white border border-dashed border-[#14171A]/[0.15] rounded-2xl p-10 text-center space-y-3">
           <p className="text-sm font-semibold text-[#14171A]">
-            {restaurantNiche&&guideEnabled&&destinationId==='phuket'?t('Бронирование через платформу пока недоступно.','On-platform booking is not available yet.'):emptyNiche?t('В этом разделе пока нет опубликованных предложений.','There are no published listings in this section yet.'):t(
+            {restaurantNiche&&destinationId==='phuket'?t('Бронирование через платформу пока недоступно.','On-platform booking is not available yet.'):emptyNiche?t('В этом разделе пока нет опубликованных предложений.','There are no published listings in this section yet.'):t(
               `В локации ${destinationName} по этим фильтрам ничего не нашлось. Попробуйте их ослабить.`,
               `No curated experiences matched those filters in ${destinationName}.`
             )}

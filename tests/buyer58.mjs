@@ -55,9 +55,10 @@ try {
     for(const ask of [true,false])await run(ask?'advisor':'assignment',async()=>{
       await open('investments');
       await btn('Все объекты').tap();
-      await btn('Калькулятор и запрос').first().tap();
-      assert.equal(await p.getByLabel('Загрузка в год',{exact:true}).inputValue(),'0');
-      assert.equal(await p.getByLabel('Средняя цена за сутки',{exact:true}).inputValue(),'0');
+      await btn('Условия и заявка').first().tap();
+      assert.equal(await p.getByLabel('Бюджет покупки',{exact:true}).inputValue(),'175000');
+      assert.equal(await p.getByLabel(/Загрузка в год|Средняя цена за сутки/).count(),0);
+      assert.doesNotMatch(await p.locator('body').innerText(), /доходност|прогноз роста цены|\bROI\b|yield/i);
       if(ask){
         await btn('Задать вопрос').tap();
         await p.getByPlaceholder(/Квота Freehold/).fill('Synthetic question');

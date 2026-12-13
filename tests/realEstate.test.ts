@@ -372,14 +372,14 @@ test('buy search: instalment needs a real payment plan', () => {
   assert.equal(matchesBuyCriteria(cx({}), crit, 1), false);
 });
 
-test('buy search: "recommend" ranks by yield, payment plan and near handover, with reasons', () => {
+test('buy search: "recommend" ranks by payment plan and near handover, ignores historic yield', () => {
   const picks = adviseRank([
     cx({ id: 'low', projectedYield: 4 }),
     cx({ id: 'best', projectedYield: 8, newDevelopmentSpecs: { constructionStage: 'finishing', downPaymentPct: 20, paymentPlanSteps: [{ stage: 'a', pct: 20 }, { stage: 'b', pct: 80 }] } }),
     cx({ id: 'mid', projectedYield: 7.5 }),
   ] as never[], 2);
-  assert.deepEqual(picks.map((p) => (p.item as { id: string }).id), ['best', 'mid']);
-  assert.deepEqual(picks[0].reasons, ['yield', 'installment', 'handover']);
+  assert.deepEqual(picks.map((p) => (p.item as { id: string }).id), ['best', 'low']);
+  assert.deepEqual(picks[0].reasons, ['installment', 'handover']);
   assert.equal(matchesBuyCriteria(cx({ dealModes: ['rent_short'] }), { ...EMPTY_BUY_CRITERIA, advise: true }, 1), false, 'advice only covers listings for sale');
 });
 

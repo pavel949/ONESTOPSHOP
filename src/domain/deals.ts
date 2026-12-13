@@ -178,7 +178,7 @@ export function buildDeveloperBody(
     completedProjectsCount: num(input.completedProjectsCount, 0, 100000, 0),
     activeProjectsCount: num(input.activeProjectsCount, 0, 100000, 0),
     totalUnitsDelivered: num(input.totalUnitsDelivered, 0, 1000000, 0),
-    avgProjectedYieldPct: num(input.avgProjectedYieldPct, 0, 100, 0),
+    ...(input.avgProjectedYieldPct != null ? {avgProjectedYieldPct:num(input.avgProjectedYieldPct, 0, 100, 0)} : {}),
     specialtyArea: clamp(input.specialtyArea, 120),
     ownershipFocus: clamp(input.ownershipFocus, 160),
     trackRecordSummary: clamp(input.trackRecordSummary, 600),

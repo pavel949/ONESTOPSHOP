@@ -70,7 +70,7 @@ const h1For = (tab: MetaTab, lang: 'ru' | 'en', place = 'Phuket'): string => {
     services: ['Сервисы для жизни на острове', 'Services for island life'],
     situations: ['Особые ситуации', 'Expat life'],
     relocation: ['Переезд и визы', 'Visas & relocation'],
-    investments: ['Покупка и ROI', 'Buy & ROI'],
+    investments: ['Покупка недвижимости', 'Property for sale'],
     'become-partner': ['Стать партнёром', 'Become a partner'],
   };
   const [r, e] = map[tab] ?? ['One-Stop Abroad', 'One-Stop Abroad'];

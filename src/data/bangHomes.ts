@@ -1,6 +1,6 @@
 import type { BangCard } from './bangTypes';
 
-// Per-file originals are indexed in bang/homes/sources.json.
+// Per-file originals are indexed in public/bang/homes/sources.json.
 // Coordinates come from each developer's linked Google Maps place pin, not the viewport centre.
 // No prices or availability are implied by project-level reference material.
 function gallery(project: 'heritage' | 'legendary' | 'base') {
@@ -21,7 +21,7 @@ export const homes: BangCard[] = [
       'Комплекс рядом с магазинами и ресторанами Boat Avenue. В комплексе 789 квартир с одной, двумя или тремя спальнями. Каждый из семи корпусов насчитывает семь этажей. В проекте предусмотрены коворкинг, бассейн с дорожками и бассейн на крыше. В галерее показаны визуализации застройщика.',
     en: 'Close to the shops and restaurants of Boat Avenue, seven buildings of seven storeys each house 789 apartments with one to three bedrooms. Plans include a coworking lounge, a lap pool and a rooftop pool. The gallery shows developer renderings.',
     tags: [
-      '32–190 м²',
+      '32–174 м²',
       '1–3 спальни',
       'Бассейн на крыше',
       'Коворкинг',
@@ -29,7 +29,7 @@ export const homes: BangCard[] = [
       'Онсэн',
     ],
     tagsEn: [
-      '32–190 m²',
+      '32–174 m²',
       '1–3 bedrooms',
       'Rooftop pool',
       'Coworking',

@@ -283,8 +283,6 @@ export default function AdminPropertyStudioModal({
   const [constructionStage, setConstructionStage] = useState<ConstructionStage>('structure');
   const [eiaStatus, setEiaStatus] = useState<EiaApprovalStatus>('approved');
   const [foreignFreeholdQuotaPct, setForeignFreeholdQuotaPct] = useState<number>(49);
-  const [expectedAppreciationPct, setExpectedAppreciationPct] = useState<number>(18);
-  const [rentalGuaranteeText, setRentalGuaranteeText] = useState('');
   const [downPaymentPct, setDownPaymentPct] = useState<number>(30);
   const [sinkingFundThbPerSqm, setSinkingFundThbPerSqm] = useState<number>(600);
   const [camFeeUsdPerSqmMonth, setCamFeeUsdPerSqmMonth] = useState<number>(2.1);
@@ -383,7 +381,6 @@ export default function AdminPropertyStudioModal({
   const [featuredPriority, setFeaturedPriority] = useState<number>(0);
   const [dateOverrides, setDateOverrides] = useState<CalendarDateOverride[]>([]);
   const [calendarScopeUnitId, setCalendarScopeUnitId] = useState<string>('all');
-  const [projectedYield, setProjectedYield] = useState(8.5);
   const [occupancyRate, setOccupancyRate] = useState(82);
 
   // TAB 5: Media Manager
@@ -483,8 +480,6 @@ export default function AdminPropertyStudioModal({
       setConstructionStage(nd?.constructionStage || 'structure');
       setEiaStatus(nd?.eiaStatus || 'approved');
       setForeignFreeholdQuotaPct(nd?.foreignFreeholdQuotaPct ?? 49);
-      setExpectedAppreciationPct(nd?.expectedAppreciationPct ?? 18);
-      setRentalGuaranteeText(nd?.rentalGuaranteeText || '');
       setDownPaymentPct(nd?.downPaymentPct ?? 30);
       setSinkingFundThbPerSqm(nd?.sinkingFundThbPerSqm ?? 600);
       setCamFeeUsdPerSqmMonth(nd?.camFeeUsdPerSqmMonth ?? 2.1);
@@ -590,7 +585,6 @@ export default function AdminPropertyStudioModal({
       );
       setFeaturedPriority(initialComplex.featuredPriority ?? 0);
       setDateOverrides(rc?.dateOverrides || []);
-      setProjectedYield(initialComplex.projectedYield ?? 0);
       setOccupancyRate(initialComplex.occupancyRate ?? 0);
 
       setGalleryImages(
@@ -694,8 +688,6 @@ export default function AdminPropertyStudioModal({
       setConstructionStage('structure');
       setEiaStatus('approved');
       setForeignFreeholdQuotaPct(49);
-      setExpectedAppreciationPct(18);
-      setRentalGuaranteeText('');
       setDownPaymentPct(30);
       setSinkingFundThbPerSqm(600);
       setCamFeeUsdPerSqmMonth(2.1);
@@ -772,7 +764,6 @@ export default function AdminPropertyStudioModal({
       setCommissionOverridePct('');
       setFeaturedPriority(0);
       setDateOverrides([]);
-      setProjectedYield(0);
       setOccupancyRate(0);
       setGalleryImages([
         CURATED_PHOTO_PRESETS[0].id,
@@ -793,7 +784,6 @@ export default function AdminPropertyStudioModal({
         setParkingType('');
         setVisitorAccessPolicy('');
         setShowUnitReady(false);
-        setExpectedAppreciationPct(0);
         setEiaStatus('pending');
       }
       setVideoTours([]);
@@ -881,8 +871,6 @@ export default function AdminPropertyStudioModal({
     constructionStage: [constructionStage, setConstructionStage],
     eiaStatus: [eiaStatus, setEiaStatus],
     foreignFreeholdQuotaPct: [foreignFreeholdQuotaPct, setForeignFreeholdQuotaPct],
-    expectedAppreciationPct: [expectedAppreciationPct, setExpectedAppreciationPct],
-    rentalGuaranteeText: [rentalGuaranteeText, setRentalGuaranteeText],
     downPaymentPct: [downPaymentPct, setDownPaymentPct],
     sinkingFundThbPerSqm: [sinkingFundThbPerSqm, setSinkingFundThbPerSqm],
     camFeeUsdPerSqmMonth: [camFeeUsdPerSqmMonth, setCamFeeUsdPerSqmMonth],
@@ -947,7 +935,6 @@ export default function AdminPropertyStudioModal({
     partnerConfirmationSlaHours: [partnerConfirmationSlaHours, setPartnerConfirmationSlaHours],
     dateOverrides: [dateOverrides, setDateOverrides],
     calendarScopeUnitId: [calendarScopeUnitId, setCalendarScopeUnitId],
-    projectedYield: [projectedYield, setProjectedYield],
     occupancyRate: [occupancyRate, setOccupancyRate],
     galleryImages: [galleryImages, setGalleryImages],
     customPhotoUrl: [customPhotoUrl, setCustomPhotoUrl],
@@ -1306,8 +1293,10 @@ export default function AdminPropertyStudioModal({
           handoverQuarter: completionQuarter.trim() || 'Q4 2026',
           eiaStatus,
           foreignFreeholdQuotaPct: Math.min(100, Math.max(0, Number(foreignFreeholdQuotaPct) || 0)),
-          expectedAppreciationPct: Math.min(100, Math.max(0, Number(expectedAppreciationPct) || 0)),
-          ...(rentalGuaranteeText.trim() ? { rentalGuaranteeText: rentalGuaranteeText.trim() } : {}),
+          ...(initialComplex?.newDevelopmentSpecs?.expectedAppreciationPct != null
+            ? { expectedAppreciationPct: initialComplex.newDevelopmentSpecs.expectedAppreciationPct } : {}),
+          ...(initialComplex?.newDevelopmentSpecs?.rentalGuaranteeText != null
+            ? { rentalGuaranteeText: initialComplex.newDevelopmentSpecs.rentalGuaranteeText } : {}),
           sinkingFundThbPerSqm: Math.max(0, Number(sinkingFundThbPerSqm) || 0),
           camFeeUsdPerSqmMonth: Math.max(0, Number(camFeeUsdPerSqmMonth) || 0),
           downPaymentPct: Math.min(100, Math.max(5, Number(downPaymentPct) || 30)),
@@ -1345,7 +1334,8 @@ export default function AdminPropertyStudioModal({
       minPricePerNight,
       minPricePerMonth,
       minSalePrice,
-      projectedYield: Math.min(100, Math.max(0, Number(projectedYield) || 0)),
+      // Carry existing legacy fields through an edit, without inventing estimates on creation.
+      ...(initialComplex?.projectedYield != null ? { projectedYield: initialComplex.projectedYield } : {}),
       occupancyRate: Math.min(100, Math.max(0, Number(occupancyRate) || 0)),
       adr: Math.max(0, Number(baseNightlyRate || minPricePerNight) || 180),
       bedrooms: primaryUnit?.bedrooms ?? 2,
@@ -1950,7 +1940,7 @@ export default function AdminPropertyStudioModal({
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                         <div>
                           <label className="text-[#5E666E] block mb-1">
                             {t('Первый взнос (%)', 'Down Payment (%)')}
@@ -1962,19 +1952,6 @@ export default function AdminPropertyStudioModal({
                             value={downPaymentPct}
                             onChange={(e) => setDownPaymentPct(Number(e.target.value))}
                             className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[#5E666E] block mb-1">
-                            {t('Рост цены к сдаче (%)', 'Appreciation (%)')}
-                          </label>
-                          <input
-                            type="number"
-                            min={0}
-                            max={100}
-                            value={expectedAppreciationPct}
-                            onChange={(e) => setExpectedAppreciationPct(Number(e.target.value))}
-                            className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#157F56]"
                           />
                         </div>
                         <div>
@@ -2016,18 +1993,6 @@ export default function AdminPropertyStudioModal({
                         </div>
                       </div>
 
-                      <div>
-                        <label className="text-[#5E666E] block mb-1">
-                          {t('Программа гарантированной аренды / пул', 'Rental Guarantee / Pool Terms')}
-                        </label>
-                        <input
-                          type="text"
-                          placeholder={t('напр. 7% чистых годовых (3 года) или пул 70/30', 'e.g. 7% net p.a. (3 years) or 70/30 managed pool')}
-                          value={rentalGuaranteeText}
-                          onChange={(e) => setRentalGuaranteeText(e.target.value)}
-                          className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
-                        />
-                      </div>
 
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
@@ -3498,23 +3463,8 @@ export default function AdminPropertyStudioModal({
                   </div>
                 </div>
 
-                {/* Sale / Investment Metrics when Buy Mode is enabled */}
                 {isForSale(dealModes) && (
-                  <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] p-4 rounded-xl grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-[#5E666E] block mb-1">
-                        {t('Прогноз чистой доходности (% годовых)', 'Projected Net Yield (% / yr)')}
-                      </label>
-                      <input
-                        type="number"
-                        step="0.1"
-                        min={0}
-                        max={40}
-                        value={projectedYield}
-                        onChange={(e) => setProjectedYield(Number(e.target.value))}
-                        className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md font-mono text-[#157F56]"
-                      />
-                    </div>
+                  <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] p-4 rounded-xl max-w-md">
                     <div>
                       <label className="text-[#5E666E] block mb-1">
                         {t('Прогноз загрузки (%)', 'Projected Occupancy (%)')}

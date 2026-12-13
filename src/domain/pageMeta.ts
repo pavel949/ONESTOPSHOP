@@ -30,7 +30,7 @@ export function pageMeta(
     services: [`Сервисы — ${place}`, `Services in ${place}`],
     situations: [`Особые ситуации — ${place}`, `Expat life — ${place}`],
     relocation: [`Переезд и визы — ${place}`, `Visas & relocation — ${place}`],
-    investments: [`Покупка и ROI — ${place}`, `Buy & ROI — ${place}`],
+    investments: [`Покупка недвижимости — ${place}`, `Property for sale — ${place}`],
     'become-partner': ['Стать партнёром', 'Become a partner'],
     consoles: [`Кабинет партнёра — ${place}`, `Partner console — ${place}`],
     'crm-profile': ['Мой кабинет', 'My hub'],

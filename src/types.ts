@@ -191,7 +191,7 @@ export interface InvestmentProperty {
   title: string;
   area: DestinationArea;
   purchasePrice: number;
-  projectedYield: number;
+  projectedYield?: number;
   occupancyRate: number;
   adr?: number;
   annualRevenue: number;
@@ -215,7 +215,7 @@ export interface InvestmentInquiry {
   customBudget: number;
   occupancyProjection: number;
   adrProjection: number;
-  projectedNetYield: number;
+  projectedNetYield?: number;
   status: 'new' | 'in_review' | 'reserved' | 'closed';
   notes?: string;
 }
@@ -350,7 +350,7 @@ export interface UnifiedUserProfile {
     title: string;
     purchasePrice: number;
     area: string;
-    yield: number;
+    yield?: number;
   }[];
   lifetimeValue: number;
   spend: number;
@@ -617,7 +617,7 @@ export interface NewDevelopmentSpecs {
   handoverQuarter: string;
   eiaStatus: EiaApprovalStatus;
   foreignFreeholdQuotaPct: number;
-  expectedAppreciationPct: number;
+  expectedAppreciationPct?: number;
   rentalGuaranteeText?: string;
   sinkingFundThbPerSqm?: number;
   camFeeUsdPerSqmMonth?: number;
@@ -637,7 +637,7 @@ export interface DeveloperProfile {
   completedProjectsCount: number;
   activeProjectsCount: number;
   totalUnitsDelivered: number;
-  avgProjectedYieldPct: number;
+  avgProjectedYieldPct?: number;
   specialtyArea: string;
   ownershipFocus: string;
   trackRecordSummary: string;
@@ -807,7 +807,7 @@ export interface PropertyComplex {
   minPricePerNight: number;
   minPricePerMonth: number;
   minSalePrice: number;
-  projectedYield: number;
+  projectedYield?: number;
   occupancyRate: number;
   adr: number;
   rating: number;

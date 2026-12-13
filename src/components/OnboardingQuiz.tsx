@@ -173,11 +173,11 @@ export default function OnboardingQuiz({
       case 'investor':
         return {
           title: t('Маршрут инвестора готов', 'Property Investor Path Ready'),
-          tagline: t('Расчёт доходности, проверка квоты для иностранцев и управление объектом после покупки.', 'Yield modeling, foreign-quota verification, and turnkey management.'),
+          tagline: t('Проверка квоты для иностранцев и управление объектом после покупки.', 'Foreign-quota verification, and turnkey management.'),
           points: [
             {
-              title: t('Калькулятор сценариев доходности', 'Scenario Yield Calculator'),
-              text: t('Загрузка и цены за ночь по реальным данным района.', 'Stress-test occupancy rates and daily pricing against realistic neighborhood benchmarks.'),
+              title: t('Сравнение объектов', 'Property comparison'),
+              text: t('Сравните районы, цены и планировки.', 'Compare districts, prices and layouts.'),
             },
             {
               title: t('Юридическая проверка', 'Legal Due Diligence'),
@@ -324,7 +324,7 @@ export default function OnboardingQuiz({
                     id: 'investor' as PlatformRole,
                     icon: Coins,
                     title: t('Инвестор', 'Property Investor'),
-                    desc: t('Доходность, квартиры во Freehold и юридическая проверка.', 'Yield modeling, freehold condos & due diligence.'),
+                    desc: t('Квартиры во Freehold и юридическая проверка.', 'Freehold condos & due diligence.'),
                   },
                   {
                     id: 'tourist' as PlatformRole,

@@ -18,11 +18,9 @@ import {
   type Section,
 } from '../data/bangGuide';
 import type { BangCard } from '../data/bangTypes';
-import { homes } from '../data/bangHomes';
+import { homes } from '../data/bangGuide';
 import type { DeliveryPoint } from '../domain/deliveryPoint';
 
-export const guideEnabled =
-  import.meta.env.DEV || import.meta.env.VITE_BANG_TAO_PREVIEW === 'true';
 const price = (n: number) => '฿' + n.toLocaleString('en-US');
 export function AddressPresets({
   destinationId,
@@ -32,7 +30,7 @@ export function AddressPresets({
   onChoose: (address: string, point?: DeliveryPoint) => void;
 }) {
   const { t } = useLanguage();
-  if (!guideEnabled || destinationId !== 'phuket') return null;
+  if (destinationId !== 'phuket') return null;
   return (
     <label className="block text-xs font-semibold">
       {t('Подставить адрес комплекса', 'Use a residence address')}
@@ -171,6 +169,7 @@ function Details({ item, close }: { item: BangCard; close: () => void }) {
               </li>
             ))}
           </ul>
+          <ProfileFields item={item} />
           <p className="text-sm">{item.address}</p>
           <div className="flex flex-wrap gap-2 text-sm">
             <a
@@ -209,6 +208,7 @@ function Details({ item, close }: { item: BangCard; close: () => void }) {
               value={addressOf(item)}
             />
           )}
+          <GuideRequest item={item} />
           <a
             className="min-h-12 flex items-center justify-center gap-2 rounded-xl bg-teal-900 text-white font-semibold"
             rel="noreferrer"
@@ -244,7 +244,7 @@ export function BangGuide({
 }) {
   const { t, lang } = useLanguage();
   const [item, select] = useState<BangCard>();
-  if ((!guideEnabled && !standalone) || destinationId !== 'phuket') return null;
+  if (destinationId !== 'phuket') return null;
   const rows = findCards(section, query);
   if (!rows.length && !standalone) return null;
   const title =
@@ -270,8 +270,8 @@ export function BangGuide({
       </h2>
       <p className="mb-4 text-sm text-stone-600">
         {t(
-          'Справочник района · без бронирования на платформе',
-          'Local guide · no on-platform booking',
+          'Справочник района · наличие и цены требуют подтверждения',
+          'Local guide · confirm availability and prices',
         )}
       </p>
       <div
@@ -337,5 +337,198 @@ export function BangGuide({
       </div>
       {item && <Details item={item} close={() => select(undefined)} />}
     </section>
+  );
+}
+
+function ProfileFields({ item }: { item: BangCard }) {
+  const { lang, t } = useLanguage();
+  const p = item.project;
+  return (
+    <div className="space-y-3 text-sm">
+      {p && (
+        <>
+          <dl className="grid grid-cols-3 gap-2 rounded-xl bg-stone-100 p-3">
+            {[
+              [t('Корпуса', 'Buildings'), p.specifications.buildings],
+              [t('Этажей', 'Floors'), p.specifications.floors],
+              [t('Квартир', 'Units'), p.specifications.totalUnits],
+            ].map(([k, v]) => (
+              <div key={k}>
+                <dt className="text-xs">{k}</dt>
+                <dd className="font-semibold text-xl">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          {p.buildingLabels?.length > 0 && (
+            <p>{p.buildingLabels.join(' · ')}</p>
+          )}
+          <h4 className="font-semibold">
+            {t('Инфраструктура комплекса', 'Facilities')}
+          </h4>
+          <ul className="list-disc pl-5 grid sm:grid-cols-2 gap-x-4">
+            {(lang === 'ru' ? p.amenities : p.amenitiesEn).map((a) => (
+              <li key={a}>{a}</li>
+            ))}
+          </ul>
+          <h4 className="font-semibold">{t('Рядом', 'Nearby')}</h4>
+          <p>{(lang === 'ru' ? p.nearby : p.nearbyEn).join(' · ')}</p>
+          <h4 className="font-semibold">
+            {t('Застройщик', 'Developer')} ·{' '}
+            <a
+              href={p.developerWebsite}
+              rel="noreferrer"
+              target="_blank"
+              className="underline"
+            >
+              {p.developerOrBrand}
+            </a>
+          </h4>
+          <p>{t(p.developerDescription, p.developerDescriptionEn)}</p>
+        </>
+      )}
+      {item.deliveryTerms && (
+        <p>
+          {t(item.deliveryTerms, item.deliveryTermsEn || item.deliveryTerms)}
+        </p>
+      )}
+      {item.composition && lang === 'en' && (
+        <p>{item.composition.join(' · ')}</p>
+      )}
+      {item.openingHours && lang === 'en' && <p>{item.openingHours}</p>}
+      <div className="flex gap-4 flex-wrap">
+        {item.menuUrl && (
+          <a
+            className="underline py-2"
+            target="_blank"
+            rel="noreferrer"
+            href={item.menuUrl}
+          >
+            {t('Меню', 'Menu')}
+          </a>
+        )}
+        {item.businessPhone && (
+          <a className="underline py-2" href={'tel:' + item.businessPhone}>
+            {item.businessPhone}
+          </a>
+        )}
+        {item.website && (
+          <a
+            className="underline py-2"
+            target="_blank"
+            rel="noreferrer"
+            href={item.website}
+          >
+            {t('Сайт', 'Website')}
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
+type GuideMessage = {
+  enquiryType: 'property_question' | 'experience_enquiry' | 'service_enquiry';
+  subjectTitle: string;
+  message: string;
+  propertyId?: string;
+  serviceId?: string;
+};
+export const GuideContact = React.createContext<{
+  authenticated: boolean;
+  signIn: () => Promise<void>;
+  send: (params: GuideMessage) => Promise<void>;
+} | null>(null);
+function GuideRequest({ item }: { item: BangCard }) {
+  const contact = React.useContext(GuideContact);
+  const { t } = useLanguage();
+  const [note, edit] = useState('');
+  const [status, set] = useState<'idle' | 'busy' | 'sent' | 'error'>('idle');
+  const lock = useRef(false);
+  if (!contact) return null;
+  if (status === 'sent')
+    return (
+      <p role="status">
+        {t(
+          'Запрос отправлен команде. Дождитесь подтверждения условий.',
+          'Request sent. Wait for the team to confirm terms.',
+        )}
+      </p>
+    );
+  const subjectTitle = [item.name, item.supplier, 'Bang Tao']
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <div className="space-y-2 rounded-xl bg-teal-50 p-3 text-sm">
+      <label>
+        {t(
+          'Уточнить наличие и условия у нашей команды',
+          'Ask our team about availability and terms',
+        )}
+        <textarea
+          className="mt-2 w-full rounded-xl border bg-white p-3"
+          value={note}
+          disabled={status === 'busy'}
+          maxLength={1200}
+          onChange={(e) => edit(e.target.value)}
+          placeholder={t('Укажите даты и пожелания', 'Dates and preferences')}
+        />
+      </label>
+      <button
+        type="button"
+        disabled={status === 'busy'}
+        className="w-full min-h-11 rounded-xl bg-teal-900 text-white"
+        onClick={async () => {
+          if (lock.current) return;
+          lock.current = true;
+          set('busy');
+          try {
+            if (!contact.authenticated) {
+              await contact.signIn();
+              set('idle');
+              return;
+            }
+            await contact.send({
+              subjectTitle,
+              ...(item.project
+                ? { enquiryType: 'property_question', propertyId: item.id }
+                : {
+                    enquiryType: item.supplier
+                      ? 'service_enquiry'
+                      : 'experience_enquiry',
+                    serviceId: item.id,
+                  }),
+              message: [
+                t(
+                  'Прошу уточнить наличие и условия',
+                  'Please check availability and terms',
+                ),
+                subjectTitle,
+                note.trim(),
+                item.source,
+              ]
+                .filter(Boolean)
+                .join('\n'),
+            });
+            set('sent');
+          } catch {
+            set('error');
+          } finally {
+            lock.current = false;
+          }
+        }}
+      >
+        {contact.authenticated
+          ? t('Отправить запрос', 'Send enquiry')
+          : t('Войти для отправки запроса', 'Sign in to enquire')}
+      </button>
+      {status === 'error' && (
+        <p role="alert">
+          {t(
+            'Проверьте статус в личном кабинете перед повторной отправкой.',
+            'Check your account before retrying.',
+          )}
+        </p>
+      )}
+    </div>
   );
 }

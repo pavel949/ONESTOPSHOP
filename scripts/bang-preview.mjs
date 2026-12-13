@@ -9,7 +9,6 @@ const bundle = await build({
   configFile: false,
   publicDir: false,
   plugins: [tailwind()],
-  define: { 'import.meta.env.VITE_BANG_TAO_PREVIEW': JSON.stringify('true') },
   build: {
     write: false,
     cssCodeSplit: false,
@@ -22,11 +21,11 @@ const bundle = await build({
 const assets = (Array.isArray(bundle) ? bundle[0] : bundle).output;
 const css = assets.find((a) => a.fileName.endsWith('.css')).source;
 const images = Object.fromEntries(
-  readdirSync('bang', { recursive: true })
+  readdirSync('public/bang', { recursive: true })
     .filter((name) => name.endsWith('.webp'))
     .map((name) => [
       '/bang/' + name,
-      'data:image/webp;base64,' + readFileSync('bang/' + name, 'base64'),
+      'data:image/webp;base64,' + readFileSync('public/bang/' + name, 'base64'),
     ]),
 );
 const js = assets

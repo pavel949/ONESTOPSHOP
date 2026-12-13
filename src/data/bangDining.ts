@@ -8,6 +8,12 @@ export const dining: BangCard[] = [
   // https://www.catchbeachclub.com/wp-content/uploads/2024/02/0K9A2322-scaled.webp
   {
     id: 'dining-catch-beach-club',
+    cuisine: ['Mediterranean', 'Thai', 'Fusion'],
+    openingHours:
+      'Daily 07:30–00:00 (club). Breakfast 07:30–10:30. Kitchen from 12:00, last orders 22:30. Special menus Fri and Sun.',
+    businessPhone: '+66653482017',
+    website: 'https://www.catchbeachclub.com/',
+    menuUrl: 'https://menu.catchbeachclub.com/food-menu/',
     name: 'Catch Beach Club',
     address: '202/88 Bang Tao Beach, Choeng Thale, Thalang, Phuket 83110',
     description:
@@ -40,6 +46,12 @@ export const dining: BangCard[] = [
   // https://www.angsana.com/assets/2026-06/Quickproof%20-%20116.jpg
   {
     id: 'dining-baan-talay',
+    cuisine: ['Thai'],
+    openingHours: 'Daily 12:00–15:00 and 18:00–22:30 (last orders 22:00)',
+    businessPhone: '+6676358500',
+    website: 'https://www.angsana.com/thailand/laguna-phuket/dining/baan-talay',
+    menuUrl:
+      'https://www.angsana.com/assets/2026-08/Baan%20Talay%20Menu%20-%20combined%20-%2011%20Aug%202026_.pdf',
     name: 'Baan Talay',
     address:
       'Angsana Laguna Phuket, 10 Moo 4, Srisoonthorn Road, Cherngtalay, Thalang, Phuket 83110',
@@ -61,6 +73,11 @@ export const dining: BangCard[] = [
   // https://www.littleromaphuket.com/assets/little-roma/story-389a1874.jpg
   {
     id: 'dining-little-roma',
+    cuisine: ['Italian'],
+    openingHours: 'Daily 11:00–23:30',
+    businessPhone: '+66630907979',
+    website: 'https://www.littleromaphuket.com/',
+    menuUrl: 'https://www.littleromaphuket.com/menu/categories/',
     name: 'Little Roma',
     address:
       'Porto de Phuket, 19/2 Bandon-Cherngtalay Road, Choeng Thale, Phuket 83110',
@@ -82,6 +99,11 @@ export const dining: BangCard[] = [
   // https://m.ahstatic.com/is/image/accorhotels/Bangtao_Phuket__i112273?wid=1080&fmt=jpg
   {
     id: 'dining-the-palm-cuisine',
+    cuisine: ['Thai', 'International'],
+    openingHours: 'Daily 06:30–10:30 and 11:00–22:00',
+    businessPhone: '+6676310416',
+    website:
+      'https://movenpick.accor.com/en/asia/thailand/phuket/resort-phuket-bangtao/restaurants/the-palm-cuisine.html',
     name: 'The Palm Cuisine',
     address:
       'Mövenpick Phuket Bangtao, 35 Moo 4, Cherngtalay, Thalang, Phuket 83110',
@@ -103,6 +125,11 @@ export const dining: BangCard[] = [
   // https://www.bellaciaophuket.com/wp-content/uploads/2026/02/bella-ciao-private-room-004.webp
   {
     id: 'dining-bella-ciao',
+    cuisine: ['Italian'],
+    openingHours: 'Tue–Sun 16:00–22:30 (closed Mon)',
+    businessPhone: '+66962950218',
+    website: 'https://www.bellaciaophuket.com/',
+    menuUrl: 'https://www.bellaciaophuket.com/food-menu/',
     name: 'Bella Ciao',
     address: 'Laguna, 37 Lagoon Road, Choeng Thale, Thalang, Phuket 83110',
     description:

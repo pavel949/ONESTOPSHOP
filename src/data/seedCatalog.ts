@@ -1143,7 +1143,7 @@ function buildBaseSeedProperties(ownerId: string): PropertyComplex[] {
         eiaStatus: 'approved',
         foreignFreeholdQuotaPct: 49,
         expectedAppreciationPct: 18,
-        rentalGuaranteeText: '7% net p.a. (3 years) or 70/30 managed pool',
+
         sinkingFundThbPerSqm: 600,
         camFeeUsdPerSqmMonth: 2.1,
         downPaymentPct: 30,
@@ -1288,7 +1288,7 @@ function buildBaseSeedProperties(ownerId: string): PropertyComplex[] {
         eiaStatus: 'approved',
         foreignFreeholdQuotaPct: 38,
         expectedAppreciationPct: 22,
-        rentalGuaranteeText: '8% projected resort pool + 14 free owner nights/yr',
+
         sinkingFundThbPerSqm: 700,
         camFeeUsdPerSqmMonth: 2.5,
         downPaymentPct: 25,
@@ -1407,7 +1407,7 @@ function buildBaseSeedProperties(ownerId: string): PropertyComplex[] {
         eiaStatus: 'approved',
         foreignFreeholdQuotaPct: 100,
         expectedAppreciationPct: 19,
-        rentalGuaranteeText: '11% projected turnkey yield under Bali team management',
+
         camFeeUsdPerSqmMonth: 1.6,
         downPaymentPct: 30,
         developerId: 'dev_nusantara_bali',
@@ -2686,7 +2686,6 @@ export interface EnrichedDeveloperEntry {
   newBuildProjects: PropertyComplex[];
   resaleProjects: PropertyComplex[];
   minEntryPrice: number;
-  avgYield: number;
 }
 
 export function buildDeveloperDirectory(
@@ -2734,7 +2733,6 @@ export function buildDeveloperDirectory(
         completedProjectsCount: proj.dealModes.includes('buy_resale') ? 1 : 0,
         activeProjectsCount: 1,
         totalUnitsDelivered: proj.projectSpecs?.totalUnits || 40,
-        avgProjectedYieldPct: proj.projectedYield || 8.5,
         specialtyArea: proj.area,
         ownershipFocus:
           proj.ownershipType === 'freehold'
@@ -2759,21 +2757,12 @@ export function buildDeveloperDirectory(
       );
       const prices = projects.map((p) => p.minSalePrice).filter((n) => n > 0);
       const minEntryPrice = prices.length ? Math.min(...prices) : 0;
-      const avgYield = projects.length
-        ? parseFloat(
-            (
-              projects.reduce((acc, p) => acc + (p.projectedYield || profile.avgProjectedYieldPct), 0) /
-              projects.length
-            ).toFixed(1)
-          )
-        : profile.avgProjectedYieldPct;
       return {
         profile,
         projects,
         newBuildProjects,
         resaleProjects,
         minEntryPrice,
-        avgYield,
       };
     })
     .sort((a, b) => b.newBuildProjects.length - a.newBuildProjects.length || b.projects.length - a.projects.length);

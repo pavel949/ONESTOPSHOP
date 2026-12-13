@@ -90,7 +90,7 @@ cases('rentals', rentals, [
   ['instant booking',{instantBookOnly:true},['a']],
   ['condo + leasehold',{categoryTab:'condo',ownershipFilter:'leasehold'},['b']],
   ['mixed quota + freehold',{ownershipFilter:'freehold'},['a']],
-  ['yield ordering',{sortBy:'yield_desc'},['b','a']],
+  ['obsolete yield sort cannot promote a property',{sortBy:'yield_desc'},['a','b']],
   ['Russian aliases + guests + instant + budget',{searchArea:'вилла бассейн',guestsCount:4,instantBookOnly:true,maxMonthlyBudget:1500},['a']],
   ['ready-only purchase excludes off-plan',{marketMode:'buy'},['e']],
 ]);
@@ -257,8 +257,8 @@ const recommendations = catalog('InvestmentRealEstate',['filteredProperties','ad
   effectiveSelectedArea:'All',selectedDeveloperFilter:'All',
 });
 cases('201 recommendations',recommendations,[
-  ['published prices and weighted rank',{},['other','plan','yield','ready']],
-  ['area applied before ranking',{effectiveSelectedArea:'Kata'},['plan','yield','ready']],
+  ['published prices and weighted rank',{},['plan','ready','yield','other']],
+  ['area applied before ranking',{effectiveSelectedArea:'Kata'},['plan','ready','yield']],
   ['no recommendations outside requested section',{activeSection:'new_builds'},[]],
   ['off by default',{criteria:EMPTY_BUY_CRITERIA,criteriaActive:false},[]],
   ['unmatched query',{searchIdOrTitle:'not-a-property'},[]],

@@ -11,7 +11,7 @@ const GROUP_META: Record<MarketGroup, { ru: string; en: string; icon: typeof Bed
   experiences: { ru: 'Впечатления и яхты', en: 'Experiences & yachts', icon: Sailboat },
   services: { ru: 'Сервисы', en: 'Services', icon: Briefcase },
   situations: { ru: 'Особые ситуации', en: 'Life situations', icon: LifeBuoy },
-  buy: { ru: 'Покупка и ROI', en: 'Buy & ROI', icon: TrendingUp },
+  buy: { ru: 'Покупка недвижимости', en: 'Property for sale', icon: TrendingUp },
 };
 
 const UNIT: Record<NonNullable<SearchHit['priceUnit']>, [string, string]> = {

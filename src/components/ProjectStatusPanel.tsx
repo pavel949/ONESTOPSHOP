@@ -127,9 +127,6 @@ export default function ProjectStatusPanel({
         {entryPrice > 0 && forSale && <Fact label={t('Цена от', 'From')} value={formatPrice(entryPrice)} />}
         {specs && <Fact label={t('Первый взнос', 'Down payment')} value={`${specs.downPaymentPct}%`} />}
         {specs?.eiaStatus && <Fact label="EIA" value={EIA[specs.eiaStatus]?.[L] ?? specs.eiaStatus} />}
-        {specs && specs.expectedAppreciationPct > 0 && (
-          <Fact label={t('Ожидаемый рост', 'Expected growth')} value={`${specs.expectedAppreciationPct}%`} />
-        )}
         {specs && specs.foreignFreeholdQuotaPct > 0 && (
           <Fact label={t('Квота иностранцев', 'Foreign quota')} value={`${specs.foreignFreeholdQuotaPct}%`} />
         )}

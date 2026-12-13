@@ -106,15 +106,11 @@ export function matchesBuyCriteria(
   return true;
 }
 
-/**
- * "Recommend something": ranks sale listings by value for an investor/buyer — projected yield first,
- * a payment plan and a near handover as tie-breakers — and returns the top picks with the reason.
- */
-export function adviseRank<T extends PropertyComplex>(items: T[], limit = 6): Array<{ item: T; reasons: Array<'yield' | 'installment' | 'handover'> }> {
+/** Prefer a payment plan and near handover. Preserve catalogue order for ties. */
+export function adviseRank<T extends PropertyComplex>(items: T[], limit = 6): Array<{ item: T; reasons: Array<'installment' | 'handover'> }> {
   const scored = items.map((item) => {
-    const reasons: Array<'yield' | 'installment' | 'handover'> = [];
-    let score = (item.projectedYield || 0) * 10;
-    if ((item.projectedYield || 0) >= 7) reasons.push('yield');
+    const reasons: Array<'installment' | 'handover'> = [];
+    let score = 0;
     if (offersInstallment(item)) {
       score += 15;
       reasons.push('installment');

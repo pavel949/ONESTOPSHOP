@@ -88,7 +88,7 @@ export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSection
         districts ||
         t(
           'Прибрежные районы с развитой инфраструктурой, международными школами и высокой круглогодичной загрузкой аренды.',
-          'Key districts include coastal villa corridors and walkable remote-work neighborhoods vetted for school proximity and rental yield.'
+          'Key districts include coastal villa corridors and walkable remote-work neighborhoods vetted for school proximity and local infrastructure.'
         ),
     },
   ];

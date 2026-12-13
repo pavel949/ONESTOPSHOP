@@ -183,7 +183,7 @@ interface RealEstateHubProps {
   externalSearch?: HeroSearchPayload | null;
   onModeChange?:(mode:'all'|'rent_short'|'rent_long'|'buy')=>void;
   externalDealIntent?: 'all' | 'rent_short' | 'rent_long' | 'buy' | null;
-  /** Off-plan projects and developers live in "Покупка и ROI": this opens that tab. */
+  /** Off-plan projects and developers live in "Покупка недвижимости": this opens that tab. */
   onOpenInvestments?: () => void;
 }
 
@@ -228,7 +228,7 @@ type CategoryTab =
   | 'land_townhouse'
   | (string & {});
 
-type SortOption = 'recommended' | 'price_asc' | 'price_desc' | 'yield_desc';
+type SortOption = 'recommended' | 'price_asc' | 'price_desc';
 
 type UnifiedCardItem =
   | {
@@ -256,7 +256,6 @@ type UnifiedCardItem =
       gallery: string[];
       instantBook: boolean;
       managedByTeam: boolean;
-      projectedYield: number;
       description: string;
       ownerId: string;
       complex: PropertyComplex;
@@ -285,7 +284,6 @@ type UnifiedCardItem =
       gallery: string[];
       instantBook: boolean;
       managedByTeam: boolean;
-      projectedYield: number;
       description: string;
       ownerId: string;
       stay: StayListing;
@@ -540,7 +538,6 @@ export default function RealEstateHub({
           gallery: resolvePropertyGallery(c.id, c.area, c.destinationId, c.galleryImages),
           instantBook: c.rateCard?.instantBook ?? true,
           managedByTeam: c.managedByTeam,
-          projectedYield: c.projectedYield,
           description: c.description,
           ownerId: c.ownerId,
           complex: c,
@@ -570,7 +567,7 @@ export default function RealEstateHub({
       } else if (marketMode === 'rent_long') {
         if (!item.dealModes.includes('rent_long') || item.minPricePerMonth <= 0) return false;
       } else if (marketMode === 'buy') {
-        // Ready homes only. Off-plan projects are sold from "Покупка и ROI" (audit U2).
+        // Ready homes only. Off-plan projects are sold from "Покупка недвижимости" (audit U2).
         const readyHome = item.dealModes.some((m) => m === 'buy_resale' || m === 'buy_assignment');
         if (!isForSale(item.dealModes) || !readyHome) return false;
       }
@@ -645,7 +642,6 @@ export default function RealEstateHub({
         if (!validLeft || !validRight) return Number(validRight) - Number(validLeft);
         return sortBy === 'price_asc' ? left - right : right - left;
       }
-      if (sortBy === 'yield_desc') return (b.projectedYield || 0) - (a.projectedYield || 0);
       return 0;
     });
   }, [
@@ -1563,8 +1559,8 @@ export default function RealEstateHub({
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#0F4C4C]/20 bg-[#0F4C4C]/5 px-4 py-3 text-sm">
           <span className="text-[#14171A]">
             {t(
-              'Здесь готовое жильё. Новостройки, очереди и застройщики с планом платежей — в разделе «Покупка и ROI».',
-              'This is ready-to-live-in housing. New builds, phases and developers with payment plans are under "Buy & ROI".'
+              'Здесь вы найдёте готовое жильё. В разделе покупки также доступны новостройки, застройщики и графики платежей.',
+              'These homes are ready to move into. Explore new developments, developers and payment plans in the buying section.'
             )}
           </span>
           <button
@@ -1572,7 +1568,7 @@ export default function RealEstateHub({
             onClick={onOpenInvestments}
             className="rounded-lg bg-[#0F4C4C] px-3 py-1.5 text-xs font-semibold text-white"
           >
-            {t('Открыть «Покупка и ROI»', 'Open "Buy & ROI"')}
+            {t('Перейти к покупке недвижимости', 'Browse properties for sale')}
           </button>
         </div>
       )}
@@ -1619,7 +1615,6 @@ export default function RealEstateHub({
               <option value="recommended">{t('Сначала рекомендуемые', 'Recommended')}</option>
               <option value="price_asc">{t('Сначала дешевле', 'Price: Low to High')}</option>
               <option value="price_desc">{t('Сначала дороже', 'Price: High to Low')}</option>
-              <option value="yield_desc">{t('По доходности (% годовых)', 'Highest Yield')}</option>
             </select>
           </div>
         </div>
@@ -1883,11 +1878,6 @@ export default function RealEstateHub({
                           compact
                           priceClassName="font-display font-bold text-base text-[#14171A] font-mono tabular-nums"
                         />
-                        {item.projectedYield > 0 && (
-                          <div className="text-[11px] text-[#5E666E]">
-                            {item.projectedYield}% {t('доходн. / год', 'est. yield p.a.')}
-                          </div>
-                        )}
                       </div>
                     ) : marketMode !== 'rent_long' && cardSeasonalNightly > 0 ? (
                       <InstantPriceConverter
@@ -2930,14 +2920,6 @@ export default function RealEstateHub({
                               </span>
                               <span className="font-medium">
                                 {getOwnershipLabel(activeComplex.ownershipType, lang)}
-                              </span>
-                            </div>
-                            <div className="flex items-center justify-between text-[#14171A]">
-                              <span className="text-[#5E666E]">
-                                {t('Ожидаемая доходность', 'Projected net yield')}
-                              </span>
-                              <span className="font-mono text-[#157F56] font-semibold">
-                                {activeComplex.projectedYield}% {t('годовых', 'p.a.')}
                               </span>
                             </div>
                             {activeComplex.completionQuarter && (

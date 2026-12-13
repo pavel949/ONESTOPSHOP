@@ -1,3 +1,4 @@
+import { purchaseNotes } from '../domain/purchaseNotes';
 import { DeliveryPointLink } from './DeliveryPointLink';
 import {LocalMarkets,TableDecision} from './LocalMarkets';
 import {CatalogIntake} from './CatalogIntake';
@@ -712,7 +713,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               {t('Портал партнёров и операций', 'Operations & Partner Portal')} {isAdmin ? t('· Доступ администратора', '· Admin Access') : ''}
             </p>
             <h2 className="text-section text-[#14171A]">
-              {consoleView === 'owner' && t('Кабинет владельца и доходности', 'Owner & Yield Portal')}
+              {consoleView === 'owner' && t('Кабинет владельца', 'Owner portal')}
               {consoleView === 'provider' && t('Кабинет сервисного партнёра', 'Service Partner Workspace')}
               {consoleView === 'dispatch' && t('Диспетчер 24/7 SOS и дежурная команда', '24/7 Emergency Dispatch & 40+ Team')}
               {consoleView === 'verticals' && t('Конструктор вертикалей каталога', 'Extensible Catalog Vertical Builder')}
@@ -2040,13 +2041,13 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       <span>{t('Запросы на инвестиционное бронирование', 'Investment Reservation Inquiries')}</span>
                     </h3>
                     <p className="text-xs text-[#5E666E] mt-0.5">
-                      Review acquisition inquiries submitted through the ROI Yield Simulator.
+                      {t('Проверьте выбранный объект, бюджет и комментарии покупателя.', 'Review the property, budget and buyer’s notes.')}
                     </p>
                   </div>
 
                   {inquiries.length === 0 ? (
                     <p className="text-xs text-[#5E666E] py-6 text-center border border-dashed border-[#14171A]/[0.1] rounded-lg">
-                      No investment reservation inquiries logged yet.
+                      {t('Заявок на покупку пока нет.', 'No purchase inquiries yet.')}
                     </p>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -2069,9 +2070,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             </span>
                           </div>
                           <div className="font-mono text-[#424950] tabular-nums">
-                            Budget: ${inq.customBudget.toLocaleString()} · Target Yield: {inq.projectedNetYield}% ({inq.occupancyProjection}% occ @ ${inq.adrProjection}/nt)
+                            {t('Бюджет', 'Budget')} {formatPrice(inq.customBudget)}
                           </div>
-                          {inq.notes && <p className="text-[#5E666E] italic">"{inq.notes}"</p>}
+                          {purchaseNotes(inq.notes) && <p className="text-[#5E666E] italic">{purchaseNotes(inq.notes)}</p>}
                           <div className="flex flex-wrap gap-2 pt-1">
                             {inq.status === 'new' && (
                               <button

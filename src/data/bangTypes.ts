@@ -14,4 +14,38 @@ export interface BangCard {
   lng?: number;
   priceTHB?: number;
   supplier?: string;
+  supplierId?: string;
+  website?: string;
+  currency?: 'THB';
+  productType?: 'bouquet' | 'box' | 'basket';
+  composition?: string[];
+  cuisine?: string[];
+  businessPhone?: string;
+  openingHours?: string;
+  deliveryTerms?: string;
+  deliveryTermsEn?: string;
+  menuUrl?: string;
+  project?: ProjectFacts;
+}
+export interface ProjectFacts {
+  developerId: string;
+  developerOrBrand: string;
+  developerWebsite: string;
+  developerDescription: string;
+  developerDescriptionEn: string;
+  specifications: Required<
+    Pick<
+      import('../types').ProjectSpecifications,
+      'totalUnits' | 'buildings' | 'floors'
+    >
+  >;
+  buildingLabels?: string[];
+  minAreaSqm: number;
+  maxAreaSqm: number;
+  bedroomRange: [number, number];
+  amenities: string[];
+  amenitiesEn: string[];
+  nearby: string[];
+  nearbyEn: string[];
+  sources: string[];
 }
