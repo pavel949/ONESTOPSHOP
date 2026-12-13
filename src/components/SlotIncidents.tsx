@@ -13,6 +13,9 @@ const reasons = {
 type Reason = keyof typeof reasons;
 type Report = { reason: Reason; note: string };
 export type IncidentRow = {
+  orderId?: string;
+  invoiceId?: string;
+  ticketId?: string;
   id: string;
   status: string;
   kind?: string;
@@ -26,7 +29,7 @@ export type IncidentRow = {
   customerReason?: Reason;
   supplierReason?: Reason;
 };
-type Case = Pick<IncidentRow, 'id'> & {
+type Case = Pick<IncidentRow, "id" | "invoiceId" | "ticketId"> & {
   title: string;
   date: string;
   hour: number;
@@ -286,6 +289,7 @@ export function SlotIncidents({
               <p>
                 {t('Заявка', 'Enquiry')} · {c.enquiryId}
               </p>
+              {c.invoiceId && <p>{t("Счёт на удержании","Invoice on hold")} · {c.invoiceId} · {c.ticketId}. {t("Решение «Вопрос решён» снимает блокировку брони. «Услуга не оказана» оставляет блокировку. Возврат оформляется отдельно.","Resolving clears the slot hold. Not provided keeps it. Refunds are separate.")}</p>}
               {c.orderId && (
                 <p>
                   {t('Заказ', 'Order')} · {c.orderId}

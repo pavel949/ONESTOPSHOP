@@ -1,3 +1,4 @@
+import {agentBooks,type Share87} from './agentBooks87';
 import { createHash } from 'node:crypto';
 import type { Firestore, Transaction, DocumentData } from 'firebase-admin/firestore';
 import { paymentReference } from '../src/domain/paymentReference';
@@ -44,6 +45,7 @@ export type BusinessReport = {
   direct: { collectedUsd: number; dueUsd: number; overdueUsd: number };
   sales: { receivedUsd: number; reversedUsd: number; netUsd: number };
   rows: BusinessRow[];
+  agents?: {shares:Share87[];errors:string[]};
 };
 const valid = (v: unknown): v is string => typeof v === 'string' && /^[a-zA-Z0-9_-]{1,160}$/.test(v);
 const money = (n: number) =>
@@ -93,6 +95,18 @@ const proofPath = (r: unknown) => {
 
 function directValid(id: string, r: DocumentData, refs: Map<string, DocumentData>) {
   const created = refs.get('auditLog/create_' + id);
+  const amended = r.priceAmendment !== undefined || r.originalAmountUsd !== undefined;
+  if (amended) {
+    const proof = refs.get('auditLog/amend_'+id+'_'+r.priceAmendment);
+    if (r.source !== 'charters' || r.rentalKind !== 'yacht' || proof?.action !== 'direct_reschedule' ||
+        proof.orderId !== id || proof.by !== r.buyerId || proof.supplierId !== r.supplierId ||
+        proof.incident?.id !== r.priceAmendment || proof.incident?.kind !== 'weather' ||
+        proof.incident?.reporter !== 'supplier' || proof.incident?.proposedUsd !== r.amountUsd ||
+        proof.amountUsd !== r.amountUsd || proof.commissionUsd !== r.commissionUsd ||
+        proof.originalAmountUsd !== r.originalAmountUsd || created?.amountUsd !== r.originalAmountUsd ||
+        r.commissionRatePct !== created?.commissionRatePct ||
+        Math.round(r.amountUsd * (r.commissionRatePct/100)) !== r.commissionUsd) return false;
+  }
   if (
     !directAsset(r) ||
     r.id !== id ||
@@ -107,7 +121,7 @@ function directValid(id: string, r: DocumentData, refs: Map<string, DocumentData
     !Array.isArray(r.payments) ||
     created?.action !== 'direct_order_created' ||
     created.by !== r.buyerId ||
-    ['supplierId', 'amountUsd', 'commissionUsd', 'listingId', 'source', 'destinationId'].some(
+    ['supplierId', ...(amended ? [] : ['amountUsd','commissionUsd']), 'listingId', 'source', 'destinationId'].some(
       (k) => created[k] !== r[k],
     ) ||
     created.orderId !== id
@@ -202,6 +216,8 @@ export async function readBooks(db:Firestore,destination:string,tx:Transaction,m
       for (const d of direct.docs) {
         const r = d.data();
         paths.add('auditLog/create_' + d.id);
+        if(typeof r.priceAmendment==='string' && /^[a-f0-9-]{36}$/.test(r.priceAmendment))
+          paths.add('auditLog/amend_'+d.id+'_'+r.priceAmendment);
         if (!r.destinationId) paths.add(directAsset(r));
         if (Array.isArray(r.payments)) for (const p of r.payments) paths.add(proofPath(p?.reference));
       }
@@ -262,7 +278,8 @@ export async function readBooks(db:Firestore,destination:string,tx:Transaction,m
           row.grossUsd = line.amount / 100;
           if(line.received)add(line.receiptRef,line.received,line.amount,'receipt',line.id,line.session);
           if(line.returned)add(line.refundRef,line.returned,-(line.refundAmount ?? line.amount),'refund',line.id);
-          if(line.sent)add(line.disbursementId,line.sent,-line.net,'payout',line.id);
+          if(line.sent)add(line.disbursementId,line.sent,-(line.net+line.recoveryAmount),'payout',line.id);
+          if(line.recoveryAmount)add(line.recoveryRef,line.returned,line.recoveryAmount,'recovery',line.id);
           if (line.received) { row.receivedUsd = row.grossUsd; row.firstReceiptAt = line.received; }
           if (line.returned) row.refundedUsd = (line.refundAmount ?? line.amount) / 100;
           if (line.originalFee !== undefined) row.originalFeeCents = line.originalFee;
@@ -344,5 +361,6 @@ export async function readBooks(db:Firestore,destination:string,tx:Transaction,m
         }
         record(row);
       }
+      out.agents=await agentBooks(db,tx,out,movements);
       return out;
 }

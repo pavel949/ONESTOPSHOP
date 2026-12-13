@@ -1,3 +1,5 @@
+import { registerOffline } from '../server/offline';
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
@@ -20,6 +22,7 @@ test('Auth + Firestore: restaurant bills and concurrent flower inventory', async
   const app = express();
   app.use(express.json());
   registerSlots(app);
+  registerOffline(app);
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(async () => {
@@ -161,6 +164,33 @@ test('Auth + Firestore: restaurant bills and concurrent flower inventory', async
     available: 2,
     version: 3,
   });
+  const parts = [
+    { name: 'Rose', free: 11, per: 5 },
+    { name: 'Wrap', free: 3, per: 1 },
+  ];
+  await call(owner, 'stock', { ...stock, version: 3, quantity: 6, parts });
+  const bouquet = {
+    ...slot,
+    ...one,
+    requestId: 'parts',
+    address: 'QA address',
+  };
+  await call(a, 'reserve', { ...bouquet, quantity: 3 }, 409);
+  const held = await call(a, 'reserve', bouquet);
+  const snapshot = (await call(owner, 'read', { ...one, date })).stock;
+  assert.equal(snapshot.parts[0].free, 1);
+  assert.equal(snapshot.parts[1].free, 1);
+  await call(owner, 'stock', { ...stock, version: 5, parts: [] }, 409);
+  await call(owner, 'stock', {
+    ...stock,
+    quantity: 4,
+    version: 5,
+    parts: [{ ...snapshot.parts[0], per: 2 }, snapshot.parts[1]],
+  });
+  await call(a, 'cancel', { id: held.id });
+  const restored = (await call(owner, 'read', { ...one, date })).stock;
+  assert.equal(restored.available, 6);
+  assert.deepEqual(restored.parts, [{ ...parts[0], per: 2 }, parts[1]]);
   const proof = { receipt: 'QA-891', satang: 190050 };
   for (const i of [0, 1]) {
     const { id } = await call(a, 'reserve', {
@@ -204,4 +234,145 @@ test('Auth + Firestore: restaurant bills and concurrent flower inventory', async
     assert.equal(saved.status, 'completed');
     assert.ok(!JSON.stringify(saved).includes(proof.receipt));
   }
+  // Synthetic paid order and payout proof. HTTP routes enforce the actual link and settlement.
+  await call(owner, 'configure', { ...service, ...config });
+  const { id: slotId } = await call(a, 'reserve', {
+    ...service,
+    ...slot,
+    requestId: 'slot-link',
+  });
+  const { id: other } = await call(a, 'reserve', {
+    ...service,
+    ...slot,
+    hour: 11,
+    requestId: 'slot-other',
+  });
+  const invoiceId = 'inv_' + prefix,
+    ticket = 'tix_' + prefix,
+    session = 'sess_' + prefix;
+  const reference = 'CASH-' + prefix.toUpperCase();
+  const confirmationId =
+    'offline_' + createHash('sha256').update(reference).digest('hex');
+  const paymentMethod = 'manager_invoice';
+  const common = {
+    userId: a.uid,
+    paymentMethod,
+    paymentReference: session,
+    destinationId: 'phuket',
+  };
+  const docs = db.batch();
+  const visit = db.doc('slotReservations/' + slotId);
+  const second = db.doc('slotReservations/' + other);
+  const invoice = db.doc('invoices/' + invoiceId);
+  const scheduled = '2020-01-01';
+  docs.update(visit, { date: scheduled });
+  docs.update(second, { date: scheduled });
+  docs.set(invoice, {
+    ...common,
+    id: invoiceId,
+    payeeId: owner.uid,
+    billingType: 'service',
+    referenceId: ticket,
+    amount: 100,
+    currencyCode: 'USD',
+    providerPayout: 88,
+    platformCommission: 12,
+    status: 'paid',
+    settledVia: paymentMethod,
+    confirmedBy: admin.uid,
+    confirmationId,
+  });
+  const work = db.doc('serviceTickets/' + ticket);
+  docs.set(work, {
+    ...common,
+    id: ticket,
+    providerId: service.listingId,
+    providerOwnerId: owner.uid,
+    status: 'completed',
+    quantity: 1,
+    price: 100,
+    dateScheduled: scheduled,
+  });
+  docs.set(db.doc('paymentSessions/' + session), {
+    uid: a.uid,
+    confirmationId,
+    netAmountUsd: 100,
+    status: 'paid',
+    paymentMethod,
+  });
+  docs.set(db.doc('auditLog/' + confirmationId), {
+    action: 'confirm_transfer',
+    by: admin.uid,
+    amount: 100,
+    currency: 'USD',
+    paymentMethod,
+    reference,
+    sessionId: session,
+    invoiceIds: [invoiceId],
+  });
+  docs.set(db.doc('auditLog/release_' + invoiceId), {
+    action: 'release',
+    amount: 100,
+    payout: 88,
+  });
+  const payout = db.doc('payouts/' + invoiceId);
+  docs.set(payout, {
+    payeeId: owner.uid,
+    invoiceId,
+    amountUsd: 88,
+    platformCommission: 12,
+    status: 'queued',
+  });
+  await docs.commit();
+  const link = { id: slotId, invoiceId };
+  await call(owner, 'invoices', link, 403);
+  await call(b, 'link', link, 403);
+  await call(a, 'link', link, 409);
+  await work.update({ quantity: 2 });
+  assert.deepEqual((await call(a, 'invoices', link)).matches, [
+    { id: invoiceId, order: ticket, amount: 100 },
+  ]);
+  await call(a, 'link', link);
+  await call(a, 'link', link);
+  await call(a, 'link', { id: other, invoiceId }, 409);
+  assert.equal((await invoice.get()).get('slotReservationId'), slotId);
+  assert.equal((await visit.get()).get('invoiceId'), invoiceId);
+  const send = () =>
+    fetch(origin + '../ledger/record-payout', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + admin.token,
+      },
+      body: JSON.stringify({
+        invoiceId,
+        payeeId: owner.uid,
+        amountUsd: 88,
+        currency: 'USD',
+        reference: 'PAYOUT-' + prefix,
+      }),
+    }).then((x) => x.status);
+  assert.equal(await send(), 409);
+  await call(a, 'report', {
+    id: slotId,
+    reason: 'customer_dispute',
+    note: 'Wrong delivery',
+  });
+  assert.equal(await send(), 409);
+  assert.equal((await payout.get()).get('status'), 'queued');
+  assert.equal(
+    (await call(admin, 'incidents', { destination: 'phuket' })).cases.find(
+      (x: any) => x.id === slotId,
+    ).invoiceId,
+    invoiceId,
+  );
+  await call(admin, 'resolve', {
+    id: slotId,
+    reason: 'resolved',
+    note: 'Customer confirmed remedy',
+    destination: 'phuket',
+    revision: 1,
+  });
+  assert.equal(await send(), 200);
+  assert.equal((await payout.get()).get('status'), 'sent');
 });

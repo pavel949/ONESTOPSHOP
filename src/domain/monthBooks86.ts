@@ -26,10 +26,12 @@ export function monthBooks(
     receipt: 'offline',
     payout: 'offline',
     refund: 'offline',
+    recovery: 'offline',
     sale: 'sale',
     reversal: 'sale',
     collection: 'direct',
     cost: 'cost',
+    agent: 'agent',
   };
   for (const m of moves) {
     if (!kind[m.category]) throw Error('unknown');
@@ -99,6 +101,14 @@ export function monthBooks(
     const expense = c.date.startsWith(month) ? c.amountCents : 0;
     if (cash || unpaid || expense)
       rows.push({ ...totals(), cash, unpaid, expense, id, partner: '' });
+  }
+  for(const issue of books.agents?.errors??[])holds.push('agent/'+issue);
+  for(const share of books.agents?.shares??[]){
+    if(share.date.slice(0,7)>month)continue;
+    const expense=share.date.startsWith(month)?share.amount:0;
+    const cash=share.paid?.startsWith(month)?-share.amount:0;
+    const unpaid=share.paid&&share.paid.slice(0,7)<=month?0:share.amount;
+    if(expense||cash||unpaid)rows.push({...totals(),id:'agent/'+share.key,partner:share.partner,expense,cash,unpaid});
   }
   rows.sort((a, b) => a.id.localeCompare(b.id));
   const all = totals(),

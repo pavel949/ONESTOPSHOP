@@ -16,6 +16,9 @@ export interface Inspection {
   signedAt?: string;
 }
 export type DirectAction =
+  | 'proposeDeduction'
+  | 'acceptDeduction'
+  | 'declineDeduction'
   | 'inspect'
   | 'signInspection'
   | 'crew'
@@ -55,9 +58,14 @@ export interface DirectOrder {
   pickup?: Inspection;
   dropoff?: Inspection;
   crew?: { codes: string[]; version: number; date: string };
+  deduction?: { cents: number; reason: string; proposedAt: string; acceptedAt?: string; declinedAt?: string };
+  retainedCents?: number;
+  retainedRefundReference?: string;
+  originalAmountUsd?: number;
+  priceAmendment?: string;
   rental?: boolean;
   rentalKind?: keyof typeof incidentKinds;
-  incident?: { id: string; kind: IncidentKind; reporter: DirectRole; openedAt: string; proposedDate?: string };
+  incident?: { id: string; kind: IncidentKind; reporter: DirectRole; openedAt: string; proposedDate?: string; proposedUsd?: number };
   holdExpiresAt?: string;
   expiredAt?: string;
   lockIds?: string[];
@@ -106,6 +114,8 @@ export interface DirectCommand {
   photoHash?: string;
   crew?: { codes: string[]; version: number; date: string };
   proposedDate?: string;
+  proposedUsd?: number;
+  deductionCents?: number;
   incidentKind?: IncidentKind;
   incidentId?: string;
   messageId?: string;

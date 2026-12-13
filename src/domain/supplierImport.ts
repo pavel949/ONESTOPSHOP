@@ -35,6 +35,7 @@ export type SupplierPlan = {
   uid: string;
   destinationId: string;
   rows: PlannedRow[];
+  matched?: number[];
   errors: { line: number; reason: Failure }[];
 };
 
@@ -62,7 +63,7 @@ async function uniqueId(scope: SupplierScope, key: string) {
 
 const amount = (text: string) => /^\d{1,7}$/.test(text) ? Number(text) : NaN;
 
-export async function planSupplierImport(mode: ImportMode, raw: string, scope: SupplierScope, multiBatch = false): Promise<SupplierPlan> {
+export async function planSupplierImport(mode: ImportMode, raw: string, scope: SupplierScope, multiBatch = false, resume = false): Promise<SupplierPlan> {
   const { uid, destinationId } = scope;
   const result: SupplierPlan = { uid, destinationId, rows: [], errors: [] };
   const fail = (line: number, reason: Failure) => {
@@ -80,6 +81,7 @@ export async function planSupplierImport(mode: ImportMode, raw: string, scope: S
   const seen = new Set<string>();
   const own = scope.listings.filter(item => item.ownerId === uid && item.destinationId === destinationId);
   const existing = new Set(own.flatMap(item => [identity(kind(item), supplierTitle(item)), item.id]));
+  const stored = new Map(own.map(item => [kind(item) + ':' + item.id, item]));
   const byId = new Map(eligiblePrices(scope).map(item => [kind(item) + ':' + item.id, item]));
   for (const [index, cells] of table.entries()) {
     const line = index + 2;
@@ -88,6 +90,12 @@ export async function planSupplierImport(mode: ImportMode, raw: string, scope: S
     if (seen.has(key)) { fail(line,'duplicate'); continue; }
     seen.add(key);
     if (mode === 'prices') {
+      const applied = stored.get(key);
+      if (resume && applied && applied.updatedAt && String(applied.priceAmount) === cells[3] &&
+          amount(cells[2]) > 0 && cells[2] !== cells[3] && amount(cells[3]) > 0) {
+        (result.matched ??= []).push(line);
+        continue;
+      }
       const previous = byId.get(key);
       if (!previous || String(previous.priceAmount) !== cells[2]) { fail(line,'missing'); continue; }
       const priceAmount = amount(cells[3]);
@@ -110,7 +118,8 @@ export async function planSupplierImport(mode: ImportMode, raw: string, scope: S
       fail(line,mode); continue;
     }
     const id = await uniqueId(scope, key);
-    if (existing.has(key) || existing.has(id)) { fail(line,'duplicate'); continue; }
+    const applied = resume ? stored.get(mode + ':' + id) : undefined;
+    if ((existing.has(key) || existing.has(id)) && !applied) { fail(line,'duplicate'); continue; }
     const base = {id, destinationId, ownerId:uid, approvalStatus:'pending' as const};
     if (mode === 'service') {
       const [name,category,usd,unit,description,area=''] = cells;
@@ -131,6 +140,21 @@ export async function planSupplierImport(mode: ImportMode, raw: string, scope: S
         scope.verticals,destinationId,false,'catalog');
       if (!input) { fail(line,'experience'); continue; }
       result.rows.push({line,listing:{...base,...input,image:'local://'+id}});
+    }
+    if (applied) {
+      // Only compare values controlled by the source file. Moderation state, usage
+      // counters and images can change independently and must never be overwritten.
+      const planned = result.rows.pop()!.listing;
+      const same = applied.updatedAt && (applied.area || '') === (planned.area || '') &&
+        applied.priceAmount === planned.priceAmount && applied.description === planned.description &&
+        ('name' in planned
+          ? 'name' in applied && applied.name === planned.name && applied.category === planned.category &&
+            applied.priceRate === planned.priceRate
+          : 'title' in applied && applied.title === planned.title && applied.verticalId === planned.verticalId &&
+            applied.subcategory === planned.subcategory && applied.capacity === planned.capacity &&
+            applied.pricingUnit === planned.pricingUnit && applied.durationLabel === planned.durationLabel);
+      if (same) (result.matched ??= []).push(line);
+      else fail(line,'duplicate');
     }
   }
   return result;

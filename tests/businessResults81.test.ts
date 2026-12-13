@@ -98,3 +98,77 @@ test('Accrual by contract and source, including unpaid fees, costs, review and r
   assert.equal(results(data, '', 'unmatched').margin, 1005);
   assert.equal(results(data, '2026-03', '').margin, 0);
 });
+
+test('one shared bill is counted once and never reassigned to a changed contract', () => {
+  const data = {
+    report: { rows: [], direct: { dueUsd: 0 }, unassignedCount: 0 },
+    costs: [
+      {
+        id: 'cost',
+        source: 'general',
+        refId: '',
+        state: 'paid',
+        date: '2026-03-01',
+        amountCents: 10001,
+        allocations: [
+          { contractId: 'one', revision: 1, amountCents: 6001 },
+          { contractId: 'two', revision: 2, amountCents: 4000 },
+        ],
+      },
+    ],
+    contracts: [
+      { id: 'one', mode: 'managed', revision: 1 },
+      { id: 'two', mode: 'owned', revision: 2 },
+    ].map((x) => ({
+      ...x,
+      start: '2026-01-01',
+      end: '2026-12-31',
+      assetSource: 'stays',
+      assetId: x.id,
+    })),
+  } as unknown as Results;
+  assert.equal(results(data, '', '').out, 10001);
+  assert.equal(results(data, '2026-03', 'managed').out, 6001);
+  assert.equal(results(data, '2026-03', 'owned').out, 4000);
+  data.contracts[0].revision++;
+  assert.equal(results(data, '', 'managed').out, 0);
+  assert.equal(results(data, '', 'unmatched').out, 6001);
+  assert.equal(results(data, '', '').out, 10001);
+});
+test('partner accrual hits its own month once, booking model follows the contractual row and broken evidence blocks net', () => {
+  const data = {
+    costs: [],
+    contracts: [],
+    report: {
+      unassignedCount: 0,
+      direct: { dueUsd: 0 },
+      rows: [
+        {
+          orderSource: 'bookings',
+          orderId: 'x',
+          source: 'offline',
+          state: 'sent',
+          date: '2026-01-30',
+          feeUsd: 12,
+        },
+      ],
+      agents: {
+        errors: [],
+        shares: [
+          {
+            key: 'bookings_x',
+            date: '2026-02-02',
+            amount: 150,
+            paid: '2026-03-05',
+          },
+        ],
+      },
+    },
+  } as unknown as Results;
+  assert.equal(results(data, '', '').afterPartners, 1050);
+  assert.equal(results(data, '2026-02', 'unmatched').afterPartners, -150);
+  assert.equal(results(data, '2026-03', '').afterPartners, 0);
+  assert.equal(results(data, '2026-02', 'owned').afterPartners, 0);
+  data.report.agents!.errors.push('x');
+  assert.equal(results(data, '', '').afterPartners, null);
+});

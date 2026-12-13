@@ -1,3 +1,4 @@
+import {registerAgentPayment} from './agentPayment87';
 import { createHash } from 'node:crypto';
 import type { Express } from 'express';
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
@@ -159,6 +160,7 @@ export async function cashCheck(
   });
 }
 export function registerCashCheck(app: Express) {
+  registerAgentPayment(app);
   app.post(
     '/api/owner/cash-check',
     createRateLimiter({ windowMs: 60000, max: () => 10, key: clientIp }),

@@ -47,7 +47,7 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
     refunds: t('Возвращено', 'Refunds'),
     gmv: t('Выполнено и принято', 'Accepted volume'),
     earned: t('Заработанная комиссия', 'Earned commission'),
-    sent: t('Выплачено', 'Disbursed'),
+    sent: t('Выплаты за вычетом возмещений', 'Disbursed less recoveries'),
     held: t('Сейчас на удержании', 'Held now'),
     due: t('Начислено, включая споры', 'Due including holds'),
   };
@@ -102,7 +102,11 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
       setBusy(false);
     }
   }
-  const [editing, edit] = useState<{ id: string; version: number; action: 'hold' | 'resume' | 'partial' }>();
+  const [editing, edit] = useState<{
+    id: string;
+    version: number;
+    action: 'hold' | 'resume' | 'partial' | 'recover';
+  }>();
   async function adjust(event: React.FormEvent<HTMLFormElement>, row: OfflineRow) {
     event.preventDefault();
     if (!editing || busy || editing.version !== row.payoutVersion) return;
@@ -119,7 +123,10 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
           version: editing.version,
           action,
           reason: form.get('reason'),
-          ...(action === 'partial'
+          ...(action === 'recover'
+            ? { supplierReference: form.get('supplierRef'), supplierAmountUsd: amount('supplierAmount') }
+            : {}),
+          ...(action === 'partial' || action === 'recover'
             ? {
                 currency: 'USD',
                 amountUsd: amount('refund'),
@@ -357,23 +364,32 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
                       </button>
                     </div>
                   )}
-                  {r.refundAmount !== undefined && (
+                  {r.recoveryAmount > 0 && (
                     <p>
-                      {t('Частичный возврат', 'Partial refund')} · {usd(r.refundAmount)}
+                      {t('Возмещено поставщиком', 'Recovered from supplier')} · {usd(r.recoveryAmount)}
                     </p>
                   )}
-                  {r.state === 'queued' && (
+                  {r.refundAmount !== undefined && (
+                    <p>
+                      {t('Возвращено клиенту', 'Customer refund')} · {usd(r.refundAmount)}
+                    </p>
+                  )}
+                  {(r.state === 'queued' || (r.state === 'sent' && !r.refundAmount)) && (
                     <div className="flex flex-wrap items-center gap-2">
                       {r.payoutBlocked && (
                         <strong>
                           {t('Выплата приостановлена', 'Payout on hold')} · {r.payoutReason}
                         </strong>
                       )}
-                      {(['hold', 'partial', 'resume'] as const)
+                      {(['hold', 'partial', 'resume', 'recover'] as const)
                         .filter((action) =>
-                          action === 'hold'
-                            ? !r.payoutBlocked
-                            : r.payoutBlocked && (action === 'resume' || !r.refundAmount),
+                          r.state === 'sent'
+                            ? action === 'recover'
+                            : action === 'recover' || r.slotBlocked
+                              ? false
+                              : action === 'hold'
+                                ? !r.payoutBlocked
+                                : r.payoutBlocked && (action === 'resume' || !r.refundAmount),
                         )
                         .map((action) => (
                           <button
@@ -386,11 +402,13 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
                               edit({ id: r.id, version: r.payoutVersion, action });
                             }}
                           >
-                            {action === 'hold'
-                              ? t('Приостановить', 'Hold')
-                              : action === 'partial'
-                                ? t('Учесть частичный возврат', 'Record partial refund')
-                                : t('Возобновить выплату', 'Resume payout')}
+                            {action === 'recover'
+                              ? t('Сверить возврат после выплаты', 'Reconcile refund after payout')
+                              : action === 'hold'
+                                ? t('Приостановить', 'Hold')
+                                : action === 'partial'
+                                  ? t('Учесть частичный возврат', 'Record partial refund')
+                                  : t('Возобновить выплату', 'Resume payout')}
                           </button>
                         ))}
                       {editing?.id === r.id && editing.version === r.payoutVersion && (
@@ -400,16 +418,56 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
                           onSubmit={(e) => adjust(e, r)}
                         >
                           <p>
-                            {editing.action === 'hold'
-                              ? t('Открыть спор и остановить выплату', 'Open dispute and stop payment')
-                              : editing.action === 'resume'
-                                ? t('Снять блокировку и вернуть выплату в очередь', 'Resolve and return to queue')
-                                : t(
-                                    'Учесть одну документированную компенсацию. Введите согласованные суммы. Остаток возврата после уменьшения комиссии вычитается из выплаты поставщику. Выплата должна остаться положительной.',
-                                    'Record one documented refund. Enter the agreed fee reduction. Remaining credit reduces the payout, which must stay positive.',
-                                  )}
+                            {editing.action === 'recover'
+                              ? t(
+                                  'Подтвердите два документа одной даты UTC. Возмещение от поставщика и возврат клиенту. Фактическая выплата не изменяется.',
+                                  'Verify both documents for the same UTC date. Supplier reimbursement and customer refund. Original payout preserved.',
+                                )
+                              : editing.action === 'hold'
+                                ? t('Открыть спор и остановить выплату', 'Open dispute and stop payment')
+                                : editing.action === 'resume'
+                                  ? t(
+                                      'Снять блокировку и вернуть выплату в очередь',
+                                      'Resolve and return to queue',
+                                    )
+                                  : t(
+                                      'Учесть одну документированную компенсацию. Введите согласованные суммы. Остаток возврата после уменьшения комиссии вычитается из выплаты поставщику. Выплата должна остаться положительной.',
+                                      'Record one documented refund. Enter the agreed fee reduction. Remaining credit reduces the payout, which must stay positive.',
+                                    )}
                           </p>
-                          {editing.action === 'partial' && (
+                          {editing.action === 'recover' && (
+                            <>
+                              <label>
+                                {t('Получено от поставщика, USD', 'Recovered from supplier, USD')}{' '}
+                                <input
+                                  className={input}
+                                  name="supplierAmount"
+                                  type="number"
+                                  required
+                                  step="0.01"
+                                  min="0.01"
+                                  max={r.net / 100}
+                                />
+                              </label>
+                              <label>
+                                {t('Номер входящего документа', 'Supplier receipt ID')}{' '}
+                                <input
+                                  className={input}
+                                  name="supplierRef"
+                                  required
+                                  minLength={4}
+                                  maxLength={128}
+                                />
+                              </label>
+                              <p>
+                                {t(
+                                  'Возмещение и уменьшение комиссии в сумме должны совпасть с возвратом.',
+                                  'Recovery plus fee reduction must match refund.',
+                                )}
+                              </p>
+                            </>
+                          )}
+                          {(editing.action === 'partial' || editing.action === 'recover') && (
                             <>
                               <p>
                                 {t('Комиссия до возврата', 'Original commission')} · {usd(r.fee)}
@@ -422,7 +480,7 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
                                   type="number"
                                   min="0.01"
                                   step="0.01"
-                                  max={(r.amount - 1) / 100}
+                                  max={(r.amount - (editing.action === 'recover' ? 0 : 1)) / 100}
                                   name="refund"
                                 />
                               </label>

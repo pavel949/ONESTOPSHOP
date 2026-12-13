@@ -191,6 +191,7 @@ export async function recordChannel(
     const [row, prior] = await tx.getAll(db.doc(source + '/' + b.id), ref);
     const r = row.data();
     check(r && r.destinationId === destination && !r.directOrderId);
+    if (prior.get('agentPayment')) throw Error('stale');
     if ((prior.data()?.revision ?? 0) !== revision) throw Error('stale');
     if (lead !== '') {
       check(typeof lead === 'string' && sources.indexOf(source) < 5);

@@ -35,7 +35,9 @@ const sources = [
   'serviceTickets',
   'directOrders',
 ] as const;
+type Split = { contractId: string; revision: number; amountCents: number };
 export type Cost = {
+  allocations?: Split[];
   id: string;
   destinationId: string;
   date: string;
@@ -97,6 +99,57 @@ function check(
   if (!ok) throw new Reject(status, message);
 }
 const proofPath = (ref: string) => 'auditLog/offline_' + digest(ref);
+function validateAllocation(row: Cost) {
+  if (row.allocations === undefined) return;
+  const parts = row.allocations;
+  check(
+    row.source === 'general' &&
+      Array.isArray(parts) &&
+      parts.length >= 2 &&
+      parts.length <= 20 &&
+      parts.every(
+        (p) =>
+          p &&
+          validId(p.contractId) &&
+          Number.isSafeInteger(p.revision) &&
+          p.revision > 0 &&
+          Number.isSafeInteger(p.amountCents) &&
+          p.amountCents > 0 &&
+          p.amountCents <= row.amountCents,
+      ) &&
+      new Set(parts.map((p) => p.contractId)).size === parts.length &&
+      parts.reduce((sum, p) => sum + p.amountCents, 0) === row.amountCents,
+    409,
+    'Укажите от 2 до 20 разных договоров. Доли должны совпадать с суммой расхода до цента.',
+  );
+}
+async function verifyContracts(
+  db: Firestore,
+  tx: FirebaseFirestore.Transaction,
+  row: Cost,
+) {
+  validateAllocation(row);
+  if (!row.allocations) return;
+  const docs = await tx.getAll(
+    ...row.allocations.map((p) => db.doc('businessContracts/' + p.contractId)),
+  );
+  for (const [i, doc] of docs.entries()) {
+    const a = doc.data();
+    check(
+      a &&
+        a.state === 'active' &&
+        a.destinationId === row.destinationId &&
+        a.revision === row.allocations[i].revision &&
+        ['properties', 'stays', 'investmentProperties'].includes(
+          a.assetSource,
+        ) &&
+        a.start <= row.date &&
+        a.end >= row.date,
+      409,
+      'Проверьте регион, срок и версию договора. Если условия изменились, оформите новый документ.',
+    );
+  }
+}
 export async function businessCosts(
   db: Firestore,
   destination: string,
@@ -131,6 +184,7 @@ export async function checkedCosts(
       409,
       'Нужна сверка журнала затрат.',
     );
+    validateAllocation(row);
     return row;
   });
   const paid = rows.filter((r) => r.state === 'paid');
@@ -322,6 +376,17 @@ async function write(
         version: 1,
         submittedBy: uid,
       };
+      if (b.allocations !== undefined) {
+        check(Array.isArray(b.allocations) && b.allocations.length <= 20);
+        row.allocations = b.allocations.map(
+          (p: { contractId: string; revision: number; usd: string }) => ({
+            contractId: p?.contractId,
+            revision: p?.revision,
+            amountCents: usdCents(p?.usd),
+          }),
+        );
+        await verifyContracts(db, tx, row);
+      }
       tx.create(ref, row);
     } else {
       check(
@@ -339,6 +404,7 @@ async function write(
         409,
         'Документ закрыт.',
       );
+      if (action !== 'void') await verifyContracts(db, tx, old);
       row = { ...old, version: old.version + 1 };
       if (action === 'approve') {
         check(old.state === 'submitted', 409, 'Документ уже согласован.');
@@ -433,7 +499,36 @@ export function registerBusinessCosts(app: Express) {
           const closed = (await periods(db, region).get()).docs.map(
             (d) => d.id,
           );
+          const list = await db
+            .collection('businessContracts')
+            .where('destinationId', '==', region)
+            .select(
+              'title',
+              'assetSource',
+              'reference',
+              'revision',
+              'state',
+              'start',
+              'end',
+            )
+            .limit(5001)
+            .get();
+          if (!(await authorized())) return res.sendStatus(403);
           return res.json({
+            agreements:
+              list.size > 5000
+                ? []
+                : list.docs
+                    .filter(
+                      (d) =>
+                        d.get('state') === 'active' &&
+                        [
+                          'properties',
+                          'stays',
+                          'investmentProperties',
+                        ].includes(d.get('assetSource')),
+                    )
+                    .map((d) => ({ id: d.id, ...d.data() })),
             rows,
             closed,
             canClose: user.email === BOOTSTRAPPED_ADMIN_EMAIL,
@@ -442,19 +537,32 @@ export function registerBusinessCosts(app: Express) {
         if (req.method !== 'POST') return res.sendStatus(405);
         if (req.body?.action === 'close')
           return res.json(await closeMonth(db, user, req.body));
-        try{return res.json(await write(db,user,req.body??{}))}
-        catch(err){
-          if(err instanceof Reject)throw err;
+        try {
+          return res.json(await write(db, user, req.body ?? {}));
+        } catch (err) {
+          if (err instanceof Reject) throw err;
           // After a contended or unacknowledged commit, check the authoritative
           // document before reporting an outage. Never replay a payment here.
-          const b=req.body??{};
-          const key=b.action==='submit'&&typeof b.receipt==='string'?digest(paymentReference(b.receipt)||''):b.id;
-          if(typeof key==='string'&&/^[a-f0-9]{64}$/.test(key)){
-            const current=(await db.doc('businessCosts/'+key).get()).data();
-            if(current&&current.destinationId===region&&(b.action==='submit'||current.version!==b.version))
-              return res.status(409).json({error:'Операция уже изменила документ. Обновите журнал и проверьте статус.'})
+          const b = req.body ?? {};
+          const key =
+            b.action === 'submit' && typeof b.receipt === 'string'
+              ? digest(paymentReference(b.receipt) || '')
+              : b.id;
+          if (typeof key === 'string' && /^[a-f0-9]{64}$/.test(key)) {
+            const current = (await db.doc('businessCosts/' + key).get()).data();
+            if (
+              current &&
+              current.destinationId === region &&
+              (b.action === 'submit' || current.version !== b.version)
+            )
+              return res
+                .status(409)
+                .json({
+                  error:
+                    'Операция уже изменила документ. Обновите журнал и проверьте статус.',
+                });
           }
-          throw err
+          throw err;
         }
       } catch (e) {
         if (e instanceof Reject)

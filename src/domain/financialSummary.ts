@@ -25,7 +25,7 @@ export function reportableInvoice(i: LedgerLine) {
     ['paid','unpaid','refunded','escrow'].includes(i.status) &&
     (!i.cancelledAt || i.status === 'unpaid') &&
     [i.amount, i.providerPayout, i.platformCommission].every(validAmount) &&
-    (i.partialRefundUsd===undefined || (i.status==='paid' && validAmount(i.partialRefundUsd) && i.partialRefundUsd>0 && i.partialRefundUsd<i.amount)) &&
+    (i.partialRefundUsd===undefined || (i.status==='paid' && validAmount(i.partialRefundUsd) && i.partialRefundUsd>0 && i.partialRefundUsd<=i.amount)) &&
     Math.round(i.amount * 100) === Math.round((i.partialRefundUsd??0)*100) + Math.round(i.providerPayout * 100) + Math.round(i.platformCommission * 100);
 }
 

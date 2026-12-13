@@ -11,7 +11,12 @@ export type BillRow = {
     satang: number;
   };
 };
-export type BouquetInventory = { version: number; available: number | null };
+type Part = { name: string; per: number; free: number };
+export type BouquetInventory = {
+  version: number;
+  available: number | null;
+  parts?: Part[];
+};
 type Control = { disabled: boolean; saved: () => void };
 const input = 'w-full min-w-0 bg-white rounded-xl border p-2 min-h-11';
 const cta = 'p-3 rounded-xl bg-teal-900 text-white disabled:opacity-50';
@@ -50,7 +55,10 @@ export function BouquetStock({
 }) {
   const { busy, error, send } = useRequest(saved);
   const { t } = useLanguage();
-  const [amount, set] = useState('');
+  const [amount, set] = useState(String(stock.available ?? ''));
+  const [parts, change] = useState<Part[]>(stock.parts ?? []);
+  const update = (index: number, patch: Partial<Part>) =>
+    change(parts.map((p, i) => (i === index ? { ...p, ...patch } : p)));
   const [note, edit] = useState('');
   return (
     <details className="p-3 border rounded-xl">
@@ -83,12 +91,96 @@ export function BouquetStock({
             onChange={(e) => edit(e.target.value)}
           />
         </label>
+        <p>
+          {t(
+            'Состав букета. Укажите отдельный запас для этого предложения. Не учитывайте одни и те же цветы в разных карточках.',
+            'Bouquet components. Allocate inventory to this offer only. Never count the same stock on multiple offers.',
+          )}
+        </p>
+        {parts.map((p, i) => (
+          <div
+            key={i}
+            className="rounded-xl border p-2 grid gap-2 sm:grid-cols-2"
+          >
+            <label className="sm:col-span-2">
+              {t('Название', 'Name')}
+              <input
+                className={input}
+                value={p.name}
+                maxLength={60}
+                onChange={(e) => update(i, { name: e.target.value })}
+              />
+            </label>
+            <label>
+              {t('На букет, шт.', 'Per bouquet')}
+              <input
+                type="number"
+                className={input}
+                min={1}
+                max={10000}
+                value={Number.isFinite(p.per) ? p.per : ''}
+                onChange={(e) => update(i, { per: e.target.valueAsNumber })}
+              />
+            </label>
+            <label>
+              {t('Свободно, шт.', 'Available units')}
+              <input
+                type="number"
+                className={input}
+                min={0}
+                max={100000000}
+                value={Number.isFinite(p.free) ? p.free : ''}
+                onChange={(e) => update(i, { free: e.target.valueAsNumber })}
+              />
+            </label>
+            <button
+              type="button"
+              className="min-h-11 underline"
+              onClick={() => change(parts.filter((_, n) => n !== i))}
+            >
+              {t('Убрать компонент', 'Remove component')}
+            </button>
+          </div>
+        ))}
+        <button
+          type="button"
+          className="block min-h-11 underline"
+          disabled={parts.length >= 16}
+          onClick={() => change([...parts, { name: '', per: 1, free: 0 }])}
+        >
+          {t('Добавить компонент', 'Add component')}
+        </button>
+        {parts.length > 0 &&
+          parts.every(
+            (x) =>
+              Number.isInteger(x.per) &&
+              x.per > 0 &&
+              Number.isInteger(x.free) &&
+              x.free >= 0,
+          ) && (
+            <p>
+              {t('Можно собрать из компонентов', 'Component capacity')} ·{' '}
+              {Math.min(...parts.map((x) => Math.floor(x.free / x.per)))}
+            </p>
+          )}
         <button
           type="button"
           className={cta}
           disabled={
             !/^\d{1,7}$/.test(amount) ||
             +amount > 1000000 ||
+            parts.some(
+              (x) =>
+                !x.name.trim() ||
+                !Number.isInteger(x.per) ||
+                x.per < 1 ||
+                x.per > 10000 ||
+                !Number.isInteger(x.free) ||
+                x.free < 0 ||
+                x.free > 100000000,
+            ) ||
+            new Set(parts.map((x) => x.name.trim().toLowerCase())).size !==
+              parts.length ||
             note.trim().length < 3
           }
           onClick={() =>
@@ -96,6 +188,7 @@ export function BouquetStock({
               ...base,
               version: stock.version,
               quantity: +amount,
+              parts,
               note,
             })
           }

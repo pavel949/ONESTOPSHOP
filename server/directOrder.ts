@@ -85,7 +85,7 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
           existing.unitId === body.unitId &&
           existing.guestsCount === body.guestsCount &&
           (existing.originalDate ?? existing.date) === date &&
-          existing.amountUsd === amountUsd &&
+          (existing.originalAmountUsd ?? existing.amountUsd) === amountUsd &&
           existing.deliveryAddress === deliveryAddress &&
           existing.deliveryPoint?.lat === deliveryPoint?.lat &&
           existing.deliveryPoint?.lng === deliveryPoint?.lng &&

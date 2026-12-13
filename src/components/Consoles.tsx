@@ -2923,6 +2923,26 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     {t('Начислить поставщику', 'Queue payout')}
                                   </button>
                                 )}
+                                {canManageInv&&inv.status==='unpaid'&&inv.id.startsWith('inv_trip_')&&
+                                  ['manager_invoice','bank_wire'].includes(inv.paymentMethod)&&
+                                  invoices.some(other=>other.id!==inv.id&&other.paymentReference===inv.paymentReference&&!other.cancelledAt)&&
+                                  <button type="button" disabled={busyInvoiceId===inv.id} className="text-sm text-red-800 underline p-2" onClick={async()=>{
+                                    setBusyInvoiceId(inv.id);
+                                    try{
+                                      const submit=async(confirm?:string)=>{
+                                        const response=await fetch('/api/ledger/cancel-item',{method:'POST',headers:{...await offlineHeaders(),'Content-Type':'application/json'},body:JSON.stringify({invoiceId:inv.id,confirm})});
+                                        if(!response.ok)throw Error();
+                                        return response.json();
+                                      };
+                                      const preview=await submit();
+                                      if(!preview.digest||!Number.isSafeInteger(preview.total))throw Error();
+                                      if(!window.confirm(t('Отменить только эту позицию? Не подтверждайте, если уже оплатили заказ. Сумма до отмены','Cancel only this item? Stop if already paid. Previous total')+' '+invoiceUsd(preview.oldTotal)+'\n'+t('Новая сумма к оплате','New total due')+' '+invoiceUsd(preview.total)+'\n'+t('Оставшаяся скидка','Remaining discount')+' '+invoiceUsd(preview.discount)))return;
+                                      if(!(await submit(preview.digest)).cancelled)throw Error();
+                                      window.dispatchEvent(new Event('offline-ledger-updated'));
+                                      await onRefresh();
+                                    }catch{window.alert(t('Обновите счета. Если условия изменились или применён отдельный промокод, обратитесь в поддержку.','Refresh invoices. Contact support for changed terms or custom promo codes.'))}
+                                    finally{setBusyInvoiceId(null)}
+                                  }}>{t('Отменить позицию','Cancel item')}</button>}
                                 {canManageInv && canRefund && isAdmin && (inv.status === 'escrow' || inv.status === 'unpaid') && (
                                   <button
                                     type="button"
@@ -2946,7 +2966,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     }}
                                     className="px-2 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-[#C53030] text-[11px] font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
                                   >
-                                    {inv.status==='unpaid'?t('Отменить заказ','Cancel order'):t('Возврат','Refund')}
+                                    {inv.status==='unpaid'?t('Отменить весь платёж','Cancel entire checkout'):t('Возврат','Refund')}
                                   </button>
                                 )}
                                 <button

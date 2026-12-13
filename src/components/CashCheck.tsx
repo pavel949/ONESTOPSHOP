@@ -11,10 +11,12 @@ const money = (v: number) =>
 const names: Record<string, string> = {
   receipt: 'От клиентов',
   refund: 'Возвраты клиентам',
+  recovery:'Возмещение поставщиком',
   payout: 'Выплаты поставщикам',
   sale: 'Комиссии за продажу',
   reversal: 'Сторно комиссий',
   collection: 'Комиссии от поставщиков',
+  agent: 'Выплаты агентам и туроператорам',
   cost: 'Оплаченные расходы',
   duplicate: 'Повтор номера',
   missingLedger: 'Нет документа в системе',

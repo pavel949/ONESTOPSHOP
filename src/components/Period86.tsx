@@ -68,8 +68,8 @@ export function Period86({ report, month }: { report: Report; month: string }) {
       </p>
       <p>
         Сторно и корректировки учитываются в месяце возврата по UTC. Расчёт
-        ограничен книгами платформы в USD. Доли агентов учитываются только при
-        оформлении расхода.
+        ограничен книгами платформы в USD. Вознаграждения агентов и туроператоров учитываются отдельно от журнала
+        расходов. Не дублируйте их в расходах.
       </p>
       <button
         type="button"
@@ -83,7 +83,7 @@ export function Period86({ report, month }: { report: Report; month: string }) {
         {partners.map((p) => (
           <p key={p.id} className="border-b py-2">
             {p.id || 'Без контрагента'} · Выплатить {usd(p.payable)} · Получить{' '}
-            {usd(p.due)} · Изменение остатка {usd(p.cash)}
+            {usd(p.due)} · Не оплачено расходов {usd(p.unpaid)} · Изменение остатка {usd(p.cash)}
           </p>
         ))}
       </details>

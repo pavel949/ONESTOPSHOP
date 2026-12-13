@@ -1,3 +1,4 @@
+import {registerCancelBundleItem} from './cancelBundleItem';
 import {stayRange} from '../src/domain/realEstate';
 import { paymentReference } from '../src/domain/paymentReference';
 import { createHash } from 'node:crypto';
@@ -68,7 +69,7 @@ function adjustmentValid(
     !!credit &&
     !!release &&
     amount > 0 &&
-    amount < cents(i.amount) &&
+    (amount < cents(i.amount) || (amount === cents(i.amount) && credit.postPayout === true)) &&
     net >= 0 &&
     fee >= 0 &&
     credit.action === 'partial_refund' &&
@@ -93,13 +94,32 @@ function adjustmentValid(
   );
 }
 
+function slotClear(i:DocumentData,slot?:DocumentData){
+  if(i.slotReservationId===undefined)return true;
+  return validId(i.slotReservationId)&&slot?.invoiceId===i.id&&['completed','resolved'].includes(slot.status);
+}
+
+export async function slotPayoutAllowed(db:Firestore,tx:Transaction,i:DocumentData){
+  return slotClear(i,validId(i.slotReservationId)?(await tx.get(db.doc('slotReservations/'+i.slotReservationId))).data():undefined);
+}
+
+// Serialize adjustments to one invoice within this process, never cache a response.
+// Each actor and version is rechecked in Firestore across all server instances.
+const adjustments=new Map<string,Promise<void>>();
+async function serializeAdjustment<T>(key:string,work:()=>Promise<T>){
+  const result=(adjustments.get(key)??Promise.resolve()).then(work);
+  const tail=result.then(()=>{},()=>{});
+  adjustments.set(key,tail);
+  try{return await result}
+  finally{if(adjustments.get(key)===tail)adjustments.delete(key)}
+}
 function registerAdjustments(app: Express) {
   app.post('/api/ledger/adjust-payout', async (req, res) => {
     res.set('Cache-Control', 'private, no-store');
     const { invoiceId, action, version, reason, amountUsd, feeReductionUsd, reference, currency } = req.body ?? {};
     if (
       !validId(invoiceId) ||
-      !['hold', 'resume', 'partial'].includes(action) ||
+      !['hold', 'resume', 'partial','recover'].includes(action) ||
       !Number.isSafeInteger(version) ||
       version < 0 ||
       typeof reason !== 'string' ||
@@ -107,7 +127,10 @@ function registerAdjustments(app: Express) {
       reason.length > 500
     )
       return res.sendStatus(400);
-    const partial = action === 'partial';
+    const post=action==='recover';
+    const partial = action === 'partial'||post;
+    const recoveryHash=documentHash(req.body?.supplierReference);
+    if(post&&(!recoveryHash||recoveryHash===documentHash(reference)||cents(req.body?.supplierAmountUsd)<=0||cents(req.body?.supplierAmountUsd)!==cents(amountUsd)-cents(feeReductionUsd)))return res.sendStatus(400);
     const hash = documentHash(reference);
     if (partial && (!hash || currency !== 'USD' || cents(amountUsd) <= 0 || cents(feeReductionUsd) < 0))
       return res.sendStatus(400);
@@ -116,7 +139,7 @@ function registerAdjustments(app: Express) {
       if (!db) return res.sendStatus(503);
       const user = await requireUser(req);
       if (!user) return res.sendStatus(401);
-      const result = await db.runTransaction(async (tx) => {
+      const result = await serializeAdjustment(invoiceId,()=>db.runTransaction(async (tx) => {
         const [invoice, payout, release, credit, previous] = await tx.getAll(
           db.doc('invoices/' + invoiceId),
           db.doc('payouts/' + invoiceId),
@@ -147,6 +170,7 @@ function registerAdjustments(app: Express) {
           version: version + 1,
           reason: reason.trim(),
           ...(partial ? { amountUsd, feeReductionUsd, hash } : {}),
+          ...(post?{postPayout:true,recoveryHash}:{}),
         };
         if (previous.exists)
           return Object.entries(change).every(([k, v]) => previous.get(k) === v) ? { duplicate: true } : null;
@@ -154,7 +178,7 @@ function registerAdjustments(app: Express) {
           (i.payoutVersion ?? 0) !== version ||
           i.reviewRequired ||
           i.refundStartedAt ||
-          p.status !== 'queued' ||
+          p.status !== (post?'sent':'queued') ||
           p.invoiceId !== invoiceId ||
           p.payeeId !== i.payeeId ||
           p.amountUsd !== i.providerPayout ||
@@ -163,7 +187,7 @@ function registerAdjustments(app: Express) {
           release.get('action') !== 'release' ||
           release.get('amount') !== i.amount ||
           !balanced(i) ||
-          (action === 'hold' ? i.payoutBlocked : !i.payoutBlocked)
+          (action === 'hold'||post ? i.payoutBlocked : !i.payoutBlocked)
         )
           return null;
         const [session, receipt] = await tx.getAll(
@@ -185,11 +209,11 @@ function registerAdjustments(app: Express) {
         const at = FieldValue.serverTimestamp();
         const update: DocumentData = {
           payoutVersion: version + 1,
-          payoutBlocked: action !== 'resume',
+          payoutBlocked: action !== 'resume'&&!post,
           updatedAt: at,
         };
         if (partial) {
-          if (credit.exists || cents(amountUsd) >= cents(i.amount) || cents(feeReductionUsd) > cents(amountUsd))
+          if (credit.exists || (post?cents(amountUsd)>cents(i.amount):cents(amountUsd) >= cents(i.amount)) || cents(feeReductionUsd) > cents(amountUsd))
             return null;
           const originalFee = cents(i.platformCommission),
             originalNet = cents(i.providerPayout);
@@ -197,13 +221,21 @@ function registerAdjustments(app: Express) {
             net = originalNet - (cents(amountUsd) - cents(feeReductionUsd));
           if (
             fee < 0 ||
-            net <= 0 ||
+            (post ? net<0 : net<=0) ||
             !Number.isSafeInteger(net + fee + cents(amountUsd)) ||
             net + fee + cents(amountUsd) !== cents(i.amount)
           )
             return null;
           const ref = db.doc('auditLog/offline_' + hash);
           if ((await tx.get(ref)).exists) return null;
+          if(post){
+            if(!validId(p.disbursementId)||!p.sentAt)return null;
+            const [proof,marker,sent,recovery]=await tx.getAll(db.doc('offlineDisbursements/'+p.disbursementId),db.doc('auditLog/offline_'+p.disbursementId),db.doc('auditLog/sent_'+invoiceId),db.doc('auditLog/offline_'+recoveryHash));
+            if(recovery.exists||!payoutProofMatches(invoiceId,p,proof.data(),marker.data())||sent.get('invoiceId')!==invoiceId||sent.get('disbursementId')!==p.disbursementId||
+              sent.get('action')!=='payout_sent'||sent.get('amountUsd')!==p.amountUsd||sent.get('payeeId')!==p.payeeId||sent.get('by')!==p.sentBy)return null;
+            tx.create(recovery.ref,{invoiceId,action:'supplier_recovery',amountCents:originalNet-net,reference:paymentReference(req.body.supplierReference),currency:'USD',by:user.uid,at});
+            update.recoveryId=recovery.id;
+          }
           tx.create(ref, { invoiceId, action: 'reserve_partial_reference', by: user.uid, at });
           tx.create(credit.ref, {
             ...change,
@@ -216,7 +248,7 @@ function registerAdjustments(app: Express) {
             fee,
             at,
           });
-          tx.update(payout.ref, { amountUsd: net / 100, platformCommission: fee / 100, partialRefundId: ref.id });
+          if(!post)tx.update(payout.ref, { amountUsd: net / 100, platformCommission: fee / 100, partialRefundId: ref.id });
           Object.assign(update, {
             partialRefundUsd: amountUsd,
             partialRefundId: ref.id,
@@ -243,7 +275,7 @@ function registerAdjustments(app: Express) {
             read: false,
           });
         return { duplicate: false };
-      });
+      }));
       if (!result) return res.sendStatus(409);
       if ('forbidden' in result) return res.sendStatus(403);
       return res.json(result);
@@ -268,7 +300,9 @@ export async function readOfflineRows(db: Firestore, tx: Transaction, metadata?:
         if (validId(i.confirmationId)) refs.add('auditLog/' + i.confirmationId);
         if (i.status === 'paid') {
           refs.add('payouts/' + doc.id);
+          if(validId(i.slotReservationId))refs.add('slotReservations/'+i.slotReservationId);
           if(i.payoutVersion)refs.add('auditLog/payoutChange_'+doc.id+'_'+i.payoutVersion);
+          if(validId(i.recoveryId))refs.add('auditLog/'+i.recoveryId);
           if(i.partialRefundUsd!==undefined){
             refs.add('auditLog/partial_'+doc.id);
             if(validId(i.partialRefundId))refs.add('auditLog/'+i.partialRefundId);
@@ -319,10 +353,16 @@ export async function readOfflineRows(db: Firestore, tx: Transaction, metadata?:
         const sent = data.get('auditLog/sent_' + doc.id);
         const credit=data.get('auditLog/partial_'+doc.id);
         const change=data.get('auditLog/payoutChange_'+doc.id+'_'+i.payoutVersion);
+        const recovery=data.get('auditLog/'+i.recoveryId);
+        const post=credit?.postPayout===true;
+        const slotBlocked=payout?.status==='queued'&&!slotClear(i,data.get('slotReservations/'+i.slotReservationId));
         const row = {
+          slotBlocked,
+          recoveryAmount:0,
+          recoveryRef:'',
           payoutVersion:i.payoutVersion??0,
-          payoutBlocked:i.payoutBlocked===true,
-          payoutReason:i.payoutBlocked?change?.reason??'':'',
+          payoutBlocked:i.payoutBlocked===true||slotBlocked,
+          payoutReason:slotBlocked?'Ожидаем решение по бронированию времени':i.payoutBlocked?change?.reason??'':'',
           refundAmount:undefined as number|undefined,
           originalFee:undefined as number|undefined,
           receiptRef: paymentReference(proof?.reference),
@@ -380,14 +420,19 @@ export async function readOfflineRows(db: Firestore, tx: Transaction, metadata?:
           release?.action !== 'release' ||
           release.amount !== i.amount ||
           !adjustmentValid(i,release,credit,data.get('auditLog/'+i.partialRefundId)) ||
-          (i.payoutVersion && (!change || change.invoiceId!==i.id || (change.action!=='resume')!==row.payoutBlocked)) ||
+          (i.payoutVersion && (!change || change.invoiceId!==i.id || (!['resume','recover'].includes(change.action))!==(i.payoutBlocked===true))) ||
           !release.at ||
-          payout?.amountUsd !== i.providerPayout ||
-          payout.payeeId !== i.payeeId ||
-          payout.platformCommission !== i.platformCommission
+          !payout || payout.payeeId!==i.payeeId ||
+          (post ? (payout.status!=='sent'||credit?.originalNet!==cents(payout.amountUsd)||credit?.originalFee!==cents(payout.platformCommission)||
+            !recovery || recovery.action!=='supplier_recovery'||recovery.currency!=='USD'||recovery.by!==credit.by||
+            recovery.invoiceId!==i.id||recovery.amountCents!==credit.originalNet-credit.net||recovery.amountCents<=0||
+            i.recoveryId!=='offline_'+credit.recoveryHash||documentHash(recovery.reference)!==credit.recoveryHash||
+            recovery.at?.toMillis?.()!==credit.at?.toMillis?.())
+          : (i.recoveryId||payout.amountUsd!==i.providerPayout||payout.platformCommission!==i.platformCommission))
         )
           return row;
         const released = release.at.toDate().toISOString();
+        if(post&&recovery)Object.assign(row,{recoveryAmount:recovery.amountCents,recoveryRef:recovery.reference});
         if(credit)Object.assign(row,{originalFee:credit.originalFee,refundAmount:cents(i.partialRefundUsd),returned:credit.at.toDate().toISOString(),refundRef:credit.reference});
         if (payout.status === 'queued')
           return { ...row, received, released, state: row.net ? 'queued' : 'closed' };
@@ -404,6 +449,7 @@ export type OfflineRow = Awaited<ReturnType<typeof report>>[number];
 
 export function registerOffline(app: Express) {
   registerAdjustments(app);
+  registerCancelBundleItem(app);
   app.post('/api/ledger/cancel-unpaid', async (req, res) => {
     const id = req.body?.invoiceId;
     if (!validId(id)) return res.sendStatus(400);
@@ -645,7 +691,7 @@ export function registerOffline(app: Express) {
             p.status === 'sent' && p.disbursementId === id
             ? { duplicate: true }
             : null;
-        if (p.status !== 'queued' || otherUse.exists) return null;
+        if (p.status !== 'queued' || otherUse.exists || !(await slotPayoutAllowed(db,tx,i))) return null;
         const at = FieldValue.serverTimestamp();
         tx.create(otherUse.ref, { action: 'reserve_payout_reference', invoiceId, at, by: uid });
         tx.create(record.ref, {

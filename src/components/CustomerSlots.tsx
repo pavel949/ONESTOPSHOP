@@ -1,3 +1,4 @@
+import {SlotInvoice} from "./SlotInvoice87";
 import {VisitBill,type BillRow} from './SlotCommerce86';
 import {BouquetChange,SlotIssue,incidentState,type IncidentRow} from './SlotIncidents';
 import {AddressPresets} from './BangGuide';
@@ -333,6 +334,7 @@ function Picker({
                 {row.address && <p>{row.address}</p>}
                 <DeliveryPointLink point={row.deliveryPoint} />
                 <BouquetChange row={row} disabled={busy} saved={refresh} ended={row.date<today||(row.date===today&&row.hour<Number(new Intl.DateTimeFormat('en-GB',{timeZone:data.zone,hour:'2-digit',hourCycle:'h23'}).format(new Date())))}/>
+                <SlotInvoice row={row} disabled={busy} saved={refresh}/>
                 <VisitBill row={row} disabled={busy} saved={refresh}/>
                 <SlotIssue row={row} disabled={busy} saved={refresh} started={row.date<today||(row.date===today&&row.hour<=Number(new Intl.DateTimeFormat('en-GB',{timeZone:data.zone,hour:'2-digit',hourCycle:'h23'}).format(new Date())))} ended={false}/>
                 {incidentState(row.status)?null:row.status === 'completed' ? t('Получение подтверждено','Delivery confirmed') :

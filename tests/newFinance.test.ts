@@ -23,7 +23,7 @@ test('UTC leap day, partial commission and returned deposit stay separate', () =
   const feb = directTotals([rental], '2028-02', Date.parse(service.dueAt!) - 1);
   assert.deepEqual(feb, {
     volume: 10000, earned: 1200, collected: 0, returned: 0, outstanding: 699, late: 0, checking: 0,
-    excluded: 0, depositHeld: 0, depositReceived: 5000, depositReturned: 5000, depositMismatches: 0,
+    excluded: 0, depositHeld: 0, depositReceived: 5000, depositReturned: 5000, depositRetained: 0, depositMismatches: 0,
   });
   const march = directTotals([rental], '2028-03', Date.parse(service.dueAt!) + 1);
   assert.equal(march.collected, 501);

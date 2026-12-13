@@ -422,3 +422,32 @@ it('86 buyer dispute atomically freezes a queued item, adjusts once and resumes 
   await db.doc('auditLog/partial_' + invoiceId).update({ amountUsd: 5 });
   assert.equal((await row()).state, 'review');
 });
+
+it('87 disputed, cancelled or unprovided slots cannot be paid; verified recovery preserves original transfer',async()=>{
+ const payout=await queuedPayout(), invoiceId=payout.invoiceId;
+ const slot=db.collection('slotReservations').doc();
+ await db.doc('invoices/'+invoiceId).update({slotReservationId:slot.id});
+ for(const status of ['disputed','cancelled','not_provided','confirmed']){
+   await slot.set({invoiceId,status});
+   await call(2,'ledger/record-payout',payout,409);
+   assert.equal((await report()).find(x=>x.id===invoiceId)?.payoutBlocked,true);
+ }
+ await slot.update({status:'completed'});
+ await call(2,'ledger/record-payout',payout);
+ const endpoint='ledger/adjust-payout';
+ const recovery={invoiceId,action:'recover',reason:'Supplier settled',version:0,currency:'USD',amountUsd:100,feeReductionUsd:12,supplierAmountUsd:88,reference:'refund-'+invoiceId,supplierReference:'recovery-'+invoiceId};
+ await call(0,endpoint,recovery,403);
+ await call(2,endpoint,{...recovery,supplierAmountUsd:87},400);
+ await call(2,endpoint,{...recovery,supplierReference:recovery.reference},400);
+ await call(2,endpoint,{...recovery,supplierReference:payout.reference},409);
+ assert.equal((await call(2,endpoint,recovery)).duplicate,false);
+ assert.equal((await call(2,endpoint,recovery)).duplicate,true);
+ const r=(await report()).find(x=>x.id===invoiceId)!;
+ assert.equal(r.state,'sent');
+ assert.equal(r.recoveryAmount,8800);
+ assert.equal((await db.doc('payouts/'+invoiceId).get()).get('amountUsd'),88);
+ assert.deepEqual(offlineSummary([r]),{cash:10000,bank:0,refunds:10000,gmv:0,earned:0,sent:0,held:0,due:0,review:0});
+ const key=(await db.doc('invoices/'+invoiceId).get()).get('recoveryId');
+ await db.doc('auditLog/'+key).update({amountCents:8700});
+ assert.equal((await report()).find(x=>x.id===invoiceId)?.state,'review');
+});

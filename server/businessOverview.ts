@@ -68,6 +68,7 @@ export function registerBusinessOverview(app: Express) {
             ({
               id,
               date,
+              allocations,
               paidDate,
               amountCents,
               category,
@@ -77,6 +78,7 @@ export function registerBusinessOverview(app: Express) {
             }) => ({
               id,
               date,
+              allocations,
               paidDate,
               amountCents,
               category,

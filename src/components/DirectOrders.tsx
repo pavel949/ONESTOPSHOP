@@ -30,6 +30,10 @@ function actions(role: DirectRole, row: DirectOrder): DirectAction[] {
     if (row.incident && status === 'accepted') return ['resolve', 'cancel'];
     return status === 'received' || status === 'completed' ? ['resolve', 'refund'] : ['resolve'];
   }
+  if (outstanding && row.deduction && !row.deduction.acceptedAt && !row.deduction.declinedAt &&
+      ['received','completed'].includes(status) && role !== 'admin') {
+    return role === 'buyer' ? ['acceptDeduction','declineDeduction','dispute'] : [];
+  }
   if (role === 'buyer') {
     if (status === 'requested') return ['cancel'];
     if (status === 'accepted' && row.rental) return needsConsent ? ['agreeDeposit', 'cancel'] : ['cancel'];
@@ -184,6 +188,8 @@ function OrderCard({
   const allowed = actions(role, row);
   const attempt = React.useRef<string | undefined>(undefined);
   const selectedCase = React.useRef<string | undefined>(undefined);
+  if (role==='supplier' && allowed.includes('returnDeposit') && row.dropoff?.signedAt && !row.deduction)
+    allowed.push('proposeDeduction');
   const choices = row.rentalKind ? incidentKinds[row.rentalKind] : [];
   if (role !== 'admin' && choices.length && !row.dispute && ['accepted', 'received', 'completed'].includes(row.status)) {
     allowed.push('incident');
@@ -195,6 +201,9 @@ function OrderCard({
     guest: t('Проблема с заселением или проживанием', 'Check-in or stay issue'),
   };
   const labels: Record<DirectAction, string> = {
+    proposeDeduction: t('Предложить удержание из залога','Propose a deposit deduction'),
+    acceptDeduction: t('Согласовать удержание','Accept deduction'),
+    declineDeduction: t('Отклонить удержание','Decline deduction'),
     inspect: t('Осмотр', 'Inspection'),
     signInspection: t('Подтвердить осмотр','Confirm inspection'),
     crew: t('Экипаж','Crew'),
@@ -228,11 +237,12 @@ function OrderCard({
     refunded: t('Возврат зарегистрирован', 'Refund recorded'),
   };
   const reasonRequired =
-    action === 'incident' || action === 'cancel' || action === 'dispute' || action === 'resolve' || action === 'reject';
+    action === 'proposeDeduction' || action === 'incident' || action === 'cancel' || action === 'dispute' || action === 'resolve' || action === 'reject';
   const deposit = row.depositUsd ?? 0;
   const full = action === 'receive' || action === 'refund' || action === 'returnDeposit';
-  const expected = action === 'returnDeposit' ? deposit :
-    row.amountUsd + (action === 'refund' && row.depositReturnedAt ? 0 : deposit);
+  const netDeposit = (cents(deposit) - (row.deduction?.acceptedAt ? row.deduction.cents : 0))/100;
+  const expected = action === 'returnDeposit' ? netDeposit :
+    row.amountUsd + (action === 'refund' && row.depositReturnedAt ? (row.retainedCents??0)/100 : deposit);
   const monetary = full || action === 'claim' || action === 'collect';
   const claim = action === 'collect' ? row.claim : undefined;
   const when = (date: string) =>
@@ -251,9 +261,20 @@ function OrderCard({
       attempt.current ??= crypto.randomUUID();
       cmd.incidentId = attempt.current;
       if (data.get('proposedDate')) cmd.proposedDate = String(data.get('proposedDate'));
+      if(data.get('proposedUsd')) cmd.proposedUsd = Number(data.get('proposedUsd'));
       cmd.incidentKind = choices.find(kind => kind === data.get('incidentKind'));
     } else if (row.incident) cmd.incidentId = row.incident.id;
-    if (action === 'reschedule') cmd.proposedDate = row.incident?.proposedDate;
+    if (action === 'reschedule') {
+      cmd.proposedDate = row.incident?.proposedDate;
+      cmd.proposedUsd = row.incident?.proposedUsd;
+    }
+    if (action === 'proposeDeduction') {
+      const value = String(data.get('deduction')).replace(',','.');
+      if (!/^\d+(\.\d{1,2})?$/.test(value) || cents(Number(value))<=0 || cents(Number(value))>=cents(deposit))
+        return setError(t('Укажите сумму меньше залога с точностью до цента.','Enter an amount below the deposit, to the cent.'));
+      cmd.deductionCents = cents(Number(value));
+    }
+    if (action==='acceptDeduction'||action==='declineDeduction') cmd.deductionCents=row.deduction?.cents;
     if (action === 'accept' && row.rental) {
       const raw = String(data.get('deposit') ?? '').trim();
       if (!/^\d{1,7}$/.test(raw) || Number(raw) > 1_000_000) {
@@ -343,8 +364,16 @@ function OrderCard({
             </p>
           )}
           {row.receivedTotalUsd !== undefined && <p>{t('Поставщик получил', 'Supplier received')} · {money(row.receivedTotalUsd)}</p>}
+          {row.deduction && <div className="rounded-lg bg-white p-3">
+            <p>{t('Предложенное удержание','Proposed deduction')} · {money(row.deduction.cents/100)}</p>
+            <p>{row.deduction.reason}</p>
+            <p>{row.deduction.declinedAt ? t('Отклонено клиентом','Declined by guest') :
+              row.deduction.acceptedAt ? t('Согласовано клиентом','Accepted by guest') : t('Ждём решения клиента','Awaiting guest decision')}</p>
+            {row.retainedRefundReference ? <p>{t('Удержание возвращено вместе с арендной платой','Deduction refunded with the rental payment')}</p> :
+            <p>{t('Остаток залога при согласии','Deposit returned if agreed')} · {money(row.deduction.declinedAt ? deposit : (cents(deposit)-row.deduction.cents)/100)}</p>}
+          </div>}
           {row.depositReturnedAt ? (
-            <p>{t('Возврат залога зарегистрирован', 'Deposit return recorded')} · {when(row.depositReturnedAt)}</p>
+            <p>{t('Возврат залога зарегистрирован', 'Deposit return recorded')} · {money(netDeposit)} · {when(row.depositReturnedAt)}</p>
           ) : row.depositReceivedAt ? (
             <p>{t('Подтвердить получение услуги можно после возврата залога. Если деньги не поступили, откройте спор.',
               'Acceptance requires a recorded deposit return. Open a dispute if the money has not arrived.')}</p>
@@ -388,7 +417,7 @@ function OrderCard({
               {' '}{t('Заказ приостановлен до решения администратора. Сумма залога не изменилась.',
                 'Order on hold pending admin review. Deposit unchanged.')}</p>
           )}
-          {row.incident?.proposedDate && <p>{t('Предложена новая дата выхода без изменения цены', 'New sailing date offered at the same price')} · {row.incident.proposedDate}</p>}
+          {row.incident?.proposedDate && <p>{t('Предложена новая дата выхода', 'Proposed sailing date')} · {row.incident.proposedDate} · {money(row.incident.proposedUsd ?? row.amountUsd)}</p>}
           <p>{row.dispute}</p>
         </div>
       )}
@@ -477,6 +506,17 @@ function OrderCard({
               <input type="date" name="proposedDate" min={row.endDate} className="block border p-2" />
             </label>
           )}
+          {action === 'incident' && row.rentalKind === 'yacht' && role === 'supplier' && row.status === 'accepted' &&
+            <label className="block">{t('Новая стоимость всей аренды в USD без залога. Укажите только при изменении тарифа. Сумму сверим с каталогом.','New rental total in USD excluding deposit. Only for a changed rate. Checked against the catalog.')}
+              <input className={field} type="number" min="1" step="1" name="proposedUsd" />
+            </label>}
+          {action === 'proposeDeduction' &&
+            <label className="block">{t('Часть залога в USD по документам. Одно предложение на заказ. Удержание возможно только с согласия клиента.','Documented portion in USD. One proposal per order. Requires customer approval.')}
+              <input className={field} name="deduction" inputMode="decimal" required />
+            </label>}
+          {action === 'acceptDeduction' && <p>{t('Согласовать удержание из залога? Поставщик вернёт остаток','Accept deduction? The supplier will return')} · {money((cents(deposit)-(row.deduction?.cents??0))/100)}</p>}
+          {action === 'declineDeduction' && <p>{t('Удержания не будет. Поставщик должен вернуть весь залог.','No deduction. The supplier must return the full deposit.')}</p>}
+          {action === 'reschedule' && <p>{t('Цена аренды после переноса','Rental price after rescheduling')} · {money(row.incident?.proposedUsd ?? row.amountUsd)}. </p>}
           {action === 'reschedule' && <p>{t('Перенести выход на указанную дату? Место проверим при подтверждении. Если дата занята или цена изменилась, исходная бронь сохранится.',
             'Move to the proposed date? We will check availability. If unavailable or repriced, your booking stays unchanged.')}</p>}
           {action === 'accept' && row.rental && (
@@ -492,8 +532,8 @@ function OrderCard({
               {' '}{t('Аренда и залог', 'Total including rent')} · {money(row.amountUsd + deposit)}.</p>
           )}
           {action === 'approve' && deposit > 0 && (
-            <p>{t('Подтверждайте получение услуги только после того, как вам вернут залог.',
-              'Confirm only after you have received the deposit back.')}</p>
+            <p>{t('Подтверждайте получение услуги после возврата согласованной суммы залога.',
+              'Confirm only after receiving the agreed deposit balance.')}</p>
           )}
           {action === 'approve' && (
             <p>

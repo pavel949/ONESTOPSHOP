@@ -65,3 +65,25 @@ export async function changePropertyPublication(db:Firestore, row:import('../typ
     tx.update(ref,{approvalStatus:current.approvalStatus==='rejected'?'pending':'rejected',updatedAt:serverTimestamp()});
   });
 }
+
+// Uses the same reversible state as individual withdrawal. No cascading changes to orders.
+export async function archivePublications(db: Firestore, rows: SupplierListing[]) {
+  if (!rows.length || rows.length > 15) throw Error('invalid');
+  const refs = rows.map(row => doc(db,supplierCollection(row),row.id));
+  if (new Set(refs.map(r=>r.path)).size !== refs.length) throw Error('duplicate');
+  await runTransaction(db,async tx=>{
+    const snapshots = await Promise.all(refs.map(ref=>tx.get(ref)));
+    for (const [i,snap] of snapshots.entries()) {
+      const row=rows[i], current=snap.data() as SupplierListing | undefined;
+      if (!current || !row.ownerId || !row.destinationId || row.ownerId!==rows[0].ownerId ||
+        row.destinationId!==rows[0].destinationId || row.approvalStatus!=='approved' ||
+        current.approvalStatus!=='approved' || current.id!==row.id || current.ownerId!==row.ownerId ||
+        current.destinationId!==row.destinationId || supplierCollection(current)!==supplierCollection(row) ||
+        !row.updatedAt || !current.updatedAt?.isEqual(row.updatedAt)) throw Error('stale');
+    }
+    for (const [i,ref] of refs.entries()) {
+      tx.update(ref,{approvalStatus:'rejected',updatedAt:serverTimestamp(),
+        ...('name' in rows[i]?{verifiedBadge:false}:{})});
+    }
+  });
+}

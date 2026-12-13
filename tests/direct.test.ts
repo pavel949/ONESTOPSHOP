@@ -1091,3 +1091,73 @@ it('86 yacht crew assignments prevent conflicts across vessels and release on ca
  await command('supplier',{...assign,id:other});
  assert.equal((await db.doc('bookings/'+other).get()).get('crewCount'),2);
 });
+
+it('87 unpaid yacht price amendment is bilateral, repriced and evidenced independently',async()=>{
+  const listing=db.collection('charters').doc(), ownerId=users.supplier.uid;
+  await listing.create({id:listing.id,ownerId,approvalStatus:'approved',destinationId:'phuket',title:'Synthetic yacht',category:'yacht',pricePerDay:100,pricePerWeek:600,capacity:4});
+  await db.doc('paymentPolicies/charters/items/'+listing.id).set({ownerId,recipient:'supplier'});
+  const input87:DirectInput={...input(),source:'charters',listingId:listing.id,durationUnit:'days'};
+  const id=await create(input87);
+  await command('supplier',{id,action:'accept',depositUsd:0});
+  await listing.update({pricePerDay:120});
+  const proposedDate=new Date(Date.parse(date)+86400000*2).toISOString().slice(0,10);
+  const move:DirectCommand={id,action:'incident',incidentKind:'weather',incidentId:crypto.randomUUID(),proposedDate,proposedUsd:120,reason:'Storm warning'};
+  await command('supplier',{...move,proposedUsd:130},409);
+  await command('supplier',move);
+  const consent:DirectCommand={...move,action:'reschedule'};
+  await command('buyer',{...consent,proposedUsd:undefined},409);
+  await listing.update({pricePerDay:121});
+  await command('buyer',consent,409);
+  await listing.update({pricePerDay:120});
+  await command('buyer',consent);
+  await command('buyer',consent);
+  assert.equal((await order(id)).amountUsd,120);
+  assert.equal((await db.doc('bookings/'+id).get()).get('totalAmount'),120);
+  assert.equal((await call('buyer','/create',input87)).duplicate,true);
+  await command('supplier',{id,action:'receive',amountUsd:100,reference:'oldprice87'},409);
+  await command('supplier',{id,action:'receive',amountUsd:120,reference:'newprice87'});
+  await command('supplier',{...move,incidentId:crypto.randomUUID(),proposedDate:new Date(Date.parse(date)+86400000*7).toISOString().slice(0,10)},409);
+  await command('supplier',{id,action:'complete'});
+  await command('buyer',{id,action:'approve'});
+  const {businessReport}=await import('../server/businessReport');
+  const review=async()=>(await businessReport(db,'phuket')).rows.find(r=>r.id===id)?.review;
+  assert.equal(await review(),false);
+  await db.doc('auditLog/amend_'+id+'_'+move.incidentId).update({amountUsd:115});
+  assert.equal(await review(),true);
+});
+
+for (const choice of ['acceptDeduction','declineDeduction'] as const) it('87 vehicle '+choice+' is bilateral and reconciled',async()=>{
+  const id=await rental86('car');
+  await command('buyer',{id,action:'agreeDeposit',depositUsd:25});
+  await command('supplier',{id,action:'receive',amountUsd:125,reference:'paid87'+choice});
+  const claim:DirectCommand={id,action:'proposeDeduction',deductionCents:505,reason:'Repair invoice ABC-123'};
+  await command('supplier',claim,409);
+  for(const stage of ['pickup','dropoff'] as const){
+    const inspection={km:15,fuel:70,condition:'Door scratch',pixels:Buffer.alloc(230400,stage==='pickup'?1:2).toString('base64')};
+    await command('supplier',{id,action:'inspect',stage,inspection});
+    await command('buyer',{id,action:'signInspection',stage,photoHash:(await order(id))[stage]!.photoHash});
+  }
+  await command('supplier',{...claim,deductionCents:2500},400);
+  await command('supplier',claim);
+  const payment:DirectCommand={id,action:'returnDeposit',amountUsd:choice==='acceptDeduction'?19.95:25,reference:'cash87'+choice};
+  await command('supplier',payment,409);
+  await command('supplier',{...claim,action:choice},403);
+  await command('buyer',{...claim,action:choice,deductionCents:510},409);
+  await command('buyer',{...claim,action:choice});
+  await command('buyer',{...claim,action:choice});
+  await command('supplier',{...payment,amountUsd:19.94},409);
+  await command('supplier',payment);
+  const raw=async()=> (await db.doc('directOrders/'+id).get()).data() as DirectOrder;
+  assert.equal(directTotals([await raw()]).depositReturned,Math.round(payment.amountUsd!*100));
+  if(choice==='acceptDeduction'){
+    assert.equal(directTotals([await raw()]).depositRetained,505);
+    await command('admin',{id,action:'refund',amountUsd:100,reference:'restore87'},409);
+    await command('admin',{id,action:'refund',amountUsd:105.05,reference:'restore87'});
+    assert.equal(directTotals([await raw()]).depositRetained,0);
+    assert.equal(directTotals([await raw()]).depositReturned,2500);
+  } else {
+    await command('supplier',{id,action:'complete'});
+    await command('buyer',{id,action:'approve'});
+    assert.equal(directTotals([await raw()]).volume,10000);
+  }
+});

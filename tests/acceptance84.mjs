@@ -117,7 +117,7 @@ const vite = await createServer({
     ],
     noDiscovery: true,
   },
-  cacheDir: '/tmp/oss-accept84-vite',
+  cacheDir: '/tmp/oss-accept84-vite-' + process.pid,
   server: {
     host: '127.0.0.1',
     port: 0,
@@ -183,7 +183,7 @@ try {
       serviceWorkers: 'block',
     });
     p.setDefaultTimeout(45000);
-    const origin = 'http://127.0.0.1:'+vite.httpServer.address().port;
+    const origin = 'http://127.0.0.1:' + vite.httpServer.address().port;
     await p.route('**/*', (r) =>
       [origin, 'http://' + fs, 'http://' + au].includes(
         new URL(r.request().url()).origin,
@@ -451,6 +451,62 @@ try {
   );
   console.log(
     'PASS synthetic USD statement matched, one cent discrepancy detected, current period closure refused',
+  );
+
+  // Confirm a documented transfer, then reconcile the same deal after payment.
+  statement[0].amount += 1;
+  assert.equal(reconciled.period.summary.unpaid, 150);
+  await owner.setViewportSize({ width: 360, height: 810 });
+  const panel = owner
+    .locator('details')
+    .filter({
+      has: owner.getByText('Выплаты агентам и туроператорам', { exact: true }),
+    })
+    .last();
+  await owner.getByRole('button', { name: 'Обновить отчёт' }).click();
+  await panel.locator('summary').click();
+  await panel.locator('select').selectOption('agent/agency7');
+  await panel.getByRole('checkbox').check();
+  const bank = 'AGENT87' + crypto.randomUUID();
+  await panel.getByLabel('Номер перевода из выписки').fill(bank);
+  await panel.getByLabel('Дата списания по UTC').fill(day);
+  await panel.getByLabel('Перечислено, USD').fill('1.50');
+  await panel.getByRole('button', { name: 'Проверить начисления' }).click();
+  await panel.getByLabel(/Проверил получателя/).check();
+  assert.ok(
+    await owner.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  const registration = owner.waitForResponse((r) =>
+    r.url().endsWith('/api/owner/agent-payment'),
+  );
+  await panel.getByRole('button', { name: 'Зарегистрировать выплату' }).click();
+  assert.equal((await registration).status(), 200);
+  const missing = await call(owner, endpoint, request);
+  assert.equal(missing.differences[0].issue, 'missingStatement');
+  const debit = await owner.evaluate(
+    async ({ bank, day, month }) =>
+      (await import('/src/domain/statement84.ts')).parseStatement(
+        'reference,date,amount,currency\n' + bank + ',' + day + ',-1.50,USD',
+        month,
+      ),
+    { bank, day, month },
+  );
+  statement.push({ ...debit[0], line: 4 });
+  const settled = await call(owner, endpoint, request);
+  assert.deepEqual(settled.differences, []);
+  assert.deepEqual(
+    [
+      settled.matched,
+      settled.net,
+      settled.period.summary.unpaid,
+      settled.period.summary.margin,
+    ],
+    [3, 1050, 0, 1050],
+  );
+  console.log(
+    'PASS mobile agent payment, missing withdrawal detected, three lines reconciled, USD 10.50 net',
   );
 } finally {
   await browser.close();

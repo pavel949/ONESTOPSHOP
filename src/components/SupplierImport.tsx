@@ -9,7 +9,7 @@ import {
   eligiblePrices, maxPreviewBytes, supplierBatch, maxSupplierRows, planSupplierImport, serviceCategories, serviceUnits,
   serviceAreaHeader, supplierHeaders, supplierTemplate, supplierTitle, type ImportMode, type SupplierPlan,
 } from '../domain/supplierImport';
-import { commitSupplierImport } from '../services/supplierImport';
+import { commitSupplierImport, resumeSupplierImport } from '../services/supplierImport';
 
 interface Props {
   admin:boolean;
@@ -57,12 +57,16 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
     setMessage('');
     setPlan(undefined);
   }
-  async function preview() {
+  async function preview(resume = false) {
     setBusy(true);
     setMessage('');
     setPlan(undefined);
-    try { setPlan(await planSupplierImport(mode,raw,scope,true)); }
-    catch { setMessage(errors.format); }
+    try {
+      setPlan(resume ? await resumeSupplierImport(db,mode,raw,scope) : await planSupplierImport(mode,raw,scope,true));
+    } catch {
+      setMessage(resume ? t('Не удалось сверить всю таблицу с сервером. Проверьте подключение и права. Изменений нет.',
+        'Could not reconcile the full file with the server. Check connection and access. No changes made.') : errors.format);
+    }
     finally { setBusy(false); }
   }
   async function apply() {
@@ -141,8 +145,14 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
       {mode!=='prices'&&!busy&&<CatalogIntake key={mode} admin={admin} service={mode==='service'} batch={rows=>reset(header+'\n'+catalogCsv(mode,rows,true))}/>}
       <textarea aria-label={t('Таблица CSV','CSV data')} value={raw} placeholder={header}
         onChange={e=>reset(e.target.value)} rows={5} className="block w-full rounded-xl border p-3 text-base font-mono"/>
-      <button type="button" className={button} onClick={preview} disabled={!raw.trim()}>{t('Проверить таблицу','Preview changes')}</button>
+      <button type="button" className={button} onClick={()=>preview()} disabled={!raw.trim()}>{t('Проверить таблицу','Preview changes')}</button>
+      <button type="button" className={button} onClick={()=>preview(true)} disabled={!raw.trim()}>
+        {t('Продолжить прерванный импорт','Resume interrupted import')}
+      </button>
+      <p>{t('Если загрузка прервалась, выберите исходный файл и ту же операцию. Сверим таблицу с сервером, пропустим совпадающие строки и покажем остаток для подтверждения.',
+        'Select the original file and operation to resume. We compare with the server, skip matching rows and show remaining changes for review.')}</p>
       {plan && <>
+        {!!plan.matched?.length && <p>{t('Уже совпадает, повторно не запишем','Already matched, skipped')} · {plan.matched.length}</p>}
         {plan.errors.length > 0 && <ul role="alert" className="text-red-800 max-h-40 overflow-auto">
           {plan.errors.map(e=><li key={e.line}>#{e.line} · {errors[e.reason]}</li>)}
         </ul>}

@@ -555,6 +555,7 @@ export default function ServicesMarketplace({
     selectedCategory === 'group:auto_rental' ||
     selectedCategory === 'auto_rental';
 
+  const supplierCount = filteredOfferings.length + filteredProviders.length + (showCarsSection ? scopedCars.length : 0);
   const hasActiveFilters = browse.count>0 || sortBy!=='featured' ||
     Boolean(q) ||
     teamFilter !== 'all' ||
@@ -945,7 +946,7 @@ export default function ServicesMarketplace({
           <MobileFilters quick={browse.quick} inventoryLabel={destinationId==='phuket'&&selectedCategory==='flowers'}
             activeCount={browse.count+[sortBy!=='featured', teamFilter !== 'all', billingFilter !== 'all',
               carCapacityFilter !== 'all'].filter(Boolean).length}
-            resultCount={localRows.length + filteredOfferings.length + filteredProviders.length + (showCarsSection ? scopedCars.length : 0)}
+            resultCount={localRows.length + supplierCount}
             onClear={resetFilters}
           >
           {/* Search & Structured Service Filters Bar */}
@@ -1039,7 +1040,15 @@ export default function ServicesMarketplace({
           {selectedCategory==='flowers'&&!browse.count&&teamFilter==='all'&&billingFilter==='all'&&<BangGuide destinationId={destinationId} section="flowers" query={searchQuery}/>}
           </>
           {browse.options}
-          <PhuketServiceCards rows={localRows} ask={handleOpenEnquiry} ids={browse.ids} toggle={browse.toggle}/>
+          {localRows.length > 0 && (
+            <p className="text-sm text-stone-700" role="status">
+              {supplierCount
+                ? t(`Предложения поставщиков · ${supplierCount}. По заявке · ${localRows.length}.`,
+                    `Supplier listings · ${supplierCount}. By request · ${localRows.length}.`)
+                : t('По вашему запросу пока нет предложений поставщиков. Можно уточнить условия у менеджера.',
+                    'No supplier listings match yet. Ask our team about the options below.')}
+            </p>
+          )}
           <Picks service rows={[...filteredOfferings,...filteredProviders,...(showCarsSection?scopedCars:[])]} ids={browse.ids} reviews={reviews}/>
           <div className="flex flex-wrap gap-2"><button
             type="button"
@@ -1323,6 +1332,7 @@ export default function ServicesMarketplace({
               })
             )}
           </div>
+          <PhuketServiceCards rows={localRows} ask={handleOpenEnquiry} ids={browse.ids} toggle={browse.toggle}/>
         </div>
 
         {/* RIGHT: Direct Concierge Routing & Active Tickets */}

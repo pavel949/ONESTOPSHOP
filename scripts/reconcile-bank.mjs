@@ -86,10 +86,17 @@ export function reconcileBank(ledger, statement) {
   };
   const issue = (reason, ledgerLines = [], bankLines = []) => result.issues.push({ reason, ledgerLines, bankLines });
   const adjustedHeader = ledgerHeader.replace('amount_usd,', 'amount_usd,refundAmount_usd,payoutBlocked,');
-  const schema = ledger.replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0] === adjustedHeader ? adjustedHeader : ledgerHeader;
+  const recoveryHeader = adjustedHeader.replace('disbursementId', 'recoveryRef,recoveryAmount_usd,disbursementId');
+  const schema = ledger.replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0];
+  if (![ledgerHeader, adjustedHeader, recoveryHeader].includes(schema)) reject('ledger', 1);
   // This CLI reconciles gross incoming credits only. Refund debits remain separate.
   for (const { row, line } of records(ledger, 'ledger', schema)) {
-    if (schema === adjustedHeader) {
+    if (schema === recoveryHeader) {
+      const recovered = cents(row.recoveryAmount_usd || '0', 'ledger', line);
+      if (!!recovered !== !!row.recoveryRef || recovered > cents(row.refundAmount_usd || '0', 'ledger', line))
+        reject('ledger', line);
+    }
+    if (schema !== ledgerHeader) {
       if (!['', 'true', 'false'].includes(row.payoutBlocked)) reject('ledger', line);
       if (row.refundAmount_usd) {
         const refunded = cents(row.refundAmount_usd, 'ledger', line);

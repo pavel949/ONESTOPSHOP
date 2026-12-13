@@ -15,7 +15,9 @@ const projectId = 'demo-bookings51';
 const app = initializeApp({projectId}, 'bookings51');
 const db = getFirestore(app);
 const suffix = crypto.randomUUID().slice(0, 8);
-const origin = 'http://127.0.0.1:3234';
+const port=process.env.BOOKINGS_TEST_PORT||'3234';
+assert.match(port,/^\d{4,5}$/);
+const origin = 'http://127.0.0.1:'+port;
 const clients = [];
 let server, buyer, owner, admin, profile;
 const date = '2032-02-01';
@@ -68,7 +70,7 @@ before(async () => {
   [buyer,owner,admin] = await Promise.all(['buyer','owner','admin'].map(actor));
   await db.doc('admins/'+admin.uid).create({active:true});
   server = spawn(process.execPath,['--import','tsx','server.ts'],{stdio:'inherit',env:{
-    ...process.env,GEMINI_API_KEY:'', LEDGER_PROJECT_ID:projectId, NODE_ENV:'production', PORT:'3234',
+    ...process.env,GEMINI_API_KEY:'', LEDGER_PROJECT_ID:projectId, NODE_ENV:'production', PORT:port,
     PAYMENT_SIGNING_SECRET:crypto.randomUUID(), ALLOW_SIMULATED_PAYMENTS:'false', STRIPE_SECRET_KEY:'', STRIPE_WEBHOOK_SECRET:'',
   }});
   for (let i=0; i<80; i++) {
@@ -414,4 +416,39 @@ test('83 mixed discount is rejected at confirmation for a single service',async(
  await call(admin,'ledger/confirm-transfer',{sessionId,amountUsd:95,currency:'USD',cashReceipt:'DEMO-'+sessionId},409);
  const invoices=await db.collection('invoices').where('paymentReference','==',sessionId).get();
  assert.equal(invoices.docs[0].get('status'),'unpaid');
+});
+
+test('87 remove a single unpaid trip item, release locks and reprice remaining service before payment',async()=>{
+ const provider=listing('adjustService',{name:'Cleaning',category:'cleaning',priceAmount:100});
+ const charter=listing('adjustBoat',{pricePerDay:100,pricePerWeek:650});
+ await db.doc('serviceProviders/'+provider.id).set(provider);
+ await db.doc('charters/'+charter.id).set(charter);
+ const paymentMethod='manager_invoice',promoCode='BUNDLE5';
+ const {sessionId}=await call(buyer,'payments/session',{paymentMethod,amountUsd:200,promoCode});
+ const batch=writeBatch(buyer.store);
+ await buyer.stageBundle(batch,buyer.uid,[provider,charter].map(x=>({id:x.id,grossUsd:100})),10,async(i,bundleLine,discountAmount)=>{
+   const args={bundleLine,discountAmount,paymentMethod,promoCode,paymentReference:sessionId,userId:buyer.uid,profile};
+   if(i===0)await buyer.createServiceOrder({...args,provider,dateScheduled:date});
+   else await buyer.createCharterBooking({...args,charter,startDate:date,durationDays:1});
+ });
+ await batch.commit();
+ const items=(await db.collection('invoices').where('paymentReference','==',sessionId).get()).docs;
+ const boat=items.find(d=>d.get('billingType')==='rental'),service=items.find(d=>d.get('billingType')==='service');
+ const endpoint='ledger/cancel-item',invoiceId=boat.id;
+ await call(owner,endpoint,{invoiceId},409);
+ const preview=await call(buyer,endpoint,{invoiceId});
+ assert.deepEqual([preview.oldTotal,preview.total,preview.discount],[190,100,0]);
+ assert.equal(await locks(boat.get('referenceId')),1);
+ await call(buyer,endpoint,{invoiceId,confirm:'0'.repeat(64)},409);
+ const request={invoiceId,confirm:preview.digest};
+ assert.equal((await call(buyer,endpoint,request)).duplicate,false);
+ assert.equal((await call(buyer,endpoint,request)).duplicate,true);
+ assert.equal(await locks(boat.get('referenceId')),0);
+ assert.equal((await boat.ref.get()).get('cancelledAt')!=null,true);
+ assert.equal((await service.ref.get()).get('amount'),100);
+ const receipt={sessionId,amountUsd:100,currency:'USD',cashReceipt:'DEMO-'+sessionId};
+ await call(admin,'ledger/confirm-transfer',{...receipt,amountUsd:190},409);
+ await call(admin,'ledger/confirm-transfer',receipt);
+ assert.equal((await service.ref.get()).get('status'),'escrow');
+ assert.equal((await boat.ref.get()).get('status'),'unpaid');
 });

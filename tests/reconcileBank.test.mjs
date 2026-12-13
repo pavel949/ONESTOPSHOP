@@ -76,9 +76,20 @@ test('CLI returns 0/1/2, never writes inputs or prints raw identifiers', t => {
 });
 
 test('prior ledger schema and new partial refunds preserve the gross incoming credit',()=>{
- const old=ledger.replace('refundAmount_usd,payoutBlocked,','').replace(',"","",',',');
+ const previous=ledger.split('\r\n').map(line=>line.split(',').filter((_,i)=>i!==17&&i!==18).join(',')).join('\r\n');
+ assert.equal(reconcileBank(previous,good).ok,true);
+ const old=previous.replace('refundAmount_usd,payoutBlocked,','').replace(',"","",',',');
  assert.equal(reconcileBank(old,good).ok,true);
  const adjusted=offlineCsv([{...row,state:'queued',payoutBlocked:true,refundAmount:200,returned:row.received,refundRef:'demo-refund'}]);
  assert.equal(reconcileBank(adjusted,good).ok,true);
  assert.throws(()=>reconcileBank(adjusted.replace('"2.00"','"20.00"'),good));
+});
+
+test('supplier recovery is distinct from the original bank credit and bounded by the customer refund', () => {
+  const refunded = { ...row, state: 'sent', refundAmount: 200, returned: row.received, refundRef: 'demo-refund' };
+  const csv = recovery => offlineCsv([{ ...refunded, ...recovery }]);
+  assert.equal(reconcileBank(csv({ recoveryAmount: 180, recoveryRef: 'supplier-1' }), good).ledgerCents, 1001);
+  assert.throws(() => reconcileBank(csv({ recoveryAmount: 201, recoveryRef: 'supplier-1' }), good));
+  assert.throws(() => reconcileBank(csv({ recoveryAmount: 180 }), good));
+  assert.throws(() => reconcileBank(csv({ recoveryRef: 'supplier-1' }), good));
 });

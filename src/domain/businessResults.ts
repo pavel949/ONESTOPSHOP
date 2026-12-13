@@ -17,6 +17,7 @@ export type Agreement = Pick<
   | 'id'
 >;
 export type Expense = {
+  allocations?: { contractId: string; revision: number; amountCents: number }[];
   id: string;
   date: string;
   paidDate?: string;
@@ -97,23 +98,55 @@ export function results(data: Results, month: string, model: Model | '') {
     (r) => inPeriod(r.date) && (!model || r.mode === model),
   );
   // Keep ambiguous multi-line orders unassigned instead of guessing a contract.
-  const orderIndex = new Map<string, typeof rows[number] | null>();
+  const orderIndex = new Map<string, (typeof rows)[number] | null>();
   for (const row of rows) {
     const id = key(row.orderSource, row.orderId);
     orderIndex.set(id, orderIndex.has(id) ? null : row);
   }
+  const byAgreement = new Map(data.contracts.map((c) => [c.id, c]));
   const costs = data.costs
     .filter((c) => ['approved', 'paid'].includes(c.state) && inPeriod(c.date))
-    .map((c) => {
-      const id = key(c.source,c.refId);
-      const contract = c.refId && orderIndex.has(id)
-        ? orderIndex.get(id)?.contract
-        : resolve(c.source, c.refId, c.date);
-      return { ...c, contract, mode: contract?.mode ?? 'unmatched' };
-    })
+    .flatMap<Expense & { contract: Agreement | undefined; mode: Model }>(
+      (c) => {
+        if (c.allocations?.length) {
+          return c.allocations.map((part) => {
+            const a = byAgreement.get(part.contractId);
+            const contract =
+              a &&
+              a.revision === part.revision &&
+              a.start <= c.date &&
+              c.date <= a.end
+                ? a
+                : undefined;
+            const { allocations, ...cost } = c;
+            return {
+              ...cost,
+              id: c.id + '/' + part.contractId,
+              amountCents: part.amountCents,
+              contract,
+              mode: contract?.mode ?? ('unmatched' as const),
+            };
+          });
+        }
+        const id = key(c.source, c.refId);
+        const contract =
+          c.refId && orderIndex.has(id)
+            ? orderIndex.get(id)?.contract
+            : resolve(c.source, c.refId, c.date);
+        return { ...c, contract, mode: contract?.mode ?? 'unmatched' };
+      },
+    )
     .filter((c) => !model || c.mode === model);
   const income = lines.reduce((sum, r) => add(sum, r.fee), 0);
   const out = costs.reduce((sum, c) => add(sum, c.amountCents), 0);
+  const byChannel = new Map(
+    rows.map((r) => [r.orderSource + '_' + r.orderId, r.mode]),
+  );
+  const partnerExpense = (data.report.agents?.shares ?? [])
+    .filter(
+      (s) => inPeriod(s.date) && (!model || byChannel.get(s.key) === model),
+    )
+    .reduce((sum, s) => add(sum, s.amount), 0);
   const due = data.report.direct.dueUsd;
   const failures = rows.filter((r) => r.review || (r.earned && !r.date));
   const excluded = failures.length + data.report.unassignedCount;
@@ -123,6 +156,11 @@ export function results(data: Results, month: string, model: Model | '') {
     income,
     out,
     margin: add(income, -out),
+    partnerExpense,
+    afterPartners:
+      excluded || data.report.agents?.errors.length || !data.report.agents
+        ? null
+        : add(add(income, -out), -partnerExpense),
     excluded,
     failures,
     due,

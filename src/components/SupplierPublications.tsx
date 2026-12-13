@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { db } from '../firebase';
 import { useLanguage } from '../i18n';
 import type { ApprovalStatus, CatalogOffering, ServiceProvider } from '../types';
-import { changePublication, supplierCollection, type PublicationAction, type SupplierListing } from '../services/supplierPublication';
+import { archivePublications, changePublication, supplierCollection, type PublicationAction, type SupplierListing } from '../services/supplierPublication';
 
 type Props = {
   uid: string;
@@ -25,15 +25,36 @@ export default function SupplierPublications({ uid, admin, providers, offerings,
   const [draft, setDraft] = useState<SupplierListing>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [archive,setArchive]=useState<SupplierListing[]>([]);
+  const sameRow=(a:SupplierListing,b:SupplierListing)=>a.id===b.id && supplierCollection(a)===supplierCollection(b);
   const labels = {
     pending: t('На модерации', 'Pending review'),
     approved: t('Одобрено', 'Approved'),
     rejected: t('Снято или отклонено', 'Withdrawn or rejected'),
   };
-  const own = [...providers, ...offerings].filter(row => admin || row.ownerId === uid);
+  const own: SupplierListing[] = [...providers, ...offerings].filter(row => admin || row.ownerId === uid);
   const query = search.trim().toLowerCase();
   const results = own.filter(row => (!status || row.approvalStatus === status) &&
     [title(row), row.id, row.destinationId, row.ownerId].some(value => value?.toLowerCase().includes(query)));
+
+  async function withdrawSelected() {
+    if (!admin || busy || !archive.length) return;
+    const list=archive.map(r=>title(r)+' · '+r.id).join('\n');
+    if (!window.confirm(t('Снять выбранные предложения с публикации? Заказы сохранятся. Для возврата понадобится повторная проверка.',
+      'Withdraw selected listings? Existing orders remain. Republishing requires review.')+'\n'+archive[0].destinationId+' · '+archive[0].ownerId+'\n'+list)) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      await archivePublications(db,archive);
+      const done=t('Снято с публикации','Withdrawn')+' · '+archive.length;
+      setMessage(done);
+      try { await refresh(); }
+      catch { setMessage(done+' · '+t('Обновите страницу.','Reload the page.')); }
+    } catch {
+      setMessage(t('Не удалось подтвердить снятие. Обновите список и проверьте права и статус каждой записи.',
+        'Withdrawal not confirmed. Refresh and check your permissions and the status of each listing.'));
+    } finally { setArchive([]); setBusy(false); }
+  }
 
   async function run(row: SupplierListing, action: PublicationAction) {
     if (busy) return;
@@ -68,20 +89,32 @@ export default function SupplierPublications({ uid, admin, providers, offerings,
         : t('Мои услуги и программы', 'My services and experiences')} ({results.length})</h3>
       <div className="flex flex-wrap gap-2">
         <select aria-label={t('Статус публикации', 'Publication status')} className={field} value={status} disabled={busy || !!draft}
-          onChange={e => { setStatus(e.target.value as ApprovalStatus | ''); setLimit(pageSize); }}>
+          onChange={e => { setArchive([]); setStatus(e.target.value as ApprovalStatus | ''); setLimit(pageSize); }}>
           <option value="">{t('Все статусы', 'All statuses')}</option>
           {Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select>
         <input type="search" className={field} placeholder={t('Название, ID, локация', 'Title, ID, destination')}
           aria-label={t('Найти предложение', 'Find listing')} value={search} disabled={busy || !!draft}
-          onChange={e => { setSearch(e.target.value); setLimit(pageSize); }} />
+          onChange={e => { setArchive([]); setSearch(e.target.value); setLimit(pageSize); }} />
         <button className={button} type="button" disabled={busy || !!draft} onClick={async () => {
           setBusy(true);
-          try { await refresh(); setMessage(''); setDraft(undefined); }
+          try { setArchive([]); await refresh(); setMessage(''); setDraft(undefined); }
           catch { setMessage(t('Список недоступен.', 'Listings unavailable.')); }
           finally { setBusy(false); }
         }}>{t('Обновить', 'Refresh')}</button>
       </div>
+      {admin && (archive.length>0 || results.some(r=>r.approvalStatus==='approved')) && (
+        <div className="space-y-2">
+          <p>{t('Для массового снятия отметьте до 15 опубликованных предложений одного поставщика в одном регионе.',
+            'Select up to 15 published listings for one supplier and region to withdraw together.')}</p>
+          <button type="button" disabled={busy || !archive.length} className={button} onClick={withdrawSelected}>
+            {t('Снять выбранные с публикации','Withdraw selected listings')} ({archive.length})
+          </button>
+          {!!archive.length && <button type="button" disabled={busy} className={button} onClick={()=>setArchive([])}>
+            {t('Сбросить выбор','Clear selection')}
+          </button>}
+        </div>
+      )}
       {message && <p role="status">{message}</p>}
       {!admin && <p className="text-xs text-slate-600">{t(
         'Для изменения опубликованного предложения попросите администратора снять его с публикации. После исправления снятой записи запросите повторную проверку.',
@@ -89,12 +122,21 @@ export default function SupplierPublications({ uid, admin, providers, offerings,
       {!results.length && <p>{t('Предложений по этим условиям нет.', 'No matching listings.')}</p>}
       {results.slice(0, limit).map(row => {
         const provider = 'name' in row;
+        const selected=archive.some(r=>sameRow(r,row));
+        const eligible=!archive.length || (archive[0].ownerId===row.ownerId && archive[0].destinationId===row.destinationId);
         const pending = row.approvalStatus === 'pending';
         const live = row.approvalStatus === 'approved';
         const editing = draft && draft.id === row.id && supplierCollection(draft) === supplierCollection(row);
         return (
           <article key={supplierCollection(row) + row.id} className="space-y-2 border-t pt-3 [overflow-wrap:anywhere]">
             <div>
+              {admin && live && (
+                <label className="min-h-11 flex items-center gap-2">
+                  <input type="checkbox" checked={selected} disabled={busy || (!selected && (!eligible || archive.length>=15 || !row.updatedAt))}
+                    onChange={e=>setArchive(e.target.checked ? [...archive,row] : archive.filter(r=>!sameRow(r,row)))}/>
+                  {t('Снять с публикации','Withdraw')} · {title(row)}
+                </label>
+              )}
               <strong>{title(row)}</strong>
               <p>{labels[row.approvalStatus]} · {row.destinationId} · {provider ? row.category : row.subcategory}
                 {' · '}{row.priceAmount} USD · {provider ? row.priceRate : row.pricingUnit}</p>
@@ -106,10 +148,10 @@ export default function SupplierPublications({ uid, admin, providers, offerings,
             )}
             {admin ? (
               <div className="flex flex-wrap gap-2">
-                {pending && <button type="button" disabled={busy} className={button} onClick={() => run(row, { type: 'approve' })}>
+                {pending && <button type="button" disabled={busy || !!archive.length} className={button} onClick={() => run(row, { type: 'approve' })}>
                   {provider ? 'Verify & Publish' : t('Одобрить и опубликовать', 'Approve and publish')}
                 </button>}
-                <button type="button" disabled={busy} className={button}
+                <button type="button" disabled={busy || !!archive.length} className={button}
                   onClick={() => run(row, { type: pending ? 'reject' : live ? 'withdraw' : 'resubmit' })}>
                   {pending ? t('Отклонить', 'Reject') : live ? t('Снять с публикации', 'Withdraw listing') : t('Вернуть на проверку', 'Return for review')}
                 </button>

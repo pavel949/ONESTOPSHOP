@@ -1,3 +1,4 @@
+import {slotInvoice} from './slotInvoice87';
 import {touchPattern} from '../src/domain/attribution';
 import { slotGroup } from './physicalCalendar';
 import { isDeliveryPoint } from '../src/domain/deliveryPoint';
@@ -33,6 +34,24 @@ class SlotError extends Error {
 }
 function check(ok: unknown, status = 400): asserts ok {
   if (!ok) throw new SlotError(status);
+}
+type Ingredient={name:string;per:number;free:number};
+function recipe(input:unknown):Ingredient[]{
+  check(Array.isArray(input)&&input.length<=16);
+  const names=new Set<string>();
+  return input.map(x=>{
+    check(x && text(x.name,60,1)&&!names.has(x.name.trim().toLowerCase())&&
+      Number.isSafeInteger(x.per)&&x.per>0&&x.per<=10000&&Number.isSafeInteger(x.free)&&x.free>=0&&x.free<=100000000);
+    names.add(x.name.trim().toLowerCase());
+    return {name:x.name.trim(),per:x.per,free:x.free};
+  });
+}
+function adjustParts(parts:Ingredient[],delta:number){
+  return parts.map(p=>{
+    const free=p.free+delta*p.per;
+    check(Number.isSafeInteger(free)&&free>=0,409);
+    return {...p,free};
+  });
 }
 function parseResources(rows: Resource[], limit: number) {
   check(Array.isArray(rows) && rows.length <= 24);
@@ -95,6 +114,9 @@ export async function slotCommand(
   const threads = db.collection('enquiries');
   return db.runTransaction(async (tx) => {
     // Incidents never move funds or mark a customer as having acknowledged delivery.
+    if (action==='invoices'||action==='link') {
+      return slotInvoice(db,tx,uid,body.id,body.invoiceId,action==='link',check);
+    }
     // A restaurant bill is evidence of on-site spend, never money received by the platform.
     if (action === 'bill') {
       const {id,step,revision} = body;
@@ -148,7 +170,7 @@ export async function slotCommand(
           check(r.destinationId === body.destination && r.status === 'disputed', 409);
           return {
             id: s.id, title: r.title, date: r.date, hour: r.hour, zone: r.zone,
-            revision: r.incidentRevision, enquiryId: r.enquiryId, orderId: r.orderId,
+            revision: r.incidentRevision, enquiryId: r.enquiryId, orderId: r.orderId, invoiceId:r.invoiceId,ticketId:r.ticketId,
             supplier: r.supplierReport, customer: r.customerReport,
           };
         }),
@@ -301,7 +323,14 @@ export async function slotCommand(
         const inv = await tx.get(stock.doc(row.stockKey));
         check(inv.exists && inv.get('ownerId')===row.ownerId && inv.get('listingId')===row.listingId &&
           Number.isSafeInteger(inv.get('available')+row.quantity),409);
-        tx.update(inv.ref,{available:FieldValue.increment(row.quantity),version:FieldValue.increment(1)});
+        const current:Ingredient[]=inv.get('parts')??[];
+        const parts=current.map(p=>{
+          const before=(row.parts??[]).find((x:Ingredient)=>x.name===p.name);
+          const free=p.free+(before?.per??0)*row.quantity;
+          check(Number.isSafeInteger(free)&&free>=0,409);
+          return {...p,free};
+        });
+        tx.update(inv.ref,{available:FieldValue.increment(row.quantity),version:FieldValue.increment(1),parts});
         tx.create(inv.ref.collection('events').doc('cancel_'+ref.id),{by:uid,delta:row.quantity,at:stamp()});
       }
       if (lock.get('used') === row.units) tx.delete(lock.ref);
@@ -351,7 +380,7 @@ export async function slotCommand(
         reservations: rows.map(
           ({
             id,
-            kind, supplierReport, customerReport, decision, substitution, ownerId, visitBill, buyerId, fulfilledBy,
+            kind, supplierReport, customerReport, decision, substitution, ownerId, visitBill, buyerId, fulfilledBy, invoiceId, ticketId,
             date,
             hour,
             resourceId,
@@ -367,7 +396,7 @@ export async function slotCommand(
             zone,
           }) => ({
             id,
-            kind, decision, substitution,
+            kind, decision, substitution, invoiceId, ticketId,
             ...(kind==='restaurant'&&status==='completed'&&fulfilledBy===ownerId?{
               billRole:uid===buyerId?'customer':uid===ownerId?'supplier':admin?'admin':null,
               ...(visitBill?{bill:{state:visitBill.state,revision:visitBill.revision,satang:visitBill.satang}}:{})
@@ -436,15 +465,22 @@ export async function slotCommand(
     );
     const stockRef=stock.doc(hash(pool,key));
     const inventory=flower?(await tx.get(stockRef)).data():undefined;
+    const parts:Ingredient[]=inventory?.parts??[];
+    const freeBouquets=Math.min(inventory?.available??100,...parts.map(p=>Math.floor(p.free/p.per)));
     const manageStock=flower && (admin || (uid===ownerId && !listing.managedByInHouseTeam));
     if (action==='stock') {
       check(manageStock && (uid===ownerId || await isLedgerAdmin(user,tx)),403);
       check(Number.isSafeInteger(quantity)&&quantity>=0&&quantity<=1000000&&text(body.note,160,3));
       check(version===(inventory?.version??0),409);
+      const nextParts=recipe(body.parts===undefined&&!parts.length ? [] : body.parts);
+      const active=await tx.get(bookings.where('activeKey','==',key));
+      if(active.docs.some(d=>d.get('parts')?.length)) {
+        check(parts.every(p=>nextParts.some(n=>n.name===p.name)),409);
+      }
       const next=version+1;
-      tx.set(stockRef,{ownerId,listingId,source,destinationId,version:next,available:quantity,updatedAt:stamp()});
+      tx.set(stockRef,{ownerId,listingId,source,destinationId,version:next,available:quantity,parts:nextParts,updatedAt:stamp()});
       tx.create(stockRef.collection('events').doc('count_'+next),{by:uid,previous:inventory?.available??null,
-        available:quantity,note:body.note.trim(),at:stamp()});
+        available:quantity,parts:nextParts,previousParts:parts,note:body.note.trim(),at:stamp()});
       return {version:next};
     }
     const current = config.data();
@@ -526,11 +562,11 @@ export async function slotCommand(
         .map(({ r, h }) => ({
           resourceId: r.id,
           hour: h,
-          remaining: Math.max(0,Math.min(inventory?.available??r.capacity, r.capacity - lockSet(r.id,h).reduce((n,ref)=>n+(used.get(ref.id)??0),0))),
+          remaining: Math.max(0,Math.min(freeBouquets, r.capacity - lockSet(r.id,h).reduce((n,ref)=>n+(used.get(ref.id)??0),0))),
         }))
         .filter((s) => s.remaining > 0);
       return { resources, slots, zone, version: revision,
-        ...(manageStock?{stock:{available:inventory?.available??null,version:inventory?.version??0}}:{}) };
+        ...(manageStock?{stock:{available:inventory?.available??null,version:inventory?.version??0,...(parts.length?{parts}:{})}}:{}) };
     }
     check(
       action === 'reserve' &&
@@ -665,7 +701,7 @@ export async function slotCommand(
     }
     if (inventory) {
       check(Number.isSafeInteger(inventory.available)&&inventory.available>=quantity,409);
-      tx.update(stockRef,{available:FieldValue.increment(-quantity),version:FieldValue.increment(1)});
+      tx.update(stockRef,{available:FieldValue.increment(-quantity),version:FieldValue.increment(1),parts:adjustParts(parts,-quantity)});
       tx.create(stockRef.collection('events').doc('reserve_'+id),{by:uid,delta:-quantity,at:stamp()});
     }
     const shared = groups.get(r.id);
@@ -685,7 +721,7 @@ export async function slotCommand(
       ...(typeof body.touch==='string'&&touchPattern.test(body.touch)?{touch:body.touch}:{}),
       id,
       kind:table?'restaurant':flower?'flowers':'service',
-      ...(inventory?{stockKey:stockRef.id}:{}),
+      ...(inventory?{stockKey:stockRef.id,parts:parts.map(({name,per})=>({name,per}))}:{}),
       activeKey: key,
       buyerKey: hash(key, uid),
       dayKey,

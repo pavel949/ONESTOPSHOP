@@ -1,3 +1,5 @@
+import { GuideContact } from './GuideContact';
+export { GuideContact };
 import React, { useState, useRef, useEffect } from 'react';
 import {
   ArrowUpRight,
@@ -522,22 +524,6 @@ function ProfileFields({ item }: { item: BangCard }) {
   );
 }
 
-type GuideMessage = {
-  enquiryType: 'property_question' | 'experience_enquiry' | 'service_enquiry';
-  subjectTitle: string;
-  message: string;
-  propertyId?: string;
-  serviceId?: string;
-};
-export const GuideContact = React.createContext<{
-  linkedProject?: (
-    id: string,
-  ) => { propertyId: string; completed: boolean } | undefined;
-  openProject?: (pid: string) => void;
-  authenticated: boolean;
-  signIn: () => Promise<void>;
-  send: (params: GuideMessage) => Promise<void>;
-} | null>(null);
 function GuideRequest({ item }: { item: BangCard }) {
   const contact = React.useContext(GuideContact);
   const { t } = useLanguage();

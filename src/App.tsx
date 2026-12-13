@@ -1,8 +1,6 @@
 import { projectForMarket } from './domain/projectInventory';
 import type { DeliveryPoint } from './domain/deliveryPoint';
-import {DemoMarket} from './components/Showcase';
-import {GuideContact} from './components/BangGuide';
-import {ReferenceImport} from './components/ReferenceImport';
+import {GuideContact} from './components/GuideContact';
 import {ShelfProvider} from './components/Shelf';
 import { searchForNewPage } from './domain/heroNavigation';
 import { experienceVertical, saleProject, serviceOfferings, uniqueProviders } from './domain/market';
@@ -174,6 +172,8 @@ import {
   AdminKycReviewItem,
 } from './types';
 
+const DemoMarket = lazy(() => import('./components/Showcase').then(m=>({default:m.DemoMarket})));
+const ReferenceImport = lazy(() => import('./components/ReferenceImport').then(m=>({default:m.ReferenceImport})));
 const OperatorTasks = lazy(()=>import('./components/BusinessTasks'))
 const EmployeeDesk = lazy(()=>import('./components/StaffAccess').then(m=>({default:m.EmployeeDesk})))
 const IslandLibrary = lazy(() => import('./components/IslandLibrary'));

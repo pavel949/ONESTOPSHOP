@@ -71,6 +71,7 @@ export default function DirectDesk({ role, account }: { role: DirectRole; accoun
   const depositLabels = {
     depositHeld: t('У поставщиков сейчас', 'Currently held by suppliers'),
     depositReceived: t('Получено за период', 'Received in period'),
+    depositRetained: t('Удержания за вычетом возвратов', 'Net deductions'),
     depositReturned: t('Возвращено за период', 'Returned in period'),
   };
   const download = () => {

@@ -1,0 +1,55 @@
+== npm run lint ==
+PASS
+== npm run build, node scripts/launch85.mjs --template ==
+PASS template
+PASS Firebase manifest
+PASS text PDF tools
+PASS current API build
+PASS current client build
+== npm run test:domain ==
+ℹ tests 233
+ℹ pass 233
+ℹ fail 0
+ℹ skipped 0
+== npm run test:server ==
+ℹ tests 67
+ℹ pass 67
+ℹ fail 0
+ℹ skipped 0
+== npm run test:search ==
+ℹ tests 143
+ℹ pass 143
+ℹ fail 0
+ℹ skipped 0
+== tests/bookings51.test.mjs ==
+ℹ tests 24
+ℹ pass 24
+ℹ fail 0
+ℹ skipped 0
+== tests/release76.mjs ==
+PASS built dining 5
+PASS built flowers 6
+PASS built homes 8
+== tests/layout86.mjs ==
+PASS layout 48
+== tests/acceptance84.mjs ==
+PASS campaign click, CRM lead replay, customer, provider and unpaid order
+PASS customer cannot collect, wrong amounts refused, receipt and payout retries, supplier fulfilment, guest release, USD 100 - 88 = 12
+PASS owner UI links lead and order, 12.5% agent share, USD 10.50 remaining, 360/1440 px
+PASS synthetic USD statement matched, one cent discrepancy detected, current period closure refused
+PASS mobile agent payment, missing withdrawal detected, three lines reconciled, USD 10.50 net
+== tests/offline.test.ts ==
+ℹ tests 10
+ℹ pass 10
+ℹ fail 0
+ℹ skipped 0
+== basket 87 ==
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+ℹ skipped 0
+== demo-onestop Auth + Firestore, businessCosts81, businessReport81, journey82 ==
+ℹ tests 4
+ℹ pass 4
+ℹ fail 0
+ℹ skipped 0

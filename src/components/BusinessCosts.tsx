@@ -67,6 +67,19 @@ function Journal({
   accountant?: boolean;
   key?: string;
 }) {
+  const [agreements, load] = useState<
+    {
+      id: string;
+      title: string;
+      reference: string;
+      revision: number;
+      start: string;
+      end: string;
+    }[]
+  >([]);
+  const [parts, split] = useState<
+    { contractId: string; revision: number; usd: string }[]
+  >([]);
   const [rows, setRows] = useState<Cost[]>([]),
     [state, filter] = useState(''),
     [query, find] = useState(''),
@@ -131,6 +144,7 @@ function Journal({
         );
       const resultData = await result.json();
       setRows(resultData.rows);
+      load(resultData.agreements ?? []);
       periods(resultData.closed || []);
       permit(!!resultData.canClose);
       if (body) say('Изменения сохранены.');
@@ -219,10 +233,14 @@ function Journal({
                 {
                   action: 'submit',
                   refId: '',
+                  ...(scope === 'general' && parts.length
+                    ? { allocations: parts }
+                    : {}),
                   ...Object.fromEntries(new FormData(form)),
                 },
                 () => {
                   form.reset();
+                  split([]);
                   choose('general');
                 },
               );
@@ -272,11 +290,134 @@ function Journal({
                 className={field}
                 name="source"
                 value={scope}
-                onChange={(e) => choose(e.target.value)}
+                onChange={(e) => {
+                  choose(e.target.value);
+                  split([]);
+                }}
               >
                 {options(sources)}
               </select>
             </label>
+            {scope === 'general' && agreements.length >= 2 && (
+              <div className="sm:col-span-2 space-y-2">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={!!parts.length}
+                    onChange={(e) =>
+                      split(
+                        e.target.checked
+                          ? Array.from({ length: 2 }, () => ({
+                              contractId: '',
+                              revision: 0,
+                              usd: '',
+                            }))
+                          : [],
+                      )
+                    }
+                  />{' '}
+                  Разделить расход между договорами недвижимости
+                </label>
+                {parts.map((part, i) => (
+                  <div key={i} className="grid gap-2 sm:grid-cols-2">
+                    <label>
+                      Договор {i + 1}
+                      <select
+                        required
+                        className={field}
+                        value={part.contractId}
+                        onChange={(e) => {
+                          const a = agreements.find(
+                            (x) => x.id === e.target.value,
+                          );
+                          split(
+                            parts.map((x, k) =>
+                              k === i
+                                ? {
+                                    ...x,
+                                    contractId: a?.id || '',
+                                    revision: a?.revision || 0,
+                                  }
+                                : x,
+                            ),
+                          );
+                        }}
+                      >
+                        <option value="">Выберите договор</option>
+                        {agreements.map((a) => (
+                          <option
+                            value={a.id}
+                            key={a.id}
+                            disabled={parts.some(
+                              (x, k) => i !== k && x.contractId === a.id,
+                            )}
+                          >
+                            {a.title} · {a.reference} · {a.start} — {a.end}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Доля {i + 1}, USD
+                      <input
+                        required
+                        className={field}
+                        inputMode="decimal"
+                        value={part.usd}
+                        onChange={(e) =>
+                          split(
+                            parts.map((x, k) =>
+                              k === i
+                                ? {
+                                    ...x,
+                                    usd: e.target.value.replace(',', '.'),
+                                  }
+                                : x,
+                            ),
+                          )
+                        }
+                      />
+                    </label>
+                    {parts.length > 2 && (
+                      <button
+                        type="button"
+                        onClick={() => split(parts.filter((_, k) => k !== i))}
+                      >
+                        Убрать долю {i + 1}
+                      </button>
+                    )}
+                  </div>
+                ))}
+                {!!parts.length && (
+                  <>
+                    <p>
+                      Распределено{' '}
+                      {(
+                        parts.reduce(
+                          (s, p) => s + Math.round(Number(p.usd) * 100 || 0),
+                          0,
+                        ) / 100
+                      ).toFixed(2)}{' '}
+                      USD. Укажите основание распределения в назначении расхода.
+                    </p>
+                    {parts.length < Math.min(20, agreements.length) && (
+                      <button
+                        type="button"
+                        className={button}
+                        onClick={() =>
+                          split([
+                            ...parts,
+                            { contractId: '', revision: 0, usd: '' },
+                          ])
+                        }
+                      >
+                        Добавить договор
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
             {scope !== 'general' && (
               <label>
                 ID исходной записи
@@ -367,6 +508,14 @@ function Journal({
               <p>
                 {sources[c.source]} {c.refId}
               </p>
+              {c.allocations?.map((a) => (
+                <p key={a.contractId}>
+                  {agreements.find(
+                    (x) => x.id === a.contractId && x.revision === a.revision,
+                  )?.reference || a.contractId}{' '}
+                  · версия {a.revision} · {(a.amountCents / 100).toFixed(2)} USD
+                </p>
+              ))}
               {c.paymentRef && (
                 <p>
                   Платёж {c.paymentRef} · {c.paidDate}

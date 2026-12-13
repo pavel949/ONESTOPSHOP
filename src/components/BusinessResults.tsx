@@ -1,3 +1,4 @@
+import {AgentPayments87} from "./AgentPayments87";
 import {CashCheck} from './CashCheck';
 import {PropertyReview} from './PropertyReview';
 import {JourneyDesk} from './Journey';
@@ -77,7 +78,7 @@ export default function BusinessResults({
         </button>
       </div>
       {data && data.report.destination === destination && (
-        <><CashCheck key={data.report.asOf} destination={destination}/><JourneyDesk key={data.report.asOf} data={data}/><PropertyReview data={data}/><Summary data={data} go={go} /></>
+        <><AgentPayments87 key={"agent-"+data.report.asOf} report={data.report} refresh={()=>update(n=>n+1)}/><CashCheck key={data.report.asOf} destination={destination}/><JourneyDesk key={data.report.asOf} data={data}/><PropertyReview data={data}/><Summary data={data} go={go} /></>
       )}
     </section>
   );
@@ -205,13 +206,15 @@ function Summary({ data, go }: { data: Results; go: Go }) {
           [
             ['Начислено комиссий', view.income],
             ['Принято расходов', view.out],
-            ['Разница', view.margin],
+            ['Разница до вознаграждений посредникам', view.margin],
+            ['Начислено агентам и туроператорам', view.partnerExpense],
+            ['После вознаграждений до налогов', view.afterPartners],
           ] as const
         ).map(([k, v]) => (
           <div key={k} className="flex flex-wrap gap-2 justify-between">
             <dt>{k}</dt>
             <dd className="font-semibold tabular-nums">
-              {invoiceUsd(v / 100)}
+              {v===null?'Требуется сверка':invoiceUsd(v / 100)}
             </dd>
           </div>
         ))}
@@ -220,7 +223,7 @@ function Summary({ data, go }: { data: Results; go: Go }) {
         Предварительный результат по комиссиям. Включены одобренные и оплаченные
         расходы по дате документа. Месяц комиссии определяется датой признания в
         UTC. Сторно исключает исходное начисление. Доход собственника от аренды
-        и стоимость актива отдельно не признаются.
+        и стоимость актива отдельно не признаются. Вознаграждения посредников учитываются по месяцу начисления. Не дублируйте их в расходах. Для сверки движений по месяцам откройте отчёт сверки.
       </p>
       <p>
         Модель работы определяется действующим на дату операции договором. Общие

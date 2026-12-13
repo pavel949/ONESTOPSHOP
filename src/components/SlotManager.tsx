@@ -230,6 +230,7 @@ export function SlotManager({
                   <DeliveryPointLink point={b.deliveryPoint} />
                   <p>{b.notes}</p>
                   <BouquetChange row={b} supplier disabled={busy||dirty} saved={()=>reload(x=>x+1)} ended={date<today||(date===today&&b.hour<currentHour)}/>
+                  {b.invoiceId && <p>{t("Связанный счёт","Linked invoice")} · {b.invoiceId}</p>}
                   <VisitBill row={b} disabled={busy||dirty} saved={()=>reload(x=>x+1)}/>
                   <SlotIssue row={b} supplier disabled={busy||dirty} saved={()=>reload(x=>x+1)} started={date<today||(date===today&&b.hour<=currentHour)} ended={date<today||(date===today&&b.hour<currentHour)}/>
                   {incidentState(b.status)?null:b.status === 'completed' ? t('Клиент подтвердил получение', 'Confirmed by customer') :

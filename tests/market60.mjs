@@ -19,7 +19,27 @@ try {
       await p.locator('main').waitFor();
       await p.locator('main header h1').first().waitFor();
 
-      if(state==="empty")await p.getByText(/пока нет опубликованных/).waitFor().catch(async err=>{console.log(tab,await p.locator("main").innerText().then(t=>t.slice(0,500)));throw err});
+      if(state==='empty'){
+        // Phuket has a public enquiry directory even when there are no suppliers.
+        if(tab==='services'){
+          const directory=p.locator('[data-phuket-directory]');
+          await directory.getByRole('heading',{name:/Услуги на Пхукете по заявке/}).waitFor();
+          await directory.getByText(/Цены указаны для ориентира/).waitFor();
+          assert.ok(await directory.locator('[data-service-reference]').count()>0);
+          assert.equal(await directory.getByRole('button',{name:/Забронировать|Оплатить/}).count(),0);
+          await directory.getByRole('button',{name:'Уточнить условия'}).first().waitFor();
+          const field=p.getByPlaceholder(/Найти услугу/);
+          await field.fill('NoSuchListing61');
+          await p.getByText(/нет услуг по вашему запросу/).waitFor();
+          await p.getByRole('button',{name:'Показать все услуги'}).click();
+          await directory.waitFor();
+          assert.equal(await field.inputValue(),'');
+        }else{
+          await p.getByText(/Пока нет предложений поставщиков в этом разделе/).waitFor();
+          if(tab==='experiences')await p.getByText(/пока нет опубликованных/).waitFor();
+        }
+        assert.equal(await p.getByText(/^(Legal|Rental|Kayak|Assignment) QA$/).count(),0);
+      }
       else await p.getByText(({services:"Legal QA",stays:"Rental QA",experiences:"Kayak QA",investments:"Assignment QA"})[tab],{exact:true}).first().waitFor();
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       console.log('PASS',tab,state);
@@ -45,6 +65,7 @@ try {
         if(tab==='services'){
           await tap(/Визы/);
           await card.waitFor({state:'hidden'});
+          if(!await tree.getByRole('button',{name:'Юристы',exact:true}).count())await tap(/Все категории/);
           await tap(/Юристы/);
           await tap(/Юридическая помощь/);
           await tap(/Консультация юриста/);
@@ -55,7 +76,7 @@ try {
           await tap(/Программа/);
         }
         await card.waitFor();
-        await p.getByRole('button',{name:/В избранное ·/}).first().tap();
+        await p.getByRole('button',{name:'В избранное · '+title,exact:true}).first().tap();
         await p.getByRole('button',{name:'Избранное',exact:true}).tap();
         await card.waitFor();
         await p.getByRole('button',{name:'Избранное',exact:true}).tap();
@@ -132,6 +153,7 @@ try {
     await p.getByRole('heading',{name:'Рекомендуем вам'}).waitFor();
     await p.screenshot({path:'/tmp/market60/picks63.png',fullPage:true,animations:'disabled'});
     const tree=p.getByRole('navigation',{name:'Каталог предложений'});
+    if(!await tree.getByRole('button',{name:'Ремонт',exact:true}).count()) await tree.getByRole('button',{name:/Все категории/}).tap();
     for(const name of ['Ремонт','Кондиционеры','Ремонт кондиционеров']){
       await tree.getByRole('button',{name,exact:true}).tap();
     }

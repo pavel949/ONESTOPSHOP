@@ -172,6 +172,60 @@ it('authenticated journal, duplicate bills, approval, settlement, cancellation, 
     3,
   );
   assert.equal((await call()).status, 200);
+  await db.doc('destinations/phuket').set({ active: true }, { merge: true });
+  for (const key of ['a', 'b'])
+    await db
+      .doc('businessContracts/' + key)
+      .set({
+        assetSource: 'stays',
+        revision: 1,
+        start: '2025-01-01',
+        end: '2025-12-31',
+        destinationId: 'phuket',
+        state: 'active',
+      });
+  const splitBill = {
+    ...draft,
+    receipt: 'split-87',
+    source: 'general',
+    refId: '',
+    allocations: [
+      { contractId: 'a', revision: 1, usd: '23.45' },
+      { contractId: 'b', revision: 1, usd: '100' },
+    ],
+  };
+  for (const diff of [{ contractId: 'a' }, { revision: 2 }, { usd: '99.99' }])
+    assert.equal(
+      (
+        await call({
+          ...splitBill,
+          allocations: [
+            splitBill.allocations[0],
+            { ...splitBill.allocations[1], ...diff },
+          ],
+        })
+      ).status,
+      409,
+    );
+  const saved = await call(splitBill);
+  assert.equal(saved.status, 200);
+  const bill = await saved.json();
+  assert.deepEqual(
+    bill.allocations.map((x: { amountCents: number }) => x.amountCents),
+    [2345, 10000],
+  );
+  await db.doc('businessContracts/b').update({ revision: 2 });
+  assert.equal(
+    (
+      await call({
+        action: 'approve',
+        id: bill.id,
+        version: 1,
+        destinationId: 'phuket',
+      })
+    ).status,
+    409,
+  );
   await db.doc('businessCosts/' + id).update({ amountCents: 1 });
   assert.equal((await call()).status, 409);
   await db.doc('admins/' + user.uid).update({ active: false });

@@ -35,6 +35,7 @@ it('reports receipts by UTC month and debt as of now, without counting the claim
     depositHeld: 0,
     depositReceived: 0,
     depositReturned: 0,
+    depositRetained: 0,
     depositMismatches: 0,
   });
   assert.deepEqual(directTotals([row], '2026-02', now), {
@@ -49,6 +50,7 @@ it('reports receipts by UTC month and debt as of now, without counting the claim
     depositHeld: 0,
     depositReceived: 0,
     depositReturned: 0,
+    depositRetained: 0,
     depositMismatches: 0,
   });
   assert.equal(directTotals([row], '', Date.parse(row.dueAt!) - 1).late, 0);
@@ -184,4 +186,19 @@ it('rentals without a deposit do not create synthetic deposit events', () => {
   assert.equal(directTotals([free]).excluded, 0);
   assert.equal(directTotals([free]).depositReceived, 0);
   assert.doesNotMatch(directCsv([free]), /"deposit_received"/);
+});
+
+it('87 a later full refund reverses only the withheld part in the new period',()=>{
+ const inspect={at:feb,signedAt:feb,km:5,fuel:90,condition:'scratch',photoHash:'synthetic'};
+ const vehicle:DirectOrder={...separate,rentalKind:'vehicle',pickup:inspect,dropoff:inspect,
+   deduction:{cents:505,reason:'Repair ABC-123',proposedAt:feb,acceptedAt:feb},
+   retainedCents:505,status:'refunded',refundedAt:'2026-03-02T00:00:00Z',refundedTotalUsd:105.05,retainedRefundReference:'REF-02'};
+ const february=directTotals([vehicle],'2026-02');
+ const march=directTotals([vehicle],'2026-03');
+ assert.deepEqual([february.depositReturned,february.depositRetained,february.earned],[24495,505,0]);
+ assert.deepEqual([march.depositReturned,march.depositRetained,march.returned,march.earned],[505,-505,10000,0]);
+ const [header,...events]=directCsv([vehicle]).split('\r\n').map(row=>row.split(','));
+ assert.equal(events.find(e=>e[2]==='"retention_reversed"')?.[header.indexOf('deposit_retained_usd')],'"-5.05"');
+ for(const corrupt of [{retainedCents:510},{retainedRefundReference:'DEP-01'},{deduction:undefined},{refundedTotalUsd:100}])
+   assert.equal(directTotals([{...vehicle,...corrupt}]).depositMismatches,1);
 });

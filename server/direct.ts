@@ -17,6 +17,9 @@ export function commissionDays() {
   return Number.isInteger(days) && days > 0 && days <= 365 ? days : 0;
 }
 const messages: Record<DirectAction, [string, string]> = {
+  proposeDeduction: ['Проверьте предложение об удержании из залога','Review a proposed deposit deduction'],
+  acceptDeduction: ['Клиент согласовал удержание','Customer agreed to the deduction'],
+  declineDeduction: ['Клиент отклонил удержание','Customer declined the deduction'],
   crew: ['Экипаж обновлён', 'Crew updated'],
   inspect: ['Проверьте акт осмотра транспорта', 'Review the vehicle inspection'],
   signInspection: ['Клиент подтвердил акт осмотра', 'Inspection acknowledged'],
@@ -55,7 +58,7 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
   const reference = paymentReference(cmd.reference);
   const reason = typeof cmd.reason === 'string' ? cmd.reason.trim() : '';
   const money = monetary.includes(action);
-  const explain = ['incident', 'dispute', 'resolve', 'reject', 'cancel'].includes(action);
+  const explain = ['proposeDeduction','incident', 'dispute', 'resolve', 'reject', 'cancel'].includes(action);
   if (money)
     check(
       reference &&
@@ -73,13 +76,13 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
     const buyer = uid === r.buyerId,
       supplier = uid === r.supplierId,
       operator = admin && !buyer && !supplier;
-    const supplierAction = ['inspect', 'crew', 'returnDeposit', 'accept', 'receive', 'complete', 'claim'].includes(action);
+    const supplierAction = ['proposeDeduction','inspect', 'crew', 'returnDeposit', 'accept', 'receive', 'complete', 'claim'].includes(action);
     check(
       action === 'incident' ? buyer || supplier : action === 'cancel' || action === 'message'
         ? buyer || supplier || operator
         : supplierAction
           ? supplier
-          : ['signInspection', 'agreeDeposit', 'approve', 'dispute', 'reschedule'].includes(action)
+          : ['acceptDeduction','declineDeduction','signInspection', 'agreeDeposit', 'approve', 'dispute', 'reschedule'].includes(action)
             ? buyer
             : operator,
       403,
@@ -118,6 +121,7 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
     if (action === 'reschedule') {
       check(typeof cmd.incidentId === 'string' && /^[a-f0-9-]{36}$/.test(cmd.incidentId));
       const previous = await tx.get(ref.collection('incidents').doc(cmd.incidentId));
+      check(previous.get('proposedUsd') === cmd.proposedUsd);
       if (previous.get('outcome') === action && previous.get('proposedDate') === cmd.proposedDate) return duplicate;
     }
     if (action !== 'incident' && cmd.incidentId !== undefined) check(cmd.incidentId === r.incident?.id);
@@ -131,6 +135,28 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
     }
     let snapshot: Buffer | undefined;
     switch (action) {
+      case 'proposeDeduction':
+      case 'acceptDeduction':
+      case 'declineDeduction': {
+        check(rental && r.rentalKind === 'vehicle' && r.dropoff?.signedAt && r.pickup?.signedAt &&
+          outstanding > 0 && r.depositReceivedAt && ['received','completed'].includes(r.status));
+        const n = cmd.deductionCents;
+        check(typeof n === 'number' && Number.isSafeInteger(n) && n > 0 && n < cents(deposit),400);
+        if(action === 'proposeDeduction'){
+          if(r.deduction){
+            check(r.deduction.cents === n && r.deduction.reason === reason);
+            return duplicate;
+          }
+          patch.deduction = { cents:n, reason, proposedAt:now };
+        }else{
+          check(r.deduction?.cents === n);
+          const field = action === 'acceptDeduction' ? 'acceptedAt' : 'declinedAt';
+          if(r.deduction[field]) return duplicate;
+          check(!r.deduction.acceptedAt && !r.deduction.declinedAt);
+          patch.deduction = {...r.deduction,[field]:now};
+        }
+        break;
+      }
       case 'inspect':
       case 'signInspection': {
         const key = cmd.stage;
@@ -226,13 +252,17 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
         if (rental) patch.receivedTotalUsd = amountUsd;
         if (deposit) patch.depositReceivedAt = now;
         break;
-      case 'returnDeposit':
+      case 'returnDeposit': {
+        const retained = r.deduction?.acceptedAt ? r.deduction.cents : 0;
+        check(!r.deduction || r.deduction.acceptedAt || r.deduction.declinedAt);
         check(!r.pickup || r.dropoff?.signedAt);
-        check(rental && outstanding > 0 && r.depositReceivedAt && amountUsd === outstanding &&
+        check(rental && outstanding > 0 && r.depositReceivedAt && cents(amountUsd!) === cents(outstanding)-retained &&
           ['received', 'completed'].includes(r.status));
         patch.depositReturnedAt = now;
         patch.depositReturnReference = reference;
+        if(retained) patch.retainedCents = retained;
         break;
+      }
       case 'complete':
         check(!r.pickup || r.dropoff?.signedAt);
         if (r.status === 'completed') return duplicate;
@@ -252,12 +282,20 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
         check(date && date === cmd.proposedDate && r.dispute && r.incident?.kind === 'weather' &&
           r.incident.reporter === 'supplier' && r.source === 'charters' && r.rentalKind === 'yacht' &&
           (r.status === 'accepted' || r.status === 'received'));
+        const newPrice = r.incident.proposedUsd ?? r.amountUsd;
+        check(r.incident.proposedUsd === cmd.proposedUsd && (r.status === 'accepted' || newPrice === r.amountUsd));
         replacement = await rentalQuote(db, tx, {
           source: 'charters', listingId: r.listingId, requestId: id, durationUnit: 'days',
-          date, quantity: r.quantity, guestsCount: r.guestsCount, amountUsd: r.amountUsd,
+          date, quantity: r.quantity, guestsCount: r.guestsCount, amountUsd: newPrice,
         }, r.buyerId);
         check(replacement.listing.category === 'yacht' && replacement.supplierId === r.supplierId &&
           replacement.listing.destinationId === r.destinationId && replacement.commissionRatePct === r.commissionRatePct);
+        if (newPrice !== r.amountUsd) {
+          patch.amountUsd = newPrice;
+          patch.commissionUsd = Math.round(newPrice * (r.commissionRatePct/100));
+          patch.originalAmountUsd = r.originalAmountUsd ?? r.amountUsd;
+          patch.priceAmendment = cmd.incidentId;
+        }
         patch.date = date;
         patch.originalDate = r.originalDate ?? r.date;
         patch.endDate = replacement.endDate;
@@ -269,6 +307,7 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
         check(rental && r.rentalKind && kind && incidentKinds[r.rentalKind]?.some(k => k === kind), 400);
         check(typeof cmd.incidentId === 'string' && /^[a-f0-9-]{36}$/.test(cmd.incidentId), 400);
         const date = cmd.proposedDate;
+        if(cmd.proposedUsd !== undefined) check(date && Number.isSafeInteger(cmd.proposedUsd) && cmd.proposedUsd > 0 && Number.isSafeInteger(cents(cmd.proposedUsd)),400);
         if (date !== undefined) {
           check(supplier && kind === 'weather' && typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) &&
             Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0,10) === date, 400);
@@ -276,12 +315,18 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
         const history = ref.collection('incidents').doc(cmd.incidentId);
         const previous = await tx.get(history);
         if (previous.exists) {
-          check(previous.get('uid') === uid && previous.get('reason') === reason && previous.get('kind') === kind && previous.get('proposedDate') === date);
+          check(previous.get('uid') === uid && previous.get('reason') === reason && previous.get('kind') === kind && previous.get('proposedDate') === date && previous.get('proposedUsd') === cmd.proposedUsd);
           return duplicate;
         }
         check(!r.dispute && ['accepted', 'received', 'completed'].includes(r.status));
         if (date) check(r.status !== 'completed' && r.endDate && date >= r.endDate && date >= now.slice(0,10));
-        patch.incident = { id: cmd.incidentId, kind, ...(date ? {proposedDate: date} : {}), reporter: buyer ? 'buyer' : 'supplier', openedAt: now };
+        if(cmd.proposedUsd !== undefined){
+          check(r.status==='accepted' && r.rentalKind==='yacht' && r.source==='charters' && date);
+          const quote=await rentalQuote(db,tx,{source:'charters',listingId:r.listingId,requestId:id,durationUnit:'days',date,quantity:r.quantity,guestsCount:r.guestsCount,amountUsd:cmd.proposedUsd},r.buyerId);
+          check(quote.supplierId===r.supplierId && quote.listing.category==='yacht' &&
+            quote.listing.destinationId===r.destinationId && quote.commissionRatePct===r.commissionRatePct);
+        }
+        patch.incident = { ...(cmd.proposedUsd ? {proposedUsd:cmd.proposedUsd}:{}), id: cmd.incidentId, kind, ...(date ? {proposedDate: date} : {}), reporter: buyer ? 'buyer' : 'supplier', openedAt: now };
         patch.dispute = reason;
         patch.resolution = FieldValue.delete();
         break;
@@ -297,7 +342,9 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
         patch.resolution = reason;
         break;
       case 'refund':
-        check(['received', 'completed'].includes(r.status) && amountUsd === r.amountUsd + outstanding);
+        check(['received', 'completed'].includes(r.status) && cents(amountUsd!) === cents(r.amountUsd + outstanding) + (r.retainedCents ?? 0));
+        if(r.retainedCents) patch.retainedRefundReference = reference;
+        else if(r.deduction) patch.deduction = FieldValue.delete();
         if (rental) patch.refundedTotalUsd = amountUsd;
         if (outstanding) {
           check(r.depositReceivedAt);
@@ -362,7 +409,7 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
         shifts.set(path,retained);
       }
     }
-    if (rental && (replacement || patch.status || ['inspect','signInspection','crew','agreeDeposit', 'returnDeposit', 'incident', 'dispute', 'resolve'].includes(action))) {
+    if (rental && (replacement || patch.deduction || patch.status || ['inspect','signInspection','crew','agreeDeposit', 'returnDeposit', 'incident', 'dispute', 'resolve'].includes(action))) {
       const booking = await tx.get(db.collection('bookings').doc(id));
       const bookingState = (status: string) => {
         if (status === 'cancelled' || status === 'refunded') return 'cancelled';
@@ -398,6 +445,9 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
         }
       }
       tx.update(booking.ref, {
+        ...(patch.amountUsd ? {totalAmount:patch.amountUsd,monthlyRate:Number(patch.amountUsd)/r.quantity}:{}),
+        ...(patch.retainedCents ? {retainedCents:patch.retainedCents}:{}),
+        ...(patch.retainedRefundReference ? {retainedCents:0}:{}),
         ...(replacement ? {checkInDate: patch.date, checkOutDate: patch.endDate} : {}),
         ...(patch.crew ? {crewCount: (patch.crew as NonNullable<DirectOrder['crew']>).codes.length} : {}),
         ...(cmd.stage && patch[cmd.stage] && ['inspect','signInspection'].includes(action)
@@ -410,6 +460,7 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
     if (snapshot) tx.create(ref.collection('inspections').doc(cmd.stage!), {pixels:snapshot, at:now, by:uid});
     if (action === 'incident') {
       tx.create(ref.collection('incidents').doc(cmd.incidentId!), {
+        ...(cmd.proposedUsd ? {proposedUsd:cmd.proposedUsd}:{}),
         uid, reason, kind: cmd.incidentKind, openedAt: now, originalDate: r.date,
         ...(cmd.proposedDate ? {proposedDate: cmd.proposedDate} : {}),
       });
@@ -418,7 +469,7 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
         closedBy: uid, closedAt: now, outcome: action, resolution: replacement ? patch.date : reason || reference,
       });
     }
-    const audit = db.collection('auditLog').doc();
+    const audit = patch.priceAmendment ? db.doc('auditLog/amend_' + id + '_' + cmd.incidentId) : db.collection('auditLog').doc();
     const event = {
       orderId: id,
       action,
@@ -429,6 +480,10 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
         ? { depositUsd: action === 'accept' ? (cmd.depositUsd ?? 0) : action === 'refund' ? outstanding : deposit }
         : {}),
       ...(action === 'incident' ? { incident: patch.incident } : r.incident ? { incident: r.incident } : {}),
+      ...(patch.priceAmendment ? {originalAmountUsd:patch.originalAmountUsd, previousAmountUsd:r.amountUsd, amountUsd:patch.amountUsd, commissionUsd:patch.commissionUsd, supplierId:r.supplierId} : {}),
+      ...(patch.deduction && action!=='refund' ? {deduction:patch.deduction} : {}),
+      ...(patch.retainedCents ? {retainedCents:patch.retainedCents} : {}),
+      ...(patch.retainedRefundReference ? {reversedRetentionCents:r.retainedCents} : {}),
       ...(patch.crew ? {crew:patch.crew} : {}),
       ...(action === 'inspect' || action === 'signInspection' ? {stage:cmd.stage, inspection:patch[cmd.stage!]} : {}),
       ...(explain ? { reason } : {}),
