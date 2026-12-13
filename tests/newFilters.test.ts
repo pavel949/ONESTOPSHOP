@@ -1,3 +1,4 @@
+import {serviceNode,servicePath,carPath,privateYacht,yachtPath,pathText} from '../src/domain/marketTree';
 import { getBestPromoForTarget, SERVICE_GROUPS_META } from '../src/utils/platformRegistries';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -38,7 +39,8 @@ function catalog(component: string, names: string[], defaults: Inputs, extra = '
   return (criteria: Inputs, target = names[names.length-1]) => {
     assert.ok(names.includes(target));
     const result = runInNewContext(code + '\n' + target, {
-      SERVICE_GROUPS_META, promotions: [], destinationId:'phuket', useMemo: (compute: () => unknown) => compute(), matchesBilingualQuery,
+      SERVICE_GROUPS_META,serviceNode,servicePath,carPath,privateYacht,yachtPath,pathText,
+      browse:{matches:()=>true,count:0},tourPath:(o:any)=>[ {ru:o.subcategory,en:o.subcategory} ], promotions: [], destinationId:'phuket', useMemo: (compute: () => unknown) => compute(), matchesBilingualQuery,
       isForSale, matchesSaleSearch, getPropertyDisplayCode, adviseRank, getEffectiveSalePrice: publishedSalePrice, getBestPromoForTarget, ...defaults, ...criteria,
     }, { timeout: 1000, contextCodeGeneration: {strings:false, wasm:false} });
     if (typeof result === 'boolean') return [String(result)];
@@ -298,6 +300,22 @@ test('202/204/206 reset restores the default track, fleet, day and all secondary
   const setters = Object.fromEntries(Object.keys(expected).map(key =>
     ['set'+key, (value: unknown) => { changes[key] = value; }]));
   const code = declarations('components/ExperiencesAndCatalog.tsx', ['resetAllFilters']);
-  runInNewContext(code+'\nresetAllFilters();', setters, {timeout:1000});
+  runInNewContext(code+'\nresetAllFilters();', {...setters,browse:{reset(){}}}, {timeout:1000});
   assert.deepEqual(changes, expected);
 });
+
+for (const [category,sub,expected] of [
+  ['visa','Legal',false], ['legal','Visa',false], ['cleaning','AC Repair',false],
+  ['auto_rental','Airport Transfer',false], ['transfer','Трансфер',true],
+  ['transfer','Executive Transfers',true],['visa','Визы',true],['legal','Юридические услуги',true],
+  ['cleaning','Deep Cleaning',true],['cleaning','Pest Control',false],
+] as const) {
+  test('exact service path '+category+' / '+sub,()=>{
+    const scopedOfferings=[{...base,id:'row',verticalId:'property_care',subcategory:sub}];
+    assert.deepEqual(services({scopedOfferings,selectedCategory:category}),expected?['row']:[]);
+  });
+}
+cases('marine path',tours,[
+  ['private yachts include fleet',{selectedVerticalId:'sea_programs',selectedSubcategory:'Private Yachts'},['boat'],'scopedCharters'],
+  ['translated yachts include fleet',{selectedVerticalId:'sea_programs',selectedSubcategory:'Частные яхты'},['boat'],'scopedCharters'],
+]);

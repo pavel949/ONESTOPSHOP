@@ -1446,6 +1446,7 @@ export async function createServiceProviderListing(
     await setDoc(doc(db, 'serviceProviders', providerId), {
       ...(input.area?.trim() ? {area: clampStr(input.area,80)} : {}),
       ...(input.image ? {image: listingImage(input.image)} : {}),
+      ...(input.offerType ? {offerType:input.offerType} : {}),
       id: providerId,
       destinationId: sanitizeId(input.destinationId),
       name: clampStr(input.name, 160),
@@ -2956,6 +2957,7 @@ export async function createCatalogOffering(
   const uid = sanitizeId(userId);
   try {
     await setDoc(doc(db, 'catalogOfferings', offeringId), {
+      ...(input.offerType ? {offerType:input.offerType} : {}),
       id: offeringId,
       destinationId: sanitizeId(input.destinationId),
       verticalId: sanitizeId(input.verticalId),

@@ -1,3 +1,5 @@
+import {services as serviceTypes,formats,label} from '../domain/marketTree';
+import {OfferType} from './MarketTree';
 import {changePropertyPublication} from '../services/supplierPublication';
 import {db} from '../firebase';
 import {SupplierAvailability} from './SupplierAvailability';
@@ -129,6 +131,7 @@ interface ConsolesProps {
     destinationId: string;
     name: string;
     category: ServiceProvider['category'];
+    offerType?:string;
     area?: string;
     image?: string;
     priceRate: string;
@@ -305,7 +308,7 @@ export default function Consoles({
   const [savingService, setSavingService] = useState(false);
   const [serviceFormMsg, setServiceFormMsg] = useState<string | null>(null);
   const serviceDraft = usePublisherDraft([currentUid,activeDestinationId,'service'],{
-    image:'',area:'',
+    offerType:'',image:'',area:'',
     name: '',
     category: 'fast_track' as ServiceProvider['category'],
     priceAmount: 120,
@@ -316,7 +319,7 @@ export default function Consoles({
   const [expModalOpen, setExpModalOpen] = useState(false);
   const [savingExp, setSavingExp] = useState(false);
   const [expFormMsg, setExpFormMsg] = useState<string | null>(null);
-  const expDraft = usePublisherDraft([currentUid,activeDestinationId,'tour'],{...emptyExperience,image:''});
+  const expDraft = usePublisherDraft([currentUid,activeDestinationId,'tour'],{...emptyExperience,image:'',offerType:''});
   const {value:serviceForm,update:setServiceForm}=serviceDraft;
   const {value:expForm,update:setExpForm}=expDraft;
   const [expError, setExpError] = useState('');
@@ -3395,7 +3398,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     try {
                       await onCreateProvider({
                         destinationId: activeDestinationId,
-                        name: serviceForm.name.trim(), area: serviceForm.area.trim(), image:serviceForm.image,
+                        name: serviceForm.name.trim(), area: serviceForm.area.trim(), image:serviceForm.image, offerType:serviceForm.offerType,
                         category: serviceForm.category,
                         priceAmount: Number(serviceForm.priceAmount),
                         priceRate: `$${serviceForm.priceAmount} / ${serviceForm.priceUnit}`,
@@ -3420,7 +3423,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 >
                   {serviceError && <p role="alert" className="text-red-700">{serviceError}</p>}
                   <fieldset disabled={savingService || serviceDraft.busy}>
-                    <PublisherTools scope="service" draft={serviceDraft} summary={[serviceForm.name,destinationName,serviceForm.area,serviceForm.category,`USD ${serviceForm.priceAmount} / ${serviceForm.priceUnit}`,serviceForm.description].filter(Boolean).join('\n')}/>
+                    <PublisherTools scope="service" draft={serviceDraft} summary={[serviceForm.name,destinationName,serviceForm.area,serviceTypes.find(s=>s.category===serviceForm.category&&(!serviceForm.offerType||s.path[2].id===serviceForm.offerType))?.path.map(n=>label(n,lang)).join(' › '),`USD ${serviceForm.priceAmount} / ${serviceForm.priceUnit}`,serviceForm.description].filter(Boolean).join('\n')}/>
                   </fieldset>
                   <fieldset hidden={serviceDraft.review} disabled={serviceDraft.busy||savingService} className="space-y-3 min-w-0">
                   <div>
@@ -3443,7 +3446,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         onChange={(e) =>
                           setServiceForm({
                             ...serviceForm,
-                            category: e.target.value as ServiceProvider['category'],
+                            category: e.target.value as ServiceProvider['category'],offerType:'',
                           })
                         }
                         className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
@@ -3452,7 +3455,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         registries.taxonomies.serviceCategories.length > 0 ? (
                           registries.taxonomies.serviceCategories.map((cat) => (
                             <option key={cat.id} value={cat.id}>
-                              {cat.labelEn}
+                              {lang==='ru'?cat.labelRu:cat.labelEn}
                             </option>
                           ))
                         ) : (
@@ -3491,6 +3494,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     </div>
                   </div>
                   <div>
+                    <OfferType category={serviceForm.category} value={serviceForm.offerType} onChange={offerType=>setServiceForm({...serviceForm,offerType})}/>
                     <label className="block mb-3">{t('Единица тарифа','Price per')}
                       <select className="block w-full border p-2 rounded" value={serviceForm.priceUnit}
                         onChange={e=>setServiceForm({...serviceForm,priceUnit:e.target.value})}>
@@ -3584,7 +3588,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     if(!expDraft.review){expDraft.preview(true);return}
                     setSavingExp(true);
                     try {
-                      await onCreateOffering({...input,image:expForm.image});
+                      await onCreateOffering({...input,image:expForm.image,offerType:expForm.offerType});
                       setExpFormMsg(isAdmin ? t('Предложение опубликовано.', 'Offering published.')
                         : t('Заявка отправлена на модерацию.', 'Application submitted for review.'));
                       expDraft.clear();
@@ -3602,7 +3606,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   className="p-6 space-y-3.5"
                 >
                   <fieldset disabled={savingExp || !experienceOptions.length}>
-                    <PublisherTools scope="tour" draft={expDraft} summary={[expForm.title,destinationName,expForm.area,expForm.subcategory,expForm.durationLabel,expForm.capacity+' '+t('мест','places'),'USD '+expForm.priceAmount+' / '+expForm.pricingUnit,expForm.description].join('\n')}/>
+                    <PublisherTools scope="tour" draft={expDraft} summary={[expForm.title,destinationName,expForm.area,expForm.subcategory,formats.find(f=>f.id===expForm.offerType)?.[lang==='ru'?'ru':'en'],expForm.durationLabel,expForm.capacity+' '+t('мест','places'),'USD '+expForm.priceAmount+' / '+expForm.pricingUnit,expForm.description].join('\n')}/>
                   </fieldset>
                   <fieldset hidden={expDraft.review} disabled={savingExp || expDraft.busy || !experienceOptions.length} className="min-w-0 space-y-3.5">
                     <div>
@@ -3716,6 +3720,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       />
                     </div>
+                    <OfferType value={expForm.offerType} onChange={offerType=>setExpForm({...expForm,offerType})}/>
                   </fieldset>
                   {!experienceOptions.length && <p role="alert">{t('Нет доступных направлений. Обратитесь к администратору.',
                     'No active categories. Contact the administrator.')}</p>}

@@ -1,3 +1,5 @@
+import {MarketTree, OfferType, Picks, useBrowse} from './MarketTree';
+import {tourRoots,tourRoot,branch, experienceFormat, pathText, privateYacht, yachtPath, type Path} from '../domain/marketTree';
 import { MobileFilters } from './MobileFilters';
 import { charterGrossUsd } from '../domain/checkoutPrice';
 import RentalCheckout from './RentalCheckout';
@@ -5,7 +7,6 @@ import { buildExperience, emptyExperience, experienceCategories } from '../domai
 import { experienceVertical } from '../domain/market';
 import { watchResourcesLockedOn, inventoryResourceId } from '../services/inventory';
 import React, { useState, useMemo, useEffect } from 'react';
-import MarketplacePageHeader from './MarketplacePageHeader';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Anchor,
@@ -255,7 +256,7 @@ export default function ExperiencesAndCatalog({
   const [sortBy, setSortBy] = useState<'featured' | 'price_asc' | 'price_desc' | 'capacity_desc'>('featured');
 
   useEffect(() => {
-    setSelectedVerticalId(initialVerticalId || 'all');
+    setSelectedVerticalId(initialVerticalId || 'all');browse.choose([]);
     setSelectedSubcategory('All');
   }, [initialVerticalId]);
 
@@ -297,9 +298,9 @@ export default function ExperiencesAndCatalog({
   const [publishing, setPublishing] = useState(false);
   const [publishMsg, setPublishMsg] = useState<string | null>(null);
   const [publishError, setPublishError] = useState<string | null>(null);
-  const [newOff, setNewOff] = useState<typeof emptyExperience & {
+  const [newOff, setNewOff] = useState<typeof emptyExperience & {offerType:string;
     customAttributes: Record<string, string | number | boolean>;
-  }>({ ...emptyExperience, customAttributes: {} });
+  }>({ ...emptyExperience,offerType:'', customAttributes: {} });
 
   const activeVertical = experienceVerticals.find((v) => v.id === selectedVerticalId);
   const modalVertical =
@@ -311,9 +312,19 @@ export default function ExperiencesAndCatalog({
       experienceVerticals.some((v) => v.id === o.verticalId)
   );
 
+  const localYachts=charters.filter(c=>c.category==='yacht'&&c.destinationId===destinationId);
+  const browse=useBrowse(JSON.stringify(['experiences',destinationId,profile?.userId]),[...scopedOfferings,...localYachts],dateFilter,setDateFilter);
+  const configured=experienceVerticals.map(v=>branch(v.id,getVerticalTitle(v),getVerticalTitle(v)));
+  const tourPath=(o:CatalogOffering):Path=>[
+    tourRoot(o.verticalId,o.subcategory,configured.find(r=>r.id===o.verticalId)??branch(o.verticalId,o.verticalId,o.verticalId)),
+    privateYacht(o.subcategory)?yachtPath[1]:branch(o.subcategory,getSubcategoryLabel(o.subcategory),o.subcategory),
+    experienceFormat(o)];
+  const roots=[...tourRoots,...configured.filter(v=>!tourRoots.some(r=>r.id===v.id))];
+  const paths=[...scopedOfferings.map(tourPath),...localYachts.map(()=>yachtPath)];
   const filteredOfferings = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = scopedOfferings.filter((o) => {
+      if(!browse.matches(o,tourPath(o)))return false;
       if (selectedVerticalId !== 'all' && o.verticalId !== selectedVerticalId) return false;
       if (selectedSubcategory !== 'All' && o.subcategory !== selectedSubcategory) return false;
       if (inHouseOnly && !o.managedByInHouseTeam) return false;
@@ -338,7 +349,7 @@ export default function ExperiencesAndCatalog({
       }
 
       if (q) {
-        const hay = `${o.title} ${o.titleRu || ''} ${o.descriptionRu || ''} ${o.highlightsRu?.join(' ') || ''} ${o.description} ${o.subcategory} ${o.area} ${o.highlights?.join(' ') || ''}`.toLowerCase();
+        const hay = `${pathText(tourPath(o))} ${o.title} ${o.titleRu || ''} ${o.descriptionRu || ''} ${o.highlightsRu?.join(' ') || ''} ${o.description} ${o.subcategory} ${o.area} ${o.highlights?.join(' ') || ''}`.toLowerCase();
         if (!matchesBilingualQuery(hay, q)) return false;
       }
       return true;
@@ -365,9 +376,10 @@ export default function ExperiencesAndCatalog({
   const scopedCharters = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     // Fleet records lack guided-tour subcategories, operator and inclusion flags.
-    if (selectedSubcategory !== 'All' || inHouseOnly || transferOnly ||
+    if ((selectedSubcategory !== 'All' && !privateYacht(selectedSubcategory)) || inHouseOnly || transferOnly ||
         (durationFilter !== 'all' && durationFilter !== 'full_day')) return [];
     const fleet = charters.filter((c) => {
+      if(!browse.matches(c,yachtPath))return false;
       if (c.destinationId !== destinationId || c.category !== 'yacht') return false;
       if (c.capacity < minGuests) return false;
       if (capacityFilter === '3-6' && c.capacity < 3) return false;
@@ -385,14 +397,14 @@ export default function ExperiencesAndCatalog({
     if (sortBy === 'price_desc') return fleet.sort((a, b) => b.pricePerDay - a.pricePerDay);
     if (sortBy === 'capacity_desc') return fleet.sort((a, b) => b.capacity - a.capacity);
     return fleet;
-  }, [charters, sortBy, destinationId, capacityFilter, minGuests, pricingScopeFilter, searchQuery, dateFilter,
+  }, [browse,charters, sortBy, destinationId, capacityFilter, minGuests, pricingScopeFilter, searchQuery, dateFilter,
     busyOnDate, selectedSubcategory, inHouseOnly, transferOnly, durationFilter]);
 
   const showChartersSection =
     includeFleet &&
     (selectedVerticalId === 'all' || selectedVerticalId === 'sea_programs');
 
-  const hasActiveFilters =
+  const hasActiveFilters = browse.count>0 ||
     selectedVerticalId !== 'all' || !includeFleet || Boolean(dateFilter) ||
     Boolean(searchQuery.trim()) ||
     minGuests > 0 || capacityFilter !== 'all' ||
@@ -404,6 +416,7 @@ export default function ExperiencesAndCatalog({
     selectedSubcategory !== 'All';
 
   const resetAllFilters = () => {
+    browse.reset();
     setSelectedVerticalId('all');
     setIncludeFleet(true);
     setSelectedSubcategory('All');
@@ -576,8 +589,8 @@ export default function ExperiencesAndCatalog({
     }
     setPublishing(true);
     try {
-      await onCreateOffering({ ...input, customAttributes: newOff.customAttributes });
-      setNewOff({ ...emptyExperience, customAttributes: {} });
+      await onCreateOffering({ ...input,offerType:newOff.offerType, customAttributes: newOff.customAttributes });
+      setNewOff({ ...emptyExperience,offerType:'', customAttributes: {} });
       setPublishMsg(
         isAdmin
           ? t('Впечатление опубликовано в каталоге.', 'Experience published live to catalog.')
@@ -596,40 +609,13 @@ export default function ExperiencesAndCatalog({
   };
 
   return (
-    <section className="space-y-8 text-[#14171A]" aria-label={t('Подборка впечатлений и чартеров', 'Curated Experiences and Charters')}>
-      <MarketplacePageHeader
-        eyebrow={<>{destinationName} · {t('Впечатления и яхты', 'Experiences & Yacht Fleet')}</>}
-        title={<>{t(
-              'Морские программы, яхты, шоу, гастрономия и велнес',
-              'Sea Programs, Yachts, Shows, Culinary & Wellness'
-            )}</>}
-        description={<>{t(
-              'Катамараны и яхты, лучшие места на шоу, шеф-повар на виллу, гольф и спа. Всё организует наша команда на месте.',
-              'Reserve private catamarans, flybridge yachts, Royal Box show tickets, in-villa chefs, golf, and spa rituals—coordinated directly by our local island team.'
-            )}</>}
-        actions={<>{canPublish && (
-          <button
-            type="button"
-            onClick={() => {
-              if (!isAuthenticated) {
-                onRequireAuth();
-              } else {
-                setPublishError(null);
-                if (!newOff.verticalId && activeVertical) {
-                  setNewOff(prev => ({ ...prev, verticalId: activeVertical.id }));
-                }
-                setShowPublishModal(true);
-              }
-            }}
-            className="px-4 py-2.5 bg-white border border-[#14171A]/[0.14] hover:border-[#0F4C4C] text-[#14171A] hover:text-[#0F4C4C] rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>{t('Добавить программу / яхту', 'Add Experience / Yacht')}</span>
-          </button>
-          )}</>}
-      />
+    <section className="space-y-4 text-[#14171A]" aria-label={t('Подборка впечатлений и чартеров', 'Curated Experiences and Charters')}>
+      {browse.header(destinationName)}
+      {selectedVerticalId!=='all'&&<button className="min-h-11 underline" onClick={()=>setSelectedVerticalId('all')}>
+        {t('Все впечатления','All experiences')} · {activeVertical?getVerticalTitle(activeVertical):selectedVerticalId} ×
+      </button>}
 
-      {(scopedOfferings.length > 0 || charters.some(c=>c.destinationId === destinationId && c.category === 'yacht')) && <>
+      <>
       <div className="relative text-xs">
         <Search className="w-3.5 h-3.5 text-[#8A929A] absolute left-3 top-1/2 -translate-y-1/2" />
         <input
@@ -643,50 +629,17 @@ export default function ExperiencesAndCatalog({
           className="w-full min-h-11 pl-8 pr-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A] placeholder-[#8A929A] focus:outline-none focus:border-[#0F4C4C]"
         />
       </div>
-      <MobileFilters
-        activeCount={[selectedVerticalId !== 'all', !includeFleet, Boolean(dateFilter), minGuests > 0 || capacityFilter !== 'all',
+      <MarketTree paths={paths} roots={roots} trail={browse.trail} choose={trail=>{
+        setSelectedVerticalId('all');setSelectedSubcategory('All');browse.choose(trail);
+        if(trail[0]==='sea_programs')setIncludeFleet(true);
+      }}/>
+      <MobileFilters quick={browse.quick}
+        activeCount={browse.count+[selectedVerticalId !== 'all', !includeFleet, Boolean(dateFilter), minGuests > 0 || capacityFilter !== 'all',
           pricingScopeFilter !== 'all', durationFilter !== 'all', transferOnly, inHouseOnly, sortBy !== 'featured', selectedSubcategory !== 'All'].filter(Boolean).length}
         resultCount={filteredOfferings.length + (showChartersSection ? scopedCharters.length : 0)}
         onClear={resetAllFilters}
       >
-      {/* Dynamic Vertical Track Switcher & Rich Filter Bar */}
-      <div className="space-y-3">
-        <div className="bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1.5 rounded-2xl flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedVerticalId('all');
-                setSelectedSubcategory('All');
-              }}
-              className={`px-3.5 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
-                selectedVerticalId === 'all'
-                  ? 'bg-[#0F4C4C] text-white font-semibold shadow-xs'
-                  : 'text-[#5E666E] hover:text-[#14171A]'
-              }`}
-            >
-              {t('Все направления', 'All Tracks')} ({scopedOfferings.length})
-            </button>
-
-            {experienceVerticals.map((vert) => (
-              <button
-                key={vert.id}
-                type="button"
-                onClick={() => {
-                  setSelectedVerticalId(vert.id);
-                  setSelectedSubcategory('All');
-                }}
-                className={`px-3.5 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
-                  selectedVerticalId === vert.id
-                    ? 'bg-white text-[#14171A] font-semibold shadow-xs border border-[#14171A]/[0.08]'
-                    : 'text-[#5E666E] hover:text-[#14171A]'
-                }`}
-              >
-                {getVerticalTitle(vert)}
-              </button>
-            ))}
-          </div>
-
+      <div className="space-y-3"><div>
           <div className="flex flex-wrap items-center gap-3 px-2">
             <label className="inline-flex items-center gap-2 py-1.5 text-xs text-[#5E666E] cursor-pointer whitespace-nowrap font-medium">
               <input
@@ -699,27 +652,6 @@ export default function ExperiencesAndCatalog({
             </label>
           </div>
         </div>
-
-        {/* Subcategories within active vertical */}
-        {activeVertical && activeVertical.subcategories.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-[#5E666E] mr-1">{t('Подкатегория:', 'Subcategory:')}</span>
-            {['All', ...activeVertical.subcategories].map((sub) => (
-              <button
-                key={sub}
-                type="button"
-                onClick={() => setSelectedSubcategory(sub)}
-                className={`px-3 py-1 rounded-lg border transition-colors cursor-pointer ${
-                  selectedSubcategory === sub
-                    ? 'border-[#0F4C4C] text-[#0F4C4C] bg-[#0F4C4C]/10 font-semibold'
-                    : 'bg-white border-[#14171A]/[0.1] text-[#5E666E] hover:text-[#14171A] hover:border-[#0F4C4C]/35'
-                }`}
-              >
-                {getSubcategoryLabel(sub)}
-              </button>
-            ))}
-          </div>
-        )}
 
         {/* Experience Catalog Filters & Sort Bar */}
         <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-3.5 shadow-[0_2px_12px_rgba(20,23,26,0.03)] space-y-3">
@@ -841,12 +773,34 @@ export default function ExperiencesAndCatalog({
       </div>
 
       </MobileFilters>
+      {browse.options}
+      <Picks rows={[...filteredOfferings,...(showChartersSection?scopedCharters:[])]} ids={browse.ids} reviews={reviews}/>
+      {canPublish && (
+          <button
+            type="button"
+            onClick={() => {
+              if (!isAuthenticated) {
+                onRequireAuth();
+              } else {
+                setPublishError(null);
+                if (!newOff.verticalId && activeVertical) {
+                  setNewOff(prev => ({ ...prev, verticalId: activeVertical.id }));
+                }
+                setShowPublishModal(true);
+              }
+            }}
+            className="px-4 py-2.5 bg-white border border-[#14171A]/[0.14] hover:border-[#0F4C4C] text-[#14171A] hover:text-[#0F4C4C] rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>{t('Добавить программу / яхту', 'Add Experience / Yacht')}</span>
+          </button>
+          )}
       {/* Empty State when filters return 0 results */}
       {dateFilter && !busyOnDate ? (
         <p role="status">{busyOnDate === null
           ? t('Не удалось проверить доступность. Выберите дату заново.', 'Availability unavailable. Select the date again.')
           : t('Проверяем доступность…', 'Checking availability…')}</p>
-      ) : filteredOfferings.length === 0 && !(showChartersSection && scopedCharters.length > 0) && (
+      ) : (scopedOfferings.length>0||localYachts.length>0||hasActiveFilters) && filteredOfferings.length === 0 && !(showChartersSection && scopedCharters.length > 0) && (
         <div className="bg-white border border-dashed border-[#14171A]/[0.15] rounded-2xl p-10 text-center space-y-3">
           <p className="text-sm font-semibold text-[#14171A]">
             {t(
@@ -864,7 +818,7 @@ export default function ExperiencesAndCatalog({
         </div>
       )}
 
-      </>}
+      </>
       {/* Unified Experiences Grid */}
       {filteredOfferings.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -873,9 +827,10 @@ export default function ExperiencesAndCatalog({
             const isPerGuest = off.pricingUnit === 'per_person';
             return (
               <article
-                key={off.id}
+                key={off.id} id={'offer-'+off.id} tabIndex={-1}
                 className="bg-white border border-[#14171A]/[0.08] hover:border-[#0F4C4C]/35 rounded-2xl overflow-visible flex flex-col justify-between transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_28px_rgba(20,23,26,0.07)] group"
               >
+                  {browse.heart(off)}
                 <div>
                   <MarketplaceMedia kind="experience" listing={off} />
                   <div className="p-5 space-y-2.5">
@@ -1006,9 +961,10 @@ export default function ExperiencesAndCatalog({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {scopedCharters.map((ch) => (
               <article
-                key={ch.id}
+                key={ch.id} id={'fleet-'+ch.id} tabIndex={-1}
                 className="bg-white border border-[#14171A]/[0.08] hover:border-[#0F4C4C]/35 rounded-2xl overflow-visible flex flex-col justify-between transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_28px_rgba(20,23,26,0.07)] group"
               >
+                  {browse.heart(ch)}
                 <div>
                   <MarketplaceMedia kind="yacht" listing={ch} />
                   <div className="p-5 space-y-2">
@@ -1049,6 +1005,7 @@ export default function ExperiencesAndCatalog({
                         onRequireAuth();
                         return;
                       }
+                      if(dateFilter)setScheduledDate(dateFilter);
                       setBookingCharter(ch);
                       setCharterDays(1);
                       setCharterSuccess(false);
@@ -1632,7 +1589,7 @@ export default function ExperiencesAndCatalog({
                             {getSubcategoryLabel(sub)}
                           </option>
                         ))}
-                      </select>
+                      </select><OfferType value={newOff.offerType} onChange={offerType=>setNewOff({...newOff,offerType})}/>
                     </div>
                   </div>
 

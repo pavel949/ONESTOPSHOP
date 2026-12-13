@@ -38,7 +38,7 @@ try {
       const partner=await getAuth(app).createUser({email:partnerEmail,password,emailVerified:true});
       await login(partnerEmail);
       await open(operator?'experiences':'services');
-      await p.getByRole('link',{name:'Разместить предложение'}).tap();
+      await p.getByRole('link',{name:/Разместить предложение|Стать поставщиком/}).tap();
       await btn('Перейти к анкете').tap();
       assert.equal(await p.getByLabel('Направление партнёрства').inputValue(),operator?'experience_operator':'service_provider');
       const form=p.locator('form').filter({has:p.locator('input[type=email]')});
@@ -82,6 +82,7 @@ try {
     const name='Lemon QA service';
     await p.locator('#service-name').fill(name);
     await p.locator('#service-category').selectOption('legal');
+    await p.getByRole('dialog').getByLabel('Тип предложения').selectOption('contract');
     await p.locator('#service-price').fill('135');
     await p.locator('#service-description').fill('Synthetic publication');
     await p.locator('#service-area').fill('Kata');
@@ -92,7 +93,8 @@ try {
     assert.equal(services.size,1);
     const service=services.docs[0];
     assert.deepEqual([service.get('approvalStatus'),service.get('priceAmount'),service.get('ownerId')],['pending',135,partner.uid]);
-    console.log('PASS pending');
+    assert.equal(service.get('offerType'),'contract');
+    console.log('PASS pending and service type');
     const logout=()=>p.evaluate(async()=>{const sdk=await import('/src/firebase.ts');await sdk.auth.signOut()});
     await logout();
     await open('services');
@@ -117,7 +119,7 @@ try {
     await open('services');
     await p.getByText(name,{exact:true}).first().waitFor();
     console.log('PASS publication, visibility');
-    const query=p.getByPlaceholder(/Уборка, кондиционер/);
+    const query=p.getByPlaceholder(/Найти услугу/);
     await query.fill('Lemon');
     const hit=p.getByText(name,{exact:true}).first();
     await hit.waitFor();

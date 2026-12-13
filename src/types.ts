@@ -66,6 +66,7 @@ export type ServiceProviderCategory =
   | 'auto_rental';
 
 export interface ServiceProvider {
+  offerType?: string;
   area?: string;
   image?: string;
   id: string;
@@ -1037,6 +1038,7 @@ export type OfferingPricingUnit =
   | 'monthly';
 
 export interface CatalogOffering {
+  offerType?: string;
   id: string;
   destinationId: string;
   verticalId: string;

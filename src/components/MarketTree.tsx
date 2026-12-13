@@ -1,0 +1,155 @@
+import {useEffect,useState} from 'react';
+import {Heart,MapPin} from 'lucide-react';
+import {primaryServices,type Branch} from '../domain/marketTree';
+import type {ServiceProvider,CatalogOffering,CharterListing,ReviewRecord} from '../types';
+import {inventoryResourceId,watchResourcesLockedOn} from '../services/inventory';
+import {useCurrency} from '../currency';
+
+type Listing=ServiceProvider|CatalogOffering|CharterListing;
+const keyOf=(r:Listing)=>('name' in r?'provider': 'verticalId' in r?'offer':'fleet')+'-'+r.id;
+const price=(r:Listing)=>'pricePerDay' in r?r.pricePerDay:r.priceAmount;
+const icons:Record<string,string>={islands:'🏝️',nature:'🐘',golf:'⛳',diving:'🤿',home:'🧹',repairs:'🔧',cars:'🚗',travel:'🚕',visas:'🛂',law:'⚖️',family:'🎓',business:'💼',sea_programs:'⛵',shows_events:'🎭',food_culture:'🍽️',wellness_nature:'🌿'};
+export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:string)=>void,service=false){
+  const {t}=useLanguage();
+  const [trail,choose]=useState<string[]>([]);
+  const [limit,setLimit]=useState('');
+  const [near,setNear]=useState('');
+  const [panel,show]=useState('');
+  const [only,filter]=useState(false);
+  const [cache,save]=useState<{scope:string;ids:string[]}>({scope:'',ids:[]});
+  const [warning,warn]=useState(false);
+  const [locks,receive]=useState<{date:string;busy:Set<string>|null}>();
+  useEffect(()=>{
+    if(service && date)return watchResourcesLockedOn(date,busy=>receive({date,busy}));
+  },[service,date]);
+  useEffect(()=>{
+    try{
+      const ids=JSON.parse(localStorage.getItem(scope)||'[]');
+      save({scope,ids:Array.isArray(ids)?ids.filter(id=>typeof id==='string'):[]});
+    }catch{warn(true)}
+    filter(false);choose([]);setNear('');setLimit('');show('');
+  },[scope]);
+  const ids=cache.scope===scope?cache.ids:[];
+  const areas=[...new Set(rows.map(r=>r.area?.trim()).filter(Boolean))].sort();
+  useEffect(()=>{if(near&&!areas.includes(near))setNear('')},[areas,near]);
+  function toggle(key:string){
+    const next=ids.includes(key)?ids.filter(k=>key!==k):[...ids,key];
+    save({scope,ids:next});
+    try{localStorage.setItem(scope,JSON.stringify(next))}catch{warn(true)}
+  }
+  function matches(row:Listing,path:Path){
+    return under(path,trail) && (!only||ids.includes(keyOf(row))) && (!near||near===row.area?.trim()) &&
+      (!limit||price(row)<=Number(limit)) && (!service||!date||(locks?.date===date && !!locks.busy && !locks.busy.has(inventoryResourceId(row.id))));
+  }
+  function reset(){choose([]);setNear('');setLimit('');filter(false);show('');setDate('')}
+  const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const count=[near,limit,only,trail.length,service&&date].filter(Boolean).length;
+  const quick=<>{[['today',t('Сегодня','Today')],['near',t('Рядом','Nearby')],['price',t('Цена','Price')]].map(([id,title])=>{
+    const active=id==='today'?date===today:panel===id||Boolean(id==='near'?near:limit);
+    return <button key={id} type="button" aria-pressed={active} className={'min-h-11 rounded-xl border border-stone-200 px-2 text-xs font-medium '+(active?'bg-teal-900 text-white':'bg-white')}
+      onClick={()=>id==='today'?setDate(active?'':today):show(panel===id?'':id)}>{title}</button>
+  })}</>;
+  const options=<div className="text-sm space-y-2">
+    {panel==='near' && <label className="block">{t('Выберите ближайший район','Choose a nearby area')}
+      <select value={near} onChange={e=>setNear(e.target.value)} className="block w-full p-2 border rounded-lg">
+        <option value="">{t('Все районы','All areas')}</option>
+        {areas.map(a=><option key={a}>{a}</option>)}
+      </select>
+      {!areas.length&&t('У предложений пока не указан район','No areas listed yet')}
+    </label>}
+    {panel==='price' && <label className="block">{t('Цена за единицу до, USD','Maximum unit price, USD')}
+      <input type="number" min="0" className="block w-full border rounded-lg p-2" value={limit} onChange={e=>setLimit(e.target.value)}/>
+    </label>}
+    {(near||limit||only)&&<p>{[near,limit&&'≤ $'+limit,only&&t('Избранное','Saved')].filter(Boolean).join(' · ')} <button className="underline" onClick={reset}>{t('Сбросить','Reset')}</button></p>}
+    {service&&date&&<p role="status">{locks?.date!==date?t('Проверяем даты…','Checking dates…'):!locks.busy?t('Календарь недоступен','Calendar unavailable'):t('Без закрытия на эту дату. Время подтвердит поставщик.','No closure recorded. Supplier confirms time.')}</p>}
+    {warning&&<p role="status">{t('Избранное доступно только до перезагрузки','Saved items available until reload only')}</p>}
+  </div>;
+  function header(destination:string){
+    return <header className="space-y-1">
+      <div className="flex items-center justify-between"><span className="inline-flex items-center gap-1 text-sm font-semibold text-teal-900"><MapPin size={17}/>{destination}</span>
+        <button type="button" className="min-h-11 min-w-11 grid place-items-center" aria-pressed={only} aria-label={t('Избранное','Saved listings')} onClick={()=>filter(!only)}><Heart fill={only?'currentColor':'none'}/></button></div>
+      <h1 className="text-2xl font-semibold tracking-tight">{t('Что вы ищете?','What are you looking for?')}</h1>
+    </header>
+  }
+  function heart(row:Listing){
+    const key=keyOf(row),active=ids.includes(key);
+    return <button type="button" className="min-h-11 min-w-11 inline-grid place-items-center text-teal-900 self-end" aria-pressed={active}
+      aria-label={t('В избранное','Save')+' · '+('name' in row?row.name:row.title)} onClick={()=>toggle(key)}><Heart size={19} fill={active?'currentColor':'none'}/></button>
+  }
+  return {near,setNear,matches,trail,choose,count,quick,options,header,heart,reset,ids,only};
+}
+
+export function Picks({rows,reviews,ids,service=false}:{rows:Listing[];reviews:ReviewRecord[];ids:string[];service?:boolean}){
+  const {lang,t}=useLanguage();
+  const {formatPrice}=useCurrency();
+  const counts=new Map<string,Set<string>>();
+  for(const r of reviews){
+    if(r.targetType!==(service?'service':'experience'))continue;
+    if(!r.referenceId)continue;
+    const target=r.destinationId+'/'+r.targetId;
+    if(!counts.has(target))counts.set(target,new Set());
+    counts.get(target)!.add(r.referenceId);
+  }
+  const score=(r:Listing)=>counts.get(r.destinationId+'/'+r.id)?.size||0;
+  const popular=rows.filter(score).sort((a,b)=>score(b)-score(a)).slice(0,4);
+  const areas=new Set(rows.filter(r=>ids.includes(keyOf(r))).map(r=>r.area).filter(Boolean));
+  const suggested=rows.filter(r=>!popular.includes(r)&&!ids.includes(keyOf(r))&&areas.has(r.area)).slice(0,4);
+  function section(title:string,reason:string,list:Listing[]){
+    if(!list.length)return null;
+    return <section><h2 className="font-semibold text-lg">{title}</h2><p className="text-xs text-slate-600">{reason}</p>
+      <div className="mt-2 flex gap-2 overflow-x-auto">{list.map(r=><button key={keyOf(r)} type="button" className="min-w-40 max-w-56 shrink-0 rounded-xl border bg-white p-3 text-left text-sm" onClick={()=>{
+        const card=document.getElementById(keyOf(r));card?.focus();card?.scrollIntoView({block:'center'});
+      }}>{'name' in r?(lang==='ru'&&r.nameRu||r.name):(lang==='ru'&&r.titleRu||r.title)}<strong className="block text-teal-900">{formatPrice(price(r))} →</strong></button>)}</div>
+    </section>
+  }
+  return <>{section(t('Популярные предложения','Popular listings'),t('По числу заказов с отзывами','By reviewed orders'),popular)}
+    {section(t('Рекомендуем вам','Recommended for you'),t('В районах из избранного','In your saved areas'),suggested)}</>
+}
+import {useLanguage} from '../i18n';
+import {type Path,label,services,formats,under} from '../domain/marketTree';
+
+export function MarketTree({paths,trail,choose,roots=primaryServices}:{roots?:Branch[];paths:Path[];trail:string[];choose:(value:string[])=>void}){
+  const {lang,t}=useLanguage();
+  const [expanded,expand]=useState(false);
+  const names=[t('Категория','Category'),t('Подкатегория','Subcategory'),t('Тип предложения','Offer type')];
+  return <nav aria-label={t('Каталог предложений','Browse listings')} className="space-y-3">
+    {names.slice(0,trail.length+1).map((name,i)=>{
+      const prefix=trail.slice(0,i);
+      const rows=paths.filter(p=>under(p,prefix));
+      const nodes=new Map<string,Branch>();
+      if(!i)for(const n of roots)nodes.set(n.id,n);
+      for(const p of rows)nodes.set(p[i].id,p[i]);
+      const visible=[...nodes.values()].filter((n,index)=>i||expanded||index<6||n.id===trail[i]);
+      if(!nodes.size)return null;
+      return <div key={i} role="group" aria-label={name}>
+        <div className="flex items-center justify-between text-sm font-semibold mb-2">{i?name:t('Категории','Categories')}
+          {trail[i]&&<button className="min-h-11 text-teal-900 underline" onClick={()=>choose(prefix)}>{t('Все','All')}</button>}</div>
+        <div className={i?'flex flex-wrap gap-2':'grid grid-cols-3 sm:grid-cols-6 gap-2'}>
+          {visible.map(n=>{
+            const active=trail[i]===n.id;
+            return <button type="button" key={n.id} aria-pressed={active}
+              onClick={()=>choose(active?prefix:[...prefix,n.id])}
+              className={'min-h-11 min-w-0 break-words rounded-xl border p-2 text-xs font-medium focus-visible:outline-offset-2 '+(active?'border-teal-900 bg-teal-900 text-white':'bg-white border-stone-200 text-slate-800 hover:border-teal-700')}>
+              {!i&&<span aria-hidden className="block text-xl mb-1">{icons[n.id]||'✦'}</span>}
+              {!i&&lang==='ru'?(({home:'Уборка',cars:'Авто',law:'Юристы'} as Record<string,string>)[n.id]||n.ru):label(n,lang)}
+            </button>
+          })}
+        </div>
+        {!i&&nodes.size>6&&<button className="min-h-11 text-sm font-semibold text-teal-900" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?t('Свернуть','Show less'):t('Все категории →','All categories →')}</button>}
+      </div>
+    })}
+  </nav>
+}
+
+export function OfferType({category,value,onChange}:{category?:string;value:string;onChange:(v:string)=>void}){
+  const {lang,t}=useLanguage();
+  const items=services.filter(s=>s.category===category);
+  return <label className="block text-sm">{t('Тип предложения','Offer type')}
+    <select className="block w-full min-w-0 rounded-lg border p-2" value={value} onChange={e=>onChange(e.target.value)}>
+      {category===undefined ? <>
+        <option value="">{t('Программа','Experience')}</option>
+        {formats.map(f=><option key={f.id} value={f.id}>{label(f,lang)}</option>)}
+      </> : items.map(({path})=><option key={path[2].id} value={path[2].id}>{path.map(n=>label(n,lang)).join(' › ')}</option>)}
+    </select>
+  </label>
+}

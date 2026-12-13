@@ -18,6 +18,7 @@ export async function operatorChecks({p,db,btn,partner,login,email,consoleTab,op
   await selects.nth(2).selectOption('per_person');
   for(const [key,v] of Object.entries({priceAmount:'65',capacity:'6',durationLabel:'3h',description:'Kayak rental and guide'}))
     await p.locator('#quick-'+key).fill(v);
+  await dialog.getByLabel('Тип предложения').selectOption('group');
   const image='https://example.test/kayak.jpg';
   await dialog.locator('input[type=url]').fill(image);
   await submit.tap();
@@ -28,6 +29,7 @@ export async function operatorChecks({p,db,btn,partner,login,email,consoleTab,op
   const rows=await db.collection('catalogOfferings').where('title','==',name).get();
   assert.equal(rows.size,1);
   const row=rows.docs[0];
+  assert.equal(row.get('offerType'),'group');
   assert.deepEqual(['ownerId','approvalStatus','area','priceAmount','capacity','image'].map(k=>row.get(k)),[partner.uid,'pending','Kata',65,6,image]);
   console.log('PASS operator draft, preview, pending, photo URL');
   await dialog.waitFor({state:'hidden'});

@@ -26,7 +26,7 @@ try {
       await p.screenshot({path:'/tmp/market60/'+tab+state+'.png',fullPage:true,animations:'disabled'});
       if(state!=='published') return;
       const controls={
-        services:[/Уборка, кондиционер/,'Legal QA'],
+        services:[/Найти услугу/,'Legal QA'],
         experiences:[/Катамаран, гольф/,'Kayak QA'],
         investments:[/Номер, название/,'Assignment QA'],
         stays:[/Район, название/,'Rental QA'],
@@ -39,6 +39,41 @@ try {
       await field.fill(title.split(' ')[0]);
       await card.waitFor();
       await field.fill('');
+      if(tab==='services'||tab==='experiences'){
+        const tree=p.getByRole('navigation',{name:'Каталог предложений'});
+        const tap=async text=>tree.getByRole('button',{name:text}).tap();
+        if(tab==='services'){
+          await tap(/Визы/);
+          await card.waitFor({state:'hidden'});
+          await tap(/Юристы/);
+          await tap(/Юридическая помощь/);
+          await tap(/Консультация юриста/);
+        }else{
+          await tap(/Все категории/);
+          await tap(/QA Tours/);
+          await tap(/Kayak/);
+          await tap(/Программа/);
+        }
+        await card.waitFor();
+        await p.getByRole('button',{name:/В избранное ·/}).first().tap();
+        await p.getByRole('button',{name:'Избранное',exact:true}).tap();
+        await card.waitFor();
+        await p.getByRole('button',{name:'Избранное',exact:true}).tap();
+        await p.getByRole('button',{name:'Цена',exact:true}).filter({visible:true}).first().tap();
+        await p.getByLabel('Цена за единицу до, USD').fill('1');
+        await card.waitFor({state:'hidden'});
+        await p.getByLabel('Цена за единицу до, USD').fill('');
+        await card.waitFor();
+        const quick=name=>p.getByRole('button',{name,exact:true}).filter({visible:true}).first();
+        await quick('Рядом').tap();
+        await p.getByLabel('Выберите ближайший район').selectOption('Kata');
+        await card.waitFor();
+        await quick('Сегодня').tap();
+        await p.waitForTimeout(450);
+        await card.waitFor();
+        await quick('Сегодня').tap();
+        console.log('PASS category, subcategory, type, saved, area, date and price',tab);
+      }
       if(tab==='experiences'){
         await p.getByText('Фото пока нет',{exact:true}).first().waitFor();
         const size=p.getByLabel('Размер группы',{exact:true});
@@ -66,7 +101,7 @@ try {
       }
       await p.setViewportSize({width:360,height:740});
       console.log('PASS search and eight widths',tab);
-      await p.getByRole('link',{name:'Разместить предложение'}).tap();
+      await p.getByRole('link',{name:/Разместить предложение|Стать поставщиком/}).tap();
       await p.getByRole('button',{name:'Перейти к анкете'}).tap();
       const track=p.getByLabel('Направление партнёрства');
       assert.equal(await track.inputValue(),tab==='services'?'service_provider':tab==='experiences'?'experience_operator':'property_owner');
@@ -89,5 +124,18 @@ try {
     minSalePrice:0,projectedYield:0,occupancyRate:0,adr:0,rating:0,amenities:[],unitSummaries:[],managedByTeam:false});
   await batch.commit();
     for(const tab of ['services','experiences','stays','investments'])await visit(tab,'published');
+    await db.doc('serviceProviders/repair63').set({...common,id:'repair63',name:'AC QA',category:'cleaning',offerType:'ac_repair',rating:0,priceRate:'$65',priceAmount:65,verifiedBadge:false});
+    await db.doc('reviews/review63').set({destinationId,targetType:'service',targetId:'legal60',referenceId:'ticket63',rating:5,comment:'QA',authorName:'Demo'});
+    await p.goto(base+'/?lang=ru&tab=services');
+    await p.getByRole('heading',{name:'Популярные предложения'}).waitFor();
+    await p.getByRole('heading',{name:'Рекомендуем вам'}).waitFor();
+    await p.screenshot({path:'/tmp/market60/picks63.png',fullPage:true,animations:'disabled'});
+    const tree=p.getByRole('navigation',{name:'Каталог предложений'});
+    for(const name of ['Ремонт','Кондиционеры','Ремонт кондиционеров']){
+      await tree.getByRole('button',{name,exact:true}).tap();
+    }
+    await p.getByText('AC QA',{exact:true}).first().waitFor();
+    assert.equal(await p.getByText('Legal QA',{exact:true}).count(),0);
+    console.log('PASS recommendations, popularity and AC repair path');
   });
 } finally {await deleteApp(app)}

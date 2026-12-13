@@ -1,3 +1,5 @@
+import {MarketTree, OfferType, Picks, useBrowse} from './MarketTree';
+import {label, carPath, pathText, serviceNode, servicePath} from '../domain/marketTree';
 import { useListingClosed } from '../services/useListingClosed';
 import { MobileFilters } from './MobileFilters';
 import RentalCheckout from './RentalCheckout';
@@ -9,7 +11,6 @@ import { DirectServiceOrderForm, type DirectServiceSelection } from './DirectSer
 import { ledgerEnforced } from '../services/ledgerClient';
 import { serviceOfferings, uniqueProviders } from '../domain/market';
 import React, { useState, useEffect } from 'react';
-import MarketplacePageHeader from './MarketplacePageHeader';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Calendar,
@@ -59,7 +60,6 @@ import { findDateRangeOverlap } from '../utils/pricingCalendar';
 import {
   DEFAULT_TAXONOMIES_REGISTRY,
   SERVICE_GROUPS_META,
-  resolveServiceGroup,
 } from '../utils/platformRegistries';
 import {
   ADMIN_CONTACT_EMAIL,
@@ -136,6 +136,7 @@ interface ServicesMarketplaceProps {
     destinationId: string;
     name: string;
     category: ServiceProvider['category'];
+    offerType?:string;
     priceRate: string;
     priceAmount: number;
     description: string;
@@ -275,11 +276,11 @@ export default function ServicesMarketplace({
   }, [externalSearchQuery]);
   const [teamFilter, setTeamFilter] = useState<'all' | 'inhouse' | 'partner'>('all');
   const [billingFilter, setBillingFilter] = useState<'all' | 'one_off' | 'monthly'>('all');
-  const [areaFilter, setAreaFilter] = useState<string>('All');
+
   const [carCapacityFilter, setCarCapacityFilter] = useState<'all' | 'up_to_5' | 'mpv_6_plus'>('all');
 
   useEffect(() => {
-    setSelectedCategory(initialCategory);
+    setSelectedCategory(initialCategory);browse.choose([]);
   }, [initialCategory]);
 
   const [targetDate, setTargetDate] = useState(
@@ -343,7 +344,7 @@ export default function ServicesMarketplace({
   const [creatingProvider, setCreatingProvider] = useState(false);
   const [createMsg, setCreateMsg] = useState<string | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
-  const [newProv, setNewProv] = useState({
+  const [newProv, setNewProv] = useState({offerType:'',
     name: '',
     category: 'fast_track' as ServiceProvider['category'],
     priceAmount: 95,
@@ -356,69 +357,24 @@ export default function ServicesMarketplace({
       ? taxonomies.serviceCategories
       : DEFAULT_TAXONOMIES_REGISTRY.serviceCategories;
 
-  const activeGroupId: ServiceGroupId | null = selectedCategory.startsWith('group:')
-    ? (selectedCategory.replace('group:', '') as ServiceGroupId)
-    : selectedCategory === 'All'
-      ? null
-      : resolveServiceGroup(selectedCategory);
-
-  const activeGroupMeta = activeGroupId
-    ? SERVICE_GROUPS_META.find((g) => g.id === activeGroupId) || null
-    : null;
-
   const scopedOfferings = serviceOfferings(catalogOfferings, catalogVerticals, destinationId);
 
-  const matchesOfferingFilter = (o: CatalogOffering) => {
-    if (selectedCategory === 'All') return true;
-    const sub = o.subcategory.toLowerCase();
-    if (selectedCategory.startsWith('group:')) {
-      const grpId = selectedCategory.replace('group:', '') as ServiceGroupId;
-      if (grpId === 'home_care') return o.verticalId === 'property_care';
-      if (grpId === 'auto_rental') {
-        return sub.includes('transfer') || sub.includes('fast-track');
-      }
-      if (grpId === 'legal_tax') {
-        return sub.includes('visa') || sub.includes('legal') || sub.includes('tax');
-      }
-      if (grpId === 'business') {
-        return (
-          o.verticalId === 'business_services' ||
-          sub.includes('company') ||
-          sub.includes('boi') ||
-          sub.includes('accounting')
-        );
-      }
-      return false;
-    }
-    if (selectedCategory === 'cleaning') {
-      return (
-        sub.includes('clean') ||
-        sub.includes('repair') ||
-        sub.includes('pest') ||
-        sub.includes('turnkey') ||
-        o.verticalId === 'property_care'
-      );
-    }
-    if (selectedCategory === 'fast_track') return sub.includes('fast-track');
-    if (selectedCategory === 'transfer') return sub.includes('transfer');
-    if (selectedCategory === 'household') return sub.includes('clean') || sub.includes('turnkey');
-    if (selectedCategory === 'visa' || selectedCategory === 'legal')
-      return sub.includes('visa') || sub.includes('legal');
-    if (selectedCategory === 'tax') return sub.includes('tax') || sub.includes('accounting');
-    if (selectedCategory === 'business') {
-      return (
-        o.verticalId === 'business_services' || sub.includes('company') || sub.includes('boi')
-      );
-    }
-    if (selectedCategory === 'auto_rental' || selectedCategory === 'driver') {
-      return sub.includes('transfer');
-    }
-    return false;
+  const matchesOfferingFilter = (o:CatalogOffering) => {
+    if(selectedCategory==='All')return true;
+    const item=serviceNode(o);
+    if(!item)return false;
+    if(selectedCategory.startsWith('group:'))return SERVICE_GROUPS_META.some(g=>'group:'+g.id===selectedCategory&&g.categories.includes(item.category));
+    return selectedCategory===item.category && !(item.category==='cleaning' && item.path[1].id!=='cleaning');
   };
 
   const q = searchQuery.trim().toLowerCase();
 
   const scopedProviders = uniqueProviders(providers, scopedOfferings, destinationId);
+  const [quickDate,setQuickDate]=useState('');
+  const localCars=carCharters.filter(c=>c.category==='car'&&c.destinationId===destinationId);
+  const browse=useBrowse(JSON.stringify(['services',destinationId,profile?.userId]),[...scopedProviders,...scopedOfferings,...localCars],quickDate,setQuickDate,true);
+  const areaFilter=browse.near||'All';
+  const paths=[...scopedProviders.map(servicePath),...scopedOfferings.map(servicePath),...localCars.map(()=>carPath)];
   const areaOptions = Array.from(
     new Set([
       ...scopedProviders.map(p => p.area?.trim() || '').filter(Boolean),
@@ -430,6 +386,7 @@ export default function ServicesMarketplace({
 
 
   const filteredOfferings = scopedOfferings.filter((o) => {
+    if(!browse.matches(o,servicePath(o)))return false;
     if (!matchesOfferingFilter(o)) return false;
     if (teamFilter === 'inhouse' && !o.managedByInHouseTeam) return false;
     if (teamFilter === 'partner' && o.managedByInHouseTeam) return false;
@@ -437,7 +394,7 @@ export default function ServicesMarketplace({
     if (billingFilter === 'one_off' && o.pricingUnit === 'monthly') return false;
     if (effectiveAreaFilter !== 'All' && o.area !== effectiveAreaFilter) return false;
     if (q) {
-      const hay = `${o.title} ${o.titleRu || ''} ${o.descriptionRu || ''} ${o.highlightsRu?.join(' ') || ''} ${o.description} ${o.subcategory} ${o.area} ${o.highlights?.join(' ') || ''}`.toLowerCase();
+      const hay = `${pathText(servicePath(o))} ${o.title} ${o.titleRu || ''} ${o.descriptionRu || ''} ${o.highlightsRu?.join(' ') || ''} ${o.description} ${o.subcategory} ${o.area} ${o.highlights?.join(' ') || ''}`.toLowerCase();
       if (!matchesBilingualQuery(hay, q)) return false;
     }
     return true;
@@ -470,6 +427,7 @@ export default function ServicesMarketplace({
   }, [direct, canSubmitDirect, canSubmitPlatform, submittedReference, submittingPayment]);
 
   const filteredProviders = scopedProviders.filter((prov) => {
+    if(!browse.matches(prov,servicePath(prov)))return false;
     if (teamFilter === 'inhouse') return false;
     if (effectiveAreaFilter !== 'All' && prov.area?.trim() !== effectiveAreaFilter) return false;
     const isMonthlyProvider =
@@ -481,14 +439,14 @@ export default function ServicesMarketplace({
       if (selectedCategory.startsWith('group:')) {
         const grp = SERVICE_GROUPS_META.find((g) => `group:${g.id}` === selectedCategory);
         if (grp && !grp.categories.includes(prov.category)) return false;
-      } else if (prov.category !== selectedCategory) {
+      } else if (prov.category !== selectedCategory || (selectedCategory==='cleaning'&&servicePath(prov)[1].id!=='cleaning')) {
         return false;
       }
     }
 
     if (q) {
       const catMeta = canonicalServiceCategories.find((c) => c.id === prov.category);
-      const hay = `${prov.name} ${prov.area || ''} ${prov.nameRu || ''} ${prov.descriptionRu || ''} ${prov.description} ${enumLabel(prov.category, t)} ${catMeta?.labelRu || ''} ${catMeta?.labelEn || ''}`.toLowerCase();
+      const hay = `${pathText(servicePath(prov))} ${prov.name} ${prov.area || ''} ${prov.nameRu || ''} ${prov.descriptionRu || ''} ${prov.description} ${enumLabel(prov.category, t)} ${catMeta?.labelRu || ''} ${catMeta?.labelEn || ''}`.toLowerCase();
       if (!matchesBilingualQuery(hay, q)) return false;
     }
     return true;
@@ -496,6 +454,7 @@ export default function ServicesMarketplace({
 
   const hasInventory = scopedProviders.length > 0 || scopedOfferings.length > 0 || carCharters.some(c => c.destinationId === destinationId && c.category === "car");
   const scopedCars = carCharters.filter((c) => {
+    if(!browse.matches(c,carPath))return false;
     if (c.destinationId !== destinationId || c.category !== 'car') return false;
     if (teamFilter === 'inhouse' || billingFilter === 'monthly') return false;
     if (effectiveAreaFilter !== 'All' && c.area !== effectiveAreaFilter) {
@@ -513,10 +472,9 @@ export default function ServicesMarketplace({
   const showCarsSection =
     selectedCategory === 'All' ||
     selectedCategory === 'group:auto_rental' ||
-    selectedCategory === 'auto_rental' ||
-    selectedCategory === 'driver';
+    selectedCategory === 'auto_rental';
 
-  const hasActiveFilters =
+  const hasActiveFilters = browse.count>0 ||
     selectedCategory !== 'All' ||
     Boolean(q) ||
     teamFilter !== 'all' ||
@@ -525,11 +483,12 @@ export default function ServicesMarketplace({
     carCapacityFilter !== 'all';
 
   const resetFilters = () => {
+    browse.reset();
     setSelectedCategory('All');
     setSearchQuery('');
     setTeamFilter('all');
     setBillingFilter('all');
-    setAreaFilter('All');
+
     setCarCapacityFilter('all');
   };
 
@@ -540,6 +499,7 @@ export default function ServicesMarketplace({
     }
     setBookingForOffering(null);
     setBookingForCar(null);
+    if(quickDate)setTargetDate(quickDate);
     setBookingForProvider(provider);
     setOrderNotes('');
     setPromoCode('');
@@ -555,6 +515,7 @@ export default function ServicesMarketplace({
     }
     setBookingForProvider(null);
     setBookingForCar(null);
+    if(quickDate)setTargetDate(quickDate);
     setBookingForOffering(offering);
     setOrderNotes('');
     setPromoCode('');
@@ -570,6 +531,7 @@ export default function ServicesMarketplace({
     }
     setBookingForProvider(null);
     setBookingForOffering(null);
+    if(quickDate)setTargetDate(quickDate);
     setBookingForCar(car);
     setCarRentalDays(3);
     setOrderNotes('');
@@ -809,7 +771,7 @@ export default function ServicesMarketplace({
       await onCreateProvider({
         destinationId,
         name: newProv.name.trim(),
-        category: newProv.category,
+        category: newProv.category,offerType:newProv.offerType,
         priceAmount: Number(newProv.priceAmount) || 100,
         priceRate: newProv.priceRate.trim() || `$${newProv.priceAmount} / Session`,
         description: newProv.description.trim(),
@@ -819,7 +781,7 @@ export default function ServicesMarketplace({
           ? t('Сервис опубликован в каталоге.', 'Service published live to the marketplace.')
           : t('Услуга отправлена на модерацию.', 'Service submitted for review.')
       );
-      setNewProv({
+      setNewProv({offerType:'',
         name: '',
         category: 'visa',
         priceAmount: 250,
@@ -837,10 +799,6 @@ export default function ServicesMarketplace({
       setCreatingProvider(false);
     }
   };
-
-  const categoryLabels: Record<string, string> = Object.fromEntries(
-    canonicalServiceCategories.map((c) => [c.id, lang === 'ru' ? c.labelRu : c.labelEn])
-  );
 
   const activeEnquiryWhatsappUrl = buildAdminWhatsAppUrl(
     `Service Enquiry (${destinationName}): ${enquiryTopic || 'General Service'}\nDate: ${enquiryDate}\nClient: ${
@@ -862,54 +820,17 @@ export default function ServicesMarketplace({
       ? bookingForOffering.title
       : bookingForProvider?.name || 'Service';
 
-  const visibleCanonicalSubcategories = activeGroupMeta
-    ? canonicalServiceCategories.filter((c) => activeGroupMeta.categories.includes(c.id))
-    : canonicalServiceCategories;
-
   return (
-    <div className="space-y-8">
-      <MarketplacePageHeader
-        eyebrow={<>{destinationName} · {t('Своя команда и проверенные партнёры', 'In-house team & vetted partners')}</>}
-        title={<>{activeGroupMeta
-              ? lang === 'ru'
-                ? activeGroupMeta.labelRu
-                : activeGroupMeta.labelEn
-              : t(
-                  'Дом и быт, аренда авто, юристы и услуги для бизнеса',
-                  'Home Care, Car Rental, Legal & Tax, Business Services'
-                )}</>}
-        description={<>{activeGroupMeta
-              ? lang === 'ru'
-                ? activeGroupMeta.subtitleRu
-                : activeGroupMeta.subtitleEn
-              : t(
-                  'Уборка, ремонт и дезинсекция силами нашей команды, застрахованные авто и трансферы, визы, налоги и регистрация компании.',
-                  'Dispatch our salaried island teams for deep cleaning and repairs, rent insured vehicles, or engage bilingual legal, tax, and company formation advisors.'
-                )}</>}
-        actions={<><button
-            type="button"
-            onClick={() => handleOpenEnquiry(`${destinationName} Concierge Service`)}
-            className="lg:hidden px-4 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
-          >
-            <Send className="w-3.5 h-3.5" />
-            <span>{t('Оставить заявку', 'Send Service Enquiry')}</span>
-          </button>
-          {canPublish && (
-          <button
-            type="button"
-            onClick={handleOpenCreateModal}
-            className="px-4 py-2.5 bg-white border border-[#14171A]/[0.14] hover:border-[#0F4C4C] text-[#14171A] hover:text-[#0F4C4C] rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>{isAdmin ? t('Добавить сервис', 'Add Service') : t('Добавить услугу', 'Add a service')}</span>
-          </button>
-          )}</>}
-      />
+    <div className="space-y-4">
+      {browse.header(destinationName)}
+      {selectedCategory!=='All'&&<button className="min-h-11 underline" onClick={()=>setSelectedCategory('All')}>
+        {t('Все услуги','All services')} · {canonicalServiceCategories.find(c=>c.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']||SERVICE_GROUPS_META.find(g=>'group:'+g.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']} ×
+      </button>}
 
       {policyNotice && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{policyChanged}</p>}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-8 space-y-4">
-          {hasInventory && <>
+          <>
           <div className="relative text-xs">
             <Search className="w-3.5 h-3.5 text-[#8A929A] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -917,77 +838,21 @@ export default function ServicesMarketplace({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t(
-                'Уборка, кондиционер, виза DTV, налоги, Alphard…',
-                'Search services: cleaning, AC, DTV visa, tax, company, Alphard...'
+                'Найти услугу или предложение',
+                'Find a service or offer'
               )}
               className="w-full min-h-11 pl-8 pr-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A] placeholder-[#8A929A] focus:outline-none focus:border-[#0F4C4C]"
             />
           </div>
-          <MobileFilters
-            activeCount={[selectedCategory !== 'All', teamFilter !== 'all', billingFilter !== 'all',
-              effectiveAreaFilter !== 'All', carCapacityFilter !== 'all'].filter(Boolean).length}
+          <MarketTree paths={paths} trail={browse.trail} choose={trail=>{
+            setSelectedCategory('All');browse.choose(trail);setCarCapacityFilter('all');
+          }}/>
+          <MobileFilters quick={browse.quick}
+            activeCount={browse.count+[selectedCategory !== 'All', teamFilter !== 'all', billingFilter !== 'all',
+              carCapacityFilter !== 'all'].filter(Boolean).length}
             resultCount={filteredOfferings.length + filteredProviders.length + (showCarsSection ? scopedCars.length : 0)}
             onClear={resetFilters}
           >
-          {/* Primary 4 Service Catalog Groups */}
-          <div className="bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1 flex flex-wrap gap-1 rounded-xl">
-            <button
-              type="button"
-              onClick={() => setSelectedCategory('All')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                selectedCategory === 'All'
-                  ? 'bg-[#0F4C4C] text-white font-semibold shadow-xs'
-                  : 'text-[#5E666E] hover:text-[#14171A]'
-              }`}
-            >
-              {t('Все разделы', 'All Catalogs')}
-            </button>
-            {SERVICE_GROUPS_META.map((grp) => {
-              const isGroupActive = activeGroupId === grp.id;
-              return (
-                <button
-                  key={grp.id}
-                  type="button"
-                  onClick={() => setSelectedCategory(`group:${grp.id}`)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    isGroupActive
-                      ? 'bg-[#0F4C4C] text-white font-semibold shadow-xs'
-                      : 'text-[#5E666E] hover:text-[#14171A]'
-                  }`}
-                >
-                  {lang === 'ru' ? grp.labelRu : grp.labelEn}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Secondary Canonical Subcategory Ribbon */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {visibleCanonicalSubcategories.map((cat) => {
-              const isActive = selectedCategory === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() =>
-                    setSelectedCategory(
-                      isActive && activeGroupId
-                        ? (`group:${activeGroupId}` as ServicesFilterKey)
-                        : (cat.id as ServiceProvider['category'])
-                    )
-                  }
-                  className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                    isActive
-                      ? 'border-[#0F4C4C] bg-[#0F4C4C]/10 text-[#0F4C4C] font-semibold'
-                      : 'bg-white border-[#14171A]/[0.1] text-[#5E666E] hover:border-[#0F4C4C]/40 hover:text-[#14171A]'
-                  }`}
-                >
-                  {lang === 'ru' ? cat.labelRu : cat.labelEn}
-                </button>
-              );
-            })}
-          </div>
-
           {/* Search & Structured Service Filters Bar */}
           <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-3.5 shadow-[0_2px_12px_rgba(20,23,26,0.03)] space-y-2.5 text-xs">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1024,7 +889,7 @@ export default function ServicesMarketplace({
                 <select
                   aria-label={t('Район', 'District')}
                   value={effectiveAreaFilter}
-                  onChange={(e) => setAreaFilter(e.target.value)}
+                  onChange={(e) => browse.setNear(e.target.value==='All'?'':e.target.value)}
                   className="px-2.5 py-1 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A] cursor-pointer"
                 >
                   <option value="All">{t('Весь регион', 'All Districts')}</option>
@@ -1038,7 +903,7 @@ export default function ServicesMarketplace({
                 {effectiveAreaFilter !== 'All' && scopedProviders.some(p => !p.area?.trim()) && (
                   <span>{t('Услуги без указанного района скрыты.', 'Services without a district are hidden.')}</span>
                 )}
-                {showCarsSection && carCharters.some(c=>c.destinationId===destinationId && c.category==="car") && (
+                {showCarsSection && (!browse.trail.length||browse.trail[0]==="cars") && carCharters.some(c=>c.destinationId===destinationId && c.category==="car") && (
                   <select
                     aria-label={t('Вместимость авто', 'Vehicle seats')}
                     value={carCapacityFilter}
@@ -1065,7 +930,27 @@ export default function ServicesMarketplace({
           </div>
 
           </MobileFilters>
-          </>}
+          </>
+          {browse.options}
+          <Picks service rows={[...filteredOfferings,...filteredProviders,...(showCarsSection?scopedCars:[])]} ids={browse.ids} reviews={reviews}/>
+          <div className="flex flex-wrap gap-2"><button
+            type="button"
+            onClick={() => handleOpenEnquiry(`${destinationName} Concierge Service`)}
+            className="lg:hidden px-4 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+          >
+            <Send className="w-3.5 h-3.5" />
+            <span>{t('Оставить заявку', 'Send Service Enquiry')}</span>
+          </button>
+          {canPublish && (
+          <button
+            type="button"
+            onClick={handleOpenCreateModal}
+            className="px-4 py-2.5 bg-white border border-[#14171A]/[0.14] hover:border-[#0F4C4C] text-[#14171A] hover:text-[#0F4C4C] rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>{isAdmin ? t('Добавить сервис', 'Add Service') : t('Добавить услугу', 'Add a service')}</span>
+          </button>
+          )}</div>
           <div className="space-y-4">
             {/* In-House 40+ Team & Vertical Property Care Offerings */}
             {filteredOfferings.map((off) => {
@@ -1079,9 +964,10 @@ export default function ServicesMarketplace({
 
               return (
               <div
-                key={off.id}
+                key={off.id} id={'offer-'+off.id} tabIndex={-1}
                 className="bg-white border border-[#14171A]/[0.08] p-6 rounded-2xl hover:border-[#0F4C4C]/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] transition-colors flex flex-col md:flex-row justify-between gap-5 items-start md:items-center group"
               >
+                  {browse.heart(off)}
                 <div className="space-y-2.5 max-w-xl min-w-0">
                   <MarketplaceMedia kind="service" listing={off} />
                   {off.area && <p className="text-xs font-semibold text-[#0F4C4C]">{off.area}</p>}
@@ -1164,9 +1050,10 @@ export default function ServicesMarketplace({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {scopedCars.map((car) => (
                     <div
-                      key={car.id}
+                      key={car.id} id={'fleet-'+car.id} tabIndex={-1}
                       className="bg-white border border-[#14171A]/[0.08] rounded-2xl overflow-hidden hover:border-[#0F4C4C]/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] flex flex-col justify-between group"
                     >
+                  {browse.heart(car)}
                       <MarketplaceMedia kind="car" listing={car} />
                       <div className="p-4 space-y-2.5">
                         <div className="flex items-center justify-between text-xs text-[#5E666E]">
@@ -1202,7 +1089,7 @@ export default function ServicesMarketplace({
               </div>
             )}
 
-            {hasInventory && filteredProviders.length === 0 &&
+            {(hasInventory||browse.count>0) && filteredProviders.length === 0 &&
             filteredOfferings.length === 0 &&
             !(showCarsSection && scopedCars.length > 0) ? (
               <div className="bg-white border border-dashed border-[#14171A]/[0.15] rounded-2xl p-10 text-center space-y-3">
@@ -1241,9 +1128,10 @@ export default function ServicesMarketplace({
                     : null;
                 return (
                 <div
-                  key={provider.id}
+                  key={provider.id} id={'provider-'+provider.id} tabIndex={-1}
                   className="bg-white border border-[#14171A]/[0.08] p-6 rounded-2xl hover:border-[#0F4C4C]/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] transition-colors flex flex-col md:flex-row justify-between gap-5 items-start md:items-center group"
                 >
+                  {browse.heart(provider)}
                   <div className="space-y-2 max-w-xl min-w-0">
                     <MarketplaceMedia kind="service" listing={{
                       title: pickText(lang, provider.name, provider.nameRu), image: provider.image, area: provider.area || ''
@@ -1251,7 +1139,7 @@ export default function ServicesMarketplace({
                     {provider.area && <p className="text-xs font-semibold text-[#0F4C4C]">{provider.area}</p>}
                     <div className="flex flex-wrap items-center gap-2 text-xs text-[#5E666E]">
                       <span className="text-[#A57A22] font-semibold">
-                        {categoryLabels[provider.category] || provider.category}
+                        {label(servicePath(provider)[2],lang)}
                       </span>
                       <span aria-hidden="true">·</span>
                       <InstantPriceConverter
@@ -2034,7 +1922,7 @@ export default function ServicesMarketplace({
                         onChange={(e) =>
                           setNewProv({
                             ...newProv,
-                            category: e.target.value as ServiceProvider['category'],
+                            category: e.target.value as ServiceProvider['category'],offerType:'',
                           })
                         }
                         className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none"
@@ -2044,7 +1932,7 @@ export default function ServicesMarketplace({
                             {lang === 'ru' ? cat.labelRu : cat.labelEn}
                           </option>
                         ))}
-                      </select>
+                      </select><OfferType category={newProv.category} value={newProv.offerType} onChange={offerType=>setNewProv({...newProv,offerType})}/>
                     </div>
                     <div>
                       <label className="text-[#5E666E] block mb-1">

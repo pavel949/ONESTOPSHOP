@@ -3,13 +3,14 @@ import { SlidersHorizontal } from 'lucide-react';
 import { useLanguage } from '../i18n';
 
 type Props = {
+  quick?:ReactNode;
   activeCount: number;
   resultCount: number;
   onClear: () => void;
   children: ReactNode;
 };
 
-export function MobileFilters({ activeCount, resultCount, onClear, children }: Props) {
+export function MobileFilters({ activeCount, resultCount, onClear, quick, children }: Props) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const id = useId();
@@ -21,9 +22,10 @@ export function MobileFilters({ activeCount, resultCount, onClear, children }: P
 
   return (
     <div className="space-y-3 md:space-y-0">
-      <div className="flex items-center flex-wrap gap-2 md:hidden text-xs">
+      <div className="hidden md:flex gap-2 mb-3">{quick}</div>
+      <div className="flex items-center flex-wrap gap-1 md:hidden text-xs">{quick}
         <button type="button" ref={trigger} aria-expanded={open} aria-controls={id}
-          className="min-h-11 inline-flex items-center gap-2 rounded-xl border px-3 text-[#0F4C4C] font-semibold"
+          className="min-h-11 inline-flex items-center gap-2 rounded-xl border px-2 text-[#0F4C4C] font-semibold"
           onClick={() => setOpen(!open)}>
           <SlidersHorizontal size={16} aria-hidden />
           {t('Фильтры', 'Filters')}{activeCount > 0 && ` (${activeCount})`}

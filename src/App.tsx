@@ -1219,6 +1219,7 @@ function AppContent() {
     destinationId: string;
     name: string;
     category: ServiceProvider['category'];
+    offerType?:string;
     area?: string;
     image?: string;
     priceRate: string;
@@ -1965,7 +1966,7 @@ function AppContent() {
   }[] = [
     { id: 'stays', label: t('Аренда', 'Stays'), hasSubmenu: 'stays' },
     { id: 'experiences', label: t('Впечатления', 'Experiences'), hasSubmenu: 'experiences' },
-    { id: 'services', label: t('Сервисы', 'Services'), hasSubmenu: 'services' },
+    { id: 'services', label: t('Услуги', 'Services'), hasSubmenu: 'services' },
     { id: 'situations', label: t('Особые ситуации', 'Expat Life'), hasSubmenu: 'situations' },
     { id: 'investments', label: t('Покупка и ROI', 'Buy & ROI'), hasSubmenu: 'investments' },
   ];
@@ -2929,15 +2930,15 @@ function AppContent() {
               </button>
             </div>
           )}
-          {!canPublish && ['services','experiences','stays','investments'].includes(activeTab) && (
+          {!canPublish && ['stays','investments'].includes(activeTab) && (
             <div className="flex justify-end mb-2">
               <a className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-900 underline underline-offset-4"
-                href={`?tab=become-partner&lang=${lang}&dest=${encodeURIComponent(activeDestinationId)}&track=${activeTab === 'services' ? 'service_provider' : activeTab === 'experiences' ? 'experience_operator' : 'property_owner'}`}>
+                href={`?tab=become-partner&lang=${lang}&dest=${encodeURIComponent(activeDestinationId)}&track=${'property_owner'}`}>
                 {t('Разместить предложение','List your offer')}
               </a>
             </div>
           )}
-          {activeTab !== 'home' && catalogNotice}
+          {!['home','services','experiences'].includes(activeTab) && catalogNotice}
           {/* Active View */}
           <div className="min-h-[540px] space-y-12">
             <Suspense
@@ -3478,6 +3479,12 @@ function AppContent() {
               )}
             </AnimatePresence>
             </Suspense>
+            {(activeTab==='services'||activeTab==='experiences') && catalogNotice}
+            {!canPublish && (activeTab==='services'||activeTab==='experiences') &&
+              <a className="block text-center rounded-xl bg-teal-900 text-white font-semibold p-4"
+                href={`?tab=become-partner&lang=${lang}&dest=${encodeURIComponent(activeDestinationId)}&track=${activeTab==='services'?'service_provider':'experience_operator'}`}>
+                {t('Стать поставщиком →','Become a supplier →')}
+              </a>}
 
             {(activeTab === 'home' ||
               activeTab === 'stays' ||
@@ -3583,7 +3590,7 @@ function AppContent() {
                     },
                   },
                   {
-                    label: t('Сервисы', 'Services'),
+                    label: t('Услуги', 'Services'),
                     onClick: () => {
                       setActiveTab('services');
                       window.scrollTo({ top: 0, behavior: 'smooth' });

@@ -154,6 +154,7 @@ service cloud.firestore {
           'ownerId', 'approvalStatus', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
+          'offerType',
           'id', 'destinationId', 'name', 'category', 'rating',
           'priceRate', 'priceAmount', 'verifiedBadge', 'description',
           'ownerId', 'approvalStatus', 'partnerId', 'calendarOwnership',
@@ -162,6 +163,7 @@ service cloud.firestore {
         ])
         && (!('area' in data) || (data.area is string && data.area.size() <= 80))
         && (!('image' in data) || (data.image is string && data.image.size() <= 500 && data.image.matches('https://.+')))
+        && (!('offerType' in data) || (data.offerType is string && data.offerType.matches('^[a-z_]{1,40}$')))
         && isValidId(data.id)
         && isValidId(data.destinationId)
         && data.name is string && data.name.size() >= 2 && data.name.size() <= 160
@@ -993,6 +995,7 @@ service cloud.firestore {
           'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
+          'offerType',
           'id', 'destinationId', 'verticalId', 'subcategory', 'title',
           'area', 'pricingUnit', 'priceAmount', 'durationLabel',
           'capacity', 'highlights', 'customAttributes', 'managedByInHouseTeam',
@@ -1002,6 +1005,7 @@ service cloud.firestore {
           'titleRu', 'descriptionRu', 'highlightsRu',
           'createdAt', 'updatedAt'
         ])
+        && (!('offerType' in data) || (data.offerType is string && data.offerType.matches('^[a-z_]{1,40}$')))
         && isValidId(data.id)
         && isValidId(data.destinationId)
         && isValidId(data.verticalId)
