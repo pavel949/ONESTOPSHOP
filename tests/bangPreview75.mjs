@@ -20,10 +20,10 @@ try {
     });
     await p.context().setOffline(true);
     p.setDefaultTimeout(6000);
-    await p.setContent(html);
+    await p.setContent(html, {timeout:60000});
     let total = 0;
     for (const [i, name, count] of [
-      [0, 'homes', 3],
+      [0, 'homes', 8],
       [1, 'dining', 5],
       [2, 'flowers', 6],
     ]) {
@@ -70,10 +70,10 @@ try {
       }
       console.log(width, name, count, total);
     }
-    assert.equal(total, 47);
+    assert.equal(total, 98);
     await p.locator('input[type=search]').fill('Andromeda');
     assert.equal(await p.locator('[data-guide] > div > button').count(), 1);
-    for (let index = 1; index <= 3; index++) {
+    for (let index = 1; index <= 8; index++) {
       await p.locator('select').selectOption({ index });
       assert.match(await p.locator('textarea').inputValue(), /Phuket/);
     }

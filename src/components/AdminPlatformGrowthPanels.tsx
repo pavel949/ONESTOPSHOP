@@ -236,11 +236,11 @@ export default function AdminPlatformGrowthPanels({
           <div>
             <h3 className="text-card text-[#14171A] flex items-center gap-2">
               <Users className="w-4 h-4 text-[#0F4C4C]" />
-              <span>{t('Partner CRM и одобрение заявок', 'Partner CRM & Tiered Approvals')}</span>
+              <span>{t('Партнёры и заявки на сотрудничество', 'Partner CRM & Tiered Approvals')}</span>
             </h3>
             <p className="text-xs text-[#5E666E] mt-0.5">
               {t(
-                'Одобряйте собственников и операторов, назначайте уровень верификации и индивидуальную ставку комиссии.',
+                'Проверяйте заявки собственников и управляющих. Для каждого партнёра можно указать уровень проверки и ставку комиссии.',
                 'Approve property owners and local operators, assign verification tiers, and set custom partner commission overrides.'
               )}
             </p>
@@ -277,7 +277,7 @@ export default function AdminPlatformGrowthPanels({
             </p>
             <p className="text-xs text-[#5E666E]">
               {t(
-                'Новые партнёры подают заявки через публичный портал «Стать партнёром».',
+                'Здесь появятся заявки из раздела «Стать партнёром».',
                 'Incoming owners and service providers submit through the public Become a Partner portal.'
               )}
             </p>
@@ -410,7 +410,7 @@ export default function AdminPlatformGrowthPanels({
 
                     <div className="space-y-1 sm:col-span-2">
                       <span className="text-[#5E666E] block">
-                        {t('Привязать к договору. Сохранение передаст выбранные позиции партнёру и применит его условия к новым заказам.', 'Link to agreement. Saving transfers selected listings to this partner and applies their terms to future orders.')}
+                        {t('После сохранения выбранные предложения перейдут партнёру. Его условия начнут действовать только для новых заказов.', 'Link to agreement. Saving transfers selected listings to this partner and applies their terms to future orders.')}
                       </span>
                       <div className="max-h-36 overflow-y-auto rounded-md border border-[#14171A]/[0.1] divide-y divide-[#14171A]/[0.06]">
                         {listingsForTrack(acc).map((item) => {
@@ -480,11 +480,11 @@ export default function AdminPlatformGrowthPanels({
         <div>
           <h3 className="text-card text-[#14171A] flex items-center gap-2">
             <Megaphone className="w-4 h-4 text-[#0F4C4C]" />
-            <span>{t('Менеджер промо-кампаний и витрины', 'Admin Promo & Merchandising Manager')}</span>
+            <span>{t('Акции и оформление каталога', 'Admin Promo & Merchandising Manager')}</span>
           </h3>
           <p className="text-xs text-[#5E666E] mt-0.5">
             {t(
-              'Управляйте Hero Spotlight, закреплением Featured-объектов и спецпредложениями со скидкой по всем вертикалям.',
+              'Разместите баннер на главной, закрепите предложения в начале списка или добавьте скидку в нужном разделе.',
               'Launch Hero Spotlights, pin Featured listings to the top of grids, and attach time-bounded Promotional Deals across destinations.'
             )}
           </p>
@@ -498,7 +498,7 @@ export default function AdminPlatformGrowthPanels({
         >
           <div className="flex items-center gap-2 font-display font-semibold text-sm text-[#0F4C4C]">
             <Sparkles className="w-4 h-4" />
-            <span>{t('Новая промо-кампания', 'Launch New Promotion Campaign')}</span>
+            <span>{t('Создать акцию', 'Launch New Promotion Campaign')}</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
@@ -577,7 +577,7 @@ export default function AdminPlatformGrowthPanels({
                 type="text"
                 required
                 placeholder={t(
-                  'Напр., Раннее бронирование вилл Bang Tao -15% + Fast-Track',
+                  'Например, «Скидка 15 % при раннем бронировании виллы в Банг-Тао»',
                   'e.g. Early-Season Bang Tao Villa Privilege -15% + Fast-Track'
                 )}
                 value={promoDraft.title}
@@ -734,14 +734,14 @@ export default function AdminPlatformGrowthPanels({
           <Wallet className="w-4 h-4 text-[#0F4C4C]" />
           <span>
             {t(
-              'Комиссионный реестр и SLA внешних календарей',
+              'Комиссии и сроки подтверждения брони',
               'Commission Revenue Ledger & Hybrid Calendar SLA Queue'
             )}
           </span>
         </h3>
         <p className="text-xs text-[#5E666E] mt-0.5">
           {t(
-            'Прозрачный учёт комиссий по вертикалям, индивидуальным ставкам и подтверждение заявок с защитой гостей.',
+            'Сверьте комиссии по разделам и партнёрам. Проверьте, по каким заявкам гости ещё ждут ответа.',
             'Real-time commission splits across rentals, sales, services & experiences plus partner-calendar SLA confirmation queue.'
           )}
         </p>
@@ -760,7 +760,7 @@ export default function AdminPlatformGrowthPanels({
           {Array.from(new Set(eligibleInvoices.map(inv => invoicePeriod(inv, monthBasis)).filter(Boolean))).sort().reverse()
             .map(month => <option key={month} value={month}>{month}</option>)}
         </select>
-        <span>{t('База расчёта — USD. Начисления только по оплаченным счетам.', 'USD basis. Earnings include paid invoices only.')}</span>
+        <span>{t('Расчёт в долларах США. Учитываем только оплаченные счета.', 'USD basis. Earnings include paid invoices only.')}</span>
       </label>
       {eligibleInvoices.length < invoices.length && <p role="alert">
         {t('Исключены счета с неверной валютой, статусом или разбивкой суммы', 'Excluded invoices with invalid currency, status or split')} · {invoices.length - eligibleInvoices.length}
@@ -768,7 +768,7 @@ export default function AdminPlatformGrowthPanels({
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4">
-          <span className="text-[11px] text-[#5E666E] block">{t('Оплачено (paid)', 'Paid volume')}</span>
+          <span className="text-[11px] text-[#5E666E] block">{t('Оплачено', 'Paid volume')}</span>
           <span className="font-mono font-bold text-xl text-[#14171A] tabular-nums mt-1 block">
             {invoiceUsd(grossVolume)}
           </span>
@@ -809,7 +809,7 @@ export default function AdminPlatformGrowthPanels({
             <div className="flex items-center gap-2 text-sm font-display font-semibold text-[#14171A]">
               <Clock className="w-4 h-4 text-[#0F4C4C]" />
               <span>
-                {t('Очередь подтверждения внешних календарей (SLA)', 'Partner Calendar Confirmation Queue (SLA)')}
+                {t('Бронирования, которые нужно сверить с внешним календарём', 'Partner Calendar Confirmation Queue (SLA)')}
               </span>
             </div>
             <span className="text-xs font-mono text-[#0F4C4C]">
@@ -818,7 +818,7 @@ export default function AdminPlatformGrowthPanels({
           </div>
 
           <p className="text-xs">{t(
-            'Решение касается только дат. Оплату, отмену и возвраты проводите отдельно через реестр заказов.',
+            'Здесь вы подтверждаете только даты. Для оплаты, отмены или возврата откройте реестр заказов.',
             'Availability only. Handle payment, cancellation and refunds separately in the order ledger.'
           )}</p>
           {calendarError && <p role="alert">{t('Решение не сохранено. Обновите календарь.', 'Decision not saved. Refresh the calendar.')}</p>}
@@ -846,12 +846,12 @@ export default function AdminPlatformGrowthPanels({
                       <span className="font-mono text-[#0F4C4C]">{formatPrice(b.totalAmount)}</span>
                       {isSlaEscalated && (
                         <span className="text-[11px] font-semibold text-[#C53030]">
-                          · {t(`Эскалация SLA (${ageHours}ч > ${slaHours}ч)`, `SLA Escalation (${ageHours}h > ${slaHours}h)`)}
+                          · {t(`Срок ответа истёк. Прошло ${ageHours} ч при сроке ${slaHours} ч`, `SLA Escalation (${ageHours}h > ${slaHours}h)`)}
                         </span>
                       )}
                     </div>
                     <div className="text-[#5E666E]">
-                      {b.clientName} ({b.clientEmail}) · Check-in {b.checkInDate} ·{' '}
+                      {b.clientName} ({b.clientEmail}) · {t("Заезд","Check-in")} {b.checkInDate} ·{' '}
                       {b.calendarOwnership === 'partner_external'
                         ? `Partner Calendar (SLA ${slaHours}h)`
                         : 'Owned Calendar'}{' '}
@@ -861,7 +861,7 @@ export default function AdminPlatformGrowthPanels({
 
                   {b.calendarDecision === 'unavailable' ? (
                     <p className="font-semibold text-rose-800">{t(
-                      'Требуется решение оператора. Даты недоступны. Согласуйте замену или отмену с клиентом.',
+                      'Даты заняты. Согласуйте с клиентом другой вариант или отмену.',
                       'Operator action required. Dates unavailable. Arrange alternatives or cancellation with the customer.'
                     )}</p>
                   ) : (
@@ -908,7 +908,7 @@ export default function AdminPlatformGrowthPanels({
             <thead className="bg-white text-[#5E666E] border-b border-[#14171A]/[0.06]">
               <tr>
                 <th className="py-2.5 px-4 font-medium">{t('Клиент / Ссылка', 'Client / Ref')}</th>
-                <th className="py-2.5 px-4 font-medium">{t('Вертикаль', 'Vertical')}</th>
+                <th className="py-2.5 px-4 font-medium">{t('Раздел', 'Vertical')}</th>
                 <th className="py-2.5 px-4 font-medium">{t('Источник ставки', 'Rate Source')}</th>
                 <th className="py-2.5 px-4 font-medium text-right">{t('Сумма', 'Gross')}</th>
                 <th className="py-2.5 px-4 font-medium text-right">{t('Комиссия', 'Commission')}</th>

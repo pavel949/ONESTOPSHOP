@@ -33,7 +33,7 @@ export function AddressPresets({
   if (destinationId !== 'phuket') return null;
   return (
     <label className="block text-xs font-semibold">
-      {t('Подставить адрес комплекса', 'Use a residence address')}
+      {t('Выбрать адрес комплекса', 'Use a residence address')}
       <select
         className="block my-1 rounded-xl border border-stone-300 w-full min-h-11 px-2 bg-white"
         value=""
@@ -49,7 +49,7 @@ export function AddressPresets({
         }}
       >
         <option value="">
-          {t('Выбрать в Банг Тао…', 'Choose in Bang Tao…')}
+          {t('Выбрать на Пхукете…', 'Choose in Phuket…')}
         </option>
         {homes.map((r) => (
           <option key={r.id} value={r.id}>
@@ -59,7 +59,7 @@ export function AddressPresets({
       </select>
       <span className="font-normal">
         {t(
-          'Уточните корпус и квартиру в комментарии. Проверьте вход на карте.',
+          'Укажите корпус и номер квартиры или виллы в комментарии. Проверьте на карте, где находится вход.',
           'Add the building and unit in notes. Check the entrance on the map.',
         )}
       </span>
@@ -72,6 +72,8 @@ function Details({ item, close }: { item: BangCard; close: () => void }) {
   const [index, setIndex] = useState(0);
   const [copied, setCopied] = useState(false);
   const [manual, setManual] = useState(false);
+  const contact = React.useContext(GuideContact);
+  const linked = item.project && contact?.linkedProject?.(item.id);
   const count = item.images.length;
   function move(delta: number) {
     setIndex((i) => (i + delta + count) % count);
@@ -145,6 +147,41 @@ function Details({ item, close }: { item: BangCard; close: () => void }) {
           )}
         </div>
         <div className="space-y-4 p-5 sm:p-7">
+          {item.id === 'sudara-residences-phuket' && (
+            <nav
+              className="flex gap-2 flex-wrap"
+              aria-label={t('Разделы галереи', 'Gallery sections')}
+            >
+              {[
+                [0, t('Галерея', 'Gallery')],
+                [16, t('Генплан', 'Master plan')],
+                [17, t('Планировки', 'Floor plans')],
+                [20, t('Карта', 'Map')],
+              ].map(([pos, label]) => (
+                <button
+                  type="button"
+                  className="min-h-11 rounded-full px-3 border text-sm"
+                  key={pos}
+                  onClick={() => {
+                    setIndex(Number(pos));
+                    ref.current?.scrollTo(0, 0);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+              {index >= 16 && !item.images[index].startsWith('data:') && (
+                <a
+                  className="underline p-3"
+                  href={item.images[index]}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {t('Увеличить', 'Enlarge')}
+                </a>
+              )}
+            </nav>
+          )}
           {item.supplier && (
             <p className="text-sm font-semibold text-teal-800">
               {item.supplier}
@@ -171,34 +208,36 @@ function Details({ item, close }: { item: BangCard; close: () => void }) {
           </ul>
           <ProfileFields item={item} />
           <p className="text-sm">{item.address}</p>
-          <div className="flex flex-wrap gap-2 text-sm">
-            <a
-              className="min-h-11 inline-flex gap-2 items-center px-3 border rounded-xl"
-              href={directions(item)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <MapPin size={16} />
-              Google Maps
-            </a>
-            <button
-              type="button"
-              className="min-h-11 inline-flex gap-2 items-center px-3 border rounded-xl"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(addressOf(item));
-                  setCopied(true);
-                } catch {
-                  setManual(true);
-                }
-              }}
-            >
-              {copied ? <Check size={16} /> : <Copy size={16} />}
-              {copied
-                ? t('Адрес скопирован', 'Copied')
-                : t('Скопировать адрес', 'Copy address')}
-            </button>
-          </div>
+          {!item.productType && (
+            <div className="flex flex-wrap gap-2 text-sm">
+              <a
+                className="min-h-11 inline-flex gap-2 items-center px-3 border rounded-xl"
+                href={directions(item)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MapPin size={16} />
+                Google Maps
+              </a>
+              <button
+                type="button"
+                className="min-h-11 inline-flex gap-2 items-center px-3 border rounded-xl"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(addressOf(item));
+                    setCopied(true);
+                  } catch {
+                    setManual(true);
+                  }
+                }}
+              >
+                {copied ? <Check size={16} /> : <Copy size={16} />}
+                {copied
+                  ? t('Адрес скопирован', 'Copied')
+                  : t('Скопировать адрес', 'Copy address')}
+              </button>
+            </div>
+          )}
           {manual && (
             <textarea
               readOnly
@@ -208,21 +247,37 @@ function Details({ item, close }: { item: BangCard; close: () => void }) {
               value={addressOf(item)}
             />
           )}
+          {linked && (
+            <button
+              type="button"
+              className="min-h-12 w-full rounded-xl bg-teal-900 text-white"
+              onClick={() => {
+                close();
+                contact?.openProject?.(linked.propertyId);
+              }}
+            >
+              {item.project?.propertyClass === 'villa'
+                ? t('Виллы и предложения', 'Villas and offers')
+                : t('Квартиры и предложения', 'Units and offers')}
+            </button>
+          )}
           <GuideRequest item={item} />
-          <a
-            className="min-h-12 flex items-center justify-center gap-2 rounded-xl bg-teal-900 text-white font-semibold"
-            rel="noreferrer"
-            target="_blank"
-            href={item.source}
-          >
-            {t('Посмотреть у источника', 'View source')}
-            <ArrowUpRight size={18} />
-          </a>
+          {item.source && (
+            <a
+              className="min-h-12 flex items-center justify-center gap-2 rounded-xl bg-teal-900 text-white font-semibold"
+              rel="noreferrer"
+              target="_blank"
+              href={item.source}
+            >
+              {t('Открыть источник', 'View source')}
+              <ArrowUpRight size={18} />
+            </a>
+          )}
           <p className="text-xs text-stone-600">
             {reviewedOn} ·{' '}
             {t(
-              'Справочная карточка. Наличие, цены и условия уточняйте у поставщика.',
-              'For reference. Confirm availability, prices and terms with the business.',
+              'Перед заказом уточните у нас наличие и условия.',
+              'For reference. Check terms with our team.',
             )}
           </p>
         </div>
@@ -236,16 +291,34 @@ export function BangGuide({
   destinationId,
   query = '',
   standalone = false,
+  district = 'all',
+  kind = 'all',
 }: {
   section: Section;
   destinationId: string;
   query?: string;
   standalone?: boolean;
+  district?: string;
+  kind?: string;
 }) {
   const { t, lang } = useLanguage();
+  const contact = React.useContext(GuideContact);
   const [item, select] = useState<BangCard>();
   if (destinationId !== 'phuket') return null;
-  const rows = findCards(section, query);
+  const rows = findCards(section, query, district, kind).map((r): BangCard => {
+    if (!r.project || !contact?.linkedProject?.(r.id)?.completed) return r;
+    return {
+      ...r,
+      tags: ['Сдан', ...r.tags.filter((tag) => tag !== 'Строится')],
+      tagsEn: [
+        'Completed',
+        ...r.tagsEn.filter((tag) => tag !== 'Under construction'),
+      ],
+      description:
+        'Комплекс сдан. Характеристики указаны по проектной документации.',
+      en: 'Handover confirmed. Specifications below come from project materials.',
+    };
+  });
   if (!rows.length && !standalone) return null;
   const title =
     section === 'homes'
@@ -260,7 +333,9 @@ export function BangGuide({
       className="min-w-0 text-stone-900 my-5"
     >
       <p className="text-xs font-semibold tracking-widest uppercase text-teal-800">
-        {t('Пхукет   /   Банг Тао', 'Phuket   /   Bang Tao')}
+        {section === 'homes'
+          ? t('Пхукет', 'Phuket')
+          : t('Пхукет   /   Банг Тао', 'Phuket   /   Bang Tao')}
       </p>
       <h2 className="font-semibold text-2xl sm:text-3xl tracking-tight my-2">
         {title}{' '}
@@ -270,8 +345,12 @@ export function BangGuide({
       </h2>
       <p className="mb-4 text-sm text-stone-600">
         {t(
-          'Справочник района · наличие и цены требуют подтверждения',
-          'Local guide · confirm availability and prices',
+          section === 'homes'
+            ? 'Выберите комплекс, чтобы посмотреть фотографии и узнать, что есть на территории. Цены указаны в предложениях квартир и вилл.'
+            : 'Перед заказом мы уточним цену и наличие.',
+          section === 'homes'
+            ? 'Residence directory · check individual apartment and villa listings for availability'
+            : 'Local guide · confirm availability and prices',
         )}
       </p>
       <div
@@ -349,9 +428,16 @@ function ProfileFields({ item }: { item: BangCard }) {
         <>
           <dl className="grid grid-cols-3 gap-2 rounded-xl bg-stone-100 p-3">
             {[
-              [t('Корпуса', 'Buildings'), p.specifications.buildings],
+              p.propertyClass === 'villa'
+                ? [t('Спальни', 'Bedrooms'), p.bedroomRange.join('–')]
+                : [t('Корпуса', 'Buildings'), p.specifications.buildings],
               [t('Этажей', 'Floors'), p.specifications.floors],
-              [t('Квартир', 'Units'), p.specifications.totalUnits],
+              [
+                p.propertyClass === 'villa'
+                  ? t('Вилл', 'Villas')
+                  : t('Квартир', 'Units'),
+                p.specifications.totalUnits,
+              ],
             ].map(([k, v]) => (
               <div key={k}>
                 <dt className="text-xs">{k}</dt>
@@ -359,6 +445,11 @@ function ProfileFields({ item }: { item: BangCard }) {
               </div>
             ))}
           </dl>
+          {p.details?.map((d) => (
+            <p key={d.en} className="leading-relaxed">
+              {t(d.ru, d.en)}
+            </p>
+          ))}
           {p.buildingLabels?.length > 0 && (
             <p>{p.buildingLabels.join(' · ')}</p>
           )}
@@ -373,7 +464,12 @@ function ProfileFields({ item }: { item: BangCard }) {
           <h4 className="font-semibold">{t('Рядом', 'Nearby')}</h4>
           <p>{(lang === 'ru' ? p.nearby : p.nearbyEn).join(' · ')}</p>
           <h4 className="font-semibold">
-            {t('Застройщик', 'Developer')} ·{' '}
+            {p.developerRole === 'operator'
+              ? t('Оператор', 'Operator')
+              : p.developerRole === 'brand'
+                ? t('Застройщик и бренд', 'Developer and brand')
+                : t('Застройщик', 'Developer')}{' '}
+            ·{' '}
             <a
               href={p.developerWebsite}
               rel="noreferrer"
@@ -434,6 +530,10 @@ type GuideMessage = {
   serviceId?: string;
 };
 export const GuideContact = React.createContext<{
+  linkedProject?: (
+    id: string,
+  ) => { propertyId: string; completed: boolean } | undefined;
+  openProject?: (pid: string) => void;
   authenticated: boolean;
   signIn: () => Promise<void>;
   send: (params: GuideMessage) => Promise<void>;
@@ -454,14 +554,14 @@ function GuideRequest({ item }: { item: BangCard }) {
         )}
       </p>
     );
-  const subjectTitle = [item.name, item.supplier, 'Bang Tao']
+  const subjectTitle = [item.name, item.supplier, item.area || 'Bang Tao']
     .filter(Boolean)
     .join(' · ');
   return (
     <div className="space-y-2 rounded-xl bg-teal-50 p-3 text-sm">
       <label>
         {t(
-          'Уточнить наличие и условия у нашей команды',
+          'Что вы хотели бы уточнить?',
           'Ask our team about availability and terms',
         )}
         <textarea
@@ -470,7 +570,7 @@ function GuideRequest({ item }: { item: BangCard }) {
           disabled={status === 'busy'}
           maxLength={1200}
           onChange={(e) => edit(e.target.value)}
-          placeholder={t('Укажите даты и пожелания', 'Dates and preferences')}
+          placeholder={t('Расскажите, что вам нужно и на какие даты', 'Dates and preferences')}
         />
       </label>
       <button
@@ -490,9 +590,13 @@ function GuideRequest({ item }: { item: BangCard }) {
             await contact.send({
               subjectTitle,
               ...(item.project
-                ? { enquiryType: 'property_question', propertyId: item.id }
+                ? {
+                    enquiryType: 'property_question',
+                    propertyId:
+                      contact.linkedProject?.(item.id)?.propertyId ?? item.id,
+                  }
                 : {
-                    enquiryType: item.supplier
+                    enquiryType: item.productType
                       ? 'service_enquiry'
                       : 'experience_enquiry',
                     serviceId: item.id,
@@ -524,7 +628,7 @@ function GuideRequest({ item }: { item: BangCard }) {
       {status === 'error' && (
         <p role="alert">
           {t(
-            'Проверьте статус в личном кабинете перед повторной отправкой.',
+            'Прежде чем отправлять запрос ещё раз, проверьте его статус в личном кабинете.',
             'Check your account before retrying.',
           )}
         </p>

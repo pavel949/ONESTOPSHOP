@@ -137,7 +137,7 @@ export default function DeliveryPointPicker({
       </h4>
       <p>
         {t(
-          'Укажите точку для поставщика. Геолокацию запрашиваем один раз по нажатию кнопки.',
+          'Отметьте место встречи или доставки. Мы запросим доступ к вашему местоположению, только если вы нажмёте «Моё местоположение».',
           'Choose a pin to share with the provider. We request your location once, only when you tap the button.',
         )}
       </p>
@@ -169,7 +169,7 @@ export default function DeliveryPointPicker({
       {gpsError && (
         <p role="alert" className="text-red-800">
           {t(
-            'Геолокация недоступна. Введите координаты вручную.',
+            'Не удалось определить местоположение. Выберите точку на карте или введите координаты.',
             'Location unavailable. Enter coordinates manually.',
           )}
         </p>
@@ -251,7 +251,7 @@ export default function DeliveryPointPicker({
       {invalid && (
         <p id={id + '-error'} role="alert" className="text-red-800">
           {t(
-            'Точка не добавлена. Введите широту и долготу через запятую или полную ссылку Google Maps с координатами.',
+            'Не удалось найти место. Введите широту и долготу через запятую или вставьте полную ссылку на Карты Google с координатами.',
             'Pin not added. Enter latitude and longitude separated by a comma or a full Google Maps link with coordinates.',
           )}
         </p>

@@ -1,3 +1,4 @@
+import { dayGroup } from './physicalCalendar';
 import { isDemoDocument } from '../src/data/seedPaths';
 import { FieldPath, type DocumentData, type Firestore, type Transaction } from 'firebase-admin/firestore';
 import type { DirectInput } from '../src/domain/direct';
@@ -288,7 +289,26 @@ export async function rentalQuote(db: Firestore, tx: Transaction, body: DirectIn
   });
   const buffer = Math.max(0, Math.min(3, Math.floor(listing.rateCard?.prepBufferDays ?? 0)));
   check(Number.isFinite(buffer), 'Invalid calendar buffer');
-  const lockIds = await availableLocks(db, tx, body, key, capacity, dates, buffer);
+  // Read all original aliases in the same transaction. Existing reservations, old
+  // locks and supplier closures stay authoritative even after a new agent joins.
+  const group = await dayGroup(db,tx,body,supplierId,listing.destinationId);
+  let sharedBuffer=buffer;
+  if (group) {
+    check(capacity===1,'Shared calendars require one physical asset');
+    for(const peer of group.members) {
+      const ref=db.collection(peer.source==='mobility'?'catalogOfferings':peer.source).doc(peer.listingId);
+      const data=(await tx.get(ref)).data();
+      check(data && data.destinationId===listing.destinationId && data.ownerId===peer.ownerId,'Calendar member changed');
+      if(peer.unitId) check((await tx.get(ref.collection('unitTypes').doc(peer.unitId))).get('availableCount')===1,'Shared capacity changed');
+      sharedBuffer=Math.max(sharedBuffer,Math.min(3,Math.floor(data.rateCard?.prepBufferDays??0)));
+      check(Number.isFinite(sharedBuffer) && !dates.some(day=>findOverrideForDate(data.rateCard?.dateOverrides,day,peer.unitId)?.blocked),'Shared calendar closed');
+    }
+    for(const peer of group.members) {
+      if(peer.listingId===listingId && peer.unitId===unitId) continue;
+      await availableLocks(db,tx,{...body,listingId:peer.listingId,unitId:peer.unitId},inventoryBase(peer.listingId,peer.unitId),1,dates,sharedBuffer);
+    }
+  }
+  const lockIds = await availableLocks(db, tx, body, key, capacity, dates, sharedBuffer);
   return {
     listing,
     supplierId,
@@ -296,6 +316,7 @@ export async function rentalQuote(db: Firestore, tx: Transaction, body: DirectIn
     commissionRatePct: commission.ratePct,
     commissionSource: commission.source,
     verticalKey,
+    calendar: group?.ref,
     lockIds,
     endDate: range.end,
     durationDays: range.days,

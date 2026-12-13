@@ -1,3 +1,4 @@
+import { slotGroup } from './physicalCalendar';
 import { isDeliveryPoint } from '../src/domain/deliveryPoint';
 import type { Express } from 'express';
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
@@ -245,10 +246,15 @@ export async function slotCommand(
     const resources: Resource[] =
       current?.pool === pool ? current.resources : [];
     const today = destinationDay(destinationId);
+    const groups = new Map(await Promise.all(resources.map(async r =>
+      [r.id, await slotGroup(db, tx, pool, r.id, r.capacity, table)] as const)));
     if (action === 'configure') {
       check(admin || (uid === ownerId && !listing.managedByInHouseTeam), 403);
       check(version === revision, 409);
       const next = parseResources(body.resources, limit);
+      for (const r of resources) if(groups.get(r.id)) {
+        check(next.some(n => n.id===r.id && n.capacity===r.capacity),409);
+      }
       const others = await tx.get(configs.where('pool', '==', pool));
       for (const other of others.docs)
         if (other.id !== ref.id)
@@ -294,6 +300,8 @@ export async function slotCommand(
     const nowHour = date === today ? localHour(zone) : -1;
     const lockRef = (id: string, h: number) =>
       locks.doc(hash(pool, id, date, h));
+    const lockSet = (id:string,h:number) => groups.get(id)?.members.map(m =>
+      locks.doc(hash(m.pool,m.resourceId,date,h))) ?? [lockRef(id,h)];
     if (action === 'read') {
       const entries = closed
         ? []
@@ -302,14 +310,17 @@ export async function slotCommand(
               .filter((h) => h > nowHour && r.capacity <= limit)
               .map((h) => ({ r, h })),
           );
-      const found = entries.length
-        ? await tx.getAll(...entries.map(({ r, h }) => lockRef(r.id, h)))
-        : [];
+      const refs = [...new Map(entries.flatMap(({r,h})=>lockSet(r.id,h)).map(ref=>[ref.id,ref])).values()];
+      const used = new Map<string,number>();
+      for(let i=0;i<refs.length;i+=400) {
+        const found=await tx.getAll(...refs.slice(i,i+400));
+        for(const row of found) used.set(row.id,row.data()?.used??0);
+      }
       const slots = entries
-        .map(({ r, h }, i) => ({
+        .map(({ r, h }) => ({
           resourceId: r.id,
           hour: h,
-          remaining: Math.max(0, r.capacity - (found[i].data()?.used ?? 0)),
+          remaining: Math.max(0, r.capacity - lockSet(r.id,h).reduce((n,ref)=>n+(used.get(ref.id)??0),0)),
         }))
         .filter((s) => s.remaining > 0);
       return { resources, slots, zone, version: revision };
@@ -366,16 +377,15 @@ export async function slotCommand(
     );
     const claim = hash(uid, key, date, body.hour);
     const lock = lockRef(r.id, body.hour);
-    const [occupied, duplicate] = await tx.getAll(
-      lock,
-      db.collection('slotClaims').doc(claim),
+    const [duplicate, ...occupied] = await tx.getAll(
+      db.collection('slotClaims').doc(claim), ...lockSet(r.id,body.hour),
     );
     const units = table ? r.capacity : quantity;
     check(
       !duplicate.exists &&
         quantity <= r.capacity &&
-        (!occupied.exists || occupied.get('capacity') === r.capacity) &&
-        units + (occupied.data()?.used ?? 0) <= r.capacity,
+        occupied.every(row=>!row.exists || row.get('capacity')===r.capacity) &&
+        units + occupied.reduce((n,row)=>n+(row.data()?.used??0),0) <= r.capacity,
       409,
     );
     if (body.orderId !== undefined) {
@@ -445,6 +455,8 @@ export async function slotCommand(
         updatedAt: stamp(),
       });
     }
+    const shared = groups.get(r.id);
+    if(shared) tx.update(shared.ref,{revision:FieldValue.increment(1)});
     tx.create(duplicate.ref, { id });
     tx.set(
       lock,

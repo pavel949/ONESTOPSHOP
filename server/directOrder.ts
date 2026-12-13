@@ -224,6 +224,7 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
     if (quote) {
       check(quote.lockIds.length > 0 && quote.lockIds.length <= 480, 'Invalid inventory interval');
       const now = FieldValue.serverTimestamp();
+      if (quote.calendar) tx.update(quote.calendar, { revision: FieldValue.increment(1) });
       tx.create(db.collection('bookings').doc(id), {
         id, userId:uid, stayOwnerId:supplierId, stayId:listingId, stayTitle:title,
         destinationId:listing.destinationId, clientName:'', clientEmail:'',

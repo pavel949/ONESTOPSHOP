@@ -1,8 +1,9 @@
+import { unitKeyRef } from './unitKeys';
 import {
   runTransaction,
   doc,
   collection,
-  getDocsFromServer,
+  getDocsFromServer, getDocFromServer, limit,
   query,
   serverTimestamp,
   setDoc,
@@ -14,11 +15,13 @@ import { db, OperationType, handleFirestoreError } from '../firebase';
 import type { ApprovalStatus, PhysicalUnit } from '../types';
 import { listingId, type ListingBody } from '../domain/unitListing';
 
+import { canonicalUnitCode, sameUnit, unitAddressKey } from '../domain/unitRegistry';
+
 export class ListingIdentityConflict extends Error {}
 
 export class ListingVersionConflict extends Error {}
 
-export type UnitListing = PhysicalUnit & { approvalStatus: ApprovalStatus; updatedAt?: Timestamp };
+export type UnitListing = PhysicalUnit & { physicalUnitId?: string; approvalStatus: ApprovalStatus; updatedAt?: Timestamp };
 
 const col = (propertyId: string) => collection(db, 'properties', propertyId, 'listings');
 
@@ -85,10 +88,10 @@ export async function saveUnitListing(body: ListingBody, expected?: UnitListing)
       const owned = query(col(body.propertyId), where('ownerId', '==', body.ownerId));
       const [existing, byCode] = await Promise.all([
         getDocsFromServer(query(owned, where('id', '==', id))),
-        getDocsFromServer(query(owned, where('unitCode', '==', body.unitCode))),
+        getDocsFromServer(owned),
       ]);
       if (!existing.empty) checkIdentity(existing.docs[0].data() as UnitListing, body);
-      if (!existing.empty || byCode.docs.some(row => (row.get('buildingId') ?? '') === (body.buildingId ?? ''))) {
+      if (!existing.empty || byCode.docs.some(row => sameUnit(row.data() as UnitListing, body))) {
         throw new ListingVersionConflict();
       }
       await setDoc(ref, { ...body, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
@@ -99,7 +102,7 @@ export async function saveUnitListing(body: ListingBody, expected?: UnitListing)
       const snap = await tx.get(ref);
       checkVersion(snap.data() as UnitListing | undefined, expected, body.propertyId, id);
       // Full replace removes offers deliberately cleared by the owner.
-      tx.set(ref, { ...body, id, createdAt: snap.get('createdAt'), updatedAt: serverTimestamp() });
+      tx.set(ref, { ...body, id, ...(snap.get('physicalUnitId') ? {physicalUnitId: snap.get('physicalUnitId')} : {}), createdAt: snap.get('createdAt'), updatedAt: serverTimestamp() });
     });
   } catch (err) {
     if (err instanceof ListingIdentityConflict || err instanceof ListingVersionConflict) throw err;
@@ -111,13 +114,57 @@ export async function moderateListing(propertyId: string, id: string, status: Ap
   const ref = doc(db, 'properties', propertyId, 'listings', id);
   try {
     if (expected?.approvalStatus !== 'pending' || !['approved', 'rejected'].includes(status)) throw new ListingVersionConflict();
+    const key = unitAddressKey(expected);
+    const index = unitKeyRef(propertyId,key);
+    const project = doc(db, 'properties', propertyId);
+    let candidate: string | undefined;
+    if (status === 'approved') {
+      if (!canonicalUnitCode(expected.unitCode)) throw new ListingIdentityConflict();
+      if (!expected.buildingId && !(await getDocsFromServer(query(collection(project, 'buildings'), limit(1)))).empty)
+        throw new ListingIdentityConflict();
+      if (!(await getDocFromServer(index)).get(key)) {
+        // The original project grid and imports can have arbitrary historical IDs.
+        const old = await getAllPages<PhysicalUnit>(collection(project,'units').path,
+          ...(expected.buildingId ? [where('buildingId','==',expected.buildingId)] : []));
+        const matches = old.filter(row => sameUnit(row.data, expected));
+        if (matches.length > 1) throw new ListingIdentityConflict();
+        candidate = matches[0]?.id;
+      }
+    }
     await runTransaction(db, async tx => {
       const snap = await tx.get(ref);
-      checkVersion(snap.data() as UnitListing | undefined, expected, propertyId, id);
-      tx.update(ref, { approvalStatus: status, updatedAt: serverTimestamp() });
+      const current = snap.data() as UnitListing | undefined;
+      checkVersion(current, expected, propertyId, id);
+      if (status === 'rejected') {
+        tx.update(ref, { approvalStatus: status, updatedAt: serverTimestamp() });
+        return;
+      }
+      const unit = current!;
+      const [pointer, parent] = await Promise.all([tx.get(index), tx.get(project)]);
+      if (parent.get('approvalStatus') !== 'approved') throw new ListingIdentityConflict();
+      if (unit.buildingId && !(await tx.get(doc(project,'buildings', unit.buildingId))).exists()) throw new ListingIdentityConflict();
+      const physicalUnitId = pointer.get(key) ?? candidate ?? key;
+      if (unit.physicalUnitId && physicalUnitId !== unit.physicalUnitId) throw new ListingIdentityConflict();
+      const physicalRef = doc(project, 'units', physicalUnitId);
+      const existing = (await tx.get(physicalRef)).data() as PhysicalUnit | undefined;
+      if (existing) {
+        if (!sameUnit(existing, unit) || existing.status !== 'available' ||
+            (existing.floor != null && unit.floor != null && existing.floor !== unit.floor) ||
+            (existing.areaSqm != null && unit.areaSqm != null && Math.abs(existing.areaSqm - unit.areaSqm) > 0.5))
+          throw new ListingIdentityConflict();
+      } else {
+        if (pointer.get(key) || candidate || unit.physicalUnitId) throw new ListingIdentityConflict();
+        // Physical metadata belongs to the project. Seller prices never become shared rates.
+        const details = Object.fromEntries((['buildingId','phaseId','floor','bedrooms','bathrooms','areaSqm','viewType'] as const)
+          .filter(k => unit[k] != null).map(k => [k,unit[k]]));
+        tx.set(physicalRef, { id:physicalUnitId, propertyId, ownerId:parent.get('ownerId'), ...details,
+          unitCode:unit.unitCode, status:'available', offers:[], createdAt:serverTimestamp(), updatedAt:serverTimestamp() });
+      }
+      if (!pointer.get(key)) tx.set(index,{[key]:physicalUnitId},{merge:true});
+      tx.update(ref, { physicalUnitId, approvalStatus: status, updatedAt: serverTimestamp() });
     });
   } catch (err) {
-    if (err instanceof ListingVersionConflict) throw err;
+    if (err instanceof ListingIdentityConflict || err instanceof ListingVersionConflict) throw err;
     handleFirestoreError(err, OperationType.UPDATE, ref.path);
   }
 }
@@ -131,7 +178,7 @@ export async function removeListing(propertyId: string, id: string, expected: Un
       tx.delete(ref);
     });
   } catch (err) {
-    if (err instanceof ListingVersionConflict) throw err;
+    if (err instanceof ListingIdentityConflict || err instanceof ListingVersionConflict) throw err;
     handleFirestoreError(err, OperationType.DELETE, ref.path);
   }
 }

@@ -1,6 +1,6 @@
 import { inventoryCount } from '../domain/projectInventory';
 import {findCards,homes} from '../data/bangGuide';
-import {BangGuide} from './BangGuide';
+import {BangGuide, GuideContact} from './BangGuide';
 import {PropertyMenu} from './Shelf';
 import { saleProject } from '../domain/market';
 import {
@@ -177,7 +177,7 @@ export default function InvestmentRealEstate({
   );
 
   const developerDirectory = useMemo(
-    () => buildDeveloperDirectory(complexes, destinationId, storedDevelopers),
+    () => buildDeveloperDirectory(complexes, destinationId, storedDevelopers).filter(e=>destinationId!=='phuket'||!homes.some(h=>h.project.developerId===e.profile.id)),
     [complexes, destinationId, storedDevelopers]
   );
 
@@ -190,8 +190,10 @@ export default function InvestmentRealEstate({
 
   const showDirectory = destinationId==='phuket' && ['all','new_builds'].includes(activeSection) &&
     !criteriaActive && selectedDeveloperFilter==='All' && effectiveSelectedArea==='All';
-  const directoryCount = showDirectory ? findCards('homes',searchIdOrTitle).length : 0;
-  const companies = destinationId==='phuket' ? Array.from(new Map(homes.map(h=>[h.project.developerId,h.project])).values()) : [];
+  const contact = React.useContext(GuideContact);
+  const directoryRows = showDirectory ? findCards('homes',searchIdOrTitle) : [];
+  const directoryCount = directoryRows.length;
+  const companies = destinationId==='phuket' ? Array.from(new Map(homes.filter(h=>h.project.developerRole!=='operator').map(h=>[h.project.developerId,h.project])).values()) : [];
   const filteredProperties = useMemo(() => {
     const q = searchIdOrTitle.trim().toLowerCase();
     return saleComplexes.filter((p) => {
@@ -228,6 +230,8 @@ export default function InvestmentRealEstate({
     criteriaActive,
   ]);
 
+  const linkedIds = new Set(directoryRows.map(h=>contact?.linkedProject?.(h.id)?.propertyId));
+  const displayedProperties = filteredProperties.filter(p=>!linkedIds.has(p.id)||p.minSalePrice>0);
   const advised = useMemo(
     () => (criteria.advise ? adviseRank(filteredProperties.filter(p => getEffectiveSalePrice(p) > 0)) : []),
     [criteria.advise, filteredProperties]
@@ -235,13 +239,13 @@ export default function InvestmentRealEstate({
   const KIND_LABEL: Record<string, [string, string]> = {
     new_build: ['Новостройка', 'New build'],
     assignment: ['Переуступка', 'Assignment'],
-    resale: ['Вторичка', 'Resale'],
+    resale: ['Вторичное жильё', 'Resale'],
     villa: ['Вилла', 'Villa'],
-    condo: ['Кондо', 'Condo'],
+    condo: ['Кондоминиум', 'Condo'],
   };
   const REASON_LABEL: Record<string, [string, string]> = {
     installment: ['есть рассрочка', 'payment plan'],
-    handover: ['скоро сдача', 'handover soon'],
+    handover: ['близится срок сдачи', 'handover soon'],
   };
   const criteriaChips = [
     ...criteria.areas,
@@ -328,7 +332,7 @@ export default function InvestmentRealEstate({
       return;
     }
     if (!questionText.trim()) {
-      setInquiryError(t('Напишите ваш вопрос.', 'Please write your question.'));
+      setInquiryError(t('Напишите, что вы хотите узнать.', 'Please write your question.'));
       return;
     }
     setInquiryError(null);
@@ -376,43 +380,43 @@ export default function InvestmentRealEstate({
     : '#';
 
   const ownershipLabel = (type: PropertyComplex['ownershipType']) => {
-    if (type === 'freehold') return t('Freehold (полная собственность)', 'Freehold');
-    if (type === 'leasehold') return t('Leasehold (долгосрочная аренда)', 'Leasehold');
-    if (type === 'mixed_quota') return t('Freehold / Leasehold квота', 'Freehold / Leasehold Quota');
-    return t('Отельное управление', 'Hotel Managed');
+    if (type === 'freehold') return t('Право собственности (Freehold)', 'Freehold');
+    if (type === 'leasehold') return t('Долгосрочная аренда (Leasehold)', 'Leasehold');
+    if (type === 'mixed_quota') return t('Собственность и долгосрочная аренда', 'Freehold / Leasehold Quota');
+    return t('Под управлением отеля', 'Hotel Managed');
   };
 
   const stageLabel = (stage?: ConstructionStage) => {
     switch (stage) {
       case 'presale':
-        return t('Пресейл (Pre-launch)', 'Pre-Launch');
+        return t('Предварительные продажи', 'Pre-Launch');
       case 'foundation':
         return t('Котлован и фундамент', 'Foundation');
       case 'structure':
-        return t('Каркас и этажи', 'Structure');
+        return t('Возведение каркаса', 'Structure');
       case 'finishing':
         return t('Отделка и меблировка', 'Interior Fit-Out');
       case 'handover_ready':
-        return t('Сдан (Ready)', 'Handover Ready');
+        return t('Готов к сдаче', 'Handover Ready');
       default:
-        return t('В строительстве', 'Under Construction');
+        return t('Строится', 'Under Construction');
     }
   };
 
   const eiaLabel = (eia?: EiaApprovalStatus) => {
     switch (eia) {
       case 'approved':
-        return t('EIA одобрен', 'EIA Approved');
+        return t('Оценка воздействия на окружающую среду (EIA) одобрена', 'EIA Approved');
       case 'pending':
-        return t('Ожидание EIA', 'EIA Pending');
+        return t('Оценка воздействия на окружающую среду (EIA) на согласовании', 'EIA Pending');
       default:
-        return t('EIA не требуется', 'EIA Exempt');
+        return t('Оценка воздействия на окружающую среду (EIA) не требуется', 'EIA Exempt');
     }
   };
 
   const tierLabel = (tier: DeveloperProfile['verifiedTier']) => {
     if (tier === 'tier_1_public') return t('Крупный застройщик', 'Tier-1 Developer');
-    if (tier === 'hospitality_group') return t('Отельная группа 5★', '5★ Hospitality Group');
+    if (tier === 'hospitality_group') return t('Сеть пятизвёздочных отелей', '5★ Hospitality Group');
     return t('Проверенный застройщик', 'Verified Boutique Builder');
   };
 
@@ -442,7 +446,7 @@ export default function InvestmentRealEstate({
       {/* Structured Investments Section Switcher: New Builds / Resale / Developers */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <PropertyMenu scope="investments" active={activeSection}
-          counts={{new_builds:newBuildCount+(destinationId==='phuket'?homes.length:0),resale:resaleCount,developers:developerDirectory.length+companies.length}}
+          counts={{new_builds:newBuildCount,resale:resaleCount,developers:developerDirectory.length+companies.length}}
           select={id=>{setActiveSection(id as typeof activeSection);setSelectedDeveloperFilter('All')}}/>
 
         {selectedDeveloperFilter !== 'All' && activeSection !== 'developers' && (
@@ -463,14 +467,16 @@ export default function InvestmentRealEstate({
 
       {activeSection === 'developers' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {companies.map(p=><article key={p.developerId} className="rounded-2xl bg-white p-5 space-y-3 border">
-            <a className="text-lg font-semibold underline text-teal-900" target="_blank" rel="noreferrer" href={p.developerWebsite}>{p.developerOrBrand}</a>
-            <p className="text-sm">{t(p.developerDescription,p.developerDescriptionEn)}</p>
+          {companies.map(p=>{
+            const stored = storedDevelopers.find(d=>d.id===p.developerId);
+            return <article key={p.developerId} className="rounded-2xl bg-white p-5 space-y-3 border">
+            <a className="text-lg font-semibold underline text-teal-900" target="_blank" rel="noreferrer" href={p.developerWebsite}>{stored?.name || p.developerOrBrand}</a>
+            <p className="text-sm">{t(stored?.trackRecordSummaryRu || p.developerDescription,stored?.trackRecordSummary || p.developerDescriptionEn)}</p>
             {homes.filter(r=>r.project.developerId===p.developerId).map(r=><button key={r.id} className="block min-h-11 text-teal-900 underline" onClick={()=>{
               setSelectedDeveloperFilter('All');setSelectedArea('All');setCriteria(EMPTY_BUY_CRITERIA);
               setSearchIdOrTitle(r.name);setActiveSection('new_builds')
             }}>{r.name} →</button>)}
-          </article>)}
+          </article>})}
           {developerDirectory.map((entry) => {
             const dev = entry.profile;
             const summaryText =
@@ -512,7 +518,7 @@ export default function InvestmentRealEstate({
                     </div>
                     <div>
                       <span className="text-[11px] text-[#5E666E] block">
-                        {t('В стройке', 'Active')}
+                        {t('Строится', 'Active')}
                       </span>
                       <span className="font-mono font-bold text-[#0F4C4C]">
                         {Math.max(dev.activeProjectsCount, entry.newBuildProjects.length)}
@@ -531,14 +537,14 @@ export default function InvestmentRealEstate({
                         {t('Гарантия', 'Warranty')}
                       </span>
                       <span className="font-mono font-bold text-[#14171A]">
-                        {dev.warrantyYears} {t('л.', 'yrs')}
+                        {dev.warrantyYears} {t('лет', 'yrs')}
                       </span>
                     </div>
                   </div>
 
                   <div className="text-[11px] text-[#5E666E]">
                     <span className="font-semibold text-[#14171A]">
-                      {t('Формат права:', 'Ownership focus:')}
+                      {t('Форма владения', 'Ownership focus:')}
                     </span>{' '}
                     {dev.ownershipFocus}
                   </div>
@@ -546,7 +552,7 @@ export default function InvestmentRealEstate({
                   {entry.projects.length > 0 && (
                     <div className="space-y-2 pt-2 border-t border-[#14171A]/[0.08]">
                       <span className="text-[11px] font-semibold text-[#5E666E] block">
-                        {t('Актуальные проекты в каталоге:', 'Live projects in catalog:')}
+                        {t('Проекты в каталоге', 'Live projects in catalog:')}
                       </span>
                       <div className="space-y-1.5">
                         {entry.projects.map((proj) => (
@@ -564,7 +570,7 @@ export default function InvestmentRealEstate({
                                 <span>
                                   {proj.dealModes.includes('buy_new')
                                     ? t('Новостройка', 'New Build')
-                                    : t('Вторичное', 'Resale')}
+                                    : t('Вторичное жильё', 'Resale')}
                                 </span>
                               </div>
                             </div>
@@ -575,7 +581,7 @@ export default function InvestmentRealEstate({
                                   onClick={() => onOpenProjectProfile(proj.id)}
                                   className="px-2.5 py-1.5 rounded-lg bg-white border border-[#14171A]/[0.12] hover:border-[#0F4C4C] text-[11px] font-medium text-[#14171A] cursor-pointer"
                                 >
-                                  {t('Профиль', 'Profile')}
+                                  {t('О проекте', 'Profile')}
                                 </button>
                               )}
                               <button
@@ -584,7 +590,7 @@ export default function InvestmentRealEstate({
                                 onClick={() => openPurchaseInquiry(proj)}
                                 className="px-2.5 py-1.5 rounded-lg bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white text-[11px] font-semibold cursor-pointer"
                               >
-                                {t('Запрос', 'Enquire')}
+                                {t('Оставить заявку', 'Enquire')}
                               </button>
                             </div>
                           </div>
@@ -597,8 +603,8 @@ export default function InvestmentRealEstate({
                 <div className="flex items-center justify-between gap-3 pt-3 border-t border-[#14171A]/[0.08]">
                   <span className="text-xs text-[#5E666E]">
                     {entry.minEntryPrice > 0
-                      ? t(`Вход от ${formatPrice(entry.minEntryPrice)}`, `Entry from ${formatPrice(entry.minEntryPrice)}`)
-                      : t('Проверенный застройщик', 'Verified destination developer')}
+                      ? t(`Цены от ${formatPrice(entry.minEntryPrice)}`, `Entry from ${formatPrice(entry.minEntryPrice)}`)
+                      : t('Застройщик', 'Verified destination developer')}
                   </span>
                   {entry.projects.length > 0 && (
                     <button
@@ -626,7 +632,7 @@ export default function InvestmentRealEstate({
           {criteriaActive && (
             <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-[#0F4C4C]/[0.06] border border-[#0F4C4C]/20 px-4 py-3">
               <span className="text-xs font-semibold text-[#0F4C4C]">
-                {criteria.advise ? t('Подборка от команды', 'Our recommendations') : t('Ваш поиск', 'Your search')}
+                {criteria.advise ? t('Подборка для вас', 'Our recommendations') : t('Ваш поиск', 'Your search')}
               </span>
               {criteriaChips.map((chip) => (
                 <span key={chip} className="px-2.5 py-1 rounded-full bg-white border border-[#14171A]/[0.1] text-xs text-[#14171A]">{chip}</span>
@@ -663,15 +669,15 @@ export default function InvestmentRealEstate({
           <div className="flex flex-col lg:flex-row justify-between lg:items-center gap-3 bg-white border border-[#14171A]/[0.08] p-3.5 rounded-2xl shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
             <div className="flex flex-wrap items-center gap-3 pl-1">
               <span className="text-xs font-medium text-[#5E666E] tabular-nums">
-                {activeSection === 'all' ? t(`Объектов: ${(filteredProperties.length + directoryCount)}`, `Properties: ${(filteredProperties.length + directoryCount)}`)
+                {activeSection === 'all' ? t(`Объектов: ${(displayedProperties.length + directoryCount)}`, `Properties: ${(displayedProperties.length + directoryCount)}`)
                   : activeSection === 'new_builds'
                   ? t(
-                      `Новостроек в каталоге: ${(filteredProperties.length + directoryCount)}`,
-                      `${(filteredProperties.length + directoryCount)} ${(filteredProperties.length + directoryCount) === 1 ? 'project' : 'projects'}`
+                      `Проектов и предложений: ${(displayedProperties.length + directoryCount)}`,
+                      `${(displayedProperties.length + directoryCount)} ${(displayedProperties.length + directoryCount) === 1 ? 'project' : 'projects'}`
                     )
                   : t(
-                      `Вторичных объектов: ${(filteredProperties.length + directoryCount)}`,
-                      `${(filteredProperties.length + directoryCount)} resale ${(filteredProperties.length + directoryCount) === 1 ? 'property' : 'properties'}`
+                      `Объектов на вторичном рынке — ${(displayedProperties.length + directoryCount)}`,
+                      `${(displayedProperties.length + directoryCount)} resale ${(displayedProperties.length + directoryCount) === 1 ? 'property' : 'properties'}`
                     )}
               </span>
               <input
@@ -713,11 +719,11 @@ export default function InvestmentRealEstate({
           </div>
 
           {showDirectory&&<BangGuide destinationId={destinationId} section="homes" query={searchIdOrTitle}/>}
-          {filteredProperties.length === 0 ? directoryCount ? null : (
+          {displayedProperties.length === 0 ? directoryCount ? null : (
             <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-10 text-center space-y-3">
               <p className="text-sm font-semibold text-[#14171A]">
                 {t(
-                  'По этим фильтрам ничего не нашлось. Попробуйте их ослабить.',
+                  'Ничего не найдено. Попробуйте снять часть фильтров.',
                   'No properties match your current filters.'
                 )}
               </p>
@@ -737,7 +743,7 @@ export default function InvestmentRealEstate({
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {filteredProperties.map((p) => {
+              {displayedProperties.map((p) => {
                 const propCode = getPropertyDisplayCode(p);
                 const salePrice = getEffectiveSalePrice(p);
                 const supportsRental =
@@ -803,7 +809,7 @@ export default function InvestmentRealEstate({
                                 {p.developerOrBrand}
                               </button>
                             )}
-                            {p.completionQuarter && (
+                            {!p.handoverConfirmed && p.completionQuarter && (
                               <>
                                 <span aria-hidden="true">·</span>
                                 <span>{handoverLabel(p.completionQuarter, t)}</span>
@@ -825,7 +831,7 @@ export default function InvestmentRealEstate({
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <span className="font-semibold text-[#0F4C4C] inline-flex items-center gap-1">
                                 <Layers className="w-3 h-3" />
-                                {stageLabel(devSpecs.constructionStage)} · {devSpecs.handoverQuarter}
+                                {p.handoverConfirmed ? t('Сдан','Completed') : [stageLabel(devSpecs.constructionStage),devSpecs.handoverQuarter].join(' · ')}
                               </span>
                               <span
                                 className={`font-semibold ${
@@ -842,7 +848,7 @@ export default function InvestmentRealEstate({
                               <div className="space-y-1">
                                 <div className="flex justify-between text-[#5E666E]">
                                   <span>
-                                    {t('Квота Freehold для иностранцев', 'Foreign Freehold Quota')}
+                                    {t('Квота на покупку в собственность иностранцами', 'Foreign Freehold Quota')}
                                   </span>
                                   <span className="font-mono font-semibold text-[#14171A]">
                                     {devSpecs.foreignFreeholdQuotaPct}%
@@ -903,7 +909,7 @@ export default function InvestmentRealEstate({
                             className="px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] hover:border-[#0F4C4C] text-[#14171A] hover:text-[#0F4C4C] rounded-xl text-xs font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
-                            <span>{t('Ред.', 'Edit')}</span>
+                            <span>{t('Изменить', 'Edit')}</span>
                           </button>
                         )}
                         {onOpenProjectProfile && (
@@ -912,7 +918,7 @@ export default function InvestmentRealEstate({
                             onClick={() => onOpenProjectProfile(p.id)}
                             className="px-3 py-2 bg-white border border-[#14171A]/[0.14] hover:border-[#0F4C4C] text-[#14171A] hover:text-[#0F4C4C] rounded-xl text-xs font-semibold cursor-pointer transition-colors"
                           >
-                            {t('Профиль', 'Project Profile')}
+                            {t('О проекте', 'Project Profile')}
                           </button>
                         )}
                         <button
@@ -1032,7 +1038,7 @@ export default function InvestmentRealEstate({
                 {selectedComplex.newDevelopmentSpecs && (
                   <div className="bg-[#FDF6E9] border border-[#C89B3C]/30 p-3.5 rounded-xl space-y-2 text-xs">
                     <div className="flex items-center justify-between font-semibold text-[#9A6B17]">
-                      <span>{t('График оплаты от застройщика', 'Developer Payment Plan')}</span>
+                      <span>{t('График платежей застройщику', 'Developer Payment Plan')}</span>
                       <span>
                         {stageLabel(selectedComplex.newDevelopmentSpecs.constructionStage)} ·{' '}
                         {selectedComplex.newDevelopmentSpecs.handoverQuarter}
@@ -1116,11 +1122,11 @@ export default function InvestmentRealEstate({
                         <span>
                           {inquirySuccess === 'reserve'
                             ? t(
-                                `Заявка по объекту ${selectedCode} сохранена. Брокер ответит и расскажет про квоту в личном кабинете.`,
+                                `Заявка по объекту ${selectedCode} сохранена. Статус можно проверить в личном кабинете.`,
                                 `Reservation inquiry for ${selectedCode} saved. Our advisor will reach out with title & quota details.`
                               )
                             : t(
-                                `Вопрос по объекту ${selectedCode} отправлен. Ответ появится в личном кабинете.`,
+                                `Вопрос по объекту ${selectedCode} отправлен. Ответ можно посмотреть в личном кабинете.`,
                                 `Question for ${selectedCode} sent and tracked in your My Hub dashboard.`
                               )}
                         </span>
@@ -1158,7 +1164,7 @@ export default function InvestmentRealEstate({
                         type="text"
                         maxLength={500}
                         placeholder={t(
-                          'Квота Freehold, график рассрочки, удобная дата просмотра',
+                          'Квота Freehold, условия рассрочки или удобная дата просмотра',
                           'Structure preference (e.g. Freehold quota check, viewing date, payment plan)...'
                         )}
                         value={inquiryNotes}
@@ -1185,7 +1191,7 @@ export default function InvestmentRealEstate({
                         required
                         maxLength={1500}
                         placeholder={t(
-                          'Квота Freehold, налоги при сделке, график платежей, онлайн-показ',
+                          'Квота Freehold, налоги при покупке, график платежей или просмотр по видеосвязи',
                           'Ask about Freehold quota, closing taxes, payment schedule, or a live video tour...'
                         )}
                         value={questionText}

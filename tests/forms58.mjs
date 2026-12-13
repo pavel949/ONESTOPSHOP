@@ -57,20 +57,20 @@ try {
       await form.locator('input[type=email]').fill(email);
       await form.locator('textarea').fill('Synthetic relocation question');
       await form.locator('button[type=submit]').tap();
-      await p.getByText('Заявка принята в работу',{exact:true}).waitFor();
+      await p.getByText('Заявка отправлена',{exact:true}).waitFor();
       const rows=await db.collection('enquiries').where('userId','==',uid).get();
       assert.equal(rows.docs.filter(d=>d.get('enquiryType')==='life_situation').length,1);
     });
     await run('dispatch',async()=>{
       await open('home');
-      await btn('SOS 24/7').last().tap();
+      await btn('SOS').last().tap();
       const address='Synthetic '+uid;
       await p.getByPlaceholder('+66 8X XXX XXXX').fill('+12025550123');
-      await p.getByPlaceholder(/Адрес, вилла/).fill(address);
+      await p.getByPlaceholder(/Адрес, название отеля/).fill(address);
       const form=p.locator('form').filter({has:p.getByPlaceholder('+66 8X XXX XXXX')});
       await form.locator('textarea').fill('Synthetic check only');
       await form.locator('button[type=submit]').tap();
-      await p.getByText(/Запрос записан/).waitFor();
+      await p.getByText(/Обращение отправлено/).waitFor();
       const rows=await db.collection('emergencyRequests').where('userId','==',uid).get();
       assert.equal(rows.size,1);
       await consoleTab('dispatch');

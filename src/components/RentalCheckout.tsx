@@ -80,7 +80,7 @@ function RecipientChoice(props: Props & Required<Pick<Props, 'source'>> & {item:
       window.dispatchEvent(new Event('direct-orders-changed'));
       try { sessionStorage.removeItem(key); } catch { /* Storage disabled. */ }
     } catch {
-      setError(t('Не удалось подтвердить заявку. Проверьте заказы в профиле, доступность и цену перед повтором.',
+      setError(t('Не удалось подтвердить заявку. Проверьте заказы в профиле. Если заявки нет, уточните цену и доступность перед повторной отправкой.',
         'Request unconfirmed. Check your profile orders, availability and price before retrying.'));
       locked.current = false;
     } finally {
@@ -89,7 +89,7 @@ function RecipientChoice(props: Props & Required<Pick<Props, 'source'>> & {item:
   }
 
   if (receipt) return <p role="status" className="break-all rounded-xl bg-teal-50 p-4 text-teal-950">
-    {t('Заявка поставщику зарегистрирована. Дождитесь принятия в профиле. Номер', 'Request registered. Check your profile for acceptance. Order')} {receipt.id}<br />{receipt.date} · {receipt.amount} USD
+    {t('Заявка отправлена поставщику. Следить за её статусом можно в профиле. Номер заявки', 'Request registered. Check your profile for acceptance. Order')} {receipt.id}<br />{receipt.date} · {receipt.amount} USD
   </p>;
   if (!platform && !supplier) return <p role="status">{t('Оплата пока недоступна.', 'Payment unavailable right now.')}</p>;
   return <>
@@ -102,14 +102,14 @@ function RecipientChoice(props: Props & Required<Pick<Props, 'source'>> & {item:
         onClick={() => setChooseSupplier(true)}>{t('Оплата поставщику', 'Pay the supplier')}</button>}
     </div>
     {direct ? <div className="space-y-3 rounded-xl bg-teal-50 p-4 text-sm text-teal-950">
-      <strong>{t('Без промокодов', 'No promo codes')} · {invalid ? '—' : amountUsd} USD</strong>
+      <strong>{t('Промокоды не действуют', 'No promo codes')} · {invalid ? '—' : amountUsd} USD</strong>
       {rails.demo && <p>{t('Тестовый режим. Не переводите деньги.', 'Demo mode. Do not send money.')}</p>}
-      <p>{t('При принятии поставщик укажет возвратный залог, если он нужен. Он не входит в цену. Согласуйте залог в профиле перед оплатой поставщику. Платформа деньги не принимает.',
+      <p>{t('Когда поставщик примет заявку, он укажет сумму возвратного залога, если залог нужен. В цену аренды залог не входит. Сначала согласуйте сумму в профиле, затем заплатите напрямую поставщику. Платформа деньги не принимает.',
         'At acceptance the supplier may specify a refundable deposit in addition to the price. Agree to it in your profile before paying the supplier. The platform does not collect payment.')}</p>
-      {notesTooLong && <p role="alert">{t('Сократите адрес и комментарий до 1000 символов.', 'Shorten the address and notes to 1,000 characters.')}</p>}
+      {notesTooLong && <p role="alert">{t('Сократите текст до 1 000 символов вместе с адресом.', 'Shorten the address and notes to 1,000 characters.')}</p>}
       {invalid && !notesTooLong && <p role="alert">{t('Проверьте дату, количество и доступность.', 'Check date, quantity and availability.')}</p>}
-      {(source === 'charters' || source === 'mobility') && <p>{t('Прямая заявка оформляется отдельно от брони жилья.', 'Direct orders are separate from accommodation bookings.')}</p>}
-      {props.signedIn && !buyerId && <p role="status">{t('Ожидаем профиль.', 'Waiting for profile.')}</p>}
+      {(source === 'charters' || source === 'mobility') && <p>{t('Заявку поставщику оформляйте отдельно от брони жилья.', 'Direct orders are separate from accommodation bookings.')}</p>}
+      {props.signedIn && !buyerId && <p role="status">{t('Загружаем профиль…', 'Waiting for profile.')}</p>}
       {error && <p role="alert">{error}</p>}
       <button type="button" disabled={invalid || busy || (props.signedIn && !buyerId)} onClick={() => void submit()}
         className="w-full rounded-xl bg-teal-800 p-3 font-semibold text-white disabled:opacity-50">

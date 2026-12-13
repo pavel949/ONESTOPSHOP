@@ -62,3 +62,38 @@ test('supplier date closures, reopening, atomic conflicts and service checkout',
     assert.equal((await lock(through).get()).data()?.bookingId,'existing');
   }
 });
+
+test('linked calendars remain server-only if a recipient is changed back to platform', async t=>{
+  assert.match(process.env.FIRESTORE_EMULATOR_HOST || '', /^127\.0\.0\.1:\d+$/);
+  const app = initializeApp({ projectId:'demo-onestop' }, 'linked78');
+  t.after(()=>deleteApp(app));
+  const db = getFirestore(app);
+  const env = await initializeTestEnvironment({
+    projectId:'demo-onestop',firestore:{rules:readFileSync('firestore.rules','utf8')},
+  });
+  t.after(()=>env.cleanup());
+  const client = env.authenticatedContext('buyer',{email_verified:true,email:'buyer@example.test'}).firestore();
+  const stayId = crypto.randomUUID();
+  const ownerId='owner';
+  await db.doc('properties/'+stayId).set({ownerId,approvalStatus:'approved'});
+  await db.doc('paymentPolicies/properties/items/'+stayId).set({ownerId,recipient:'both'});
+  const create=(unitId?:string)=>{
+    const id=crypto.randomUUID();
+    return setDoc(doc(client,'bookings',id),{
+      id,userId:'buyer',destinationId:'phuket',clientName:'Guest',status:'pending',
+      paymentMethod:'bank_wire',createdAt:serverTimestamp(),updatedAt:serverTimestamp(),
+      stayId,stayTitle:'Room',stayOwnerId:ownerId,clientEmail:'buyer@example.test',
+      durationMonths:1,monthlyRate:100,totalAmount:100,checkInDate:'2030-01-12',
+      ...(unitId?{unitId}:{}),
+    });
+  };
+  const link=db.doc('physicalCalendarLinks/'+stayId);
+  await assertFails(setDoc(doc(client,'physicalCalendarLinks',stayId),{linked:true}));
+  await link.set({linked:true});
+  await link.collection('targets').doc('unit_suite').set({group:'shared'});
+  await assertFails(create('suite'));
+  await assertFails(create());
+  await assertSucceeds(create('independent'));
+  await link.collection('targets').doc('listing').set({group:'whole'});
+  await assertFails(create('independent'));
+});

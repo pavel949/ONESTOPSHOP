@@ -89,8 +89,8 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
         {([
           ['developers', t('Застройщики', 'Developers')],
           ['deals', t('Сделки', 'Deals')],
-          ['feed', t('Посты и документы', 'Posts & documents')],
-          ['units', t('Наличие юнитов', 'Unit availability')],
+          ['feed', t('Новости и документы', 'Posts & documents')],
+          ['units', t('Доступные квартиры и виллы', 'Unit availability')],
           ['texts', t('Переводы каталога', 'Catalog translations')],
         ] as Array<[Tab, string]>).map(([id, label]) => (
           <button
@@ -110,7 +110,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
           <div className="flex justify-between">
             <p className="text-sm text-slate-600">
               {t(
-                'Опубликованные застройщики видны всем и подключаются к проектам. Черновики видны только вам.',
+                'Опубликованные профили видны всем. К ним можно привязать комплексы. Черновики видны только администраторам.',
                 'Published developers are public and link to projects. Drafts are visible to you only.'
               )}
             </p>
@@ -126,10 +126,10 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
             </button>
           </div>
 
-          {developers.length === 0 && <p className="text-sm text-slate-500">{t('Пока нет застройщиков в базе.', 'No developers stored yet.')}</p>}
+          {developers.length === 0 && <p className="text-sm text-slate-500">{t('Пока нет профилей застройщиков.', 'No developers stored yet.')}</p>}
           <div className="grid gap-3 md:grid-cols-2">
             {developers.map((d) => {
-              const linked = projects.filter((p) => p.newDevelopmentSpecs?.developerId === d.id).length;
+              const linked = projects.filter((p) => (p.newDevelopmentSpecs?.developerId || p.developerId) === d.id).length;
               return (
                 <div key={d.id} className="rounded-xl border border-slate-200 bg-white p-4">
                   <div className="flex items-start justify-between gap-2">
@@ -155,7 +155,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
                         type="button"
                         className={`${btn} bg-red-50 text-red-700`}
                         disabled={linked > 0}
-                        title={linked > 0 ? t('Сначала отвяжите проекты', 'Unlink projects first') : ''}
+                        title={linked > 0 ? t('Сначала удалите связи с проектами', 'Unlink projects first') : ''}
                         onClick={() => guard(async () => { await deleteDeveloper(d.id); await loadDevelopers(); })}
                       >
                         ×

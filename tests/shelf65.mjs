@@ -49,11 +49,12 @@ try {
       assert.equal(labels[JSON.stringify([scope,0,id])].art,id);
     console.log('PASS Firestore category artwork and preservation');
     assert.equal((await db.doc('platformRegistries/storefrontLabels').get()).data().payload.labels['["services",0,"home"]'].ru,'Чистый дом');
-    await p.getByText('Изменить вертикаль',{exact:true}).first().tap();
-    await p.locator('input[name=titleRu]').first().fill('Каяки');
-    await p.locator('textarea[name=subs]').first().fill('Kayak\nSUP');
-    await btn('Сохранить изменения').first().tap();
-    await p.getByText('Сохранено',{exact:true}).first().waitFor();
+    const edit=p.locator('details').filter({has:p.locator('input[name=title][value="QA Tours"]')}).last();
+    await edit.locator('summary').first().tap();
+    await edit.locator('input[name=titleRu]').first().fill('Каяки');
+    await edit.locator('textarea[name=subs]').first().fill('Kayak\nSUP');
+    await edit.getByRole('button',{name:'Сохранить изменения'}).first().tap();
+    await edit.getByText('Сохранено',{exact:true}).first().waitFor();
     assert.deepEqual((await db.doc('catalogVerticals/tours65').get()).data().subcategories,['Kayak','SUP']);
     console.log('PASS admin vertical and shelf persist');
     const creation=p.locator('form').filter({has:btn('Создать и активировать')});
@@ -126,7 +127,7 @@ try {
       console.log('PASS guest',tab);
     }
     await p.getByRole('button',{name:/Особые ситуации →/}).first().tap();
-    await p.getByText('Сложности на границе?',{exact:true}).waitFor();
+    await p.getByText('Возникли вопросы на границе?',{exact:true}).waitFor();
     assert.ok((await p.locator('main a[href^="tel:"]').count())>0);
     await open('situations&sit=arrival_everyday');
     for(const name of ['Аренда жилья на отпуск','Аренда авто к прилёту','Трансфер из аэропорта','Официальный Fast Track в аэропорту','Консультация по въезду после частых поездок'])

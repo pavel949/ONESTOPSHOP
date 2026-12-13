@@ -1,3 +1,5 @@
+import { stageUnitKeys } from './unitKeys';
+import { unitAddressKey } from '../domain/unitRegistry';
 import {
   collection,
   deleteField,
@@ -174,15 +176,20 @@ export async function writeBulkUnits(
   try {
     const snap = await structureRows(pid, 'units');
     const existing = new Set(snap.map((d) => d.id));
+    const occupied = new Set(snap.map(row => unitAddressKey(row.data() as PhysicalUnit)));
     const fresh = drafts.filter((d) => {
-      if (existing.has(d.id)) return false;
+      const key = unitAddressKey({propertyId:pid,buildingId:d.buildingId && cleanId(d.buildingId),unitCode:d.unitCode});
+      if (existing.has(d.id) || occupied.has(key)) return false;
+      occupied.add(key);
       existing.add(d.id);
       return true;
     });
     let done = 0;
     for (let i = 0; i < fresh.length; i += BULK_CHUNK) {
       const batch = writeBatch(db);
-      for (const u of fresh.slice(i, i + BULK_CHUNK)) {
+      const chunk = fresh.slice(i, i + BULK_CHUNK);
+      stageUnitKeys(batch,pid,chunk.map(u=>({id:u.id,unitCode:u.unitCode,buildingId:u.buildingId && cleanId(u.buildingId)})));
+      for (const u of chunk) {
         batch.set(doc(db, 'properties', pid, 'units', u.id), {
           id: u.id,
           propertyId: pid,

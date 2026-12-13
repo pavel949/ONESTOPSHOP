@@ -145,7 +145,7 @@ try {
     await studio.getByText(/AI Intake/).tap();
     await studio.getByLabel('Текст объявления').fill('Название: Kata demo\nОписание: Synthetic property');
     await btn('По шаблону').tap();
-    await btn('Заменить показанные поля').tap();
+    await btn('Подставить данные в форму').tap();
     assert.equal(await studio.getByLabel('Название объекта').inputValue(),'Kata demo');
     await btn('Закрыть студию объекта').tap();
     await btn('Заезды и выезды').tap();

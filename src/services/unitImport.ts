@@ -1,3 +1,5 @@
+import { stageUnitKeys } from './unitKeys';
+import { unitAddressKey } from '../domain/unitRegistry';
 import { fingerprint, operation } from '../domain/intent';
 import {
   collection,
@@ -192,6 +194,17 @@ export async function applyUnitImport(input: ApplyInput): Promise<ApplyResult> {
     const targets = ops.map(c => c.unitId || bulkUnitId(c.buildingId || input.buildingId || 'main', c.code));
     const resumeKey = input.sourceHash ? await fingerprint([pid, appliedBy, input.ownerId,
       input.sourceLabel, input.buildingId, input.phaseId, input.skipPriceJumps, input.sourceHash, targets]) : key;
+    const occupied = new Set(input.existing.map(unitAddressKey));
+    const additions = new Map<UnitChange,{id:string;buildingId?:string;unitCode:string}>();
+    for (const c of ops) {
+      if (c.kind !== 'new' || !c.draft) continue;
+      const buildingId = c.buildingId || input.buildingId;
+      const entry = {id:bulkUnitId(buildingId || 'main',c.draft.code),buildingId:buildingId && cleanId(buildingId),unitCode:c.draft.code};
+      const address = unitAddressKey({...entry,propertyId:pid});
+      if (occupied.has(address)) throw Error('duplicate_unit_address');
+      occupied.add(address);
+      additions.set(c,entry);
+    }
     let jobId = job.id;
     if (total > CHUNK) {
       // Only reuse an unfinished batch for this exact source, operator and target sequence.
@@ -218,6 +231,7 @@ export async function applyUnitImport(input: ApplyInput): Promise<ApplyResult> {
       if (!(await getDocFromServer(receipt)).exists()) {
         const batch = writeBatch(db);
         const chunk = ops.slice(i, end);
+        stageUnitKeys(batch,pid,chunk.flatMap(c=> additions.has(c) ? [additions.get(c)!] : []));
         for (const c of chunk) {
           if (c.kind === 'unchanged' && c.unitId) {
             batch.update(doc(db, 'properties', pid, 'units', c.unitId), { syncedAt: today, updatedAt: serverTimestamp() });

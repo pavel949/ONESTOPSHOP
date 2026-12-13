@@ -11,11 +11,11 @@ export function PhuketHelp() {
   const contacts = [
     [
       '1669',
-      t('Скорая · травма, ДТП', 'Ambulance · injury, crash'),
+      t('Скорая помощь', 'Ambulance · injury, crash'),
       'รถพยาบาล',
     ],
-    ['191', t('Полиция · опасность, ДТП', 'Police · danger, crash'), 'ตำรวจ'],
-    ['199', t('Пожар и спасение', 'Fire & rescue'), 'ดับเพลิง'],
+    ['191', t('Полиция', 'Police · danger, crash'), 'ตำรวจ'],
+    ['199', t('Пожарные и спасатели', 'Fire & rescue'), 'ดับเพลิง'],
     ['1155', t('Туристическая полиция', 'Tourist police'), 'ตำรวจท่องเที่ยว'],
   ];
   return (
@@ -49,7 +49,7 @@ export function PhuketHelp() {
       </div>
       <p>
         {t(
-          'Назовите район, ориентир, что произошло и сколько пострадавших. При ДТП сначала уйдите от движения, если это безопасно. Если звонок не проходит, попросите местного сотрудника позвонить.',
+          'Назовите район и ближайший ориентир. Расскажите, что произошло и сколько человек пострадало. При ДТП отойдите от проезжей части, если это безопасно. Если не удаётся дозвониться, попросите кого-нибудь рядом вызвать помощь.',
           'Give your location, landmark, incident and number injured. After a crash move clear of traffic if safe. If the call fails, ask local staff to call.',
         )}
       </p>
@@ -69,7 +69,7 @@ export function PhuketHelp() {
       </details>
       <p>
         {t(
-          'Команда платформы · перевод и координация. Время ответа не гарантировано.',
+          'Поможем с переводом и подскажем, куда обратиться. Время ответа зависит от ситуации.',
           'Platform team · language and coordination support. Response time is not guaranteed.',
         )}
       </p>

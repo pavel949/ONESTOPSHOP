@@ -102,7 +102,7 @@ export default function CanonicalRegistriesManager({
         setStatusMsg({
           type: 'success',
           text: t(
-            'Канонический реестр валют и курсов обновлён в реальном времени по всей платформе.',
+            'Список валют и курсы обмена обновлены.',
             'Canonical currencies & live FX rates saved and synced across the platform.'
           ),
         });
@@ -111,7 +111,7 @@ export default function CanonicalRegistriesManager({
         setStatusMsg({
           type: 'success',
           text: t(
-            'Канонические таксономии и удобства сохранены.',
+            'Категории и список удобств сохранены.',
             'Canonical taxonomies and amenity registries saved.'
           ),
         });
@@ -120,7 +120,7 @@ export default function CanonicalRegistriesManager({
         setStatusMsg({
           type: 'success',
           text: t(
-            'Дефолтные комиссии вертикалей и политика SLA/защиты обновлены.',
+            'Базовые комиссии, сроки подтверждения и правила защиты гостей обновлены.',
             'Default vertical commission rates and SLA/protection policies saved.'
           ),
         });
@@ -148,12 +148,12 @@ export default function CanonicalRegistriesManager({
     },
     {
       key: 'property_sale',
-      label: t('Продажа недвижимости (New-Build / Resale)', 'Property Sales (New-Build / Resale)'),
+      label: t('Продажа недвижимости на первичном и вторичном рынках', 'Property Sales (New-Build / Resale)'),
       hint: t('Агентская комиссия со сделки купли-продажи', 'Brokerage commission on closed sales'),
     },
     {
       key: 'local_service',
-      label: t('Локальные сервисы', 'Local Services'),
+      label: t('Местные услуги', 'Local Services'),
       hint: t('Визы, юристы, клининг, трансферы, быт', 'Visas, legal, cleaning, transfers & home care'),
     },
     {
@@ -181,7 +181,7 @@ export default function CanonicalRegistriesManager({
             }`}
           >
             <Coins className="w-3.5 h-3.5" />
-            <span>{t('Валюты и курсы FX', 'Currencies & Live FX')}</span>
+            <span>{t('Валюты и курсы обмена', 'Currencies & Live FX')}</span>
           </button>
 
           <button
@@ -213,7 +213,7 @@ export default function CanonicalRegistriesManager({
             }`}
           >
             <Percent className="w-3.5 h-3.5" />
-            <span>{t('Комиссии и SLA защиты', 'Commissions & Protection SLA')}</span>
+            <span>{t('Комиссии и защита гостей', 'Commissions & Protection SLA')}</span>
           </button>
         </div>
 
@@ -258,11 +258,11 @@ export default function CanonicalRegistriesManager({
           <div className="bg-white border border-[#14171A]/[0.08] rounded-xl overflow-hidden">
             <div className="p-5 border-b border-[#14171A]/[0.08]">
               <h3 className="text-card">
-                {t('Канонические валюты и обменные курсы (база = 1 USD)', 'Canonical Currencies & Exchange Rates (Base = 1 USD)')}
+                {t('Курсы валют к доллару США', 'Canonical Currencies & Exchange Rates (Base = 1 USD)')}
               </h3>
               <p className="text-xs text-[#5E666E] mt-0.5">
                 {t(
-                  'Изменения мгновенно применяются ко всем ценникам недвижимости, чартеров, сервисов и конвертеру валют.',
+                  'По этим курсам пересчитываются цены в каталоге и суммы в конвертере валют.',
                   'Changes immediately propagate to every property price, yacht charter, service card, and currency converter widget.'
                 )}
               </p>
@@ -506,7 +506,7 @@ export default function CanonicalRegistriesManager({
               <div className="grid grid-cols-3 gap-2 text-xs">
                 <input
                   type="text"
-                  placeholder={t('slug (напр. penthouse)', 'slug (e.g. penthouse)')}
+                  placeholder={t('Код латиницей, например penthouse', 'slug (e.g. penthouse)')}
                   value={newPropClass.id}
                   onChange={(e) => setNewPropClass({ ...newPropClass, id: e.target.value })}
                   className="bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded px-2 py-1.5 font-mono"
@@ -548,10 +548,10 @@ export default function CanonicalRegistriesManager({
           <div className="bg-white border border-[#14171A]/[0.08] rounded-xl p-5 space-y-4">
             <div>
               <h3 className="text-subhead">
-                {t('Категории локальных сервисов', 'Canonical Service Categories')}
+                {t('Категории услуг', 'Canonical Service Categories')}
               </h3>
               <p className="text-xs text-[#5E666E]">
-                {t('Поддерживаемые направления для партнёров-специалистов.', 'Supported tracks for verified local specialists.')}
+                {t('Эти категории можно выбрать при размещении услуги.', 'Supported tracks for verified local specialists.')}
               </p>
             </div>
             <div className="space-y-1.5 max-h-56 overflow-y-auto text-xs">
@@ -589,7 +589,7 @@ export default function CanonicalRegistriesManager({
               <div className="grid grid-cols-3 gap-2 text-xs">
                 <input
                   type="text"
-                  placeholder={t('slug (напр. wellness)', 'slug (e.g. wellness)')}
+                  placeholder={t('Код латиницей, например wellness', 'slug (e.g. wellness)')}
                   value={newSvcCat.id}
                   onChange={(e) => setNewSvcCat({ ...newSvcCat, id: e.target.value })}
                   className="bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded px-2 py-1.5 font-mono"
@@ -630,7 +630,7 @@ export default function CanonicalRegistriesManager({
           {/* Project Amenities */}
           <div className="bg-white border border-[#14171A]/[0.08] rounded-xl p-5 space-y-4">
             <h3 className="text-subhead">
-              {t('Удобства уровня проекта / комплекса', 'Project-Level Canonical Amenities')}
+              {t('Инфраструктура комплекса', 'Project-Level Canonical Amenities')}
             </h3>
             {isAdmin && (
               <div className="flex gap-2 text-xs">
@@ -687,7 +687,7 @@ export default function CanonicalRegistriesManager({
           {/* Unit Amenities */}
           <div className="bg-white border border-[#14171A]/[0.08] rounded-xl p-5 space-y-4">
             <h3 className="text-subhead">
-              {t('Удобства уровня юнита / виллы', 'Unit-Level Canonical Amenities')}
+              {t('Удобства в квартире или вилле', 'Unit-Level Canonical Amenities')}
             </h3>
             {isAdmin && (
               <div className="flex gap-2 text-xs">
@@ -749,11 +749,11 @@ export default function CanonicalRegistriesManager({
           <div className="lg:col-span-7 bg-white border border-[#14171A]/[0.08] rounded-xl p-5 space-y-4">
             <div>
               <h3 className="text-card">
-                {t('Базовые комиссии по вертикалям (%)', 'Default Commission Rates by Vertical (%)')}
+                {t('Базовые комиссии по разделам, %', 'Default Commission Rates by Vertical (%)')}
               </h3>
               <p className="text-xs text-[#5E666E] mt-0.5">
                 {t(
-                  'Приоритет расчёта: Переопределение объекта → Соглашение партнёра → Базовая ставка вертикали.',
+                  'Сначала проверяем ставку для объекта. Если её нет, берём ставку из договора с партнёром. Если и она не указана, действует базовая ставка раздела.',
                   'Resolution hierarchy: Listing Override → Partner Agreement Override → Vertical Default.'
                 )}
               </p>
@@ -799,14 +799,14 @@ export default function CanonicalRegistriesManager({
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[#157F56]" />
               <h3 className="text-card">
-                {t('SLA внешнего календаря и защита гостей', 'External Calendar SLA & Guest Protection')}
+                {t('Сроки ответа по внешнему календарю и защита гостей', 'External Calendar SLA & Guest Protection')}
               </h3>
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-xs">
               <label className="space-y-1">
                 <span className="text-[#5E666E] block">
-                  {t('SLA подтверждения (часы)', 'Partner SLA (hours)')}
+                  {t('Срок подтверждения брони, ч', 'Partner SLA (hours)')}
                 </span>
                 <input
                   type="number"
@@ -826,7 +826,7 @@ export default function CanonicalRegistriesManager({
 
               <label className="space-y-1">
                 <span className="text-[#5E666E] block">
-                  {t('Окно замены объекта (часы)', 'Backup Unit Window (hrs)')}
+                  {t('Срок подбора замены, ч', 'Backup Unit Window (hrs)')}
                 </span>
                 <input
                   type="number"

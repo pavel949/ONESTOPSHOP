@@ -83,7 +83,7 @@ export function ShelfEditor({verticals=[]}:{verticals?:CatalogVertical[]}){
   const [preview,show]=useState('');
   return <details className="rounded-xl border p-4 text-sm" onChange={e=>{if((e.target as HTMLSelectElement).name!=='art'&&(e.target as HTMLElement).tagName==='SELECT')show('')}}>
     <summary className="font-semibold cursor-pointer">{t('Названия и порядок категорий витрины','Storefront labels and order')}</summary>
-    <p className="my-3">{t('Для всех регионов. Меняет подписи, сохраняя коды услуг и расчёты. У новых вертикалей используйте редактор ниже.','All regions. Preserves billing and service IDs. Edit new verticals below.')}</p>
+    <p className="my-3">{t('Названия изменятся во всех регионах. Коды услуг и расчёты останутся прежними. Новые разделы можно настроить ниже.','All regions. Preserves billing and service IDs. Edit new verticals below.')}</p>
     <button type="button" disabled={busy} className="rounded-xl px-3 py-2 border text-teal-900 mb-3" onClick={async()=>{
       wait(true);
       try{await publishMissing();set(t('Базовые категории сохранены','Base categories saved'))}
@@ -110,7 +110,7 @@ export function ShelfEditor({verticals=[]}:{verticals?:CatalogVertical[]}){
       try{
         await setDoc(ref(),{id:'storefrontLabels',registryType:'taxonomies',updatedAt:serverTimestamp(),payload:{labels:{[key(scope,level,item.id)]:{ru,en,rank,art:String(data.get('art')||'')}}}},{merge:true});
         set(t('Витрина обновлена','Storefront updated'));
-      }catch{set(t('Ошибка записи в каталог','Catalog write failed'))}finally{wait(false)}
+      }catch{set(t('Не удалось сохранить изменения в каталоге','Catalog write failed'))}finally{wait(false)}
     }}>
       {(['ru','en'] as const).map(l=><label key={l}>{l.toUpperCase()} <input className="w-full min-w-0 border rounded-lg p-2" maxLength={60} required name={l} defaultValue={current?.[l]??item[l]}/></label>)}
       {<label className="flex flex-wrap min-w-0 items-center gap-3"><span className="w-24"><CategoryArt id={preview||current?.art||item.id}/></span>
@@ -129,14 +129,14 @@ export function VerticalEditor({v,save}:{v:CatalogVertical;save:(v:CatalogVertic
   const {t}=useLanguage();
   const [message,set]=useState('');
   const [busy,wait]=useState(false);
-  return <details><summary className="cursor-pointer py-2 text-teal-900 font-semibold">{t('Изменить вертикаль','Edit vertical')}</summary>
+  return <details><summary className="cursor-pointer py-2 text-teal-900 font-semibold">{t('Изменить раздел','Edit vertical')}</summary>
     <form className="grid gap-2" onSubmit={async e=>{
       e.preventDefault();
       const form=new FormData(e.currentTarget);
       const read=(s:string)=>String(form.get(s)??'').trim();
       const subcategories=read('subs').split('\n').map(a=>a.trim()).filter(Boolean);
       if(read('title').length<2||!read('description')||subcategories.length>15||new Set(subcategories.map(s=>s.toLowerCase())).size!==subcategories.length||subcategories.some(s=>s.length>60)||v.subcategories.some(s=>!subcategories.includes(s)))
-        return set(t('Сохраните существующие коды. До 15 разных строк по 60 знаков.','Keep existing codes. Up to 15 unique lines of 60 characters.'));
+        return set(t('Оставьте текущие коды без изменений. Можно добавить до 15 строк, в каждой до 60 знаков.','Keep existing codes. Up to 15 unique lines of 60 characters.'));
       wait(true);
       try{
         await save({...v,title:read('title'),titleRu:read('titleRu'),description:read('description'),subcategories,sortOrder:Number(read('rank'))});

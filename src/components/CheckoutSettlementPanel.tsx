@@ -207,13 +207,13 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
   }> = [
     {
       id: 'card',
-      label: t('Карта онлайн', 'Card Online'),
+      label: t('Картой онлайн', 'Card Online'),
       sub: 'Stripe · USD',
       icon: CreditCard,
     },
     {
       id: 'bank_wire',
-      label: t('Банк / SWIFT', 'Bank Wire'),
+      label: t('Банковским переводом / SWIFT', 'Bank Wire'),
       sub: t('На счёт платформы · USD', 'Platform account · USD'),
       icon: Landmark,
     },
@@ -251,7 +251,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
     const pct = resolvePromoDiscountPct(cleaned, promotions);
     if (pct <= 0) {
       setPromoError(
-        t('Такого промокода нет. Проверьте, нет ли опечатки.', 'Invalid promo code')
+        t('Промокод не найден. Проверьте, правильно ли вы его ввели.', 'Invalid promo code')
       );
       return;
     }
@@ -276,7 +276,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
             isDark ? 'text-[#0F4C4C]' : 'text-[#0F4C4C]'
           }`}
         >
-          {validPrice ? `${netUsd} USD` : t('Цена недоступна', 'Price unavailable')}
+          {validPrice ? `${netUsd} USD` : t('Не удалось узнать цену', 'Price unavailable')}
           {validPrice && currency !== 'USD' && <small className="block">≈ {formatPrice(netUsd)} {currency}</small>}
         </span>
       </div>
@@ -324,7 +324,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
         })}
       </div>
 
-      {paymentRails.demo && <p role="alert">{t('Тестовый режим. Не вносите деньги.', 'Test mode. Do not send money.')}</p>}
+      {paymentRails.demo && <p role="alert">{t('Тестовый режим. Не переводите деньги.', 'Test mode. Do not send money.')}</p>}
       {!first && <p role="status">{t('Нет доступных способов оплаты.', 'No payment methods available.')}</p>}
 
       {/* Promo Code Input */}
@@ -394,12 +394,12 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
 
       <p className={`text-[11px] leading-relaxed ${isDark ? 'text-[#5E666E]' : 'text-[#5E666E]'}`}>
         {selected && (paymentMethod === 'manager_invoice'
-          ? t('После регистрации счёта согласуйте с менеджером оплату в кассе платформы в USD. Заявка требует подтверждения.',
+          ? t('Когда счёт будет готов, согласуйте с менеджером оплату в кассе платформы. Касса принимает оплату в USD. Дождитесь подтверждения заявки.',
               'Once invoiced, arrange payment in USD at the platform cashier with a manager. Your request requires confirmation.')
           : paymentMethod === 'bank_wire'
-            ? t('Дождитесь регистрации счёта и реквизитов платформы. Перевод в USD проверяется отдельно. Бронь пока не подтверждена.',
+            ? t('Дождитесь счёта и реквизитов платформы. Перевод в USD проверим отдельно. Бронь пока не подтверждена.',
                 'Wait for invoice registration and platform bank details. USD transfers require verification. Booking is pending.')
-            : t('Оплата картой доступна после проверки заявки. Бронь требует подтверждения.',
+            : t('Оплатить картой можно после проверки заявки. Дождитесь подтверждения брони.',
                 'Card payment follows order validation. Booking requires confirmation.'))}
       </p>
     </div>

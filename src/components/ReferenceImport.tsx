@@ -1,14 +1,25 @@
+import { ProjectLinkAdmin } from './ProjectLinkAdmin';
+import { SharedCalendarAdmin } from './SharedCalendarAdmin';
+import { PrivateServiceSources } from './PrivateServiceSources';
 import React, { useState } from 'react';
 import { db } from '../firebase';
-import { importReferences, references } from '../services/referenceCatalog';
+import {
+  importReferences,
+  references,
+  referenceDevelopers,
+} from '../services/referenceCatalog';
 import { useLanguage } from '../i18n';
 export function ReferenceImport() {
   const { t } = useLanguage();
   const [progress, set] = useState<number | 'idle' | 'busy' | 'failed'>('idle');
   return (
     <section className="p-4 bg-white border rounded-xl space-y-3 mb-4">
+      <PrivateServiceSources />
+      <ProjectLinkAdmin />
+      <SharedCalendarAdmin />
       <h2 className="font-semibold">
-        {t('Справочник Банг Тао', 'Bang Tao directory')} · {references.length}
+        {t('Справочник Пхукета', 'Phuket directory')} · {references.length} ·{' '}
+        {t('Застройщики', 'Developers')} {referenceDevelopers.length}
       </h2>
       <p className="text-sm">
         {t(

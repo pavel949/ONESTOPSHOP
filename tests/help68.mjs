@@ -99,11 +99,12 @@ try {
       assert.equal(labels[JSON.stringify([scope,0,id])].art,id);
     console.log('PASS Firestore category artwork and preservation');
     assert.equal((await db.doc('platformRegistries/storefrontLabels').get()).data().payload.labels['["services",0,"home"]'].ru,'Чистый дом');
-    await p.getByText('Изменить вертикаль',{exact:true}).first().tap();
-    await p.locator('input[name=titleRu]').first().fill('Каяки');
-    await p.locator('textarea[name=subs]').first().fill('Kayak\nSUP');
-    await btn('Сохранить изменения').first().tap();
-    await p.getByText('Сохранено',{exact:true}).first().waitFor();
+    const edit=p.locator('details').filter({has:p.locator('input[name=title][value="QA Tours"]')}).last();
+    await edit.locator('summary').first().tap();
+    await edit.locator('input[name=titleRu]').first().fill('Каяки');
+    await edit.locator('textarea[name=subs]').first().fill('Kayak\nSUP');
+    await edit.getByRole('button',{name:'Сохранить изменения'}).first().tap();
+    await edit.getByText('Сохранено',{exact:true}).first().waitFor();
     assert.deepEqual((await db.doc('catalogVerticals/tours65').get()).data().subcategories,['Kayak','SUP']);
     console.log('PASS admin vertical and shelf persist');
     const creation=p.locator('form').filter({has:btn('Создать и активировать')});
@@ -117,7 +118,7 @@ try {
     await modal.locator('summary').filter({hasText:'Разобрать каталог'}).tap();
     await modal.getByLabel('Текст каталога').fill('Название: Прогулка\nРайон: Kata\nОписание: Один час\n---\nНазвание: Трансфер');
     await modal.getByText('По шаблону',{exact:true}).tap();
-    await modal.getByText('Заменить показанные поля').first().tap();
+    await modal.getByText('Подставить данные в форму').first().tap();
     assert.equal(await modal.locator('#quick-title').inputValue(),'Прогулка');
     assert.equal(await modal.locator('#quick-description').inputValue(),'Один час');
     console.log('PASS multi-offer preview into listing');

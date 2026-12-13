@@ -177,7 +177,7 @@ export default function FirstScreenConcierge({
   }, [federated, ui.group]);
 
   const resolvedStaffLabel =
-    staffCountLabel || t('Команда на месте', 'On-island team');
+    staffCountLabel || t('Местная команда', 'On-island team');
 
   const curatedDistricts = (activeDestination?.neighborhoods || []).map((n) => n.name);
 
@@ -223,17 +223,17 @@ export default function FirstScreenConcierge({
     },
     buy: {
       label: t('Район или проект', 'District or project'),
-      placeholder: t('Лагуна, Layan, новостройки…', 'Laguna, Layan, new builds…'),
+      placeholder: t('Лагуна, Лаян, новостройки…', 'Laguna, Layan, new builds…'),
       cta: t('Найти объекты', 'Find properties'),
     },
     experiences: {
-      label: t('Яхта, остров или программа', 'Yacht, island or programme'),
-      placeholder: t('Яхта на закате, Пхи-Пхи…', 'Sunset yacht, Phi Phi…'),
-      cta: t('Найти программы', 'Find experiences'),
+      label: t('Экскурсия, остров или яхта', 'Yacht, island or programme'),
+      placeholder: t('Прогулка на яхте, Пхи-Пхи…', 'Sunset yacht, Phi Phi…'),
+      cta: t('Найти впечатления', 'Find experiences'),
     },
     services: {
-      label: t('Какая услуга нужна', 'What do you need'),
-      placeholder: t('Авто, байки, юристы, визы…', 'Cars, scooters, legal help…'),
+      label: t('Какая услуга вам нужна?', 'What do you need'),
+      placeholder: t('Аренда авто, уборка, помощь с визой…', 'Cars, scooters, legal help…'),
       cta: t('Найти услуги', 'Find services'),
     },
   };
@@ -277,7 +277,7 @@ export default function FirstScreenConcierge({
                 ·
               </span>
               <span className="text-white/75 hidden sm:inline">
-                {t('Бронь подтверждает наша команда', 'Every booking confirmed by our team')}
+                {t('Статус бронирования — в личном кабинете', 'Every booking confirmed by our team')}
               </span>
             </div>
 
@@ -286,11 +286,11 @@ export default function FirstScreenConcierge({
               <span className="hidden sm:inline">
               {lang === 'ru' ? (
                 <>
-                  Жильё, сервис и{' '}
+                  Жильё, услуги и{' '}
                   <em className="font-editorial italic font-semibold text-[#E9C978]">
-                    спокойствие
+                    впечатления
                   </em>{' '}
-                  за рубежом — с нашей командой на месте
+                  в одном месте
                 </>
               ) : (
                 <>
@@ -304,10 +304,10 @@ export default function FirstScreenConcierge({
               </span>
             </h1>
 
-            <p className="sm:hidden text-sm text-white">{t('Аренда, покупка, туры и помощь на месте.', 'Rent, buy, explore and get local support.')}</p>
+            <p className="sm:hidden text-sm text-white">{t('Найдите квартиру, выберите экскурсию или закажите трансфер.', 'Rent, buy, explore and get local support.')}</p>
             <p className="hidden sm:block text-base text-white/85 max-w-2xl leading-relaxed">
               {t(
-                'Жильё, экскурсии, рестораны и услуги местных специалистов.',
+                'Снимите жильё, найдите квартиру для покупки или спланируйте отдых. Если нужна помощь, напишите нам.',
                 'Homes, tours, restaurants and local services.'
               )}
             </p>
@@ -353,7 +353,7 @@ export default function FirstScreenConcierge({
                 onClick={onOpenQuiz}
                 className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-[#A57A22] hover:text-[#0F4C4C] transition-colors cursor-pointer whitespace-nowrap"
               >
-                <span>{t('Подобрать за минуту', '1-Min Relocation Match')}</span>
+                <span>{t('Помогите выбрать', '1-Min Relocation Match')}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -391,7 +391,7 @@ export default function FirstScreenConcierge({
                     )}
                   </div>
                   {hint && <p id="hero-query-hint" role="status" className="px-3 py-2 text-sm text-[#0F4C4C]">
-                    {t('Введите хотя бы два символа или выберите раздел, чтобы посмотреть все варианты.', 'Enter at least two characters or select a category to see all options.')}
+                    {t('Введите хотя бы два символа. Чтобы посмотреть все предложения, выберите раздел.', 'Enter at least two characters or select a category to see all options.')}
                   </p>}
                   <GooglePlacesSearchInput
                     errorId={hint ? "hero-query-hint" : undefined}
@@ -415,7 +415,7 @@ export default function FirstScreenConcierge({
                 <Calendar className="w-4 h-4 text-[#0F4C4C] shrink-0" strokeWidth={1.75} />
                 <div className="min-w-0 flex-1">
                   <span className="text-[11px] font-semibold text-[#5E666E] block">
-                    {t('Заезд — Выезд', 'Dates')}
+                    {t('Заезд и выезд', 'Dates')}
                   </span>
                   <div className="flex items-center gap-1 mt-0.5">
                     <input
@@ -521,10 +521,10 @@ export default function FirstScreenConcierge({
                     items: buyAreas.map((d) => ({ id: d, label: d, on: buy.areas.includes(d), flip: () => setBuyField({ areas: toggle(buy.areas, d) }) })),
                   },
                   {
-                    label: t('Что покупаем', 'Type of deal'),
+                    label: t('Вариант покупки', 'Type of deal'),
                     items: ([
                       ['new_build', t('Новостройка', 'New build')],
-                      ['assignment', t('Переуступка прав', 'Assignment')],
+                      ['assignment', t('Покупка по переуступке', 'Assignment')],
                       ['resale', t('Вторичное жильё', 'Resale')],
                     ] as Array<[BuyKind, string]>).map(([id, label]) => ({ id, label, on: buy.kinds.includes(id), flip: () => setBuyField({ kinds: toggle(buy.kinds, id) }) })),
                   },
@@ -532,7 +532,7 @@ export default function FirstScreenConcierge({
                     label: t('Объект', 'Property'),
                     items: ([
                       ['villa', t('Вилла', 'Villa')],
-                      ['condo', t('Кондо', 'Condo')],
+                      ['condo', t('Квартира', 'Condo')],
                     ] as Array<[BuyHomeType, string]>).map(([id, label]) => ({ id, label, on: buy.homeTypes.includes(id), flip: () => setBuyField({ homeTypes: toggle(buy.homeTypes, id) }) })),
                   },
                   {
@@ -581,7 +581,7 @@ export default function FirstScreenConcierge({
                       buy.advise ? 'bg-[#80601B] border-[#80601B] text-white' : 'bg-[#E9C978]/25 border-[#E9C978] text-[#7A5A12] hover:bg-[#E9C978]/45'
                     }`}
                   >
-                    {t('Не знаю — посоветуйте', 'Not sure — recommend for me')}
+                    {t('Помогите выбрать', 'Not sure — recommend for me')}
                   </button>
                   {(buyCount > 0 || buy.advise) && (
                     <button type="button" onClick={() => setBuy(EMPTY_BUY_CRITERIA)} className="text-xs font-semibold text-[#5E666E] hover:text-[#14171A] cursor-pointer ml-auto">
@@ -617,7 +617,7 @@ export default function FirstScreenConcierge({
               className="mt-2 w-full flex items-center justify-between gap-3 rounded-2xl bg-white/95 border border-[#14171A]/[0.08] px-5 py-3 text-left text-sm text-[#14171A] hover:bg-white cursor-pointer"
             >
               <span>
-                {t('Вариантов в разделе:', 'Options in this section:')}{' '}
+                {t('Предложений в разделе:', 'Options in this section:')}{' '}
                 <strong className="font-semibold">{stat.count}</strong>
                 {stat.fromUsd ? (
                   <span className="text-[#5E666E]">

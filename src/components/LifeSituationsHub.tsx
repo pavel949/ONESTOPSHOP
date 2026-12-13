@@ -56,9 +56,9 @@ export interface LifeSituationCategoryMeta {
 export const LIFE_SITUATION_CATEGORIES: LifeSituationCategoryMeta[] = [
   {
     id: 'arrival_everyday',
-    labelRu: 'Планирование приезда',
+    labelRu: 'Подготовка к поездке',
     labelEn: 'Plan your arrival',
-    subtitleRu: 'Жильё на отпуск, авто, трансфер, Fast Track, вопросы въезда и первые дни',
+    subtitleRu: 'Жильё на время отпуска, аренда авто, трансфер, Fast Track и консультации по въезду',
     subtitleEn: 'Vacation stays, car rental, transfers, Fast Track, entry advice and first days',
     icon: Home,
   },
@@ -66,7 +66,7 @@ export const LIFE_SITUATION_CATEGORIES: LifeSituationCategoryMeta[] = [
     id: 'family_kids',
     labelRu: 'Семья и дети',
     labelEn: 'Family & Kids',
-    subtitleRu: 'Школы и детсады, проверенные няни, педиатр на виллу и безопасность дома',
+    subtitleRu: 'Школы, детские сады, няни, педиатр на дом и безопасность детей',
     subtitleEn: 'International schools, vetted nannies, on-call pediatricians & pool safety',
     icon: Baby,
   },
@@ -74,15 +74,15 @@ export const LIFE_SITUATION_CATEGORIES: LifeSituationCategoryMeta[] = [
     id: 'events_celebrations',
     labelRu: 'События и праздники',
     labelEn: 'Events & Celebrations',
-    subtitleRu: 'Дни рождения, ужины с шефом на вилле, яхтенные вечеринки, свадьбы и VIP-билеты',
+    subtitleRu: 'Дни рождения, ужины с шеф-поваром, вечеринки на яхте, свадьбы и VIP-билеты',
     subtitleEn: 'Birthdays, private villa chef dinners, yacht celebrations & VIP event access',
     icon: PartyPopper,
   },
   {
     id: 'relocation_pmzh',
-    labelRu: 'Переезд на ПМЖ',
+    labelRu: 'Переезд за границу',
     labelEn: 'Relocation & Long-Stay',
-    subtitleRu: 'Визы DTV, LTR и KITAS, регистрация TM30, банк, права и спокойный старт',
+    subtitleRu: 'Визы DTV и LTR, разрешение KITAS, уведомление TM30, банковский счёт и водительские права',
     subtitleEn: 'DTV/LTR/KITAS visas, TM30 filing, local bank accounts, driver licenses & setup',
     icon: Compass,
   },
@@ -90,15 +90,15 @@ export const LIFE_SITUATION_CATEGORIES: LifeSituationCategoryMeta[] = [
     id: 'health_safety',
     labelRu: 'Здоровье и страховка',
     labelEn: 'Health & Insurance',
-    subtitleRu: 'Врач на дом, переводчик в клинике, подбор страховки и аналоги лекарств',
+    subtitleRu: 'Врач на дом, переводчик в клинике, медицинская страховка и консультация по замене лекарств',
     subtitleEn: 'Doctor house calls, bilingual hospital escort, insurance selection & pharmacy',
     icon: HeartPulse,
   },
   {
     id: 'legal_property_protection',
-    labelRu: 'Правовая защита',
+    labelRu: 'Юридическая помощь',
     labelEn: 'Legal Protection',
-    subtitleRu: 'Споры по депозиту, проверка договоров и Chanote, помощь при ДТП и с документами',
+    subtitleRu: 'Возврат залога, проверка договоров и документов на землю (Chanote), помощь при ДТП',
     subtitleEn: 'Deposit disputes, lease & title audits, traffic/police support & passport loss',
     icon: Scale,
   },
@@ -106,7 +106,7 @@ export const LIFE_SITUATION_CATEGORIES: LifeSituationCategoryMeta[] = [
     id: 'business_finance',
     labelRu: 'Бизнес и финансы',
     labelEn: 'Business & Finance',
-    subtitleRu: 'Компании Co. Ltd / BOI / PMA, ВНЖ, налоговое резидентство и расчёты',
+    subtitleRu: 'Открытие компании (Co. Ltd, PMA), программа BOI, ВНЖ, налоги и расчёты',
     subtitleEn: 'Company setup (Co. Ltd/BOI/PMA), work permits, tax residency & cross-border',
     icon: Briefcase,
   },
@@ -114,7 +114,7 @@ export const LIFE_SITUATION_CATEGORIES: LifeSituationCategoryMeta[] = [
     id: 'emergency_24_7',
     labelRu: 'Срочная помощь',
     labelEn: 'Urgent help',
-    subtitleRu: 'Помощь на границе, переводчик в больницу, юрист и бытовые аварии',
+    subtitleRu: 'Переводчик на границе или в больнице, помощь юриста и срочный ремонт',
     subtitleEn: 'Border assistance, medical interpreting, legal contacts and home emergencies',
     icon: AlertTriangle,
   },
@@ -153,29 +153,29 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     id: 'sit_school_admission',
     category: 'family_kids',
     urgency: 'relocation',
-    titleRu: 'Подбор международной школы и зачисление ребёнка',
+    titleRu: 'Как выбрать международную школу и записать ребёнка',
     titleEn: 'International School Matching & Admission Tour',
     problemRu:
-      'Поможем выбрать школу под возраст и программу (IB, British, Montessori), организуем просмотр кампусов, тестирование и перевод документов.',
+      'Укажите возраст ребёнка и программу, которая вас интересует (IB, британская или Монтессори). Можно запросить экскурсию по школе, вступительное тестирование и перевод документов.',
     problemEn:
       'Match IB, British or Montessori schools, schedule campus tours, coordinate assessments, and handle admissions paperwork.',
     deliverablesRu: [
-      'Подбор 3–4 школ рядом с вашим районом проживания',
-      'Сопровождение на турах по кампусам и встреча с приёмной комиссией',
-      'Школьный трансфер с проверенным водителем и оформление Ed-визы',
+      'Подбор 3–4 школ рядом с домом',
+      'Экскурсии по школам и встреча с приёмной комиссией',
+      'Школьный трансфер и помощь с оформлением учебной визы ED',
     ],
     deliverablesEn: [
       'Shortlist 3–4 vetted schools matching curriculum & commute',
       'Accompanied campus tours and admissions interviews',
       'Dedicated school-run driver & student visa guidance',
     ],
-    responseTimeRu: 'План за 24 часа',
+    responseTimeRu: 'План примерно за 24 часа',
     responseTimeEn: '24h school shortlist',
-    priceGuideRu: 'от $180 за пакет',
+    priceGuideRu: 'от 180 $ за пакет',
     priceGuideEn: 'from $180 package',
     actionType: 'enquiry',
     linkedMarketplace: {
-      labelRu: 'Подобрать жильё у школ',
+      labelRu: 'Найти жильё рядом со школой',
       labelEn: 'Homes Near Schools',
       tab: 'stays',
       staysDealIntent: 'rent_long',
@@ -185,25 +185,25 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     id: 'sit_nanny_care',
     category: 'family_kids',
     urgency: 'planned',
-    titleRu: 'Проверенная няня, бебиситтер и безопасность на вилле',
+    titleRu: 'Няня и безопасность детей на вилле',
     titleEn: 'Vetted Nanny, Babysitter & Child-Safe Villa Setup',
     problemRu:
-      'Няни с рекомендациями и медкнижкой — на вечер, неделю или месяц. Поставим ограждение у бассейна и детские автокресла.',
+      'Укажите, на какой срок нужна няня — на вечер, неделю или месяц. Попросите рекомендации и медкнижку. Можно отдельно заказать ограждение для бассейна и детские автокресла.',
     problemEn:
       'Background-checked nannies (hourly, vacation, or monthly), temporary pool safety fences, cribs, and ISOFIX car seats.',
     deliverablesRu: [
-      'Подбор няни с опытом и знанием русского или английского языка',
-      'Доставка кроватки, стульчика, коляски и автокресла к заезду',
-      'Временное ограждение бассейна для малышей на период аренды',
+      'Подбор няни, которая говорит по-русски или по-английски',
+      'Доставка кроватки, стульчика, коляски и автокресла к вашему приезду',
+      'Временное ограждение для бассейна на срок аренды',
     ],
     deliverablesEn: [
       'Screened bilingual nanny matching & interview',
       'Rental crib, stroller, high chair & ISOFIX seat delivery',
       'Removable pool safety fence installation',
     ],
-    responseTimeRu: 'Подбор за 2–4 часа',
+    responseTimeRu: 'Подбор — 2–4 часа',
     responseTimeEn: '2–4h dispatch',
-    priceGuideRu: 'от $45 за смену',
+    priceGuideRu: 'от 45 $ за смену',
     priceGuideEn: 'from $45 / session',
     actionType: 'enquiry',
     linkedMarketplace: {
@@ -217,15 +217,15 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     id: 'sit_pediatrician',
     category: 'family_kids',
     urgency: 'urgent',
-    titleRu: 'Педиатр на виллу и сопровождение в клинике',
+    titleRu: 'Педиатр на дом или приём в клинике',
     titleEn: 'In-Villa Pediatrician & Bilingual Clinic Escort',
     problemRu:
-      'Температура, аллергия или нужна справка в школу — врач приедет на виллу, или мы запишем вас в клинику без очереди.',
+      'Если у ребёнка температура, аллергия или нужна справка для школы, уточните, может ли педиатр приехать домой и когда есть свободная запись в клинику.',
     problemEn:
       'When your child has a fever, rash, or needs school immunization clearance — fast doctor dispatch or VIP hospital escort.',
     deliverablesRu: [
-      'Связь с педиатром и переводчиком в течение 15 минут',
-      'Запись в Bangkok Hospital или другую международную клинику без ожидания',
+      'Помощь со звонком педиатру и переводчику',
+      'Запись в Bangkok Hospital или другую международную клинику',
       'Оформление документов для страховой компании',
     ],
     deliverablesEn: [
@@ -233,9 +233,9 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
       'Priority pediatric appointment without lobby queues',
       'Insurance claim & medical invoice support',
     ],
-    responseTimeRu: 'Ответ за 15 мин',
+    responseTimeRu: 'Ответ примерно за 15 мин',
     responseTimeEn: '15 min response',
-    priceGuideRu: 'от $90 за выезд',
+    priceGuideRu: 'от 90 $ за выезд',
     priceGuideEn: 'from $90 visit',
     actionType: 'enquiry',
   },
@@ -248,26 +248,26 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     titleRu: 'День рождения, юбилей или вечеринка на вилле',
     titleEn: 'Private Villa Birthday, Anniversary or Celebration',
     problemRu:
-      'Возьмём организацию на себя: шеф-повар, бармен, цветы и шары, торт, аниматор для детей и фотограф.',
+      'Расскажите, сколько будет гостей и что хотите заказать. Можно пригласить шеф-повара, бармена, фотографа и детского аниматора, заказать цветы, шары и торт.',
     problemEn:
       'Turnkey villa celebration: Michelin-trained chef, mixologist, floral/balloon decor, custom cake, kids entertainer & photographer.',
     deliverablesRu: [
-      'Меню от личного шеф-повара (барбекю из морепродуктов, детское меню)',
+      'Ужин от шеф-повара с барбекю из морепродуктов и детским меню',
       'Декор, музыка, фотосъёмка и уборка после мероприятия',
-      'Согласование времени и правил тишины с управляющей компанией виллы',
+      'Согласование времени праздника и режима тишины с управляющим виллой',
     ],
     deliverablesEn: [
       'Custom 5-course chef menu or seafood grill + kids menu',
       'Full decor, photographer, sound setup & next-morning cleanup',
       'Estate noise/visitor clearance handled for you',
     ],
-    responseTimeRu: 'Смета за 2 часа',
+    responseTimeRu: 'Смета примерно за 2 часа',
     responseTimeEn: '2h custom quote',
-    priceGuideRu: 'от $320 за ужин',
+    priceGuideRu: 'от 320 $ за ужин',
     priceGuideEn: 'from $320 dinner',
     actionType: 'enquiry',
     linkedMarketplace: {
-      labelRu: 'Шеф-повара во Впечатлениях',
+      labelRu: 'Шеф-повара в разделе «Впечатления»',
       labelEn: 'View Culinary & Chefs',
       tab: 'experiences',
       experienceVerticalId: 'food_culture',
@@ -277,25 +277,25 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     id: 'sit_yacht_celebration',
     category: 'events_celebrations',
     urgency: 'planned',
-    titleRu: 'Свадьба, предложение руки или праздник на частной яхте',
+    titleRu: 'Свадьба, помолвка или праздник на яхте',
     titleEn: 'Yacht Celebration, Proposal or Intimate Sunset Ceremony',
     problemRu:
-      'Катамаран или яхта только для вас, тихие бухты на закате, шампанское, живая музыка и трансфер гостей от виллы.',
+      'Для праздника можно арендовать яхту или катамаран, выбрать бухту для встречи заката и заказать шампанское, живую музыку и трансфер для гостей.',
     problemEn:
       'Private catamaran or motor yacht to secluded sunset coves, floral setup, champagne catering, photographer & door-to-pier transfers.',
     deliverablesRu: [
-      'Подбор яхты от 4 до 30 гостей с капитаном и стюардом',
-      'Праздничный декор, кейтеринг, водные игрушки (Seabob, SUP)',
-      'Минивэны Alphard или V-Class от виллы до марины и обратно',
+      'Яхта с капитаном и стюардом для компании от 4 до 30 человек',
+      'Украшение яхты, кейтеринг и снаряжение для отдыха на воде (Seabob, SUP)',
+      'Трансфер от виллы до причала и обратно на минивэне Alphard или V-Class',
     ],
     deliverablesEn: [
       'Private yacht matched for 4–30 guests with full crew',
       'Custom floral styling, catering, champagne & water toys',
       'Roundtrip VIP MPV transfers from villas to marina',
     ],
-    responseTimeRu: 'Подберём яхту за час',
+    responseTimeRu: 'Подбор примерно за час',
     responseTimeEn: '1h yacht match',
-    priceGuideRu: 'от $1,450 за яхту',
+    priceGuideRu: 'от 1 450 $ за яхту',
     priceGuideEn: 'from $1,450 charter',
     actionType: 'enquiry',
     linkedMarketplace: {
@@ -311,29 +311,29 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     id: 'sit_visa_tm30',
     category: 'relocation_pmzh',
     urgency: 'relocation',
-    titleRu: 'Долгосрочные визы (DTV, LTR, Family, KITAS) и отчёт TM30',
+    titleRu: 'Долгосрочные визы, разрешение KITAS и уведомление TM30',
     titleEn: 'Long-Term Visas (DTV, LTR, Family, KITAS) & TM30 Compliance',
     problemRu:
-      'Подберём визу, с которой не придётся делать визаран, соберём документы, подадим уведомление TM30 и вовремя продлим срок.',
+      'Укажите страну, цель поездки и срок пребывания. Специалист поможет разобраться, какие документы нужны для въезда и продления пребывания.',
     problemEn:
       'Choose the right multi-year visa, prepare financials, file mandatory landlord TM30 registration, and handle 90-day / renewal filings.',
     deliverablesRu: [
-      'Проверим, на какую визу вы можете подать: DTV, LTR, пенсионную, семейную или бизнес',
-      'Договоримся с владельцем жилья о регистрации TM30',
-      'Сходим с вами в иммиграционный офис и поможем с переводом',
+      'Проверка требований к визам DTV, LTR, семейной, пенсионной и деловой визам',
+      'Помощь с подачей уведомления TM30 через владельца жилья в Таиланде',
+      'Сопровождение в иммиграционной службе и помощь с переводом',
     ],
     deliverablesEn: [
       'Eligibility audit across DTV, LTR, Family Non-O or Investor KITAS',
       'Verified landlord TM30 filing for every rental',
       'Bilingual officer escort at local Immigration Bureau',
     ],
-    responseTimeRu: 'Консультация сегодня',
+    responseTimeRu: 'Уточните время консультации',
     responseTimeEn: 'Same-day review',
-    priceGuideRu: 'от $240 за пакет',
+    priceGuideRu: 'от 240 $ за пакет',
     priceGuideEn: 'from $240 package',
     actionType: 'enquiry',
     linkedMarketplace: {
-      labelRu: 'Чек-лист переезда и AI-гид',
+      labelRu: 'План переезда и ИИ-помощник',
       labelEn: 'Open Relocation Checklist',
       tab: 'relocation',
     },
@@ -342,29 +342,29 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     id: 'sit_soft_landing',
     category: 'relocation_pmzh',
     urgency: 'relocation',
-    titleRu: 'Первая неделя после переезда: банк, права, связь и авто',
+    titleRu: 'Первая неделя после переезда',
     titleEn: '7-Day Soft Landing: Banking, Local License, SIM & Car',
     problemRu:
-      'За первую неделю сделаем то, на что обычно уходят месяцы: счёт в банке и QR-оплата, права на авто или байк, интернет и страховка.',
+      'Уточните, что вам нужно в первую очередь — счёт в банке, оплата по QR-коду, права на автомобиль или байк, интернет или страховка.',
     problemEn:
       'Complete in week one what takes expats months: local bank + PromptPay QR, Thai/Bali driver license, fiber Wi-Fi, and family vehicle.',
     deliverablesRu: [
       'Встреча в аэропорту, трансфер, местная eSIM и продукты на первые дни',
-      'Сопровождение в банк для открытия счёта и подключения QR-платежей',
-      'Получение местных водительских прав и подбор авто на долгий срок',
+      'Сопровождение в банк для открытия счёта и подключения оплаты по QR-коду',
+      'Помощь с документами на местные права и подбор авто для долгосрочной аренды',
     ],
     deliverablesEn: [
       'Airport fast-track, executive pickup, local eSIM & villa welcome pack',
       'Bank branch escort for local account & QR payments',
       'Local driver license conversion & monthly car lease',
     ],
-    responseTimeRu: 'Старт со дня прилёта',
+    responseTimeRu: 'Можно запросить в день прилёта',
     responseTimeEn: 'Starts on arrival',
-    priceGuideRu: 'от $290 за сопровождение',
+    priceGuideRu: 'от 290 $ за сопровождение',
     priceGuideEn: 'from $290 bundle',
     actionType: 'enquiry',
     linkedMarketplace: {
-      labelRu: 'Юристы и визы в Сервисах',
+      labelRu: 'Юристы и визовые услуги',
       labelEn: 'Legal & Visa Services',
       tab: 'services',
       serviceFilter: 'group:legal_tax',
@@ -376,16 +376,16 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     id: 'sit_villa_repair',
     category: 'arrival_everyday',
     urgency: 'urgent',
-    titleRu: 'Авария или поломка на вилле: кондиционер, вода, электрика, клининг',
+    titleRu: 'Ремонт и уборка на вилле',
     titleEn: 'Same-Day Villa Rescue: AC Wash, Plumbing, Power & Deep Clean',
     problemRu:
-      'Протёк кондиционер, сломался насос в бассейне, засорился слив или нужна генеральная уборка — приедет наша бригада.',
+      'Протёк кондиционер, сломался насос в бассейне или засорился слив? Опишите поломку и укажите район. Здесь же можно запросить генеральную уборку.',
     problemEn:
       'AC leaking, pump failure, Wi-Fi outage, or urgent post-arrival deep clean — dispatch our salaried engineering & housekeeping crew.',
     deliverablesRu: [
-      'Наши техники приезжают с инструментом и запчастями',
-      'Гарантия на выполненные работы 90 дней и фотоотчёт владельцу',
-      'Обработка от комаров и термитов, безопасная для детей и животных',
+      'Выезд мастера с инструментами и запчастями',
+      'Фотоотчёт для владельца и уточнение условий гарантии на 90 дней',
+      'Обработка от комаров и термитов с инструкцией по безопасности для детей и животных',
     ],
     deliverablesEn: [
       'Salaried MEP technicians with parts on hand',
@@ -394,7 +394,7 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     ],
     responseTimeRu: 'Выезд от 45 мин',
     responseTimeEn: '45 min dispatch',
-    priceGuideRu: 'от $75 за визит',
+    priceGuideRu: 'от 75 $ за визит',
     priceGuideEn: 'from $75 / visit',
     actionType: 'enquiry',
     linkedMarketplace: {
@@ -412,22 +412,22 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     titleRu: 'Медицинская страховка для жизни и спорта за рубежом',
     titleEn: 'Expat Health Insurance Selection & Hospital Pre-Check',
     problemRu:
-      'Подберём международный или местный полис, по которому клиника выставляет счёт страховой напрямую. С покрытием байка и водного спорта.',
+      'Сравните местные и международные полисы. Уточните, может ли клиника выставить счёт напрямую страховой и покрывает ли полис поездки на байке и занятия водным спортом.',
     problemEn:
       'Compare international and local policies with direct hospital cashless billing, covering scooter travel, water sports, and maternity.',
     deliverablesRu: [
-      'Заранее разберём исключения в вашем текущем полисе',
-      'Оформление полиса с прямым расчётом с Bangkok Hospital / BIMC',
-      'Линия медицинской помощи 24/7 на русском языке',
+      'Проверка исключений в действующем полисе',
+      'Подбор полиса с прямой оплатой лечения в Bangkok Hospital или BIMC',
+      'Подбор страховки с поддержкой на русском языке 24/7',
     ],
     deliverablesEn: [
       'Audit exclusions in existing travel/expat policies',
       'Cashless direct-billing hospital network setup',
       '24/7 bilingual medical desk access',
     ],
-    responseTimeRu: 'Подбор за 3 часа',
+    responseTimeRu: 'Подбор примерно за 3 часа',
     responseTimeEn: '3h comparison',
-    priceGuideRu: 'Консультация $60',
+    priceGuideRu: 'Консультация — 60 $',
     priceGuideEn: '$60 audit / free with policy',
     actionType: 'enquiry',
   },
@@ -437,25 +437,25 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     id: 'sit_deposit_dispute',
     category: 'legal_property_protection',
     urgency: 'urgent',
-    titleRu: 'Защита депозита и споры с арендодателем или агентством',
+    titleRu: 'Как вернуть залог и решить спор с арендодателем',
     titleEn: 'Security Deposit Recovery & Landlord Dispute Resolution',
     problemRu:
-      'Не возвращают залог, завышают счёт за электричество или требуют доплату при выезде — подключим юриста.',
+      'Если владелец или агентство удерживают залог, завышают счёт за электричество или требуют доплату при выезде, можно обратиться к юристу.',
     problemEn:
       'Landlord withholding security deposit, overcharging utilities, or claiming pre-existing wear — our bilingual counsel intervenes immediately.',
     deliverablesRu: [
-      'Юридический разбор договора аренды и фиксация состояния объекта',
-      'Досудебная претензия на тайском или индонезийском и английском',
-      'Переговоры с владельцем или управляющей компанией до возврата денег',
+      'Проверка договора аренды и описание состояния жилья',
+      'Досудебная претензия на английском и местном языке — тайском или индонезийском',
+      'Переговоры с собственником или управляющей компанией о возврате денег',
     ],
     deliverablesEn: [
       'Bilingual lease review & photographic condition audit',
       'Formal Thai/Indonesian demand notice to landlord',
       'Mediated settlement & deposit recovery representation',
     ],
-    responseTimeRu: 'Включаемся за 30 мин',
+    responseTimeRu: 'Ответ примерно за 30 мин',
     responseTimeEn: '30 min legal intake',
-    priceGuideRu: 'от $150 за дело',
+    priceGuideRu: 'от 150 $ за дело',
     priceGuideEn: 'from $150 case',
     actionType: 'enquiry',
     linkedMarketplace: {
@@ -469,29 +469,29 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     id: 'sit_deal_audit',
     category: 'legal_property_protection',
     urgency: 'planned',
-    titleRu: 'Проверка договора и титула (Chanote / Freehold) перед покупкой',
+    titleRu: 'Проверка договора и прав на недвижимость перед покупкой',
     titleEn: 'Pre-Purchase Title Deed (Chanote / PBG) & Contract Due Diligence',
     problemRu:
-      'До того как вы внесёте задаток, проверим право собственности, обременения, разрешение EIA и квоту для иностранцев.',
+      'До внесения задатка попросите юриста проверить право собственности, обременения, экологическое согласование EIA и квоту для иностранных покупателей.',
     problemEn:
       'Before wiring a deposit on a condo or villa, verify Chanote title, encumbrances, EIA permit, developer track record, and Freehold quota.',
     deliverablesRu: [
-      'Выписка из Земельного департамента и проверка истории объекта',
-      'Правка договора в интересах покупателя (защита от задержки сдачи)',
-      'Подскажем, как безопаснее оформить владение: Freehold, Leasehold или через компанию',
+      'Проверка истории объекта, выписки из Земельного департамента и документа на землю (Chanote)',
+      'Правки к договору на случай, если застройщик задержит сдачу',
+      'Консультация о праве собственности (freehold), долгосрочной аренде (leasehold) и законных условиях сделки через компанию',
     ],
     deliverablesEn: [
       'Land Department title & encumbrance verification',
       'Redline SPA amendments protecting against handover delays',
       'Optimal ownership structure (Freehold / Leasehold / Co.)',
     ],
-    responseTimeRu: 'Отчёт за 48 часов',
+    responseTimeRu: 'Отчёт примерно за 48 часов',
     responseTimeEn: '48h legal memo',
-    priceGuideRu: 'от $180 за проверку',
+    priceGuideRu: 'от 180 $ за проверку',
     priceGuideEn: 'from $180 audit',
     actionType: 'enquiry',
     linkedMarketplace: {
-      labelRu: 'Смотреть новостройки и застройщиков',
+      labelRu: 'Новостройки и застройщики',
       labelEn: 'Browse New Builds & Developers',
       tab: 'investments',
     },
@@ -502,25 +502,25 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     id: 'sit_company_tax',
     category: 'business_finance',
     urgency: 'relocation',
-    titleRu: 'Открытие компании, Work Permit и налоговое резидентство',
+    titleRu: 'Регистрация компании, разрешение на работу и налоги',
     titleEn: 'Company Incorporation (Co. Ltd / BOI / PT PMA) & Tax Residency',
     problemRu:
-      'Поможем легально вести бизнес, сдавать виллы или работать на фрилансе: компания, счёт, лицензия и бухгалтерия.',
+      'Расскажите, чем планируете заниматься — вести бизнес, сдавать виллы или работать на фрилансе. Уточните, нужны ли вам компания, банковский счёт, лицензия и бухгалтер.',
     problemEn:
       'Compliant business launch, villa management structure, BOI/PT PMA licensing, corporate banking, work permits, and monthly CPA tax.',
     deliverablesRu: [
-      'Регистрация Thai Co. Ltd, BOI или PT PMA на Бали за 14–21 день',
-      'Налоговое планирование (PND 90/91, правила зачисления зарубежного дохода)',
-      'Оформление рабочего разрешения и годового ВНЖ для основателей',
+      'Регистрация Thai Co. Ltd в Таиланде или PT PMA на Бали (ориентир — 14–21 день), консультация по программе BOI',
+      'Консультация по налоговому резидентству, декларациям PND 90/91 и доходам из-за рубежа',
+      'Помощь основателям компании с оформлением разрешения на работу (Work Permit) и ВНЖ на год',
     ],
     deliverablesEn: [
       'Turnkey DBD / BOI / OSS incorporation in 14–21 days',
       'Cross-border tax residency & remittance structuring',
       'Non-B Work Permit or Investor KITAS processing',
     ],
-    responseTimeRu: 'Разбор за день',
+    responseTimeRu: 'Консультация примерно через день',
     responseTimeEn: 'Same-day consult',
-    priceGuideRu: 'от $280 разбор / $1,450 полное сопровождение',
+    priceGuideRu: 'Консультация — от 280 $, сопровождение — 1 450 $',
     priceGuideEn: '$280 tax / $1,450 setup',
     actionType: 'enquiry',
     linkedMarketplace: {
@@ -536,15 +536,15 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     id: 'sit_sos_medical_police',
     category: 'emergency_24_7',
     urgency: 'urgent',
-    titleRu: 'Больница, ДТП, полиция или утеря паспорта',
+    titleRu: 'Больница, ДТП, полиция или потеря паспорта',
     titleEn: 'Hospital, Traffic Accident, Police or Lost Passport',
     problemRu:
-      'При угрозе жизни сначала позвоните в местную экстренную службу. У координатора можно запросить помощь переводчика или юриста.',
+      'Если есть угроза жизни, сначала позвоните в местную экстренную службу. Координатору можно оставить запрос на помощь переводчика или юриста.',
     problemEn:
       'In immediate danger call local emergency services first. You can request an interpreter or lawyer through the coordinator.',
     deliverablesRu: [
-      'Уточнение доступности координатора',
-      'Выезд переводчика в приёмный покой или к месту ДТП / в полицию',
+      'Проверка, кто из специалистов сейчас свободен',
+      'Выезд переводчика в больницу, полицию или на место ДТП',
       'Оформление справок для консульства и страховой компании',
     ],
     deliverablesEn: [
@@ -552,9 +552,9 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
       'On-site translator & counsel at ER or police station',
       'Consulate & insurer documentation coordination',
     ],
-    responseTimeRu: 'По доступности',
+    responseTimeRu: 'Время ответа уточняйте',
     responseTimeEn: 'Subject to availability',
-    priceGuideRu: 'Приоритетный выезд SOS',
+    priceGuideRu: 'Срочный выезд по запросу',
     priceGuideEn: 'Priority SOS dispatch',
     actionType: 'sos',
   },
@@ -562,25 +562,25 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     id: 'sit_sos_night_villa',
     category: 'emergency_24_7',
     urgency: 'urgent',
-    titleRu: 'Ночная авария в доме или потеря ключей / заблокирован сейф',
+    titleRu: 'Авария дома, потеря ключей или заблокированный сейф',
     titleEn: 'After-Hours Villa Emergency: Leak, Power Outage or Lockout',
     problemRu:
-      'Прорвало трубу, выбило электричество, захлопнулась дверь или сломался замок — уточните возможность выезда бригады.',
+      'Если прорвало трубу, пропал свет или не открывается дверь, уточните, кто из мастеров может приехать сейчас.',
     problemEn:
       'Midnight water leak, power outage, broken smart-lock or lockout — check technician availability.',
     deliverablesRu: [
-      'Аварийное перекрытие воды, восстановление электричества и вскрытие замков',
-      'Если жить там пока нельзя, найдём временное жильё',
-      'Фотофиксация инцидента для защиты от претензий владельца',
+      'Вызов мастера, чтобы перекрыть воду, вернуть электричество или открыть замок',
+      'Поиск временного жилья на время ремонта',
+      'Фотографии повреждений на случай спора с владельцем',
     ],
     deliverablesEn: [
       'Emergency shutoff, electrical restore & locksmith',
       'Immediate backup stay coordination if uninhabitable',
       'Timestamped photo log protecting guest liability',
     ],
-    responseTimeRu: 'По доступности',
+    responseTimeRu: 'Время ответа уточняйте',
     responseTimeEn: 'Subject to availability',
-    priceGuideRu: 'Через экстренную линию SOS',
+    priceGuideRu: 'Запрос через службу SOS',
     priceGuideEn: 'Immediate SOS line',
     actionType: 'sos',
   },
@@ -700,7 +700,7 @@ export default function LifeSituationsHub({
     if (!reqDetails.trim() && !activeSituation.id.startsWith('sit_entry_')) {
       setReqError(
         t(
-          'Опишите вашу ситуацию или задачу в 1–2 предложениях.',
+          'Расскажите в 1–2 предложениях, с чем нужна помощь.',
           'Please briefly describe your situation.'
         )
       );
@@ -730,7 +730,7 @@ export default function LifeSituationsHub({
       console.error('LifeSituationsHub operation failed');
       setReqError(
         t(
-          'Не удалось сохранить заявку. Напишите нам сразу в WhatsApp ниже.',
+          'Не удалось сохранить заявку. Попробуйте ещё раз или напишите нам в WhatsApp.',
           'Could not save enquiry. Please message us directly via WhatsApp below.'
         )
       );
@@ -742,7 +742,7 @@ export default function LifeSituationsHub({
   const activeCategoryMeta = LIFE_SITUATION_CATEGORIES.find((c) => c.id === selectedCategory);
 
   // Never include enquiry details or client contact information in third-party URLs.
-  const contactText = t(`Нужна помощь в локации ${destinationName}.`, `I need help in ${destinationName}.`);
+  const contactText = t(`Нужна помощь. Место — ${destinationName}.`, `I need help in ${destinationName}.`);
   const whatsappUrl = buildAdminWhatsAppUrl(contactText);
   const mailtoUrl = buildAdminMailtoUrl(t('Помощь','Help'),contactText);
   const call = <a href={`tel:+${ADMIN_WHATSAPP_NUMBER}`} className="inline-flex items-center px-4 py-3 rounded-xl text-xs font-semibold bg-teal-900 text-white">
@@ -750,12 +750,12 @@ export default function LifeSituationsHub({
   </a>;
 
   return (
-    <section className="space-y-8 text-[#14171A]" aria-label="Особые ситуации">
+    <section className="space-y-8 text-[#14171A]" aria-label={t('Помощь в разных ситуациях', 'Life situations')}>
       {destinationId==='phuket'&&selectedCategory==='emergency_24_7'&&<PhuketHelp/>}
       <MarketplacePageHeader
         eyebrow={<>{destinationName} ·{' '}
             {t(
-              'Помощь в жизненных ситуациях',
+              'Помощь в разных ситуациях',
               'Expat Life Situations Marketplace'
             )}</>}
         title={<>{activeCategoryMeta
@@ -763,7 +763,7 @@ export default function LifeSituationsHub({
                 ? activeCategoryMeta.labelRu
                 : activeCategoryMeta.labelEn
               : t(
-                  'Особые ситуации: от семьи и праздников до экстренной помощи',
+                  'С чем вам помочь?',
                   'Planning, local services and urgent help'
                 )}</>}
         description={<>{activeCategoryMeta
@@ -771,7 +771,7 @@ export default function LifeSituationsHub({
                 ? activeCategoryMeta.subtitleRu
                 : activeCategoryMeta.subtitleEn
               : t(
-                  'Выберите задачу и перейдите к предложениям или оставьте запрос координатору. Сроки, цены и доступность уточняются до заказа.',
+                  'Выберите тему, чтобы посмотреть предложения или отправить заявку координатору. Цены и сроки примерные. До заказа уточните стоимость и свободное время.',
                   'Browse offers or contact a coordinator. Confirm availability, timing and prices before ordering.'
                 )}</>}
         actions={<><button
@@ -788,14 +788,14 @@ export default function LifeSituationsHub({
             className="px-4 py-2.5 bg-white border border-[#14171A]/[0.14] hover:border-[#0F4C4C] text-[#14171A] hover:text-[#0F4C4C] rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <Compass className="w-3.5 h-3.5 text-[#0F4C4C]" />
-            <span>{t('Чек-лист переезда и AI-гид', 'Relocation Checklist & AI')}</span>
+            <span>{t('План переезда и ИИ-помощник', 'Relocation Checklist & AI')}</span>
           </button></>}
       />
 
       <aside className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-teal-50 p-4 text-teal-950">
         <div className="max-w-xl space-y-1">
-          <h2 className="font-semibold">{t('Сложности на границе?', 'At the border?')}</h2>
-          <p className="text-xs">{t('Запросите переводчика или контакт юриста. Мы не гарантируем въезд или немедленный ответ. Не отправляйте паспорт.', 'Request interpreting or legal contacts. Admission and immediate response are not guaranteed. Do not send your passport.')}</p>
+          <h2 className="font-semibold">{t('Возникли вопросы на границе?', 'At the border?')}</h2>
+          <p className="text-xs">{t('Можно запросить переводчика или контакты юриста. Решение о въезде принимает пограничная служба. Мы не гарантируем въезд или быстрый ответ. Не отправляйте паспорт и его копии.', 'Request interpreting or legal contacts. Admission and immediate response are not guaranteed. Do not send your passport.')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {call}
@@ -812,7 +812,7 @@ export default function LifeSituationsHub({
           <Search className="w-4 h-4 text-[#8A929A] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="search"
-            aria-label={t('Найти ситуацию', 'Find a situation')}
+            aria-label={t('Поиск по ситуациям', 'Find a situation')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t(
@@ -828,9 +828,9 @@ export default function LifeSituationsHub({
             {(
               [
                 { id: 'all', ru: 'Все ситуации', en: 'All Situations' },
-                { id: 'urgent', ru: 'Срочно / сегодня', en: 'Urgent / Today' },
-                { id: 'planned', ru: 'Событие / визит', en: 'Planned / Event' },
-                { id: 'relocation', ru: 'Переезд / ПМЖ', en: 'Relocation / Long' },
+                { id: 'urgent', ru: 'Срочно или сегодня', en: 'Urgent / Today' },
+                { id: 'planned', ru: 'По плану', en: 'Planned / Event' },
+                { id: 'relocation', ru: 'Переезд', en: 'Relocation / Long' },
               ] as const
             ).map((opt) => (
               <button
@@ -866,7 +866,7 @@ export default function LifeSituationsHub({
         <div className="bg-white border border-dashed border-[#14171A]/[0.14] rounded-2xl p-10 text-center space-y-3">
           <p className="text-sm font-semibold text-[#14171A]">
             {t(
-              'Готового решения под этот запрос нет, но мы поможем и с нестандартной задачей.',
+              'По вашему запросу ничего не нашли. Измените фильтры или опишите задачу координатору.',
               'No exact preset matched — you can send a custom request.'
             )}
           </p>
@@ -889,15 +889,15 @@ export default function LifeSituationsHub({
                   id: 'sit_custom',
                   category: selectedCategory === 'all' ? 'arrival_everyday' : selectedCategory,
                   urgency: urgencyFilter === 'all' ? 'planned' : urgencyFilter,
-                  titleRu: 'Своя ситуация',
+                  titleRu: 'Другой вопрос',
                   titleEn: 'Custom Situation Request',
-                  problemRu: 'Нестандартная задача на месте — опишите, что нужно организовать.',
+                  problemRu: 'Расскажите, что нужно организовать и где.',
                   problemEn: 'Custom on-site coordination request.',
                   deliverablesRu: ['Личный координатор на русском языке', 'План решения'],
                   deliverablesEn: ['Dedicated bilingual coordinator', 'Action plan'],
-                  responseTimeRu: 'Ответ за 30 мин',
+                  responseTimeRu: 'Ответ примерно за 30 мин',
                   responseTimeEn: '30 min response',
-                  priceGuideRu: 'Индивидуальный расчёт',
+                  priceGuideRu: 'Стоимость по запросу',
                   priceGuideEn: 'Custom quote',
                   actionType: 'enquiry',
                 })
@@ -1004,7 +1004,7 @@ export default function LifeSituationsHub({
                         className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                       >
                         <Send className="w-3.5 h-3.5" />
-                        <span>{t('Решить ситуацию', 'Request Help')}</span>
+                        <span>{t('Запросить помощь', 'Request Help')}</span>
                       </button>
                     )}
                   </div>
@@ -1024,13 +1024,13 @@ export default function LifeSituationsHub({
           <div className="space-y-1">
             <h3 className="text-card text-[#14171A]">
               {t(
-                `Не нашли нужную ситуацию в ${destinationName}?`,
+                `Не нашли подходящую услугу?`,
                 `Need help with a unique situation in ${destinationName}?`
               )}
             </h3>
             <p className="text-xs text-[#5E666E] leading-relaxed">
               {t(
-                'Опишите задачу консьержу — от редкого лекарства и перевода документов до сопровождения сделки или семейного праздника.',
+                'Опишите задачу координатору. Например, вам нужно найти лекарство, перевести документы, проверить сделку или организовать праздник.',
                 'Message our local team directly — from sourcing specific medications and document translations to event staging or urgent legal support.'
               )}
             </p>
@@ -1053,15 +1053,15 @@ export default function LifeSituationsHub({
                 id: 'sit_custom_desk',
                 category: selectedCategory === 'all' ? 'arrival_everyday' : selectedCategory,
                 urgency: urgencyFilter === 'all' ? 'planned' : urgencyFilter,
-                titleRu: `Индивидуальная ситуация в локации ${destinationName}`,
+                titleRu: `Другой вопрос · ${destinationName}`,
                 titleEn: `Custom Expat Request in ${destinationName}`,
                 problemRu: 'Расскажите, с чем нужна помощь.',
                 problemEn: 'Tell us what you need arranged on the ground.',
                 deliverablesRu: ['Личный русскоязычный координатор', 'Смета до начала работы'],
                 deliverablesEn: ['Bilingual coordinator', 'Clear upfront quote'],
-                responseTimeRu: 'Ответ до 30 мин',
+                responseTimeRu: 'Ответ примерно за 30 мин',
                 responseTimeEn: 'Within 30 min',
-                priceGuideRu: 'По задаче',
+                priceGuideRu: 'Стоимость по запросу',
                 priceGuideEn: 'Custom quote',
                 actionType: 'enquiry',
               })
@@ -1110,11 +1110,11 @@ export default function LifeSituationsHub({
                   <CheckCircle className="w-9 h-9 text-[#157F56] mx-auto" />
                   <div className="space-y-1">
                     <p className="font-display font-semibold text-base text-[#14171A]">
-                      {t('Заявка принята в работу', 'Request Received')}
+                      {t('Заявка отправлена', 'Request Received')}
                     </p>
                     <p className="text-xs text-[#5E666E] leading-relaxed">
                       {t(
-                        'Заявка сохранена. Если вопрос срочный, свяжитесь с нами напрямую.',
+                        'Если вопрос срочный, свяжитесь с нами напрямую.',
                         'Your request was saved. For urgent questions contact us directly.'
                       )}
                     </p>
@@ -1175,7 +1175,7 @@ export default function LifeSituationsHub({
                     </div>
                     <div>
                       <label htmlFor="situationDate" className="text-[#5E666E] block mb-1">
-                        {t('Когда нужно', 'Target date')}
+                        {t('Когда нужна помощь', 'Target date')}
                       </label>
                       <input
                         type="date" min={today}
@@ -1188,7 +1188,7 @@ export default function LifeSituationsHub({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label htmlFor="situationEmail" className="text-[#5E666E] block mb-1">Email</label>
+                      <label htmlFor="situationEmail" className="text-[#5E666E] block mb-1">{t('Электронная почта', 'Email')}</label>
                       <input
                         type="email"
                         required
@@ -1199,7 +1199,7 @@ export default function LifeSituationsHub({
                     </div>
                     <div>
                       <label htmlFor="situationPhone" className="text-[#5E666E] block mb-1">
-                        {t('Телефон / WhatsApp', 'Phone / WhatsApp')}
+                        {t('Телефон или WhatsApp', 'Phone / WhatsApp')}
                       </label>
                       <input
                         type="text"
@@ -1214,14 +1214,14 @@ export default function LifeSituationsHub({
                   {!activeSituation.id.startsWith('sit_entry_') && userBookings.length > 0 && (
                     <div>
                       <label className="text-[#5E666E] block mb-1">
-                        {t('Связать с бронью жилья (по желанию)', 'Link to an active stay booking (optional)')}
+                        {t('Бронирование жилья (необязательно)', 'Link to an active stay booking (optional)')}
                       </label>
                       <select
                         value={selectedBookingId}
                         onChange={(e) => setSelectedBookingId(e.target.value)}
                         className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none focus:border-[#0F4C4C]"
                       >
-                        <option value="">{t('Без привязки к брони', 'Standalone request')}</option>
+                        <option value="">{t('Без бронирования', 'Standalone request')}</option>
                         {userBookings.map((bk) => (
                           <option key={bk.id} value={bk.id}>
                             {bk.stayTitle} ({bk.checkInDate})
@@ -1232,10 +1232,10 @@ export default function LifeSituationsHub({
                   )}
 
                   {activeSituation.id.startsWith('sit_entry_') ?
-                    <p>{t('Для обратной связи нужны только контакты. Не передавайте данные паспорта или историю поездок.', 'Only your contact details are needed. Do not share passport details or travel history.')}</p>
+                    <p>{t('Для связи достаточно ваших контактов. Не указывайте паспортные данные и историю поездок.', 'Only your contact details are needed. Do not share passport details or travel history.')}</p>
                     : <div>
                     <label htmlFor="situationDetails" className="text-[#5E666E] block mb-1">
-                      {t('Детали вашей ситуации *', 'Details of your situation *')}
+                      {t('С чем нужна помощь? *', 'Details of your situation *')}
                     </label>
                     <textarea
                       required
@@ -1243,7 +1243,7 @@ export default function LifeSituationsHub({
                       id="situationDetails" value={reqDetails}
                       onChange={(e) => setReqDetails(e.target.value)}
                       placeholder={t(
-                        'Район, возраст детей или число гостей, суть вопроса, насколько срочно',
+                        'Укажите район, опишите задачу и напишите, насколько срочно нужна помощь.',
                         'Specify area, ages/guests, or details of what you need resolved...'
                       )}
                       className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none focus:border-[#0F4C4C]"

@@ -345,7 +345,7 @@ try {
     await choose.selectOption('owner');
     await admin.getByText(/Подтверждены, включая завершённые · 3 · USD 303.00/).waitFor();
     await choose.selectOption('finance');
-    for (const [key,usd] of [['Оплачено (paid)','100'],['Комиссия платформы','12'],['Начислено партнёрам','88'],['Средства на защите','102']]) {
+    for (const [key,usd] of [['Сумма оплаченных счетов','100'],['Комиссия платформы','12'],['Начислено партнёрам','88'],['Ожидают выплаты','102']]) {
       await admin.getByText(key,{exact:true}).locator('..').getByText('USD '+usd+'.00',{exact:true}).waitFor();
     }
     await admin.getByText(/Ожидают оплаты USD 103.00 · Удержано USD 102.00 · Возвращено USD 101.00/).waitFor();

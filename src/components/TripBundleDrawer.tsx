@@ -133,7 +133,7 @@ export default function TripBundleDrawer({
       });
 
       if (!allowedRef.current) {
-        setErrorMsg(t('Условия оплаты изменились. Проверьте заказы в профиле.', 'Payment terms changed. Check your orders in your profile.'));
+        setErrorMsg(t('Условия оплаты изменились. Перед повторным оформлением проверьте заказы в профиле.', 'Payment terms changed. Check your orders in your profile.'));
         return;
       }
       const discountRatio = grossTotalUsd > 0 ? payment.discountUsd / grossTotalUsd : 0;
@@ -230,7 +230,7 @@ export default function TripBundleDrawer({
       setErrorMsg(
         err instanceof Error
           ? err.message
-          : t('Не удалось оформить маршрут. Попробуйте ещё раз.', 'Bundle checkout failed.')
+          : t('Не удалось оформить маршрут. Проверьте заказы в профиле, прежде чем повторить попытку.', 'Bundle checkout failed.')
       );
     } finally {
       setSubmitting(false);
@@ -246,7 +246,7 @@ export default function TripBundleDrawer({
   const getPillarLabel = (pillar: string) => {
     if (pillar === 'stays') return t('Жильё', 'Residence');
     if (pillar === 'experiences') return t('Впечатление / Яхта', 'Experience');
-    return t('Сервис / Трансфер', 'Service / Auto');
+    return t('Услуга / Трансфер', 'Service / Auto');
   };
 
   return (
@@ -281,7 +281,7 @@ export default function TripBundleDrawer({
                   </h2>
                   <p className="text-[11px] text-[#5E666E]">
                     {t(
-                      'Жильё, трансфер и впечатления одной оплатой',
+                      'Жильё, трансфер и впечатления можно оплатить вместе',
                       'Combine stays, yacht charters & arrival care in one checkout'
                     )}
                   </p>
@@ -310,7 +310,7 @@ export default function TripBundleDrawer({
                     </h3>
                     <p className="text-[#5E666E]">
                       {t(
-                        `Оформлено позиций: ${receiptInfo.itemCount} · Квитанция ${receiptInfo.receiptNumber}`,
+                        `Позиций в заказе — ${receiptInfo.itemCount} · Квитанция ${receiptInfo.receiptNumber}`,
                         `${receiptInfo.itemCount} reservations synced · Receipt ${receiptInfo.receiptNumber}`
                       )}
                     </p>
@@ -350,7 +350,7 @@ export default function TripBundleDrawer({
                   </h3>
                   <p className="text-[#5E666E] leading-relaxed">
                     {t(
-                      'Добавьте виллу, трансфер или морскую прогулку из любого раздела. Если в маршруте услуги из двух разделов и больше, скидка 5% применится сама.',
+                      'Добавьте в маршрут жильё, трансфер или морскую прогулку. Если выберете предложения из двух или более разделов, скидка 5% на весь маршрут применится автоматически.',
                       'Add a villa, airport chauffeur, or private yacht from any marketplace. Combining 2+ categories unlocks an automatic 5% Multi-Vertical Privilege.'
                     )}
                   </p>
@@ -374,11 +374,11 @@ export default function TripBundleDrawer({
                       <span className="leading-snug">
                         {bundleDiscountPct > 0
                           ? t(
-                              `В маршруте услуги из нескольких разделов — скидка 5% на весь заказ уже учтена.`,
+                              `Вы выбрали услуги из нескольких разделов. Скидка 5% на весь заказ уже учтена.`,
                               `Multi-Vertical Bundle (${distinctPillarsCount} pillars): Automatic 5% Privilege unlocked!`
                             )
                           : t(
-                              'Добавьте услугу из другого раздела, например авто или яхту, — и получите скидку 5% на весь маршрут.',
+                              'Чтобы получить скидку 5% на весь маршрут, добавьте услугу из другого раздела. Например, аренду автомобиля или яхты.',
                               'Add 1 item from another category (e.g. Stay + Transfer or Yacht) to unlock 5% off everything.'
                             )}
                       </span>
@@ -466,11 +466,11 @@ export default function TripBundleDrawer({
 
                   {/* Phase 2 Escrow Payment Panel */}
                   {!permitted ? <p role="alert" className="text-sm text-rose-800">
-                    {t('Оплата платформе недоступна. Уберите из корзины и проверьте способы оплаты в карточках предложений',
+                    {t('За эти предложения нельзя заплатить через платформу. Уберите их из корзины и проверьте способы оплаты в карточках',
                        'Platform payment unavailable. Remove these items and check payment options on the listing')}
                     {' — '}{blocked.map(i => i.title).join(', ')}
                   </p> : <>
-                  {items.length > 0 && <p className="text-sm">{t('Получатель оплаты за корзину — платформа', 'Bundle payments go to the platform')}</p>}
+                  {items.length > 0 && <p className="text-sm">{t('Оплату за весь маршрут принимает платформа', 'Bundle payments go to the platform')}</p>}
                   <CheckoutSettlementPanel
                     grossAmountUsd={grossTotalUsd}
                     paymentMethod={paymentMethod}

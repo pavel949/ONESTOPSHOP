@@ -96,11 +96,11 @@ export default function SaleFinance({ deal }: { deal?: Deal }) {
       !window.confirm(
         reversing
           ? t(
-              `Сторнировать комиссию ${value}? Это только запись в реестре.`,
+              `Сторнировать комиссию на сумму ${value}? Изменится только запись в реестре. Деньги не будут переведены.`,
               `Reverse ${value} in the ledger? No transfer will be made.`,
             )
           : t(
-              `Подтверждаете поступление ${value} по выписке?`,
+              `Подтвердить поступление ${value} по банковской выписке?`,
               `Confirm receipt of ${value} against the statement?`,
             ),
       )
@@ -138,7 +138,7 @@ export default function SaleFinance({ deal }: { deal?: Deal }) {
     } catch {
       setError(
         t(
-          'Запись не подтверждена. Перед повтором сверьте реестр, цену договора и номер операции.',
+          'Не удалось подтвердить запись. Прежде чем повторить попытку, сверьте данные в реестре с ценой в договоре и номером операции в выписке.',
           'Entry unconfirmed. Check the ledger, contract price and transaction reference before retrying.',
         ),
       );
@@ -169,7 +169,7 @@ export default function SaleFinance({ deal }: { deal?: Deal }) {
         failed ? (
           <p role="alert">
             {t(
-              'Реестр недоступен. Повторите загрузку.',
+              'Не удалось загрузить реестр. Нажмите «Обновить».',
               'Ledger unavailable. Retry loading.',
             )}
           </p>
@@ -182,7 +182,7 @@ export default function SaleFinance({ deal }: { deal?: Deal }) {
             <>
               <p>
                 {t(
-                  'Все регионы за всё время. Платежи покупателей за недвижимость и счета аренды сюда не входят.',
+                  'В реестре собраны комиссии по всем регионам за всё время. Платежи за покупку недвижимости и счета за аренду здесь не учитываются.',
                   'All regions, all time. Excludes buyer instalments and rental invoices.',
                 )}
               </p>
@@ -205,7 +205,7 @@ export default function SaleFinance({ deal }: { deal?: Deal }) {
               )}
               <label className="block">
                 {t(
-                  'Поиск по проекту, сделке или операции. Итоги не меняются.',
+                  'Поиск по проекту, сделке или операции. Итоги рассчитаны по всему реестру.',
                   'Search project, deal or reference. Totals remain global.',
                 )}
                 <input
@@ -218,7 +218,7 @@ export default function SaleFinance({ deal }: { deal?: Deal }) {
               {!rows.length && (
                 <p>
                   {t(
-                    'Нет записей. Откройте закрытую сделку в разделе «Застройщики и сделки», чтобы подтвердить комиссию.',
+                    'Записей нет. Чтобы подтвердить поступление комиссии, выберите закрытую сделку в разделе «Застройщики и сделки».',
                     'No entries. Open a closed deal in Developers & Deals to confirm a commission.',
                   )}
                 </p>
@@ -258,7 +258,7 @@ export default function SaleFinance({ deal }: { deal?: Deal }) {
             (!receipt && !agreedPriceUsd ? (
               <p role="alert">
                 {t(
-                  'Нет согласованной цены. Требуется сверка договора.',
+                  'Согласованная цена не указана. Сверьте её с договором.',
                   'Missing agreed price. Review the contract.',
                 )}
               </p>
@@ -273,7 +273,7 @@ export default function SaleFinance({ deal }: { deal?: Deal }) {
                 {reversing ? (
                   <label className="block">
                     {t(
-                      'Причина сторно, от 5 символов',
+                      'Причина сторно, не менее 5 символов',
                       'Reversal reason, at least 5 characters',
                     )}
                     <input
@@ -321,7 +321,7 @@ export default function SaleFinance({ deal }: { deal?: Deal }) {
                     {amount && !matches && (
                       <p role="alert">
                         {t(
-                          'Сумма должна совпадать с комиссией до цента.',
+                          'Укажите точную сумму комиссии по договору, включая центы.',
                           'The amount must match the commission to the cent.',
                         )}
                       </p>

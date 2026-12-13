@@ -7,7 +7,7 @@ await mobileRun(async (p, base) => {
   for (const [path, section, count, word] of [
     ['experiences/restaurants', 'dining', 5, 'Little Roma'],
     ['services/flowers', 'flowers', 6, 'Duet'],
-    ['real-estate/new-developments', 'homes', 3, 'Heritage'],
+    ['real-estate/new-developments', 'homes', 8, 'Heritage'],
   ]) {
     await p.goto(base + '/phuket/' + path + '?lang=ru', {
       waitUntil: 'domcontentloaded',

@@ -76,12 +76,12 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
   const pay = useMemo(() => paymentSummary(entries, deal?.agreedPriceUsd, today), [entries, deal?.agreedPriceUsd, today]);
   const snags = handoverProgress(entries);
 
-  if (deals === null) return <p className="text-sm text-[#5E666E]">{t('Загружаем вашу покупку…', 'Loading your purchase…')}</p>;
+  if (deals === null) return <p className="text-sm text-[#5E666E]">{t('Загружаем данные сделки…', 'Loading your purchase…')}</p>;
   if (!deal) {
     return (
       <div className="rounded-2xl border border-[#14171A]/[0.08] bg-white p-6 text-sm text-[#5E666E]">
-        <p className="font-semibold text-[#14171A]">{t('Здесь появится ваша покупка', 'Your purchase will appear here')}</p>
-        <p className="mt-1">{t('Оставьте заявку на странице проекта: мы подберём юнит, а здесь вы увидите платежи, ход стройки и документы.', 'Send an enquiry from a project page. We will line up a unit, and here you will follow payments, construction and documents.')}</p>
+        <p className="font-semibold text-[#14171A]">{t('Здесь появятся ваши сделки', 'Your purchase will appear here')}</p>
+        <p className="mt-1">{t('Оставьте заявку на странице проекта. Мы поможем подобрать жильё. Здесь вы сможете следить за ходом строительства, проверять платежи и смотреть документы.', 'Send an enquiry from a project page. We will line up a unit, and here you will follow payments, construction and documents.')}</p>
         {error && <p className="mt-2 text-red-700">{error}</p>}
       </div>
     );
@@ -93,7 +93,7 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
   const tabs: Array<[RoomTab, string]> = [
     ['overview', t('Обзор', 'Overview')],
     ['payments', t('Платежи', 'Payments')],
-    ['build', t('Стройка', 'Construction')],
+    ['build', t('Строительство', 'Construction')],
     ['meetings', t('Встречи', 'Meetings')],
     ['documents', t('Документы', 'Documents')],
     ['handover', t('Приёмка', 'Handover')],
@@ -118,7 +118,7 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
           <div>
             <p className="text-lg font-semibold">{deal.projectTitle}{deal.unitName ? ` · ${deal.unitName}` : ''}</p>
             <p className={muted}>
-              {deal.agreedPriceUsd ? `${t('Цена по договорённости', 'Agreed price')}: ${formatPrice(deal.agreedPriceUsd)}` : `${t('Ваш бюджет', 'Your budget')}: ${formatPrice(deal.budgetUsd)}`}
+              {deal.agreedPriceUsd ? `${t('Согласованная цена', 'Agreed price')}: ${formatPrice(deal.agreedPriceUsd)}` : `${t('Ваш бюджет', 'Your budget')}: ${formatPrice(deal.budgetUsd)}`}
             </p>
           </div>
           {onOpenProject && (
@@ -156,14 +156,14 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
               <>
                 <p className="mt-2 text-2xl font-bold tabular-nums">{formatPrice(pay.next.amountUsd ?? 0)}</p>
                 <p className={muted}>{localizedEntry(pay.next, L).title} · {t('до', 'by')} {pay.next.date}</p>
-                {pay.overdue.length > 0 && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">{t('Есть просроченные платежи. Напишите нам, если нужен перенос.', 'You have overdue payments. Message us if you need to move one.')}</p>}
+                {pay.overdue.length > 0 && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">{t('Есть просроченные платежи. Если хотите обсудить перенос срока, напишите нам.', 'You have overdue payments. Message us if you need to move one.')}</p>}
               </>
             ) : (
-              <p className={`mt-2 ${muted}`}>{entriesOfKind(entries, 'payment').length ? t('Все платежи по графику оплачены.', 'Every scheduled payment is paid.') : t('График платежей появится после подписания договора.', 'The payment schedule appears once the contract is signed.')}</p>
+              <p className={`mt-2 ${muted}`}>{entriesOfKind(entries, 'payment').length ? t('Все платежи по графику внесены.', 'Every scheduled payment is paid.') : t('График платежей появится после подписания договора.', 'The payment schedule appears once the contract is signed.')}</p>
             )}
           </section>
           <section className={card}>
-            <h3 className="text-sm font-semibold">{t('Последние новости стройки', 'Latest construction news')}</h3>
+            <h3 className="text-sm font-semibold">{t('Новости строительства', 'Latest construction news')}</h3>
             {updates.length === 0 && <p className={`mt-2 ${muted}`}>{t('Новостей пока нет.', 'No news yet.')}</p>}
             <ul className="mt-2 space-y-2">
               {updates.slice(0, 2).map((u) => (
@@ -183,7 +183,7 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
           )}
           <section className={`${card} md:col-span-2`}>
             <h3 className="text-sm font-semibold">{t('Нужна помощь?', 'Need help?')}</h3>
-            <p className={`mb-3 ${muted}`}>{t('Один клик, без форм: мы уже знаем проект и юнит.', 'One tap, no forms: we already know the project and unit.')}</p>
+            <p className={`mb-3 ${muted}`}>{t('Выберите удобный способ связи. Данные о сделке повторно заполнять не нужно.', 'One tap, no forms: we already know the project and unit.')}</p>
             <ContactActions topic={{ projectCode: deal.projectCode || deal.projectId, projectTitle: deal.projectTitle, unitName: deal.unitName }} compact />
           </section>
         </div>
@@ -192,7 +192,7 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
       {tab === 'payments' && (
         <section className={card}>
           {entriesOfKind(entries, 'payment').length === 0 ? (
-            <p className="text-sm text-[#5E666E]">{t('График платежей появится после подписания договора. Оплата идёт напрямую застройщику, не через платформу.', 'The schedule appears once the contract is signed. You pay the developer directly, not through the platform.')}</p>
+            <p className="text-sm text-[#5E666E]">{t('График платежей появится после подписания договора. Оплачивайте покупку напрямую застройщику. Платформа не принимает эти платежи.', 'The schedule appears once the contract is signed. You pay the developer directly, not through the platform.')}</p>
           ) : (
             <>
               <div className="flex flex-wrap items-end justify-between gap-2">
@@ -216,7 +216,7 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
                   );
                 })}
               </ul>
-              <p className={`mt-3 ${muted}`}>{t('Статусы отмечает наш менеджер после подтверждения от застройщика.', 'Our manager marks each payment after the developer confirms it.')}</p>
+              <p className={`mt-3 ${muted}`}>{t('Менеджер обновит статус платежа, когда застройщик подтвердит его получение.', 'Our manager marks each payment after the developer confirms it.')}</p>
             </>
           )}
         </section>
@@ -224,7 +224,7 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
 
       {tab === 'build' && (
         <section className={`${card} space-y-3`}>
-          {!owner && <p className="rounded-lg bg-[#14171A]/[0.04] px-3 py-2 text-xs text-[#5E666E]">{t('Закрытые отчёты для владельцев откроются после подписания договора.', 'Owners-only reports open after the contract is signed.')}</p>}
+          {!owner && <p className="rounded-lg bg-[#14171A]/[0.04] px-3 py-2 text-xs text-[#5E666E]">{t('После подписания договора вам станут доступны отчёты для собственников.', 'Owners-only reports open after the contract is signed.')}</p>}
           {updates.length === 0 && <p className="text-sm text-[#5E666E]">{t('Новостей пока нет.', 'No news yet.')}</p>}
           <ul className="space-y-3">
             {updates.map((u) => {
@@ -244,7 +244,7 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
 
       {tab === 'meetings' && (
         <section className={card}>
-          {entriesOfKind(entries, 'meeting').length === 0 && <p className="text-sm text-[#5E666E]">{t('Встреч пока не назначено. Мы напишем, когда согласуем дату с застройщиком.', 'No meetings yet. We will message you when a date is agreed with the developer.')}</p>}
+          {entriesOfKind(entries, 'meeting').length === 0 && <p className="text-sm text-[#5E666E]">{t('Встреч пока нет. Напишем вам, когда согласуем дату с застройщиком.', 'No meetings yet. We will message you when a date is agreed with the developer.')}</p>}
           <ul className="space-y-3">
             {sortEntries(entriesOfKind(entries, 'meeting'), 'soonest').map((m) => (
               <li key={m.id} className="text-sm">
@@ -279,7 +279,7 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
       {tab === 'handover' && (
         <section className={card}>
           {snags.total === 0 ? (
-            <p className="text-sm text-[#5E666E]">{t('Список замечаний появится на приёмке. Если вы нашли недочёт, напишите нам, и мы внесём его в список.', 'The snag list appears at handover. If you spot a defect, message us and we will add it.')}</p>
+            <p className="text-sm text-[#5E666E]">{t('Здесь будут замечания по итогам приёмки. Если заметили недочёт, напишите нам. Мы добавим его в список.', 'The snag list appears at handover. If you spot a defect, message us and we will add it.')}</p>
           ) : (
             <>
               <p className="text-sm font-semibold">{t(`Устранено ${snags.done} из ${snags.total}`, `${snags.done} of ${snags.total} fixed`)}</p>

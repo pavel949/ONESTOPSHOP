@@ -23,7 +23,7 @@ try {
   for (const [path, section, count] of [
     ['experiences/restaurants', 'dining', 5],
     ['services/flowers', 'flowers', 6],
-    ['real-estate/new-developments', 'homes', 3],
+    ['real-estate/new-developments', 'homes', 8],
   ]) {
     await p.goto(base + '/phuket/' + path + '?lang=ru', {
       waitUntil: 'domcontentloaded',
@@ -39,7 +39,7 @@ try {
         (await dialog.innerText()).includes('Войти для отправки запроса'),
       );
       if (section === 'homes')
-        assert.ok((await dialog.innerText()).includes('Застройщик'));
+        assert.match(await dialog.innerText(), /Застройщик|Оператор/);
       assert.doesNotMatch(
         await p.locator('body').innerText(),
         /доходност|\bROI\b|\byield\b/i,

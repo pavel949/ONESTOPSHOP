@@ -61,3 +61,34 @@ test('today follows destination time across local midnight',()=>{
   assert.equal(destinationDay('bali',instant),'2027-01-01');
   assert.equal(destinationDay('phuket',new Date('2026-12-31T17:00:00Z')),'2027-01-01');
 });
+
+import { services as serviceTree } from '../src/domain/marketTree';
+import { localMatches, phuketScope } from '../src/domain/phuketReferences';
+
+const local = phuketScope('phuket','All');
+const base = {trail:[], query:'', billing:'all', team:'all', car:'all', date:'', area:'', order:'featured' as const, only:false, ids:[], captions:()=>''};
+test('each service leaf has a unique enquiry reference, without supplier contacts or settlement fields',()=>{
+  assert.equal(local.length, serviceTree.length);
+  assert.equal(new Set(local.map(row=>row.id)).size, local.length);
+  assert.equal(phuketScope('bali','All').length,0);
+  assert.doesNotMatch(JSON.stringify(local), /https?:|@|supplier|partnerId|ownerId|serviceProviderId|\+66/i);
+  for(const {path} of serviceTree){
+    const found = localMatches(local,{...base,trail:path.map(b=>b.id)});
+    assert.equal(found.length,1);
+    assert.equal(found[0].leaf,path[2].id);
+    assert.ok(found[0].detailEn.length>25&&found[0].detailRu.length>25);
+  }
+});
+test('reference enquiry cards respect search, favorites, price, destination and inventory-only filters',()=>{
+  assert.equal(localMatches(local,{...base,query:'Скутеры'}).length,1);
+  assert.equal(localMatches(local,{...base,query:'аренда Yaris'})[0]?.leaf,'rental');
+  assert.equal(localMatches(local,{...base,query:'dtv'})[0]?.leaf,'dtv');
+  assert.equal(localMatches(local,{...base,query:'Ninja',maxTHB:1299}).length,0);
+  assert.equal(localMatches(local,{...base,query:'Ninja',maxTHB:1300}).length,1);
+  assert.equal(localMatches(local,{...base,only:true,ids:[local[0].id]}).length,1);
+  assert.equal(localMatches(local,{...base,order:'price_desc'})[0].leaf,'contract');
+  assert.equal(localMatches(local,{...base,billing:'monthly'})[0].leaf,'accounts');
+  for (const filter of [{team:'partner'},{team:'inhouse'},{date:'2030-01-01'},{area:'Bang Tao'}]) {
+    assert.equal(localMatches(local,{...base,...filter}).length,0);
+  }
+});

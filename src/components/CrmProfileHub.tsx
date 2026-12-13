@@ -319,7 +319,7 @@ export default function CrmProfileHub({
       setPrefsFeedback({
         type: 'ok',
         text: t(
-          'Личные предпочтения сохранены в вашем профиле.',
+          'Предпочтения сохранены.',
           'Personal preferences saved to your profile.'
         ),
       });
@@ -507,7 +507,7 @@ export default function CrmProfileHub({
           </h2>
           <p className="text-sm text-[#5E666E] mt-1.5 max-w-2xl leading-relaxed">
             {t(
-              'Брони, счета, документы и план прилёта — всё в одном месте.',
+              'Здесь можно проверить бронирования, оплатить счета и найти документы для поездки.',
               'Unified account with multi-role switching, KYC document wallet, online invoice checkout, escrow protection, and arrival concierge tracking.'
             )}
           </p>
@@ -529,7 +529,7 @@ export default function CrmProfileHub({
             className="px-3.5 py-2 bg-white hover:bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-xs font-medium text-[#14171A] inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
           >
             <Wrench className="w-3.5 h-3.5 text-[#0F4C4C]" />
-            <span>{t('Заказать сервис', 'Book Home Care')}</span>
+            <span>{t('Заказать услугу', 'Book Home Care')}</span>
           </button>
           <button
             type="button"
@@ -641,7 +641,7 @@ export default function CrmProfileHub({
               {!passportReady && (
                 <p className="text-[#5E666E]">
                   {t(
-                    'Загрузите скан загранпаспорта — так мы быстрее оформим регистрацию TM30 и долгосрочный договор.',
+                    'Для уведомления о проживании по форме TM30 или долгосрочного договора может понадобиться копия загранпаспорта. Загружайте её только по запросу.',
                     'Upload your passport copy in the Document Wallet to fast-track TM30 visa registration and check-in.'
                   )}
                 </p>
@@ -666,7 +666,7 @@ export default function CrmProfileHub({
           {
             id: 'trips' as const,
             label: t(
-              `Бронирования и сервисы (${myBookings.length + myTickets.length})`,
+              `Бронирования и услуги (${myBookings.length + myTickets.length})`,
               `Trips, Stays & Services (${myBookings.length + myTickets.length})`
             ),
           },
@@ -723,7 +723,7 @@ export default function CrmProfileHub({
                   </h3>
                   <p className="text-xs text-[#5E666E] mt-0.5">
                     {t(
-                      'К брони можно сразу добавить трансфер из аэропорта, уборку или другую помощь на месте.',
+                      'К бронированию можно добавить трансфер из аэропорта, уборку и другие услуги.',
                       'Add airport transfer, housekeeping, or local help directly to any reservation.'
                     )}
                   </p>
@@ -826,7 +826,7 @@ export default function CrmProfileHub({
                             {bk.relatedBookingId && (
                               <span className="text-[11px] text-[#0F4C4C] inline-flex items-center gap-1 mt-1 font-medium">
                                 <Link2 className="w-3 h-3" />
-                                {t('Привязано к броне:', 'Linked to booking:')} {bk.relatedBookingId}
+                                {t('Бронирование:', 'Linked to booking:')} {bk.relatedBookingId}
                               </span>
                             )}
                           </div>
@@ -984,14 +984,14 @@ export default function CrmProfileHub({
                           <div className="p-3 bg-white border border-[#C53030]/35 rounded-xl space-y-2.5">
                             <span className="font-semibold text-[#C53030] block">
                               {cancelCheckout ? t(
-                                'Отменить все заказы этого платежа? Если деньги уже отправлены, обратитесь в поддержку.',
+                                'Отменить все заказы, которые входят в этот платёж? Если вы уже перевели деньги, обратитесь в поддержку.',
                                 'Cancel all orders in this checkout? If you already sent money, contact support instead.'
                               ) : linkedInv?.status === 'escrow'
                                 ? t(
                                     'Отменить бронирование и вернуть деньги?',
                                     'Cancel reservation and request a refund?'
                                   )
-                                : t('Подтвердить отмену бронирования?', 'Confirm booking cancellation?')}
+                                : t('Отменить бронирование?', 'Confirm booking cancellation?')}
                             </span>
                             <input
                               type="text"
@@ -1026,7 +1026,7 @@ export default function CrmProfileHub({
                                       type: 'ok',
                                       text: cancelCheckout ? t('Заказы этого платежа отменены.', 'Orders in this checkout cancelled.')
                                         : linkedInv?.status !== 'escrow' ? t('Бронирование отменено.', 'Booking cancelled.') : t(
-                                        'Бронирование отменено. Статус возврата виден в списке броней.',
+                                        'Бронирование отменено. Статус возврата можно проверить в списке бронирований.',
                                         'Booking cancelled and refund ledger entry recorded.'
                                       ),
                                     });
@@ -1144,7 +1144,7 @@ export default function CrmProfileHub({
                         <div className="pt-2.5 border-t border-[#14171A]/[0.06] flex flex-wrap gap-2">
                           {offlineOrder && linkedInv && !linkedInv.cancelledAt && linkedInv.status === 'unpaid' && (
                             <span className="break-all">
-                              {t('Ожидаем подтверждение платежа. Номер платежа для связи с поддержкой', 'Awaiting payment confirmation. Payment reference for support')} · {linkedInv.paymentReference}
+                              {t('Ждём подтверждения оплаты. Если обратитесь в поддержку, сообщите номер платежа', 'Awaiting payment confirmation. Payment reference for support')} · {linkedInv.paymentReference}
                             </span>
                           )}
                           {offlineOrder && linkedInv?.status === 'escrow' && !isAdmin && (
@@ -1295,7 +1295,7 @@ export default function CrmProfileHub({
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-card text-[#14171A]">
-                    {t(`Заказанные сервисы (${myTickets.length})`, `Scheduled Services (${myTickets.length})`)}
+                    {t(`Мои услуги (${myTickets.length})`, `Scheduled Services (${myTickets.length})`)}
                   </h3>
                   <p className="text-xs text-[#5E666E] mt-0.5">
                     {t(
@@ -1309,7 +1309,7 @@ export default function CrmProfileHub({
                   onClick={() => onNavigateAction?.({ tab: 'services' })}
                   className="text-xs font-semibold text-[#0F4C4C] hover:underline cursor-pointer"
                 >
-                  {t('Вызвать сервис', 'Order Service')}
+                  {t('Заказать услугу', 'Order Service')}
                 </button>
               </div>
 
@@ -1393,7 +1393,7 @@ export default function CrmProfileHub({
                           >
                             <div className="flex items-center justify-between gap-2">
                               <span className="font-semibold text-[#14171A]">
-                                {t('Оцените работу сервиса', 'Rate Service Quality')}
+                                {t('Оцените качество услуги', 'Rate Service Quality')}
                               </span>
                               <div className="flex items-center gap-1">
                                 {[1, 2, 3, 4, 5].map((n) => (
@@ -1501,7 +1501,7 @@ export default function CrmProfileHub({
                 </h3>
                 <p className="text-xs text-[#5E666E] mt-0.5">
                   {t(
-                    `На все вопросы отвечает консьерж. Если удобнее, пишите в WhatsApp ${ADMIN_WHATSAPP_DISPLAY}.`,
+                    `По вопросам о заказах напишите консьержу здесь или в WhatsApp ${ADMIN_WHATSAPP_DISPLAY}.`,
                     `All enquiries are handled by our concierge team (${ADMIN_CONTACT_EMAIL} · WA ${ADMIN_WHATSAPP_DISPLAY}).`
                   )}
                 </p>
@@ -1533,7 +1533,7 @@ export default function CrmProfileHub({
                 <MessageSquare className="w-7 h-7 text-[#8A929A] mx-auto" />
                 <p className="text-[#5E666E]">
                   {t(
-                    'Вы ещё не отправляли вопросов по объектам или сервисам.',
+                    'Здесь появятся ваши вопросы о жилье и услугах, а также ответы на них.',
                     'You have not submitted any property questions or service enquiries yet.'
                   )}
                 </p>
@@ -1550,7 +1550,7 @@ export default function CrmProfileHub({
                     onClick={() => onNavigateAction?.({ tab: 'services' })}
                     className="px-4 py-2 bg-white border border-[#14171A]/[0.14] hover:border-[#0F4C4C] text-[#14171A] font-semibold rounded-xl cursor-pointer transition-colors"
                   >
-                    {t('Запросить сервис', 'Request a Service')}
+                    {t('Заказать услугу', 'Request a Service')}
                   </button>
                 </div>
               </div>
@@ -1762,7 +1762,7 @@ export default function CrmProfileHub({
                 </h3>
                 <p className="text-xs text-[#5E666E]">
                   {t(
-                    'Сохранённые виллы, квартиры и курорты — удобно сравнивать.',
+                    'Сравните жильё, которое вы добавили в избранное.',
                     'Compare shortlisted villas, condos, and resorts side by side.'
                   )}
                 </p>
@@ -1782,7 +1782,7 @@ export default function CrmProfileHub({
                 <Heart className="w-7 h-7 text-[#8A929A] mx-auto" />
                 <p className="text-[#5E666E]">
                   {t(
-                    'Нажмите на сердечко на карточке, чтобы сохранить объект.',
+                    'Нажмите на сердце в карточке, чтобы добавить жильё в избранное.',
                     'Tap the heart icon on any residence or villa to save it to your shortlist.'
                   )}
                 </p>
@@ -2238,7 +2238,7 @@ export default function CrmProfileHub({
                   },
                   {
                     id: 'provider' as PlatformRole,
-                    label: t('Сервис-партнёр', 'Service Partner'),
+                    label: t('Поставщик услуг', 'Service Partner'),
                     desc: t('Управление заказами и выплатами', 'Manage scheduled client tasks'),
                   },
                 ].map((roleRow) => {
@@ -2316,7 +2316,7 @@ export default function CrmProfileHub({
                     </h4>
                     <p className="text-xs text-[#5E666E] mt-0.5">
                       {t(
-                        'Укажите валюту, бюджет, любимые районы и удобный способ связи — так подбор будет точнее.',
+                        'Выберите валюту, укажите бюджет и районы, где хотите жить. Подскажите, как с вами связаться.',
                         'Save your currency, budget, preferred districts, lifestyle needs, and contact channel.'
                       )}
                     </p>
@@ -2603,7 +2603,7 @@ export default function CrmProfileHub({
                   </h4>
                   <p className="text-xs text-[#5E666E] mt-0.5">
                     {t(
-                      'Сканы паспорта, визы и договоров — под рукой для регистрации TM30 и заселения.',
+                      'Здесь можно хранить документы для заселения и подачи уведомления о проживании по форме TM30.',
                       'Keep your passport, visa copy, lease, or proof of funds ready for TM30 registration and property handovers.'
                     )}
                   </p>

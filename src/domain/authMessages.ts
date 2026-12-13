@@ -11,7 +11,7 @@ export function describeSignInError(code: string, ru: boolean): { message: strin
     case 'auth/network-request-failed':
       return {
         transient: true,
-        message: ru ? 'Нет связи с сервисом входа. Проверьте интернет и попробуйте ещё раз.' : 'Could not reach the sign-in service. Check your connection and try again.',
+        message: ru ? 'Не удалось войти. Проверьте подключение к интернету и попробуйте ещё раз.' : 'Could not reach the sign-in service. Check your connection and try again.',
       };
     case 'auth/unauthorized-domain':
     case 'auth/operation-not-allowed':
@@ -21,7 +21,7 @@ export function describeSignInError(code: string, ru: boolean): { message: strin
       return {
         transient: false,
         message: ru
-          ? 'Не удалось открыть вход через Google. Если вы в другом приложении, откройте сайт в Chrome или Safari. Помощь в WhatsApp.'
+          ? 'Не удалось войти через Google. Если сайт открыт внутри другого приложения, откройте его в Chrome или Safari. Если это не поможет, напишите нам в WhatsApp.'
           : 'Google sign-in is unavailable. If you’re using an in-app browser, open the site in Chrome or Safari. Get help on WhatsApp.',
       };
     default:

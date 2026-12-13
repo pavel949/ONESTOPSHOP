@@ -465,7 +465,7 @@ export default function AdminPropertyStudioModal({
           setBuildings(st.buildings.map(({ propertyId: _p, ownerId: _o, ...rest }) => rest));
         })
         .catch(() => {
-          if (!cancelled) setFormError(t('Структура не загружена. Откройте объект заново.', 'Structure unavailable. Reopen the listing.'));
+          if (!cancelled) setFormError(t('Не удалось загрузить корпуса и очереди строительства. Откройте объект заново.', 'Structure unavailable. Reopen the listing.'));
         });
       setPropertyCode(getPropertyDisplayCode(initialComplex));
       setTitle(initialComplex.title);
@@ -473,7 +473,7 @@ export default function AdminPropertyStudioModal({
       setArea(initialComplex.area);
       setOwnershipType(initialComplex.ownershipType);
       setDeveloperOrBrand(initialComplex.developerOrBrand || '');
-      setDeveloperId(initialComplex.newDevelopmentSpecs?.developerId || '');
+      setDeveloperId(initialComplex.newDevelopmentSpecs?.developerId || initialComplex.developerId || '');
       setCompletionQuarter(initialComplex.completionQuarter || '');
       setDealModes(initialComplex.dealModes.length ? initialComplex.dealModes : ['rent_long']);
       const nd = initialComplex.newDevelopmentSpecs;
@@ -671,7 +671,7 @@ export default function AdminPropertyStudioModal({
         .catch(() => {
           if (cancelled) return;
           setUnitsFailed(true);
-          setFormError(t('Не удалось загрузить юниты. Откройте объект заново.', 'Unable to load units. Reopen this listing.'));
+          setFormError(t('Не удалось загрузить список квартир и номеров. Откройте объект заново.', 'Unable to load units. Reopen this listing.'));
         })
         .finally(() => { if (!cancelled) setLoadingUnits(false); });
     } else {
@@ -965,7 +965,7 @@ export default function AdminPropertyStudioModal({
       }
       setFormError(null);
     } catch {
-      setFormError(t('Черновик недоступен. Проверьте хранилище браузера.', 'Draft unavailable. Check browser storage.'));
+      setFormError(t('Не удалось открыть черновик. Проверьте, разрешено ли браузеру сохранять данные сайта.', 'Draft unavailable. Check browser storage.'));
     }
   }
 
@@ -1127,7 +1127,7 @@ export default function AdminPropertyStudioModal({
   const addCustomPhoto = () => {
     const trimmed = customPhotoUrl.trim();
     if (!isListingPhoto(trimmed) || (galleryImages.length >= 16 && !galleryImages.includes(trimmed))) {
-      setFormError(t('Нужна HTTPS-ссылка. До 16 фото.', 'Use an HTTPS link. Maximum 16 photos.'));
+      setFormError(t('Укажите ссылку на фото, которая начинается с https://. Можно добавить до 16 фото.', 'Use an HTTPS link. Maximum 16 photos.'));
       return;
     }
     setFormError(null);
@@ -1142,7 +1142,7 @@ export default function AdminPropertyStudioModal({
       .filter(Boolean);
     const merged = [...new Set([...galleryImages, ...lines])];
     if (!lines.length || !lines.every(isListingPhoto) || merged.length > 16) {
-      setFormError(t('Проверьте HTTPS-ссылки. До 16 фото.', 'Check HTTPS links. Maximum 16 photos.'));
+      setFormError(t('Проверьте ссылки на фото. Каждая должна начинаться с https://. Можно добавить до 16 фото.', 'Check HTTPS links. Maximum 16 photos.'));
       return;
     }
     setFormError(null);
@@ -1171,7 +1171,7 @@ export default function AdminPropertyStudioModal({
       setStep('scope_location');
       setFormError(
         t(
-          'Укажите название проекта или объекта (2–160 символов) на Шаге 1.',
+          'Укажите название проекта или объекта на шаге 1. Длина названия — от 2 до 160 символов.',
           'Please enter a Property / Complex Title (2–160 characters) in Step 1 before publishing.'
         )
       );
@@ -1181,7 +1181,7 @@ export default function AdminPropertyStudioModal({
       setStep('scope_location');
       setFormError(
         t(
-          'Добавьте краткое описание объекта на Шаге 1.',
+          'Добавьте краткое описание объекта на шаге 1.',
           'Please enter a short description in Step 1 before publishing.'
         )
       );
@@ -1191,7 +1191,7 @@ export default function AdminPropertyStudioModal({
       setStep('scope_location');
       setFormError(
         t(
-          'Укажите корректный уникальный ID объекта (от 3 символов).',
+          'Укажите уникальный код объекта длиной от трёх символов.',
           'Please provide a valid Unique Property ID (at least 3 characters).'
         )
       );
@@ -1210,19 +1210,19 @@ export default function AdminPropertyStudioModal({
     }
     if (!units.length || units.length > 20) {
       setStep('units');
-      setFormError(t('Редактор поддерживает от 1 до 20 юнитов. Для больших проектов используйте импорт.', 'Use 1–20 units in this editor. Use import for larger projects.'));
+      setFormError(t('Здесь можно добавить от 1 до 20 квартир, вилл или категорий номеров. Для большего количества используйте импорт.', 'Use 1–20 units in this editor. Use import for larger projects.'));
       return;
     }
     if (!isAdmin && !isEditMode && !galleryImages.some(isListingPhoto)) {
       setStep('media');
-      setFormError(t('Добавьте фото объекта или HTTPS-ссылку на него.', 'Upload a property photo or add an HTTPS photo link.'));
+      setFormError(t('Добавьте фото объекта или ссылку на фото, которая начинается с https://.', 'Upload a property photo or add an HTTPS photo link.'));
       return;
     }
     const badUnit = invalidStudioUnit(units, supportsNightly, supportsMonthly, supportsSale);
     if (badUnit !== -1) {
       setExpandedUnitIdx(badUnit);
       setStep("units");
-      setFormError(t(`Юнит ${badUnit + 1}. Проверьте название, площадь, уникальность номера в корпусе, целое количество от нуля и положительные цены выбранных сделок.`, `Unit ${badUnit + 1}. Check the name, area, unique code within the building, non-negative integer inventory and positive prices for selected deals.`));
+      setFormError(t(`Вариант № ${badUnit + 1}. Проверьте название, площадь и номер. Номер не должен повторяться в одном корпусе. Количество должно быть целым, от нуля. Для каждой выбранной сделки укажите цену больше нуля.`, `Unit ${badUnit + 1}. Check the name, area, unique code within the building, non-negative integer inventory and positive prices for selected deals.`));
       return;
     }
     const normalizedUnits: StudioUnitDraft[] = units.map((u) => ({
@@ -1429,7 +1429,7 @@ export default function AdminPropertyStudioModal({
         });
         setSavedMessage(
           t(
-            'Объект, детали комплекса/юнитов, тарифы и календарь обновлены.',
+            'Данные объекта, тарифы и календарь обновлены.',
             'Listing, project/unit details, rates & canonical calendar updated live.'
           )
         );
@@ -1442,11 +1442,11 @@ export default function AdminPropertyStudioModal({
         setSavedMessage(
           isAdmin
             ? t(
-                'Новый объект опубликован в каталоге и синхронизирован с календарём.',
+                'Новый объект опубликован в каталоге. Данные календаря обновлены.',
                 'New listing published live and synced with the canonical calendar.'
               )
             : t(
-                'Заявка на публикацию отправлена на проверку администратору.',
+                'Администратор получил заявку на публикацию.',
                 'Submitted with your unique Property ID for Admin verification.'
               )
         );
@@ -1467,13 +1467,13 @@ export default function AdminPropertyStudioModal({
   };
 
   const stepsMeta: { id: StudioStep; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-    { id: 'scope_location', label: t('1. Формат и Google Maps', '1. Scope & Google Maps'), icon: Building2 },
+    { id: 'scope_location', label: t('1. Тип объекта и адрес', '1. Scope & Google Maps'), icon: Building2 },
     {
       id: 'project_details',
       label: isStandalone ? t('2. Территория и доступ', '2. Access & Grounds') : t('2. Комплекс и доступ', '2. Complex & Access'),
       icon: Shield,
     },
-    { id: 'rules', label: t('3. Правила и структура', '3. Rules & Structure'), icon: Scale },
+    { id: 'rules', label: t('3. Правила и корпуса', '3. Rules & Structure'), icon: Scale },
     {
       id: 'units',
       label: isHotelScope
@@ -1481,8 +1481,8 @@ export default function AdminPropertyStudioModal({
         : t(`4. Юниты (${units.length})`, `4. Units (${units.length})`),
       icon: Layers,
     },
-    { id: 'rates_calendar', label: t('5. Тарифы и Календарь', '5. Rates & Calendar'), icon: DollarSign },
-    { id: 'media', label: t(`6. Медиа (${galleryImages.length})`, `6. Media (${galleryImages.length})`), icon: ImageIcon },
+    { id: 'rates_calendar', label: t('5. Тарифы и календарь', '5. Rates & Calendar'), icon: DollarSign },
+    { id: 'media', label: t(`6. Фото и видео (${galleryImages.length})`, `6. Media (${galleryImages.length})`), icon: ImageIcon },
   ];
 
   const stepIndex = stepsMeta.findIndex((s) => s.id === step);
@@ -1511,12 +1511,12 @@ export default function AdminPropertyStudioModal({
         <div className="px-6 py-4 border-b border-[#14171A]/[0.08] flex items-center justify-between gap-4">
           <div>
             <span className="text-[11px] font-medium text-[#0F4C4C] block">
-              {destinationName} · {t('Студия недвижимости (Аренда и Продажа)', 'Real Estate Listing Studio · Rentals & Sales')}
+              {destinationName} · {t('Недвижимость · Аренда и продажа', 'Real Estate Listing Studio · Rentals & Sales')}
             </span>
             <h3 id="property-studio-title" className="text-card text-[#14171A]">
               {isEditMode
                 ? `${t('Редактирование:', 'Edit Listing:')} ${initialComplex?.title}`
-                : t('Создать объект, портфель юнитов или резорт', 'Publish Standalone Home, Project Units, or Full Resort')}
+                : t('Добавление недвижимости', 'Publish Standalone Home, Project Units, or Full Resort')}
             </h3>
           </div>
           <button
@@ -1585,11 +1585,11 @@ export default function AdminPropertyStudioModal({
               <span>
                 {isAdmin
                   ? t(
-                      'Режим администратора: единая модель аренды и продаж — публикация сразу на витрину.',
+                      'Вы вошли как администратор. После публикации объект сразу появится в каталоге.',
                       'Admin Publisher: Unified Rentals & Sales model — publishes live to the public catalog immediately.'
                     )
                   : t(
-                      'Заявка партнёра: после сохранения объект уйдёт на проверку с уникальным ID.',
+                      'После сохранения объект получит номер и пройдёт проверку перед публикацией.',
                       'Partner Listing Application: Submitted with your unique Property ID for Admin review.'
                     )}
               </span>
@@ -1611,7 +1611,7 @@ export default function AdminPropertyStudioModal({
                 {/* 4 Listing Scope Cards */}
                 <div className="space-y-2">
                   <label className="text-[#14171A] font-semibold block">
-                    {t('Что именно вы размещаете?', 'What are you listing?')}
+                    {t('Что вы хотите разместить?', 'What are you listing?')}
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
                     {[
@@ -1619,31 +1619,31 @@ export default function AdminPropertyStudioModal({
                         id: 'standalone' as ListingScope,
                         icon: Home,
                         title: t('Вилла или квартира', 'Villa or Apartment'),
-                        desc: t('Один отдельный объект вне комплекса', 'One independent property outside a complex'),
+                        desc: t('Отдельное жильё вне комплекса', 'One independent property outside a complex'),
                       },
                       {
                         id: 'single_unit_in_project' as ListingScope,
                         icon: Key,
-                        title: t('1 юнит в проекте', '1 Unit in a Project'),
-                        desc: t('Одна квартира или вилла внутри ЖК', 'Single condo or villa inside a complex'),
+                        title: t('Один объект в комплексе', '1 Unit in a Project'),
+                        desc: t('Квартира или вилла в жилом комплексе', 'Single condo or villa inside a complex'),
                       },
                       {
                         id: 'portfolio_in_project' as ListingScope,
                         icon: Layers,
-                        title: t('Портфель в 1 ЖК', 'Portfolio in 1 Project'),
-                        desc: t('Несколько юнитов одного проекта', 'Manage multiple units in one complex'),
+                        title: t('Несколько объектов', 'Portfolio in 1 Project'),
+                        desc: t('Квартиры или виллы в одном комплексе', 'Manage multiple units in one complex'),
                       },
                       {
                         id: 'full_resort' as ListingScope,
                         icon: Building2,
-                        title: t('Комплекс / курорт', 'Complex / Resort'),
-                        desc: t('Фазы, корпуса, планировки и юниты', 'Phases, buildings, layouts and units'),
+                        title: t('Жилой или курортный комплекс', 'Complex / Resort'),
+                        desc: t('Очереди строительства, корпуса, планировки и квартиры', 'Phases, buildings, layouts and units'),
                       },
                       {
                         id: 'hotel' as ListingScope,
                         icon: Hotel,
                         title: t('Отель', 'Hotel'),
-                        desc: t('Категории номеров с количеством и тарифами', 'Room categories with counts and rates'),
+                        desc: t('Категории номеров, их количество и цены', 'Room categories with counts and rates'),
                       },
                     ].map((sc) => {
                       const Icon = sc.icon;
@@ -1693,8 +1693,8 @@ export default function AdminPropertyStudioModal({
                   <div className="sm:col-span-5">
                     <label className="text-[#5E666E] block mb-1.5">
                       {isStandalone
-                        ? t('Название виллы / дома *', 'Property Title *')
-                        : t('Название комплекса / проекта *', 'Complex / Project Title *')}
+                        ? t('Название виллы или дома *', 'Property Title *')
+                        : t('Название комплекса или проекта *', 'Complex / Project Title *')}
                     </label>
                     <input
                       type="text"
@@ -1712,7 +1712,7 @@ export default function AdminPropertyStudioModal({
                   </div>
                   <div className="sm:col-span-4">
                     <label className="text-[#5E666E] block mb-1.5">
-                      {t('Уникальный ID объекта *', 'Unique Property ID *')}
+                      {t('Уникальный код объекта *', 'Unique Property ID *')}
                     </label>
                     <div className="flex gap-1.5">
                       <input
@@ -1737,7 +1737,7 @@ export default function AdminPropertyStudioModal({
                   </div>
                   <div className="sm:col-span-3">
                     <label className="text-[#5E666E] block mb-1.5">
-                      {t('Класс объекта', 'Property Class')}
+                      {t('Тип недвижимости', 'Property Class')}
                     </label>
                     <select
                       value={propertyClass}
@@ -1754,8 +1754,8 @@ export default function AdminPropertyStudioModal({
                         <>
                           <option value="villa">{t('Вилла', 'Private Villa')}</option>
                           <option value="condo">{t('Кондоминиум', 'Condominium')}</option>
-                          <option value="resort">{t('Резорт', 'Resort Complex')}</option>
-                          <option value="hotel">{t('Отель / Бутик-отель', 'Boutique / Luxury Hotel')}</option>
+                          <option value="resort">{t('Курортный комплекс', 'Resort Complex')}</option>
+                          <option value="hotel">{t('Отель или бутик-отель', 'Boutique / Luxury Hotel')}</option>
                           <option value="serviced_apartment">{t('Сервисные апартаменты', 'Serviced Residence')}</option>
                           <option value="townhouse">{t('Таунхаус', 'Townhouse')}</option>
                           <option value="land">{t('Земельный участок', 'Land Plot')}</option>
@@ -1774,7 +1774,7 @@ export default function AdminPropertyStudioModal({
                       value={area}
                       onChange={setArea}
                       onSelectPlace={(place) => setArea(place.area || place.name)}
-                      placeholder={t('Банг Тао, Камала, Равай...', 'Bangtao, Kamala, Rawai...')}
+                      placeholder={t('Банг Тао, Камала, Равай', 'Bangtao, Kamala, Rawai...')}
                       inputClassName="w-full px-3.5 py-2.5 pl-9 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A]"
                     />
                   </div>
@@ -1787,15 +1787,15 @@ export default function AdminPropertyStudioModal({
                       onChange={(e) => setOwnershipType(e.target.value as OwnershipType)}
                       className="w-full px-3.5 py-2.5 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A]"
                     >
-                      <option value="freehold">{t('Иностранный фрихолд', 'Foreign Freehold')}</option>
-                      <option value="leasehold">{t('Зарегистрированный лизхолд', 'Registered Leasehold')}</option>
-                      <option value="mixed_quota">{t('Фрихолд + лизхолд квота', 'Freehold + Leasehold Quota')}</option>
-                      <option value="hotel_managed">{t('Гостиничный пул управления', 'Hotel-Managed Pool')}</option>
+                      <option value="freehold">{t('Собственность иностранца (Freehold)', 'Foreign Freehold')}</option>
+                      <option value="leasehold">{t('Зарегистрированная аренда (Leasehold)', 'Registered Leasehold')}</option>
+                      <option value="mixed_quota">{t('Собственность и долгосрочная аренда', 'Freehold + Leasehold Quota')}</option>
+                      <option value="hotel_managed">{t('Под управлением отеля', 'Hotel-Managed Pool')}</option>
                     </select>
                   </div>
                   <div>
                     <label className="text-[#5E666E] block mb-1.5">
-                      {t('Застройщик / Управляющий бренд', 'Developer / Brand')}
+                      {t('Застройщик или управляющая компания', 'Developer / Brand')}
                     </label>
                     <select
                       value={developerId}
@@ -1806,7 +1806,7 @@ export default function AdminPropertyStudioModal({
                       }}
                       className="w-full px-3.5 py-2.5 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A]"
                     >
-                      <option value="">{t('— выберите из списка —', '— pick from the list —')}</option>
+                      <option value="">{t('Выберите из списка', '— pick from the list —')}</option>
                       {developerList.map((d) => (
                         <option key={d.id} value={d.id}>{d.name}</option>
                       ))}
@@ -1816,13 +1816,13 @@ export default function AdminPropertyStudioModal({
                     </select>
                     <input
                       type="text"
-                      placeholder={t('Бренд на карточке (если отличается)', 'Brand on the card (if different)')}
+                      placeholder={t('Название в карточке, если отличается', 'Brand on the card (if different)')}
                       value={developerOrBrand}
                       onChange={(e) => setDeveloperOrBrand(e.target.value)}
                       className="mt-1.5 w-full px-3.5 py-2.5 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A]"
                     />
                     <span className="mt-1 block text-[11px] text-[#5E666E]">
-                      {t('Нет в списке? Добавьте в Админ → Застройщики.', 'Not listed? Add it in Admin → Developers.')}
+                      {t('Если компании нет в списке, добавьте её в разделе «Застройщики» в панели управления.', 'Not listed? Add it in Admin → Developers.')}
                     </span>
                   </div>
                 </div>
@@ -1830,7 +1830,7 @@ export default function AdminPropertyStudioModal({
                 {/* Deal Modes */}
                 <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] p-4 rounded-xl space-y-2.5">
                   <span className="text-[#14171A] font-semibold block">
-                    {t('Режимы публикации (выберите все доступные)', 'Listing Modes (Select all available)')}
+                    {t('Выберите все доступные типы сделок', 'Listing Modes (Select all available)')}
                   </span>
                   <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                     {[
@@ -1865,7 +1865,7 @@ export default function AdminPropertyStudioModal({
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-[#0F4C4C] font-semibold">
                           {t(
-                            'Спецификация новостройки (Off-Plan / New Development)',
+                            'Условия покупки в новостройке',
                             'New Development & Off-Plan Specification'
                           )}
                         </span>
@@ -1876,7 +1876,7 @@ export default function AdminPropertyStudioModal({
                             onChange={(e) => setShowUnitReady(e.target.checked)}
                             className="accent-[#0F4C4C]"
                           />
-                          <span>{t('Шоу-рум открыт для просмотра', 'Show Unit Ready for Tour')}</span>
+                          <span>{t('Демонстрационная квартира открыта для просмотра', 'Show Unit Ready for Tour')}</span>
                         </label>
                       </div>
 
@@ -1904,30 +1904,30 @@ export default function AdminPropertyStudioModal({
                             }
                             className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                           >
-                            <option value="presale">{t('Пресейл (Pre-Sale)', 'Pre-Sale Launch')}</option>
-                            <option value="foundation">{t('Фундамент / Котлован', 'Foundation Works')}</option>
-                            <option value="structure">{t('Монолит / Каркас', 'Superstructure')}</option>
-                            <option value="finishing">{t('Отделка и инженерия', 'MEP & Finishing')}</option>
+                            <option value="presale">{t('Предварительные продажи', 'Pre-Sale Launch')}</option>
+                            <option value="foundation">{t('Котлован и фундамент', 'Foundation Works')}</option>
+                            <option value="structure">{t('Возведение каркаса', 'Superstructure')}</option>
+                            <option value="finishing">{t('Отделка и прокладка коммуникаций', 'MEP & Finishing')}</option>
                             <option value="handover_ready">{t('Готов к сдаче', 'Handover Ready')}</option>
                           </select>
                         </div>
                         <div>
                           <label className="text-[#5E666E] block mb-1">
-                            {t('Статус EIA / Разрешения', 'EIA / Permit Status')}
+                            {t('Разрешения и экологическая оценка', 'EIA / Permit Status')}
                           </label>
                           <select
                             value={eiaStatus}
                             onChange={(e) => setEiaStatus(e.target.value as EiaApprovalStatus)}
                             className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                           >
-                            <option value="approved">{t('EIA / PBG одобрен', 'EIA Approved')}</option>
+                            <option value="approved">{t('Согласовано (EIA или PBG)', 'EIA Approved')}</option>
                             <option value="pending">{t('На согласовании', 'EIA Pending')}</option>
-                            <option value="exempt">{t('Не требуется (<80 юн.)', 'Exempt (Low-Rise)')}</option>
+                            <option value="exempt">{t('Не требуется (менее 80 квартир)', 'Exempt (Low-Rise)')}</option>
                           </select>
                         </div>
                         <div>
                           <label className="text-[#5E666E] block mb-1">
-                            {t('Квота Freehold (%)', 'Foreign Freehold Quota %')}
+                            {t('Квота на покупку в собственность (Freehold), %', 'Foreign Freehold Quota %')}
                           </label>
                           <input
                             type="number"
@@ -1943,7 +1943,7 @@ export default function AdminPropertyStudioModal({
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                         <div>
                           <label className="text-[#5E666E] block mb-1">
-                            {t('Первый взнос (%)', 'Down Payment (%)')}
+                            {t('Первоначальный взнос, %', 'Down Payment (%)')}
                           </label>
                           <input
                             type="number"
@@ -1956,7 +1956,7 @@ export default function AdminPropertyStudioModal({
                         </div>
                         <div>
                           <label className="text-[#5E666E] block mb-1">
-                            {t('Sinking Fund (฿/м²)', 'Sinking Fund (THB/m²)')}
+                            {t('Взнос в резервный фонд, ฿/м²', 'Sinking Fund (THB/m²)')}
                           </label>
                           <input
                             type="number"
@@ -1968,7 +1968,7 @@ export default function AdminPropertyStudioModal({
                         </div>
                         <div>
                           <label className="text-[#5E666E] block mb-1">
-                            {t('CAM / мес ($/м²)', 'CAM Fee ($/m²/mo)')}
+                            {t('Обслуживание общих зон, $/м² в месяц', 'CAM Fee ($/m²/mo)')}
                           </label>
                           <input
                             type="number"
@@ -1981,7 +1981,7 @@ export default function AdminPropertyStudioModal({
                         </div>
                         <div>
                           <label className="text-[#5E666E] block mb-1">
-                            {t('Лотов в продаже', 'Units Left')}
+                            {t('Объектов в продаже', 'Units Left')}
                           </label>
                           <input
                             type="number"
@@ -1997,7 +1997,7 @@ export default function AdminPropertyStudioModal({
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
                           <span className="text-[#5E666E] font-medium">
-                            {t('График рассрочки по этапам (Payment Plan)', 'Construction Payment Milestones')}
+                            {t('График платежей по рассрочке', 'Construction Payment Milestones')}
                           </span>
                           <button
                             type="button"
@@ -2077,7 +2077,7 @@ export default function AdminPropertyStudioModal({
 
                 <div>
                   <label className="text-[#5E666E] block mb-1.5">
-                    {t('Ключевые преимущества (через ·)', 'Guest Highlights (separated by ·)')}
+                    {t('Преимущества объекта (разделяйте знаком «·»)', 'Guest Highlights (separated by ·)')}
                   </label>
                   <input
                     type="text"
@@ -2098,7 +2098,7 @@ export default function AdminPropertyStudioModal({
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder={t(
-                      'Опишите архитектуру, инфраструктуру комплекса, тишину локации и сервис...',
+                      'Расскажите о доме, удобствах, районе и о том, что находится рядом.',
                       'Describe architecture, complex facilities, neighborhood walkability, and team service...'
                     )}
                     className="w-full px-3.5 py-2.5 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A]"
@@ -2117,12 +2117,12 @@ export default function AdminPropertyStudioModal({
                   <div>
                     <span className="text-[#14171A] font-semibold block">
                       {isStandalone
-                        ? t('Безопасность территории и доступ гостей', 'Property Territory, Security & Access')
-                        : t('Территория проекта, охрана и доступ визиторов', 'Project Territory, Gated Access & Visitor Policy')}
+                        ? t('Безопасность и правила доступа', 'Property Territory, Security & Access')
+                        : t('Территория комплекса, охрана и доступ гостей', 'Project Territory, Gated Access & Visitor Policy')}
                     </span>
                     <span className="text-[11px] text-[#5E666E]">
                       {t(
-                        'Эти параметры отображаются на уровне проекта отдельно от характеристик конкретных квартир/вилл.',
+                        'Эти сведения появятся в карточке всего комплекса. Данные отдельных квартир и вилл заполните на шаге 4.',
                         'Displayed at the project/complex level separately from individual unit details.'
                       )}
                     </span>
@@ -2131,22 +2131,22 @@ export default function AdminPropertyStudioModal({
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                     {[
                       {
-                        label: t('Закрытая территория (Gated)', 'Gated Community'),
+                        label: t('Закрытая территория', 'Gated Community'),
                         val: isGatedCommunity,
                         set: setIsGatedCommunity,
                       },
                       {
-                        label: t('Охрана 24/7 и CCTV', '24/7 Security & CCTV'),
+                        label: t('Круглосуточная охрана и видеонаблюдение', '24/7 Security & CCTV'),
                         val: security247,
                         set: setSecurity247,
                       },
                       {
-                        label: t('Ресепшн / Консьерж', 'Concierge / Reception'),
+                        label: t('Стойка регистрации или консьерж', 'Concierge / Reception'),
                         val: conciergeDesk,
                         set: setConciergeDesk,
                       },
                       {
-                        label: t('Шаттл до пляжа / ТЦ', 'Beach / Mall Shuttle'),
+                        label: t('Трансфер до пляжа или торгового центра', 'Beach / Mall Shuttle'),
                         val: shuttleToggle,
                         set: setShuttleToggle,
                       },
@@ -2176,18 +2176,18 @@ export default function AdminPropertyStudioModal({
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
                     <div className="sm:col-span-6">
                       <label className="text-[#5E666E] block mb-1">
-                        {t('Правила доступа визиторов и гостей', 'Visitor Access Policy')}
+                        {t('Правила для посетителей', 'Visitor Access Policy')}
                       </label>
                       <input
                         type="text"
                         value={visitorAccessPolicy}
                         onChange={(e) => setVisitorAccessPolicy(e.target.value)}
-                        placeholder={t('Регистрация по ID на въезде · Гости до 22:00', 'ID registration at gate · Day visitors welcome until 22:00')}
+                        placeholder={t('На въезде нужен документ. Гости могут оставаться до 22:00.', 'ID registration at gate · Day visitors welcome until 22:00')}
                         className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       />
                     </div>
                     <div className="sm:col-span-3">
-                      <label className="text-[#5E666E] block mb-1">{t('Окно заезда', 'Check-in Window')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Время заезда', 'Check-in Window')}</label>
                       <input
                         type="text"
                         value={checkInWindow}
@@ -2251,7 +2251,7 @@ export default function AdminPropertyStudioModal({
                       />
                     </div>
                     <div className={isStandalone ? 'col-span-2' : ''}>
-                      <label className="text-[#5E666E] block mb-1">{t('Животные', 'Pet Policy')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Проживание с питомцами', 'Pet Policy')}</label>
                       <input
                         type="text"
                         value={petPolicySpec}
@@ -2262,7 +2262,7 @@ export default function AdminPropertyStudioModal({
                   </div>
                   {shuttleToggle && (
                     <div>
-                      <label className="text-[#5E666E] block mb-1">{t('Детали шаттла', 'Shuttle Schedule & Route')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Маршрут и расписание трансфера', 'Shuttle Schedule & Route')}</label>
                       <input
                         type="text"
                         value={shuttleSpec}
@@ -2277,7 +2277,7 @@ export default function AdminPropertyStudioModal({
                 <div className="bg-[#FAF8F4] border border-[#14171A]/[0.1] p-4 rounded-xl space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-[#14171A] font-semibold">
-                      {t('Инфраструктура комплекса для проживающих (Guests / Residents)', 'Complex Amenities Available to Guests / Residents')}
+                      {t('Удобства для жильцов', 'Complex Amenities Available to Guests / Residents')}
                     </span>
                     <span className="text-[11px] font-mono text-[#0F4C4C]">{guestAmenities.length}</span>
                   </div>
@@ -2311,7 +2311,7 @@ export default function AdminPropertyStudioModal({
                       type="text"
                       value={customGuestAmenity}
                       onChange={(e) => setCustomGuestAmenity(e.target.value)}
-                      placeholder={t('Добавить свою инфраструктуру комплекса...', 'Add custom complex amenity...')}
+                      placeholder={t('Укажите другое удобство', 'Add custom complex amenity...')}
                       className="flex-1 px-3 py-1.5 bg-white border border-[#14171A]/[0.1] rounded-lg text-[#14171A]"
                     />
                     <button
@@ -2335,11 +2335,11 @@ export default function AdminPropertyStudioModal({
                   <div className="flex items-center justify-between">
                     <div>
                       <span className="text-[#14171A] font-semibold block">
-                        {t('Инфраструктура, доступная визиторам (Visitors)', 'Amenities Accessible to Day Visitors')}
+                        {t('Что доступно посетителям', 'Amenities Accessible to Day Visitors')}
                       </span>
                       <span className="text-[11px] text-[#5E666E]">
                         {t(
-                          'Что могут посещать гости жильцов и приглашённые специалисты (ресторан, лобби, парковка).',
+                          'Например, ресторан, холл или парковка для гостей жильцов и приглашённых специалистов.',
                           'Facilities open to invited visitors (lobby, on-site restaurant, visitor parking, day-pass spaces).'
                         )}
                       </span>
@@ -2370,7 +2370,7 @@ export default function AdminPropertyStudioModal({
                       type="text"
                       value={customVisitorAmenity}
                       onChange={(e) => setCustomVisitorAmenity(e.target.value)}
-                      placeholder={t('Добавить зону для визиторов...', 'Add custom visitor facility...')}
+                      placeholder={t('Укажите другое место для посетителей', 'Add custom visitor facility...')}
                       className="flex-1 px-3 py-1.5 bg-white border border-[#14171A]/[0.1] rounded-lg text-[#14171A]"
                     />
                     <button
@@ -2394,7 +2394,7 @@ export default function AdminPropertyStudioModal({
                   <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] p-4 rounded-xl space-y-2.5">
                     <div className="flex items-center justify-between">
                       <span className="text-[#14171A] font-semibold">
-                        {t('Расстояния до ключевых точек', 'Nearby Distances')}
+                        {t('Расстояния до ближайших мест', 'Nearby Distances')}
                       </span>
                       <button
                         type="button"
@@ -2410,7 +2410,7 @@ export default function AdminPropertyStudioModal({
                         }
                         className="px-2 py-1 rounded bg-[#F2EFE9] text-[#0F4C4C] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <Plus className="w-3 h-3" /> {t('Точка', 'Add')}
+                        <Plus className="w-3 h-3" /> {t('Место', 'Add')}
                       </button>
                     </div>
                     <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
@@ -2440,7 +2440,7 @@ export default function AdminPropertyStudioModal({
                             <option value="beach">{t('Пляж', 'Beach')}</option>
                             <option value="airport">{t('Аэропорт', 'Airport')}</option>
                             <option value="school">{t('Школа', 'School')}</option>
-                            <option value="shopping">{t('Шопинг', 'Shopping')}</option>
+                            <option value="shopping">{t('Магазины', 'Shopping')}</option>
                             <option value="hospital">{t('Больница', 'Hospital')}</option>
                             <option value="dining">{t('Рестораны', 'Dining')}</option>
                           </select>
@@ -2487,7 +2487,7 @@ export default function AdminPropertyStudioModal({
 
                   <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] p-4 rounded-xl space-y-2">
                     <span className="text-[#14171A] font-semibold block">
-                      {t('Правила проживания (по строке на правило)', 'House Rules (one per line)')}
+                      {t('Правила проживания (каждое с новой строки)', 'House Rules (one per line)')}
                     </span>
                     <textarea
                       rows={6}
@@ -2524,14 +2524,14 @@ export default function AdminPropertyStudioModal({
                   <div>
                     <span className="text-[#14171A] font-semibold block">
                       {isSingleUnitScope
-                        ? t('Детали юнита / резиденции (уровень Airbnb)', 'Unit / Residence Details (Airbnb Parity)')
-                        : t('Портфель юнитов / категорий номеров в проекте', 'Portfolio Units & Room Categories')}
+                        ? t('Характеристики жилья', 'Unit / Residence Details (Airbnb Parity)')
+                        : t('Квартиры, виллы и категории номеров', 'Portfolio Units & Room Categories')}
                     </span>
                     <span className="text-[11px] text-[#5E666E]">
                       {loadingUnits
-                        ? t('Загрузка юнитов...', 'Loading saved units...')
+                        ? t('Загружаем варианты размещения…', 'Loading saved units...')
                         : t(
-                            'Конфигурация кроватей, способ заселения, Wi-Fi, кухня, оснащение, безопасность и медиа для каждого юнита.',
+                            'Укажите спальные места, способ заселения, скорость интернета, тип кухни и удобства. Добавьте фотографии для каждого варианта.',
                             'Bed layout, check-in method, Wi-Fi speed, kitchen, unit amenities, safety & per-unit media.'
                           )}
                     </span>
@@ -2544,7 +2544,7 @@ export default function AdminPropertyStudioModal({
                         className="px-3 py-1.5 rounded-lg bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#424950] text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <Sparkles className="w-3.5 h-3.5 text-[#0F4C4C]" />
-                        <span>{t('Применить оснащение ко всем', 'Copy Specs to All Units')}</span>
+                        <span>{t('Скопировать удобства во все варианты', 'Copy Specs to All Units')}</span>
                       </button>
                     )}
                     <button
@@ -2597,7 +2597,7 @@ export default function AdminPropertyStudioModal({
                             <button
                               type="button"
                               onClick={() => duplicateUnitRow(idx)}
-                              title={t('Дублировать юнит', 'Duplicate unit')}
+                              title={t('Создать копию', 'Duplicate unit')}
                               className="p-1.5 rounded bg-white hover:bg-[#F2EFE9] text-[#5E666E] hover:text-[#14171A] cursor-pointer"
                             >
                               <Copy className="w-3.5 h-3.5" />
@@ -2606,7 +2606,7 @@ export default function AdminPropertyStudioModal({
                               <button
                                 type="button"
                                 onClick={() => removeUnitRow(idx)}
-                                title={t('Удалить юнит', 'Remove unit')}
+                                title={t('Удалить вариант', 'Remove unit')}
                                 className="p-1.5 rounded bg-white hover:bg-rose-500/20 text-[#C53030] cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -2621,7 +2621,7 @@ export default function AdminPropertyStudioModal({
                             {/* Row 1: Identity & Placement */}
                             <div className="grid grid-cols-2 sm:grid-cols-12 gap-2.5">
                               <div className="col-span-2 sm:col-span-4">
-                                <label className="text-[#5E666E] block mb-1">{t('Название юнита', 'Unit / Room Title')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Название варианта', 'Unit / Room Title')}</label>
                                 <input
                                   type="text"
                                   aria-label={t('Название юнита', 'Unit title')}
@@ -2631,7 +2631,7 @@ export default function AdminPropertyStudioModal({
                                 />
                               </div>
                               <div className="sm:col-span-2">
-                                <label className="text-[#5E666E] block mb-1">{t('Код юнита', 'Unit Code')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Номер квартиры или виллы', 'Unit Code')}</label>
                                 <input
                                   type="text"
                                   value={unit.unitCode || ''}
@@ -2641,7 +2641,7 @@ export default function AdminPropertyStudioModal({
                                 />
                               </div>
                               <div className="sm:col-span-2">
-                                <label className="text-[#5E666E] block mb-1">{t('Корпус / Зона', 'Building')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Корпус или зона', 'Building')}</label>
                                 {buildings.length > 0 ? (
                                   <select
                                     value={unit.building || ''}
@@ -2674,7 +2674,7 @@ export default function AdminPropertyStudioModal({
                                 />
                               </div>
                               <div className="sm:col-span-2">
-                                <label className="text-[#5E666E] block mb-1">{t('Вид из окон', 'View')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Вид из окна', 'View')}</label>
                                 <input
                                   type="text"
                                   value={unit.viewType}
@@ -2708,7 +2708,7 @@ export default function AdminPropertyStudioModal({
                                 />
                               </div>
                               <div className="sm:col-span-1">
-                                <label className="text-[#5E666E] block mb-1">{t('Ванные', 'Baths')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Ванные комнаты', 'Baths')}</label>
                                 <input
                                   type="number"
                                   min={1}
@@ -2718,7 +2718,7 @@ export default function AdminPropertyStudioModal({
                                 />
                               </div>
                               <div className="sm:col-span-2">
-                                <label className="text-[#5E666E] block mb-1">{t('Макс. гостей', 'Max Guests')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Максимум гостей', 'Max Guests')}</label>
                                 <input
                                   type="number"
                                   min={1}
@@ -2729,18 +2729,18 @@ export default function AdminPropertyStudioModal({
                               </div>
                               <div className="col-span-2 sm:col-span-4">
                                 <label className="text-[#5E666E] block mb-1">
-                                  {t('Конфигурация кроватей', 'Bed Configuration')}
+                                  {t('Спальные места', 'Bed Configuration')}
                                 </label>
                                 <input
                                   type="text"
                                   value={unit.bedConfiguration || ''}
                                   onChange={(e) => updateUnitRow(idx, { bedConfiguration: e.target.value })}
-                                  placeholder={t('1 King, 2 односпальные, 1 диван-кровать', '1 King, 2 Singles, 1 Sofa Bed')}
+                                  placeholder={t('Двуспальная кровать, две односпальные и диван-кровать', '1 King, 2 Singles, 1 Sofa Bed')}
                                   className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                                 />
                               </div>
                               <div className="sm:col-span-2">
-                                <label className="text-[#5E666E] block mb-1">{t('Всего м²', 'Total m²')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Общая площадь, м²', 'Total m²')}</label>
                                 <input
                                   type="number"
                                   min={15}
@@ -2751,7 +2751,7 @@ export default function AdminPropertyStudioModal({
                                 />
                               </div>
                               <div className="sm:col-span-1">
-                                <label className="text-[#5E666E] block mb-1">{t('Внут.', 'In m²')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Внутри, м²', 'In m²')}</label>
                                 <input
                                   type="number"
                                   min={0}
@@ -2761,7 +2761,7 @@ export default function AdminPropertyStudioModal({
                                 />
                               </div>
                               <div className="sm:col-span-1">
-                                <label className="text-[#5E666E] block mb-1">{t('Терр.', 'Out m²')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Снаружи, м²', 'Out m²')}</label>
                                 <input
                                   type="number"
                                   min={0}
@@ -2783,14 +2783,14 @@ export default function AdminPropertyStudioModal({
                                   }
                                   className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                                 >
-                                  <option value="smart_lock">{t('Умный замок (Smart Lock)', 'Smart Lock (Self Check-in)')}</option>
+                                  <option value="smart_lock">{t('Электронный замок', 'Smart Lock (Self Check-in)')}</option>
                                   <option value="keybox">{t('Сейф для ключей', 'Keybox / Lockbox')}</option>
-                                  <option value="reception">{t('Ресепшн 24/7', '24/7 Reception Desk')}</option>
-                                  <option value="host_greet">{t('Личная встреча команды', 'Personal Host Greeting')}</option>
+                                  <option value="reception">{t('Круглосуточная стойка регистрации', '24/7 Reception Desk')}</option>
+                                  <option value="host_greet">{t('Встреча с представителем', 'Personal Host Greeting')}</option>
                                 </select>
                               </div>
                               <div>
-                                <label className="text-[#5E666E] block mb-1">{t('Wi-Fi (Мбит/с)', 'Wi-Fi Speed (Mbps)')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Скорость Wi-Fi, Мбит/с', 'Wi-Fi Speed (Mbps)')}</label>
                                 <input
                                   type="number"
                                   min={10}
@@ -2809,7 +2809,7 @@ export default function AdminPropertyStudioModal({
                                   className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                                 >
                                   <option value="full_kitchen">{t('Полноценная кухня', 'Full Kitchen')}</option>
-                                  <option value="chef_kitchen">{t('Шеф-кухня с островом', 'Chef Kitchen')}</option>
+                                  <option value="chef_kitchen">{t('Просторная кухня с островом', 'Chef Kitchen')}</option>
                                   <option value="kitchenette">{t('Мини-кухня', 'Kitchenette')}</option>
                                   <option value="none">{t('Без кухни (отельный номер)', 'None (Hotel Suite)')}</option>
                                 </select>
@@ -2825,8 +2825,8 @@ export default function AdminPropertyStudioModal({
                                   }
                                   className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                                 >
-                                  <option value="fully_furnished">{t('Полностью меблирован', 'Fully Furnished')}</option>
-                                  <option value="designer_package">{t('Дизайнерский пакет', 'Designer Package')}</option>
+                                  <option value="fully_furnished">{t('С мебелью', 'Fully Furnished')}</option>
+                                  <option value="designer_package">{t('Дизайнерская мебель', 'Designer Package')}</option>
                                   <option value="unfurnished">{t('Без мебели', 'Unfurnished')}</option>
                                 </select>
                               </div>
@@ -2836,7 +2836,7 @@ export default function AdminPropertyStudioModal({
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-3 rounded-lg bg-white border border-[#14171A]/[0.06]">
                               <div>
                                 <label className="text-[#5E666E] block mb-1">
-                                  {t('Базовая ночь (USD)', 'Base Nightly (USD)')}
+                                  {t('Базовая цена за ночь, USD', 'Base Nightly (USD)')}
                                 </label>
                                 <input
                                   type="number"
@@ -2850,7 +2850,7 @@ export default function AdminPropertyStudioModal({
                               </div>
                               <div>
                                 <label className="text-[#5E666E] block mb-1">
-                                  {t('Аренда / мес (USD)', 'Monthly Lease (USD)')}
+                                  {t('Аренда в месяц, USD', 'Monthly Lease (USD)')}
                                 </label>
                                 <input
                                   type="number"
@@ -2864,7 +2864,7 @@ export default function AdminPropertyStudioModal({
                               </div>
                               <div>
                                 <label className="text-[#5E666E] block mb-1">
-                                  {t('Цена продажи (USD)', 'Sale Price (USD)')}
+                                  {t('Цена продажи, USD', 'Sale Price (USD)')}
                                 </label>
                                 <input
                                   type="number"
@@ -2880,7 +2880,7 @@ export default function AdminPropertyStudioModal({
                             {/* Row 5: Unit-Specific Amenities & Safety */}
                             <div className="space-y-2">
                               <span className="text-[11px] font-medium text-[#5E666E] block">
-                                {t('Оснащение внутри этого юнита (Unit-Level Amenities)', 'Private Unit Amenities')}
+                                {t('Удобства в этом варианте размещения', 'Private Unit Amenities')}
                               </span>
                               <div className="flex flex-wrap gap-1.5">
                                 {Array.from(
@@ -2911,7 +2911,7 @@ export default function AdminPropertyStudioModal({
 
                             <div className="space-y-2">
                               <span className="text-[11px] font-medium text-[#5E666E] block">
-                                {t('Безопасность в юните', 'Unit Safety Features')}
+                                {t('Безопасность в помещении', 'Unit Safety Features')}
                               </span>
                               <div className="flex flex-wrap gap-1.5">
                                 {UNIT_SAFETY_OPTIONS.map((sf) => {
@@ -2937,7 +2937,7 @@ export default function AdminPropertyStudioModal({
                             {/* Row 6: Per-Unit Media (Floorplan, Video, Photos) */}
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-[#14171A]/[0.06]">
                               <div>
-                                <label className="text-[#5E666E] block mb-1">{t('Планировка юнита', 'Unit Floorplan')}</label>
+                                <label className="text-[#5E666E] block mb-1">{t('Планировка', 'Unit Floorplan')}</label>
                                 <select
                                   value={unit.floorplanImage || ''}
                                   onChange={(e) => updateUnitRow(idx, { floorplanImage: e.target.value })}
@@ -2953,7 +2953,7 @@ export default function AdminPropertyStudioModal({
                               </div>
                               <div>
                                 <label className="text-[#5E666E] block mb-1">
-                                  {t('Видео-обзор юнита (URL)', 'Unit Video Tour URL')}
+                                  {t('Ссылка на видеообзор', 'Unit Video Tour URL')}
                                 </label>
                                 <input
                                   type="url"
@@ -2965,7 +2965,7 @@ export default function AdminPropertyStudioModal({
                               </div>
                               <div>
                                 <label className="text-[#5E666E] block mb-1">
-                                  {t('Добавить фото юнита (URL)', 'Add Unit Photo URL')} ({unit.photos?.length || 0})
+                                  {t('Ссылка на фото', 'Add Unit Photo URL')} ({unit.photos?.length || 0})
                                 </label>
                                 <div className="flex gap-1.5">
                                   <input
@@ -3016,7 +3016,7 @@ export default function AdminPropertyStudioModal({
                                   >
                                     <img
                                       src={resolveListingImage(pUrl)}
-                                      alt={t('Юнит', 'Unit')}
+                                      alt={t('Вариант', 'Unit')}
                                       className="w-full h-full object-cover"
                                     />
                                     <button
@@ -3054,16 +3054,16 @@ export default function AdminPropertyStudioModal({
                   minimum={nightlyAllowed?1:minAllowedStayDays(legal)} onChange={setDateOverrides}
                 />}
                 {supportsMonthly && !supportsNightly && <p className="text-xs text-slate-600">
-                  {t('Для помесячной аренды укажите стоимость в разделе «Юниты». Сезонные цены за ночь и скидки на них не применяются.', 'Set monthly rent under Units. Nightly seasonal rates and discounts do not apply to monthly leases.')}
+                  {t('Для помесячной аренды укажите цену на шаге 4. Сезонные цены за ночь и скидки на них не применяются.', 'Set monthly rent under Units. Nightly seasonal rates and discounts do not apply to monthly leases.')}
                 </p>}
                 {/* Base, Weekend & Seasonal Rates */}
                 <div className="bg-[#FAF8F4] border border-[#14171A]/[0.1] p-4 rounded-xl space-y-3">
                   <span className="text-[#14171A] font-semibold block">
-                    {t('Базовый, выходной и сезонные тарифы (USD / ночь)', 'Base, Weekend & Seasonal Nightly Rates (USD)')}
+                    {t('Цена за ночь в будни, выходные и по сезонам, USD', 'Base, Weekend & Seasonal Nightly Rates (USD)')}
                   </span>
                   <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                     <div>
-                      <label className="text-[#5E666E] block mb-1">{t('Базовая ночь', 'Base Nightly')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Базовая цена за ночь', 'Base Nightly')}</label>
                       <input
                         type="number"
                         min={10}
@@ -3073,7 +3073,7 @@ export default function AdminPropertyStudioModal({
                       />
                     </div>
                     <div>
-                      <label className="text-[#5E666E] block mb-1">{t('Выходные (Пт–Сб)', 'Weekend (Fri–Sat)')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Выходные (пятница и суббота)', 'Weekend (Fri–Sat)')}</label>
                       <input
                         type="number"
                         min={0}
@@ -3083,7 +3083,7 @@ export default function AdminPropertyStudioModal({
                       />
                     </div>
                     <div>
-                      <label className="text-[#5E666E] block mb-1">{t('Пик (Дек–Фев)', 'Peak (Dec–Feb)')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Пиковый сезон (декабрь–февраль)', 'Peak (Dec–Feb)')}</label>
                       <input
                         type="number"
                         min={0}
@@ -3093,7 +3093,7 @@ export default function AdminPropertyStudioModal({
                       />
                     </div>
                     <div>
-                      <label className="text-[#5E666E] block mb-1">{t('Высокий (Мар–Апр, Ноя)', 'High (Mar–Apr, Nov)')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Высокий сезон (март, апрель и ноябрь)', 'High (Mar–Apr, Nov)')}</label>
                       <input
                         type="number"
                         min={0}
@@ -3103,7 +3103,7 @@ export default function AdminPropertyStudioModal({
                       />
                     </div>
                     <div>
-                      <label className="text-[#5E666E] block mb-1">{t('Зелёный (Май–Окт)', 'Green (May–Oct)')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Низкий сезон (май–октябрь)', 'Green (May–Oct)')}</label>
                       <input
                         type="number"
                         min={0}
@@ -3118,11 +3118,11 @@ export default function AdminPropertyStudioModal({
                 {/* Airbnb Length-of-Stay & Promotional Discounts */}
                 <div className="bg-[#FAF8F4] border border-[#14171A]/[0.1] p-4 rounded-xl space-y-3">
                   <span className="text-[#14171A] font-semibold block">
-                    {t('Скидки (длительность, раннее бронирование и горящие даты)', 'Airbnb Discounts (LOS, Early-Bird & Last-Minute)')}
+                    {t('Скидки за длительность проживания и срок бронирования', 'Airbnb Discounts (LOS, Early-Bird & Last-Minute)')}
                   </span>
                   <div className="grid grid-cols-2 sm:grid-cols-7 gap-2.5">
                     <div>
-                      <label className="text-[#5E666E] block mb-1">{t('7+ ночей %', 'Weekly 7+n %')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('От 7 ночей, %', 'Weekly 7+n %')}</label>
                       <input
                         type="number"
                         min={0}
@@ -3133,7 +3133,7 @@ export default function AdminPropertyStudioModal({
                       />
                     </div>
                     <div>
-                      <label className="text-[#5E666E] block mb-1">{t('28+ ночей %', 'Monthly 28+n %')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('От 28 ночей, %', 'Monthly 28+n %')}</label>
                       <input
                         type="number"
                         min={0}
@@ -3144,7 +3144,7 @@ export default function AdminPropertyStudioModal({
                       />
                     </div>
                     <div>
-                      <label className="text-[#5E666E] block mb-1">{t('90+ ночей %', 'Quarterly 90+n %')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('От 90 ночей, %', 'Quarterly 90+n %')}</label>
                       <input
                         type="number"
                         min={0}
@@ -3155,7 +3155,7 @@ export default function AdminPropertyStudioModal({
                       />
                     </div>
                     <div>
-                      <label className="text-[#5E666E] block mb-1">{t('Early-Bird %', 'Early-Bird %')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Раннее бронирование, %', 'Early-Bird %')}</label>
                       <input
                         type="number"
                         min={0}
@@ -3166,7 +3166,7 @@ export default function AdminPropertyStudioModal({
                       />
                     </div>
                     <div>
-                      <label className="text-[#5E666E] block mb-1">{t('За N+ дн.', 'Days Ahead')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Минимум дней до заезда', 'Days Ahead')}</label>
                       <input
                         type="number"
                         min={7}
@@ -3176,7 +3176,7 @@ export default function AdminPropertyStudioModal({
                       />
                     </div>
                     <div>
-                      <label className="text-[#5E666E] block mb-1">{t('Last-Min %', 'Last-Min %')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Бронирование перед заездом, %', 'Last-Min %')}</label>
                       <input
                         type="number"
                         min={0}
@@ -3187,7 +3187,7 @@ export default function AdminPropertyStudioModal({
                       />
                     </div>
                     <div>
-                      <label className="text-[#5E666E] block mb-1">{t('В пред. N дн.', 'Within Days')}</label>
+                      <label className="text-[#5E666E] block mb-1">{t('Максимум дней до заезда', 'Within Days')}</label>
                       <input
                         type="number"
                         min={1}
@@ -3203,11 +3203,11 @@ export default function AdminPropertyStudioModal({
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                   <div className="bg-[#FAF8F4] border border-[#14171A]/[0.1] p-4 rounded-xl space-y-3">
                     <span className="text-[#14171A] font-semibold block">
-                      {t('Сборы, доп. гости и коммунальные платежи', 'Fees, Extra Guests & Utilities')}
+                      {t('Доплаты, сборы и коммунальные услуги', 'Fees, Extra Guests & Utilities')}
                     </span>
                     <div className="grid grid-cols-2 gap-2.5">
                       <div>
-                        <label className="text-[#5E666E] block mb-1">{t('Уборка (USD)', 'Cleaning Fee (USD)')}</label>
+                        <label className="text-[#5E666E] block mb-1">{t('Уборка, USD', 'Cleaning Fee (USD)')}</label>
                         <input
                           type="number"
                           min={0}
@@ -3217,7 +3217,7 @@ export default function AdminPropertyStudioModal({
                         />
                       </div>
                       <div>
-                        <label className="text-[#5E666E] block mb-1">{t('Депозит (USD)', 'Security Deposit (USD)')}</label>
+                        <label className="text-[#5E666E] block mb-1">{t('Депозит, USD', 'Security Deposit (USD)')}</label>
                         <input
                           type="number"
                           min={0}
@@ -3227,7 +3227,7 @@ export default function AdminPropertyStudioModal({
                         />
                       </div>
                       <div>
-                        <label className="text-[#5E666E] block mb-1">{t('Гостей в тарифе', 'Included Guests')}</label>
+                        <label className="text-[#5E666E] block mb-1">{t('Сколько гостей включено в цену', 'Included Guests')}</label>
                         <input
                           type="number"
                           min={1}
@@ -3238,7 +3238,7 @@ export default function AdminPropertyStudioModal({
                       </div>
                       <div>
                         <label className="text-[#5E666E] block mb-1">
-                          {t('Доп. гость / ночь (USD)', 'Extra Guest / nt (USD)')}
+                          {t('За дополнительного гостя в сутки, USD', 'Extra Guest / nt (USD)')}
                         </label>
                         <input
                           type="number"
@@ -3259,9 +3259,9 @@ export default function AdminPropertyStudioModal({
                           }
                           className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                         >
-                          <option value="included">{t('Всё включено в тариф', 'All Utilities Included')}</option>
+                          <option value="included">{t('Включены в стоимость', 'All Utilities Included')}</option>
                           <option value="metered_electricity">
-                            {t('Электричество по счётчику (типично для Пхукета)', 'Metered Electricity (Standard Phuket)')}
+                            {t('Электричество по счётчику', 'Metered Electricity (Standard Phuket)')}
                           </option>
                           <option value="metered_all">
                             {t('Электричество и вода по счётчикам', 'Metered Electricity & Water')}
@@ -3277,7 +3277,7 @@ export default function AdminPropertyStudioModal({
                     </span>
                     <div className="grid grid-cols-2 gap-2.5">
                       <div>
-                        <label className="text-[#5E666E] block mb-1">{t('Мин. ночей', 'Min Nights')}</label>
+                        <label className="text-[#5E666E] block mb-1">{t('Минимум ночей', 'Min Nights')}</label>
                         <input
                           type="number"
                           min={1}
@@ -3287,7 +3287,7 @@ export default function AdminPropertyStudioModal({
                         />
                       </div>
                       <div>
-                        <label className="text-[#5E666E] block mb-1">{t('Макс. ночей', 'Max Nights')}</label>
+                        <label className="text-[#5E666E] block mb-1">{t('Максимум ночей', 'Max Nights')}</label>
                         <input
                           type="number"
                           min={1}
@@ -3299,7 +3299,7 @@ export default function AdminPropertyStudioModal({
                       </div>
                       <div>
                         <label className="text-[#5E666E] block mb-1">
-                          {t('Заблаговременность (дн.)', 'Advance Notice (days)')}
+                          {t('Минимум дней до заезда для брони', 'Advance Notice (days)')}
                         </label>
                         <input
                           type="number"
@@ -3312,7 +3312,7 @@ export default function AdminPropertyStudioModal({
                       </div>
                       <div>
                         <label className="text-[#5E666E] block mb-1">
-                          {t('Буфер уборки (дн.)', 'Prep Buffer (days)')}
+                          {t('Дней на уборку между заездами', 'Prep Buffer (days)')}
                         </label>
                         <input
                           type="number"
@@ -3324,7 +3324,7 @@ export default function AdminPropertyStudioModal({
                         />
                       </div>
                       <div>
-                        <label className="text-[#5E666E] block mb-1">{t('Политика отмены', 'Cancellation')}</label>
+                        <label className="text-[#5E666E] block mb-1">{t('Условия отмены', 'Cancellation')}</label>
                         <select
                           value={cancellationPolicy}
                           onChange={(e) =>
@@ -3334,9 +3334,9 @@ export default function AdminPropertyStudioModal({
                           }
                           className="w-full px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                         >
-                          <option value="flexible">{t('Гибкая (24ч)', 'Flexible (24h)')}</option>
-                          <option value="moderate">{t('Умеренная (5 дн.)', 'Moderate (5 days)')}</option>
-                          <option value="strict">{t('Строгая (14 дн.)', 'Strict (14 days)')}</option>
+                          <option value="flexible">{t('Гибкие (24 ч)', 'Flexible (24h)')}</option>
+                          <option value="moderate">{t('Умеренные (5 дней)', 'Moderate (5 days)')}</option>
+                          <option value="strict">{t('Строгие (14 дней)', 'Strict (14 days)')}</option>
                           <option value="non_refundable">{t('Невозвратный тариф', 'Non-Refundable')}</option>
                         </select>
                       </div>
@@ -3355,7 +3355,7 @@ export default function AdminPropertyStudioModal({
                           }`}
                         >
                           {instantBook
-                            ? t('Мгновенная бронь: ВКЛ', 'Instant Book: ON')
+                            ? t('Мгновенное бронирование включено', 'Instant Book: ON')
                             : t('По запросу', 'Request to Book')}
                         </button>
                       </div>
@@ -3373,14 +3373,14 @@ export default function AdminPropertyStudioModal({
                       )}
                     </span>
                     <span className="text-[11px] text-[#5E666E]">
-                      {t('Оплата всегда проходит через платформу', 'Payments always go through the platform')}
+                      {t('Сверьте способ оплаты и получателя в настройках платежей.', 'Payments always go through the platform')}
                     </span>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
                       <label className="text-[#5E666E] block mb-1">
-                        {t('Режим владения календарём', 'Calendar Ownership Mode')}
+                        {t('Кто ведёт календарь', 'Calendar Ownership Mode')}
                       </label>
                       <select
                         value={calendarOwnership}
@@ -3393,13 +3393,13 @@ export default function AdminPropertyStudioModal({
                       >
                         <option value="platform_owned">
                           {t(
-                            'Календарь платформы (Instant Book)',
+                            'Платформа с мгновенным бронированием',
                             'Platform-Owned Calendar (Instant Book)'
                           )}
                         </option>
                         <option value="partner_external">
                           {t(
-                            'Внешний календарь партнёра (Проверенный запрос + SLA)',
+                            'Партнёр подтверждает даты по запросу',
                             'Partner External Calendar (Verified Request + SLA)'
                           )}
                         </option>
@@ -3409,7 +3409,7 @@ export default function AdminPropertyStudioModal({
                     {calendarOwnership === 'partner_external' && (
                       <div>
                         <label className="text-[#5E666E] block mb-1">
-                          {t('SLA подтверждения партнёром (часов)', 'Partner Confirmation SLA (hours)')}
+                          {t('Сколько часов есть у партнёра на ответ', 'Partner Confirmation SLA (hours)')}
                         </label>
                         <input
                           type="number"
@@ -3427,7 +3427,7 @@ export default function AdminPropertyStudioModal({
                         <div>
                           <label className="text-[#5E666E] block mb-1">
                             {t(
-                              'Индивидуальная комиссия объекта % (пусто = по тарифу партнёра/вертикали)',
+                              'Комиссия для объекта, %. Оставьте поле пустым, чтобы использовать тариф партнёра или категории.',
                               'Listing Commission Override % (blank = inherit partner/vertical)'
                             )}
                           </label>
@@ -3445,7 +3445,7 @@ export default function AdminPropertyStudioModal({
                         <div>
                           <label className="text-[#5E666E] block mb-1">
                             {t(
-                              'Приоритет в каталоге (0–999, выше = в топе)',
+                              'Приоритет от 0 до 999. Чем больше число, тем выше объект в каталоге.',
                               'Featured Pin Priority (0–999, higher pins first)'
                             )}
                           </label>
@@ -3486,7 +3486,7 @@ export default function AdminPropertyStudioModal({
                   <div className="p-3.5 rounded-xl bg-[#FAF8F4] border border-[#14171A]/[0.1] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                     <div className="min-w-0">
                       <span className="font-semibold text-[#14171A] block">
-                        {t('iCal · полностью занятые даты выбранного типа квартир', 'iCal · fully locked dates for this unit type')}
+                        {t('iCal · Даты, когда все варианты выбранного типа заняты', 'iCal · fully locked dates for this unit type')}
                       </span>
                       <span className="font-mono text-[11px] text-[#5E666E] truncate block">
                         {`/api/ical/${initialComplex.id}.ics?unit=${encodeURIComponent(activeCalendarUnit.id)}`}
@@ -3502,14 +3502,14 @@ export default function AdminPropertyStudioModal({
                         className="px-3 py-1.5 rounded-lg bg-white hover:bg-[#F2EFE9] border border-[#14171A]/[0.14] text-[#0F4C4C] font-semibold inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Copy className="w-3.5 h-3.5" />
-                        <span>{t('Копировать URL', 'Copy Feed URL')}</span>
+                        <span>{t('Копировать ссылку', 'Copy Feed URL')}</span>
                       </button>
                       <a
                         href={`/api/ical/${initialComplex.id}.ics?unit=${encodeURIComponent(activeCalendarUnit.id)}`}
                         download={`${initialComplex.id}.ics`}
                         className="px-3 py-1.5 rounded-lg bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold"
                       >
-                        {t('Скачать .ics', 'Download .ics')}
+                        {t('Скачать календарь (.ics)', 'Download .ics')}
                       </a>
                     </div>
                   </div>
@@ -3529,7 +3529,7 @@ export default function AdminPropertyStudioModal({
                   onChangeScopeUnitId={setCalendarScopeUnitId}
                   onChangeOverrides={next => {
                     if (dateOverrides.length >= 30 && next.some(n => !dateOverrides.some(o => o.id === n.id))) {
-                      setFormError(t('Уже 30 исключений в календаре. Удалите устаревшие вручную.', '30 calendar exceptions reached. Remove expired entries first.'));
+                      setFormError(t('В календаре уже 30 исключений. Чтобы добавить новое, удалите устаревшие.', '30 calendar exceptions reached. Remove expired entries first.'));
                       return;
                     }
                     setDateOverrides(next);
@@ -3545,10 +3545,10 @@ export default function AdminPropertyStudioModal({
               <div className={`mb-4 rounded-xl border p-4 text-xs ${readiness.canPublish ? 'border-[#157F56]/30 bg-[#157F56]/5' : 'border-[#B4531C]/30 bg-[#B4531C]/5'}`}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-[#14171A]">
-                    {t('Готовность проекта', 'Project readiness')}: {readiness.score}%
+                    {t('Готовность к публикации', 'Project readiness')}: {readiness.score}%
                   </span>
                   <span className={readiness.canPublish ? 'text-[#157F56]' : 'text-[#B4531C]'}>
-                    {readiness.canPublish ? t('Можно публиковать', 'Ready to publish') : t('Есть блокеры', 'Blockers found')}
+                    {readiness.canPublish ? t('Можно публиковать', 'Ready to publish') : t('Нужно исправить', 'Blockers found')}
                   </span>
                 </div>
                 {readiness.issues.length > 0 && (
@@ -3571,11 +3571,11 @@ export default function AdminPropertyStudioModal({
                   <div className="flex items-center justify-between">
                     <div>
                       <span className="text-[#14171A] font-semibold block">
-                        {t('Активная фотогалерея объекта', 'Active Property Gallery')} ({galleryImages.length}/16)
+                        {t('Фотографии объекта', 'Active Property Gallery')} ({galleryImages.length}/16)
                       </span>
                       <span className="text-[11px] text-[#5E666E]">
                         {t(
-                          'Первое фото используется как обложка карточки. Нажмите ★ чтобы сделать фото главным.',
+                          'Первое фото станет обложкой. Чтобы выбрать другое фото, нажмите ★.',
                           'First photo is the listing cover. Click ★ on any photo to make it the cover.'
                         )}
                       </span>
@@ -3637,7 +3637,7 @@ export default function AdminPropertyStudioModal({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#14171A]/[0.06]">
                     <div className="space-y-1.5">
                       <label className="text-[11px] text-[#5E666E] block">
-                        {t('Добавить одно фото (HTTPS URL)', 'Add Single Photo (HTTPS URL)')}
+                        {t('Ссылка на фото (HTTPS)', 'Add Single Photo (HTTPS URL)')}
                       </label>
                       <div className="flex gap-1.5">
                         <input
@@ -3660,7 +3660,7 @@ export default function AdminPropertyStudioModal({
 
                     <div className="space-y-1.5">
                       <label className="text-[11px] text-[#5E666E] block">
-                        {t('Массовый импорт фото (вставьте ссылки по одной в строке)', 'Bulk Import Photo URLs (one HTTPS URL per line)')}
+                        {t('Добавьте несколько фото по ссылкам. Каждую ссылку вставьте с новой строки.', 'Bulk Import Photo URLs (one HTTPS URL per line)')}
                       </label>
                       <div className="flex gap-1.5">
                         <textarea
@@ -3675,7 +3675,7 @@ export default function AdminPropertyStudioModal({
                           onClick={importBulkPhotos}
                           className="px-3 py-2 bg-[#0F4C4C] text-white font-semibold rounded-lg cursor-pointer self-stretch"
                         >
-                          {t('Импорт', 'Import')}
+                          {t('Загрузить фото', 'Import')}
                         </button>
                       </div>
                     </div>
@@ -3686,7 +3686,7 @@ export default function AdminPropertyStudioModal({
                 {isAdmin && (
                 <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] p-4 rounded-xl space-y-2.5">
                   <span className="text-[#14171A] font-semibold block">
-                    {t('Библиотека архитектурных фото (нажмите для выбора)', 'Curated Architectural Library (click to toggle)')}
+                    {t('Выберите фото из библиотеки', 'Curated Architectural Library (click to toggle)')}
                   </span>
                   <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                     {CURATED_PHOTO_PRESETS.map((preset) => {
@@ -3718,7 +3718,7 @@ export default function AdminPropertyStudioModal({
                   <div className="flex items-center gap-2">
                     <Video className="w-4 h-4 text-[#0F4C4C]" />
                     <span className="text-[#14171A] font-semibold">
-                      {t('Видео-туры (обзор, дрон, район)', 'Video Walkthroughs (Walkthrough / Drone / Area)')}
+                      {t('Видеообзоры комплекса и района', 'Video Walkthroughs (Walkthrough / Drone / Area)')}
                     </span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
@@ -3744,7 +3744,7 @@ export default function AdminPropertyStudioModal({
                       className="sm:col-span-2 px-2.5 py-2 bg-white border border-[#14171A]/[0.1] rounded-lg text-[#14171A]"
                     >
                       <option value="walkthrough">{t('Обзор', 'Walkthrough')}</option>
-                      <option value="drone">{t('Дрон', 'Drone')}</option>
+                      <option value="drone">{t('Съёмка с дрона', 'Drone')}</option>
                       <option value="neighborhood">{t('Район', 'Area')}</option>
                     </select>
                     <button
@@ -3845,7 +3845,7 @@ export default function AdminPropertyStudioModal({
                   <CheckCircle className="w-4 h-4" />
                   <span>
                     {saving
-                      ? t('Сохранение...', 'Saving...')
+                      ? t('Сохраняем…', 'Saving...')
                       : isEditMode
                         ? t('Сохранить изменения', 'Save Changes')
                         : isAdmin

@@ -9,7 +9,7 @@ import { GROUP_ORDER, type MarketGroup, type SearchHit } from '../utils/federate
 const GROUP_META: Record<MarketGroup, { ru: string; en: string; icon: typeof BedDouble }> = {
   rentals: { ru: 'Аренда', en: 'Rentals', icon: BedDouble },
   experiences: { ru: 'Впечатления и яхты', en: 'Experiences & yachts', icon: Sailboat },
-  services: { ru: 'Сервисы', en: 'Services', icon: Briefcase },
+  services: { ru: 'Услуги', en: 'Services', icon: Briefcase },
   situations: { ru: 'Особые ситуации', en: 'Life situations', icon: LifeBuoy },
   buy: { ru: 'Покупка недвижимости', en: 'Property for sale', icon: TrendingUp },
 };
@@ -42,7 +42,7 @@ export default function FederatedResults({ query, groups, totals, onOpenHit, onS
     return (
       <div className="mt-2 rounded-2xl bg-white border border-[#14171A]/[0.08] px-5 py-4 text-sm text-[#5E666E]">
         {t(
-          `По запросу «${query}» ничего не нашли. Попробуйте район, тип жилья или услугу — или напишите консьержу.`,
+          `По запросу «${query}» ничего не нашли. Укажите другой район или название услуги. Если нужна помощь, напишите нам.`,
           `Nothing matches “${query}”. Try a district, a home type or a service — or ask the concierge.`
         )}
       </div>
@@ -55,7 +55,7 @@ export default function FederatedResults({ query, groups, totals, onOpenHit, onS
       className="mt-2 rounded-2xl bg-white border border-[#14171A]/[0.08] shadow-[0_8px_30px_rgba(20,23,26,0.08)] p-3 sm:p-4"
     >
       <div className="text-eyebrow text-[#5E666E] px-1 mb-2">
-        {t(`Найдено на платформе: ${total}`, `Found across the platform: ${total}`)}
+        {t(`Найдено: ${total}`, `Found across the platform: ${total}`)}
       </div>
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {visible.map((g) => {

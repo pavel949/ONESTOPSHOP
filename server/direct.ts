@@ -1,3 +1,4 @@
+import { linkCalendar, calendarMembers } from './physicalCalendar';
 import { paymentReference } from '../src/domain/paymentReference';
 import { createHash } from 'node:crypto';
 import type { Express, Request, Response } from 'express';
@@ -342,13 +343,18 @@ export function startDirectExpiry() {
 export function registerDirect(app: Express) {
   const base = '/api/ledger/direct';
   app.use(base, createRateLimiter({ windowMs: 60000, max: () => 180, key: clientIp }));
-  async function handle(req: Request, res: Response, op: 'list' | 'action' | 'create' | 'availability') {
+  async function handle(req: Request, res: Response, op: 'list' | 'action' | 'create' | 'availability' | 'calendar') {
     res.set('Cache-Control', 'private, no-store');
     try {
       const db = ledgerDb();
-      check(db && (op === 'availability' || settlementReady()), 503);
+      check(db && (op === 'availability' || op === 'calendar' || settlementReady()), 503);
       const user = await requireUser(req);
       check(user, 401);
+      if (op === 'calendar') {
+        check(await isLedgerAdmin(user), 403);
+        if (req.body?.action==='lookup') return res.json(await calendarMembers(db,req.body));
+        return res.json(await linkCalendar(db,user.uid,req.body));
+      }
       if (op === 'availability') {
         const status = await setSupplierAvailability(db, user.uid, req.body);
         return res.status(status).json({ updated: status === 200 });
@@ -362,6 +368,12 @@ export function registerDirect(app: Express) {
           try{return res.json(await createDirectOrder(db,user.uid,req.body,days))}
           catch(error){
             const code=(error as {code?:number})?.code;
+            // A timed-out commit can have succeeded. Retry the identical request once,
+            // then preserve 503 for an unknown outcome rather than claiming a conflict.
+            if (code === 4 || code === 14) {
+              if (attempt) throw error;
+              continue;
+            }
             if(code!==6 && code!==10)throw error;
             if(attempt)throw new Failure(409);
           }
@@ -401,6 +413,7 @@ export function registerDirect(app: Express) {
     }
   }
   app.get(base, (req, res) => handle(req, res, 'list'));
+  app.post(base + '/calendar', (req, res) => handle(req, res, 'calendar'));
   app.post(base + '/availability', (req, res) => handle(req, res, 'availability'));
   app.post(base + '/create', (req, res) => handle(req, res, 'create'));
   app.post(base + '/action', (req, res) => handle(req, res, 'action'));

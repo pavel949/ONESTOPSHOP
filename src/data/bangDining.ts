@@ -17,14 +17,14 @@ export const dining: BangCard[] = [
     name: 'Catch Beach Club',
     address: '202/88 Bang Tao Beach, Choeng Thale, Thalang, Phuket 83110',
     description:
-      'Средиземноморские и тайские блюда на пляже. Завтрак ежедневно с 07:30 до 10:30. В пятницу с 19:00 до 22:00 подают барбекю, в воскресенье с 12:00 до 15:00 проходит бранч.',
+      'В пляжном ресторане подают блюда средиземноморской и тайской кухни. Завтрак — каждый день с 07:30 до 10:30. По пятницам с 19:00 до 22:00 готовят барбекю, по воскресеньям с 12:00 до 15:00 устраивают бранч.',
     en: 'Mediterranean and Thai dishes on the beach. Breakfast runs daily from 07:30 to 10:30. Join the Friday barbecue from 19:00 to 22:00 or Sunday brunch from 12:00 to 15:00.',
     tags: [
       'У моря',
       'Завтраки',
       'Средиземноморская кухня',
       'Тайская кухня',
-      'Клуб ежедневно 07:30–00:00',
+      'Клуб открыт ежедневно с 07:30 до 00:00',
     ],
     tagsEn: [
       'Beachfront',
@@ -56,7 +56,7 @@ export const dining: BangCard[] = [
     address:
       'Angsana Laguna Phuket, 10 Moo 4, Srisoonthorn Road, Cherngtalay, Thalang, Phuket 83110',
     description:
-      'Региональная тайская кухня в Angsana Laguna Phuket. Попробуйте курицу, запечённую в бамбуке, или острый кислый карри с сибасом и пхукетским ананасом. Последний заказ в 22:00.',
+      'В ресторане Angsana Laguna Phuket готовят блюда разных регионов Таиланда. В меню — курица, запечённая в бамбуке, и кисло-острый карри с сибасом и пхукетским ананасом. Заказы принимают до 22:00.',
     en: 'Regional Thai cooking at Angsana Laguna Phuket. Try chicken roasted in bamboo or the spicy southern sour curry with sea bass and Phuket pineapple. Last orders at 22:00.',
     tags: ['Тайская кухня', 'Лагуна', 'Обед 12:00–15:00', 'Ужин 18:00–22:30'],
     tagsEn: ['Thai', 'Laguna', 'Lunch 12:00–15:00', 'Dinner 18:00–22:30'],
@@ -82,7 +82,7 @@ export const dining: BangCard[] = [
     address:
       'Porto de Phuket, 19/2 Bandon-Cherngtalay Road, Choeng Thale, Phuket 83110',
     description:
-      'Итальянский ресторан в торговом центре Porto de Phuket. В меню пицца из дровяной печи и домашняя паста. Можно зайти на обед после покупок или на поздний ужин.',
+      'Итальянский ресторан в торговом центре Porto de Phuket. Здесь пекут пиццу в дровяной печи и готовят домашнюю пасту. Можно зайти на обед после покупок или на поздний ужин.',
     en: 'Italian restaurant at Porto de Phuket serving wood-fired pizza and homemade pasta. Stop by for lunch after shopping or a late dinner.',
     tags: ['Пицца', 'Итальянская кухня', 'Паста', 'Ежедневно 11:00–23:30'],
     tagsEn: ['Pizza', 'Italian', 'Pasta', 'Daily 11:00–23:30'],
@@ -108,7 +108,7 @@ export const dining: BangCard[] = [
     address:
       'Mövenpick Phuket Bangtao, 35 Moo 4, Cherngtalay, Thalang, Phuket 83110',
     description:
-      'Тайский ресторан в отеле Mövenpick. Остроту блюд можно подобрать по вкусу, а по запросу готовят блюда международной кухни. Между завтраком и обедом есть перерыв.',
+      'Тайский ресторан в отеле Mövenpick. При заказе скажите, насколько острым сделать блюдо. По просьбе гостей повара приготовят и блюда международной кухни. Между завтраком и обедом ресторан закрыт.',
     en: 'Thai restaurant at Mövenpick. Ask the team to adjust the spice level or prepare an international dish. The restaurant closes briefly between breakfast and lunch.',
     tags: ['Тайская кухня', 'Завтраки', 'Ежедневно 06:30–10:30 и 11:00–22:00'],
     tagsEn: ['Thai', 'Breakfast', 'Daily 06:30–10:30 and 11:00–22:00'],
@@ -133,7 +133,7 @@ export const dining: BangCard[] = [
     name: 'Bella Ciao',
     address: 'Laguna, 37 Lagoon Road, Choeng Thale, Thalang, Phuket 83110',
     description:
-      'Итальянское бистро у лагуны с пастой ручной работы. Если планируете ужин на закате, заранее уточните, можно ли сесть у воды. По понедельникам ресторан закрыт.',
+      'Итальянское бистро у лагуны. Пасту здесь делают вручную. Если хотите поужинать у воды на закате, заранее уточните, есть ли свободные столики. По понедельникам бистро закрыто.',
     en: 'Italian bistro by the lagoon with handmade pasta. For a sunset dinner, ask ahead for a table overlooking the water. Closed on Mondays.',
     tags: ['Итальянская кухня', 'У лагуны', 'Паста', 'Вт–вс 16:00–22:30'],
     tagsEn: ['Italian', 'Lagoon view', 'Pasta', 'Tue–Sun 16:00–22:30'],

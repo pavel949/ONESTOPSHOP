@@ -177,7 +177,7 @@ export default function DestinationConfigLayer({
 
     if (!/^[a-zA-Z0-9_-]{1,120}$/.test(destinationId) ||
         (isCreatingNew && destinations.some(d=>d.id===destinationId))) {
-      setSaveStatus({type:'error',message:t('Нужен уникальный ключ направления','Use a unique destination key')});
+      setSaveStatus({type:'error',message:t('Укажите код региона, который ещё не используется','Use a unique destination key')});
       return;
     }
     const existing = isCreatingNew ? undefined : currentDest;
@@ -206,7 +206,7 @@ export default function DestinationConfigLayer({
       validateDestination(payload);
     } catch {
       setSaveStatus({ type:'error', message:t(
-        'Проверьте валюты, ссылки HTTPS, визы, партнёров и требования аренды.',
+        'Проверьте валюты, ссылки HTTPS, визовые условия, список партнёров и правила аренды.',
         'Check currency codes, HTTPS sources, visas, partners and rental requirements.') });
       return;
     }
@@ -322,7 +322,7 @@ export default function DestinationConfigLayer({
       {/* Header & Hub Selector */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[#14171A]/[0.08] pb-6">
         <div className="space-y-1.5">
-          <p className="text-xs font-medium text-[#0F4C4C]">{t('Канонические реестры платформы и правила территорий', 'Canonical Platform Registries & Territory Rules')}</p>
+          <p className="text-xs font-medium text-[#0F4C4C]">{t('Общие справочники и правила для каждого региона', 'Canonical Platform Registries & Territory Rules')}</p>
           <h2 className="text-section text-[#14171A]">
             {layerMode === 'geography' ? 'Territory Rules & Compliance' : 'Canonical Master Registries'}
           </h2>
@@ -697,7 +697,7 @@ export default function DestinationConfigLayer({
                       />
                       <input
                         type="text"
-                        placeholder={t('Краткое описание атмосферы', 'Short vibe summary')}
+                        placeholder={t('Чем интересен район', 'Short vibe summary')}
                         value={newNeighbourhood.description}
                         onChange={(e) =>
                           setNewNeighbourhood({ ...newNeighbourhood, description: e.target.value })
@@ -837,7 +837,7 @@ export default function DestinationConfigLayer({
           <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4">
             <div>
               <h4 className="text-subhead text-[#14171A]">{t('04. Способы оплаты', '04. Payment Methods')}</h4>
-              <p className="text-xs text-[#5E666E] mt-0.5">{t('Локальные платёжные каналы для аренды и эскроу.', 'Local settlement rails for leases and escrow.')}</p>
+              <p className="text-xs text-[#5E666E] mt-0.5">{t('Способы оплаты аренды и расчётов через эскроу в этом регионе.', 'Local settlement rails for leases and escrow.')}</p>
             </div>
 
             {isAdmin && (
@@ -895,7 +895,7 @@ export default function DestinationConfigLayer({
           <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4">
             <div>
               <h4 className="text-subhead text-[#14171A]">{t('05. Поддерживаемые языки', '05. Supported Languages')}</h4>
-              <p className="text-xs text-[#5E666E] mt-0.5">{t('Языки договоров и консьерж-поддержки.', 'Contract and concierge localization options.')}</p>
+              <p className="text-xs text-[#5E666E] mt-0.5">{t('На этих языках можно оформить договор и обратиться к консьержу.', 'Contract and concierge localization options.')}</p>
             </div>
 
             {isAdmin && (

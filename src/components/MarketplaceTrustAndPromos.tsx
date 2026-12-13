@@ -36,14 +36,14 @@ export const PromoSpotlightBand: React.FC<PromoSpotlightBandProps> = ({
     hero.targetType === 'experience'
       ? t('Смотреть программы', 'View experiences')
       : hero.targetType === 'service'
-        ? t('Смотреть сервисы', 'View services')
+        ? t('Все услуги', 'View services')
         : hero.targetType === 'destination'
           ? t('Открыть предложение', 'View offer')
           : t('Смотреть объекты', 'View homes');
 
   return (
     <section
-      aria-label={t('Спецпредложение платформы', 'Featured platform offer')}
+      aria-label={t('Специальное предложение', 'Featured platform offer')}
       className="bg-white border border-[#0F4C4C]/35 rounded-2xl px-4 py-3 md:px-5 shadow-[0_2px_10px_rgba(20,23,26,0.03)] flex flex-col md:flex-row md:items-center justify-between gap-3"
     >
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0 text-xs">
@@ -123,7 +123,7 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
           <span>
             {isOwned
               ? t('Мгновенная бронь', 'Instant Book · Owned Calendar')
-              : t(`Подтверждение до ${slaHours} ч`, `Verified Request · ${slaHours}h SLA`)}
+              : t(`На ответ — до ${slaHours} ч`, `Verified Request · ${slaHours}h SLA`)}
           </span>
         </span>
         <span className={isDark ? 'text-white/20' : 'text-[#14171A]/20'} aria-hidden="true">
@@ -175,11 +175,11 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
             <span>
               {isOwned
                 ? t(
-                    'Мгновенная бронь: календарь обновляется в реальном времени',
+                    'При мгновенном бронировании даты проверяются автоматически',
                     'Instant Book · Live Platform Calendar'
                   )
                 : t(
-                    `Бронь по запросу: владелец подтвердит в течение ${slaHours} ч`,
+                    `Владелец проверит даты. На ответ отведено до ${slaHours} ч`,
                     `Verified Request · Partner Confirmation within ${slaHours}h`
                   )}
             </span>
@@ -195,7 +195,7 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
             />
             <span>
               {t(
-                'One-Stop Abroad: проверяем объекты и подтверждаем бронь вручную',
+                'Статус бронирования можно проверить в личном кабинете',
                 'One-Stop Abroad: we vet listings and confirm every booking by hand'
               )}
             </span>
@@ -233,7 +233,7 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
                   commissionsRegistry.escrowHoldPolicyEn
                 )
               : t(
-                  'Если владелец не подтвердит даты вовремя, консьерж предложит равноценный вариант. Условия возврата — в правилах бронирования объекта.',
+                  'Если владелец не подтвердит даты вовремя, напишите нам. Поможем найти другой вариант. Условия возврата указаны в правилах бронирования.',
                   'If the owner does not confirm the dates in time, our concierge will propose an equivalent option. Refund terms are in the listing\'s booking policy.'
                 )}
           </p>

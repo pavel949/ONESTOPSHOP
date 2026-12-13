@@ -3,22 +3,42 @@ import { homes as residences } from './bangHomes';
 import { dining } from './bangDining';
 import { flowers } from './bangFlowers';
 import type { BangCard } from './bangTypes';
-export const homes = residences.map((row) => ({
-  ...row,
-  project: facts[row.id],
-}));
+import { phuketHomes } from './phuketHomes';
+import { sudara } from './sudara';
+export const homes = [
+  ...residences.map((row) => ({
+    ...row,
+    project: facts[row.id],
+  })),
+  ...phuketHomes,
+  sudara,
+];
 export const bangGuide = { homes, dining, flowers };
 export type Section = keyof typeof bangGuide;
 export const reviewedOn = '2026-12-13';
-export function findCards(section: Section, query = '') {
+export function findCards(
+  section: Section,
+  query = '',
+  district = 'all',
+  kind = 'all',
+) {
   const words = query
     .toLowerCase()
     .normalize('NFKC')
     .split(/[\s,.-]+/)
     .filter(Boolean);
   return bangGuide[section].filter((r) => {
+    if (district !== 'all' && (r.area ?? 'Bangtao') !== district) return false;
+    if (kind !== 'all' && (r.project?.propertyClass ?? 'condo') !== kind)
+      return false;
     const content = [
-      'Phuket Пхукет Банг Тао Bang Tao Bangtao Бангтао',
+      r.id,
+      r.project?.developerId,
+      ...(r.project?.buildingLabels ?? []),
+      'Phuket Пхукет',
+      r.area && r.area !== 'Bangtao'
+        ? r.area
+        : 'Банг Тао Bang Tao Bangtao Бангтао Лаян Layan',
       r.name,
       r.address,
       r.supplier,

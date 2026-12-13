@@ -40,12 +40,12 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
   const total = offlineSummary(rows ?? [], month);
   const labels: Record<string, string> = {
     cash: t('Получено в кассу', 'Cash received'),
-    bank: t('Получено в банк', 'Bank receipts'),
+    bank: t('Получено на счёт', 'Bank receipts'),
     refunds: t('Возвращено', 'Refunds'),
-    gmv: t('Исполнено и принято', 'Accepted volume'),
+    gmv: t('Выполнено и принято', 'Accepted volume'),
     earned: t('Заработанная комиссия', 'Earned commission'),
     sent: t('Выплачено', 'Disbursed'),
-    held: t('Удержано сейчас', 'Held now'),
+    held: t('Сейчас на удержании', 'Held now'),
     due: t('К выплате сейчас', 'Due now'),
   };
   const states: Record<string, string> = {
@@ -70,7 +70,7 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
   async function resolve(r: OfflineRow) {
     const reason = window.prompt(
       t(
-        'Укажите итог разбора (5–500 символов). Блокировка будет снята. Возврат или начисление оформляются отдельно.',
+        'Опишите решение по спору в 5–500 символах. После сохранения блокировка снимется. Возврат или начисление оформите отдельно.',
         'Enter resolution (5–500 characters). Unlock only. Refund or release separately.',
       ),
     );
@@ -85,7 +85,7 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
       if (!response.ok || (await response.json()).reviewRequired !== false) throw Error();
       setNotice(
         t(
-          'Разбор зарегистрирован. Средства удерживаются до следующего действия.',
+          'Решение сохранено. Деньги остаются на удержании до возврата или начисления.',
           'Resolution recorded. Funds remain held.',
         ),
       );
@@ -93,7 +93,7 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
       await onRefresh();
     } catch {
       setNotice(
-        t('Проверьте состояние спора и права администратора.', 'Check dispute status and administrator access.'),
+        t('Проверьте статус спора и права администратора.', 'Check dispute status and administrator access.'),
       );
     } finally {
       setBusy(false);
@@ -148,7 +148,7 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
     } catch {
       setNotice(
         t(
-          'Проверьте реестр, права, сумму и уникальность документа. Не повторяйте перевод.',
+          'Не повторяйте перевод. Сверьте сумму с документом, проверьте свои права и найдите номер документа в реестре. Возможно, операция уже записана.',
           'Check the ledger, access, amount and reference. Do not send money again.',
         ),
       );
@@ -159,7 +159,7 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
   return (
     <section className="rounded-xl border bg-white p-4 space-y-3 text-sm text-slate-800">
       <div className="flex gap-2 flex-wrap items-center">
-        <h2 className="text-lg font-semibold mr-auto">{t('Офлайн-расчёты платформы', 'Offline settlement')}</h2>
+        <h2 className="text-lg font-semibold mr-auto">{t('Расчёты платформы через банк и кассу', 'Offline settlement')}</h2>
         <button
           className={button}
           type="button"
@@ -174,18 +174,18 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
         </button>
         {rows && (
           <button className={button} type="button" onClick={exportCsv}>
-            {t('CSV за всё время', 'All-time CSV')}
+            {t('Скачать CSV за всё время', 'All-time CSV')}
           </button>
         )}
       </div>
       <p>
         {t(
-          'Только деньги, полученные платформой. Прямые расчёты с поставщиком сюда не входят. Месяц применяется к дате каждой операции в UTC. Остатки и реестр показаны на текущий момент.',
+          'В отчёт входят только деньги, полученные платформой. Прямые платежи поставщикам здесь не учитываются. Месяц определяем по дате каждой операции в UTC. Остатки и реестр всегда показаны на текущий момент.',
           'Platform collections only. Direct supplier payments excluded. Month filters each event in UTC. Balances and ledger are current.',
         )}
       </p>
       {failure ? (
-        <p role="alert">{t('Сверка недоступна. Итоги скрыты.', 'Reconciliation unavailable. Totals hidden.')}</p>
+        <p role="alert">{t('Не удалось сверить операции. Пока итоги скрыты.', 'Reconciliation unavailable. Totals hidden.')}</p>
       ) : !rows ? (
         <p>{t('Загрузка…', 'Loading…')}</p>
       ) : (
@@ -199,7 +199,7 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
           </button>
           {total.review > 0 && (
             <p role="alert" className="text-red-800">
-              {t('Итоги неполные. Исключено до сверки', 'Incomplete. Excluded pending review')} · {total.review}
+              {t('Итоги неполные. Операций вне расчёта до сверки', 'Incomplete. Excluded pending review')} · {total.review}
             </p>
           )}
           <dl className="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -235,7 +235,7 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
               </p>
               <div className="flex flex-wrap gap-3">
                 <label>
-                  {t('По документу, USD', 'Document amount, USD')}{' '}
+                  {t('Сумма по документу, USD', 'Document amount, USD')}{' '}
                   <input className={input} name="amount" inputMode="decimal" required />
                 </label>
                 <label>
@@ -253,7 +253,7 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
               <label className="block">
                 <input type="checkbox" required />{' '}
                 {t(
-                  'Сверил получателя и фактическое движение денег по выписке или кассе. Запись не переводит деньги.',
+                  'Подтверждаю, что сверил получателя и движение денег по банковской выписке или кассовому документу. При сохранении деньги не переводятся.',
                   'I verified the recipient and funds against the bank or cash ledger. This does not move funds.',
                 )}
               </label>
@@ -295,7 +295,7 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
                     <div>
                       <p>{r.reviewReason}</p>
                       <button className={button} disabled={busy} type="button" onClick={() => resolve(r)}>
-                        {t('Зафиксировать решение', 'Record resolution')}
+                        {t('Сохранить решение', 'Record resolution')}
                       </button>
                     </div>
                   )}

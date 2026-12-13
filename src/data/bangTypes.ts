@@ -1,5 +1,6 @@
 // Source records are editorial only. They have no inventory, owner, payout or booking IDs.
 export interface BangCard {
+  area?: string;
   id: string;
   name: string;
   address: string;
@@ -28,6 +29,9 @@ export interface BangCard {
   project?: ProjectFacts;
 }
 export interface ProjectFacts {
+  details?: { ru: string; en: string }[];
+  propertyClass?: 'villa' | 'condo';
+  developerRole?: 'operator' | 'brand';
   developerId: string;
   developerOrBrand: string;
   developerWebsite: string;

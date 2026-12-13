@@ -92,7 +92,7 @@ after(async () => {
   await deleteApp(app);
 });
 
-async function call(actor: Actor | 'guest', path: string, body?: DirectInput | DirectCommand, status = 200) {
+async function call(actor: Actor | 'guest', path: string, body?: DirectInput | DirectCommand | {kind:'vehicle',assetId:string,action?:'lookup',members?:{source:string;listingId:string}[]}, status = 200) {
   const request = () => fetch(origin + '/api/ledger/direct' + path, {
     method: body ? 'POST' : 'GET',
     headers: {
@@ -934,4 +934,25 @@ it('delivery point is private, validated and bound to direct order retries', asy
   assert.equal((await list('other','supplier')).some(r => r.id === id), false);
   const addressOnly = await create({ ...input(), listingId: listing.id, deliveryAddress: ' QA hotel ' });
   assert.equal((await order(addressOnly, 'supplier')).deliveryAddress, 'QA hotel');
+});
+
+it('only an administrator can bind vehicle calendars and cancellation reopens the other agency', async () => {
+  const members = await Promise.all(['supplier','other'].map(async actor=>{
+    const ref=db.collection('charters').doc(), ownerId=users[actor as Actor].uid;
+    await ref.create({ownerId,approvalStatus:'approved',destinationId:'phuket',category:'car',title:'Demo car',pricePerDay:100,pricePerWeek:600,capacity:5});
+    await db.doc('paymentPolicies/charters/items/'+ref.id).set({ownerId,recipient:'supplier'});
+    return {source:'charters',listingId:ref.id};
+  }));
+  const body={kind:'vehicle' as const,assetId:crypto.randomUUID(),members};
+  await call('guest','/calendar',body,401);
+  await call('supplier','/calendar',body,403);
+  await call('admin','/calendar',body);
+  const lookup={kind:body.kind,assetId:body.assetId,action:'lookup' as const};
+  await call('supplier','/calendar',lookup,403);
+  assert.deepEqual((await call('admin','/calendar',lookup)).members,members);
+  const item=(index:number):DirectInput=>({...input(),source:'charters',listingId:members[index].listingId,durationUnit:'days'});
+  const {id}=await call('buyer','/create',item(0));
+  await call('buyer','/create',item(1),409);
+  await command('buyer',{id,action:'cancel',reason:'Changed plans'});
+  await call('buyer','/create',item(1));
 });

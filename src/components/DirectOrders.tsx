@@ -155,7 +155,7 @@ function OrderMessages({ row, run }: Pick<Props, 'run'> & { row: DirectOrder }) 
             {t('Отправить сообщение', 'Send message')}
           </button>
           {failed && (
-            <p role="alert">{t('Проверьте доставку и обновите заказы.', 'Check delivery and refresh orders.')}</p>
+            <p role="alert">{t('Обновите заказы и проверьте, появилось ли сообщение в переписке.', 'Check delivery and refresh orders.')}</p>
           )}
         </div>
       )}
@@ -191,16 +191,16 @@ function OrderCard({
     refund: t('Зарегистрировать полный возврат', 'Record full refund'),
     claim: t('Сообщить об уплате комиссии', 'Report commission payment'),
     collect: t('Подтвердить поступление комиссии', 'Record commission received'),
-    reject: t('Отклонить платёжное уведомление', 'Reject payment notice'),
+    reject: t('Отклонить уведомление об оплате', 'Reject payment notice'),
     remind: t('Напомнить о комиссии', 'Send commission reminder'),
   };
   const statuses: Record<DirectOrder['status'], string> = {
-    requested: t('Ожидает принятия', 'Awaiting acceptance'),
+    requested: t('Поставщик ещё не принял заказ', 'Awaiting acceptance'),
     accepted: row.rental && row.depositUsd && !row.depositAgreedAt
-      ? t('Принят, ожидается согласие клиента на залог', 'Accepted, awaiting customer consent to deposit')
-      : t('Принят, ожидается оплата поставщику', 'Accepted, awaiting direct payment'),
-    received: t('Поставщик подтвердил оплату', 'Supplier confirmed payment'),
-    completed: t('Выполнен, ожидается подтверждение клиента', 'Delivered, awaiting customer approval'),
+      ? t('Заказ принят. Клиенту нужно согласовать залог', 'Accepted, awaiting customer consent to deposit')
+      : t('Заказ принят. Ждём подтверждения оплаты от поставщика', 'Accepted, awaiting direct payment'),
+    received: t('Поставщик подтвердил получение денег', 'Supplier confirmed payment'),
+    completed: t('Поставщик выполнил заказ. Ждём подтверждения клиента', 'Delivered, awaiting customer approval'),
     approved: t('Услуга принята клиентом', 'Delivery accepted'),
     cancelled: t('Отменён', 'Cancelled'),
     refunded: t('Возврат зарегистрирован', 'Refund recorded'),
@@ -224,7 +224,7 @@ function OrderCard({
     if (action === 'accept' && row.rental) {
       const raw = String(data.get('deposit') ?? '').trim();
       if (!/^\d{1,7}$/.test(raw) || Number(raw) > 1_000_000) {
-        return setError(t('Введите целую сумму залога от 0 до 1 000 000 USD.', 'Enter 0–1,000,000 USD in whole dollars.'));
+        return setError(t('Укажите залог от 0 до 1 000 000 USD без центов.', 'Enter 0–1,000,000 USD in whole dollars.'));
       }
       cmd.depositUsd = Number(raw);
     }
@@ -244,7 +244,7 @@ function OrderCard({
       if (!reference) {
         return setError(
           t(
-            'Проверьте номер документа и допустимые символы.',
+            'Проверьте номер документа. Используйте только символы, указанные в подсказке.',
             'Check the document number and allowed characters.',
           ),
         );
@@ -257,7 +257,7 @@ function OrderCard({
         (claim && (reference !== claim.reference || cents(value) !== cents(claim.amountUsd)))
       ) {
         return setError(
-          t('Проверьте сумму и номер по документу.', 'Check amount and reference against the document.'),
+          t('Сверьте сумму и номер операции с платёжным документом.', 'Check amount and reference against the document.'),
         );
       }
       cmd.reference = reference;
@@ -272,7 +272,7 @@ function OrderCard({
     } catch {
       setError(
         t(
-          'Действие не подтверждено. Обновите данные и проверьте статус перед повтором.',
+          'Не удалось подтвердить действие. Обновите данные и проверьте статус заказа, прежде чем повторить попытку.',
           'Action not confirmed. Refresh and check the status before retrying.',
         ),
       );
@@ -292,9 +292,9 @@ function OrderCard({
       </p>
       <p className="font-medium text-teal-900">{statuses[row.status]}</p>
       {row.status === 'requested' && row.holdExpiresAt && (
-        <p>{t('Срок принятия поставщиком', 'Supplier acceptance deadline')} · {new Date(row.holdExpiresAt).toLocaleString()}</p>
+        <p>{t('Срок принятия заказа', 'Supplier acceptance deadline')} · {new Date(row.holdExpiresAt).toLocaleString()}</p>
       )}
-      {row.expiredAt && <p>{t('Срок принятия истёк, резерв снят.', 'Acceptance expired and the hold was released.')}</p>}
+      {row.expiredAt && <p>{t('Поставщик не принял заказ вовремя. Резерв снят.', 'Acceptance expired and the hold was released.')}</p>}
       {row.rental && row.depositUsd !== undefined && (
         <section className="space-y-1 rounded-lg bg-teal-50 p-3 text-teal-950">
           <p>{t('Аренда', 'Rent')} · {money(row.amountUsd)}</p>
@@ -303,7 +303,7 @@ function OrderCard({
           {row.status === 'accepted' && (
             <p>
               {deposit > 0 && !row.depositAgreedAt
-                ? t('Сначала согласуйте залог. Всего с арендой', 'Agree on the deposit before payment. Total including rent')
+                ? t('Сначала согласуйте залог. Аренда и залог', 'Agree on the deposit before payment. Total including rent')
                 : t('К оплате поставщику одним платежом', 'Single payment to supplier')}
               {' · '}{money(row.amountUsd + deposit)}
             </p>
@@ -312,7 +312,7 @@ function OrderCard({
           {row.depositReturnedAt ? (
             <p>{t('Возврат залога зарегистрирован', 'Deposit return recorded')} · {when(row.depositReturnedAt)}</p>
           ) : row.depositReceivedAt ? (
-            <p>{t('Приёмка доступна после возврата залога. Если деньги не поступили, откройте спор.',
+            <p>{t('Подтвердить получение услуги можно после возврата залога. Если деньги не поступили, откройте спор.',
               'Acceptance requires a recorded deposit return. Open a dispute if the money has not arrived.')}</p>
           ) : null}
           {row.refundedTotalUsd !== undefined && <p>{t('Сумма полного возврата', 'Full refund amount')} · {money(row.refundedTotalUsd)}</p>}
@@ -327,7 +327,7 @@ function OrderCard({
       )}
       {role !== 'buyer' && ['requested', 'accepted', 'received', 'completed'].includes(row.status) && (
         <p>
-          {t('Комиссия после приёмки', 'Fee on acceptance')} · {money(row.commissionUsd)} · {row.termDays ?? 7}{' '}
+          {t('Комиссия после приёмки заказа', 'Fee on acceptance')} · {money(row.commissionUsd)} · {row.termDays ?? 7}{' '}
           {t('дн. на перечисление', 'days to remit')}
         </p>
       )}
@@ -347,7 +347,7 @@ function OrderCard({
       )}
       {row.dispute && (
         <div className="rounded-lg bg-amber-50 p-3 text-amber-950">
-          <strong>{t('Открыт спор. Обработка приостановлена.', 'Dispute open. Order on hold.')}</strong>
+          <strong>{t('Заказ приостановлен до решения по спору.', 'Dispute open. Order on hold.')}</strong>
           <p>{row.dispute}</p>
         </div>
       )}
@@ -379,7 +379,7 @@ function OrderCard({
           )}
           {row.claim && (
             <p className="font-semibold text-amber-900">
-              {t('Платёж на проверке. Не повторяйте перевод.', 'Payment under review. Do not pay again.')}{' '}
+              {t('Проверяем платёж. Не переводите деньги повторно.', 'Payment under review. Do not pay again.')}{' '}
               {money(row.claim.amountUsd)} · {row.claim.reference}
             </p>
           )}
@@ -420,24 +420,24 @@ function OrderCard({
           <h5 className="font-semibold">{labels[action]}</h5>
           {action === 'accept' && row.rental && (
             <label className="block">
-              {t('Возвратный залог в целых USD. Укажите 0, если залог не требуется.',
+              {t('Возвратный залог в USD без центов. Если залог не нужен, укажите 0.',
                 'Refundable deposit in whole USD. Enter 0 for no deposit.')}
               <input className={field} type="number" min={0} max={1000000} step={1} required
                 defaultValue={0} name="deposit" disabled={busy} />
             </label>
           )}
           {action === 'agreeDeposit' && (
-            <p>{t('Согласен на возвратный залог', 'I agree to a refundable deposit of')} {money(deposit)}.
-              {' '}{t('Всего с арендой', 'Total including rent')} · {money(row.amountUsd + deposit)}.</p>
+            <p>{t('Соглашаюсь на возвратный залог в размере', 'I agree to a refundable deposit of')} {money(deposit)}.
+              {' '}{t('Аренда и залог', 'Total including rent')} · {money(row.amountUsd + deposit)}.</p>
           )}
           {action === 'approve' && deposit > 0 && (
-            <p>{t('Подтверждайте только после фактического возврата залога.',
+            <p>{t('Подтверждайте получение услуги только после того, как вам вернут залог.',
               'Confirm only after you have received the deposit back.')}</p>
           )}
           {action === 'approve' && (
             <p>
               {t(
-                'Подтверждайте только после получения услуги. После этого открыть спор здесь нельзя.',
+                'Подтверждайте только те услуги, которые получили. После подтверждения открыть спор здесь будет нельзя.',
                 'Confirm only after delivery. You cannot open a dispute here after acceptance.',
               )}
             </p>
@@ -445,7 +445,7 @@ function OrderCard({
           {action === 'cancel' && (
             <p>
               {t(
-                'Если оплата уже состоялась, обратитесь в поддержку.',
+                'Если заказ уже оплачен, обратитесь в поддержку.',
                 'If payment was made, contact support instead.',
               )}
             </p>
@@ -461,7 +461,7 @@ function OrderCard({
           {action === 'resolve' && (
             <p>
               {t(
-                'Заказ вернётся в работу. Возврат не регистрируется.',
+                'Работа по заказу продолжится. Возврат денег не будет зарегистрирован.',
                 'Order processing will resume without recording a refund.',
               )}
             </p>
@@ -469,7 +469,7 @@ function OrderCard({
           {reasonRequired && (
             <label className="block">
               {t(
-                'Причина или решение, 5–500 символов. Без личных данных.',
+                'Опишите причину или решение в 5–500 символах. Не указывайте личные данные.',
                 'Reason or decision, 5–500 characters. Omit personal data.',
               )}
               <textarea
@@ -487,7 +487,7 @@ function OrderCard({
             <>
               <p>
                 {t(
-                  'Внесите данные уже проведённой операции. Форма не переводит деньги.',
+                  'Укажите данные операции, которую уже провели. При сохранении деньги не переводятся.',
                   'Enter a completed transaction. This form does not transfer money.',
                 )}
               </p>
@@ -558,7 +558,7 @@ export default function DirectOrders({ role, rows, run }: Props) {
       </h3>
       <p className="text-sm text-slate-600">
         {t(
-          'Клиент оплачивает услугу поставщику. Платформа не принимает оплату за услугу.',
+          'Клиент платит напрямую поставщику. Деньги за услугу на счёт платформы не поступают.',
           'The customer pays the supplier directly. The platform does not handle the service payment.',
         )}
       </p>

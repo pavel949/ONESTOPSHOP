@@ -35,13 +35,13 @@ const field = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text
 const btn = 'rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50';
 
 const ERROR_TEXT: Record<string, { ru: string; en: string }> = {
-  unterminated_quote: { ru: 'В CSV не закрыта кавычка. Проверьте файл.', en: 'Unclosed quote in CSV. Check the file.' },
-  holds_changed: { ru: 'Появилась новая сделка. Заново выберите проект и проверьте данные.', en: 'A new deal holds a unit. Reload the project and check again.' },
-  bad_link: { ru: 'Это не ссылка на Google Таблицу или Drive.', en: 'This is not a Google Sheet or Drive link.' },
-  not_shared: { ru: 'Файл закрыт. Откройте доступ «Все, у кого есть ссылка», либо загрузите файл.', en: 'The file is private. Share it as "anyone with the link", or upload the file.' },
+  unterminated_quote: { ru: 'В файле CSV не закрыты кавычки. Исправьте файл и загрузите его ещё раз.', en: 'Unclosed quote in CSV. Check the file.' },
+  holds_changed: { ru: 'Появилась новая сделка. Выберите проект заново и сверьте изменения.', en: 'A new deal holds a unit. Reload the project and check again.' },
+  bad_link: { ru: 'Вставьте ссылку на Google Таблицу или файл на Google Диске.', en: 'This is not a Google Sheet or Drive link.' },
+  not_shared: { ru: 'Нет доступа к файлу. Загрузите его с устройства или проверьте настройки доступа по ссылке.', en: 'The file is private. Share it as "anyone with the link", or upload the file.' },
   too_large: { ru: 'Файл больше 5 МБ.', en: 'File is over 5 MB.' },
-  not_configured: { ru: 'Серверная загрузка по ссылке не настроена. Загрузите файл.', en: 'Server link import is not configured. Upload the file.' },
-  upstream: { ru: 'Google не ответил. Попробуйте ещё раз или загрузите файл.', en: 'Google did not answer. Try again or upload the file.' },
+  not_configured: { ru: 'Загрузка по ссылке не настроена. Выберите файл на устройстве.', en: 'Server link import is not configured. Upload the file.' },
+  upstream: { ru: 'Google не ответил. Повторите попытку или загрузите файл с устройства.', en: 'Google did not answer. Try again or upload the file.' },
 };
 
 const KIND_LABEL: Record<UnitChange['kind'], { ru: string; en: string }> = {
@@ -54,10 +54,10 @@ const KIND_LABEL: Record<UnitChange['kind'], { ru: string; en: string }> = {
 };
 
 const NOTE_TEXT: Record<string, { ru: string; en: string }> = {
-  held_by_deal: { ru: 'держит сделка: статус не меняем', en: 'held by a deal: status kept' },
-  price_jump: { ru: 'цена изменилась более чем на 25%', en: 'price moved by more than 25%' },
-  ambiguous: { ru: 'несколько юнитов с таким номером: укажите корпус', en: 'several units share this code: pick a building' },
-  no_building: { ru: 'корпус из файла не найден', en: 'building from the file not found' },
+  held_by_deal: { ru: 'объект участвует в сделке, статус сохранён', en: 'held by a deal: status kept' },
+  price_jump: { ru: 'цена изменилась более чем на 25 %', en: 'price moved by more than 25%' },
+  ambiguous: { ru: 'номер встречается несколько раз, уточните корпус', en: 'several units share this code: pick a building' },
+  no_building: { ru: 'корпус из файла не найден в проекте', en: 'building from the file not found' },
 };
 
 /** Availability import: sheet or file in, readable "what will change" out, applied only after the admin agrees. */
@@ -96,7 +96,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
       } catch (e) {
         const code = e instanceof Error ? e.message : '';
         const known = ERROR_TEXT[code];
-        setError(known ? known[L] : e instanceof Error && code ? code : t('Не удалось выполнить', 'Could not complete'));
+        setError(known ? known[L] : e instanceof Error && code ? code : t('Не удалось выполнить операцию', 'Could not complete'));
       } finally {
         setBusy(false);
       }
@@ -140,7 +140,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
   }, [projectId, currentUid]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const acceptTable = (rows: string[][], label: string) => {
-    if (!rows.length) throw new Error(t('Файл пустой', 'The file is empty'));
+    if (!rows.length) throw new Error(t('В файле нет данных.', 'The file is empty'));
     const h = detectHeaderRow(rows);
     setBatchIndex(0);
     setTable(rows);
@@ -222,12 +222,12 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
         await load(project.id, false);
       } catch {
         closeSheet();
-        throw new Error(t(`Часть ${batchIndex + 1} сохранена. Обновление данных не удалось. Проверьте журнал перед продолжением.`,
+        throw new Error(t(`Часть ${batchIndex + 1} сохранена, но обновить данные на экране не удалось. Перед продолжением проверьте журнал.`,
           `Batch ${batchIndex + 1} saved. Refresh failed. Check the journal before continuing.`));
       }
       if (hasNext) setBatchIndex(batchIndex + 1);
       else closeSheet();
-      setNotice(t(`Применено: записей ${res.written}. Журнал обновлён.`, `Applied: ${res.written} records. Journal updated.`));
+      setNotice(t(`Сохранено записей — ${res.written}. Журнал обновлён.`, `Applied: ${res.written} records. Journal updated.`));
     });
 
   const changes = diff?.changes.filter((c) => c.kind !== 'unchanged') ?? [];
@@ -248,21 +248,21 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
         </select>
         {project && structure && (
           <p className="text-xs text-slate-600">
-            {t(`Юнитов в базе: ${structure.units.length}. `, `Units in the database: ${structure.units.length}. `)}
+            {t(`Объектов в базе — ${structure.units.length}. `, `Units in the database: ${structure.units.length}. `)}
             {asOf
               ? t(`Данные на ${asOf}${age !== undefined ? ` (${age} дн. назад)` : ''}.`, `Data as of ${asOf}${age !== undefined ? ` (${age} days ago)` : ''}.`)
-              : t('Ни разу не сверялось с таблицей застройщика.', 'Never checked against the developer sheet.')}
-            {age !== undefined && age > 14 && <span className="ml-1 font-semibold text-amber-700">{t('Данные устарели.', 'Data is stale.')}</span>}
+              : t('Данные ещё не сверяли с таблицей застройщика.', 'Never checked against the developer sheet.')}
+            {age !== undefined && age > 14 && <span className="ml-1 font-semibold text-amber-700">{t('С последней сверки прошло больше 14 дней.', 'Data is stale.')}</span>}
           </p>
         )}
       </section>
 
       {project && structure && (
         <fieldset disabled={locked} className="min-w-0 space-y-3">
-          <h3 className="text-base font-semibold">{t('2. Источник', '2. Source')}</h3>
+          <h3 className="text-base font-semibold">{t('2. Откуда загрузить данные', '2. Source')}</h3>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-2">
-              <label className="text-xs font-medium text-slate-600">{t('Ссылка на Google Таблицу или файл Drive (доступ «по ссылке»)', 'Google Sheet or Drive file link (shared "anyone with the link")')}</label>
+              <label className="text-xs font-medium text-slate-600">{t('Ссылка на Google Таблицу или файл на Google Диске', 'Google Sheet or Drive file link (shared "anyone with the link")')}</label>
               <input className={field} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/…" />
               <button
                 type="button"
@@ -278,7 +278,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
                 href={`data:text/csv;charset=utf-8,${encodeURIComponent(IMPORT_FIELDS.join(',') + '\r\n')}`}>
                 {t('Скачать шаблон CSV', 'Download CSV template')}
               </a>
-              <label className="text-xs font-medium text-slate-600">{t('Или файл Excel / CSV (то, что прислали в Telegram)', 'Or an Excel / CSV file (what was sent in Telegram)')}</label>
+              <label className="text-xs font-medium text-slate-600">{t('Или выберите файл Excel или CSV', 'Or an Excel / CSV file (what was sent in Telegram)')}</label>
               <input
                 className={field}
                 type="file"
@@ -292,16 +292,16 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-slate-600">{t('Корпус (если файл про один корпус)', 'Building (if the file covers one building)')}</label>
+              <label className="text-xs font-medium text-slate-600">{t('Выберите корпус, если все объекты относятся к нему', 'Building (if the file covers one building)')}</label>
               <select className={field} value={buildingId} onChange={(e) => setBuildingId(e.target.value)}>
-                <option value="">{t('Все корпуса / колонка «Корпус» в файле', 'All buildings / building column in the file')}</option>
+                <option value="">{t('Все корпуса или данные из столбца «Корпус»', 'All buildings / building column in the file')}</option>
                 {structure.buildings.map((b) => (
                   <option key={b.id} value={b.id}>{b.name}</option>
                 ))}
               </select>
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-slate-600">{t('Валюта файла: сколько единиц в 1 USD (USD = 1, THB ≈ 35)', 'File currency: units per 1 USD (USD = 1, THB ≈ 35)')}</label>
+              <label className="text-xs font-medium text-slate-600">{t('Сколько единиц валюты из файла дают за 1 доллар США? Если цены в долларах, укажите 1.', 'File currency: units per 1 USD (USD = 1, THB ≈ 35)')}</label>
               <input className={field} inputMode="decimal" value={sheetPerUsd} onChange={(e) => setSheetPerUsd(e.target.value)} />
             </div>
           </div>
@@ -311,9 +311,9 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
       {table && parsed && diff && (
         <>
           <fieldset disabled={locked} className="min-w-0 space-y-3">
-            <h3 className="text-base font-semibold">{t('3. Колонки', '3. Columns')}</h3>
+            <h3 className="text-base font-semibold">{t('3. Столбцы таблицы', '3. Columns')}</h3>
             <p className="text-xs text-slate-500">
-              {t('Сопоставление угадано по заголовкам и сохранится для этого проекта. Строка заголовков: ', 'Mapping is guessed from headers and saved for this project. Header row: ')}
+              {t('Проверьте, верно ли определены столбцы по заголовкам. Настройки сохранятся для этого проекта. Номер строки с заголовками ', 'Mapping is guessed from headers and saved for this project. Header row: ')}
               <input
                 className="mx-1 w-14 rounded border border-slate-300 px-1 py-0.5 text-slate-900"
                 type="number"
@@ -351,13 +351,13 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
               ))}
             </div>
             <div className="flex flex-wrap gap-4 text-sm">
-              <label className="flex items-center gap-2"><input type="checkbox" checked={allowNew} onChange={(e) => setAllowNew(e.target.checked)} />{t('Создавать новые юниты', 'Create new units')}</label>
-              <label className="flex items-center gap-2"><input type="checkbox" checked={updateDetails} onChange={(e) => setUpdateDetails(e.target.checked)} />{t('Обновлять этаж, площадь, спальни, вид', 'Update floor, area, bedrooms, view')}</label>
-              <label className="flex items-center gap-2"><input type="checkbox" checked={skipJumps} onChange={(e) => setSkipJumps(e.target.checked)} />{t('Не применять скачки цены > 25%', 'Skip price jumps over 25%')}</label>
+              <label className="flex items-center gap-2"><input type="checkbox" checked={allowNew} onChange={(e) => setAllowNew(e.target.checked)} />{t('Добавлять новые объекты', 'Create new units')}</label>
+              <label className="flex items-center gap-2"><input type="checkbox" checked={updateDetails} onChange={(e) => setUpdateDetails(e.target.checked)} />{t('Обновлять этаж, площадь, число спален и вид из окон', 'Update floor, area, bedrooms, view')}</label>
+              <label className="flex items-center gap-2"><input type="checkbox" checked={skipJumps} onChange={(e) => setSkipJumps(e.target.checked)} />{t('Пропускать изменения цены более чем на 25 %', 'Skip price jumps over 25%')}</label>
             </div>
             {parsed.errors.length > 0 && (
               <details className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                <summary className="cursor-pointer font-semibold">{t(`Ошибок: ${parsed.errors.length}. Исправьте файл до применения`, `Errors: ${parsed.errors.length}. Fix before applying`)}</summary>
+                <summary className="cursor-pointer font-semibold">{t(`Ошибок в файле — ${parsed.errors.length}. Перед сохранением исправьте их.`, `Errors: ${parsed.errors.length}. Fix before applying`)}</summary>
                 <ul className="mt-1 list-disc pl-4">{parsed.errors.slice(0, 40).map((er) => <li key={er}>{er === 'file_row_limit' ? t('В файле больше 10 000 строк данных.', 'More than 10,000 data rows.') : er === 'invalid_exchange_rate' ? t('Укажите курс больше нуля.', 'Enter a positive exchange rate.') : er}</li>)}</ul>
               </details>
             )}
@@ -366,12 +366,12 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
           <section className="space-y-3">
             <h3 className="text-base font-semibold">{t('4. Что изменится', '4. What will change')}</h3>
             {batches.length > 1 && <p role="status" className="rounded-lg bg-blue-50 p-3 text-sm">
-              {t(`Часть ${batchIndex + 1} из ${batches.length}. Строк в файле: ${parsed.rows.length}. Каждая часть сохраняется отдельно. Отмена не откатит предыдущие части.`,
+              {t(`Часть ${batchIndex + 1} из ${batches.length}. Строк в файле — ${parsed.rows.length}. Каждая часть сохраняется отдельно. При отмене уже сохранённые изменения останутся в базе.`,
                 `Batch ${batchIndex + 1} of ${batches.length}. File rows: ${parsed.rows.length}. Each batch commits separately. Cancel does not roll back previous batches.`)}
             </p>}
             <p className="text-sm text-slate-700">
               {t(
-                `Новых ${diff.counts.new} · статус ${diff.counts.status} · цена ${diff.counts.price} · параметры ${diff.counts.details} · пропущено ${diff.counts.blocked} · без изменений ${diff.counts.unchanged} · нет в файле ${diff.counts.missing}`,
+                `Новых объектов — ${diff.counts.new} · Изменится статус — ${diff.counts.status} · Цена — ${diff.counts.price} · Характеристики — ${diff.counts.details} · Пропущено — ${diff.counts.blocked} · Без изменений — ${diff.counts.unchanged} · Нет в файле — ${diff.counts.missing}`,
                 `New ${diff.counts.new} · status ${diff.counts.status} · price ${diff.counts.price} · details ${diff.counts.details} · skipped ${diff.counts.blocked} · unchanged ${diff.counts.unchanged} · not in file ${diff.counts.missing}`
               )}
             </p>
@@ -379,7 +379,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
               <div className="max-h-80 overflow-auto rounded-lg border border-slate-200">
                 <table className="w-full text-left text-xs">
                   <thead className="sticky top-0 bg-slate-100 text-slate-600">
-                    <tr><th className="px-2 py-1">{t('Юнит', 'Unit')}</th><th className="px-2 py-1">{t('Что', 'What')}</th><th className="px-2 py-1">{t('Было → стало', 'From → to')}</th><th className="px-2 py-1">{t('Примечание', 'Note')}</th></tr>
+                    <tr><th className="px-2 py-1">{t('Объект', 'Unit')}</th><th className="px-2 py-1">{t('Изменение', 'What')}</th><th className="px-2 py-1">{t('Было → стало', 'From → to')}</th><th className="px-2 py-1">{t('Примечание', 'Note')}</th></tr>
                   </thead>
                   <tbody>
                     {changes.map((c) => (
@@ -400,23 +400,23 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
             )}
             {diff.missing.length > 0 && (
               <p className="text-xs text-slate-600">
-                {t('Есть в базе, но нет в файле (не трогаем, ничего не удаляется): ', 'In the database but not in the file (untouched, nothing is deleted): ')}
+                {t('Эти записи есть в базе, но отсутствуют в файле. Они останутся без изменений. ', 'In the database but not in the file (untouched, nothing is deleted): ')}
                 {diff.missing.slice(0, 30).join(', ')}{diff.missing.length > 30 ? '…' : ''}
               </p>
             )}
             <div className="flex flex-wrap items-center gap-3">
               <button type="button" disabled={busy || !!parsed.errors.length || (writes === 0 && diff.counts.unchanged === 0)} className={`${btn} bg-emerald-700 text-white`} onClick={apply}>
-                {busy ? t('Применяю…', 'Applying…') : t(`Применить (${writes} изменений)`, `Apply (${writes} changes)`)}
+                {busy ? t('Сохраняем…', 'Applying…') : t(`Применить (${writes} изменений)`, `Apply (${writes} changes)`)}
               </button>
               {hasNext && writes === 0 && !diff.counts.unchanged && (
                 <button type="button" disabled={busy} className={btn} onClick={() => setBatchIndex(batchIndex + 1)}>
-                  {t('Нет записей к сохранению. Следующая часть', 'Nothing to save. Next batch')}
+                  {t('Нет изменений. Перейти к следующей части', 'Nothing to save. Next batch')}
                 </button>
               )}
               <button type="button" disabled={busy} className={`${btn} bg-slate-100 text-slate-700`} onClick={closeSheet}>
                 {t('Отмена', 'Cancel')}
               </button>
-              <span className="text-xs text-slate-500">{t('Подтверждённые строки получат отметку «данные на сегодня».', 'Confirmed rows get today\'s "data as of" mark.')}</span>
+              <span className="text-xs text-slate-500">{t('Для проверенных записей датой сверки станет сегодняшний день.', 'Confirmed rows get today\'s "data as of" mark.')}</span>
             </div>
           </section>
         </>
@@ -424,7 +424,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
 
       {project && journal.length > 0 && (
         <section className="space-y-2">
-          <h3 className="text-base font-semibold">{t('Журнал импортов', 'Import journal')}</h3>
+          <h3 className="text-base font-semibold">{t('Журнал загрузок', 'Import journal')}</h3>
           <ul className="space-y-2 text-xs">
             {journal.map((j) => (
               <li key={j.id} className="rounded-lg border border-slate-200 p-2">

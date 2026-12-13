@@ -8,7 +8,7 @@ import { policyRef, readMode, updatePaymentPolicy, type Source, type Recipient }
 const sourceNames: Record<Source, [string, string]> = {
   serviceProviders: ['Услуги поставщиков', 'Provider services'],
   catalogOfferings: ['Услуги из каталога', 'Catalog services'],
-  properties: ['Аренда в проектах недвижимости', 'Property project rentals'],
+  properties: ['Аренда жилья в комплексах', 'Property project rentals'],
   stays: ['Отдельные объявления об аренде', 'Standalone stays'],
   charters: ['Аренда автомобилей и яхт', 'Car and yacht charters'],
   mobility: ['Транспорт из каталога', 'Catalog transport'],
@@ -28,7 +28,7 @@ function RecipientEditor({ source, direct, item }: { source: Source; direct: boo
   const lock = useRef(false);
   const labels: Record<Recipient, string> = {
     inherit: t('По общему правилу', 'Use group setting'),
-    both: t('Оба варианта на выбор клиента', 'Customer chooses either option'),
+    both: t('Клиент выбирает, кому платить', 'Customer chooses either option'),
     supplier: t('Только поставщик', 'Supplier only'),
     platform: t('Только платформа', 'Platform only'),
   };
@@ -75,7 +75,7 @@ function RecipientEditor({ source, direct, item }: { source: Source; direct: boo
       <legend className="max-w-full break-words px-1 font-semibold">{title}</legend>
       {readState === 'loading' && <p role="status">{t('Загрузка…', 'Loading…')}</p>}
       {readState === 'offline' && !saving && (
-        <p role="status">{t('Ждём подтверждения сервера. Редактирование приостановлено.',
+        <p role="status">{t('Проверяем настройки. Пока их нельзя изменить.',
           'Waiting for the server. Editing is paused.')}</p>
       )}
       {readState === 'error' && (
@@ -102,7 +102,7 @@ function RecipientEditor({ source, direct, item }: { source: Source; direct: boo
             </select>
           </label>
           {conflict && <p role="alert" className="text-amber-900">
-            {t('Настройка уже изменена. Сбросьте выбор и проверьте текущее значение.',
+            {t('Настройка изменилась. Нажмите «Сбросить выбор» и проверьте, кто сейчас принимает оплату.',
               'The setting changed elsewhere. Reset your selection and check the current value.')}
           </p>}
           <div className="flex flex-wrap gap-2">
@@ -120,7 +120,7 @@ function RecipientEditor({ source, direct, item }: { source: Source; direct: boo
       {saving && <p role="status">{t('Сохранение…', 'Saving…')}</p>}
       {writeState === 'saved' && <p role="status">{t('Настройка сохранена.', 'Setting saved.')}</p>}
       {writeState === 'error' && !conflict && <p role="alert" className="text-red-800">
-        {t('Сохранение не подтверждено. Проверьте подключение и текущий выбор.',
+        {t('Не удалось подтвердить сохранение. Проверьте подключение к интернету и выбранного получателя оплаты.',
           'Save not confirmed. Check the connection and current selection.')}
       </p>}
     </fieldset>
@@ -142,15 +142,15 @@ export default function PaymentPolicySettings({listings}: {listings: Listing[]})
     <section aria-labelledby="payment-policy-heading" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-900">
       <h3 id="payment-policy-heading" className="text-base font-semibold">{t('Получатель оплаты', 'Payment recipient')}</h3>
       <p className="text-slate-600">
-        {t('Правила действуют для новых заказов и бронирований. Существующие заказы, бронирования и счета не меняются. Услуги собственной команды оплачиваются через платформу.',
+        {t('Настройки действуют только для новых заказов и бронирований. Условия уже оформленных заказов, броней и счетов сохранятся. За услуги нашей команды оплату принимает платформа.',
           'Rules apply to new orders and bookings. Existing orders, bookings and invoices stay unchanged. In-house services use platform payments.')}
       </p>
       <p className="text-slate-600">
-        {t('Для аренды жилья, автомобилей, яхт и транспорта из каталога по умолчанию оплату принимает платформа. При прямом бронировании поставщик согласует с клиентом возвратный залог при принятии заявки. Автоматического списания залога нет.',
+        {t('По умолчанию оплату за аренду жилья, автомобилей, яхт и другого транспорта из каталога принимает платформа. Если клиент платит напрямую, поставщик при принятии заявки согласует с ним возвратный залог. Залог не списывается автоматически.',
           'The platform receives payment by default for rentals, stays, charters and catalog transport. For direct bookings, the supplier agrees the refundable deposit with the customer when accepting the request. The deposit is never charged automatically.')}
       </p>
       {!directSupplier && <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-950">
-        {t('Прямая оплата недоступна или ещё не проверена. Если она отключена, режим «Только поставщик» блокирует новые заказы и бронирования.',
+        {t('Прямая оплата недоступна или её ещё не проверили. Если она отключена, в режиме «Только поставщик» клиенты не смогут оформить заказ или бронь.',
           'Direct payments are unavailable or still being checked. When disabled, supplier-only mode blocks new orders and bookings.')}
       </p>}
       <div className="grid gap-3 lg:grid-cols-2">
@@ -162,7 +162,7 @@ export default function PaymentPolicySettings({listings}: {listings: Listing[]})
       </div>
       <details>
         <summary className="cursor-pointer font-semibold">{t('Правило для отдельного предложения','Individual listing setting')}</summary>
-        <p className="my-2">{t('Индивидуальное правило важнее общего. Для сброса выберите «По общему правилу».',
+        <p className="my-2">{t('Отдельная настройка для предложения имеет приоритет. Чтобы её отменить, выберите «По общему правилу».',
           'This setting takes priority. Choose “Use group setting” to reset it.')}</p>
         <div className="grid gap-2 sm:grid-cols-2">
           <label className="min-w-0">{t('Раздел', 'Category')}

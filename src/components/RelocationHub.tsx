@@ -42,8 +42,8 @@ interface ChatMessage {
 }
 
 const CATEGORY_RU_LABELS: Record<RelocationTask['category'], string> = {
-  visa: 'Виза и ВНЖ',
-  housing: 'Жильё и TM30',
+  visa: 'Визы и вид на жительство',
+  housing: 'Жильё и регистрация',
   schools: 'Школы',
   banking: 'Банки и счета',
   healthcare: 'Медицина',
@@ -71,7 +71,7 @@ export default function RelocationHub({
       sender: 'ai',
       text:
         lang === 'ru'
-          ? `Здравствуйте${userContext.name && userContext.name !== 'Guest' ? `, ${userContext.name}` : ''}. Помогу спланировать переезд в регион ${destinationName}: актуальные визовые программы (DTV, LTR, семейные Non-O, KITAS), подбор международных школ, открытие банковских счетов и регистрация TM30.\n\nВыберите быстрый вопрос ниже или задайте свой.`
+          ? `Здравствуйте${userContext.name && userContext.name !== 'Guest' ? `, ${userContext.name}` : ''}. Вы выбрали направление «${destinationName}». Помогу разобраться с визами, жильём, выбором школы и открытием счёта. Перед подачей документов уточните требования в консульстве или миграционной службе.\n\nВыберите вопрос или задайте свой.`
           : `Hello ${userContext.name || 'there'}. I can help you plan your relocation to ${destinationName} with up-to-date visa rules, international school options, banking setup, and TM30 lease compliance.\n\nAsk about the Destination Thailand Visa (DTV), Retirement Non-O/OA pathways, or neighborhood recommendations.`,
     },
   ]);
@@ -93,10 +93,10 @@ export default function RelocationHub({
   const quickQuestions: PhuketAiQuestion[] =
     lang === 'ru'
       ? [
-          { question: `Какие визы действуют для ${destinationName} сейчас?`, category: 'visa' },
-          { question: `Лучшие международные школы в ${destinationName}?`, category: 'school' },
-          { question: 'Как устроен долгосрочный лизхолд для иностранцев?', category: 'property' },
-          { question: `Как открыть местный банковский счёт в ${destinationName}?`, category: 'general' },
+          { question: `Как выбрать визу для переезда? Место назначения — ${destinationName}.`, category: 'visa' },
+          { question: `Какие международные школы есть в выбранном регионе?`, category: 'school' },
+          { question: 'На каких условиях иностранцы могут арендовать недвижимость на долгий срок?', category: 'property' },
+          { question: `Какие документы нужны иностранцу для открытия счёта в местном банке?`, category: 'general' },
         ]
       : [
           { question: `What are the ${destinationName} visa requirements?`, category: 'visa' },
@@ -136,7 +136,7 @@ export default function RelocationHub({
         dueDate: new Date(Date.now() + 14 * 86400000).toISOString().split('T')[0],
         details:
           lang === 'ru'
-            ? `Личный этап переезда в ${destinationName} (${userContext.name}).`
+            ? `План переезда · ${destinationName}`
             : `Custom ${destinationName} relocation milestone added by ${userContext.name}.`,
       });
       setNewTaskTitle('');
@@ -204,7 +204,7 @@ export default function RelocationHub({
           id: `ai_${Date.now()}`,
           sender: 'ai',
           text: t(
-            'Консультант сейчас недоступен. Попробуйте чуть позже или напишите визовым юристам в разделе «Сервисы».',
+            'Сейчас не удалось получить ответ. Попробуйте позже или задайте вопрос специалисту в разделе «Услуги».',
             'Unable to reach the relocation advisory service right now. Please try again.'
           ),
         },
@@ -221,21 +221,21 @@ export default function RelocationHub({
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#14171A]/[0.08] pb-6">
         <div className="space-y-1.5 max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#A57A22]">
-            {destinationName} · {t('Визы, документы и переезд на ПМЖ', 'Visas, Documents & Relocation')}
+            {destinationName} · {t('Документы для переезда', 'Visas, Documents & Relocation')}
           </p>
           <h1 className="text-page text-[#14171A]">
             {t('Переезд и визы', 'Visas & relocation')}
           </h1>
           <p className="text-sm text-[#5E666E] leading-relaxed">
             {t(
-              'Ваш план переезда по шагам и актуальные правила по визам, TM30, банкам и школам.',
+              'Составьте план переезда, отмечайте выполненные задачи и задавайте вопросы о визах, жилье и школах.',
               'Track immigration milestones saved to your account and ask destination-specific questions.'
             )}
           </p>
         </div>
         <div className="text-left md:text-right">
           <span className="text-xs text-[#5E666E] block">
-            {t('Прогресс', 'Checklist progress')}
+            {t('Выполнение плана', 'Checklist progress')}
           </span>
           <span className="font-display font-bold text-xl text-[#0F4C4C] tabular-nums">
             {completedCount} / {tasks.length} {t('выполнено', 'completed')}
@@ -250,18 +250,18 @@ export default function RelocationHub({
               <div className="flex justify-between items-center text-xs">
                 <span className="font-semibold text-[#A57A22] flex items-center gap-1.5">
                   <Milestone className="w-4 h-4" />
-                  <span>{t('Сценарий переезда', 'Relocation track')}</span>
+                  <span>{t('Цель переезда', 'Relocation track')}</span>
                 </span>
                 <span className="text-[#5E666E] font-medium">{destinationName}</span>
               </div>
 
               <div>
                 <h3 className="text-card text-[#14171A]">
-                  {t('Выберите вашу цель переезда', 'Select your pathway')}
+                  {t('Зачем вы переезжаете?', 'Select your pathway')}
                 </h3>
                 <p className="text-xs text-[#5E666E] mt-0.5">
                   {t(
-                    'Выберите цель, чтобы увидеть рекомендации. Ваши сохранённые задачи останутся на месте.',
+                    'Выберите цель, чтобы увидеть рекомендации. Список ваших задач не изменится.',
                     'Choose a goal for tailored suggestions. Your saved tasks will stay in place.'
                   )}
                 </p>
@@ -269,9 +269,9 @@ export default function RelocationHub({
 
               <div className="grid grid-cols-3 gap-1 bg-[#F2EFE9] p-1 border border-[#14171A]/[0.08] rounded-xl">
                 {[
-                  { id: 'nomad' as const, ru: 'Удалёнка (DTV)', en: 'Digital Nomad' },
+                  { id: 'nomad' as const, ru: 'Удалённая работа', en: 'Digital Nomad' },
                   { id: 'family' as const, ru: 'Семья с детьми', en: 'Expat Family' },
-                  { id: 'retiree' as const, ru: 'Пенсия / LTR', en: 'Retiree / LTR' },
+                  { id: 'retiree' as const, ru: 'Переезд на пенсии', en: 'Retiree / LTR' },
                 ].map((item) => (
                   <button
                     key={item.id}
@@ -297,7 +297,7 @@ export default function RelocationHub({
                   : visaType === 'retiree'
                     ? [
                         t('Уточните требования к подтверждению пенсионного дохода.', 'Check the requirements for documenting pension income.'),
-                        t('Сравните страховые планы и доступность нужных врачей.', 'Compare health plans and access to your specialists.'),
+                        t('Сравните условия страхования и проверьте, в каких клиниках принимают нужные вам врачи.', 'Compare health plans and access to your specialists.'),
                       ]
                     : [
                         t('Уточните условия удалённой работы у работодателя и в консульстве.', 'Confirm remote work conditions with your employer and consulate.'),
@@ -310,7 +310,7 @@ export default function RelocationHub({
             <div className="p-6 space-y-3">
               <div className="flex items-center justify-between">
                 <h4 className="text-eyebrow text-[#5E666E]">
-                  {t('Ключевые этапы переезда', 'Recommended milestones')}
+                  {t('План переезда', 'Recommended milestones')}
                 </h4>
                 <button
                   type="button"
@@ -332,7 +332,7 @@ export default function RelocationHub({
                     required
                     maxLength={200}
                     placeholder={t(
-                      'Новый шаг (например: Открыть счёт в Bangkok Bank)',
+                      'Например, открыть счёт в банке',
                       'New milestone (e.g. Open Bangkok Bank account)'
                     )}
                     value={newTaskTitle}
@@ -347,9 +347,9 @@ export default function RelocationHub({
                       }
                       className="flex-1 px-2.5 py-1.5 bg-white border border-[#14171A]/[0.12] rounded-lg text-[#14171A] outline-none"
                     >
-                      <option value="visa">{t('Виза и ВНЖ', 'Visa')}</option>
-                      <option value="housing">{t('Жильё и TM30', 'Housing')}</option>
-                      <option value="schools">{t('Школы и сад', 'Schools')}</option>
+                      <option value="visa">{t('Визы и вид на жительство', 'Visa')}</option>
+                      <option value="housing">{t('Жильё и регистрация', 'Housing')}</option>
+                      <option value="schools">{t('Школы и детские сады', 'Schools')}</option>
                       <option value="banking">{t('Банки и счета', 'Banking')}</option>
                       <option value="healthcare">{t('Медицина', 'Healthcare')}</option>
                       <option value="arrival">{t('Прилёт', 'Arrival')}</option>
@@ -433,7 +433,7 @@ export default function RelocationHub({
                 </span>
                 <p className="text-[#5E666E] leading-relaxed">
                   {t(
-                    'В разделе «Сервисы» можно заказать сопровождение визового юриста или юриста по недвижимости. Оплата защищена.',
+                    'В разделе «Услуги» можно оставить заявку на консультацию по визам или недвижимости. До заказа уточните стоимость и условия.',
                     'Book vetted visa agents and real-estate attorneys directly inside Services with Payment Protection.'
                   )}
                 </p>
@@ -443,7 +443,7 @@ export default function RelocationHub({
                     onClick={onOpenLegalServices}
                     className="inline-flex items-center gap-1 font-semibold text-[#0F4C4C] hover:underline cursor-pointer"
                   >
-                    <span>{t('Перейти к юристам и визам', 'Open Legal & Visa Services')}</span>
+                    <span>{t('Услуги по визам и юридическая помощь', 'Open Legal & Visa Services')}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 )}
@@ -456,18 +456,18 @@ export default function RelocationHub({
           <div className="bg-[#FAF8F4] px-6 py-4 border-b border-[#14171A]/[0.08] flex items-center justify-between gap-4">
             <div>
               <h3 className="text-subhead text-[#14171A]">
-                {t(`Консультант по переезду: ${destinationName}`, `${destinationName} Relocation Advisor`)}
+                {t(`ИИ-помощник по переезду · ${destinationName}`, `${destinationName} Relocation Advisor`)}
               </h3>
               <p className="text-xs text-[#5E666E] mt-0.5">
                 {t(
-                  'Актуальные правила по визам, школам, банкам и оформлению недвижимости',
+                  'Ответы о визах, школах, банках и недвижимости. Важные сведения сверяйте с официальными источниками.',
                   'Grounded immigration, school, and property regulations'
                 )}
               </p>
             </div>
             <span className="text-xs text-[#0F4C4C] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">
               <Globe className="w-3.5 h-3.5 text-[#C89B3C]" />
-              <span>{t('С поиском источников', 'Search grounded')}</span>
+              <span>{t('Поиск по источникам', 'Search grounded')}</span>
             </span>
           </div>
 
@@ -526,7 +526,7 @@ export default function RelocationHub({
                 </div>
                 <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] px-4 py-3 rounded-2xl text-xs text-[#5E666E]">
                   {t(
-                    'Сверяемся с актуальными правилами…',
+                    'Готовим ответ…',
                     'Checking immigration rules and local sources...'
                   )}
                 </div>
@@ -553,7 +553,7 @@ export default function RelocationHub({
             <input
               type="text"
               placeholder={t(
-                `Спросите про визы, школы, банки или TM30`,
+                `Задайте вопрос о визах, жилье, школах или банках`,
                 `Ask about ${destinationName} visas, schools, or TM30 filing...`
               )}
               value={chatInput}

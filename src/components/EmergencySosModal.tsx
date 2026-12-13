@@ -41,15 +41,15 @@ interface EmergencySosModalProps {
 function getCategoryLabel(cat: EmergencyCategory, lang: AppLang): string {
   const map: Record<EmergencyCategory, { ru: string; en: string }> = {
     medical: {
-      ru: 'Медицина и сопровождение в больницу',
+      ru: 'Медицинская помощь и сопровождение в больницу',
       en: 'Medical / Hospital Liaison',
     },
     legal: {
-      ru: 'Юрист, полиция, иммиграция',
+      ru: 'Помощь юриста, вопросы с полицией или миграционной службой',
       en: 'Legal / Police / Immigration',
     },
     property_emergency: {
-      ru: 'Авария дома: свет, вода, кондиционер',
+      ru: 'Проблемы с электричеством, водой или кондиционером',
       en: 'Villa / Condo Emergency (Power, Water, AC)',
     },
     airport_crisis: {
@@ -57,7 +57,7 @@ function getCategoryLabel(cat: EmergencyCategory, lang: AppLang): string {
       en: 'Airport / Visa Border Issue',
     },
     general_sos: {
-      ru: 'Срочная координация на месте',
+      ru: 'Другая срочная помощь',
       en: 'General Urgent Coordination',
     },
   };
@@ -199,9 +199,9 @@ export default function EmergencySosModal({
                       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5E666E] pt-1 border-t border-[#14171A]/[0.06]">
                         <span>
                           {req.assignedStaffName
-                            ? t(`Назначен: ${req.assignedStaffName}`, `Assigned: ${req.assignedStaffName}`)
+                            ? t(`Ваш координатор: ${req.assignedStaffName}`, `Assigned: ${req.assignedStaffName}`)
                             : t(
-                                `Передано дежурному · ответ до ${req.slaTargetMinutes} мин`,
+                                `Обращение принято. Ориентировочное время ответа — ${req.slaTargetMinutes} мин`,
                                 `Routing to ${destinationName} Duty Lead (${req.slaTargetMinutes}m SLA)`
                               )}
                         </span>
@@ -230,7 +230,7 @@ export default function EmergencySosModal({
                   <CheckCircle className="w-5 h-5 text-[#157F56] shrink-0" />
                   <span>
                     {t(
-                      `Запрос записан. Если есть угроза жизни, немедленно позвоните в местную экстренную службу.`,
+                      `Обращение отправлено. Если есть угроза жизни, сразу звоните в экстренную службу. Не ждите ответа в чате.`,
                       `Request recorded. For life-threatening emergencies, call local emergency services immediately.`
                     )}
                   </span>
@@ -248,7 +248,7 @@ export default function EmergencySosModal({
                   <ShieldCheck className="w-8 h-8 text-[#0F4C4C] mx-auto" />
                   <h3 className="text-subhead text-[#14171A]">
                     {t(
-                      'Войдите, чтобы оставить заявку команде',
+                      'Войдите, чтобы отправить обращение',
                       'Sign in to send the team a request'
                     )}
                   </h3>
@@ -264,7 +264,7 @@ export default function EmergencySosModal({
                       onClick={onRequireAuth}
                       className="px-5 py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-semibold rounded-md cursor-pointer"
                     >
-                      {t('Войти для заявки', 'Sign in for a request')}
+                      {t('Войти и продолжить', 'Sign in for a request')}
                     </button>
                     <a
                       href={buildAdminWhatsAppUrl(`URGENT SOS (${destinationName}): Please contact me immediately.`)}
@@ -282,7 +282,7 @@ export default function EmergencySosModal({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-[#5E666E] block mb-1">
-                        {t('Тип ситуации', 'Incident Type')}
+                        {t('Какая помощь нужна?', 'Incident Type')}
                       </label>
                       <select
                         value={category}
@@ -300,7 +300,7 @@ export default function EmergencySosModal({
                     </div>
                     <div>
                       <label className="text-[#5E666E] block mb-1">
-                        {t('Насколько срочно', 'Urgency & Response SLA')}
+                        {t('Насколько срочно?', 'Urgency & Response SLA')}
                       </label>
                       <select
                         value={urgency}
@@ -310,13 +310,13 @@ export default function EmergencySosModal({
                         className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       >
                         <option value="critical">
-                          {t('Очень срочно — позвоним за 10 мин', 'Critical (10-min callback)')}
+                          {t('Очень срочно · желательно в течение 10 минут', 'Critical (10-min callback)')}
                         </option>
                         <option value="high">
-                          {t('Срочно — позвоним за 15 мин', 'High (15-min callback)')}
+                          {t('Срочно · желательно в течение 15 минут', 'High (15-min callback)')}
                         </option>
                         <option value="standard">
-                          {t('Можно подождать — до 30 мин', 'Standard (30-min callback)')}
+                          {t('Могу подождать до 30 минут', 'Standard (30-min callback)')}
                         </option>
                       </select>
                     </div>
@@ -340,13 +340,13 @@ export default function EmergencySosModal({
                     <div>
                       <label className="text-[#5E666E] block mb-1 flex items-center gap-1">
                         <MapPin className="w-3.5 h-3.5" />{' '}
-                        {t('Адрес или название виллы *', 'Exact Location / Villa *')}
+                        {t('Где вы находитесь? *', 'Exact Location / Villa *')}
                       </label>
                       <GooglePlacesSearchInput
                         destinationId={destinationId}
                         required
                         enableGps
-                        placeholder={t('Адрес, вилла или «моё местоположение»', 'Address, villa or “use my location”')}
+                        placeholder={t('Адрес, название отеля или ближайший ориентир', 'Address, villa or “use my location”')}
                         value={locationText}
                         onChange={setLocationText}
                         onSelectPlace={(place) => setLocationText(place.formattedAddress || place.name)}
@@ -358,7 +358,7 @@ export default function EmergencySosModal({
                   <div>
                     <label className="text-[#5E666E] block mb-1">
                       {t(
-                        'Что случилось и чем помочь *',
+                        'Что произошло и какая помощь нужна? *',
                         'What happened & immediate assistance needed *'
                       )}
                     </label>
@@ -367,7 +367,7 @@ export default function EmergencySosModal({
                       rows={3}
                       maxLength={1400}
                       placeholder={t(
-                        `Коротко опишите ситуацию: симптомы, вопрос с полицией или договором, авария дома`,
+                        `Коротко опишите, что случилось. Не указывайте паспортные данные и реквизиты карты.`,
                         `Describe situation for ${userName || 'our team'} (symptoms, police/lease issue, or urgent villa failure)...`
                       )}
                       value={description}
@@ -380,7 +380,7 @@ export default function EmergencySosModal({
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="text-[#5E666E] inline-flex items-center gap-1.5">
                         <Clock className="w-3.5 h-3.5 text-[#C53030]" />
-                        {t('Заявка не вызывает экстренные службы','Requests do not dispatch emergency services')}
+                        {t('Обращение получит наша команда. Чтобы вызвать скорую, полицию или пожарных, позвоните им напрямую.','Requests do not dispatch emergency services')}
                       </span>
                       <a
                         href={buildAdminWhatsAppUrl(

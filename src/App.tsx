@@ -35,7 +35,9 @@ import {
 import { describeSignInError } from './domain/authMessages';
 import { User, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 
-import { auth, googleProvider } from './firebase';
+import { collection, onSnapshot } from 'firebase/firestore';
+import type {ProjectLink} from './services/projectLinks';
+import { auth, db, googleProvider } from './firebase';
 import {
   checkCatalogSeeded,
   seedProductionCatalog,
@@ -172,6 +174,7 @@ import {
   AdminKycReviewItem,
 } from './types';
 
+const IslandLibrary = lazy(() => import('./components/IslandLibrary'));
 const OnboardingQuiz = lazy(() => import('./components/OnboardingQuiz'));
 import FirstScreenConcierge, {
   QuickActionTarget,
@@ -380,6 +383,7 @@ function AppContent() {
   const [linkedBookingIdForOrder, setLinkedBookingIdForOrder] = useState<string | null>(null);
 
   const [activeRole, setActiveRole] = useState<PlatformRole>(initialParams.role);
+  const [reading,setReading]=useState(()=>new URLSearchParams(window.location.search).has('read'))
   const [activeTab, setActiveTab] = useState<AppTab>(initialParams.tab);
   const lastPageKeyRef = useRef<string | null>(null);
   const lastFilterSigRef = useRef('');
@@ -905,9 +909,9 @@ function AppContent() {
     discountAmount?: number;
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified || !profile) {
-      if (firebaseUser?.emailVerified) throw new Error(t('Профиль загружается. Повторите через несколько секунд.', 'Profile loading. Try again in a few seconds.'));
+      if (firebaseUser?.emailVerified) throw new Error(t('Загружаем профиль. Попробуйте ещё раз через несколько секунд.', 'Profile loading. Try again in a few seconds.'));
       await handleSignIn();
-      throw new Error(t('Заказ не создан. Войдите и подтвердите почту.', 'Order not created. Sign in and verify your email.'));
+      throw new Error(t('Чтобы оформить заказ, войдите в аккаунт и подтвердите адрес электронной почты.', 'Order not created. Sign in and verify your email.'));
     }
     setBookingLoading(params.stay.id);
     try {
@@ -965,9 +969,9 @@ function AppContent() {
     discountAmount?: number;
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified || !profile) {
-      if (firebaseUser?.emailVerified) throw new Error(t('Профиль загружается. Повторите через несколько секунд.', 'Profile loading. Try again in a few seconds.'));
+      if (firebaseUser?.emailVerified) throw new Error(t('Загружаем профиль. Попробуйте ещё раз через несколько секунд.', 'Profile loading. Try again in a few seconds.'));
       await handleSignIn();
-      throw new Error(t('Заказ не создан. Войдите и подтвердите почту.', 'Order not created. Sign in and verify your email.'));
+      throw new Error(t('Чтобы оформить заказ, войдите в аккаунт и подтвердите адрес электронной почты.', 'Order not created. Sign in and verify your email.'));
     }
     setCharterBookingLoading(params.charter.id);
     try {
@@ -1010,9 +1014,9 @@ function AppContent() {
     receiptNumber?: string;
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified || !profile) {
-      if (firebaseUser?.emailVerified) throw new Error(t('Профиль загружается. Повторите через несколько секунд.', 'Profile loading. Try again in a few seconds.'));
+      if (firebaseUser?.emailVerified) throw new Error(t('Загружаем профиль. Попробуйте ещё раз через несколько секунд.', 'Profile loading. Try again in a few seconds.'));
       await handleSignIn();
-      throw new Error(t('Заказ не создан. Войдите и подтвердите почту.', 'Order not created. Sign in and verify your email.'));
+      throw new Error(t('Чтобы оформить заказ, войдите в аккаунт и подтвердите адрес электронной почты.', 'Order not created. Sign in and verify your email.'));
     }
     setBookingLoading(params.complex.id);
     try {
@@ -1045,7 +1049,7 @@ function AppContent() {
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified || !profile) {
       if (!firebaseUser?.emailVerified) await handleSignIn();
-      throw new Error(t('Заявка не отправлена. Проверьте вход и повторите.', 'Request not sent. Check sign-in and retry.'));
+      throw new Error(t('Не удалось отправить заявку. Проверьте, что вы вошли в аккаунт, и попробуйте ещё раз.', 'Request not sent. Check sign-in and retry.'));
     }
     await createPropertyPurchaseInquiry({
       ...params,
@@ -1063,7 +1067,7 @@ function AppContent() {
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified) {
       await handleSignIn();
-      throw new Error(t("Войдите и повторите сохранение.", "Sign in and save again."));
+      throw new Error(t("Войдите в аккаунт и сохраните изменения ещё раз.", "Sign in and save again."));
     }
     await createPropertyComplex({
       ...params,
@@ -1083,7 +1087,7 @@ function AppContent() {
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified) {
       await handleSignIn();
-      throw new Error(t("Войдите и повторите сохранение.", "Sign in and save again."));
+      throw new Error(t("Войдите в аккаунт и сохраните изменения ещё раз.", "Sign in and save again."));
     }
     await updatePropertyComplex({
       ...params,
@@ -1108,9 +1112,9 @@ function AppContent() {
     discountAmount?: number;
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified || !profile) {
-      if (firebaseUser?.emailVerified) throw new Error(t('Профиль загружается. Повторите через несколько секунд.', 'Profile loading. Try again in a few seconds.'));
+      if (firebaseUser?.emailVerified) throw new Error(t('Загружаем профиль. Попробуйте ещё раз через несколько секунд.', 'Profile loading. Try again in a few seconds.'));
       await handleSignIn();
-      throw new Error(t('Заказ не создан. Войдите и подтвердите почту.', 'Order not created. Sign in and verify your email.'));
+      throw new Error(t('Чтобы оформить заказ, войдите в аккаунт и подтвердите адрес электронной почты.', 'Order not created. Sign in and verify your email.'));
     }
     setCharterBookingLoading(params.offering.id);
     try {
@@ -1159,7 +1163,7 @@ function AppContent() {
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified) {
       await handleSignIn();
-      throw new Error(t("Запрос не отправлен. Войдите и повторите.", "Request not sent. Sign in and try again."));
+      throw new Error(t("Войдите в аккаунт и отправьте запрос ещё раз.", "Request not sent. Sign in and try again."));
     }
     const current = profile?.userId === firebaseUser.uid ? profile : null;
     await createEmergencyRequest({
@@ -1210,9 +1214,9 @@ function AppContent() {
     discountAmount?: number;
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified || !profile) {
-      if (firebaseUser?.emailVerified) throw new Error(t('Профиль загружается. Повторите через несколько секунд.', 'Profile loading. Try again in a few seconds.'));
+      if (firebaseUser?.emailVerified) throw new Error(t('Загружаем профиль. Попробуйте ещё раз через несколько секунд.', 'Profile loading. Try again in a few seconds.'));
       await handleSignIn();
-      throw new Error(t('Заказ не создан. Войдите и подтвердите почту.', 'Order not created. Sign in and verify your email.'));
+      throw new Error(t('Чтобы оформить заказ, войдите в аккаунт и подтвердите адрес электронной почты.', 'Order not created. Sign in and verify your email.'));
     }
     setServiceLoading(true);
     try {
@@ -1261,7 +1265,7 @@ function AppContent() {
   };
 
   const handleCompleteTicket = async (ticket: ServiceTicket) => {
-    if (!firebaseUser || !firebaseUser.emailVerified) throw new Error(t('Войдите и подтвердите почту.', 'Sign in and verify your email.'));
+    if (!firebaseUser || !firebaseUser.emailVerified) throw new Error(t('Войдите в аккаунт и подтвердите адрес электронной почты.', 'Sign in and verify your email.'));
     const matchingInvoice = invoices.find((inv) => inv.referenceId === ticket.id);
     await completeServiceOrderAndReleaseEscrow({
       ticket,
@@ -1273,7 +1277,7 @@ function AppContent() {
   };
 
   const handleReleaseBookingEscrow = async (booking: BookingRecord) => {
-    if (!firebaseUser || !firebaseUser.emailVerified) throw new Error(t('Войдите и подтвердите почту.', 'Sign in and verify your email.'));
+    if (!firebaseUser || !firebaseUser.emailVerified) throw new Error(t('Войдите в аккаунт и подтвердите адрес электронной почты.', 'Sign in and verify your email.'));
     const matchingInvoice = invoices.find((inv) => inv.referenceId === booking.id);
     await releaseBookingEscrow(booking, matchingInvoice, firebaseUser.uid, isAdmin);
     await loadWorkspaceData(firebaseUser, activeDestinationId);
@@ -1285,7 +1289,7 @@ function AppContent() {
     paymentReference: string;
     receiptNumber: string;
   }) => {
-    if (!firebaseUser || !firebaseUser.emailVerified) throw new Error(t('Войдите и подтвердите почту.', 'Sign in and verify your email.'));
+    if (!firebaseUser || !firebaseUser.emailVerified) throw new Error(t('Войдите в аккаунт и подтвердите адрес электронной почты.', 'Sign in and verify your email.'));
     await settleUnpaidInvoice({
       ...params,
       actingUid: firebaseUser.uid,
@@ -1295,13 +1299,13 @@ function AppContent() {
 
   const requestRefundReference = (invoice?: Invoice) => {
     if (invoice?.status !== 'escrow' || !offlinePayment(invoice.paymentMethod)) return;
-    if (!isAdmin) throw new Error(t('Обратитесь к администратору для возврата.', 'Contact the administrator for a refund.'));
+    if (!isAdmin) throw new Error(t('Чтобы оформить возврат, обратитесь к администратору.', 'Contact the administrator for a refund.'));
     const reference = window.prompt(t(
-      'Укажите номер фактически выполненного возврата. Эта запись не переводит деньги.',
+      'Укажите номер операции из банковской выписки. Запись подтвердит уже выполненный возврат. Деньги повторно не спишутся.',
       'Enter the reference of a completed refund. Recording it does not transfer money.'
     ))?.trim();
     if (!reference || !/^[A-Za-z0-9 ./_:-]{4,128}$/.test(reference)) {
-      throw new Error(t('Возврат не записан. Нужен номер из 4–128 символов.', 'Refund not recorded. A reference of 4–128 characters is required.'));
+      throw new Error(t('Не удалось сохранить возврат. Укажите номер операции длиной от 4 до 128 символов.', 'Refund not recorded. A reference of 4–128 characters is required.'));
     }
     return reference;
   };
@@ -1311,7 +1315,7 @@ function AppContent() {
     invoice?: Invoice;
     reason?: string;
   }) => {
-    if (!firebaseUser || !firebaseUser.emailVerified) throw new Error(t('Войдите и подтвердите почту.', 'Sign in and verify your email.'));
+    if (!firebaseUser || !firebaseUser.emailVerified) throw new Error(t('Войдите в аккаунт и подтвердите адрес электронной почты.', 'Sign in and verify your email.'));
     const matchingInvoice =
       params.invoice || invoices.find((inv) => inv.referenceId === params.booking.id);
     await cancelBookingAndProcessRefund({
@@ -1329,7 +1333,7 @@ function AppContent() {
     invoice: Invoice;
     nextStatus: 'paid' | 'refunded';
   }) => {
-    if (!firebaseUser || !firebaseUser.emailVerified) throw new Error(t('Войдите и подтвердите почту.', 'Sign in and verify your email.'));
+    if (!firebaseUser || !firebaseUser.emailVerified) throw new Error(t('Войдите в аккаунт и подтвердите адрес электронной почты.', 'Sign in and verify your email.'));
     await issueInvoiceRefundOrRelease({
       invoice: params.invoice,
       nextStatus: params.nextStatus,
@@ -1350,7 +1354,7 @@ function AppContent() {
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified || !profile) {
       if (!firebaseUser?.emailVerified) await handleSignIn();
-      throw new Error(t('Заявка не отправлена. Проверьте вход и повторите.', 'Request not sent. Check sign-in and retry.'));
+      throw new Error(t('Не удалось отправить заявку. Проверьте, что вы вошли в аккаунт, и попробуйте ещё раз.', 'Request not sent. Check sign-in and retry.'));
     }
     await createInvestmentInquiry({
       ...params,
@@ -1509,7 +1513,7 @@ function AppContent() {
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified) {
       await handleSignIn();
-      throw new Error(t('Заявка не отправлена. Войдите, подтвердите почту и повторите отправку.', 'Enquiry not sent. Sign in, verify your email and submit again.'));
+      throw new Error(t('Чтобы отправить заявку, войдите в аккаунт и подтвердите адрес электронной почты.', 'Enquiry not sent. Sign in, verify your email and submit again.'));
     }
     const current = profile?.userId === firebaseUser.uid ? profile : null;
     await createCustomerEnquiry({
@@ -1654,7 +1658,15 @@ function AppContent() {
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
 
+  const [guideLinks,setGuideLinks] = useState<Record<string,ProjectLink>>({});
+  useEffect(() => {
+    if(activeDestinationId !== 'phuket') { setGuideLinks({}); return; }
+    return onSnapshot(collection(db,'projectLinks'), snapshot => {
+      setGuideLinks(Object.fromEntries(snapshot.docs.map(d=>[d.id,d.data() as ProjectLink])));
+    }, () => setGuideLinks({}));
+  },[activeDestinationId]);
   const market = useMemo(() => {
+    const completed = new Set(Object.values<ProjectLink>(guideLinks).filter(link=>link.completed).map(link=>link.propertyId));
     const published = (r: {destinationId: string; approvalStatus: string}) =>
       r.destinationId === activeDestinationId && r.approvalStatus === 'approved';
     const ratings = new Map<string, {sum: number; count: number}>();
@@ -1665,7 +1677,7 @@ function AppContent() {
     }
     const projects = propertyComplexes.filter(published).map(project => {
       const totals = ratings.get(project.id);
-      return {...projectForMarket(project), rating: totals ? totals.sum / totals.count : 0};
+      return {...projectForMarket(project), handoverConfirmed: completed.has(project.id), rating: totals ? totals.sum / totals.count : 0};
     });
     const sales = projects.filter(saleProject);
     const offerings = catalogOfferings.filter(published);
@@ -1677,7 +1689,7 @@ function AppContent() {
     const cars = fleet.filter(c => c.category === 'car');
     const yachts = fleet.filter(c => c.category === 'yacht');
     return {projects, sales, tours, services, providers, fleet, cars, yachts};
-  }, [propertyComplexes, catalogOfferings, catalogVerticals, charters, serviceProviders, activeDestinationId, reviews]);
+  }, [propertyComplexes, catalogOfferings, catalogVerticals, charters, serviceProviders, activeDestinationId, reviews, guideLinks]);
 
   const searchSources = useMemo<SearchSources>(() => ({
     verticals: catalogVerticals,
@@ -1974,7 +1986,7 @@ function AppContent() {
         </h2>
         <p className="text-sm text-[#5E666E] mt-1">
           {t(
-            'Собираем виллы, яхты и сервисы — это займёт пару секунд…',
+            'Загружаем предложения…',
             'Loading residences, yachts, and on-island specialists...'
           )}
         </p>
@@ -2043,7 +2055,7 @@ function AppContent() {
         `${activeDestinationName} · No listings have been published here yet.`
       )}</p>
       {isAdmin && <p className="mt-2">{t(
-        'Проверьте направление, категорию и статус модерации в кабинете администратора.',
+        'В кабинете администратора проверьте регион, категорию и статус проверки.',
         'Check the destination, category and approval status in your admin workspace.'
       )}</p>}
       <button type="button" className="mt-2 min-h-11 rounded-xl bg-teal-900 px-4 font-medium text-white"
@@ -2143,19 +2155,19 @@ function AppContent() {
                                 const ruFallback: Record<string, { title: string; desc: string }> = {
                                   sea_programs: {
                                     title: 'Морские прогулки, яхты и катамараны',
-                                    desc: 'Приватные чартеры, катамараны и острова Пхи-Пхи',
+                                    desc: 'Аренда яхт и катамаранов, поездки на острова Пхи-Пхи',
                                   },
                                   shows_events: {
                                     title: 'Шоу, билеты и пляжные клубы',
-                                    desc: 'VIP-места на шоу, муай-тай и пляжные клубы',
+                                    desc: 'Билеты на шоу и бои муай-тай, отдых в пляжных клубах',
                                   },
                                   food_culture: {
-                                    title: 'Гастрономия, шеф-повар и культура',
-                                    desc: 'Шеф на виллу, гастро-туры и мастер-классы',
+                                    title: 'Кухня и культура',
+                                    desc: 'Ужин с шеф-поваром на вилле, гастротуры и мастер-классы',
                                   },
                                   wellness_nature: {
-                                    title: 'Велнес, гольф и заповедная природа',
-                                    desc: 'Заповедники слонов, гольф и спа с выездом',
+                                    title: 'Спа, гольф и природа',
+                                    desc: 'Поездки в заповедники, гольф и спа на дому',
                                   },
                                 };
                                 const fb = ruFallback[v.id] || ruFallback[v.slug];
@@ -2225,7 +2237,7 @@ function AppContent() {
                                 }}
                                 className="w-full px-3 py-2 rounded-xl text-left font-semibold text-[#0F4C4C] hover:bg-[#0F4C4C]/[0.06] transition-colors cursor-pointer"
                               >
-                                {t('Все сервисы и команда →', 'All Island Services & Crew →')}
+                                {t('Все услуги →', 'All Island Services & Crew →')}
                               </button>
                             </div>
                           )}
@@ -2244,7 +2256,7 @@ function AppContent() {
               <button
                 type="button"
                 onClick={() => setBundleDrawerOpen(true)}
-                aria-label={t('Открыть единый маршрут поездки', 'Open Trip Bundle Bag')}
+                aria-label={t('Открыть план поездки', 'Open Trip Bundle Bag')}
                 className={`relative inline-flex items-center justify-center min-h-11 min-w-11 gap-2 px-3 py-2 rounded-full border text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
                   bundleItems.length > 0
                     ? 'bg-[#0F4C4C] text-white border-[#0F4C4C] shadow-xs hover:bg-[#0B3A3A]'
@@ -2333,7 +2345,7 @@ function AppContent() {
                         <div className="text-[11px] text-[#5E666E] break-words">
                           {isAuthenticated
                             ? `${firebaseUser?.email}${isAdmin ? ' · Admin' : ''}`
-                            : t('Войдите, чтобы видеть брони и заявки', 'Sign in for bookings & My Hub')}
+                            : t('Войдите, чтобы увидеть свои бронирования и заявки', 'Sign in for bookings & My Hub')}
                         </div>
                       </div>
                       {isAuthenticated ? (
@@ -2442,8 +2454,8 @@ function AppContent() {
                               <Briefcase className="w-4 h-4 text-[#0F4C4C]" strokeWidth={1.6} />
                               <span>
                                 {isAdmin
-                                  ? t('Админ-панель и операции', 'Admin & Operations OS')
-                                  : t('Кабинет партнёра / владельца', 'Owner & Partner Portal')}
+                                  ? t('Панель администратора', 'Admin & Operations OS')
+                                  : t('Кабинет партнёра или владельца', 'Owner & Partner Portal')}
                               </span>
                             </span>
                           </button>
@@ -2479,7 +2491,7 @@ function AppContent() {
                         }`}
                       >
                         <Briefcase className="w-4 h-4 text-[#C89B3C]" strokeWidth={1.6} />
-                        <span>{t('Стать партнёром (жильё / сервисы)', 'Become a Partner')}</span>
+                        <span>{t('Стать партнёром', 'Become a Partner')}</span>
                       </button>
 
                       <button
@@ -2563,7 +2575,7 @@ function AppContent() {
                       {hasOperatorOrPartnerAccess && (
                         <div className="space-y-1.5">
                           <span className="text-[11px] font-semibold text-[#5E666E] block">
-                            {t('Режим просмотра (роль)', 'View perspective')}
+                            {t('Выберите роль', 'View perspective')}
                           </span>
                           <div className="flex flex-wrap gap-1">
                             {perspectiveRoles.map((role) => {
@@ -2680,7 +2692,7 @@ function AppContent() {
               <span className="text-[#14171A]">
                 {purgeNote ??
                   t(
-                    'Перед внесением реальных данных уберите демонстрационные объекты. Ваши собственные записи удалены не будут.',
+                    'Перед запуском удалите примеры из каталога. Все добавленные вами записи сохранятся.',
                     'Before entering real data, remove the demo objects. Records you added yourself are kept.'
                   )}
               </span>
@@ -2702,7 +2714,7 @@ function AppContent() {
               <span className="text-[#14171A]">
                 {migrationNote ??
                   t(
-                    `Старых записей аренды и инвестиций: ${stays.length + investmentProperties.length}. Их можно перенести в единую модель проектов.`,
+                    `Записей в прежних разделах аренды и покупки: ${stays.length + investmentProperties.length}. Их можно перенести в общий каталог недвижимости.`,
                     `${stays.length + investmentProperties.length} legacy stay and investment records can be moved into the unified project model.`
                   )}
               </span>
@@ -2713,7 +2725,7 @@ function AppContent() {
                   onClick={handleMigrateLegacy}
                   className="px-4 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-lg shrink-0 cursor-pointer transition-colors disabled:opacity-50"
                 >
-                  {migratingLegacy ? t('Переношу…', 'Migrating…') : t('Перенести в единую модель', 'Migrate to unified model')}
+                  {migratingLegacy ? t('Переношу…', 'Migrating…') : t('Перенести в общий каталог', 'Migrate to unified model')}
                 </button>
               )}
             </div>
@@ -2721,11 +2733,26 @@ function AppContent() {
         )}
 
         {/* MAIN VIEWPORT */}
-        <GuideContact.Provider value={{authenticated:isAuthenticated,signIn:handleSignIn,send:handleCreateEnquiry}}><ShelfProvider><main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 py-3 md:py-9 w-full">
+        <GuideContact.Provider value={{authenticated:isAuthenticated,signIn:handleSignIn,send:handleCreateEnquiry,
+          linkedProject: id => {
+            const link = guideLinks[id];
+            return link && market.projects.some(p=>p.id===link.propertyId) ? link : undefined;
+          },
+          openProject: pid => {setActiveTab('stays');setRealEstateView('projects');setActiveProjectId(pid);window.scrollTo(0,0);}}}><ShelfProvider><main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 py-3 md:py-9 w-full">
+          {activeDestinationId==='phuket' && (reading || (activeTab==='consoles'&&isAdmin&&activeRole==='admin')) &&
+            <Suspense fallback={<p>Загружаем гиды…</p>}>
+              <IslandLibrary key={JSON.stringify([liveUid,reading])} uid={liveUid} editor={!reading} login={handleSignIn} close={()=>{
+                const url=new URL(location.href)
+                url.searchParams.delete('read')
+                history.replaceState(history.state,'',url)
+                setReading(false)
+              }}/>
+            </Suspense>}
           {(activeTab==='services'||activeTab==='experiences')&&<a className="block w-fit mb-3 text-sm text-teal-900 underline py-2" href={'?tab='+activeTab+'&lang='+lang+(demo?'':'&demo=1')}>{demo?t('Вернуться к предложениям поставщиков','Return to supplier offers'):t('Посмотреть демокаталог','Explore demo catalog')}</a>}
            {['stays','services','experiences','investments','situations','transport','mobility','home'].includes(activeTab)&&(
             <aside aria-label={t('Связь с командой','Contact the team')} className="mb-2 sm:mb-4 flex flex-wrap items-center justify-between gap-x-1 sm:gap-x-3 rounded-2xl bg-teal-950 px-2 sm:px-4 text-xs sm:text-sm text-white">
-              <button type="button" className="font-bold min-h-11 px-2 text-red-100" onClick={()=>setShowSosModal(true)}>SOS</button>
+              {activeDestinationId==='phuket'&&<button type="button" className="min-h-11 font-semibold px-2" onClick={()=>{const url=new URL(location.href);url.searchParams.set('read','all');history.replaceState(history.state,'',url);setReading(true)}}>{t('Гиды по Пхукету','Phuket guides · RU')}</button>}
+              <button type="button" className="font-bold min-h-11 px-2 text-red-100"  onClick={()=>setShowSosModal(true)}>SOS</button>
               <a className="inline-flex items-center gap-2 min-h-11 font-medium" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)} target="_blank" rel="noopener noreferrer"><MessageCircle size={17}/>{t('Написать нам','Contact us')}</a>
               <button type="button" className="min-h-11 underline underline-offset-4" onClick={()=>{setActiveTab('situations');setSituationCategoryFilter('emergency_24_7');window.scrollTo(0,0)}}>{t('Особые ситуации','Special assistance')} →</button>
             </aside>
@@ -2787,7 +2814,7 @@ function AppContent() {
 
           {liveUid && !queueReady && (
             <div role="status" className="p-3 text-center">
-              {t('Заявки синхронизируются. Список может быть неполным.', 'Syncing enquiries. The list may be incomplete.')}
+              {t('Обновляем список. Пока в нём могут быть не все заявки.', 'Syncing enquiries. The list may be incomplete.')}
               <button className="ml-3 underline" onClick={() => setQueueRetry(n => n + 1)}>
                 {t('Обновить', 'Refresh')}
               </button>
@@ -2827,14 +2854,7 @@ function AppContent() {
                         activeDestination={activeDestination}
                         destinations={destinations}
                         onDestinationSelect={handleDestinationSwitch}
-                        staffCountLabel={
-                          activeDestinationId === 'phuket'
-                            ? t('Команда на месте', 'Local team on site')
-                            : t(
-                                `${staffRoster.filter((s) => s.destinationId === activeDestinationId).length || 5}+ местных служб`,
-                                `${staffRoster.filter((s) => s.destinationId === activeDestinationId).length || 5}+ on-island desks`
-                              )
-                        }
+                        staffCountLabel={t('Поможем с выбором', 'Here to help')}
                         onSelectRole={(role) => handleRoleSwitch(role, true)}
                         onNavigateAction={handleNavigateQuickAction}
                         onOpenQuiz={() => setShowQuiz(true)}
@@ -3192,7 +3212,7 @@ function AppContent() {
                       </h1>
                       <p className="text-sm text-[#5E666E] max-w-md mx-auto leading-relaxed">
                         {t(
-                          'Здесь собраны ваши брони, трансферы, избранное, документы для визы и заявки. Всё в одном месте.',
+                          'В личном кабинете можно проверить статус заявки, посмотреть бронирования и найти сохранённые предложения.',
                           'Manage your active stays, airport transfers, saved homes, visa checklist, and support requests in one place.'
                         )}
                       </p>
@@ -3400,7 +3420,7 @@ function AppContent() {
                 </div>
                 <p className="text-xs text-[#5E666E] mt-1.5 leading-relaxed max-w-sm">
                   {t(
-                    'Жильё, сервисы, впечатления и покупка недвижимости за рубежом. Наша команда работает на месте и на связи.',
+                    'Поможем снять или купить жильё, найти местных специалистов и спланировать отдых.',
                     'Managed living, curated stays, home care, private charters, and real estate advisory abroad — backed by our on-island team.'
                   )}
                 </p>
@@ -3415,7 +3435,7 @@ function AppContent() {
                 </span>
                 <span className="text-[11px] font-semibold text-[#157F56] bg-[#ECF7F2] border border-[#157F56]/20 rounded-lg px-2.5 py-1.5 inline-flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>{t('Команда на месте · Бронь подтверждаем вручную', 'On-island team · Bookings confirmed by hand')}</span>
+                  <span>{t('По вопросам бронирования напишите нашей команде', 'On-island team · Bookings confirmed by hand')}</span>
                 </span>
               </div>
             </div>
@@ -3423,7 +3443,7 @@ function AppContent() {
             {/* Col 2: Marketplaces */}
             <div className="lg:col-span-3 space-y-2.5">
               <div className="font-display font-bold text-xs uppercase tracking-wider text-[#14171A]">
-                {t('Маркетплейсы', 'Marketplaces')}
+                {t('Разделы каталога', 'Marketplaces')}
               </div>
               <ul className="space-y-2">
                 {[
@@ -3489,7 +3509,7 @@ function AppContent() {
                     onClick={() => setShowQuiz(true)}
                     className="hover:text-[#0F4C4C] transition-colors cursor-pointer text-left"
                   >
-                    {t('Подбор плана за минуту', '1-Min Relocation Quiz')}
+                    {t('Составить план переезда', '1-Min Relocation Quiz')}
                   </button>
                 </li>
                 <li>
@@ -3498,7 +3518,7 @@ function AppContent() {
                     onClick={() => setBundleDrawerOpen(true)}
                     className="hover:text-[#0F4C4C] transition-colors cursor-pointer text-left"
                   >
-                    {t('Маршрут поездки (−5%)', 'Trip Bundle (−5%)')}
+                    {t('План поездки', 'Trip itinerary')}
                   </button>
                 </li>
                 <li>
@@ -3590,7 +3610,7 @@ function AppContent() {
               <span>
                 © {new Date().getFullYear()} One-Stop Abroad ·{' '}
                 {t(
-                  'Управляемый маркетплейс недвижимости, сервисов и впечатлений · Карты: Google Maps Platform',
+                  'Недвижимость, услуги и впечатления · Карты Google',
                   'Managed Real Estate, Local Services & Experiences Platform · Location data via Google Maps Platform'
                 )}
               </span>

@@ -792,6 +792,9 @@ export interface DealEntry {
 }
 
 export interface PropertyComplex {
+  /** Public display projection of projectLinks, never user-controlled property metadata. */
+  handoverConfirmed?: boolean;
+  developerId?: string;
   id: string;
   propertyCode?: string;
   listingScope?: ListingScope;

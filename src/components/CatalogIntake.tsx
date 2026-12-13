@@ -83,14 +83,14 @@ export function CatalogIntake({
       </summary>
       <p>
         {t(
-          'Вставьте публичный текст до 12 предложений без контактов и документов. Для шаблона разделяйте записи строкой --- .',
+          'Вставьте описания из открытого каталога, до 12 предложений за раз. Удалите контакты и данные документов. Если используете шаблон, между записями поставьте три дефиса (---) на отдельной строке.',
           'Paste up to 12 public offers without contacts or documents. Separate template entries with a line containing --- .',
         )}
       </p>
       {admin && (
         <p>
           {t(
-            'Кнопка Gemini отправляет текст в Google.',
+            'Если выберете Gemini, текст будет передан в Google.',
             'Gemini sends this text to Google.',
           )}
         </p>
@@ -125,7 +125,7 @@ export function CatalogIntake({
       {!!rows.length && (
         <p>
           {t(
-            'Сверьте с оригиналом. Цены, категории и наличие заполняются вручную.',
+            'Сверьте данные с оригиналом. Укажите цену, категорию и наличие вручную.',
             'Verify against the source. Enter pricing, category and availability manually.',
           )}
         </p>
@@ -150,7 +150,7 @@ export function CatalogIntake({
                 show([]);
               }}
             >
-              {t('Заменить показанные поля', 'Replace previewed fields')}
+              {t('Подставить данные в форму', 'Replace previewed fields')}
             </button>
           )}
         </div>

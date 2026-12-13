@@ -17,63 +17,59 @@ export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSection
   const topVisa = destination?.visas?.[0];
   const condoRule = destination?.ownershipRules?.find((r) => r.assetType === 'condo');
   const villaRule = destination?.ownershipRules?.find((r) => r.assetType === 'villa');
+  const thailand = destination?.flagUrl === 'TH' || destination?.country === 'Thailand';
+  const ownership = thailand
+    ? t(
+        `В Таиланде иностранцам может принадлежать до ${condoRule?.quotaPercent ?? 49}% общей площади квартир в кондоминиуме. Перед покупкой проверьте, осталась ли свободная квота. Для виллы уточните права на землю и условия долгосрочной аренды. При аренде жилья согласуйте с владельцем, кто подаст уведомление TM30. Укажите в договоре сумму залога и условия его возврата.`,
+        `Foreign ownership in a Thai condominium is limited to ${condoRule?.quotaPercent ?? 49}% of the total unit area. Check the remaining quota before buying. For villas, verify land rights and lease terms. When renting, agree who will file TM30 and document the deposit and refund terms.`
+      )
+    : [
+        condoRule?.legalMechanism && t(`Для квартиры — ${condoRule.legalMechanism}.`, `Apartment — ${condoRule.legalMechanism}.`),
+        villaRule?.legalMechanism && t(`Для виллы — ${villaRule.legalMechanism}.`, `Villa — ${villaRule.legalMechanism}.`),
+        t('Перед сделкой проверьте права на жильё и землю с местным юристом. При аренде укажите в договоре сумму залога и условия его возврата.', 'Verify property and land rights with a local lawyer. For rentals, include the deposit and refund terms in the agreement.'),
+      ].filter(Boolean).join(' ');
   const districts = (destination?.neighborhoods || [])
     .slice(0, 4)
-    .map((n) => `${n.name} ($${n.averagePricePerMonth.toLocaleString()}${t('/мес', '/mo avg')})`)
+    .map((n) => t(`${n.name} — в среднем ${n.averagePricePerMonth.toLocaleString('ru-RU')} $ в месяц`, `${n.name} ($${n.averagePricePerMonth.toLocaleString()}/mo avg)`))
     .join(' · ');
 
   const faqs = [
     {
       q: t(
-        `Как безопасно снять жильё на долгий срок или купить недвижимость (${name}, ${country})?`,
+        'Что проверить перед покупкой или арендой жилья?',
         `How do foreigners legally rent long-term housing or buy property in ${name}, ${country}?`
       ),
-      a: t(
-        `В кондоминиумах иностранцам доступна прямая собственность (Freehold) до ${
-          condoRule?.quotaPercent ?? 49
-        }% площади здания (${
-          condoRule?.legalMechanism || 'Freehold Title Deed'
-        }), а виллы с землёй оформляются через регистрируемый долгосрочный лизхолд (${
-          villaRule?.legalMechanism || '30-year registered leasehold'
-        }). При долгосрочной аренде мы оформляем регистрацию TM30, условия депозита фиксируются в договоре.`,
-        `Condominiums allow ${
-          condoRule?.quotaPercent ?? 49
-        }% foreign freehold ownership (${
-          condoRule?.legalMechanism || 'Freehold Title Deed'
-        }), whereas landed villas utilize ${
-          villaRule?.legalMechanism || '30-year registered leasehold'
-        }. Long-stay rentals on One-Stop Abroad include TM30 / local police address registration and refundable deposit protection.`
-      ),
+      a: ownership,
     },
     {
       q: t(
-        `Как заказать встречу в аэропорту, трансфер, авто или яхту (${name})?`,
+        'Что можно заказать до прилёта?',
         `What arrival fast-track, transfer, and mobility options are available upon landing in ${name}?`
       ),
       a: t(
-        'Заранее можно заказать Fast Track — паспортный контроль без очереди (от $85–95), трансфер на Toyota Alphard или Mercedes V-Class (от $40–65), авто с доставкой к вилле и яхту или катамаран с лицензированным экипажем.',
+        'Можно запросить сопровождение Fast Track в аэропорту (примерно 85–95 $), трансфер на Toyota Alphard или Mercedes V-Class (40–65 $), доставку машины к вилле. Для морской прогулки можно арендовать яхту или катамаран с лицензированным экипажем. Цены и доступность уточните до заказа. Fast Track не гарантирует въезд.',
         'Visitors can book airport VIP fast-track immigration escort (from $85–$95), private Alphard/V-Class airport transfers (from $40–$65), insured luxury SUVs delivered to their villa, and licensed crewed yacht charters from local marinas.'
       ),
     },
     {
       q: t(
-        `С какими визами и бытовыми вопросами мы помогаем (${name})?`,
+        'Где проверить условия получения визы?',
         `Which visa pathways and everyday household services are supported in ${name}?`
       ),
       a: [
         topVisa && topVisa.label,
-        t('Уточните сроки, требования и сборы в консульстве.', 'Confirm eligibility, duration and fees with the consulate.'),
+        t('В консульстве уточните, кому подходит виза, какие документы нужны, сколько времени займёт оформление и какой сбор нужно заплатить.', 'Confirm eligibility, duration and fees with the consulate.'),
         policy?.visaSource,
       ].filter(Boolean).join(' '),
     },
     {
-      q: t('Какие правила краткосрочной аренды действуют?', 'What are the short-term rental rules?'),
+      q: t('Можно ли снять жильё на несколько дней?', 'What are the short-term rental rules?'),
       a: !rental || rental.status === 'review'
-        ? t('Уточните разрешение на аренду и минимальный срок у местных властей.',
+        ? t('Уточните у местных властей, разрешена ли краткосрочная аренда и на какой срок можно снять жильё.',
             'Confirm rental permissions and minimum stay with local authorities.')
         : [
-            rental.status === 'prohibited' ? t('Запрещена.', 'Prohibited.') :
-              rental.status === 'licensed' ? t('Нужна лицензия.', 'Licence required.') : t('Есть ограничения.', 'Restrictions apply.'),
+            rental.status === 'prohibited' ? t('Краткосрочная аренда запрещена.', 'Prohibited.') :
+              rental.status === 'licensed' ? t('У арендодателя должна быть лицензия.', 'Licence required.') : t('Есть ограничения.', 'Restrictions apply.'),
             rental.status !== 'prohibited' && rental.minimumNights &&
               t(`Минимум ночей — ${rental.minimumNights}.`, `Minimum nights — ${rental.minimumNights}.`),
             rental.requirements, rental.source,
@@ -81,13 +77,13 @@ export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSection
     },
     {
       q: t(
-        `Какие районы лучше выбрать для жизни и инвестиций (${name})?`,
+        districts ? 'Сколько стоит аренда в разных районах?' : 'Как выбрать район?',
         `What are the top residential and investment districts in ${name}?`
       ),
       a:
         districts ||
         t(
-          'Прибрежные районы с развитой инфраструктурой, международными школами и высокой круглогодичной загрузкой аренды.',
+          'Сравните время в пути до работы, школы, магазинов и клиник. Если планируете сдавать жильё, проверьте, как меняется спрос по сезонам.',
           'Key districts include coastal villa corridors and walkable remote-work neighborhoods vetted for school proximity and local infrastructure.'
         ),
     },
@@ -95,7 +91,7 @@ export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSection
 
   return (
     <section
-      aria-label={t(`Жизнь и законы: ${name}`, `${name} Local Living & Legal Guide`)}
+      aria-label={t(`Жильё и местные правила · ${name}`, `${name} Local Living & Legal Guide`)}
       className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-6 md:p-8 space-y-6 shadow-[0_2px_16px_rgba(20,23,26,0.04)]"
     >
       <div className="border-b border-[#14171A]/[0.08] pb-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -106,14 +102,14 @@ export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSection
           </p>
           <h2 className="text-section text-[#14171A] mt-1">
             {t(
-              `Важные факты о праве, визах и жизни: ${name}`,
+              'Жильё, визы и местные правила',
               `Essential Legal, Mobility & Living Facts for Foreigners in ${name}`
             )}
           </h2>
         </div>
         <span className="text-xs text-[#5E666E] shrink-0">
           {destination?.localizationKeys?.taxLabel || t('Местный налог', 'Local VAT')} ·{' '}
-          {t('Бронь подтверждает команда', 'Bookings confirmed by our team')}
+          {t('Дождитесь подтверждения брони', 'Bookings confirmed by our team')}
         </span>
       </div>
 

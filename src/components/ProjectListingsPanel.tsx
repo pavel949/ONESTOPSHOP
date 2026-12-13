@@ -1,3 +1,4 @@
+import { sameUnit, unitSuggestions } from '../domain/unitRegistry';
 import { hasPublicOffer } from '../domain/projectInventory';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Home } from 'lucide-react';
@@ -28,6 +29,8 @@ export default function ProjectListingsPanel({
   phases,
   buildings,
   physicalUnits,
+  onApproved,
+  onSaleIds,
   phaseFilter,
   buildingFilter,
   uid,
@@ -39,6 +42,8 @@ export default function ProjectListingsPanel({
   phases: ProjectPhase[];
   buildings: ProjectBuilding[];
   physicalUnits: PhysicalUnit[];
+  onApproved?: () => void;
+  onSaleIds?: (ids:string[]) => void;
   phaseFilter: string;
   buildingFilter: string;
   uid?: string;
@@ -58,7 +63,7 @@ export default function ProjectListingsPanel({
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<UnitListing>();
   const [notice, setNotice] = useState('');
-  const conflict = t('Запись изменилась. Сверьте данные и выберите объявление заново.',
+  const conflict = t('Данные изменились. Проверьте их и выберите объявление заново.',
     'The listing changed. Review the latest details and select the listing again.');
   const [removal, setRemoval] = useState<UnitListing | null>(null);
   const [confirmation, setConfirmation] = useState('');
@@ -167,10 +172,24 @@ export default function ProjectListingsPanel({
     if (showForm && editing) editor.current?.focus();
   }, [showForm, editing]);
 
+  const suggestions = useMemo(() => unitSuggestions(physicalUnits, {
+    propertyId: project.id, unitCode: f.unitCode, buildingId: f.buildingId,
+  }), [physicalUnits, project.id, f.unitCode, f.buildingId]);
+  useEffect(() => {
+    onSaleIds?.(approved.filter(u=>u.propertyId===project.id && u.physicalUnitId && u.status==='available' &&
+      u.offers.some(o=>o.mode==='sale' && o.price > 0)).map(u=>u.physicalUnitId!));
+  },[approved,project.id,onSaleIds]);
+
   const rows = useMemo<Row[]>(() => {
+    const registry = new Map(physicalUnits.map(u => [u.id, u]));
+    const linked = approved.filter(unit => {
+      if (!unit.physicalUnitId) return true;
+      const record = registry.get(unit.physicalUnitId);
+      return record?.status === 'available' && sameUnit(record, unit);
+    });
     const list: Row[] = [
       ...physicalUnits.map((unit) => ({ unit })),
-      ...approved.map((unit) => ({ unit, badge: t('от собственника', 'by owner') })),
+      ...linked.map((unit) => ({ unit, badge: t('предложение', 'offer') })),
     ];
     return list.filter(({ unit }) => {
       if (phaseFilter !== 'all' && unit.phaseId !== phaseFilter) return false;
@@ -184,16 +203,16 @@ export default function ProjectListingsPanel({
   const errorText: Record<ListingError, string> = {
     unit_code: t('Укажите номер квартиры.', 'Enter the unit number.'),
     area: t('Укажите площадь от 1 до 100 000 м².', 'Enter an area from 1 to 100,000 m².'),
-    rooms: t('Укажите от 0 до 50 спален и санузлов.', 'Enter 0 to 50 bedrooms and bathrooms.'),
-    price: t('Проверьте цены. Для отключения тарифа укажите 0.', 'Check prices. Use 0 to disable a rate.'),
-    duration: t('Минимальный срок укажите целым числом дней от 1.', 'Enter at least one whole day for the minimum stay.'),
+    rooms: t('Укажите число спален и санузлов. Для каждого поля допустимо от 0 до 50.', 'Enter 0 to 50 bedrooms and bathrooms.'),
+    price: t('Проверьте цены. Чтобы отключить тариф, укажите 0.', 'Check prices. Use 0 to disable a rate.'),
+    duration: t('Укажите срок аренды в целых днях, минимум один день.', 'Enter at least one whole day for the minimum stay.'),
     no_offer: t('Укажите цену продажи или аренды.', 'Enter a sale or rent price.'),
     nightly_not_allowed: t(
-      'Посуточная аренда в этом проекте недоступна: нет подтверждённой лицензии отеля. Оставьте аренду от 30 дней.',
+      'Лицензия отеля не подтверждена. Уберите цену за ночь и укажите условия аренды от 30 дней.',
       'Nightly rental is not available here: no verified hotel licence. Offer rent from 30 days.'
     ),
     tenure_not_allowed: t(
-      'Эта форма владения недоступна иностранцу в этом корпусе. Выберите другую.',
+      'Для иностранного покупателя эта форма владения в данном корпусе недоступна. Выберите другую.',
       'This tenure is not open to a foreigner in this building. Pick another.'
     ),
     floor: t('Проверьте этаж.', 'Check the floor.'),
@@ -201,6 +220,10 @@ export default function ProjectListingsPanel({
 
   const submit = async () => {
     if (!uid || busy || !isAuthenticated || (editing && (editing.propertyId !== project.id || editing.ownerId !== uid))) return;
+    if (!editing && buildings.length > 0 && !building) {
+      setError(t('Укажите корпус квартиры.', 'Select the apartment building.'));
+      return;
+    }
     const input: UnitListingInput = {
       unitCode: f.unitCode,
       floor: f.floor === '' ? undefined : Number(f.floor),
@@ -234,16 +257,16 @@ export default function ProjectListingsPanel({
     } catch (err) {
       if (!scope.active) return;
       if (err instanceof ListingVersionConflict) {
-        setError(t('Объявление уже существует или изменилось. Проверьте список и выберите «Изменить» для нужной версии.',
+        setError(t('Объявление уже есть в списке или его успели изменить. Найдите его и нажмите «Изменить».',
           'The listing already exists or has changed. Check your listings and select Edit on the current version.'));
         await reload();
         return;
       }
       if (err instanceof ListingIdentityConflict) {
-        setError(t('Код занят другим лотом. Укажите уникальный код с корпусом.', 'Another unit uses this code. Include the building in a unique unit code.'));
+        setError(t('Номер уже используется. Проверьте номер квартиры и корпус.', 'Another unit uses this code. Include the building in a unique unit code.'));
         return;
       }
-      setError(t('Не удалось отправить. Попробуйте ещё раз.', 'Could not submit. Try again.'));
+      setError(t('Не удалось отправить объявление. Попробуйте ещё раз.', 'Could not submit. Try again.'));
     } finally {
       setBusy(false);
     }
@@ -268,10 +291,14 @@ export default function ProjectListingsPanel({
     setBusy(true);
     try {
       await moderateListing(project.id, row.id, decision, row);
+      if (scope.active && decision === 'approved') onApproved?.();
       await reload();
     } catch (err) {
-      setNotice(err instanceof ListingVersionConflict ? conflict :
-        t('Решение не подтверждено. Проверьте статус и доступ.', 'Decision not confirmed. Check status and permissions.'));
+      setNotice(err instanceof ListingIdentityConflict ?
+        t('Проверьте корпус, номер, площадь, этаж и статус квартиры. При расхождении отклоните заявку и уточните данные.',
+          'Check the building, unit number, area, floor and availability. Reject conflicting submissions and verify the details.') :
+        err instanceof ListingVersionConflict ? conflict :
+        t('Не удалось сохранить решение. Проверьте статус заявки и права доступа.', 'Decision not confirmed. Check status and permissions.'));
       await reload();
     } finally {
       setBusy(false);
@@ -313,7 +340,7 @@ export default function ProjectListingsPanel({
       {notice && <p role="alert" className="text-sm text-red-800">{notice}</p>}
       {showForm && isAuthenticated && (!isOperator || editing) && (
         <div ref={editor} tabIndex={-1} className="rounded-2xl border border-[#14171A]/[0.1] bg-white p-4 space-y-3">
-          {editing && <p className="text-sm">{t('Изменение объявления. Сохранение вернёт его на проверку.', 'Editing this listing. Saving returns it to review.')}</p>}
+          {editing && <p className="text-sm">{t('После сохранения объявление снова пройдёт проверку.', 'Editing this listing. Saving returns it to review.')}</p>}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {field(t('Номер квартиры', 'Unit number'), 'unitCode', { readOnly: !!editing })}
             {field(t('Этаж', 'Floor'), 'floor')}
@@ -328,9 +355,24 @@ export default function ProjectListingsPanel({
             </label>
             {field(t('Площадь, м²', 'Area, sqm'), 'areaSqm')}
             {field(t('Спален', 'Bedrooms'), 'bedrooms')}
-            {field(t('Ванных', 'Bathrooms'), 'bathrooms')}
+            {field(t('Ванных комнат', 'Bathrooms'), 'bathrooms')}
             {field(t('Вид из окна', 'View'), 'viewType')}
           </div>
+          {!editing && f.unitCode.trim() && (
+            <section className="space-y-2 text-sm">
+              <p role="status">{suggestions.length
+                ? t('Выберите квартиру из списка. Мы заполним характеристики, а вы укажете цены и условия.', 'Choose a unit to fill in its details. Add your own terms below.')
+                : t('Квартира не найдена. После проверки её добавят в реестр.', 'No matches yet. New units are registered only after review.')}</p>
+              {suggestions.map(u => (
+                <button key={u.id} type="button" className="block px-3 min-h-11 border rounded-lg disabled:opacity-60" disabled={u.status !== 'available'}
+                  onClick={() => setF({...f,unitCode:u.unitCode,buildingId:u.buildingId || '',floor:String(u.floor??''),
+                    bedrooms:String(u.bedrooms??''),bathrooms:String(u.bathrooms??''),areaSqm:String(u.areaSqm??''),viewType:u.viewType??''})}>
+                  {[buildings.find(b=>b.id===u.buildingId)?.name, u.unitCode, u.areaSqm && u.areaSqm+t(' м²',' m²'),
+                    u.status !== 'available' && t('Недоступна','Unavailable')].filter(Boolean).join(' · ')}
+                </button>
+              ))}
+            </section>
+          )}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {field(t('Цена продажи, ฿', 'Sale price, ฿'), 'salePrice')}
             <label className="text-xs space-y-1">
@@ -345,7 +387,7 @@ export default function ProjectListingsPanel({
               </select>
             </label>
             {field(t('Аренда в месяц, ฿', 'Rent per month, ฿'), 'pricePerMonth')}
-            {field(t('Минимум дней аренды', 'Minimum days'), 'minStayDays')}
+            {field(t('Минимальный срок аренды в днях', 'Minimum days'), 'minStayDays')}
             {field(t('Цена за ночь, ฿ (только с лицензией)', 'Per night, ฿ (licensed only)'), 'pricePerNight')}
           </div>
           {editing && Number(f.salePrice) > 0 && !tenureOptions.includes(f.tenure) &&
@@ -353,7 +395,7 @@ export default function ProjectListingsPanel({
           {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
           <p className="text-[11px] text-[#5E666E]">
             {t(
-              'Квартира появится после проверки застройщиком или администратором.',
+              'Объявление появится в каталоге, если его одобрит управляющий проектом или администратор.',
               'The apartment goes live after the developer or an admin approves it.'
             )}
           </p>
@@ -365,7 +407,7 @@ export default function ProjectListingsPanel({
 
       {myListings.length > 0 && (
         <div className="rounded-2xl border border-[#14171A]/[0.1] bg-white p-4 space-y-2">
-          <div className="text-sm font-semibold">{t('Мои квартиры здесь', 'My apartments here')}</div>
+          <div className="text-sm font-semibold">{t('Мои объявления в этом комплексе', 'My apartments here')}</div>
           {myListings.map((l) => (
             <div key={l.id} className="space-y-2 text-xs">
               <div className="flex justify-between items-center gap-3">
@@ -390,7 +432,7 @@ export default function ProjectListingsPanel({
                   <p className="break-words">
                     {project.title} · {buildings.find(b => b.id === l.buildingId)?.name ?? l.buildingId} · {l.unitCode}
                   </p>
-                  <p>{t('Все предложения продажи и аренды из этого объявления будут удалены. Отменить удаление нельзя.',
+                  <p>{t('Все предложения о продаже и аренде в этом объявлении будут удалены. Восстановить их нельзя.',
                     'All sale and rental offers in this listing will be deleted. This cannot be undone.')}</p>
                   <label className="block space-y-1">
                     <span>{t('Для подтверждения введите номер квартиры', 'Enter the unit code to confirm')} <b>{l.unitCode}</b></span>
@@ -398,7 +440,7 @@ export default function ProjectListingsPanel({
                       onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }}
                       onChange={event => setConfirmation(event.target.value)} />
                   </label>
-                  {deleteError && <p role="alert">{t('Не удалось подтвердить удаление. Обновите список и проверьте права доступа перед повтором.',
+                  {deleteError && <p role="alert">{t('Не удалось удалить объявление. Обновите список и проверьте права доступа.',
                     'Deletion could not be confirmed. Refresh the list and check your permissions before retrying.')}</p>}
                   <div className="flex flex-wrap gap-3">
                     <button type="button" className="rounded-lg border px-4 py-3 bg-white" onClick={() => selectRemoval(null)}>
@@ -418,10 +460,10 @@ export default function ProjectListingsPanel({
 
       {isOperator && pending.length > 0 && (
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 space-y-2">
-          <div className="text-sm font-semibold">{t('Ждут проверки', 'Waiting for review')}: {pending.length}</div>
+          <div className="text-sm font-semibold">{t('На проверке', 'Waiting for review')}: {pending.length}</div>
           {pending.map((l) => (
             <div key={l.id} className="flex flex-wrap justify-between gap-3 text-xs">
-              <span>{l.unitCode} · {l.areaSqm} {t('м²', 'sqm')} · {priceLine(l)}</span>
+              <span>{buildings.find(b => b.id === l.buildingId)?.name || l.buildingId || '—'} · {l.unitCode} · {l.areaSqm} {t('м²', 'sqm')} · {priceLine(l)} · {physicalUnits.some(u => sameUnit(u,l)) ? t('Существующая квартира','Existing unit') : t('Проверить новую квартиру','Verify new unit')}</span>
               <span className="space-x-3">
                 <button type="button" className="underline cursor-pointer" disabled={busy} onClick={() => void moderate(l, 'approved')}>
                   {t('Одобрить', 'Approve')}

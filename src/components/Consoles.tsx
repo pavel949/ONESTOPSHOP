@@ -542,13 +542,13 @@ Internal statement only. Not a tax receipt or proof of transfer.
         </div>
         <h2 className="text-section text-[#14171A]">
           {t(
-            'Войдите для доступа к кабинету партнёра и операционной панели',
+            'Войдите в кабинет партнёра',
             'Sign in to access Operations & Partner Consoles'
           )}
         </h2>
         <p className="text-sm text-[#5E666E] max-w-lg mx-auto leading-relaxed">
           {t(
-            'Заявки на объекты, бронирования, расчёты с партнёрами, CRM и финансовые отчёты доступны только вашему верифицированному аккаунту.',
+            'Подтвердите адрес электронной почты, чтобы работать с заявками и бронированиями. Доступ к расчётам и отчётам зависит от вашей роли.',
             'Work orders, incoming rental bookings, service payouts, client inquiries, and financial invoices are protected per verified account.'
           )}
         </p>
@@ -578,12 +578,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
     {
       title: t('Маркетплейс и объекты', 'Marketplace & Listings'),
       items: [
-        { id: 'owner', label: t('Владелец и портфель', 'Owner & Portfolio'), icon: Building2 },
-        { id: 'provider', label: t('Сервисный партнёр', 'Service Partner'), icon: Wrench },
+        { id: 'owner', label: t('Объекты владельца', 'Owner & Portfolio'), icon: Building2 },
+        { id: 'provider', label: t('Поставщик услуг', 'Service Partner'), icon: Wrench },
         ...(isAdmin
-          ? [{ id: 'promos' as const, label: t('Промо-менеджер', 'Promo Manager'), badge: activePromosCount, icon: Megaphone }]
+          ? [{ id: 'promos' as const, label: t('Акции и скидки', 'Promo Manager'), badge: activePromosCount, icon: Megaphone }]
           : []),
-        { id: 'verticals', label: isAdmin ? t('Конструктор вертикалей', 'Vertical Builder') : t('Категории каталога', 'Catalog categories'), icon: Layers },
+        { id: 'verticals', label: isAdmin ? t('Настройка разделов', 'Vertical Builder') : t('Категории каталога', 'Catalog categories'), icon: Layers },
       ],
     },
     {
@@ -592,11 +592,11 @@ Internal statement only. Not a tax receipt or proof of transfer.
         ...(isAdmin
           ? [
               { id: 'partners' as const, label: t('CRM партнёров', 'Partner CRM'), badge: pendingPartnersCount, icon: Users },
-              { id: 'commissions' as const, label: t('Комиссии и SLA', 'Commissions & SLA'), badge: pendingBookingsCount, icon: Percent },
+              { id: 'commissions' as const, label: t('Комиссии и сроки ответа', 'Commissions & SLA'), badge: pendingBookingsCount, icon: Percent },
               { id: 'developers' as const, label: t('Застройщики и сделки', 'Developers & Deals'), icon: Building2 },
             ]
           : []),
-        { id: 'crm', label: t('Воронка сделок CRM', 'CRM Pipeline'), icon: Kanban },
+        { id: 'crm', label: t('Сделки в CRM', 'CRM Pipeline'), icon: Kanban },
         { id: 'finance', label: t('Финансы и выплаты', 'Finance & Payouts'), icon: Wallet },
       ],
     },
@@ -710,16 +710,16 @@ Internal statement only. Not a tax receipt or proof of transfer.
           {/* Console Active View Header */}
           <div className="border-b border-[#14171A]/[0.08] pb-5 space-y-1.5">
             <p className="text-xs font-medium text-[#0F4C4C]">
-              {t('Портал партнёров и операций', 'Operations & Partner Portal')} {isAdmin ? t('· Доступ администратора', '· Admin Access') : ''}
+              {t('Управление заказами', 'Operations & Partner Portal')} {isAdmin ? t('· Доступ администратора', '· Admin Access') : ''}
             </p>
             <h2 className="text-section text-[#14171A]">
               {consoleView === 'owner' && t('Кабинет владельца', 'Owner portal')}
-              {consoleView === 'provider' && t('Кабинет сервисного партнёра', 'Service Partner Workspace')}
+              {consoleView === 'provider' && t('Кабинет поставщика услуг', 'Service Partner Workspace')}
               {consoleView === 'dispatch' && t('Диспетчер 24/7 SOS и дежурная команда', '24/7 Emergency Dispatch & 40+ Team')}
-              {consoleView === 'verticals' && t('Конструктор вертикалей каталога', 'Extensible Catalog Vertical Builder')}
+              {consoleView === 'verticals' && t('Настройка разделов каталога', 'Extensible Catalog Vertical Builder')}
               {consoleView === 'partners' && t('CRM партнёров и условия комиссии', 'Partner CRM & Commission Agreements')}
-              {consoleView === 'promos' && t('Промо-менеджер витрины и спецпредложений', 'Storefront Promo & Spotlight Manager')}
-              {consoleView === 'commissions' && t('Реестр комиссий и SLA календарей', 'Commission Ledger & Partner Calendar SLA')}
+              {consoleView === 'promos' && t('Акции и скидки витрины и спецпредложений', 'Storefront Promo & Spotlight Manager')}
+              {consoleView === 'commissions' && t('Комиссии и сроки подтверждения брони', 'Commission Ledger & Partner Calendar SLA')}
               {consoleView === 'developers' && t('Застройщики, сделки и ход строительства', 'Developers, Deals & Construction Progress')}
               {consoleView === 'admin' && t('Модерация, комплаенс и обращения', 'Moderation, Compliance & Inquiries')}
               {consoleView === 'crm' && t('Воронка клиентских сделок', 'Lead Lifecycle Pipeline')}
@@ -728,7 +728,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             <p className="text-sm text-[#5E666E]">
               {consoleView === 'owner' &&
                 t(
-                  'Управляйте объектами, синхронизацией каналов, входящими бронями и заявками на обслуживание.',
+                  'Обновляйте объявления, сверяйте календари и отвечайте на заявки гостей.',
                   'Manage owned properties, channel sync, incoming lease bookings, and maintenance orders.'
                 )}
               {consoleView === 'provider' &&
@@ -738,42 +738,42 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 )}
               {consoleView === 'dispatch' &&
                 t(
-                  'Распределяйте срочные медицинские, юридические и бытовые обращения 24/7 по дежурной команде.',
+                  'Назначайте ответственных за срочные обращения и следите за сроками ответа.',
                   'Route live 24/7 medical, legal, and property SOS tickets to duty leads and manage shift capacity.'
                 )}
               {consoleView === 'verticals' &&
                 t(
-                  'Добавляйте новые вертикали услуг и впечатлений с кастомными полями и ставкой комиссии.',
+                  'Добавляйте разделы услуг и впечатлений. Для каждого раздела можно настроить поля карточки и размер комиссии.',
                   'Add new service & experience verticals dynamically with custom fields and commission rates.'
                 )}
               {consoleView === 'partners' &&
                 t(
-                  'Одобряйте заявки владельцев недвижимости, сервисных компаний и гидов, назначайте уровень верификации и комиссию.',
+                  'Проверяйте заявки собственников, компаний и гидов. Указывайте, какие сведения подтверждены, и устанавливайте комиссию.',
                   'Approve incoming property owner, service provider, and experience applications and assign custom commission rates.'
                 )}
               {consoleView === 'promos' &&
                 t(
-                  'Запускайте hero-промо, выделенные бейджи и сезонные скидки прямо на главную витрину.',
+                  'Настройте баннеры на главной странице, отметки на карточках и сезонные скидки.',
                   'Launch hero spotlights, featured listing pins, and seasonal promo deals directly onto the live storefront.'
                 )}
               {consoleView === 'commissions' &&
                 t(
-                  'Контролируйте распределение комиссий по вертикалям и подтверждайте запросы с внешним календарём в рамках SLA.',
+                  'Проверяйте комиссии по разделам и следите за сроками подтверждения бронирований во внешних календарях.',
                   'Audit vertical commission revenue splits and confirm partner-calendar booking requests within SLA.'
                 )}
               {consoleView === 'admin' &&
                 t(
-                  'Одобряйте новые комплексы, впечатления, сервисы и разбирайте запросы клиентов.',
+                  'Проверяйте предложения перед публикацией и отвечайте на вопросы клиентов.',
                   'Approve newly submitted complexes, experiences, stays, partners, and manage acquisition inquiries.'
                 )}
               {consoleView === 'crm' &&
                 t(
-                  'Ведите клиентов от первого обращения до подписания аренды и инвестиционной сделки.',
+                  'Следите за ходом сделки от первого обращения до подписания договора аренды или покупки.',
                   'Progress client records from initial inquiries to active leases and property investments.'
                 )}
               {consoleView === 'finance' &&
                 t(
-                  'Аудит счетов, комиссий платформы и средств под защитой бронирования.',
+                  'Сверяйте счета, комиссии платформы и суммы, которые пока не перечислены партнёрам.',
                   'Audit live invoices, platform commission take-rates, and protected deposit holdings.'
                 )}
             </p>
@@ -787,7 +787,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 </h3>
                 <p className="text-[#5E666E] mt-1 leading-relaxed">
                   {t(
-                    'Добавьте объект недвижимости, локальный сервис или программу впечатлений. Заявки проходят модерацию перед публикацией на витрине.',
+                    'Разместите жильё, предложите услугу или организуйте экскурсию. Перед публикацией мы проверим заявку.',
                     'Apply to list your property, island service, or tour experience. Submissions enter the Admin approval queue before public launch.'
                   )}
                 </p>
@@ -1143,7 +1143,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         </button>
                         {currentUid && prop.ownerId===currentUid && (
                           <button type="button" className="min-h-11 underline" disabled={propertyBusy} onClick={async()=>{
-                            if (propertyBusy || (prop.approvalStatus!=='rejected' && !confirm(t('Снять объект? Существующие бронирования сохранятся.', 'Withdraw property? Existing reservations remain.')))) return;
+                            if (propertyBusy || (prop.approvalStatus!=='rejected' && !confirm(t('Снять объявление с публикации? Все бронирования сохранятся.', 'Withdraw property? Existing reservations remain.')))) return;
                             setPropertyBusy(true);
                             try {
                               await changePropertyPublication(db,prop,currentUid);
@@ -1167,7 +1167,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 </h3>
                 <p className="text-xs text-[#5E666E] mt-0.5">
                   {t(
-                    'Подтверждайте запросы по внешнему календарю в рамках SLA или фиксируйте заселение.',
+                    'Сверьте даты с внешним календарём и ответьте на запрос. После заселения отметьте заезд.',
                     'Confirm partner-calendar requests within SLA or record check-in.'
                   )}
                 </p>
@@ -1246,8 +1246,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           {bk.calendarOwnership === 'partner_external' && bk.status === 'pending' && !bk.calendarDecision && (
                             <span className="inline-flex items-center gap-1 text-[11px] text-[#A57A22] mt-0.5 font-medium">
                               <Clock className="w-3 h-3" />
-                              {t('SLA-эскалация: подтвердите наличие по внешнему календарю', 'SLA Escalation Active · Confirm partner calendar within window')}
-                              {bk.partnerConfirmationSlaHours ? ` (${bk.partnerConfirmationSlaHours} ${t('ч SLA', 'h SLA')})` : ''}
+                              {t('Проверьте свободные даты во внешнем календаре. Срок ответа', 'SLA Escalation Active · Confirm partner calendar within window')}
+                              {bk.partnerConfirmationSlaHours ? ` (${bk.partnerConfirmationSlaHours} ${t('ч', 'h SLA')})` : ''}
                             </span>
                           )}
                         </div>
@@ -1309,7 +1309,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           {offlineStay && bk.userId!==currentUid && !bk.departedAt && ['escrow','active'].includes(bk.status) &&
                             (bk.stayOwnerId===currentUid || (isAdmin && rentals.some(p=>p.id===bk.stayId&&p.managedByTeam))) && (
                             <button type="button" disabled={!!busyBookingId} className="border rounded p-3" onClick={async()=>{
-                              if(!window.confirm(t('Записать факт визита? Оплата и даты брони не изменятся.','Record visit? Payment and reserved dates stay unchanged.')))return;
+                              if(!window.confirm(t('Отметить визит? Даты бронирования и сумма оплаты останутся прежними.','Record visit? Payment and reserved dates stay unchanged.')))return;
                               setBusyBookingId(bk.id);
                               try{
                                 const r=await fetch('/api/ledger/stay-visit',{method:'POST',headers:{...await offlineHeaders(),'Content-Type':'application/json'},body:JSON.stringify({bookingId:bk.id,action:bk.arrivedAt?'departure':'arrival'})});
@@ -1360,7 +1360,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   </h3>
                   <p className="text-xs text-[#5E666E] mt-0.5">
                     {t(
-                      'Отвечайте гостям напрямую в их личный кабинет личный кабинет.',
+                      'Гости увидят ваши ответы в личном кабинете.',
                       'Respond directly to guests in their My Abroad Hub thread.'
                     )}
                   </p>
@@ -1506,7 +1506,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 </h3>
                 <p className="text-xs text-[#5E666E] mt-0.5">
                   {t(
-                    'Примите оплаченный заказ и отметьте исполнение. Выплату подтверждает клиент или администратор.',
+                    'Примите оплаченный заказ. Когда закончите работу, отметьте заказ как выполненный. Выплату подтвердит клиент или администратор.',
                     'Accept a paid order and mark it delivered. The customer or administrator confirms the payout.'
                   )}
                 </p>
@@ -1515,7 +1515,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               <div className="space-y-3">
                 {providerTickets.length === 0 ? (
                   <p className="text-xs text-[#5E666E] py-8 text-center border border-dashed border-[#14171A]/[0.1] rounded-lg">
-                    {t('Активных заказов по вашему аккаунту пока нет.', 'No active service orders linked to your account yet.')}
+                    {t('У вас пока нет активных заказов.', 'No active service orders linked to your account yet.')}
                   </p>
                 ) : (
                   providerTickets.map((ticket) => (
@@ -1580,11 +1580,11 @@ Internal statement only. Not a tax receipt or proof of transfer.
               <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
                 <div>
                   <h3 className="text-card text-[#14171A]">
-                    {t('Вопросы гостей по вашим сервисам и турам', 'Guest Questions on Your Services & Experiences')}
+                    {t('Вопросы об услугах и турах', 'Guest Questions on Your Services & Experiences')}
                   </h3>
                   <p className="text-xs text-[#5E666E] mt-0.5">
                     {t(
-                      'Отвечайте клиентам напрямую — переписка сохраняется в карточке заказа клиента.',
+                      'Переписка с клиентом сохранится в карточке заказа.',
                       'Reply directly to guests — all messages stay synced in the client enquiry thread.'
                     )}
                   </p>
@@ -2115,14 +2115,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       <ShieldCheck className="w-4 h-4 text-[#0F4C4C]" />
                       <span>
                         {t(
-                          `Очередь проверки KYC и документов (${pendingKycUsers.length})`,
+                          `Проверка личности и документов (${pendingKycUsers.length})`,
                           `Member KYC & Document Verification Queue (${pendingKycUsers.length})`
                         )}
                       </span>
                     </h3>
                     <p className="text-xs text-[#5E666E] mt-0.5">
                       {t(
-                        'Проверяйте паспорта, визы и выписки пользователей перед заселением или подключением статуса резидента/собственника.',
+                        'Перед заселением или подтверждением статуса резидента или собственника проверьте документы пользователя.',
                         'Verify submitted passports, visas, and proof-of-funds across member accounts.'
                       )}
                     </p>
@@ -2408,7 +2408,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               <div className="space-y-2 pt-2 border-t border-[#14171A]/[0.06]">
                                 <input
                                   type="text"
-                                  placeholder={t('Ответ, который клиент увидит в личном кабинете...', 'Type reply visible in client My Hub...')}
+                                  placeholder={t('Напишите ответ. Клиент увидит его в личном кабинете.', 'Type reply visible in client My Hub...')}
                                   maxLength={1000}
                                   disabled={replyingEnqId === enq.id}
                                   value={replyDraftByEnq[enq.id] ?? ''}
@@ -2709,11 +2709,11 @@ Internal statement only. Not a tax receipt or proof of transfer.
             {isAdmin && <OfflineDesk onRefresh={onRefresh} t={t} account={currentUid} />}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
-                <span className="text-xs text-[#5E666E] block">{t('Оплачено (paid)', 'Paid volume')}</span>
+                <span className="text-xs text-[#5E666E] block">{t('Сумма оплаченных счетов', 'Paid volume')}</span>
                 <span className="text-2xl font-display font-bold text-[#14171A] font-mono tabular-nums mt-1 block">
                   {invoiceUsd(totalGmv)}
                 </span>
-                <p className="text-xs text-[#5E666E] mt-1">{t('Аренда, сервисы и бронирования', 'Rentals, services & reservations')}</p>
+                <p className="text-xs text-[#5E666E] mt-1">{t('Аренда, услуги и бронирования', 'Rentals, services & reservations')}</p>
               <p className="text-xs text-[#495256]">
             {t('Ожидают оплаты', 'Unpaid')} {invoiceUsd(unpaid)} · {t('Удержано', 'Escrow')} {invoiceUsd(escrow)} · {t('Возвращено', 'Refunded')} {invoiceUsd(refunded)}
           </p>
@@ -2736,28 +2736,28 @@ Internal statement only. Not a tax receipt or proof of transfer.
               </div>
 
               <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
-                <span className="text-xs text-[#5E666E] block">{t('Средства на защите', 'Protected funds held')}</span>
+                <span className="text-xs text-[#5E666E] block">{t('Ожидают выплаты', 'Protected funds held')}</span>
                 <span className="text-2xl font-display font-bold text-[#14171A] font-mono tabular-nums mt-1 block">
                   {invoiceUsd(escrow)}
                 </span>
-                <p className="text-xs text-[#5E666E] mt-1">{t('До подтверждения заселения / сдачи', 'Pending client completion sign-off')}</p>
+                <p className="text-xs text-[#5E666E] mt-1">{t('До подтверждения заселения или выполнения заказа', 'Pending client completion sign-off')}</p>
               </div>
             </div>
 
             <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4">
               <div>
                 <h3 className="text-card text-[#14171A]">
-                  {t('Счета и реестр сплит-выплат', 'Invoices & Split-Payment Ledger')}
+                  {t('Счета и распределение выплат', 'Invoices & Split-Payment Ledger')}
                 </h3>
                 <p className="text-xs text-[#5E666E] mt-0.5">
-                  {t('Контроль транзакций, комиссий и выгрузка выписок.', 'Review transactions and download internal statements.')}
+                  {t('Проверяйте платежи и комиссии, скачивайте выписки.', 'Review transactions and download internal statements.')}
                 </p>
               </div>
 
               {invoices.length === 0 ? (
                 <p className="text-xs text-[#5E666E] py-8 text-center border border-dashed border-[#14171A]/[0.1] rounded-lg">
                   {t(
-                    'Счетов пока нет. После оформления брони или услуги здесь появится запись реестра.',
+                    'Счетов пока нет. Первый счёт появится после оформления заказа или бронирования.',
                     'No invoices generated yet. Book a residence or service order to create a ledger entry.'
                   )}
                 </p>
@@ -2918,19 +2918,19 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 <div>
                   <h3 className="text-card text-[#14171A] flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 text-[#C53030]" />
-                    <span>Live 24/7 Emergency SOS Queue ({emergencyRequests.length})</span>
+                    <span>{t('Экстренные обращения', 'Emergency SOS Queue')} ({emergencyRequests.length})</span>
                   </h3>
                   <p className="text-xs text-[#5E666E] mt-0.5">
                     {isAdmin
-                      ? 'Assign Phuket medical, legal, engineering, or airport specialists immediately.'
-                      : 'Showing your submitted SOS requests and assigned duty specialist.'}
+                      ? t('Выберите обращение и назначьте сотрудника, который сможет помочь.', 'Select a request and assign a specialist.')
+                      : t('Здесь вы можете проверить статус обращения и узнать, кто вам помогает.', 'View your requests and assigned specialist.')}
                   </p>
                 </div>
               </div>
 
               {emergencyRequests.length === 0 ? (
                 <div className="p-8 border border-dashed border-[#14171A]/[0.12] rounded-lg text-center text-xs text-[#5E666E]">
-                  No active SOS incidents. Emergency tickets from the header SOS button route here instantly.
+                  {t('Сейчас нет активных обращений. Здесь появятся заявки, отправленные через кнопку SOS.', 'No active SOS incidents. Emergency tickets from the header SOS button route here instantly.')}
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -2952,7 +2952,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               {sos.clientName} · {enumLabel(sos.category, t).toUpperCase()}
                             </span>
                             <span className="text-[#5E666E] font-mono">
-                              {sos.contactPhone} · {sos.locationText} · SLA {sos.slaTargetMinutes}m
+                              {sos.contactPhone} · {sos.locationText} · {t('Целевое время ответа', 'Response target')} {sos.slaTargetMinutes} {t('мин', 'min')}
                             </span>
                           </div>
                           <span
@@ -2972,7 +2972,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
 
                         {sos.assignedStaffName && (
                           <p className="text-[#157F56]">
-                            Assigned Specialist: {sos.assignedStaffName}
+                            {t('Ответственный сотрудник —', 'Assigned Specialist:')} {sos.assignedStaffName}
                           </p>
                         )}
 
@@ -2997,7 +2997,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               </select>
                               <input
                                 type="text"
-                                placeholder={t('Комментарий диспетчера (время прибытия скорой, юрист в пути)...', 'Dispatch note (ambulance ETA, lawyer en route)...')}
+                                placeholder={t('Например, когда приедет скорая или как связаться с юристом', 'Dispatch note (ambulance ETA, lawyer en route)...')}
                                 value={dispatchNotesBySos[sos.id] ?? sos.dispatchNotes ?? ''}
                                 onChange={(e) =>
                                   setDispatchNotesBySos({
@@ -3027,7 +3027,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 }}
                                 className="px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded cursor-pointer"
                               >
-                                Assign &amp; Dispatch
+                                {t('Назначить и направить на место', 'Assign & Dispatch')}
                               </button>
                               <button
                                 type="button"
@@ -3047,7 +3047,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 }}
                                 className="px-3 py-1.5 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#14171A] rounded cursor-pointer"
                               >
-                                Mark On-Site
+                                {t('Сотрудник на месте', 'Mark On-Site')}
                               </button>
                               <button
                                 type="button"
@@ -3067,7 +3067,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 }}
                                 className="px-3 py-1.5 border border-emerald-500/40 text-[#157F56] hover:bg-emerald-500/10 rounded cursor-pointer"
                               >
-                                Mark Resolved
+                                {t('Закрыть обращение', 'Mark Resolved')}
                               </button>
                             </div>
                           </div>
@@ -3084,10 +3084,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
               <div>
                 <h3 className="text-card text-[#14171A] flex items-center gap-2">
                   <Users className="w-4 h-4 text-[#0F4C4C]" />
-                  <span>{t('40+ руководителей команд на острове', '40+ On-Island Team Leads')}</span>
+                  <span>{t('Руководители команд на Пхукете', 'Phuket team leads')}</span>
                 </h3>
                 <p className="text-xs text-[#5E666E] mt-0.5">
-                  Department leads covering Phuket medical, legal, engineering, housekeeping &amp; HKT airport desks.
+                  {t('Здесь можно выбрать ответственного за помощь в аэропорту, медицинскую или юридическую консультацию, ремонт и уборку.', 'Department leads covering Phuket medical, legal, engineering, housekeeping & HKT airport desks.')}
                 </p>
               </div>
 
@@ -3157,10 +3157,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
               <div>
                 <h3 className="text-card text-[#14171A] flex items-center gap-2">
                   <Layers className="w-4 h-4 text-[#0F4C4C]" />
-                  <span>{t('Вертикали каталога','Registered Catalog Verticals')} ({catalogVerticals.length})</span>
+                  <span>{t('Разделы каталога','Registered Catalog Verticals')} ({catalogVerticals.length})</span>
                 </h3>
                 <p className="text-xs text-[#5E666E] mt-0.5">
-                  {t('Витрина показывает опубликованные предложения выбранного региона.','Storefronts show published listings in the selected region.')}
+                  {t('Здесь видны все опубликованные предложения в выбранном регионе.','Storefronts show published listings in the selected region.')}
                 </p>
               </div>
 
@@ -3190,7 +3190,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           <button
                             type="button"
                             onClick={async () => {
-                              if(v.isActive&&count&&!window.confirm(t('Скрыть предложения этой вертикали?','Hide this vertical’s offers?')))return;
+                              if(v.isActive&&count&&!window.confirm(t('Скрыть все предложения в этом разделе?','Hide this vertical’s offers?')))return;
                               try{await onUpsertVertical({ ...v, isActive: !v.isActive })}
                               catch{window.alert(t('Обновите каталог и повторите попытку','Refresh the catalog and retry'))}
                             }}
@@ -3217,7 +3217,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
 
             <div className="lg:col-span-5 bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 text-xs">
               <h3 className="text-card text-[#14171A]">
-                {t('Добавить вертикаль','Launch New Catalog Vertical')}
+                {t('Добавить раздел','Launch New Catalog Vertical')}
               </h3>
               {!isAdmin ? (
                 <p className="text-[#5E666E]">
@@ -3253,7 +3253,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           : [];
 
                       if(catalogVerticals.some(v=>v.id===cleanSlug||v.slug===cleanSlug)||cleanSlug.length>80||newVert.title.trim().length<2||subcategories.length>15||subcategories.some(s=>s.length>60)||new Set(subcategories.map(s=>s.toLowerCase())).size!==subcategories.length){
-                        window.alert(t('Проверьте уникальность кода и подкатегорий, длину названия.','Check slug, name length and unique subcategories.'));
+                        window.alert(t('Проверьте длину названия. Код раздела и названия подкатегорий не должны повторяться.','Check slug, name length and unique subcategories.'));
                         return;
                       }
                       await onUpsertVertical({
@@ -3285,14 +3285,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         attributeLabel: '',
                         attributeKey: '',
                       });
-                    } catch {window.alert(t('Ошибка сохранения вертикали','Could not save vertical'))} finally {
+                    } catch {window.alert(t('Не удалось сохранить раздел','Could not save vertical'))} finally {
                       setSavingVert(false);
                     }
                   }}
                   className="space-y-3"
                 >
                   <div>
-                    <label className="text-[#5E666E] block mb-1">{t('Название вертикали *', 'Vertical Title *')}</label>
+                    <label className="text-[#5E666E] block mb-1">{t('Название раздела *', 'Vertical Title *')}</label>
                     <input
                       type="text"
                       required
@@ -3313,7 +3313,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       >
                         <option value="experiences">{t('Раздел «Впечатления»', 'Experiences Tab')}</option>
-                        <option value="services">{t('Раздел «Сервисы»', 'Services Tab')}</option>
+                        <option value="services">{t('Раздел «Услуги»', 'Services Tab')}</option>
                         <option value="mobility">{t('Услуги · Прокат транспорта', 'Services · Vehicle rentals')}</option>
                         <option value="custom">{t('Свой раздел', 'Custom Track')}</option>
                       </select>
@@ -3381,7 +3381,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       rows={2}
                       value={newVert.description}
                       onChange={(e) => setNewVert({ ...newVert, description: e.target.value })}
-                      placeholder={t('Опишите состав услуги, SLA и правила для партнёров...', 'Explain scope, SLA, and partner rules...')}
+                      placeholder={t('Укажите, что входит в услугу, в какой срок нужно ответить и какие условия действуют для партнёров.', 'Explain scope, SLA, and partner rules...')}
                       className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                     />
                   </div>
@@ -3532,7 +3532,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         setServiceFormMsg(null);
                       }, 1500);
                     } catch {
-                      setServiceError(t('Сохранение не подтверждено. Проверьте вход и список услуг перед повторной отправкой.',
+                      setServiceError(t('Не удалось проверить, сохранилась ли услуга. Проверьте список услуг в кабинете, чтобы не создать копию.',
                         'Save not confirmed. Check sign-in and your service list before retrying.'));
                     } finally {
                       setSavingService(false);
@@ -3699,7 +3699,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     if (savingExp) return;
                     const input = buildExperience(expForm, catalogVerticals, activeDestinationId, isAdmin,'quick',catalogService?'services':'experiences');
                     if (!input) {
-                      setExpError(t('Проверьте категорию, район и заполнение полей. Не используйте одни пробелы.',
+                      setExpError(t('Выберите категорию и район. Заполните обязательные поля текстом, а не пробелами.',
                         'Check the category, area and required fields. Enter more than whitespace.'));
                       return;
                     }
@@ -3717,7 +3717,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         setExpFormMsg(null);
                       }, 1500);
                     } catch {
-                      setExpError(t('Сохранение не подтверждено. Данные формы сохранены на экране. Проверьте список перед повторной отправкой.',
+                      setExpError(t('Не удалось проверить, сохранилось ли предложение. Данные остались в форме. Перед повторной отправкой проверьте список предложений.',
                         'Save not confirmed. Your entries are still here. Check the list before submitting again.'));
                     } finally {
                       setSavingExp(false);
@@ -3728,7 +3728,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   <fieldset disabled={savingExp || !experienceOptions.length}>
                     <PublisherTools scope="tour" draft={expDraft} summary={[expForm.title,destinationName,expForm.area,expForm.subcategory,formats.find(f=>f.id===expForm.offerType)?.[lang==='ru'?'ru':'en'],expForm.durationLabel,expForm.capacity+' '+t('мест','places'),'USD '+expForm.priceAmount+' / '+expForm.pricingUnit,expForm.description].join('\n')}/>
                   </fieldset>
-                    {expForm.verticalId==='restaurants'&&<p>{t('Название ресторана, средний чек за гостя в USD, максимум гостей за одним столом. В описании укажите адрес, часы и меню.','Enter restaurant name, average USD spend per guest and party limit. Include address, opening hours and menu in description.')}</p>}
+                    {expForm.verticalId==='restaurants'&&<p>{t('Укажите название ресторана, средний чек на человека в долларах США и число мест за столом. Добавьте в описание адрес, часы работы и меню.','Enter restaurant name, average USD spend per guest and party limit. Include address, opening hours and menu in description.')}</p>}
                     {expForm.verticalId==='flowers'&&<p>{t('Укажите состав букета, зону и срок доставки. Включите доставку в цену.','Describe stems, delivery area and lead time. Include delivery in price.')}</p>}
                   <fieldset hidden={expDraft.review} disabled={savingExp || expDraft.busy || !experienceOptions.length} className="min-w-0 space-y-3.5">
                     <CatalogIntake admin={isAdmin} apply={d=>setExpForm({...expForm,...d})}/>
@@ -3739,7 +3739,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         required
                         minLength={2} maxLength={160} id="quick-title" value={expForm.title}
                         onChange={(e) => setExpForm({ ...expForm, title: e.target.value })}
-                        placeholder={t('напр. Частный катамаран 55 футов на острова Рача', 'e.g. 55ft Private Catamaran to Racha Islands')}
+                        placeholder={t('Например, «На катамаране к островам Рача»', 'e.g. 55ft Private Catamaran to Racha Islands')}
                         className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       />
                     </div>
@@ -3839,7 +3839,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         required
                         maxLength={2000} id="quick-description" value={expForm.description}
                         onChange={(e) => setExpForm({ ...expForm, description: e.target.value })}
-                        placeholder={catalogService?t('Что входит в стоимость услуги?','What does the price include?'):t('Что включено: капитан/экипаж, трансферы, еда и напитки...', 'What is included, captain/crew, transfers, food & drinks...')}
+                        placeholder={catalogService?t('Что входит в стоимость услуги?','What does the price include?'):t('Укажите, входят ли в стоимость услуги экипажа, трансфер, еда и напитки.', 'What is included, captain/crew, transfers, food & drinks...')}
                         className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       />
                     </div>

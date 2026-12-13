@@ -77,7 +77,7 @@ export default function ProjectLegalPanel({
             )}
             {minDays <= 1
               ? t('Посуточная аренда разрешена', 'Nightly rental allowed')
-              : t(`Аренда от ${minDays} дней`, `Rentals from ${minDays} days`)}
+              : t(`Минимальный срок аренды — ${minDays} дн.`, `Rentals from ${minDays} days`)}
           </div>
           <p className="text-xs text-[#5E666E]">
             {minDays <= 1

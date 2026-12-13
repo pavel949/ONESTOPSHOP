@@ -38,6 +38,7 @@ export default function ProjectStatusPanel({
   project,
   phases,
   units,
+  ownerSaleIds = [],
   updates,
   documents = [],
   seesOwnersContent = false,
@@ -50,6 +51,7 @@ export default function ProjectStatusPanel({
   project: PropertyComplex;
   phases: ProjectPhase[];
   units: PhysicalUnit[];
+  ownerSaleIds?: string[];
   updates: ProjectUpdate[];
   developer: DeveloperProfile | null;
 }) {
@@ -62,12 +64,14 @@ export default function ProjectStatusPanel({
   const status = useMemo(() => deriveProjectStatus(phases, updates.filter((u) => u.audience === 'public')), [phases, updates]);
   // Without phases the project-level specs still tell the story.
   const stage = status.stage ?? specs?.constructionStage;
-  const kind = status.kind !== 'unknown' ? status.kind : stage ? (stage === 'handover_ready' ? 'ready' : 'offplan') : 'unknown';
+  const kind = project.handoverConfirmed ? 'ready' : status.kind !== 'unknown' ? status.kind : stage ? (stage === 'handover_ready' ? 'ready' : 'offplan') : 'unknown';
   const handover = status.handoverQuarter ?? specs?.handoverQuarter ?? project.completionQuarter;
-  const pct = status.progressPct ?? (stage ? [0, 15, 45, 80, 100][['presale', 'foundation', 'structure', 'finishing', 'handover_ready'].indexOf(stage)] : undefined);
+  const pct = project.handoverConfirmed ? 100 : status.progressPct ?? (stage ? [0, 15, 45, 80, 100][['presale', 'foundation', 'structure', 'finishing', 'handover_ready'].indexOf(stage)] : undefined);
 
   const forSale = project.dealModes.some((m) => m.startsWith('buy'));
-  const left = units.length ? unitsLeft(units) : specs?.offPlanUnitsLeft;
+  const listed = new Set(ownerSaleIds);
+  const extraSales = units.filter(u => listed.has(u.id) && u.status === 'available' && !u.offers.some(o=>o.mode==='sale')).length;
+  const left = units.length ? unitsLeft(units) + extraSales : specs?.offPlanUnitsLeft;
   const asOf = dataAsOf(units);
   const asOfDays = daysSince(asOf);
   const steps = specs?.paymentPlanSteps ?? [];

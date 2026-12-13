@@ -2898,7 +2898,7 @@ export async function createPropertyPurchaseInquiry(params: {
           projectCode: complex.propertyCode,
           projectTitle: complex.title,
           ownerId: complex.ownerId,
-          developerId: complex.newDevelopmentSpecs?.developerId,
+          developerId: complex.newDevelopmentSpecs?.developerId || complex.developerId,
           phaseId: params.phaseId,
           buildingId: params.buildingId,
           unitId: params.unitId,

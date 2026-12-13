@@ -59,14 +59,14 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
         <option value="">{t('Все районы','All areas')}</option>
         {areas.map(a=><option key={a}>{a}</option>)}
       </select>
-      {!areas.length&&t('У предложений пока не указан район','No areas listed yet')}
+      {!areas.length&&t('В предложениях пока не указаны районы','No areas listed yet')}
     </label>}
     {panel==='price' && <label className="block">{t('Цена за единицу до, ','Maximum unit price, ')+currency}
       <input type="number" min="0" className="block w-full border rounded-lg p-2" value={limit} onChange={e=>setLimit(e.target.value)}/>
     </label>}
     {(near||limit||only)&&<p>{[near,limit&&'≤ '+limit+' '+currency,only&&t('Избранное','Saved')].filter(Boolean).join(' · ')} <button className="underline" onClick={reset}>{t('Сбросить','Reset')}</button></p>}
-    {service&&date&&<p role="status">{locks?.date!==date?t('Проверяем даты…','Checking dates…'):!locks.busy?t('Календарь недоступен','Calendar unavailable'):t('Без закрытия на эту дату. Время подтвердит поставщик.','No closure recorded. Supplier confirms time.')}</p>}
-    {warning&&<p role="status">{t('Избранное доступно только до перезагрузки','Saved items available until reload only')}</p>}
+    {service&&date&&<p role="status">{locks?.date!==date?t('Проверяем даты…','Checking dates…'):!locks.busy?t('Календарь недоступен','Calendar unavailable'):t('На эту дату нет отметок о занятости. Точное время согласуйте с исполнителем.','No closure recorded. Supplier confirms time.')}</p>}
+    {warning&&<p role="status">{t('После обновления страницы избранное может не сохраниться','Saved items available until reload only')}</p>}
   </div>;
   function header(destination:string){
     return <header className="space-y-1">
@@ -80,7 +80,7 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
     return <button type="button" className="min-h-11 min-w-11 inline-grid place-items-center text-teal-900 self-end" aria-pressed={active}
       aria-label={t('В избранное','Save')+' · '+('name' in row?row.name:row.title)} onClick={()=>toggle(key)}><Heart size={19} fill={active?'currentColor':'none'}/></button>
   }
-  return {near,setNear,matches,trail,choose,count,quick,options,header,heart,reset,ids,only};
+  return {maxTHB:limit?Number(limit)*ratesPerUsd.THB/rate:undefined,toggle,near,setNear,matches,trail,choose,count,quick,options,header,heart,reset,ids,only};
 }
 
 export function Picks({rows,reviews,ids,service=false}:{rows:Listing[];reviews:ReviewRecord[];ids:string[];service?:boolean}){
@@ -106,8 +106,8 @@ export function Picks({rows,reviews,ids,service=false}:{rows:Listing[];reviews:R
       }}>{'name' in r?(lang==='ru'&&r.nameRu||r.name):(lang==='ru'&&r.titleRu||r.title)}<strong className="block text-teal-900">{formatPrice(price(r))} →</strong></button>)}</div>
     </section>
   }
-  return <>{section(t('Популярные предложения','Popular listings'),t('По числу заказов с отзывами','By reviewed orders'),popular)}
-    {section(t('Рекомендуем вам','Recommended for you'),t('В районах из избранного','In your saved areas'),suggested)}</>
+  return <>{section(t('Популярные предложения','Popular listings'),t('По количеству заказов, за которые оставили отзыв','By reviewed orders'),popular)}
+    {section(t('Рекомендуем вам','Recommended for you'),t('В тех же районах, что и ваши избранные предложения','In your saved areas'),suggested)}</>
 }
 import {useLanguage} from '../i18n';
 import {type Path,label,services,formats,under} from '../domain/marketTree';

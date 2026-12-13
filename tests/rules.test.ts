@@ -1158,3 +1158,47 @@ it('ledger and checkout reservations cannot be cancelled without server settleme
   await setLedger(true);
   await assertFails(updateDoc(plain,cancel));
 });
+
+describe('private service source directory',()=>{
+  it('allows admins to import and load sources, while guests and normal users cannot read or write contacts', async()=>{
+    await env.withSecurityRulesDisabled(async ctx=>{
+      await setDoc(doc(ctx.firestore(),'admins','directoryAdmin'),{active:true});
+    });
+    const admin=env.authenticatedContext('directoryAdmin',{email_verified:true}).firestore();
+    const path='privateServiceSources';
+    const row={id:'hkt_ref_airport',source:'https://example.org/airport',name:'Service',contact:'help@example.org',reviewedOn:'2026-12-13'};
+    await assertSucceeds(setDoc(doc(admin,path,row.id),row));
+    await assertSucceeds(getDocs(collection(admin,path)));
+    await assertFails(setDoc(doc(admin,path,row.id),{...row,ownerId:'other'}));
+    await assertFails(setDoc(doc(admin,path,row.id),{...row,source:'http://example.org'}));
+    for (const client of [env.unauthenticatedContext().firestore(),guest()]) {
+      await assertFails(getDocs(collection(client,path)));
+      await assertFails(getDoc(doc(client,path,row.id)));
+      await assertFails(setDoc(doc(client,path,row.id),row));
+    }
+  });
+});
+
+describe('Phuket editorial access',()=>{
+ it('keeps drafts private, publishes, then removes the article body',async()=>{
+ await env.withSecurityRulesDisabled(async c=>setDoc(doc(c.firestore(),'admins','editor'),{active:true}))
+ const db=env.authenticatedContext('editor',{email_verified:true,email:'test@example.com'}).firestore()
+ const draft='guideBooks/phuket/drafts/article',live='guideBooks/phuket/published/article'
+ const data={hidden:false,content:{title:'Topic',body:'Instructions'},updated:serverTimestamp(),published:serverTimestamp()}
+ await assertFails(setDoc(doc(guest(),live),data))
+ await assertSucceeds(setDoc(doc(db,draft),data))
+ await assertFails(getDoc(doc(guest(),draft)))
+ await assertSucceeds(setDoc(doc(db,live),data))
+ const reader=doc(env.unauthenticatedContext().firestore(),live)
+ assert.equal((await getDoc(reader)).data()?.content.title,'Topic')
+ await assertSucceeds(updateDoc(doc(db,live),{hidden:true,content:null,updated:serverTimestamp()}))
+ assert.equal((await getDoc(reader)).data()?.content,null)
+ })
+ it('isolates subscriptions',async()=>{
+ const path='guideReaders/guestA/destinations/phuket'
+ await assertSucceeds(setDoc(doc(guest(),path),{following:['Школы'],updated:serverTimestamp()}))
+ await assertFails(getDoc(doc(other(),path)))
+ await assertFails(deleteDoc(doc(other(),path)))
+ await assertSucceeds(deleteDoc(doc(guest(),path)))
+ })
+})

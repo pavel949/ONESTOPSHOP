@@ -200,7 +200,7 @@ function getClassLabel(
   const map: Record<string, { ru: string; en: string }> = {
     hotel: { ru: 'Отель', en: 'Hotel' },
     resort: { ru: 'Курорт', en: 'Resort' },
-    condo: { ru: 'Кондо', en: 'Condo' },
+    condo: { ru: 'Кондоминиум', en: 'Condo' },
     villa: { ru: 'Вилла', en: 'Villa' },
     serviced_apartment: { ru: 'Апарт-отель', en: 'Serviced Suite' },
     townhouse: { ru: 'Таунхаус', en: 'Townhouse' },
@@ -211,7 +211,7 @@ function getClassLabel(
 
 function getOwnershipLabel(own: OwnershipType, lang: AppLang): string {
   const map: Record<OwnershipType, { ru: string; en: string }> = {
-    freehold: { ru: 'Фрихолд (собственность)', en: 'Foreign Freehold' },
+    freehold: { ru: 'Право собственности (Freehold)', en: 'Foreign Freehold' },
     leasehold: { ru: 'Долгосрочная аренда (Leasehold)', en: 'Registered Leasehold' },
     mixed_quota: { ru: 'Freehold и Leasehold', en: 'Freehold & Leasehold' },
     hotel_managed: { ru: 'Под управлением отеля', en: 'Hotel-Managed Suite' },
@@ -316,8 +316,8 @@ function getSeasonFromDate(
   }
   return {
     key: 'green',
-    label: lang === 'ru' ? 'Зелёный сезон (май–окт)' : 'Green Season (May–Oct)',
-    shortLabel: lang === 'ru' ? 'Зелёный' : 'Green',
+    label: lang === 'ru' ? 'Низкий сезон (май–октябрь)' : 'Green Season (May–Oct)',
+    shortLabel: lang === 'ru' ? 'Низкий' : 'Green',
   };
 }
 
@@ -733,7 +733,7 @@ export default function RealEstateHub({
           bedrooms: u.bedrooms,
           bathrooms: u.bathrooms??Math.max(1, u.bedrooms),
           areaSqm: u.areaSqm,
-          viewType: lang === 'ru' ? 'Вид на курорт' : 'Resort View',
+          viewType: lang === 'ru' ? 'Вид на территорию' : 'Resort View',
           pricePerNight: u.pricePerNight,
           pricePerMonth: u.pricePerMonth,
           salePrice: u.salePrice,
@@ -744,11 +744,11 @@ export default function RealEstateHub({
 
   const selectedUnit = unitOptions[selectedUnitIdx] || {
     id: 'default',
-    name: activeComplex?.title || (lang === 'ru' ? 'Основная резиденция' : 'Primary Residence'),
+    name: activeComplex?.title || (lang === 'ru' ? 'Основной вариант' : 'Primary Residence'),
     bedrooms: activeComplex?.bedrooms || 2,
     bathrooms: activeComplex?.bathrooms || 2,
     areaSqm: activeComplex?.areaSqm || 90,
-    viewType: lang === 'ru' ? 'Тропический вид' : 'Tropical View',
+    viewType: lang === 'ru' ? 'Вид на зелень' : 'Tropical View',
     pricePerNight: activeComplex?.minPricePerNight || 0,
     pricePerMonth: activeComplex?.minPricePerMonth || 0,
     salePrice: activeComplex?.minSalePrice || 0,
@@ -761,7 +761,7 @@ export default function RealEstateHub({
   const monthlyUsd = listedUsd(activeComplex ? selectedUnit.pricePerMonth : activeStay?.pricePerMonth);
   const nightlyUsd = listedUsd(activeComplex ? selectedUnit.pricePerNight : activeStay?.pricePerNight);
   const hasQuote = (modalActionMode === 'buy' ? saleUsd : modalActionMode === 'rent_long' ? monthlyUsd : nightlyUsd) > 0;
-  const missingQuote = t('Цена не указана. Запросите стоимость у менеджера.', 'No price listed. Ask the manager for a quote.');
+  const missingQuote = t('Чтобы узнать цену, свяжитесь с менеджером.', 'No price listed. Ask the manager for a quote.');
 
   // Canonical Airbnb pricing & live availability quote (synced with platform calendar + bookings)
   const canonicalQuote = useMemo(() => {
@@ -796,11 +796,11 @@ export default function RealEstateHub({
     loadingUnits||!inventory?'loading':unitReadFailed||inventory.error?'read':rentalProblem(checkInDate,durationCount,modalActionMode==='rent_long'?'months':'days',
       selectedUnit.id==='default'?undefined:selectedUnit.id,selectedUnit,activeComplex.rateCard?.dateOverrides,inventory?.locked):null;
   const issueText=issue==='loading'?t('Проверяем варианты…','Checking units…'):
-    issue==='read'?t('Не удалось проверить варианты. Откройте объект заново.','Could not verify units. Reopen the listing.'):
-    issue==='minimum'?t('Увеличьте срок аренды до минимального для этого варианта.','Increase duration to the minimum lease.'):
-    issue==='interval'?t('Выберите корректный срок аренды.','Choose a valid duration.'):
-    issue==='early'?t('Выберите более поздний заезд.','Select a later arrival.'):
-    t('Вариант недоступен. Выберите другие даты или другой вариант.','Unavailable. Change dates or choose another unit.');
+    issue==='read'?t('Не удалось проверить наличие. Откройте карточку заново.','Could not verify units. Reopen the listing.'):
+    issue==='minimum'?t('Выберите более долгий срок аренды.','Increase duration to the minimum lease.'):
+    issue==='interval'?t('Проверьте срок аренды.','Choose a valid duration.'):
+    issue==='early'?t('Выберите более позднюю дату заезда.','Select a later arrival.'):
+    t('Этот вариант недоступен. Измените даты или выберите другое жильё.','Unavailable. Change dates or choose another unit.');
   const hasUnavailableDates =
     modalActionMode === 'rent_short' && canonicalQuote.unavailableDates.length > 0;
 
@@ -842,7 +842,7 @@ export default function RealEstateHub({
     if (belowMinNights) {
       setActionError(
         t(
-          `Минимальный срок бронирования для этого объекта — ${minNightsRequired} ноч.`,
+          `Минимальный срок проживания — ${minNightsRequired} ноч.`,
           `Minimum stay for this property is ${minNightsRequired} nights.`
         )
       );
@@ -851,7 +851,7 @@ export default function RealEstateHub({
     if (aboveMaxNights) {
       setActionError(
         t(
-          `Максимальный срок краткосрочной брони — ${canonicalQuote.maxNightsAllowed} ноч.`,
+          `Максимальный срок посуточной аренды — ${canonicalQuote.maxNightsAllowed} ноч.`,
           `Maximum short-stay length is ${canonicalQuote.maxNightsAllowed} nights.`
         )
       );
@@ -860,7 +860,7 @@ export default function RealEstateHub({
     if (violatesAdvanceNotice) {
       setActionError(
         t(
-          `Заезд возможен минимум за ${canonicalQuote.advanceNoticeDays} дн. вперёд.`,
+          `До заезда должно оставаться не менее ${canonicalQuote.advanceNoticeDays} дн.`,
           `This host requires at least ${canonicalQuote.advanceNoticeDays} day(s) advance notice.`
         )
       );
@@ -880,7 +880,7 @@ export default function RealEstateHub({
         });
         setActionSuccess(
           t(
-            'Заявка на просмотр отправлена. Наш специалист на месте свяжется с вами, а следить за статусом можно в личном кабинете.',
+            'Заявка на просмотр отправлена. Следить за её статусом можно в личном кабинете.',
             'Your private viewing and acquisition inquiry has been sent to our on-island advisor. Track it anytime in My Hub.'
           )
         );
@@ -939,16 +939,16 @@ export default function RealEstateHub({
         setActionSuccess(
           payment.invoiceStatus === 'unpaid'
             ? t(
-                `Бронь закреплена за вами. Счёт ${payment.receiptNumber} на $${netTotal} ждёт оплаты в личном кабинете — картой или по QR-коду.`,
+                `Счёт № ${payment.receiptNumber} на $${netTotal} доступен в личном кабинете. Он ещё не оплачен.`,
                 `Reservation confirmed! Deferred invoice ${payment.receiptNumber} ($${netTotal}) is ready to pay anytime in My Hub.`
               )
             : calOwnership === 'platform_owned'
               ? t(
-                  `Бронь подтверждена. Квитанция ${payment.receiptNumber} и регистрация TM30 — в личном кабинете.`,
+                  `Бронь подтверждена. Номер квитанции — ${payment.receiptNumber}. Подробности смотрите в личном кабинете.`,
                   `Instant booking confirmed! Receipt ${payment.receiptNumber}, check-in details, and TM30 tracking are ready in My Hub.`
                 )
               : t(
-                  `Оплата получена (${payment.receiptNumber}). Владелец подтвердит даты в течение ${slaHours} ч. Если не получится, консьерж подберёт равноценный вариант.`,
+                  `Оплата получена. Номер квитанции — ${payment.receiptNumber}. Владелец должен подтвердить даты в течение ${slaHours} ч. Если подтверждение не придёт, свяжитесь с нами.`,
                   `Payment received (${payment.receiptNumber}). The owner confirms the dates within ${slaHours}h; if not, our concierge finds an equivalent option.`
                 )
         );
@@ -1000,7 +1000,7 @@ export default function RealEstateHub({
       });
       setActionSuccess(
         t(
-          `Вопрос по объекту ${code} отправлен координатору. Ответ появится в личном кабинете, а если удобнее, напишите в WhatsApp ${ADMIN_WHATSAPP_DISPLAY}.`,
+          `Вопрос об объекте ${code} отправлен. Ответ можно посмотреть в личном кабинете. Также можно написать нам в WhatsApp по номеру ${ADMIN_WHATSAPP_DISPLAY}.`,
           `Your question about ${code} has been sent to our desk (${ADMIN_CONTACT_EMAIL}). Track replies in My Hub or message us directly on WhatsApp ${ADMIN_WHATSAPP_DISPLAY}.`
         )
       );
@@ -1063,11 +1063,11 @@ export default function RealEstateHub({
       setActionSuccess(
         payment.invoiceStatus === 'unpaid'
           ? t(
-              `Бронирование оформлено. Счёт ${payment.receiptNumber} ждёт оплаты в личном кабинете.`,
+              `Бронирование оформлено. В личном кабинете доступен счёт № ${payment.receiptNumber}. Он ещё не оплачен.`,
               `Residence reserved! Invoice ${payment.receiptNumber} is ready to settle in My Hub.`
             )
           : t(
-              `Бронирование подтверждено (${payment.receiptNumber}). Трансфер и уборку можно заказать в личном кабинете.`,
+              `Бронь подтверждена. Номер квитанции — ${payment.receiptNumber}. Подробности смотрите в личном кабинете.`,
               `Residence reserved (Receipt ${payment.receiptNumber}). Coordinate arrival transfer or cleaning anytime in My Hub.`
             )
       );
@@ -1129,7 +1129,7 @@ export default function RealEstateHub({
   if (selectedFullProject) {
     return (
       <section
-        aria-label={t('Профиль жилого проекта', 'Residential Project Profile')}
+        aria-label={t('О жилом комплексе', 'Residential Project Profile')}
         className="bg-white text-[#14171A] rounded-3xl p-5 md:p-7 border border-[#14171A]/[0.08] shadow-[0_8px_30px_rgba(20,23,26,0.08)]"
       >
         <ProjectProfilePage
@@ -1199,7 +1199,7 @@ export default function RealEstateHub({
       <MarketplacePageHeader
         eyebrow={destinationName}
         title={currentHubView==='projects'?t('Комплексы и виллы','Residences and villas'):t('Аренда жилья','Places to stay')}
-        description={currentHubView==='projects'?t('Сравните расположение и планировки.','Compare locations and floor plans.'):t('Выберите район и даты для аренды на дни или месяцы.','Choose an area and dates for nightly or monthly stays.')}
+        description={currentHubView==='projects'?t('Сравните районы и планировки.','Compare locations and floor plans.'):t('Выберите район и даты посуточной или помесячной аренды.','Choose an area and dates for nightly or monthly stays.')}
         actions={<>
               <div className="inline-flex bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1 rounded-xl">
                     <button
@@ -1292,7 +1292,7 @@ export default function RealEstateHub({
             icon: Building2,
           },
           { id: 'villa' as CategoryTab, label: t('Виллы', 'Private Villas'), icon: Palmtree },
-          { id: 'condo' as CategoryTab, label: t('Кондо и апартаменты', 'Condos & Suites'), icon: Home },
+          { id: 'condo' as CategoryTab, label: t('Кондоминиумы и апартаменты', 'Condos & Suites'), icon: Home },
           { id: 'buy_new' as CategoryTab, label: t('Новостройки', 'New Builds'), icon: KeyRound },
           { id: 'buy_resale' as CategoryTab, label: t('Вторичный рынок', 'Resale Homes'), icon: Landmark },
           {
@@ -1343,9 +1343,9 @@ export default function RealEstateHub({
             <input
               id="re-search-where"
               type="text"
-              aria-label={t('Быстрый фильтр по району или ID', 'Filter by district or property ID')}
+              aria-label={t('Поиск по району или номеру объекта', 'Filter by district or property ID')}
               placeholder={t(
-                'Район, название или номер объекта (Бангтао, вилла, OSA-PKT)',
+                'Район, название или номер объекта',
                 'Filter by district, villa, pool or ID (Bangtao, OSA-PKT)...'
               )}
               value={searchArea}
@@ -1371,7 +1371,7 @@ export default function RealEstateHub({
             aria-expanded={editingStay}
             aria-controls="stay-criteria"
             className="min-h-11 inline-flex items-center gap-1.5 px-2 py-2 rounded-xl bg-[#FAF8F4] border border-[#14171A]/[0.08] hover:border-[#0F4C4C]/40 text-xs text-[#14171A] cursor-pointer transition-colors"
-            title={t('Изменить даты и гостей', 'Edit dates and guests')}
+            title={t('Изменить даты и число гостей', 'Edit dates and guests')}
           >
             <Calendar className="w-3.5 h-3.5 text-[#0F4C4C]" strokeWidth={1.75} />
             <span className="font-mono tabular-nums">
@@ -1436,7 +1436,7 @@ export default function RealEstateHub({
         {/* Neighborhood quick-chips */}
         {showFiltersPanel && neighborhoodSuggestions.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#5E666E]">
-            <span className="mr-1">{t('Популярные районы:', 'Popular districts:')}</span>
+            <span className="mr-1">{t('Популярные районы', 'Popular districts:')}</span>
             {neighborhoodSuggestions.map((areaName) => {
               const isSelected = searchArea.toLowerCase() === areaName.toLowerCase();
               return (
@@ -1525,9 +1525,9 @@ export default function RealEstateHub({
                     }
                     className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.12] rounded-lg text-[#14171A]"
                   >
-                    <option value="all">{t('Все типы прав', 'Any ownership')}</option>
-                    <option value="freehold">{t('Фрихолд (собственность)', 'Foreign Freehold')}</option>
-                    <option value="leasehold">{t('Лизхолд (аренда от 30 лет)', 'Registered Leasehold')}</option>
+                    <option value="all">{t('Любая форма владения', 'Any ownership')}</option>
+                    <option value="freehold">{t('Право собственности (Freehold)', 'Foreign Freehold')}</option>
+                    <option value="leasehold">{t('Аренда от 30 лет (Leasehold)', 'Registered Leasehold')}</option>
                   </select>
                 </div>
 
@@ -1539,7 +1539,7 @@ export default function RealEstateHub({
                       onChange={(e) => setInstantBookOnly(e.target.checked)}
                       className="w-4 h-4 accent-[#0F4C4C]"
                     />
-                    <span>{t('Мгновенная бронь', 'Instant Book only')}</span>
+                    <span>{t('Мгновенное бронирование', 'Instant Book only')}</span>
                   </label>
                   <button
                     type="button"
@@ -1561,7 +1561,7 @@ export default function RealEstateHub({
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#0F4C4C]/20 bg-[#0F4C4C]/5 px-4 py-3 text-sm">
           <span className="text-[#14171A]">
             {t(
-              'Здесь вы найдёте готовое жильё. В разделе покупки также доступны новостройки, застройщики и графики платежей.',
+              'Здесь собраны предложения готового жилья. В разделе покупки можно сравнить новостройки, застройщиков и графики платежей.',
               'These homes are ready to move into. Explore new developments, developers and payment plans in the buying section.'
             )}
           </span>
@@ -1628,7 +1628,7 @@ export default function RealEstateHub({
           <Building2 className="w-8 h-8 text-[#8A929A] mx-auto" strokeWidth={1.5} />
           <p className="text-sm font-semibold text-[#14171A]">
             {t(
-              `В локации ${destinationName} по этим условиям ничего не нашлось. Попробуйте ослабить фильтры.`,
+              `${destinationName} — подходящих объектов нет. Попробуйте изменить даты или снять часть фильтров.`,
               `No homes match your current search in ${destinationName}.`
             )}
           </p>
@@ -1687,8 +1687,8 @@ export default function RealEstateHub({
                 : item.completionQuarter
                   ? handoverLabel(item.completionQuarter, t)
                   : cardCalOwnership === 'platform_owned'
-                    ? t('Мгновенная бронь', 'Instant Book')
-                    : t(`Подтверждение до ${cardSlaHours} ч`, `Verified · ${cardSlaHours}h SLA`);
+                    ? t('Мгновенное бронирование', 'Instant Book')
+                    : t(`Ответ в течение ${cardSlaHours} ч`, `Verified · ${cardSlaHours}h SLA`);
 
             return (
               <article
@@ -1744,7 +1744,7 @@ export default function RealEstateHub({
                           className="px-2.5 py-1 rounded-full bg-white/92 hover:bg-[#0F4C4C] text-[#14171A] hover:text-white text-[11px] font-semibold inline-flex items-center gap-1 border border-white/60 transition-colors cursor-pointer shadow-xs"
                         >
                           <Edit3 className="w-3 h-3" strokeWidth={1.75} />
-                          <span>{t('Изм.', 'Edit')}</span>
+                          <span>{t('Изменить', 'Edit')}</span>
                         </button>
                       )}
 
@@ -1754,7 +1754,7 @@ export default function RealEstateHub({
                           aria-label={
                             isSaved
                               ? t('Убрать из избранного', 'Remove from saved homes')
-                              : t('Сохранить в избранное', 'Save home')
+                              : t('Добавить в избранное', 'Save home')
                           }
                           onClick={(e) => {
                             e.stopPropagation();
@@ -1848,7 +1848,7 @@ export default function RealEstateHub({
 
                     <p className="text-xs text-[#5E666E] truncate tabular-nums">
                       {item.bedrooms} {t('сп.', item.bedrooms === 1 ? 'bed' : 'beds')} ·{' '}
-                      {t(`до ${item.maxGuests} гостей`, `${item.maxGuests} guests`)} · {item.areaSqm}{' '}
+                      {t(`до ${item.maxGuests} ${guestGenitive(item.maxGuests)}`, `${item.maxGuests} guests`)} · {item.areaSqm}{' '}
                       {t('м²', 'm²')}
                     </p>
 
@@ -1979,7 +1979,7 @@ export default function RealEstateHub({
                       className="px-3 py-1.5 rounded-lg bg-[#0F4C4C]/10 border border-[#0F4C4C]/25 hover:bg-[#0F4C4C] text-[#0F4C4C] hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Compass className="w-3.5 h-3.5" />
-                      <span>{t('Полный профиль проекта', 'Full Project Profile')}</span>
+                      <span>{t('О проекте', 'Full Project Profile')}</span>
                     </button>
                   )}
 
@@ -2007,7 +2007,7 @@ export default function RealEstateHub({
                       setActiveComplex(null);
                       setActiveStay(null);
                     }}
-                    aria-label={t('Закрыть окно объекта', 'Close property details')}
+                    aria-label={t('Закрыть карточку', 'Close property details')}
                     className="p-2 text-[#5E666E] hover:text-[#14171A] rounded-lg hover:bg-[#F2EFE9] cursor-pointer"
                   >
                     <X className="w-5 h-5" />
@@ -2020,8 +2020,8 @@ export default function RealEstateHub({
                   <CheckCircle className="w-12 h-12 text-[#157F56] mx-auto" />
                   <h4 className="text-subhead text-[#14171A]">
                     {modalActionMode === 'buy'
-                      ? t('Заявка на просмотр и покупку отправлена', 'Acquisition Inquiry Confirmed')
-                      : t('Заявка на бронирование подтверждена', 'Booking Request Confirmed')}
+                      ? t('Заявка на просмотр отправлена', 'Acquisition Inquiry Confirmed')
+                      : t('Заявка на бронирование принята', 'Booking Request Confirmed')}
                   </h4>
                   <p className="text-sm text-[#5E666E] max-w-md mx-auto leading-relaxed">
                     {actionSuccess}
@@ -2140,13 +2140,13 @@ export default function RealEstateHub({
                         <div>
                           <span className="font-semibold text-sm text-[#14171A] block">
                             {t(
-                              'Команда на острове',
+                              'Помощь на месте',
                               'Hosted & managed by our on-island team'
                             )}
                           </span>
                           <p className="text-[#424950] mt-0.5 leading-relaxed">
                             {t(
-                              'Мы встречаем вас при заселении, оформляем регистрацию TM30 и помогаем с бытовыми, юридическими и медицинскими вопросами круглосуточно.',
+                              'У команды на месте можно уточнить порядок заселения и регистрации по месту пребывания (TM30), а также задать вопросы о проживании.',
                               'Unlike unmanned OTA listings, our local team welcomes you at check-in, files your TM30 address registration, and provides 24/7 maintenance and emergency care.'
                             )}
                           </p>
@@ -2208,14 +2208,14 @@ export default function RealEstateHub({
                         <div className="space-y-2.5 pt-2 border-t border-[#14171A]/[0.08]">
                           <h3 className="text-card text-[#14171A]">
                             {t(
-                              'Сезонные тарифы и скидки за длительность',
+                              'Сезонные цены и скидки за длительное проживание',
                               'Seasonal Nightly Rates & Stay Discounts'
                             )}
                           </h3>
                           <div className="grid grid-cols-3 gap-2.5">
                             <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-3">
                               <span className="text-[11px] text-[#5E666E] block">
-                                {t('Пик (дек–фев)', 'Peak (Dec–Feb)')}
+                                {t('Пиковый сезон (декабрь–февраль)', 'Peak (Dec–Feb)')}
                               </span>
                               <span className="font-mono font-semibold text-sm text-[#A57A22] tabular-nums">
                                 {formatPrice(
@@ -2226,7 +2226,7 @@ export default function RealEstateHub({
                             </div>
                             <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-3">
                               <span className="text-[11px] text-[#5E666E] block">
-                                {t('Высокий (мар–апр, ноя)', 'High (Mar–Apr, Nov)')}
+                                {t('Высокий сезон (март, апрель и ноябрь)', 'High (Mar–Apr, Nov)')}
                               </span>
                               <span className="font-mono font-semibold text-sm text-[#14171A] tabular-nums">
                                 {formatPrice(
@@ -2237,7 +2237,7 @@ export default function RealEstateHub({
                             </div>
                             <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-3">
                               <span className="text-[11px] text-[#5E666E] block">
-                                {t('Зелёный (май–окт)', 'Green (May–Oct)')}
+                                {t('Низкий сезон (май–октябрь)', 'Green (May–Oct)')}
                               </span>
                               <span className="font-mono font-semibold text-sm text-[#157F56] tabular-nums">
                                 {formatPrice(
@@ -2316,7 +2316,7 @@ export default function RealEstateHub({
                             </div>
                             <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#14171A]/[0.08] space-y-1">
                               <span className="text-[10px] font-mono uppercase tracking-wider text-[#5E666E] block">
-                                {t('Заезд / Выезд и Парковка', 'Check-in / Out & Parking')}
+                                {t('Заезд, выезд и парковка', 'Check-in / Out & Parking')}
                               </span>
                               <div className="text-[#14171A] font-medium">
                                 {activeComplex.projectDetails.checkInWindow || '15:00 – 22:00'} /{' '}
@@ -2332,7 +2332,7 @@ export default function RealEstateHub({
                           {activeComplex.projectDetails.visitorAmenities?.length > 0 && (
                             <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#14171A]/[0.08] space-y-1.5">
                               <span className="text-[10px] font-mono uppercase tracking-wider text-[#0F4C4C] font-semibold block">
-                                {t('Доступно гостям комплекса', 'Accessible to Day Visitors')}
+                                {t('Удобства для гостей', 'Accessible to Day Visitors')}
                               </span>
                               <div className="flex flex-wrap gap-1.5">
                                 {activeComplex.projectDetails.visitorAmenities.map((va) => (
@@ -2399,7 +2399,7 @@ export default function RealEstateHub({
                       {/* Amenities 2-Column Grid */}
                       <div className="space-y-3 pt-2 border-t border-[#14171A]/[0.08]">
                         <h3 className="text-card text-[#14171A]">
-                          {t('Удобства и инфраструктура для гостей', 'What This Place Offers (Guests)')}
+                          {t('Удобства для гостей', 'What This Place Offers (Guests)')}
                         </h3>
                         <div className="grid grid-cols-2 gap-3">
                           {(activeComplex?.projectDetails?.guestAmenities?.length
@@ -2430,18 +2430,18 @@ export default function RealEstateHub({
                       {/* House Rules & Cancellation */}
                       <div className="space-y-2 pt-2 border-t border-[#14171A]/[0.08]">
                         <h3 className="text-card text-[#14171A]">
-                          {t('Правила проживания и условия', 'House Rules & Flexibility')}
+                          {t('Правила проживания', 'House Rules & Flexibility')}
                         </h3>
                         <ul className="space-y-1.5 text-[#5E666E]">
                           {(
                             activeComplex?.houseRules || [
                               t(
-                                'Заезд после 15:00 — встречает наш координатор на месте',
+                                'Уточните у координатора, можно ли заехать после 15:00.',
                                 'Check-in after 15:00 with on-island team greeting'
                               ),
-                              t('Выезд до 11:00', 'Check-out before 11:00'),
+                              t('Уточните, нужно ли выехать до 11:00.', 'Check-out before 11:00'),
                               t(
-                                'Регистрацию по месту пребывания (TM30) оформляем мы',
+                                'Перед заездом узнайте, кто подаёт уведомление о вашем проживании (TM30).',
                                 'TM30 local registration handled automatically'
                               ),
                             ]
@@ -2462,7 +2462,7 @@ export default function RealEstateHub({
                           <div className="space-y-2.5 pt-2 border-t border-[#14171A]/[0.08]">
                             <h3 className="text-card text-[#14171A]">
                               {t(
-                                `Отзывы проверенных гостей (${propReviews.length})`,
+                                `Отзывы гостей (${propReviews.length})`,
                                 `Verified Guest Reviews (${propReviews.length})`
                               )}
                             </h3>
@@ -2504,7 +2504,7 @@ export default function RealEstateHub({
                                 : 'text-[#5E666E] hover:text-[#14171A]'
                             }`}
                           >
-                            {t('Запрос на бронь', 'Request Booking')}
+                            {t('Запрос на бронирование', 'Request Booking')}
                           </button>
                           <button
                             type="button"
@@ -2528,11 +2528,11 @@ export default function RealEstateHub({
                         <form onSubmit={handleSubmitPropertyQuestion} className="space-y-3.5">
                           <div>
                             <h3 className="text-card text-[#14171A]">
-                              {t('Спросить об этом объекте', 'Ask About This Property')}
+                              {t('Вопрос об объекте', 'Ask About This Property')}
                             </h3>
                             <p className="text-[#5E666E] mt-0.5">
                               {t(
-                                `ID ${getPropertyDisplayCode(activeComplex)} · Заявки поступают на ${ADMIN_CONTACT_EMAIL} и в WhatsApp ${ADMIN_WHATSAPP_DISPLAY}.`,
+                                `Номер объекта — ${getPropertyDisplayCode(activeComplex)}. Связаться с нами можно по почте ${ADMIN_CONTACT_EMAIL} или в WhatsApp по номеру ${ADMIN_WHATSAPP_DISPLAY}.`,
                                 `ID ${getPropertyDisplayCode(activeComplex)} · Routed to ${ADMIN_CONTACT_EMAIL} and WhatsApp ${ADMIN_WHATSAPP_DISPLAY}.`
                               )}
                             </p>
@@ -2554,7 +2554,7 @@ export default function RealEstateHub({
                             </div>
                             <div>
                               <label className="text-[11px] text-[#5E666E] block mb-1">
-                                {t('Телефон / WhatsApp', 'Phone / WhatsApp')}
+                                {t('Телефон или WhatsApp', 'Phone / WhatsApp')}
                               </label>
                               <input
                                 type="text"
@@ -2580,7 +2580,7 @@ export default function RealEstateHub({
 
                           <div>
                             <label className="text-[11px] text-[#5E666E] block mb-1">
-                              {t('Ваш вопрос: условия аренды, скидки, питомцы, просмотр', 'Your Question (dates, discounts, pets, viewing)')} *
+                              {t('Спросите об условиях аренды, скидках, проживании с питомцами или просмотре', 'Your Question (dates, discounts, pets, viewing)')} *
                             </label>
                             <textarea
                               required
@@ -2588,7 +2588,7 @@ export default function RealEstateHub({
                               value={questionText}
                               onChange={(e) => setQuestionText(e.target.value)}
                               placeholder={t(
-                                `Интересует ${selectedUnit.name} на даты с ${checkInDate}...`,
+                                `Можно ли снять ${selectedUnit.name} с ${checkInDate}?`,
                                 `Hi Pavel, I would like to ask about ${selectedUnit.name} starting ${checkInDate}...`
                               )}
                               className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.14] rounded-lg text-[#14171A] outline-none focus:border-[#0F4C4C]"
@@ -2779,7 +2779,7 @@ export default function RealEstateHub({
                           {activeComplex?.rateCard?.instantBook && modalActionMode !== 'buy' && (
                             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0F4C4C] shrink-0">
                               <Zap className="w-3.5 h-3.5 text-[#A57A22]" />
-                              {t('Мгновенная бронь', 'Instant Book')}
+                              {t('Мгновенное бронирование', 'Instant Book')}
                             </span>
                           )}
                         </div>
@@ -2851,7 +2851,7 @@ export default function RealEstateHub({
                             <div className="p-3">
                               <label className="text-[10px] uppercase tracking-wider text-[#5E666E] block">
                                 {modalActionMode === 'rent_short'
-                                  ? t('Выезд / Ночей', 'Check-out / Nights')
+                                  ? t('Дата выезда и число ночей', 'Check-out / Nights')
                                   : t('Месяцев', 'Months')}
                               </label>
                               <div className="flex items-center gap-1.5 mt-1">
@@ -2941,7 +2941,7 @@ export default function RealEstateHub({
                         <div className="p-2.5 rounded-lg bg-[#FAF3E3] border border-[#C89B3C]/40 text-[#8F6818] flex items-center justify-between gap-2">
                           <span>
                             {t(
-                              `Минимум для заезда: ${minNightsRequired} ноч.`,
+                              `Минимальный срок проживания — ${minNightsRequired} ноч.`,
                               `Minimum stay is ${minNightsRequired} nights.`
                             )}
                           </span>
@@ -2966,13 +2966,13 @@ export default function RealEstateHub({
 
                       {modalActionMode === 'rent_short' && durationCount > 180 && (
                         <p role="alert" className="text-xs text-red-700">
-                          {t('Выберите до 180 ночей или помесячную аренду.', 'Choose up to 180 nights or a monthly rental.')}
+                          {t('Выберите срок до 180 ночей или перейдите на помесячную аренду.', 'Choose up to 180 nights or a monthly rental.')}
                         </p>
                       )}
                       {exceedsGuests && (
                         <div className="p-2.5 rounded-lg bg-[#FAF3E3] border border-[#C89B3C]/40 text-[#8F6818]">
                           {t(
-                            `Здесь удобно разместятся до ${maxAllowedGuests} гостей. Если нужны дополнительные кровати, напишите в комментарии или выберите вариант просторнее.`,
+                            `Здесь могут остановиться до ${maxAllowedGuests} ${guestGenitive(maxAllowedGuests)}. Если мест не хватает, уточните, можно ли добавить кровать, или выберите другой вариант.`,
                             `This unit sleeps up to ${maxAllowedGuests} guests comfortably. Note extra bed needs below or pick a larger floor plan.`
                           )}
                         </div>
@@ -2996,7 +2996,7 @@ export default function RealEstateHub({
                       {violatesAdvanceNotice && (
                         <div className="p-2.5 rounded-lg bg-[#FAF3E3] border border-[#C89B3C]/40 text-[#8F6818]">
                           {t(
-                            `Бронировать нужно минимум за ${canonicalQuote.advanceNoticeDays} дн. до заезда.`,
+                            `До заезда должно оставаться не менее ${canonicalQuote.advanceNoticeDays} дн.`,
                             `Host requires at least ${canonicalQuote.advanceNoticeDays} day(s) advance notice.`
                           )}
                         </div>
@@ -3057,10 +3057,10 @@ export default function RealEstateHub({
                             <div className="flex justify-between text-[#157F56] font-medium">
                               <span>
                                 {canonicalQuote.losDiscountType === 'quarterly'
-                                  ? t('Скидка 90+ ночей', 'Quarterly stay discount')
+                                  ? t('Скидка от 90 ночей', 'Quarterly stay discount')
                                   : canonicalQuote.losDiscountType === 'monthly'
-                                    ? t('Скидка за месяц (28+н)', 'Monthly stay discount')
-                                    : t('Скидка за неделю (7+н)', 'Weekly stay discount')}{' '}
+                                    ? t('Скидка от 28 ночей', 'Monthly stay discount')
+                                    : t('Скидка от 7 ночей', 'Weekly stay discount')}{' '}
                                 ({appliedDiscountPct}%)
                               </span>
                               <span className="font-mono tabular-nums">
@@ -3072,8 +3072,8 @@ export default function RealEstateHub({
                             <div className="flex justify-between text-[#0F4C4C] font-medium">
                               <span>
                                 {canonicalQuote.promoDiscountType === 'early_bird'
-                                  ? t('Скидка Early-Bird', 'Early-Bird discount')
-                                  : t('Скидка Last-Minute', 'Last-Minute discount')}{' '}
+                                  ? t('Скидка за раннее бронирование', 'Early-Bird discount')
+                                  : t('Скидка за бронирование перед заездом', 'Last-Minute discount')}{' '}
                                 ({canonicalQuote.promoDiscountPct}%)
                               </span>
                               <span className="font-mono tabular-nums">
@@ -3085,7 +3085,7 @@ export default function RealEstateHub({
                             <div className="flex justify-between text-[#424950]">
                               <span>
                                 {t(
-                                  `Доп. гости (+${canonicalQuote.extraGuestsCount})`,
+                                  `Дополнительные гости (+${canonicalQuote.extraGuestsCount})`,
                                   `Extra guests (+${canonicalQuote.extraGuestsCount})`
                                 )}
                               </span>
@@ -3096,13 +3096,13 @@ export default function RealEstateHub({
                           )}
                           {cleaningFee > 0 && (
                             <div className="flex justify-between">
-                              <span>{t('Финальная уборка', 'Turnover cleaning')}</span>
+                              <span>{t('Уборка после выезда', 'Turnover cleaning')}</span>
                               <span className="font-mono tabular-nums text-[#14171A]">{formatPrice(cleaningFee)}</span>
                             </div>
                           )}
                           {canonicalQuote.securityDeposit > 0 && (
                             <div className="flex justify-between text-[11px] text-[#5E666E]">
-                              <span>{t('Возвратный депозит (при заезде)', 'Refundable deposit (at check-in)')}</span>
+                              <span>{t('Возвратный депозит при заезде', 'Refundable deposit (at check-in)')}</span>
                               <span className="font-mono tabular-nums">
                                 {formatPrice(canonicalQuote.securityDeposit)}
                               </span>
@@ -3117,7 +3117,7 @@ export default function RealEstateHub({
                               </div>
                             )}
                           <div className="flex justify-between pt-2 border-t border-[#14171A]/[0.08] font-bold text-sm text-[#14171A]">
-                            <span>{t('Итого (с защитой оплаты)', 'Total (Payment Protected)')}</span>
+                            <span>{t('Итого', 'Total (Payment Protected)')}</span>
                             <span className="font-mono tabular-nums">
                               {formatPrice(nightlyFinalTotal)} {currency}
                             </span>
@@ -3173,7 +3173,7 @@ export default function RealEstateHub({
                       {!isAuthenticated && (
                         <p className="text-[11px] text-[#A57A22] font-medium text-center">
                           {t(
-                            'Войдите через Google — так мы сохраним заявку, и вы сможете следить за ней в личном кабинете.',
+                            'Войдите через Google, чтобы сохранить заявку и следить за её статусом в личном кабинете.',
                             'Sign in with Google in 1 click to send your booking request & track it in My Hub.'
                           )}
                         </p>
@@ -3198,7 +3198,7 @@ export default function RealEstateHub({
                         className="w-full py-3 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-bold text-sm rounded-xl transition-colors cursor-pointer disabled:opacity-55"
                       >
                         {actionLoading
-                          ? t('Проверяем оплату и бронь…', 'Verifying Payment & Booking...')
+                          ? t('Проверяем оплату и бронирование…', 'Verifying Payment & Booking...')
                           : !isAuthenticated
                             ? modalActionMode === 'buy'
                               ? t('Войти и записаться на просмотр', 'Sign In to Request Viewing')
@@ -3206,7 +3206,7 @@ export default function RealEstateHub({
                             : modalActionMode === 'buy'
                               ? t('Запросить просмотр и расчёт', 'Schedule Private Viewing & Inquiry')
                               : checkoutPaymentMethod === 'manager_invoice'
-                                ? t('Забронировать и выставить счёт', 'Reserve & Issue Deferred Invoice')
+                                ? t('Забронировать и получить счёт', 'Reserve & Issue Deferred Invoice')
                                 : activeComplex &&
                                     getEffectiveCalendarOwnership(activeComplex) === 'partner_external'
                                   ? t(
@@ -3262,4 +3262,8 @@ export default function RealEstateHub({
       </AnimatePresence>
     </section>
   );
+}
+
+function guestGenitive(count: number) {
+  return count % 10 === 1 && count % 100 !== 11 ? 'гостя' : 'гостей';
 }

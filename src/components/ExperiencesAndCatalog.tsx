@@ -146,7 +146,7 @@ const PRICING_LABELS_RU: Record<OfferingPricingUnit, string> = {
 };
 
 const VERTICAL_RU_TITLES: Record<string, string> = {
-  sea_programs: 'Морские программы и яхты',
+  sea_programs: 'Морские прогулки и яхты',
   shows_events: 'Шоу, билеты и пляжные клубы',
   restaurants:'Рестораны',
   food_culture: 'Шеф-повара и гастрономия',
@@ -157,17 +157,17 @@ const SUBCATEGORY_RU_TITLES: Record<string, string> = {
   All: 'Все',
   'Private Yachts': 'Частные яхты',
   'Sailing Catamarans': 'Парусные катамараны',
-  'Island Excursions': 'Островные туры',
+  'Island Excursions': 'Экскурсии на острова',
   'Diving & Snorkeling': 'Дайвинг и снорклинг',
   'Cultural Shows': 'Культурные шоу',
-  'Muay Thai VIP': 'Тайский бокс VIP',
+  'Muay Thai VIP': 'Тайский бокс, VIP-места',
   'Beach Club Cabanas': 'Пляжные клубы',
   Waterparks: 'Аквапарки',
-  'Private Villa Chef': 'Шеф-повар на виллу',
+  'Private Villa Chef': 'Ужин с шеф-поваром на вилле',
   'Culinary Tours': 'Гастротуры',
-  'Cooking Classes': 'Кулинарные классы',
+  'Cooking Classes': 'Кулинарные мастер-классы',
   'In-Villa Spa & Longevity': 'Спа и детокс на вилле',
-  'Golf Tee Times': 'Гольф и ти-таймы',
+  'Golf Tee Times': 'Гольф и бронирование времени игры',
   'Ethical Sanctuaries': 'Заповедники и слоны',
   'Jungle & Waterfall': 'Джунгли и водопады',
   Featured: 'Избранное',
@@ -368,7 +368,7 @@ export default function ExperiencesAndCatalog({
   const localYachts=fleetNiche?activeFleet(charters,destinationId,'yacht'):[];
   const restaurantNiche = selectedVerticalId==='restaurants';
   const searchHint = restaurantNiche ? t('Кухня, название ресторана, район…','Cuisine, restaurant, district…')
-    : selectedVerticalId==='hub:yachts' ? t('Яхта, катамаран, марина…','Yacht, catamaran, marina…')
+    : selectedVerticalId==='hub:yachts' ? t('Яхта, катамаран, причал…','Yacht, catamaran, marina…')
     : selectedVerticalId==='hub:tours' ? t('Остров, заповедник, маршрут…','Island, sanctuary, route…')
     : selectedVerticalId==='shows_events' ? t('Название шоу, площадка, район…','Show, venue, district…')
     : activeVertical ? getVerticalTitle(activeVertical)+'…'
@@ -506,7 +506,7 @@ export default function ExperiencesAndCatalog({
   const invalidOffer=closed || !quoteValid || !Number.isInteger(quantity) || quantity<1 || quantity>limit || !scheduledDate || scheduledDate<today;
   const invalidYacht=!partyValid || closed || !scheduledDate || scheduledDate<today || !bookingCharter || !sameFleetQuote(bookingCharter,localYachts) || !charterGrossUsd(bookingCharter,charterDays);
   const bookingHint=closed?t('Даты заняты. Выберите другие даты.','Dates unavailable. Choose different dates.'):
-    t('Проверьте дату, тариф и количество. Если предложение изменилось, откройте его заново.','Check date, price and quantity. Reopen the listing if it changed.');
+    t('Проверьте дату, тариф и количество. Если условия изменились, откройте предложение заново.','Check date, price and quantity. Reopen the listing if it changed.');
   const handleConfirmOfferingBooking = async () => {
     if (!bookingOffering || invalidOffer || submittingBook) return;
     setBookError(null);
@@ -547,7 +547,7 @@ export default function ExperiencesAndCatalog({
       setBookError(
         err instanceof Error
           ? err.message
-          : t('Не удалось завершить бронирование. Попробуйте ещё раз.', 'Could not complete reservation. Please try again.')
+          : t('Не удалось завершить бронирование. Проверьте его статус в личном кабинете, прежде чем повторить попытку.', 'Could not complete reservation. Please try again.')
       );
     } finally {
       setSubmittingBook(false);
@@ -560,7 +560,7 @@ export default function ExperiencesAndCatalog({
     setBookError(null);
     const table=dining?tableRequest(destinationId,scheduledDate,tableTime,quantity,bookingOffering.capacity):null;
     if(dining&&(!table||!quoteValid||closed)){
-      setBookError(t('Проверьте дату, местное время, доступность и число гостей.','Check date, local time, availability and party size.'));return;
+      setBookError(t('Проверьте дату, местное время и число гостей. Убедитесь, что выбранное время доступно.','Check date, local time, availability and party size.'));return;
     }
     if (!dining && !questionText.trim()) {
       setBookError(t('Введите ваш вопрос.', 'Please enter your question.'));
@@ -606,7 +606,7 @@ export default function ExperiencesAndCatalog({
       const datesText = overlap.conflictingDates.slice(0, 3).join(', ');
       setCharterError(
         t(
-          `Эта яхта уже занята на даты: ${datesText}. Выберите другие дни.`,
+          `Яхта занята в эти дни — ${datesText}. Выберите другие дни.`,
           `This fleet asset is already booked on: ${datesText}. Please pick open dates.`
         )
       );
@@ -644,7 +644,7 @@ export default function ExperiencesAndCatalog({
       setCharterError(
         err instanceof Error
           ? err.message
-          : t('Не удалось забронировать чартер. Повторите попытку.', 'Failed to reserve fleet asset. Please retry.')
+          : t('Не удалось забронировать яхту. Перед повторной попыткой проверьте статус заявки в личном кабинете.', 'Failed to reserve fleet asset. Please retry.')
       );
     } finally {
       setSubmittingCharter(false);
@@ -668,8 +668,8 @@ export default function ExperiencesAndCatalog({
       setNewOff({ ...emptyExperience,offerType:'', customAttributes: {} });
       setPublishMsg(
         isAdmin
-          ? t('Впечатление опубликовано в каталоге.', 'Experience published live to catalog.')
-          : t('Заявка отправлена на проверку администратору.', 'Submitted for Admin approval.')
+          ? t('Предложение опубликовано в каталоге.', 'Experience published live to catalog.')
+          : t('Заявка отправлена администратору на проверку.', 'Submitted for Admin approval.')
       );
       setTimeout(() => {
         setShowPublishModal(false);
@@ -684,9 +684,9 @@ export default function ExperiencesAndCatalog({
   };
 
   return (
-    <section className="space-y-4 text-[#14171A]" aria-label={t('Подборка впечатлений и чартеров', 'Curated Experiences and Charters')}>
+    <section className="space-y-4 text-[#14171A]" aria-label={t('Экскурсии, развлечения и аренда яхт', 'Curated Experiences and Charters')}>
       {browse.header(destinationName)}
-      {selectedVerticalId==='restaurants'&&<div className="rounded-xl bg-teal-50 p-4"><h2 className="font-bold text-lg">{t('Рестораны','Restaurants')}</h2><p>{t('Выберите кухню, район и число гостей. Средний чек ориентировочный. Столик требует подтверждения ресторана.','Choose cuisine, area and party size. Spend is indicative. The restaurant must confirm your table.')}</p></div>}
+      {selectedVerticalId==='restaurants'&&<div className="rounded-xl bg-teal-50 p-4"><h2 className="font-bold text-lg">{t('Рестораны','Restaurants')}</h2><p>{t('Выберите кухню, район и число гостей. Средний чек указан для ориентира. Дождитесь, пока ресторан подтвердит бронирование.','Choose cuisine, area and party size. Spend is indicative. The restaurant must confirm your table.')}</p></div>}
       {selectedVerticalId!=='all'&&<button className="min-h-11 underline" onClick={()=>resetAllFilters()}>
         {t('Все впечатления','All experiences')} · {activeVertical?getVerticalTitle(activeVertical):selectedVerticalId==='hub:yachts'?t('Яхты и катамараны','Yachts & catamarans'):selectedVerticalId==='hub:tours'?t('Экскурсии','Tours'):selectedVerticalId==='restaurants'?t('Рестораны','Restaurants'):selectedVerticalId} ×
       </button>}
@@ -737,10 +737,10 @@ export default function ExperiencesAndCatalog({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
 
             <label className="flex items-center gap-2 px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A]">
-              <span className="text-[#5E666E] whitespace-nowrap">{restaurantNiche?t('Дата визита','Visit date'):t('Свободно в дату', 'Free on')}</span>
+              <span className="text-[#5E666E] whitespace-nowrap">{restaurantNiche?t('Дата визита','Visit date'):t('Дата программы', 'Free on')}</span>
               <input
                 type="date"
-                aria-label={restaurantNiche?t('Дата визита','Visit date'):t('Свободно в дату', 'Free on date')}
+                aria-label={restaurantNiche?t('Дата визита','Visit date'):t('Дата программы', 'Free on date')}
                 value={dateFilter}
                 min={today}
                 onChange={(e) => setDateFilter(e.target.value)}
@@ -760,8 +760,8 @@ export default function ExperiencesAndCatalog({
               {minGuests > 0 && <option value="requested">{t('Гости', 'Guests')}: {minGuests}</option>}
               <option value="all">{t('Любая группа', 'Any group size')}</option>
               <option value="1-2">{t('От 2 гостей', '2+ guests')}</option>
-              <option value="3-6">{t('От 3 гостей (семья)', '3+ guests')}</option>
-              <option value="7-12">{t('От 7 гостей (компания)', '7+ guests')}</option>
+              <option value="3-6">{t('От 3 гостей', '3+ guests')}</option>
+              <option value="7-12">{t('От 7 гостей', '7+ guests')}</option>
               <option value="12+">{t('От 12 гостей', '12+ guests')}</option>
             </select>
 
@@ -771,9 +771,9 @@ export default function ExperiencesAndCatalog({
               onChange={(e) => setPricingScopeFilter(e.target.value as typeof pricingScopeFilter)}
               className="px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A] focus:outline-none focus:border-[#0F4C4C] cursor-pointer"
             >
-              <option value="all">{t('Любой формат цены', 'Any pricing format')}</option>
-              <option value="private_group">{t('Цена за группу или единицу услуги', 'Group or unit rate')}</option>
-              <option value="per_guest">{t('Билет за 1 гостя', 'Per guest ticket')}</option>
+              <option value="all">{t('Все варианты', 'Any pricing format')}</option>
+              <option value="private_group">{t('За группу или за услугу', 'Group or unit rate')}</option>
+              <option value="per_guest">{t('За одного гостя', 'Per guest ticket')}</option>
             </select>}
 
             <select
@@ -799,8 +799,8 @@ export default function ExperiencesAndCatalog({
                 [
                   { id: 'all', ru: 'Любая', en: 'Any' },
                   { id: 'short', ru: 'До 3 ч', en: '≤ 3h' },
-                  { id: 'half_day', ru: 'Более 3, менее 6 ч', en: 'Over 3h, under 6h' },
-                  { id: 'full_day', ru: 'Весь день (6+ ч)', en: 'Full day (6h+)' },
+                  { id: 'half_day', ru: 'Больше 3 и меньше 6 часов', en: 'Over 3h, under 6h' },
+                  { id: 'full_day', ru: 'От 6 часов', en: 'Full day (6h+)' },
                 ] as const
               ).map((d) => (
                 <button
@@ -824,7 +824,7 @@ export default function ExperiencesAndCatalog({
                   onChange={(e) => setTransferOnly(e.target.checked)}
                   className="accent-[#0F4C4C]"
                 />
-                <span>{t('Трансфер от виллы включён', 'Villa transfer included')}</span>
+                <span>{t('Трансфер включён', 'Villa transfer included')}</span>
               </label></>}
 
               <label className="inline-flex items-center gap-1.5 text-[#5E666E] cursor-pointer">
@@ -834,7 +834,7 @@ export default function ExperiencesAndCatalog({
                   onChange={(e) => setInHouseOnly(e.target.checked)}
                   className="accent-[#0F4C4C]"
                 />
-                <span>{t('С нашей командой на месте', 'Local team operated')}</span>
+                <span>{t('С сопровождением нашей команды', 'Local team operated')}</span>
               </label>
             </div>
 
@@ -884,7 +884,7 @@ export default function ExperiencesAndCatalog({
         <div className="bg-white border border-dashed border-[#14171A]/[0.15] rounded-2xl p-10 text-center space-y-3">
           <p className="text-sm font-semibold text-[#14171A]">
             {restaurantNiche&&destinationId==='phuket'?t('Бронирование через платформу пока недоступно.','On-platform booking is not available yet.'):emptyNiche?t('В этом разделе пока нет опубликованных предложений.','There are no published listings in this section yet.'):t(
-              `В локации ${destinationName} по этим фильтрам ничего не нашлось. Попробуйте их ослабить.`,
+              `В регионе «${destinationName}» нет предложений по вашему запросу. Попробуйте изменить фильтры.`,
               `No curated experiences matched those filters in ${destinationName}.`
             )}
           </p>
@@ -924,7 +924,7 @@ export default function ExperiencesAndCatalog({
                         <>
                           <span aria-hidden="true">·</span>
                           <span className="text-[#157F56] font-medium">
-                            {t('С нашей командой на месте', 'On-island crew')}
+                            {t('С сопровождением нашей команды', 'On-island crew')}
                           </span>
                         </>
                       )}
@@ -956,7 +956,7 @@ export default function ExperiencesAndCatalog({
                       </span>
                       {vert && (
                         <span className="text-[#0F4C4C] font-medium">
-                          {t(`Подтверждение за ${vert.slaMinutes} мин`, `Confirm in ${vert.slaMinutes} min`)}
+                          {t(`Срок ответа — до${vert.slaMinutes} мин`, `Confirm in ${vert.slaMinutes} min`)}
                         </span>
                       )}
                       {(() => {
@@ -985,8 +985,8 @@ export default function ExperiencesAndCatalog({
                   <div>
                     <span className="text-[11px] text-[#5E666E] block mb-0.5">
                       {off.verticalId==='restaurants'?t('Средний чек на гостя','Average per guest'):isPerGuest
-                        ? t('За 1 гостя · от', 'Per guest · from')
-                        : t('За единицу услуги · от', 'Per unit · from')}
+                        ? t('За гостя · от', 'Per guest · from')
+                        : t('За услугу · от', 'Per unit · from')}
                     </span>
                     <InstantPriceConverter
                       usdAmount={off.priceAmount}
@@ -1032,13 +1032,13 @@ export default function ExperiencesAndCatalog({
             <div>
               <h2 className="text-panel text-[#14171A]">
                 {t(
-                  `Частные яхты: ${destinationName}`,
+                  `Частные яхты · ${destinationName}`,
                   `Private Yacht Fleet in ${destinationName}`
                 )}
               </h2>
               <span className="text-xs text-[#5E666E] tabular-nums">
                 {t(
-                  `Яхт с капитаном и экипажем: ${scopedCharters.length}`,
+                  `Яхт в подборке — ${scopedCharters.length}`,
                   `${scopedCharters.length} crewed yachts available`
                 )}
               </span>
@@ -1058,7 +1058,7 @@ export default function ExperiencesAndCatalog({
                     <div className="flex items-center gap-1.5 text-xs text-[#5E666E]">
                       <span className="text-[#A57A22] font-semibold inline-flex items-center gap-1">
                         <Anchor className="w-3.5 h-3.5" />
-                        {t('Частная яхта с экипажем', 'Crewed Private Yacht')}
+                        {t('Частная яхта', 'Crewed Private Yacht')}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span>{ch.area}</span>
@@ -1148,11 +1148,11 @@ export default function ExperiencesAndCatalog({
                   <p className="text-sm font-semibold text-[#14171A]">
                     {offeringActionMode === 'ask'
                       ? dining?t('Заявка отправлена. Дождитесь подтверждения ресторана.','Request sent. Await restaurant confirmation.'):t('Вопрос отправлен', 'Question Sent')
-                      : t('Бронирование подтверждено', 'Experience Confirmed')}
+                      : t('Заявка на бронирование отправлена', 'Experience Confirmed')}
                   </p>
                   <p className="text-[#5E666E]">
                     {t(
-                      'Заявка сохранена в личном кабинете. Если хотите обсудить детали сразу, напишите консьержу:',
+                      'Заявка сохранена в личном кабинете. Обсудить детали можно с консьержем.',
                       'Saved to your dashboard. You can also connect with our concierge directly:'
                     )}
                   </p>
@@ -1281,7 +1281,7 @@ export default function ExperiencesAndCatalog({
                         />
                       </div>
                       {dining&&<>
-                        <p>{t('Без предоплаты. Это запрос, столик пока не подтверждён.','No prepayment. This request does not guarantee a table.')}</p>
+                        <p>{t('Предоплата не нужна. Дождитесь подтверждения от ресторана.','No prepayment. This request does not guarantee a table.')}</p>
                         <p>{t('Часовой пояс','Time zone')} · {destinationZone(destinationId)} · {t('Гостей до','Max guests')} {Math.min(100,bookingOffering.capacity)}</p>
                         <label className="block">{t('Местное время','Local time')}<input required type="time" className="border rounded-xl p-3 block" value={tableTime} onChange={e=>setTableTime(e.target.value)}/></label>
                         <label className="block">{t('Число гостей','Party size')}<input required type="number" min="1" max={Math.min(100,bookingOffering.capacity)} className="border rounded-xl p-3 block" value={quantity||''} onChange={e=>setQuantity(Number(e.target.value))}/></label>
@@ -1295,8 +1295,8 @@ export default function ExperiencesAndCatalog({
                           required={!dining} maxLength={1500}
                           value={questionText}
                           onChange={(e) => setQuestionText(e.target.value)}
-                          placeholder={dining?t('Детский стул, терраса…','High chair, terrace…'):t(
-                            'Спросите про маршрут, трансфер, детское меню или удобное время',
+                          placeholder={dining?t('Например, детский стульчик или столик на террасе','High chair, terrace…'):t(
+                            'Уточните маршрут, условия трансфера, детское меню или время встречи',
                             'Ask about route options, transfers, menu, or custom timing...'
                           )}
                           className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] placeholder:text-[#7C848D] focus:border-[#0F4C4C] outline-none"
@@ -1343,14 +1343,14 @@ export default function ExperiencesAndCatalog({
                       {userBookings.length > 0 && (
                         <div>
                           <label className="text-[#5E666E] font-medium block mb-1">
-                            {t('Связать с бронью жилья (по желанию)', 'Link to your stay booking (optional)')}
+                            {t('Выберите бронирование жилья, если услуга с ним связана', 'Link to your stay booking (optional)')}
                           </label>
                           <select
                             value={selectedBookingId}
                             onChange={(e) => setSelectedBookingId(e.target.value)}
                             className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] focus:border-[#0F4C4C] outline-none"
                           >
-                            <option value="">{t('Без привязки к брони', 'Standalone booking')}</option>
+                            <option value="">{t('Без бронирования жилья', 'Standalone booking')}</option>
                             {userBookings.map((bk) => (
                               <option key={bk.id} value={bk.id}>
                                 {bk.stayTitle} ({bk.checkInDate})
@@ -1361,7 +1361,7 @@ export default function ExperiencesAndCatalog({
                       )}
                       <div>
                         <label className="text-[#5E666E] font-medium block mb-1">
-                          {t('Откуда забрать (отель, вилла, адрес)', 'Pickup hotel, villa or address')}
+                          {t('Откуда вас забрать', 'Pickup hotel, villa or address')}
                         </label>
                         <AddressPresets destinationId={destinationId} onChoose={(address,point)=>{setPickupAddress(address);setDeliveryPoint(point)}}/>
                         <GooglePlacesSearchInput
@@ -1473,7 +1473,7 @@ export default function ExperiencesAndCatalog({
                 <div className="py-5 text-center space-y-3">
                   <CheckCircle className="w-8 h-8 text-[#157F56] mx-auto" />
                   <p className="text-sm font-semibold text-[#14171A]">
-                    {t('Чартер забронирован', 'Charter Reserved')}
+                    {t('Заявка на аренду яхты отправлена', 'Charter Reserved')}
                   </p>
                   <div className="flex flex-col gap-2 pt-1">
                     <a
@@ -1548,7 +1548,7 @@ export default function ExperiencesAndCatalog({
                       <textarea maxLength={600} rows={2} value={routeRequest} onChange={e=>setRouteRequest(e.target.value)}
                         className="block w-full rounded-xl border p-3" />
                     </label>
-                    <p>{t('Цена за всю яхту. Время и маршрут согласует экипаж.','Price for the entire yacht. The crew will confirm the time and route.')}</p>
+                    <p>{t('Цена указана за всю яхту. Согласуйте время выхода и маршрут с экипажем.','Price for the entire yacht. The crew will confirm the time and route.')}</p>
                   </fieldset>
                   {invalidYacht&&partyValid&&<p role="status">{bookingHint}</p>}
                   <DeliveryPointPicker value={deliveryPoint} onChange={setDeliveryPoint} destinationId={destinationId}/>
@@ -1596,7 +1596,7 @@ export default function ExperiencesAndCatalog({
                       {submittingCharter || bookingLoading === bookingCharter.id
                         ? t('Проверяем оплату…', 'Processing Checkout...')
                         : paymentMethod === 'manager_invoice'
-                          ? t('Оформить чартер по счёту', 'Reserve Charter Invoice')
+                          ? t('Оформить аренду яхты по счёту', 'Reserve Charter Invoice')
                           : t('Оплатить и забронировать', 'Pay & Reserve')}
                     </button>
                   </div>
@@ -1659,19 +1659,19 @@ export default function ExperiencesAndCatalog({
                   >
                     {isAdmin
                       ? t(
-                          'Режим администратора: программа сразу появится в публичном каталоге.',
+                          'Вы вошли как администратор. После публикации клиенты увидят предложение в каталоге.',
                           'Admin Mode: this offering publishes live to the public catalog immediately.'
                         )
                       : t(
-                          'Заявка партнёра: после отправки администратор проверит и опубликует карточку.',
+                          'Администратор проверит карточку. После одобрения она появится в каталоге.',
                           'Partner Submission: reviewed by Admin before appearing in the public catalog.'
                         )}
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      {modalVertical?.id==='restaurants'&&<p>{t('Укажите средний чек за гостя и максимальный размер компании. Добавьте адрес, часы и меню в описание.','Enter average spend and party limit. Include address, hours and menu in the description.')}</p>}
+                      {modalVertical?.id==='restaurants'&&<p>{t('Укажите средний чек на человека и максимальное число гостей за столом. Добавьте в описание адрес, часы работы и меню.','Enter average spend and party limit. Include address, hours and menu in the description.')}</p>}
                       <label className="text-[#5E666E] font-medium block mb-1">
-                        {t('Направление каталога', 'Catalog Vertical')}
+                        {t('Раздел каталога', 'Catalog Vertical')}
                       </label>
                       <select
                         required value={modalVertical?.id ?? ''}
@@ -1715,13 +1715,13 @@ export default function ExperiencesAndCatalog({
 
                   <div>
                     <label className="text-[#5E666E] font-medium block mb-1">
-                      {t('Название программы или яхты *', 'Title *')}
+                      {t('Название предложения *', 'Title *')}
                     </label>
                     <input
                       type="text"
                       required
                       placeholder={t(
-                        'Например: Катамаран 60 фт на закат к Коралловому острову',
+                        'Например, прогулка на катамаране к Коралловому острову на закате',
                         'e.g. 60ft Catamaran Sunset Charter to Coral Island'
                       )}
                       minLength={2} maxLength={160} value={newOff.title}
@@ -1733,7 +1733,7 @@ export default function ExperiencesAndCatalog({
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <label className="text-[#5E666E] font-medium block mb-1">
-                        {t('Район / Марина', 'Area / Marina')}
+                        {t('Район или яхтенный порт', 'Area / Marina')}
                       </label>
                       <GooglePlacesSearchInput
                         destinationId={destinationId}
@@ -1746,7 +1746,7 @@ export default function ExperiencesAndCatalog({
                     </div>
                     <div>
                       <label className="text-[#5E666E] font-medium block mb-1">
-                        {t('Цена ($ USD)', 'Price ($ USD)')}
+                        {t('Цена в долларах США', 'Price ($ USD)')}
                       </label>
                       <input
                         type="number"
@@ -1775,10 +1775,10 @@ export default function ExperiencesAndCatalog({
                       >
                         <option value="" disabled>{t('Выберите', 'Choose')}</option>
                         <option value="per_trip" className="bg-white text-[#14171A]">
-                          {t('За весь рейс / группу', 'Per Trip / Group')}
+                          {t('За весь рейс или группу', 'Per Trip / Group')}
                         </option>
                         <option value="per_person" className="bg-white text-[#14171A]">
-                          {t('За 1 гостя', 'Per Guest')}
+                          {t('За одного гостя', 'Per Guest')}
                         </option>
                         <option value="per_day" className="bg-white text-[#14171A]">
                           {t('За день', 'Per Day')}
@@ -1796,7 +1796,7 @@ export default function ExperiencesAndCatalog({
                         onChange={e => setNewOff({ ...newOff, durationLabel: e.target.value })}
                         className="block mt-1 w-full rounded-xl border bg-[#FAF8F4] p-2" />
                     </label>
-                    <label>{t('Макс. гостей', 'Max guests')}
+                    <label>{t('Максимальное число гостей', 'Max guests')}
                       <input type="number" required min={1} max={500} step={1} value={newOff.capacity}
                         onChange={e => setNewOff({ ...newOff, capacity: e.target.value === '' ? '' : Number(e.target.value) })}
                         className="block mt-1 w-full rounded-xl border bg-[#FAF8F4] p-2" />
@@ -1807,7 +1807,7 @@ export default function ExperiencesAndCatalog({
                   {modalVertical && modalVertical.attributeSchema.length > 0 && (
                     <div className="border-t border-[#14171A]/[0.08] pt-3 space-y-2.5">
                       <span className="text-[#0F4C4C] font-semibold block">
-                        {t('Дополнительные параметры направления', 'Vertical-Specific Parameters')}
+                        {t('Дополнительные сведения', 'Vertical-Specific Parameters')}
                       </span>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {modalVertical.attributeSchema.map((field) => (
@@ -1861,7 +1861,7 @@ export default function ExperiencesAndCatalog({
 
                   <div>
                     <label className="text-[#5E666E] font-medium block mb-1">
-                      {t('Описание программы *', 'Description *')}
+                      {t('Описание предложения *', 'Description *')}
                     </label>
                     <textarea
                       required
@@ -1869,7 +1869,7 @@ export default function ExperiencesAndCatalog({
                       maxLength={2000} value={newOff.description}
                       onChange={(e) => setNewOff({ ...newOff, description: e.target.value })}
                       placeholder={t(
-                        'Маршрут, что включено, трансфер, на каких языках говорит команда',
+                        'Укажите маршрут, что входит в стоимость, есть ли трансфер и на каких языках говорит команда',
                         'Itinerary highlights, included transfers, crew languages...'
                       )}
                       className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] placeholder:text-[#7C848D] focus:border-[#0F4C4C] outline-none"

@@ -2,14 +2,14 @@ import type { ProjectFacts } from './bangTypes';
 
 // Residential buildings and published floor plans only. These are project specifications,
 // not available rental units, occupancy limits or confirmation of access for a specific stay.
-const title = {
+export const title = {
   developerId: 'rhom-bho-property',
   developerOrBrand: 'Rhom Bho Property Public Company Limited',
   developerWebsite: 'https://thetitleresidence.com/',
   developerDescription:
-    'Rhom Bho Property развивает жилые комплексы The Title на Пхукете. В районе Банг-Тао компания построила Legendary и ведёт проект Heritage.',
+    'Rhom Bho Property строит жилые комплексы The Title на Пхукете. Первый комплекс появился на пляже Раваи. Среди других проектов компании — Heritage и Legendary в Банг-Тао и Serenity в Най-Янге.',
   developerDescriptionEn:
-    'Rhom Bho Property develops The Title condominiums in Phuket. Its Bang Tao portfolio includes Legendary and Heritage.',
+    'Rhom Bho Property develops The Title condominiums in Phuket. The brand started at Rawai Beach. Other developments include Legendary and Heritage in Bang Tao and Serenity in Nai Yang.',
 };
 const titleReport =
   'https://investor.rhombho.co.th/storage/document/shareholder-meetings/agm2026/title-agm2026-minutes-en.pdf';
@@ -33,7 +33,7 @@ export const facts: Record<string, ProjectFacts> = {
     amenities: [
       'Бассейн с дорожками',
       'Детский бассейн',
-      'Гидротерапевтический бассейн',
+      'Бассейн для гидротерапии',
       'Онсэн на крыше',
       'Фитнес-зал',
       'Площадка для йоги',
@@ -93,15 +93,15 @@ export const facts: Record<string, ProjectFacts> = {
       'Бассейн',
       'Онсэн и сауна',
       'Фитнес-зал',
-      'Зал бокса',
-      'Зал йоги',
+      'Зал для бокса',
+      'Зал для йоги',
       'Детская комната',
       'Кинозал',
       'Симулятор гольфа',
       'Коворкинг и переговорная',
       'Общая кухня',
       'Зона барбекю',
-      'Парковочный корпус',
+      'Отдельный парковочный корпус',
     ],
     amenitiesEn: [
       'Pool',
@@ -140,13 +140,14 @@ export const facts: Record<string, ProjectFacts> = {
     ],
   },
   'the-base-cherngtalay': {
+    developerRole: 'brand',
     developerId: 'sansiri',
     developerOrBrand: 'Sansiri',
     developerWebsite: 'https://www.sansiri.com/',
     developerDescription:
-      'Sansiri представляет комплекс в линейке THE BASE. В официальной брошюре владельцем проекта указана Yossapak Co., Ltd.',
+      'Sansiri Public Company Limited работает с 1984 года. С 1996 года акции компании торгуются на фондовой бирже Таиланда. На Пхукете Sansiri представляет проект THE BASE Cherngtalay. В официальной брошюре владельцем проекта указана Yossapak Co., Ltd.',
     developerDescriptionEn:
-      'Sansiri presents the condominium under its THE BASE brand. The official brochure identifies Yossapak Co., Ltd. as the project owner.',
+      'Sansiri Public Company Limited traces its roots to 1984 and listed on the Stock Exchange of Thailand in 1996. Sansiri presents the condominium under its THE BASE brand. The official brochure identifies Yossapak Co., Ltd. as the project owner.',
     specifications: { totalUnits: 341, floors: 8, buildings: 2 },
     buildingLabels: ['A', 'B'],
     minAreaSqm: 27,

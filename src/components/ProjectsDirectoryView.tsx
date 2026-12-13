@@ -1,4 +1,5 @@
-import {BangGuide} from './BangGuide';
+import {findCards, homes} from '../data/bangGuide';
+import {BangGuide, GuideContact} from './BangGuide';
 import React, { useMemo, useState } from 'react';
 import {
   Building2,
@@ -53,7 +54,7 @@ function getProjectClassLabel(cls: PropertyClass, lang: AppLang): string {
     resort: { ru: 'Курортный комплекс', en: 'Resort' },
     condo: { ru: 'Кондоминиум', en: 'Condo' },
     villa: { ru: 'Посёлок вилл', en: 'Villa Estate' },
-    serviced_apartment: { ru: 'Апарт-резиденция', en: 'Serviced Residence' },
+    serviced_apartment: { ru: 'Апарт-отель', en: 'Serviced Residence' },
     townhouse: { ru: 'Таунхаусы', en: 'Townhouse' },
     land: { ru: 'Участки', en: 'Land' },
   };
@@ -97,13 +98,17 @@ export default function ProjectsDirectoryView({
 
   const districts = useMemo(() => {
     const set = new Set<string>();
+    if(destinationId==='phuket')homes.forEach(h=>set.add(h.area||'Bangtao'));
     enrichedProjects.forEach((p) => {
       if (p.area) set.add(p.area);
     });
     return Array.from(set);
-  }, [enrichedProjects]);
+  }, [enrichedProjects, destinationId]);
 
-  const filteredProjects = useMemo(() => {
+  const contact=React.useContext(GuideContact);
+  const directoryRows = destinationId==='phuket' && dealFilter==='all' && minBeds==='any' && !maxMonthlyUsd && !petFriendlyOnly && !walkToBeachOnly && !hasVideoOnly ? findCards('homes',query,districtFilter,classFilter) : [];
+  const linkedIds = new Set(directoryRows.map(h=>contact?.linkedProject?.(h.id)?.propertyId));
+  const matchingProjects = useMemo(() => {
     return enrichedProjects.filter((proj) => {
       if (query.trim()) {
         const code = getPropertyDisplayCode(proj);
@@ -150,14 +155,15 @@ export default function ProjectsDirectoryView({
     hasVideoOnly,
   ]);
 
+  const filteredProjects = matchingProjects.filter(p=>!linkedIds.has(p.id));
   const totalUnitsAcrossFiltered = useMemo(
     () =>
-      filteredProjects.reduce(
+      matchingProjects.reduce(
         (sum, p) =>
           sum + inventoryCount(matchingInventory(p.unitSummaries, dealFilter, minBeds, maxMonthlyUsd)),
         0
       ),
-    [filteredProjects, dealFilter, minBeds, maxMonthlyUsd]
+    [matchingProjects, dealFilter, minBeds, maxMonthlyUsd]
   );
 
   const hasActiveFilters =
@@ -253,14 +259,14 @@ export default function ProjectsDirectoryView({
                   className="px-2 py-1 rounded-lg bg-white/92 hover:bg-[#0F4C4C] text-[#14171A] hover:text-white border border-white/60 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer shadow-xs"
                 >
                   <Edit3 className="w-3 h-3" />
-                  <span>{t('Изм.', 'Edit')}</span>
+                  <span>{t('Изменить', 'Edit')}</span>
                 </button>
               )}
 
               {onToggleSave && (
                 <button
                   type="button"
-                  aria-label={t('Сохранить проект', 'Save project')}
+                  aria-label={t('Добавить проект в избранное', 'Save project')}
                   onClick={(e) => {
                     e.stopPropagation();
                     onToggleSave(proj.id);
@@ -282,7 +288,7 @@ export default function ProjectsDirectoryView({
                 <Layers className="w-3.5 h-3.5 text-[#E5B84B]" />
                 <span className="font-mono tabular-nums">
                   {t(
-                    `Свободно: ${availableCount} · планировок: ${proj.unitSummaries.length}`,
+                    `Свободно по каталогу — ${availableCount} · Планировок — ${proj.unitSummaries.length}`,
                     `${availableCount} units available (${proj.unitSummaries.length} plans)`
                   )}
                 </span>
@@ -327,7 +333,7 @@ export default function ProjectsDirectoryView({
                   <span className="font-mono tabular-nums truncate">
                     {beachDist.distanceKm} {t('км', 'km')} ·{' '}
                     {beachDist.walkMinutes
-                      ? `${beachDist.walkMinutes} ${t('м пеш.', 'm walk')}`
+                      ? `${beachDist.walkMinutes} ${t('мин пешком', 'm walk')}`
                       : `${beachDist.driveMinutes} ${t('мин', 'min')}`}
                   </span>
                 </div>
@@ -335,7 +341,7 @@ export default function ProjectsDirectoryView({
                 <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-[#424950] min-w-0">
                   <Building2 className="w-3.5 h-3.5 text-[#A57A22] shrink-0" />
                   <span className="font-mono tabular-nums truncate">
-                    {proj.projectSpecs?.totalUnits ? t(`${proj.projectSpecs.totalUnits} квартир`, `${proj.projectSpecs.totalUnits} units`) : t('Комплекс', 'Project')}
+                    {proj.projectSpecs?.totalUnits ? t(`Всего квартир — ${proj.projectSpecs.totalUnits}`, `${proj.projectSpecs.totalUnits} units`) : t('Комплекс', 'Project')}
                   </span>
                 </div>
               )}
@@ -344,7 +350,7 @@ export default function ProjectsDirectoryView({
                 <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-[#424950] min-w-0">
                   <Plane className="w-3.5 h-3.5 text-[#0F4C4C] shrink-0" />
                   <span className="font-mono tabular-nums truncate">
-                    {airportDist.driveMinutes} {t('мин аэроп.', 'min airport')}
+                    {airportDist.driveMinutes} {t('мин до аэропорта', 'min airport')}
                   </span>
                 </div>
               ) : (
@@ -391,7 +397,7 @@ export default function ProjectsDirectoryView({
               leadingIcon="search"
               tone="light"
               placeholder={t(
-                'ЖК, район, адрес или номер (OSA-PKT…)',
+                'Название комплекса, район, адрес или номер объекта',
                 'Project, district, address, or ID...'
               )}
               inputClassName="w-full pl-8 pr-8 py-2.5 bg-[#FAF8F4] border border-[#14171A]/[0.12] focus:border-[#0F4C4C] rounded-xl text-xs text-[#14171A] placeholder-[#8A929A] outline-none"
@@ -437,11 +443,11 @@ export default function ProjectsDirectoryView({
               onChange={(e) => setDealFilter(e.target.value as 'all' | DealMode)}
               className="w-full px-3 py-2.5 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-xs text-[#14171A]"
             >
-              <option value="all">{t('Любой формат сделки', 'Any deal mode')}</option>
+              <option value="all">{t('Любой тип сделки', 'Any deal mode')}</option>
               <option value="rent_long">{t('Долгосрочная аренда', 'Monthly Lease')}</option>
               <option value="rent_short">{t('Посуточная аренда', 'Short Stay')}</option>
-              <option value="buy_new">{t('Покупка: новостройки', 'Buy: New Build')}</option>
-              <option value="buy_resale">{t('Покупка: готовое жильё', 'Buy: Resale')}</option>
+              <option value="buy_new">{t('Покупка в новостройке', 'Buy: New Build')}</option>
+              <option value="buy_resale">{t('Покупка готового жилья', 'Buy: Resale')}</option>
             </select>
           </div>
 
@@ -453,7 +459,7 @@ export default function ProjectsDirectoryView({
               className="w-full px-3 py-2.5 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-xs text-[#14171A]"
             >
               <option value={0}>
-                {t(`Бюджет / мес (${currency})`, `Monthly budget (${currency})`)}
+                {t(`Бюджет в месяц (${currency})`, `Monthly budget (${currency})`)}
               </option>
               <option value={2500}>{t(`До ${formatPrice(2500)}`, `Up to ${formatPrice(2500)}`)}</option>
               <option value={4500}>{t(`До ${formatPrice(4500)}`, `Up to ${formatPrice(4500)}`)}</option>
@@ -501,7 +507,7 @@ export default function ProjectsDirectoryView({
               }`}
             >
               <Footprints className="w-3.5 h-3.5" />
-              <span>{t('Пешком до пляжа (≤1 км)', 'Walk to Beach (≤1 km)')}</span>
+              <span>{t('До пляжа не более 1 км', 'Walk to Beach (≤1 km)')}</span>
             </button>
 
             <button
@@ -565,7 +571,7 @@ export default function ProjectsDirectoryView({
                 }`}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
-                <span>{t('Сетка', 'Grid')}</span>
+                <span>{t('Карточки', 'Grid')}</span>
               </button>
             </div>
           </div>
@@ -577,35 +583,35 @@ export default function ProjectsDirectoryView({
         <div className="flex items-center gap-2">
           <span className="text-[#14171A] font-semibold tabular-nums">
             {t(
-              `Проектов в ${destinationName}: ${filteredProjects.length}`,
-              `${filteredProjects.length} Residential Projects in ${destinationName}`
+              `${destinationName} · Найдено комплексов — ${filteredProjects.length+directoryRows.length}`,
+              `${filteredProjects.length+directoryRows.length} Residential Projects in ${destinationName}`
             )}
           </span>
           <span>·</span>
           <span className="font-mono tabular-nums">
             {t(
-              `Доступно по данным каталога: ${totalUnitsAcrossFiltered}`,
+              `Свободных квартир по данным каталога — ${totalUnitsAcrossFiltered}`,
               `${totalUnitsAcrossFiltered} available units in the catalog`
             )}
           </span>
         </div>
         <span className="text-[11px] text-[#5E666E]">
           {t(
-            'Откройте проект, чтобы посмотреть карту, видео, планировки и забронировать квартиру',
-            'Open any project to explore distances, video tours, floorplans, and book an individual unit'
+            'Откройте карточку комплекса, чтобы узнать об удобствах и посмотреть предложения.',
+            'Open a residence to explore facilities and available offers'
           )}
         </span>
       </div>
 
-      {districtFilter==='all' && classFilter==='all' && dealFilter==='all' && minBeds==='any' && !maxMonthlyUsd && !petFriendlyOnly && !walkToBeachOnly && !hasVideoOnly &&
-        <BangGuide destinationId={destinationId} section="homes" query={query}/>}
+      {directoryRows.length>0 &&
+        <BangGuide destinationId={destinationId} section="homes" query={query} district={districtFilter} kind={classFilter}/>}
       {/* Empty State */}
-      {filteredProjects.length === 0 ? (
+      {filteredProjects.length === 0 ? directoryRows.length ? null : (
         <div className="bg-white border border-dashed border-[#14171A]/[0.15] rounded-2xl p-12 text-center space-y-3">
           <Building2 className="w-8 h-8 text-[#8A929A] mx-auto" />
           <p className="text-sm font-medium text-[#14171A]">
             {t(
-              `В локации ${destinationName} нет комплексов с такими параметрами. Попробуйте ослабить фильтры.`,
+              `${destinationName} — комплексов с такими параметрами нет. Попробуйте снять часть фильтров.`,
               `No residential projects match your current filters in ${destinationName}.`
             )}
           </p>
@@ -627,7 +633,7 @@ export default function ProjectsDirectoryView({
             <ProjectInteractiveMap
               mode="directory"
               destinationId={destinationId}
-              projects={filteredProjects}
+              projects={matchingProjects}
               selectedProjectId={selectedMapProjectId}
               hoveredProjectId={hoveredProjectId}
               onSelectProject={setSelectedMapProjectId}
@@ -638,7 +644,7 @@ export default function ProjectsDirectoryView({
             <p className="text-[11px] text-[#5E666E] flex items-center justify-between px-1">
               <span>
                 {t(
-                  'Нажмите на метку на карте, чтобы увидеть проект и свободные квартиры.',
+                  'Выберите метку на карте, чтобы посмотреть комплекс и доступные квартиры.',
                   'Click any project marker to preview rates, distance to beach, and open available units.'
                 )}
               </span>

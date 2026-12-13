@@ -35,6 +35,66 @@ service cloud.firestore {
           : request.auth.token.email == 'pavel@ignatevestate.com'
       );
     }
+    // Published articles, private editorial workspace and per-reader preferences.
+    match /guideBooks/{destination}/{stage}/{article} {
+      allow read: if stage == 'published' || (stage == 'drafts' && isAdmin());
+      allow create, update: if stage in ['published','drafts'] && isAdmin()
+        && isValidId(destination) && isValidId(article)
+        && incoming().keys().hasOnly(['content','updated','published','hidden'])
+        && incoming().updated == request.time
+        && incoming().hidden is bool
+        && (stage == 'drafts' || (incoming().published is timestamp && incoming().published <= request.time
+          && (resource == null || incoming().published == existing().published)))
+        && ((incoming().hidden == true && incoming().content == null)
+          || (incoming().hidden == false && incoming().content is map
+            && incoming().content.keys().hasOnly(['topic','kind','area','title','body','source','image','video','services','review'])
+            && incoming().content.title.size() > 0 && incoming().content.title.size() <= 160
+            && incoming().content.body.size() > 0 && incoming().content.body.size() <= 30000));
+      allow delete: if stage == 'drafts' && isAdmin();
+    }
+    match /guideReaders/{uid}/destinations/{destination} {
+      allow get, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && isValidId(destination)
+        && incoming().keys().hasOnly(['following','updated']) && incoming().updated == request.time
+        && incoming().following is list && incoming().following.size() <= 100;
+    }
+
+    match /privateServiceSources/{referenceId} {
+      allow get, list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(referenceId)
+        && incoming().keys().hasOnly(['id','name','source','contact','reviewedOn'])
+        && incoming().id == referenceId && incoming().name is string
+        && incoming().source.matches('https://.+') && incoming().contact is string && incoming().reviewedOn is string;
+    }
+
+    // Immutable pairs, no contact data. Confirmation requires a separate admin-only evidence record.
+    match /projectLinkKeys/{propertyId} {
+      allow get: if isAdmin();
+      allow create: if isAdmin() && isValidId(propertyId) && incoming().propertyId == propertyId
+        && isValidId(incoming().guideId) && incoming().keys().hasOnly(['propertyId','guideId'])
+        && getAfter(/databases/$(database)/documents/projectLinks/$(incoming().guideId)).data.propertyId == propertyId;
+    }
+    match /projectLinks/{guideId} {
+      allow get, list: if true;
+      allow create: if isAdmin() && isValidId(guideId) && incoming().guideId == guideId
+        && incoming().keys().hasOnly(['propertyId','guideId','completed']) && incoming().completed == false
+        && isValidId(incoming().propertyId)
+        && get(/databases/$(database)/documents/destinationReferences/$(guideId)).data.section == 'homes'
+        && getAfter(/databases/$(database)/documents/properties/$(incoming().propertyId)).data.approvalStatus == 'approved'
+        && getAfter(/databases/$(database)/documents/properties/$(incoming().propertyId)).data.destinationId == 'phuket'
+        && getAfter(/databases/$(database)/documents/projectLinkKeys/$(incoming().propertyId)).data.guideId == guideId;
+      allow update: if isAdmin() && existing().completed == false && incoming().completed == true
+        && incoming().diff(existing()).affectedKeys().hasOnly(['completed'])
+        && getAfter(/databases/$(database)/documents/projectHandovers/$(guideId)).data.confirmedAt == request.time;
+    }
+    match /projectHandovers/{guideId} {
+      allow get: if isAdmin();
+      allow create: if isAdmin() && isValidId(guideId) && incoming().confirmedBy == request.auth.uid
+        && incoming().keys().hasOnly(['confirmedBy','confirmedAt','evidence'])
+        && incoming().confirmedAt == request.time && incoming().evidence is string
+        && incoming().evidence.size() >= 5 && incoming().evidence.size() <= 300
+        && getAfter(/databases/$(database)/documents/projectLinks/$(guideId)).data.completed == true;
+    }
 
     // Internal reference records. No authenticated owner, inventory or settlement privileges.
     match /destinationReferences/{referenceId} {
@@ -42,7 +102,7 @@ service cloud.firestore {
       allow create: if isAdmin() && isValidId(referenceId)
         && incoming().id == referenceId && incoming().destinationId == 'phuket'
         && incoming().section in ['homes','dining','flowers']
-        && incoming().mode == 'enquiry' && incoming().source.matches('https://.+')
+        && incoming().mode == 'enquiry' && (incoming().source.matches('https://.+') || (incoming().section == 'flowers' && incoming().source == ''))
         && incoming().address is string && incoming().title is string
         && incoming().galleryImages is list && incoming().galleryImages.size() > 0
         && !incoming().keys().hasAny(['ownerId','approvalStatus','partnerId','projectedYield'])
@@ -738,7 +798,7 @@ service cloud.firestore {
       // Required fields are accessed directly and checked below.
       return data.keys().hasOnly([
           'id', 'propertyCode', 'listingScope', 'destinationId', 'title', 'propertyClass', 'dealModes',
-          'area', 'ownershipType', 'developerOrBrand', 'completionQuarter', 'newDevelopmentSpecs',
+          'area', 'ownershipType', 'developerId', 'developerOrBrand', 'completionQuarter', 'newDevelopmentSpecs',
           'minPricePerNight', 'minPricePerMonth', 'minSalePrice',
           'projectedYield', 'occupancyRate', 'adr', 'rating',
           'bedrooms', 'bathrooms', 'maxGuests', 'areaSqm', 'rateCard',
@@ -761,6 +821,7 @@ service cloud.firestore {
         && data.dealModes[0] is string
         && data.area.matches('(?s)^.{1,80}$')
         && data.ownershipType in ['freehold', 'leasehold', 'mixed_quota', 'hotel_managed']
+        && (!('developerId' in data) || isValidId(data.developerId))
         && (!('developerOrBrand' in data) || (data.developerOrBrand.matches('(?s)^.{0,120}$')))
         && (!('completionQuarter' in data) || (data.completionQuarter.matches('(?s)^.{0,40}$')))
         && (!('newDevelopmentSpecs' in data) || (data.newDevelopmentSpecs is map && data.newDevelopmentSpecs.size() <= 16))
@@ -933,7 +994,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id', 'propertyId', 'ownerId', 'typeId', 'buildingId', 'phaseId', 'unitCode', 'floor', 'name',
           'bedrooms', 'bathrooms', 'areaSqm', 'viewType', 'status', 'offers', 'minRentStayDays', 'photos',
-          'approvalStatus', 'syncedAt', 'createdAt', 'updatedAt'
+          'approvalStatus', 'syncedAt', 'createdAt', 'updatedAt', 'physicalUnitId'
         ])
         && (!('syncedAt' in data) || (data.syncedAt is string && data.syncedAt.size() == 10))
         && (!('approvalStatus' in data) || data.approvalStatus in ['pending', 'approved', 'rejected'])
@@ -1551,6 +1612,17 @@ service cloud.firestore {
           && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
       }
 
+      // Each shard is append-only. Cross-client collisions fail the whole import batch.
+      match /unitKeys/{shard} {
+        allow get: if isProjectOperator(propertyId);
+        allow create: if isProjectOperator(propertyId) && shard.matches('[0-9a-f]')
+          && incoming().keys().size() <= 400;
+        allow update: if isProjectOperator(propertyId) && shard.matches('[0-9a-f]')
+          && incoming().diff(existing()).changedKeys().size() == 0
+          && incoming().diff(existing()).removedKeys().size() == 0
+          && incoming().diff(existing()).addedKeys().size() <= 400;
+      }
+
       match /listings/{childId} {
         allow get: if isValidId(propertyId) && isValidId(childId)
           && ((resource.data.approvalStatus == 'approved'
@@ -1563,7 +1635,7 @@ service cloud.firestore {
               || (isVerifiedUser() && resource.data.ownerId == request.auth.uid)
               || isProjectOperator(propertyId));
         allow create: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
-          && isValidUnitListing(incoming())
+          && isValidUnitListing(incoming()) && !('physicalUnitId' in incoming())
           && incoming().id == childId
           && incoming().propertyId == propertyId
           && incoming().ownerId == request.auth.uid
@@ -1574,6 +1646,12 @@ service cloud.firestore {
         allow update: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
           && isValidUnitListing(incoming())
           && incoming().id == existing().id
+          && incoming().unitCode == existing().unitCode
+          && incoming().get('buildingId','') == existing().get('buildingId','')
+          && (incoming().get('physicalUnitId','') == existing().get('physicalUnitId','')
+              || (!('physicalUnitId' in existing()) && isProjectOperator(propertyId)
+                  && incoming().approvalStatus == 'approved' && isValidId(incoming().physicalUnitId)
+                  && getAfter(/databases/$(database)/documents/properties/$(propertyId)/units/$(incoming().physicalUnitId)).data.propertyId == propertyId))
           && incoming().propertyId == existing().propertyId
           && incoming().ownerId == existing().ownerId
           && incoming().createdAt == existing().createdAt
@@ -1592,7 +1670,7 @@ service cloud.firestore {
           && (get(/databases/$(database)/documents/properties/$(propertyId)).data.approvalStatus == 'approved'
               || (isVerifiedUser() && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())));
         allow create: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
-          && isValidPhysicalUnit(incoming())
+          && isValidPhysicalUnit(incoming()) && !('physicalUnitId' in incoming())
           && incoming().id == childId
           && incoming().propertyId == propertyId
           && existsAfter(/databases/$(database)/documents/properties/$(propertyId))
@@ -1601,7 +1679,7 @@ service cloud.firestore {
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
         allow update: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
-          && isValidPhysicalUnit(incoming())
+          && isValidPhysicalUnit(incoming()) && !('physicalUnitId' in incoming())
           && incoming().id == existing().id
           && incoming().propertyId == existing().propertyId
           && incoming().ownerId == existing().ownerId
@@ -1717,7 +1795,7 @@ service cloud.firestore {
 
     // 4c-bis. Developers (managed by admins; published ones are public)
     match /developers/{developerId} {
-      allow get: if isValidId(developerId) && (existing().status == 'published' || isAdmin());
+      allow get: if isValidId(developerId) && (isAdmin() || existing().status == 'published');
       allow list: if resource.data.status == 'published' || isAdmin();
       allow create: if isAdmin() && isValidId(developerId) && isValidDeveloper(incoming())
         && incoming().id == developerId
@@ -1984,6 +2062,13 @@ service cloud.firestore {
       return date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && (!exists(lock) || get(lock).data.get('supplierBlock', false) != true);
     }
+    // Shared calendars are reserved by the server only, including after a policy change.
+    function independentCalendar(data) {
+      let base = /databases/$(database)/documents/physicalCalendarLinks/$(data.stayId);
+      return !exists(base) || ('unitId' in data
+        && !exists(/databases/$(database)/documents/physicalCalendarLinks/$(data.stayId)/targets/listing)
+        && !exists(/databases/$(database)/documents/physicalCalendarLinks/$(data.stayId)/targets/$('unit_' + data.unitId)));
+    }
     function bookingPlatformAllowed(id) {
       return exists(/databases/$(database)/documents/stays/$(id)) ? platformAllowed('stays',id)
         : exists(/databases/$(database)/documents/charters/$(id)) ? platformAllowed('charters',id)
@@ -2007,6 +2092,7 @@ service cloud.firestore {
         && data.userId == request.auth.uid
         && (data.status == 'pending' || (data.status == 'escrow' && !ledgerEnforced() && !serverPayment(data)))
         && notSupplierBlocked(data.stayId, data.checkInDate)
+        && independentCalendar(data)
         && bookingPlatformAllowed(data.stayId)
         && (!('deliveryPoint' in data) || (data.verticalKey == 'experience_charter'
           && deliveryOwner(exists(/databases/$(database)/documents/charters/$(data.stayId)) ? 'charters' : 'catalogOfferings',

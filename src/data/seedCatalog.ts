@@ -2716,7 +2716,8 @@ export function buildDeveloperDirectory(
 
   const projectsByDevName = new Map<string, PropertyComplex[]>();
   for (const proj of scopedComplexes) {
-    const linkedKey = proj.newDevelopmentSpecs?.developerId ? keyById.get(proj.newDevelopmentSpecs.developerId) : undefined;
+    const developerId = proj.newDevelopmentSpecs?.developerId || proj.developerId;
+    const linkedKey = developerId ? keyById.get(developerId) : undefined;
     const devName = (proj.developerOrBrand || '').trim();
     if (!devName && !linkedKey) continue;
     const key = linkedKey || devName.toLowerCase();
@@ -2726,7 +2727,7 @@ export function buildDeveloperDirectory(
 
     if (demo && !byKey.has(key)) {
       byKey.set(key, {
-        id: proj.newDevelopmentSpecs?.developerId || `dev_${key.replace(/[^a-z0-9]+/g, '_')}`,
+        id: developerId || `dev_${key.replace(/[^a-z0-9]+/g, '_')}`,
         destinationId: proj.destinationId,
         name: devName,
         foundedYear: 2019,

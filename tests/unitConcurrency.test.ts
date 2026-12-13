@@ -4,15 +4,16 @@ import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { build } from 'esbuild';
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, setDoc, type Firestore } from 'firebase/firestore';
+import { doc, setDoc, getDoc, updateDoc, type Firestore } from 'firebase/firestore';
 import { buildListingBody, type ListingBody } from '../src/domain/unitListing';
 
-type Api = typeof import('../src/services/unitListings') & { bindDb(store: Firestore): void };
+type Api = typeof import('../src/services/unitListings') &
+  typeof import('../src/services/propertyStructure') & typeof import('../src/services/unitImport') & { bindDb(store: Firestore, uid?:string): void };
 const propertyId = 'property_' + randomUUID();
 const sellerId = 'seller_' + randomUUID();
 const operatorId = 'operator_' + randomUUID();
 let env: RulesTestEnvironment;
-let seller: Api, second: Api, operator: Api, visitor: Api;
+let other: Api, seller: Api, second: Api, operator: Api, visitor: Api;
 
 // Bind the singleton imported by the real service to separate Firestore SDK
 // clients. Only the project fixture bypasses the deployed rules under test.
@@ -43,6 +44,8 @@ before(async () => {
       resolveDir: process.cwd(),
       contents: `
       export * from './src/services/unitListings';
+      export { writeBulkUnits, fetchPropertyStructure } from './src/services/propertyStructure';
+      export { applyUnitImport } from './src/services/unitImport';
       export { bindDb } from './src/firebase';
     `,
     },
@@ -61,8 +64,8 @@ before(async () => {
           builder.onLoad({ filter: /[/\\]src[/\\]firebase\.ts$/ }, () => ({
             contents: `
         export let db;
-        export function bindDb(v){db=v}
-        export const auth=null, OperationType={LIST:'list',WRITE:'write',UPDATE:'update',DELETE:'delete'};
+        export function bindDb(v,uid){db=v;auth.currentUser=uid?{uid}:null}
+        export const auth={currentUser:null}, OperationType={LIST:'list',WRITE:'write',UPDATE:'update',DELETE:'delete'};
         export function isBootstrappedAdmin(){return false}
         export function handleFirestoreError(e){throw e}
       `,
@@ -79,10 +82,11 @@ before(async () => {
     const client = uid
       ? env.authenticatedContext(uid, { email_verified: true, email: uid + '@example.test' })
       : env.unauthenticatedContext();
-    module.bindDb(client.firestore() as unknown as Firestore);
+    module.bindDb(client.firestore() as unknown as Firestore,uid);
     return module;
   }
-  [seller, second, operator, visitor] = await Promise.all([
+  [other, seller, second, operator, visitor] = await Promise.all([
+    context("secondAgent"),
     context(sellerId),
     context(sellerId),
     context(operatorId),
@@ -93,10 +97,10 @@ after(async () => {
   await env?.cleanup();
 });
 
-function listing(code: string, price = 200000, buildingId?: string): ListingBody {
+function listing(code: string, price = 200000, buildingId?: string, uid = sellerId): ListingBody {
   const result = buildListingBody({
     propertyId,
-    uid: sellerId,
+    uid,
     propertyClass: 'condo',
     input: {
       unitCode: code, buildingId,
@@ -242,4 +246,118 @@ it('the same apartment number can be listed in two buildings independently', asy
   await seller.saveUnitListing(b);
   assert.equal((await forReview(a.id)).buildingId, 'A');
   assert.equal((await forReview(b.id)).buildingId, 'B');
+});
+
+it('two agents share one permanent unit across approvals and offer removal', async () => {
+  const a = listing('X 401', 200000);
+  const b = listing('x401', 210000, undefined, 'secondAgent');
+  await Promise.all([seller.saveUnitListing(a), other.saveUnitListing(b)]);
+  const [first, second] = await Promise.all([forReview(a.id), forReview(b.id)]);
+  await Promise.all([operator.moderateListing(propertyId,a.id,'approved',first),
+    operator.moderateListing(propertyId,b.id,'approved',second)]);
+  const row = await published(a.id);
+  assert.ok(row?.physicalUnitId);
+  assert.equal(row.physicalUnitId, (await published(b.id))?.physicalUnitId);
+  await seller.removeListing(propertyId,a.id,await mine(seller,a.id));
+  assert.equal(row.physicalUnitId,(await published(b.id))?.physicalUnitId);
+  await env.withSecurityRulesDisabled(async ctx=>{
+    const snapshot = await ctx.firestore().doc('properties/'+propertyId+'/units/'+row.physicalUnitId).get();
+    assert.equal(snapshot.get('ownerId'),operatorId);
+    assert.deepEqual(snapshot.get('offers'),[]);
+  });
+});
+
+import { fetchProjectLinks, linkProject, confirmHandover } from '../src/services/projectLinks';
+import { unitSuggestions } from '../src/domain/unitRegistry';
+it('guide links are one-to-one, handover requires private admin evidence', async () => {
+  const uid='admin_'+randomUUID();
+  const guide='guide_'+randomUUID();
+  const pid='p_'+randomUUID();
+  const admin=env.authenticatedContext(uid,{email_verified:true,email:uid+'@example.test'}).firestore() as unknown as Firestore;
+  const outsider=env.authenticatedContext(sellerId,{email_verified:true,email:'seller@example.test'}).firestore() as unknown as Firestore;
+  const guest=env.unauthenticatedContext().firestore() as unknown as Firestore;
+  await env.withSecurityRulesDisabled(async ctx=>{
+    const db=ctx.firestore();
+    await db.doc('admins/'+uid).set({active:true});
+    await db.doc('destinationReferences/'+guide).set({section:'homes',destinationId:'phuket'});
+    await db.doc('destinationReferences/'+guide+'2').set({section:'homes',destinationId:'phuket'});
+    await db.doc('properties/'+pid).set({approvalStatus:'approved',destinationId:'phuket'});
+  });
+  await assert.rejects(linkProject(outsider,guide,pid));
+  await linkProject(admin,guide,pid);
+  await assert.rejects(linkProject(admin,guide+'2',pid));
+  assert.equal((await fetchProjectLinks(guest))[guide].completed,false);
+  await assert.rejects(updateDoc(doc(admin,'projectLinks',guide),{completed:true}));
+  await assert.rejects(confirmHandover(outsider,guide,sellerId,'invalid evidence'));
+  await confirmHandover(admin,guide,uid,'Synthetic handover receipt');
+  assert.equal((await fetchProjectLinks(guest))[guide].completed,true);
+  await assert.rejects(getDoc(doc(guest,'projectHandovers',guide)));
+  await assert.rejects(confirmHandover(admin,guide,uid,'Synthetic handover duplicate'));
+  await setDoc(doc(admin,'privateServiceSources',guide),{id:guide,name:'Synthetic',source:'https://example.test',reviewedOn:'test',contact:'private'});
+  await assert.rejects(getDoc(doc(outsider,'privateServiceSources',guide)));
+  await assert.rejects(getDoc(doc(guest,'privateServiceSources',guide)));
+});
+it('unit suggestions use project, building and normalized apartment numbers',()=>{
+  const fixtures=[listing('a-1',100,'B'),listing('A-1',100,'C'),listing('A-10',100,'B')];
+  assert.deepEqual(unitSuggestions(fixtures,{unitCode:' A-1',buildingId:'B',propertyId}).map(u=>u.unitCode),['a-1','A-10']);
+  assert.equal(unitSuggestions(fixtures,{unitCode:'a',propertyId:'other'}).length,0);
+});
+
+it('an imported directory creates a registry with real buildings and no available inventory',async()=>{
+  const uid='admin_'+randomUUID();
+  const id='guide_'+randomUUID();
+  const db=env.authenticatedContext(uid,{email_verified:true,email:uid+'@example.test'}).firestore() as unknown as Firestore;
+  await env.withSecurityRulesDisabled(async ctx=>{
+    await ctx.firestore().doc('admins/'+uid).set({active:true});
+    await ctx.firestore().doc('destinationReferences/'+id).set({
+      section:'homes',destinationId:'phuket',title:'Example estate',area:'Synthetic',address:'Synthetic address',
+      developerId:'builder_1',developerOrBrand:'Synthetic builder',propertyClass:'villa', description:'Sample estate',
+      amenities:[],galleryImages:['/example.webp'],image:'/example.webp',projectSpecs:{totalUnits:100},
+      residentialBuildings:[{label:'Block A',floors:3},{label:'Block B',floors:4}],
+    });
+  });
+  const create={ownerId:uid,ownershipType:'leasehold',dealMode:'buy_new'} as const;
+  await linkProject(db,id,id,create);
+  const project=await getDoc(doc(db,'properties',id));
+  assert.equal(project.get('propertyClass'),'villa');
+  assert.equal(project.get('developerId'),'builder_1');
+  assert.deepEqual(project.get('unitSummaries'),[]);
+  assert.equal(project.get('minSalePrice'),0);
+  assert.equal((await getDoc(doc(db,'properties',id,'buildings','building_2'))).get('name'),'Block B');
+  await assert.rejects(linkProject(db,id,id,create));
+});
+
+
+import { diffUnits, prepareImportRows, parseDelimited } from '../src/domain/unitImport';
+it('a concurrent bulk import and moderation cannot register the same unit twice',async()=>{
+  const entry = listing('Q 505');
+  await seller.saveUnitListing(entry);
+  const submission = await forReview(entry.id);
+  const draft = {id:'u_import_505',unitCode:'q505',floor:5,name:'Q 505',bedrooms:1,bathrooms:1,areaSqm:42,offers:[]};
+  const [approval,bulk] = await Promise.allSettled([
+    operator.moderateListing(propertyId,entry.id,'approved',submission),
+    operator.writeBulkUnits(propertyId,operatorId,[draft])
+  ]);
+  if(approval.status==='rejected') throw approval.reason;
+  if(bulk.status==='rejected') assert.equal(bulk.reason.code,'permission-denied');
+  const matches=(await operator.fetchPropertyStructure(propertyId)).units.filter(u=>u.unitCode==='Q 505'||u.unitCode==='q505');
+  assert.equal(matches.length,1);
+  assert.equal((await published(entry.id))?.physicalUnitId,matches[0].id);
+  assert.deepEqual(await operator.writeBulkUnits(propertyId,operatorId,[draft]),{created:0,skipped:1});
+});
+
+it('a CSV prepared before approval cannot duplicate inventory or commit a false receipt',async()=>{
+  const entry=listing('W 601');
+  const {rows}=prepareImportRows(parseDelimited('w601,available,120000'),{code:0,status:1,price:2});
+  const diff=diffUnits(rows,{existing:[],heldUnitIds:new Set(),allowNew:true,updateDetails:false});
+  assert.equal(diff.counts.new,1);
+  await seller.saveUnitListing(entry);
+  await operator.moderateListing(propertyId,entry.id,'approved',await forReview(entry.id));
+  await assert.rejects(operator.applyUnitImport({propertyId,ownerId:operatorId,sourceLabel:'test',diff,
+    confirmedUnitIds:[],existing:[],skipPriceJumps:true}),{code:'permission-denied'});
+  await env.withSecurityRulesDisabled(async ctx=>{
+    const ref=ctx.firestore().doc('properties/'+propertyId);
+    assert.equal((await ref.collection('imports').get()).size,0);
+    assert.equal((await ref.collection('units').where('unitCode','==','w601').get()).size,0);
+  });
 });

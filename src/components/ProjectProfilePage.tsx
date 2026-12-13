@@ -34,8 +34,6 @@ import {
   Play,
   Sparkles,
   Zap,
-  Car,
-  PawPrint,
   KeyRound,
   AlertTriangle,
   MessageSquare,
@@ -165,8 +163,8 @@ function getCategoryMeta(cat: DistanceCategory, lang: AppLang) {
     beach: { label: lang === 'ru' ? 'Пляж и море' : 'Beach & Coast', color: 'text-[#1D5FA8]', icon: Waves },
     airport: { label: lang === 'ru' ? 'Аэропорт' : 'Airport', color: 'text-indigo-400', icon: Plane },
     school: { label: lang === 'ru' ? 'Международная школа' : 'International School', color: 'text-[#157F56]', icon: GraduationCap },
-    shopping: { label: lang === 'ru' ? 'ТЦ и супермаркеты' : 'Shopping & Groceries', color: 'text-[#A57A22]', icon: ShoppingBag },
-    hospital: { label: lang === 'ru' ? 'Медицина и клиники' : 'Hospital & Clinic', color: 'text-[#C53030]', icon: Stethoscope },
+    shopping: { label: lang === 'ru' ? 'Торговые центры и супермаркеты' : 'Shopping & Groceries', color: 'text-[#A57A22]', icon: ShoppingBag },
+    hospital: { label: lang === 'ru' ? 'Клиники и больницы' : 'Hospital & Clinic', color: 'text-[#C53030]', icon: Stethoscope },
     dining: { label: lang === 'ru' ? 'Рестораны и клубы' : 'Dining & Lifestyle', color: 'text-orange-400', icon: Utensils },
   };
   return map[cat];
@@ -177,12 +175,12 @@ function getFurnishingLabel(
   lang: AppLang
 ): string {
   if (furnishing === 'designer_package') {
-    return lang === 'ru' ? 'Дизайнерская меблировка' : 'Designer Furnished';
+    return lang === 'ru' ? 'Дизайнерская мебель' : 'Designer Furnished';
   }
   if (furnishing === 'unfurnished') {
     return lang === 'ru' ? 'Без мебели' : 'Unfurnished';
   }
-  return lang === 'ru' ? 'Полностью меблирован' : 'Fully Furnished';
+  return lang === 'ru' ? 'С мебелью' : 'Fully Furnished';
 }
 
 function addDaysIso(dateStr: string, days: number): string {
@@ -214,7 +212,8 @@ export default function ProjectProfilePage({
   const { lang, t } = useLanguage();
   const { currency, formatPrice } = useCurrency();
 
-  const project = useMemo(() => enrichProjectWithDefaults(rawProject), [rawProject]);
+  const demo = Boolean(import.meta.env?.DEV && import.meta.env.VITE_CATALOG_PREVIEW === 'true' && rawProject.ownerId === 'catalog_preview');
+  const project = useMemo(() => demo ? enrichProjectWithDefaults(rawProject) : rawProject, [rawProject, demo]);
   const projectCode = useMemo(() => getPropertyDisplayCode(project), [project]);
   const canEdit = isAdmin || Boolean(profile?.userId && project.ownerId === profile.userId);
 
@@ -235,6 +234,8 @@ export default function ProjectProfilePage({
   // Unit filters
   const [phases, setPhases] = useState<ProjectPhase[]>([]);
   const [buildings, setBuildings] = useState<ProjectBuilding[]>([]);
+  const [structureRevision, refreshStructure] = useState(0);
+  const [ownerSaleIds,setOwnerSaleIds] = useState<string[]>([]);
   const [physicalUnits, setPhysicalUnits] = useState<PhysicalUnit[]>([]);
   const [updates, setUpdates] = useState<ProjectUpdate[]>([]);
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
@@ -281,7 +282,7 @@ export default function ProjectProfilePage({
     let alive = true;
     // Preview catalog (nothing seeded in Firestore yet): show the seed structure so the page is complete.
     const previewStructure = () => {
-      if (!import.meta.env.DEV || import.meta.env.VITE_CATALOG_PREVIEW !== 'true' || project.ownerId !== 'catalog_preview') return null;
+      if (!demo) return null;
       const seed = buildSeedStructure('catalog_preview');
       return {
         phases: seed.phases.filter((x) => x.propertyId === project.id).sort((a, b) => a.order - b.order),
@@ -307,14 +308,14 @@ export default function ProjectProfilePage({
     return () => {
       alive = false;
     };
-  }, [project.id]);
+  }, [project.id, structureRevision, demo]);
   const [unitBedFilter, setUnitBedFilter] = useState<'all' | 0 | 1 | 2 | 3>('all');
   const [unitFloorTier, setUnitFloorTier] = useState<'all' | 'low' | 'mid' | 'high'>('all');
   const [unitSort, setUnitSort] = useState<'price_asc' | 'area_desc' | 'floor_desc'>('price_asc');
   const [unitTermView, setUnitTermView] = useState<'rent_long' | 'rent_short' | 'buy'>(() =>
-    project.dealModes.includes('rent_long')
+    project.dealModes?.includes('rent_long')
       ? 'rent_long'
-      : project.dealModes.includes('rent_short')
+      : project.dealModes?.includes('rent_short')
         ? 'rent_short'
         : 'buy'
   );
@@ -343,16 +344,11 @@ export default function ProjectProfilePage({
   const [questionPhone, setQuestionPhone] = useState(profile?.phone || '');
   const [questionMessage, setQuestionMessage] = useState('');
 
-  const gallery = useMemo(
-    () =>
-      resolvePropertyGallery(
-        project.id,
-        project.area,
-        project.destinationId,
-        project.galleryImages
-      ),
-    [project]
-  );
+  const gallery = useMemo(() => {
+    if (demo) return resolvePropertyGallery(project.id, project.area, project.destinationId, project.galleryImages);
+    const sources = [...(project.galleryImages || []), project.image].filter(Boolean);
+    return [...new Set(sources.map(src => resolveListingImage(src, project.area, project.destinationId)))];
+  }, [project, demo]);
 
   // Fetch live units from Firestore subcollection
   useEffect(() => {
@@ -361,8 +357,8 @@ export default function ProjectProfilePage({
     setUnitError(false);
     setFetchedUnits([]);
     setInspectingUnit(null);
-    setUnitTermView(project.dealModes.includes('rent_long') ? 'rent_long' :
-      project.dealModes.includes('rent_short') ? 'rent_short' : 'buy');
+    setUnitTermView(project.dealModes?.includes('rent_long') ? 'rent_long' :
+      project.dealModes?.includes('rent_short') ? 'rent_short' : 'buy');
     setSelectedUnitId(null);
     setSubmitSuccess(null);
     setSubmitError(null);
@@ -408,7 +404,7 @@ export default function ProjectProfilePage({
   const units = useMemo<PropertyUnit[]>(() => {
     if (loadingUnits || unitError) return [];
     const summaryById = new Map<string, PropertyUnitSummary>(
-      project.unitSummaries.map((s) => [s.unitId, s])
+      (project.unitSummaries || []).map((s) => [s.unitId, s])
     );
 
     if (fetchedUnits.length > 0) {
@@ -428,7 +424,7 @@ export default function ProjectProfilePage({
       });
     }
 
-    return project.unitSummaries.map((s, idx) => ({
+    return (project.unitSummaries || []).map((s, idx) => ({
       id: s.unitId,
       propertyId: project.id,
       ownerId: project.ownerId,
@@ -574,7 +570,7 @@ export default function ProjectProfilePage({
       return;
     }
     if(blockedRental||!(bookingCalculation.totalUsd>0)){
-      setSubmitError(t('Не удалось подтвердить доступность или цену. Проверьте даты и вариант.','Cannot confirm price or availability. Check dates and unit.'));
+      setSubmitError(t('Не удалось подтвердить наличие или цену. Проверьте даты и выбранное жильё.','Cannot confirm price or availability. Check dates and unit.'));
       return;
     }
     if (effectiveBookingMode === 'rent_short' && bookingCalculation.unavailableDates.length > 0) {
@@ -598,7 +594,7 @@ export default function ProjectProfilePage({
     if (effectiveBookingMode === 'rent_short' && bookingCalculation.violatesAdvanceNotice) {
       setSubmitError(
         t(
-          `Бронировать нужно минимум за ${bookingCalculation.advanceNoticeDays} дн. до заезда.`,
+          `До заезда должно оставаться не менее ${bookingCalculation.advanceNoticeDays} дн.`,
           `Requires at least ${bookingCalculation.advanceNoticeDays} day(s) advance notice.`
         )
       );
@@ -617,9 +613,9 @@ export default function ProjectProfilePage({
         .join(' · ');
 
       if (effectiveBookingMode === 'buy') {
-        const buyMode = project.dealModes.includes('buy_new')
+        const buyMode = project.dealModes?.includes('buy_new')
           ? 'buy_new'
-          : project.dealModes.includes('buy_assignment')
+          : project.dealModes?.includes('buy_assignment')
             ? 'buy_assignment'
             : 'buy_resale';
         await onSubmitComplexPurchase({
@@ -635,7 +631,7 @@ export default function ProjectProfilePage({
         });
         setSubmitSuccess(
           t(
-            `Заявка на просмотр квартиры ${unitLabel} отправлена. Ожидайте подтверждения от специалиста.`,
+            `Заявка на просмотр квартиры ${unitLabel} отправлена. Дождитесь подтверждения времени просмотра.`,
             `Acquisition & viewing inquiry for ${unitLabel} submitted! Our on-island advisor will follow up shortly.`
           )
         );
@@ -670,11 +666,11 @@ export default function ProjectProfilePage({
         setSubmitSuccess(
           payment.invoiceStatus === 'unpaid'
             ? t(
-                `Квартира ${unitLabel} забронирована на ${durationNights} ноч., заезд ${checkInDate}. Счёт ${payment.receiptNumber} ждёт оплаты в личном кабинете.`,
+                `Квартира ${unitLabel}. Срок аренды — ${durationNights} ноч., заезд — ${checkInDate}. Счёт № ${payment.receiptNumber} в личном кабинете ещё не оплачен.`,
                 `Unit ${unitLabel} reserved for ${durationNights} nights (check-in ${checkInDate}). Invoice ${payment.receiptNumber} ready to pay in My Hub.`
               )
             : t(
-                `Квартира ${unitLabel} забронирована на ${durationNights} ноч. (квитанция ${payment.receiptNumber}). Детали и TM30 — в личном кабинете.`,
+                `Бронирование квартиры ${unitLabel} на ${durationNights} ноч. оформлено. Номер квитанции — ${payment.receiptNumber}. Подробности смотрите в личном кабинете.`,
                 `Unit ${unitLabel} reserved for ${durationNights} nights (Receipt ${payment.receiptNumber}). Manage check-in in My Hub.`
               )
         );
@@ -708,11 +704,11 @@ export default function ProjectProfilePage({
         setSubmitSuccess(
           payment.invoiceStatus === 'unpaid'
             ? t(
-                `Квартира ${unitLabel} забронирована на ${durationMonths} мес. Счёт ${payment.receiptNumber} ждёт оплаты в личном кабинете.`,
+                `Квартира ${unitLabel}. Срок аренды — ${durationMonths} мес. Счёт № ${payment.receiptNumber} в личном кабинете ещё не оплачен.`,
                 `Unit ${unitLabel} reserved for ${durationMonths} months! Settle invoice ${payment.receiptNumber} anytime in My Hub.`
               )
             : t(
-                `Квартира ${unitLabel} забронирована на ${durationMonths} мес. (квитанция ${payment.receiptNumber}). Договор, встреча и TM30 — в личном кабинете.`,
+                `Бронирование квартиры ${unitLabel} на ${durationMonths} мес. оформлено. Номер квитанции — ${payment.receiptNumber}. Подробности смотрите в личном кабинете.`,
                 `Unit ${unitLabel} reserved for ${durationMonths} months (Receipt ${payment.receiptNumber})! Access lease agreement, arrival pickup & TM30 in My Hub.`
               )
         );
@@ -732,7 +728,7 @@ export default function ProjectProfilePage({
     e.preventDefault();
     setSubmitError(null);
     if (!questionMessage.trim()) {
-      setSubmitError(t('Напишите ваш вопрос.', 'Please enter your question.'));
+      setSubmitError(t('Напишите, что вы хотите узнать.', 'Please enter your question.'));
       return;
     }
     if (!isAuthenticated) {
@@ -758,7 +754,7 @@ export default function ProjectProfilePage({
       });
       setSubmitSuccess(
         t(
-          `Вопрос по проекту ${projectCode} отправлен координатору. Ответ появится в личном кабинете, а если удобнее, напишите в WhatsApp ${ADMIN_WHATSAPP_DISPLAY}.`,
+          `Вопрос о проекте ${projectCode} отправлен. Ответ можно посмотреть в личном кабинете. Также можно написать нам в WhatsApp по номеру ${ADMIN_WHATSAPP_DISPLAY}.`,
           `Your question regarding ${projectCode} has been sent to ${ADMIN_CONTACT_EMAIL}. Track replies in My Hub or connect on WhatsApp ${ADMIN_WHATSAPP_DISPLAY}.`
         )
       );
@@ -777,6 +773,18 @@ export default function ProjectProfilePage({
   const videos = project.videoTours || [];
   const activeVideo = videos[activeVideoIdx] || videos[0] || null;
   const activeVideoEmbed = activeVideo ? getEmbedVideoUrl(activeVideo.url) : null;
+
+  const specs = project.projectSpecs;
+  const facts = [
+    [t('Срок сдачи', 'Handover'), specs?.yearBuilt || project.completionQuarter],
+    [project.propertyClass === 'villa' ? t('Всего вилл','Villas') : t('Всего квартир','Units'), specs?.totalUnits],
+    [t('Корпусов', 'Buildings'), specs?.buildings],
+    [t('Этажей', 'Floors'), specs?.floors],
+    [t('Проживание с питомцами', 'Pet policy'), specs?.petPolicy],
+    [t('Парковка', 'Parking'), specs?.parkingRatio],
+    [t('Трансфер', 'Shuttle'), specs?.shuttleService],
+    [t('Охрана', 'Security'), specs?.securityLevel],
+  ].filter(([,value]) => Boolean(value));
 
   const totalAvailableUnits = units.reduce(
     (sum, u) => sum + Math.max(0, u.availableCount || 0),
@@ -800,7 +808,7 @@ export default function ProjectProfilePage({
             <ArrowLeft className="w-4 h-4" />
             <span>
               {t(
-                `Все жилые проекты в ${destinationName}`,
+                `${destinationName} · Все жилые комплексы`,
                 `All Residential Projects in ${destinationName}`
               )}
             </span>
@@ -841,7 +849,7 @@ export default function ProjectProfilePage({
                 ID: {projectCode}
               </span>
               <span className="text-[#0F4C4C] font-semibold">
-                {project.developerOrBrand || t('Проверенный проект', 'Verified Project')}
+                {project.developerOrBrand || t('Жилой комплекс', 'Verified Project')}
               </span>
               <span>·</span>
               <span className="inline-flex items-center gap-1">
@@ -862,14 +870,14 @@ export default function ProjectProfilePage({
               <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-[#0F4C4C]">
                 <Layers className="w-3.5 h-3.5" />
                 {t(
-                  `Свободных квартир: ${totalAvailableUnits}`,
+                  `Доступно по данным каталога — ${totalAvailableUnits}`,
                   `${totalAvailableUnits} available units on platform`
                 )}
               </span>
               {project.managedByTeam && (
                 <span className="inline-flex items-center gap-1.5 text-[#157F56]">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  {t('Наша команда на месте · TM30 и поддержка 24/7', 'Local team · TM30 & care')}
+                  {t('Команда на месте поможет с вопросами о проживании и регистрации TM30', 'Local team · TM30 & care')}
                 </span>
               )}
             </div>
@@ -888,7 +896,7 @@ export default function ProjectProfilePage({
       </div>
 
       {/* SECTION 1: HERO MEDIA HUB (Photos + Video Walkthroughs) */}
-      <section className="space-y-3" aria-label={t('Фото и видео проекта', 'Project Media Hub')}>
+      {(gallery.length > 0 || videos.length > 0) && <section className="space-y-3" aria-label={t('Фото и видео проекта', 'Project Media Hub')}>
         <div className="flex items-center justify-between gap-3">
           <div className="inline-flex bg-white border border-[#14171A]/[0.1] p-1 rounded-xl">
             <button
@@ -923,7 +931,7 @@ export default function ProjectProfilePage({
             )}
           </div>
 
-          {mediaTab === 'photos' && (
+          {mediaTab === 'photos' && gallery.length > 0 && (
             <button
               type="button"
               onClick={() => setLightboxIdx(0)}
@@ -935,7 +943,7 @@ export default function ProjectProfilePage({
           )}
         </div>
 
-        {mediaTab === 'photos' ? (
+        {(mediaTab === 'photos' || !videos.length) && gallery.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5 rounded-2xl overflow-hidden">
             <button
               type="button"
@@ -1026,7 +1034,7 @@ export default function ProjectProfilePage({
                           {v.type === 'drone'
                             ? t('Аэросъёмка', 'Drone View')
                             : v.type === 'neighborhood'
-                              ? t('Район вокруг', 'Neighborhood')
+                              ? t('Обзор района', 'Neighborhood')
                               : t('Прогулка по комплексу', 'Walkthrough')}{' '}
                           · {v.duration}
                         </div>
@@ -1041,16 +1049,16 @@ export default function ProjectProfilePage({
             </div>
           </div>
         )}
-      </section>
+      </section>}
 
-      <ProjectStatusPanel projectCode={projectCode} project={project} phases={phases} units={physicalUnits} updates={updates} documents={documents} seesOwnersContent={seesOwnersContent} developer={developer} />
+      <ProjectStatusPanel projectCode={projectCode} project={project} phases={phases} units={physicalUnits} ownerSaleIds={ownerSaleIds} updates={updates} documents={documents} seesOwnersContent={seesOwnersContent} developer={developer} />
 
       {/* SECTION 2: PROJECT SPECIFICATIONS & EDITORIAL OVERVIEW */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div className="lg:col-span-7 space-y-5">
+        <div className={facts.length ? "lg:col-span-7 space-y-5" : "lg:col-span-12 space-y-5"}>
           <div>
             <h2 className="text-panel text-[#14171A]">
-              {t('О проекте и стандартах проживания', 'About This Project & Living Standards')}
+              {t('О комплексе и проживании', 'About This Project & Living Standards')}
             </h2>
             <p className="text-sm text-[#424950] leading-relaxed mt-2">
               {project.description}
@@ -1060,7 +1068,7 @@ export default function ProjectProfilePage({
           {project.highlights && project.highlights.length > 0 && (
             <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-5 space-y-2.5">
               <h3 className="text-eyebrow text-[#0F4C4C]">
-                {t('Ключевые преимущества', 'Project Highlights')}
+                {t('Преимущества', 'Project Highlights')}
               </h3>
               <ul className="space-y-2 text-xs text-[#14171A]">
                 {project.highlights.map((h) => (
@@ -1075,71 +1083,34 @@ export default function ProjectProfilePage({
         </div>
 
         {/* Architectural Specs Grid */}
-        <div className="lg:col-span-5 bg-white border border-[#14171A]/[0.08] rounded-2xl p-5 space-y-4">
-          <h3 className="text-card text-[#14171A]">
-            {t('Паспорт комплекса', 'Project Specifications')}
-          </h3>
-          <div className="grid grid-cols-2 gap-3 text-xs">
-            <div className="bg-[#FAF8F4] border border-[#14171A]/[0.06] rounded-xl p-3">
-              <span className="text-[11px] text-[#5E666E] block">
-                {t('Год сдачи', 'Year Built / Handover')}
-              </span>
-              <span className="font-mono font-semibold text-[#14171A] mt-0.5 block">
-                {project.projectSpecs?.yearBuilt || project.completionQuarter || '2023'}
-              </span>
-            </div>
-            <div className="bg-[#FAF8F4] border border-[#14171A]/[0.06] rounded-xl p-3">
-              <span className="text-[11px] text-[#5E666E] block">
-                {t('Всего квартир', 'Total Residences')}
-              </span>
-              <span className="font-mono font-semibold text-[#14171A] mt-0.5 block tabular-nums">
-                {project.projectSpecs?.totalUnits || '—'} · {project.projectSpecs?.buildings || 1}{' '}
-                {t('корп.', 'bldg')} / {project.projectSpecs?.floors || 1} {t('эт.', 'fl')}
-              </span>
-            </div>
-            <div className="bg-[#FAF8F4] border border-[#14171A]/[0.06] rounded-xl p-3">
-              <span className="text-[11px] text-[#5E666E] flex items-center gap-1">
-                <PawPrint className="w-3 h-3 text-[#0F4C4C]" />
-                {t('Питомцы', 'Pet Policy')}
-              </span>
-              <span className="text-[#14171A] font-medium mt-0.5 block">
-                {project.projectSpecs?.petPolicy || t('По согласованию', 'On request')}
-              </span>
-            </div>
-            <div className="bg-[#FAF8F4] border border-[#14171A]/[0.06] rounded-xl p-3">
-              <span className="text-[11px] text-[#5E666E] flex items-center gap-1">
-                <Car className="w-3 h-3 text-[#0F4C4C]" />
-                {t('Парковка', 'Parking')}
-              </span>
-              <span className="text-[#14171A] font-medium mt-0.5 block">
-                {project.projectSpecs?.parkingRatio || t('Крытая парковка', 'Covered Parking')}
-              </span>
-            </div>
-            <div className="col-span-2 bg-[#FAF8F4] border border-[#14171A]/[0.06] rounded-xl p-3 space-y-1">
-              <span className="text-[11px] text-[#5E666E] block">
-                {t('Шаттл и безопасность', 'Shuttle & Security')}
-              </span>
-              <span className="text-[#14171A] block">
-                {project.projectSpecs?.shuttleService} · {project.projectSpecs?.securityLevel}
-              </span>
-            </div>
+        {facts.length > 0 && (
+          <div className="lg:col-span-5 bg-white border border-[#14171A]/[0.08] rounded-2xl p-5 space-y-4">
+            <h3 className="text-card text-[#14171A]">{t('Характеристики комплекса', 'Project specifications')}</h3>
+            <dl className="grid grid-cols-2 gap-3 text-xs">
+              {facts.map(([label,value]) => (
+                <div key={label} className="bg-[#FAF8F4] border border-[#14171A]/[0.06] rounded-xl p-3">
+                  <dt className="text-[11px] text-[#5E666E]">{label}</dt>
+                  <dd className="font-medium mt-1 text-[#14171A]">{value}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
-        </div>
+        )}
       </section>
 
       {/* SECTION 3: INTERACTIVE LOCATION MAP & DISTANCE MATRIX CARDS */}
-      <section className="space-y-4 pt-6 border-t border-[#14171A]/[0.08]">
+      {project.coordinates && <section className="space-y-4 pt-6 border-t border-[#14171A]/[0.08]">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
             <h2 className="text-panel text-[#14171A]">
-              {t('Расположение и расстояния до инфраструктуры', 'Location & Nearby Distances')}
+              {t('Что рядом', 'Location & Nearby Distances')}
             </h2>
-            <p className="text-xs text-[#5E666E] mt-1">
+            {!!project.distances?.length && <p className="text-xs text-[#5E666E] mt-1">
               {t(
                 'Нажмите на карточку — место появится на карте.',
                 'Click any distance card to highlight and focus that landmark on the interactive map.'
               )}
-            </p>
+            </p>}
           </div>
           {activeLandmarkLabel && (
             <button
@@ -1154,7 +1125,7 @@ export default function ProjectProfilePage({
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-7">
+          <div className={project.distances?.length ? "lg:col-span-7" : "lg:col-span-12"}>
             <ProjectInteractiveMap
               mode="single"
               destinationId={project.destinationId}
@@ -1202,8 +1173,8 @@ export default function ProjectProfilePage({
                     </span>
                     <span className="text-[11px] font-mono text-[#0F4C4C] tabular-nums block">
                       {dist.walkMinutes
-                        ? `${dist.walkMinutes} ${t('м пеш.', 'm walk')}`
-                        : `${dist.driveMinutes} ${t('мин авто', 'min drive')}`}
+                        ? `${dist.walkMinutes} ${t('мин пешком', 'm walk')}`
+                        : `${dist.driveMinutes} ${t('мин на машине', 'min drive')}`}
                     </span>
                   </div>
                 </button>
@@ -1211,7 +1182,7 @@ export default function ProjectProfilePage({
             })}
           </div>
         </div>
-      </section>
+      </section>}
 
       {/* SECTION 4: PROJECT-LEVEL ACCESS, GUEST VS VISITOR AMENITIES & FACILITIES */}
       {(project.projectDetails || (project.facilityGroups && project.facilityGroups.length > 0)) && (
@@ -1228,7 +1199,7 @@ export default function ProjectProfilePage({
                 className="px-3 py-1.5 rounded-lg bg-white border border-[#14171A]/[0.12] hover:border-[#0F4C4C] text-xs text-[#0F4C4C] inline-flex items-center gap-1.5"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
-                <span>{t('Открыть на Google Maps', 'Open on Google Maps')}</span>
+                <span>{t('Открыть в Google Картах', 'Open on Google Maps')}</span>
               </a>
             )}
           </div>
@@ -1251,8 +1222,8 @@ export default function ProjectProfilePage({
                   </p>
                 )}
                 <div className="text-[11px] text-[#424950] pt-1 font-mono">
-                  {t('Заезд:', 'Check-in:')} {project.projectDetails.checkInWindow || '15:00 – 22:00'} ·{' '}
-                  {t('Выезд:', 'Out:')} {project.projectDetails.checkOutTime || '11:00'}
+                  {t('Заезд:', 'Check-in:')} {project.projectDetails.checkInWindow || t('уточните время', 'ask for times')} ·{' '}
+                  {t('Выезд:', 'Out:')} {project.projectDetails.checkOutTime || t('уточните время', 'ask for times')}
                 </div>
               </div>
 
@@ -1320,6 +1291,8 @@ export default function ProjectProfilePage({
         phases={phases}
         buildings={buildings}
         physicalUnits={physicalUnits}
+        onApproved={() => refreshStructure(n => n+1)}
+        onSaleIds={setOwnerSaleIds}
         phaseFilter={phaseFilter}
         buildingFilter={buildingFilter}
         uid={profile?.userId}
@@ -1335,7 +1308,7 @@ export default function ProjectProfilePage({
             onClick={() => setBulkOpen(true)}
             className="px-4 py-2 rounded-lg text-sm border border-[#14171A]/[0.15] bg-white cursor-pointer"
           >
-            {t('Массовое создание квартир', 'Create units in bulk')}
+            {t('Добавить несколько квартир', 'Create units in bulk')}
           </button>
         </div>
       )}
@@ -1368,7 +1341,7 @@ export default function ProjectProfilePage({
             </h2>
             <p className="text-xs text-[#5E666E] mt-1">
               {t(
-                'Сравните этажи, планировки и виды из окна — и забронируйте подходящую квартиру.',
+                'Сравните этажи, планировки и виды из окна. Выберите квартиру, чтобы узнать условия аренды или покупки.',
                 'Compare floors, floorplans, and views — inspect any unit gallery and reserve it instantly.'
               )}
             </p>
@@ -1377,7 +1350,7 @@ export default function ProjectProfilePage({
           {(phases.length > 1 || buildings.length > 1) && (
             <div className="flex flex-wrap gap-2 md:order-last md:basis-full">
               {phases.length > 1 &&
-                [{ id: 'all', name: t('Все фазы', 'All phases') }, ...phases].map((p) => (
+                [{ id: 'all', name: t('Все очереди строительства', 'All phases') }, ...phases].map((p) => (
                   <button
                     key={`ph-${p.id}`}
                     type="button"
@@ -1407,7 +1380,7 @@ export default function ProjectProfilePage({
 
           {/* Rate Term Switch */}
           <div className="inline-flex bg-white border border-[#14171A]/[0.1] p-1 rounded-xl shrink-0">
-            {project.dealModes.includes('rent_long') && (
+            {project.dealModes?.includes('rent_long') && (
               <button
                 type="button"
                 onClick={() => setUnitTermView('rent_long')}
@@ -1420,7 +1393,7 @@ export default function ProjectProfilePage({
                 {t('Помесячно', 'Monthly Rent')}
               </button>
             )}
-            {project.dealModes.includes('rent_short') && (
+            {project.dealModes?.includes('rent_short') && (
               <button
                 type="button"
                 onClick={() => setUnitTermView('rent_short')}
@@ -1456,7 +1429,7 @@ export default function ProjectProfilePage({
             <div className="inline-flex bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-lg p-0.5">
               {(
                 [
-                  { id: 'all', label: t('Все спальни', 'All BR') },
+                  { id: 'all', label: t('Любое число спален', 'All BR') },
                   { id: 0, label: t('Студия', 'Studio') },
                   { id: 1, label: '1BR' },
                   { id: 2, label: '2BR' },
@@ -1487,9 +1460,9 @@ export default function ProjectProfilePage({
               className="px-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-lg text-[11px] text-[#14171A]"
             >
               <option value="all">{t('Любой этаж', 'Any floor')}</option>
-              <option value="low">{t('Низкий (1–3 эт.)', 'Low (Fl 1–3)')}</option>
-              <option value="mid">{t('Средний (4–5 эт.)', 'Mid (Fl 4–5)')}</option>
-              <option value="high">{t('Высокий (6+ эт.)', 'High (Fl 6+)')}</option>
+              <option value="low">{t('С 1-го по 3-й этаж', 'Low (Fl 1–3)')}</option>
+              <option value="mid">{t('4-й или 5-й этаж', 'Mid (Fl 4–5)')}</option>
+              <option value="high">{t('С 6-го этажа', 'High (Fl 6+)')}</option>
             </select>
           </div>
 
@@ -1507,8 +1480,8 @@ export default function ProjectProfilePage({
               className="px-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-lg text-[11px] text-[#14171A]"
             >
               <option value="price_asc">{t('Сначала дешевле', 'Price: Low to High')}</option>
-              <option value="area_desc">{t('Сначала просторнее (м²)', 'Largest Area (m²)')}</option>
-              <option value="floor_desc">{t('Сначала выше этаж', 'Highest Floor')}</option>
+              <option value="area_desc">{t('Сначала с большей площадью', 'Largest Area (m²)')}</option>
+              <option value="floor_desc">{t('Сначала верхние этажи', 'Highest Floor')}</option>
             </select>
           </div>
         </div>
@@ -1519,7 +1492,7 @@ export default function ProjectProfilePage({
           <div className="lg:col-span-7 space-y-3.5">
             {unitError ? (
               <div role="alert" className="p-4">
-                {t('Не удалось проверить наличие.', 'Could not check availability.')}
+                {t('Не удалось проверить наличие квартир.', 'Could not check availability.')}
                 <button type="button" className="ml-2 underline" onClick={() => retryUnits(n => n + 1)}>
                   {t('Повторить', 'Retry')}
                 </button>
@@ -1528,7 +1501,7 @@ export default function ProjectProfilePage({
               <div className="bg-white border border-dashed border-[#14171A]/[0.1] rounded-2xl p-8 text-center space-y-2">
                 <p className="text-sm text-[#14171A]">
                   {t(
-                    'По этим фильтрам свободных квартир нет.',
+                    'По выбранным условиям свободных квартир нет.',
                     'No units match your current unit filters.'
                   )}
                 </p>
@@ -1606,7 +1579,7 @@ export default function ProjectProfilePage({
                             {unit.viewType}
                           </span>
                           <span className="text-[#157F56] font-medium">
-                            {unit.availableFrom || t('Дата по запросу', 'Date on request')} (
+                            {unit.availableFrom || t('Дату уточните у менеджера', 'Date on request')} (
                             {unit.availableCount} {t('шт.', 'avail.')})
                           </span>
                         </div>
@@ -1697,7 +1670,7 @@ export default function ProjectProfilePage({
                             className="px-3 py-1.5 rounded-lg border border-[#14171A]/[0.14] hover:border-[#0F4C4C] text-xs font-medium text-[#14171A] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                           >
                             <Eye className="w-3.5 h-3.5 text-[#0F4C4C]" />
-                            <span>{t('Фото и план', 'Photos & Plan')}</span>
+                            <span>{t('Фото и планировка', 'Photos & Plan')}</span>
                           </button>
 
                           <button
@@ -1734,8 +1707,8 @@ export default function ProjectProfilePage({
                 <CheckCircle className="w-11 h-11 text-[#157F56] mx-auto" />
                 <h3 className="text-card text-[#14171A]">
                   {effectiveBookingMode === 'buy'
-                    ? t('Заявка на покупку принята', 'Acquisition Inquiry Sent')
-                    : t('Квартира забронирована', 'Unit Reservation Confirmed')}
+                    ? t('Заявка на просмотр принята', 'Acquisition Inquiry Sent')
+                    : t('Заявка на бронирование принята', 'Unit Reservation Confirmed')}
                 </h3>
                 <p className="text-xs text-[#5E666E] leading-relaxed">{submitSuccess}</p>
                 <div className="flex flex-wrap justify-center gap-2.5 pt-2">
@@ -1829,7 +1802,7 @@ export default function ProjectProfilePage({
                     {project.rateCard?.instantBook && effectiveBookingMode !== 'buy' && (
                       <span className="inline-flex items-center gap-1 text-[11px] text-[#157F56] font-medium">
                         <Zap className="w-3.5 h-3.5" />
-                        {t('Мгновенная бронь', 'Instant Book')}
+                        {t('Мгновенное бронирование', 'Instant Book')}
                       </span>
                     )}
                   </div>
@@ -1843,7 +1816,7 @@ export default function ProjectProfilePage({
                   </p>
                   <div className="pt-2">
                     <p className="mb-1.5 text-[11px] text-[#5E666E]">
-                      {t('Быстрее — напишите нам, вход не нужен:', 'Faster — message us, no sign-in needed:')}
+                      {t('Напишите нам без входа в аккаунт', 'Faster — message us, no sign-in needed:')}
                     </p>
                     <ContactActions
                       compact
@@ -1860,7 +1833,7 @@ export default function ProjectProfilePage({
                   <form onSubmit={handleSubmitProjectQuestion} className="space-y-3">
                     <div>
                       <label className="text-[11px] text-[#5E666E] block mb-1">
-                        {t('Ваш WhatsApp / Телефон', 'Your WhatsApp / Phone')}
+                        {t('Телефон или WhatsApp', 'Your WhatsApp / Phone')}
                       </label>
                       <input
                         type="text"
@@ -1880,7 +1853,7 @@ export default function ProjectProfilePage({
                         value={questionMessage}
                         onChange={(e) => setQuestionMessage(e.target.value)}
                         placeholder={t(
-                          `Интересует ${selectedUnit.name} в ${project.title}. Свободен ли с ${checkInDate}?`,
+                          `Интересует ${selectedUnit.name} в комплексе ${project.title}. Можно ли заехать ${checkInDate}?`,
                           `Hi, is ${selectedUnit.name} at ${project.title} available from ${checkInDate}?`
                         )}
                         className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-xl text-[#14171A] outline-none focus:border-[#0F4C4C]"
@@ -2020,7 +1993,7 @@ export default function ProjectProfilePage({
                         <label className="text-[10px] uppercase tracking-wider text-[#5E666E] block">
                           {effectiveBookingMode === 'rent_short'
                             ? t('Количество ночей', 'Nights')
-                            : t('Срок (месяцев)', 'Lease Months')}
+                            : t('Срок аренды в месяцах', 'Lease Months')}
                         </label>
                         <div className="flex items-center gap-2 mt-1">
                           <input
@@ -2054,7 +2027,7 @@ export default function ProjectProfilePage({
                     <div className="p-3 flex items-center justify-between">
                       <div>
                         <span className="text-[10px] uppercase tracking-wider text-[#5E666E] block">
-                          {t('Проживающие', 'Occupants / Guests')}
+                          {t('Гости', 'Occupants / Guests')}
                         </span>
                         <span className="text-[#14171A] font-medium">
                           {guestsCount} {t('чел.', guestsCount === 1 ? 'guest' : 'guests')}
@@ -2116,25 +2089,25 @@ export default function ProjectProfilePage({
                       </div>
                       {bookingCalculation.discountUsd > 0 && (
                         <div className="flex justify-between text-[#157F56] font-mono tabular-nums">
-                          <span>{t('Скидка за длительность', 'Length-of-stay discount')}</span>
+                          <span>{t('Скидка за длительное проживание', 'Length-of-stay discount')}</span>
                           <span>-{formatPrice(bookingCalculation.discountUsd)}</span>
                         </div>
                       )}
                       {bookingCalculation.promoDiscountUsd > 0 && (
                         <div className="flex justify-between text-[#1D5FA8] font-mono tabular-nums">
-                          <span>{t('Промо-скидка', 'Promo discount')}</span>
+                          <span>{t('Скидка по акции', 'Promo discount')}</span>
                           <span>-{formatPrice(bookingCalculation.promoDiscountUsd)}</span>
                         </div>
                       )}
                       {bookingCalculation.extraGuestFeeTotal > 0 && (
                         <div className="flex justify-between text-[#424950] font-mono tabular-nums">
-                          <span>{t('Доп. гости', 'Extra guests fee')}</span>
+                          <span>{t('Дополнительные гости', 'Extra guests fee')}</span>
                           <span>+{formatPrice(bookingCalculation.extraGuestFeeTotal)}</span>
                         </div>
                       )}
                       {bookingCalculation.cleaningFee > 0 && (
                         <div className="flex justify-between text-[#5E666E] font-mono tabular-nums">
-                          <span>{t('Финальная уборка', 'Cleaning fee')}</span>
+                          <span>{t('Уборка после выезда', 'Cleaning fee')}</span>
                           <span>{formatPrice(bookingCalculation.cleaningFee)}</span>
                         </div>
                       )}
@@ -2162,7 +2135,7 @@ export default function ProjectProfilePage({
 
                   <div className="pt-2 border-t border-[#14171A]/[0.08] flex justify-between items-baseline">
                     <span className="font-semibold text-[#14171A]">
-                      {t('Итого к расчёту', 'Estimated Total')}
+                      {t('Итого', 'Estimated Total')}
                     </span>
                     <span className="font-display font-bold text-base font-mono text-[#0F4C4C] tabular-nums">
                       {formatPrice(bookingCalculation.totalUsd)}
@@ -2201,7 +2174,7 @@ export default function ProjectProfilePage({
                     />
                     <span>
                       {t(
-                        'Встреча в аэропорту и оформление TM30 командой на месте',
+                        'Нужна помощь со встречей в аэропорту и регистрацией по месту пребывания (TM30)',
                         'Coordinate airport pickup & TM30 registration with our local crew'
                       )}
                     </span>
@@ -2249,19 +2222,19 @@ export default function ProjectProfilePage({
                   className="w-full py-3 bg-[#0F4C4C] hover:bg-[#0B3A3A] disabled:opacity-50 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer"
                 >
                   {submitting
-                    ? t('Проверяем оплату и бронь…', 'Verifying Payment & Booking...')
+                    ? t('Проверяем оплату и бронирование…', 'Verifying Payment & Booking...')
                     : !isAuthenticated
                       ? t('Войти через Google и забронировать', 'Sign In to Reserve Unit')
                       : effectiveBookingMode === 'buy'
-                        ? t('Запросить просмотр и расчёт покупки', 'Request Viewing & Purchase Terms')
+                        ? t('Запросить просмотр и расчёт стоимости', 'Request Viewing & Purchase Terms')
                         : paymentMethod === 'manager_invoice'
-                          ? t('Оформить бронь по счёту', 'Reserve & Issue Deferred Invoice')
+                          ? t('Забронировать и получить счёт', 'Reserve & Issue Deferred Invoice')
                           : t('Оплатить и забронировать', 'Pay & reserve unit')}
                 </button>
 
                 <p className="text-[11px] text-[#5E666E] text-center">
                   {t(
-                    'Бронь подтверждает наша команда · на связи',
+                    'Статус бронирования можно проверить в личном кабинете.',
                     'Booking confirmed by our team · on call'
                   )}
                 </p>

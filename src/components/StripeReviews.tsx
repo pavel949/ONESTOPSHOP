@@ -122,7 +122,7 @@ export default function StripeReviews() {
 
   const statusText = (value?: string | null) => {
     if (value === 'open') return t('Открыто', 'Open');
-    if (value === 'unmatched') return t('Нет соответствия', 'Unmatched');
+    if (value === 'unmatched') return t('Совпадение не найдено', 'Unmatched');
     return value || t('Статус неизвестен', 'Status unknown');
   };
   const statuses = [...new Set(rows.map(row => row.status).filter(Boolean))].sort();
@@ -148,8 +148,8 @@ export default function StripeReviews() {
     <section aria-labelledby="stripe-review-title" className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-900">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 id="stripe-review-title" className="text-base font-semibold">{t('Ручная сверка Stripe', 'Stripe manual review')}</h3>
-          <p className="text-slate-600">{t('Запись результата не меняет финансовый статус, сумму или блокировки.',
+          <h3 id="stripe-review-title" className="text-base font-semibold">{t('Ручная сверка операций Stripe', 'Stripe manual review')}</h3>
+          <p className="text-slate-600">{t('После сохранения результата сумма, статус платежа и блокировки останутся прежними.',
             'Recording a review leaves financial status, amounts and holds unchanged.')}</p>
         </div>
         <button type="button" disabled={state === 'loading' || loadingMore} onClick={() => setRequest({ cursor: null })}
@@ -158,13 +158,13 @@ export default function StripeReviews() {
         </button>
       </div>
       {state === 'loading' && <p role="status">{t('Загружаем события…', 'Loading events…')}</p>}
-      {state === 'denied' && <p role="alert">{t('Для просмотра войдите как администратор.', 'Sign in as an administrator to view events.')}</p>}
-      {state === 'error' && <p role="alert">{t('Не удалось загрузить очередь. Повторите запрос.', 'Unable to load the queue. Please retry.')}</p>}
+      {state === 'denied' && <p role="alert">{t('Чтобы посмотреть события, войдите как администратор.', 'Sign in as an administrator to view events.')}</p>}
+      {state === 'error' && <p role="alert">{t('Не удалось загрузить события. Нажмите «Обновить».', 'Unable to load the queue. Please retry.')}</p>}
       {state === 'ready' && (rows.length === 0 ? (
         <p role="status">{t('В очереди нет событий.', 'No events in the queue.')}</p>
       ) : (
         <>
-          <p className="text-slate-600">{t('Фильтры действуют только на загруженные события. Обновление возвращает к первой странице.',
+          <p className="text-slate-600">{t('Фильтры применяются только к загруженным событиям. После обновления откроется первая страница.',
             'Filters apply only to loaded events. Refresh returns to the first page.')}</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
             <label className="min-w-0">{t('Поиск по ID или коду сверки', 'Search IDs or review codes')}
@@ -199,7 +199,7 @@ export default function StripeReviews() {
             <button type="button" onClick={() => { setQuery(''); setDay(''); setStage(''); setStatus(''); setEventType(''); }}
               className="py-2 font-medium text-teal-900 underline">{t('Сбросить фильтры', 'Reset filters')}</button>
           </div>
-          {!visible.length && <p>{t('Нет совпадений. Измените фильтры.', 'No matches. Adjust your filters.')}</p>}
+          {!visible.length && <p>{t('Событий не найдено. Измените условия поиска или сбросьте фильтры.', 'No matches. Adjust your filters.')}</p>}
           <ul className="max-h-[60vh] space-y-3 overflow-y-auto">
             {visible.map(row => (
               <li key={row.id} className="space-y-2 break-words rounded-xl border border-slate-200 p-3">
@@ -210,15 +210,15 @@ export default function StripeReviews() {
                 <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   <div><dt className="text-slate-600">{t('Событие', 'Event')}</dt><dd className="select-all break-all font-mono">{row.id}</dd></div>
                   <div><dt className="text-slate-600">{t('Создано (UTC)', 'Created (UTC)')}</dt><dd>{timestamp(row.createdAt) || '—'}</dd></div>
-                  <div><dt className="text-slate-600">{t('Сумма события', 'Event amount')}</dt><dd className="font-semibold tabular-nums">{amount(row)}</dd></div>
-                  <div><dt className="text-slate-600">{t('Сессия', 'Session')}</dt><dd className="select-all break-all font-mono">{row.sessionId || '—'}</dd></div>
+                  <div><dt className="text-slate-600">{t('Сумма операции', 'Event amount')}</dt><dd className="font-semibold tabular-nums">{amount(row)}</dd></div>
+                  <div><dt className="text-slate-600">{t('Платёжная сессия', 'Session')}</dt><dd className="select-all break-all font-mono">{row.sessionId || '—'}</dd></div>
                   <div className="sm:col-span-2"><dt className="text-slate-600">{t('Счета', 'Invoices')}</dt>
                     {row.invoiceIds?.length ? row.invoiceIds.map(id => <dd key={id} className="select-all break-all font-mono">{id}</dd>) : <dd>—</dd>}
                   </div>
                 </dl>
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2">
                   <span>{row.workflow ? workflows[row.workflow] : t('Этап неизвестен', 'Unknown stage')}
-                    {row.workflow === 'claimed' && row.mine && t(' · у вас', ' · assigned to you')}
+                    {row.workflow === 'claimed' && row.mine && t(' · назначено вам', ' · assigned to you')}
                   </span>
                   <button type="button" disabled={loadingMore} onClick={() => setSelected(row.id)}
                     aria-label={t(`Сверка события ${row.id}`, `Review event ${row.id}`)}
@@ -229,7 +229,7 @@ export default function StripeReviews() {
               </li>
             ))}
           </ul>
-          {pageError && <p role="alert">{t('Не удалось загрузить следующую страницу. Повторите запрос.', 'Could not load the next page. Please retry.')}</p>}
+          {pageError && <p role="alert">{t('Не удалось загрузить следующие события. Попробуйте ещё раз.', 'Could not load the next page. Please retry.')}</p>}
           {nextCursor && (
             <button type="button" disabled={loadingMore} onClick={() => setRequest({ cursor: nextCursor })}
               className="w-full rounded-xl border border-teal-900 p-3 font-semibold text-teal-900 disabled:opacity-60">
@@ -295,7 +295,7 @@ function ReviewDialog({row, onClose, onDenied, onUpdate}: {
     if (action === 'document' && (!row.mine || row.workflow !== 'claimed')) return;
     const code = reference.trim();
     if (action === 'document' && (!outcome || !referencePattern.test(code))) {
-      setError(t('Выберите результат и проверьте формат кода.', 'Select an outcome and check the reference format.'));
+      setError(t('Выберите результат сверки и проверьте формат кода.', 'Select an outcome and check the reference format.'));
       return;
     }
     lock.current = true;
@@ -311,7 +311,7 @@ function ReviewDialog({row, onClose, onDenied, onUpdate}: {
       });
       if (response.status === 401 || response.status === 403) return onDenied();
       if (response.status === 409) {
-        setError(t('Событие уже в работе, результат изменился или код занят. Обновите очередь и проверьте запись.',
+        setError(t('Обновите очередь и проверьте запись. Возможно, событие уже взяли в работу, результат изменился или такой код уже используется.',
           'Assignment, outcome or reference conflict. Refresh the queue and check the event.'));
         return;
       }
@@ -324,17 +324,17 @@ function ReviewDialog({row, onClose, onDenied, onUpdate}: {
       const workflow = action === 'claim' ? 'claimed' : 'documented';
       if (action === 'claim' && result?.id === row.id && result.workflow === 'documented' && result.duplicate === true) {
         onUpdate({workflow: 'documented', mine: true});
-        setNotice(t('Результат уже записан. Обновите очередь, чтобы увидеть детали.',
+        setNotice(t('Результат уже сохранён. Обновите очередь, чтобы увидеть подробности.',
           'The review is already documented. Refresh the queue to see the details.'));
         return;
       }
       if (result?.id !== row.id || result.workflow !== workflow || typeof result.duplicate !== 'boolean') throw new Error();
       onUpdate({ workflow, mine: true, ...(action === 'document' && outcome ? {outcome, reference: code} : {}) });
-      setNotice(result.duplicate ? t('Действие уже было записано.', 'This action was already recorded.')
-        : action === 'claim' ? t('Сверка назначена вам.', 'Review assigned to you.')
+      setNotice(result.duplicate ? t('Действие уже зарегистрировано.', 'This action was already recorded.')
+        : action === 'claim' ? t('Теперь вы отвечаете за сверку.', 'Review assigned to you.')
         : t('Результат записан.', 'Outcome recorded.'));
     } catch {
-      setError(t('Нет подтверждения записи. Обновите очередь и проверьте событие перед повтором.',
+      setError(t('Не удалось подтвердить сохранение. Обновите очередь и проверьте событие, прежде чем повторить попытку.',
         'Save not confirmed. Refresh the queue and check the event before retrying.'));
     } finally {
       lock.current = false;
@@ -349,7 +349,7 @@ function ReviewDialog({row, onClose, onDenied, onUpdate}: {
       <h3 id="stripe-dialog-title" className="font-semibold text-base">{t('Сверка события Stripe', 'Stripe event review')}</h3>
       <p className="break-all font-mono">{row.id}</p>
       <p id="stripe-dialog-effect" className="rounded-xl bg-amber-50 p-3 text-amber-950">
-        {t('Здесь фиксируется только результат проверки. Денежные операции и блокировки остаются без изменений.',
+        {t('Здесь можно сохранить результат сверки. Платежи и блокировки останутся без изменений.',
           'Only the review outcome is recorded here. Transactions and holds remain unchanged.')}
       </p>
       <p ref={feedback} tabIndex={-1} role={error ? 'alert' : 'status'}
@@ -379,7 +379,7 @@ function ReviewDialog({row, onClose, onDenied, onUpdate}: {
                 aria-describedby="stripe-reference-hint" onChange={e => setReference(e.target.value)} />
             </label>
             <p id="stripe-reference-hint" className="text-slate-600">
-              {t('Без персональных данных. Начните с латинской буквы или цифры. Допустимы 4–100 символов.',
+              {t('Введите от 4 до 100 символов. Первый символ должен быть латинской буквой или цифрой. Не указывайте личные данные.',
                 'No personal data. Start with a letter or digit. Use 4–100 characters.')} <code>A–Z a–z 0–9 . _ : / -</code>
             </p>
             <button type="submit" className="w-full rounded-xl bg-teal-900 p-3 font-semibold text-white">

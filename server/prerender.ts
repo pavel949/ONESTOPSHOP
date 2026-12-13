@@ -67,7 +67,7 @@ const h1For = (tab: MetaTab, lang: 'ru' | 'en', place = 'Phuket'): string => {
     home: [`${place}: жильё, впечатления и сервисы`, `${place}: stays, experiences and services`],
     stays: ['Аренда жилья', 'Stays'],
     experiences: ['Впечатления', 'Experiences'],
-    services: ['Сервисы для жизни на острове', 'Services for island life'],
+    services: ['Услуги для жизни на острове', 'Services for island life'],
     situations: ['Особые ситуации', 'Expat life'],
     relocation: ['Переезд и визы', 'Visas & relocation'],
     investments: ['Покупка недвижимости', 'Property for sale'],
@@ -160,7 +160,7 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
     const intro = `<div id="root"><header class="launch-header">One-Stop Abroad</header>
       <main class="launch-home">
         <img src="${preload[1]}" fetchpriority="high" alt=""/>
-        <div><h1>${heading}</h1><p>${lang === 'ru' ? 'Аренда, покупка, туры и помощь на месте.' : 'Rent, buy, explore and get local support.'}</p>
+        <div><h1>${heading}</h1><p>${lang === 'ru' ? 'Найдите квартиру, выберите экскурсию или закажите трансфер.' : 'Rent, buy, explore and get local support.'}</p>
           <nav>${['stays', 'experiences', 'services', 'investments'].map(key =>
             `<a href="/?tab=${key}&amp;lang=${lang}">${escapeHtml(h1For(key as MetaTab, lang))}</a>`
           ).join('')}</nav>

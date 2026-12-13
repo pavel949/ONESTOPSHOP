@@ -234,7 +234,7 @@ function GooglePlacesSearchInputInner({
           setSuggestions([]);
           setLoading(false);
           setFetchError(
-            err instanceof Error ? err.message : t('Ошибка Google Places', 'Places search error')
+            err instanceof Error ? err.message : t('Не удалось загрузить подсказки. Введите адрес вручную.', 'Places search error')
           );
         });
     }, 320);
@@ -425,7 +425,7 @@ function GooglePlacesSearchInputInner({
           placeholder={
             placeholder ||
             t(
-              'Район, вилла, отель или адрес (Google Maps)...',
+              'Район, отель или адрес…',
               'Area, villa, hotel, or street address...'
             )
           }
@@ -463,7 +463,7 @@ function GooglePlacesSearchInputInner({
               type="button"
               onClick={handleUseGps}
               disabled={locatingGps}
-              title={t('Моя геопозиция (GPS)', 'Use my GPS location')}
+              title={t('Моё местоположение', 'Use my GPS location')}
               className={`p-1 rounded cursor-pointer transition-colors ${
                 isDark
                   ? 'text-[#0F4C4C] hover:bg-[#14171A]/[0.08]'
@@ -477,7 +477,7 @@ function GooglePlacesSearchInputInner({
             <button
               type="button"
               onClick={() => setShowMiniMap((v) => !v)}
-              title={t('Уточнить пин на Google Карте', 'Pin exact spot on Google Maps')}
+              title={t('Уточнить место на карте Google', 'Pin exact spot on Google Maps')}
               className={`p-1 rounded cursor-pointer transition-colors ${
                 showMiniMap
                   ? 'bg-[#0F4C4C] text-white'
@@ -512,7 +512,7 @@ function GooglePlacesSearchInputInner({
                 isDark ? 'text-[#0F4C4C]' : 'text-[#0F4C4C]'
               }`}
             >
-              {t('Поиск в Google Maps...', 'Searching Google Maps...')}
+              {t('Ищем на карте…', 'Searching Google Maps...')}
             </div>
           )}
 
@@ -531,7 +531,7 @@ function GooglePlacesSearchInputInner({
                 className="inline-flex items-center gap-1 font-semibold underline shrink-0 cursor-pointer"
               >
                 <RefreshCw className="w-3 h-3" />
-                {t('Повтор', 'Retry')}
+                {t('Повторить', 'Retry')}
               </button>
             </div>
           )}
@@ -585,7 +585,7 @@ function GooglePlacesSearchInputInner({
                   isDark ? 'text-[#5E666E]' : 'text-[#5E666E]'
                 }`}
               >
-                {t('Ключевые районы и зоны', 'Popular districts & areas')}
+                {t('Популярные районы', 'Popular districts & areas')}
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {quickAreas.map((areaName) => (

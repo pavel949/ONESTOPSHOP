@@ -1,4 +1,9 @@
-import { doc, runTransaction, type Firestore } from 'firebase/firestore';
+import {
+  doc,
+  serverTimestamp,
+  runTransaction,
+  type Firestore,
+} from 'firebase/firestore';
 import {
   bangGuide,
   directions,
@@ -19,7 +24,7 @@ export function referenceRecord(section: Section, item: BangCard) {
   const fields: ReferenceProject | undefined = p
     ? {
         developerOrBrand: p.developerOrBrand,
-        propertyClass: 'condo',
+        propertyClass: p.propertyClass ?? 'condo',
         projectSpecs: p.specifications,
         amenities: p.amenities,
       }
@@ -30,7 +35,7 @@ export function referenceRecord(section: Section, item: BangCard) {
     ...fields,
     title: name,
     destinationId: 'phuket',
-    area: 'Bangtao',
+    area: item.area ?? 'Bangtao',
     section,
     mode: 'enquiry',
     reviewedOn,
@@ -41,13 +46,20 @@ export function referenceRecord(section: Section, item: BangCard) {
     ...(project
       ? {
           developerId: project.developerId,
+          developerRole: project.developerRole ?? 'developer',
+          details: project.details ?? [],
           developerWebsite: project.developerWebsite,
           developerDescription: project.developerDescription,
           developerDescriptionEn: project.developerDescriptionEn,
-          residentialBuildings: (project.buildingLabels || []).map((label) => ({
-            label,
-            floors: project.specifications.floors,
-          })),
+          residentialBuildings: Array.from(
+            { length: project.specifications.buildings },
+            (_, index) => ({
+              ...(project.buildingLabels?.[index]
+                ? { label: project.buildingLabels[index] }
+                : { position: index + 1 }),
+              floors: project.specifications.floors,
+            }),
+          ),
           minAreaSqm: project.minAreaSqm,
           maxAreaSqm: project.maxAreaSqm,
           bedroomRange: project.bedroomRange,
@@ -57,23 +69,62 @@ export function referenceRecord(section: Section, item: BangCard) {
         }
       : {}),
     sources: [
-      ...new Set([item.source, ...(sources || []), ...(p?.sources || [])]),
+      ...new Set(
+        [item.source, ...(sources || []), ...(p?.sources || [])].filter(
+          Boolean,
+        ),
+      ),
     ],
   };
 }
 export const references = (Object.keys(bangGuide) as Section[]).flatMap(
   (section) => bangGuide[section].map((item) => referenceRecord(section, item)),
 );
+export const referenceDevelopers = Array.from(
+  new Map(
+    bangGuide.homes
+      .map((h) => h.project)
+      .filter((p) => p.developerRole !== 'operator')
+      .map((p) => [
+        p.developerId,
+        {
+          id: p.developerId,
+          name: p.developerOrBrand,
+          destinationId: 'phuket',
+          status: 'published',
+          ...(p.developerId === 'sansiri'
+            ? { foundedYear: 1984 }
+            : p.developerId === 'rhom-bho-property'
+              ? { foundedYear: 1989 }
+              : {}),
+          website: p.developerWebsite,
+          trackRecordSummary: p.developerDescriptionEn,
+          trackRecordSummaryRu: p.developerDescription,
+        },
+      ]),
+  ).values(),
+);
 export async function importReferences(db: Firestore) {
-  const refs = references.map((row) =>
-    doc(db, 'destinationReferences', row.id),
-  );
+  const entries = [
+    ...references.map((row) => ({
+      ref: doc(db, 'destinationReferences', row.id),
+      row,
+    })),
+    ...referenceDevelopers.map((profile) => ({
+      ref: doc(db, 'developers', profile.id),
+      row: {
+        ...profile,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      },
+    })),
+  ];
   return runTransaction(db, async (tx) => {
-    const snapshots = await Promise.all(refs.map((r) => tx.get(r)));
+    const snapshots = await Promise.all(entries.map(({ ref }) => tx.get(ref)));
     let added = 0;
     snapshots.forEach((s, i) => {
       if (!s.exists()) {
-        tx.set(refs[i], references[i]);
+        tx.set(entries[i].ref, entries[i].row);
         added++;
       }
     });

@@ -1,3 +1,5 @@
+import {PhuketServiceCards} from './PhuketServiceCards';
+import {localMatches,phuketScope} from '../domain/phuketReferences';
 import {findCards} from '../data/bangGuide';
 import {BangGuide,AddressPresets} from './BangGuide';
 import { DeliveryPointLink } from './DeliveryPointLink';
@@ -176,7 +178,7 @@ interface ServicesMarketplaceProps {
 }
 
 const OFFERING_SUBCATEGORY_RU: Record<string, string> = {
-  'Deep Cleaning': 'Глубокий клининг вилл',
+  'Deep Cleaning': 'Генеральная уборка вилл',
   'Engineering & AC Repair': 'Электрика, сантехника и ремонт кондиционеров',
   'Pest Control': 'Дезинсекция и защита от термитов',
   'Pool & Garden': 'Бассейн и сад',
@@ -185,7 +187,7 @@ const OFFERING_SUBCATEGORY_RU: Record<string, string> = {
   'Executive Transfers': 'Трансферы с водителем',
   'Visa & Legal Filing': 'Визы и юридическое сопровождение',
   'Company Registration (Co. Ltd / PMA)': 'Регистрация компании (Co. Ltd / PMA)',
-  'BOI & Work Permits': 'BOI и рабочие визы (Work Permit)',
+  'BOI & Work Permits': 'Поддержка BOI и разрешения на работу',
   'Corporate Accounting & Tax': 'Бухгалтерия и налоговое резидентство',
 };
 
@@ -257,7 +259,7 @@ export default function ServicesMarketplace({
     const supplier = directAllowed(item);
     if (!platform && !supplier) return (
       <span className="max-w-52 text-xs text-slate-600">
-        {t('Оплата пока недоступна. Можно отправить вопрос.', 'Payment unavailable. You can still send an enquiry.')}
+        {t('Сейчас оплата недоступна. Вы можете задать вопрос об услуге.', 'Payment unavailable. You can still send an enquiry.')}
       </span>
     );
     return (
@@ -435,7 +437,13 @@ export default function ServicesMarketplace({
   const nicheCars=['All','auto_rental','group:auto_rental'].includes(selectedCategory)?localCars:[];
   const browse=useBrowse(JSON.stringify(['services',destinationId,profile?.userId]),[...nicheProviders,...nicheOffers,...nicheCars],quickDate,setQuickDate,today,true);
   const areaFilter=browse.near||'All';
-  const paths=[...nicheProviders.map(servicePath),...nicheOffers.map(offeringPath),...nicheCars.map(()=>carPath)];
+  const directory=phuketScope(destinationId,selectedCategory);
+  const localRows=localMatches(directory,{
+    trail:browse.trail,query:q,billing:billingFilter,team:teamFilter,car:carCapacityFilter,
+    maxTHB:browse.maxTHB,date:quickDate,area:browse.near,order:sortBy,only:browse.only,ids:browse.ids,
+    captions:path=>shelf.text('services',path),
+  });
+  const paths=[...directory.map(s=>s.path),...nicheProviders.map(servicePath),...nicheOffers.map(offeringPath),...nicheCars.map(()=>carPath)];
   const areaOptions = Array.from(
     new Set([
       ...nicheProviders.map(p => p.area?.trim() || '').filter(Boolean),
@@ -653,7 +661,7 @@ export default function ServicesMarketplace({
         const datesText = overlap.conflictingDates.slice(0, 3).join(', ');
         setBookingError(
           t(
-            `Выбранный транспорт уже занят на даты: ${datesText}. Выберите другие даты.`,
+            `Транспорт занят в эти дни — ${datesText}. Выберите другие даты.`,
             `This vehicle already has a confirmed booking on: ${datesText}. Please select open dates.`
           )
         );
@@ -692,7 +700,7 @@ export default function ServicesMarketplace({
         setSubmittedReference(payment.paymentReference);
       } catch {
         setBookingError(t(
-          'Не удалось проверить заказ. Перед повторной попыткой проверьте вход, цену, промокод и историю заявок в кабинете.',
+          'Не удалось проверить заказ. Войдите в личный кабинет и откройте список заказов. Если заказа нет, проверьте цену и промокод и попробуйте снова.',
           'Unable to verify the order. Check sign-in, price, promo code and order history before retrying.'
         ));
       } finally {
@@ -733,7 +741,7 @@ export default function ServicesMarketplace({
         setSubmittedReference(payment.paymentReference);
       } catch {
         setBookingError(t(
-          'Не удалось проверить заказ. Перед повторной попыткой проверьте вход, цену, промокод и историю заявок в кабинете.',
+          'Не удалось проверить заказ. Войдите в личный кабинет и откройте список заказов. Если заказа нет, проверьте цену и промокод и попробуйте снова.',
           'Unable to verify the order. Check sign-in, price, promo code and order history before retrying.'
         ));
       } finally {
@@ -772,7 +780,7 @@ export default function ServicesMarketplace({
       setSubmittedReference(payment.paymentReference);
     } catch {
       setBookingError(t(
-        'Не удалось проверить заказ. Перед повторной попыткой проверьте вход, цену, промокод и историю заявок в кабинете.',
+        'Не удалось проверить заказ. Войдите в личный кабинет и откройте список заказов. Если заказа нет, проверьте цену и промокод и попробуйте снова.',
         'Unable to verify the order. Check sign-in, price, promo code and order history before retrying.'
       ));
     } finally {
@@ -785,7 +793,7 @@ export default function ServicesMarketplace({
     e.preventDefault();
     setEnquiryError(null);
     if (!enquiryMessage.trim()) {
-      setEnquiryError(t('Опишите, какой сервис вам нужен.', 'Please describe the service you need.'));
+      setEnquiryError(t('Опишите, какая услуга вам нужна.', 'Please describe the service you need.'));
       return;
     }
     if (!isAuthenticated) {
@@ -813,7 +821,7 @@ export default function ServicesMarketplace({
       console.error('ServicesMarketplace operation failed');
       setEnquiryError(
         t(
-          'Не удалось сохранить запрос. Вы можете сразу написать в WhatsApp или на email ниже.',
+          'Не удалось сохранить запрос. Напишите нам в WhatsApp или по электронной почте.',
           'Could not save enquiry. You can message us directly via WhatsApp or Email below.'
         )
       );
@@ -841,8 +849,8 @@ export default function ServicesMarketplace({
       });
       setCreateMsg(
         isAdmin
-          ? t('Сервис опубликован в каталоге.', 'Service published live to the marketplace.')
-          : t('Услуга отправлена на модерацию.', 'Service submitted for review.')
+          ? t('Услуга опубликована в каталоге.', 'Service published live to the marketplace.')
+          : t('Карточка услуги отправлена на проверку.', 'Service submitted for review.')
       );
       setNewProv({offerType:'',
         name: '',
@@ -857,7 +865,7 @@ export default function ServicesMarketplace({
       }, 1800);
     } catch (err) {
       console.error('ServicesMarketplace operation failed');
-      setCreateError(t('Не удалось сохранить сервис. Повторите попытку.', 'Could not save service. Please retry.'));
+      setCreateError(t('Не удалось сохранить услугу. Попробуйте ещё раз.', 'Could not save service. Please retry.'));
     } finally {
       setCreatingProvider(false);
     }
@@ -913,7 +921,7 @@ export default function ServicesMarketplace({
           <MobileFilters quick={browse.quick} inventoryLabel={destinationId==='phuket'&&selectedCategory==='flowers'}
             activeCount={browse.count+[sortBy!=='featured', teamFilter !== 'all', billingFilter !== 'all',
               carCapacityFilter !== 'all'].filter(Boolean).length}
-            resultCount={filteredOfferings.length + filteredProviders.length + (showCarsSection ? scopedCars.length : 0)}
+            resultCount={localRows.length + filteredOfferings.length + filteredProviders.length + (showCarsSection ? scopedCars.length : 0)}
             onClear={resetFilters}
           >
           {/* Search & Structured Service Filters Bar */}
@@ -923,8 +931,8 @@ export default function ServicesMarketplace({
               <select aria-label={t('Сортировка','Sort by')} value={sortBy}
                 onChange={e=>setSortBy(e.target.value as ServiceSort)} className="min-w-0 rounded-xl border px-3 py-2 bg-[#FAF8F4]">
                 <option value="featured">{t('По умолчанию','Default order')}</option>
-                <option value="price_asc">{t('В каждом разделе · дешевле','Each section · lower prices first')}</option>
-                <option value="price_desc">{t('В каждом разделе · дороже','Each section · higher prices first')}</option>
+                <option value="price_asc">{t('Сначала дешевле в каждом разделе','Each section · lower prices first')}</option>
+                <option value="price_desc">{t('Сначала дороже в каждом разделе','Each section · higher prices first')}</option>
               </select>
               <label className="flex items-center gap-2 px-3 py-2 bg-[#FAF8F4] rounded-xl border">
                 {t('Дата услуги','Service date')}
@@ -939,7 +947,7 @@ export default function ServicesMarketplace({
               >
                 <option value="all">{t('Любой исполнитель', 'All teams & partners')}</option>
                 <option value="inhouse">{t('Наша команда', 'In-house team')}</option>
-                <option value="partner">{t('Проверенные партнёры', 'Verified Partners')}</option>
+                <option value="partner">{t('Партнёры', 'Verified Partners')}</option>
               </select>
 
               <select
@@ -948,8 +956,8 @@ export default function ServicesMarketplace({
                 onChange={(e) => setBillingFilter(e.target.value as typeof billingFilter)}
                 className="px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A] focus:outline-none focus:border-[#0F4C4C] cursor-pointer"
               >
-                <option value="all">{t('Разовые и пакеты', 'One-off & Retainers')}</option>
-                <option value="one_off">{t('Разовый визит / пакет', 'One-off / Project')}</option>
+                <option value="all">{t('Все варианты', 'One-off & Retainers')}</option>
+                <option value="one_off">{t('Разовая услуга или пакет', 'One-off / Project')}</option>
                 <option value="monthly">{t('Ежемесячное обслуживание', 'Monthly Retainer')}</option>
               </select>
             </div>
@@ -985,8 +993,8 @@ export default function ServicesMarketplace({
                     className="px-2.5 py-1 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A] cursor-pointer"
                   >
                     <option value="all">{t('Любой класс авто', 'All Vehicles')}</option>
-                    <option value="up_to_5">{t('Седан / SUV (до 5 мест)', 'SUV / Sedan (≤5 seats)')}</option>
-                    <option value="mpv_6_plus">{t('Минивэн MPV (6+ мест)', 'Family MPV (6+ seats)')}</option>
+                    <option value="up_to_5">{t('Седан или внедорожник до 5 мест', 'SUV / Sedan (≤5 seats)')}</option>
+                    <option value="mpv_6_plus">{t('Минивэн от 6 мест', 'Family MPV (6+ seats)')}</option>
                   </select>
                 )}
               </div>
@@ -1007,6 +1015,7 @@ export default function ServicesMarketplace({
           {selectedCategory==='flowers'&&!browse.count&&teamFilter==='all'&&billingFilter==='all'&&<BangGuide destinationId={destinationId} section="flowers" query={searchQuery}/>}
           </>
           {browse.options}
+          <PhuketServiceCards rows={localRows} ask={handleOpenEnquiry} ids={browse.ids} toggle={browse.toggle}/>
           <Picks service rows={[...filteredOfferings,...filteredProviders,...(showCarsSection?scopedCars:[])]} ids={browse.ids} reviews={reviews}/>
           <div className="flex flex-wrap gap-2"><button
             type="button"
@@ -1062,7 +1071,7 @@ export default function ServicesMarketplace({
                       <>
                         <span aria-hidden="true">·</span>
                         <span className="text-[#0F4C4C] font-semibold">
-                          {t(`Ответим за ${matchedVert.slaMinutes} мин`, `Reply in ${matchedVert.slaMinutes} min`)}
+                          {t(`Ориентировочное время ответа — ${matchedVert.slaMinutes} мин`, `Reply in ${matchedVert.slaMinutes} min`)}
                         </span>
                       </>
                     )}
@@ -1158,7 +1167,7 @@ export default function ServicesMarketplace({
                             onClick={() => handleOpenCarBooking(car)}
                             className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl cursor-pointer transition-colors"
                           >
-                            {t('Забронировать авто', 'Book Vehicle')}
+                            {t('Забронировать автомобиль', 'Book Vehicle')}
                           </button>
                         </div>
                       </div>
@@ -1168,13 +1177,13 @@ export default function ServicesMarketplace({
               </div>
             )}
 
-            {!(destinationId==='phuket'&&selectedCategory==='flowers'&&!browse.count&&teamFilter==='all'&&billingFilter==='all'&&findCards('flowers',searchQuery).length>0) && (hasInventory||browse.count>0) && filteredProviders.length === 0 &&
+            {!localRows.length && !(destinationId==='phuket'&&selectedCategory==='flowers'&&!browse.count&&teamFilter==='all'&&billingFilter==='all'&&findCards('flowers',searchQuery).length>0) && (hasInventory||directory.length>0||browse.count>0) && filteredProviders.length === 0 &&
             filteredOfferings.length === 0 &&
             !(showCarsSection && scopedCars.length > 0) ? (
               <div className="bg-white border border-dashed border-[#14171A]/[0.15] rounded-2xl p-10 text-center space-y-3">
                 <p className="text-sm text-[#14171A] font-medium">
                   {t(
-                    `В локации ${destinationName} по этим фильтрам ничего не нашлось. Попробуйте их ослабить или оставьте заявку.`,
+                    `В регионе «${destinationName}» нет услуг по вашему запросу. Измените фильтры или оставьте заявку.`,
                     `No verified providers matched these filters in ${destinationName}.`
                   )}
                 </p>
@@ -1187,14 +1196,14 @@ export default function ServicesMarketplace({
                     }}
                     className="px-4 py-2 bg-[#F2EFE9] hover:bg-[#E7E2D8] text-[#14171A] text-xs font-medium rounded-xl cursor-pointer"
                   >
-                    {t('Показать все сервисы', `Show All ${destinationName} Services`)}
+                    {t('Показать все услуги', `Show All ${destinationName} Services`)}
                   </button>
                   <button
                     type="button"
                     onClick={() => handleOpenEnquiry(`${destinationName} Custom Service Request`)}
                     className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white text-xs font-semibold rounded-xl cursor-pointer"
                   >
-                    {t('Запросить индивидуально', 'Send Custom Enquiry')}
+                    {t('Оставить заявку на подбор', 'Send Custom Enquiry')}
                   </button>
                 </div>
               </div>
@@ -1238,7 +1247,7 @@ export default function ServicesMarketplace({
                           <span aria-hidden="true">·</span>
                           <span className="inline-flex items-center gap-1 font-medium text-[#157F56]">
                             <ShieldCheck className="w-3.5 h-3.5" />
-                            <span>{t('Проверен командой', 'Vetted by our team')}</span>
+                            <span>{t('Исполнитель проверен', 'Vetted by our team')}</span>
                           </span>
                         </>
                       )}
@@ -1246,7 +1255,7 @@ export default function ServicesMarketplace({
                         <>
                           <span aria-hidden="true">·</span>
                           <span className="text-[#0F4C4C] font-medium">
-                            {t(`Ответ до ${provider.partnerConfirmationSlaHours} ч`, `Reply within ${provider.partnerConfirmationSlaHours}h`)}
+                            {t(`Срок ответа — до${provider.partnerConfirmationSlaHours} ч`, `Reply within ${provider.partnerConfirmationSlaHours}h`)}
                           </span>
                         </>
                       )}
@@ -1301,11 +1310,11 @@ export default function ServicesMarketplace({
                 {t('Консьерж', 'Direct Concierge Desk')}
               </span>
               <h3 className="text-card text-[#14171A] mt-0.5">
-                {t('Нужен нестандартный сервис?', 'Need a Custom Service Quote?')}
+                {t('Не нашли нужную услугу?', 'Need a Custom Service Quote?')}
               </h3>
               <p className="text-xs text-[#5E666E] mt-1 leading-relaxed">
                 {t(
-                  'Опишите задачу — менеджер подберёт исполнителя. Заявка сохранится в личном кабинете.',
+                  'Опишите задачу. Менеджер проверит, кто может её выполнить. Статус заявки можно посмотреть в личном кабинете.',
                   'All service enquiries are tracked in your dashboard and routed directly to our concierge lead.'
                 )}
               </p>
@@ -1335,7 +1344,7 @@ export default function ServicesMarketplace({
                 className="w-full py-2 px-3 bg-[#FAF8F4] hover:bg-[#F2EFE9] border border-[#14171A]/[0.12] text-[#14171A] rounded-xl font-medium inline-flex items-center justify-center gap-2 transition-colors"
               >
                 <Mail className="w-3.5 h-3.5 text-[#0F4C4C]" />
-                <span>{HAS_PUBLIC_CONTACT_EMAIL ? ADMIN_CONTACT_EMAIL : t('Написать по email', 'Email us')}</span>
+                <span>{HAS_PUBLIC_CONTACT_EMAIL ? ADMIN_CONTACT_EMAIL : t('Написать по почте', 'Email us')}</span>
               </a>
             </div>
           </div>
@@ -1347,7 +1356,7 @@ export default function ServicesMarketplace({
               </h3>
               {isAuthenticated && rails.directSupplier && onGoToMyHub && (
                 <button type="button" className="text-sm text-[#0F4C4C] underline py-2" onClick={onGoToMyHub}>
-                  {t('Прямые заказы в профиле', 'Direct orders in profile')}
+                  {t('Открыть в профиле заказы у поставщиков', 'Direct orders in profile')}
                 </button>
               )}
               <p className="text-xs text-[#5E666E] mt-1">
@@ -1357,7 +1366,7 @@ export default function ServicesMarketplace({
                       'Review your active requests and confirm job completion once work is delivered.'
                     )
                   : t(
-                      'Войдите через Google, чтобы просматривать и заказывать сервисы.',
+                      'Войдите через Google, чтобы заказывать услуги и следить за их выполнением.',
                       'Sign in with Google to view or request services.'
                     )}
               </p>
@@ -1483,7 +1492,7 @@ export default function ServicesMarketplace({
                   {bookingForCar||vehicle
                     ? t('Прокат транспорта', 'Request a vehicle')
                     : bookingForOffering
-                      ? t('Вызов нашей команды', 'Request a service')
+                      ? t('Заявка нашей команде', 'Request a service')
                       : t('Заказ услуги', 'Request a service')}
                 </span>
                 <button
@@ -1510,7 +1519,7 @@ export default function ServicesMarketplace({
                     {t('Заявка отправлена', 'Request submitted')}
                   </h4>
                   <div role="status" className="text-sm text-[#5E666E] leading-relaxed">
-                    {t('Заявка требует подтверждения. Проверьте статус счёта в кабинете. Не оплачивайте повторно.',
+                    {t('Дождитесь подтверждения и проверьте статус счёта в личном кабинете. Не платите повторно.',
                        'Your request requires confirmation. Check your invoice in your account. Do not pay twice.')}
                     <code className="block mt-2 break-all select-all">{submittedReference}</code>
                   </div>
@@ -1606,14 +1615,14 @@ export default function ServicesMarketplace({
                   {userBookings.length > 0 && (
                     <div>
                       <label className="text-xs font-medium text-[#5E666E] block mb-1">
-                        {t('Связать с бронью жилья (по желанию)', 'Link to your stay booking (optional)')}
+                        {t('Выберите бронирование жилья, если услуга с ним связана', 'Link to your stay booking (optional)')}
                       </label>
                       <select
                         value={selectedBookingId}
                         onChange={(e) => setSelectedBookingId(e.target.value)}
                         className="w-full p-2.5 border border-[#14171A]/[0.14] bg-[#FAF8F4] text-[#14171A] rounded-xl text-xs focus:outline-none focus:border-[#0F4C4C]"
                       >
-                        <option value="">{t('Без привязки к брони', 'Standalone order')}</option>
+                        <option value="">{t('Без бронирования жилья', 'Standalone order')}</option>
                         {userBookings.map((bk) => (
                           <option key={bk.id} value={bk.id}>
                             {bk.stayTitle} ({bk.checkInDate})
@@ -1634,14 +1643,14 @@ export default function ServicesMarketplace({
                       onChange={(text)=>{setServiceAddress(text);setDeliveryPoint(undefined)}}
                       onSelectPlace={(place) => setServiceAddress(place.formattedAddress || place.name)}
                       onCoordinatesChange={setDeliveryPoint}
-                      placeholder={t('Вилла, кондо или адрес — подскажем по Google Maps', 'Villa, condo or address — Google Maps suggestions')}
+                      placeholder={t('Начните вводить адрес или название жилого комплекса', 'Villa, condo or address — Google Maps suggestions')}
                       inputClassName="w-full p-2.5 pl-9 border border-[#14171A]/[0.14] bg-[#FAF8F4] text-[#14171A] rounded-xl text-xs focus:outline-none focus:border-[#0F4C4C]"
                     />
                   </div>
                   <DeliveryPointPicker value={deliveryPoint} onChange={setDeliveryPoint} destinationId={destinationId}/>
                   <SupplierPreferences kind={kind} destinationId={destinationId} value={preferences} onChange={setPreferences}/>
-                  {missingDelivery && <p role="status">{t('Добавьте адрес доставки или отметьте точку.', 'Enter a delivery address or select a pin.')}</p>}
-                  {tooLong && <p role="alert">{t('Сократите адрес и пожелания до 1000 символов.', 'Shorten the address and instructions to 1,000 characters.')}</p>}
+                  {missingDelivery && <p role="status">{t('Укажите адрес доставки или отметьте точку на карте.', 'Enter a delivery address or select a pin.')}</p>}
+                  {tooLong && <p role="alert">{t('Сократите адрес и пожелания. Вместе они не должны превышать 1 000 символов.', 'Shorten the address and instructions to 1,000 characters.')}</p>}
                   <div>
                     <label className="text-xs font-medium text-[#5E666E] block mb-1">
                       {t('Комментарий (по желанию)', 'Details (optional)')}
@@ -1650,7 +1659,7 @@ export default function ServicesMarketplace({
                       type="text"
                       maxLength={500}
                       placeholder={t(
-                        'Без кодов доступа и платёжных данных',
+                        'Не указывайте коды доступа и платёжные данные',
                         'Omit access codes and payment details'
                       )}
                       value={orderNotes}
@@ -1660,7 +1669,7 @@ export default function ServicesMarketplace({
                   </div>
 
                   {vehicle&&!invalidRental&&<output data-testid="rental-quote" className="block rounded-xl bg-teal-50 p-3 text-sm text-teal-950">
-                    {t('Аренда до скидок','Rental before discounts')} · {formatPrice(vehicle.priceAmount)} × {qty} = <strong>{formatPrice(vehicle.priceAmount*qty)}</strong>
+                    {t('Аренда без учёта скидок','Rental before discounts')} · {formatPrice(vehicle.priceAmount)} × {qty} = <strong>{formatPrice(vehicle.priceAmount*qty)}</strong>
                   </output>}
                   {platformItem && !vehicle && <p className="rounded-xl bg-teal-50 p-3 text-xs text-teal-950">
                     {t('Получатель оплаты — платформа. Не переводите деньги поставщику отдельно.',
@@ -1761,7 +1770,7 @@ export default function ServicesMarketplace({
                     </p>
                     <p className="text-xs text-[#5E666E] leading-relaxed">
                       {t(
-                        `Заявка сохранена в личном кабинете, менеджер уже её видит. Если вопрос срочный, напишите в WhatsApp:`,
+                        `Заявка сохранена в личном кабинете. Если вопрос срочный, напишите нам в WhatsApp.`,
                         `Your enquiry is tracked in My Hub and routed to our team. For instant response, continue in WhatsApp or Email:`
                       )}
                     </p>
@@ -1783,7 +1792,7 @@ export default function ServicesMarketplace({
                       className="w-full py-2.5 px-3 bg-[#FAF8F4] hover:bg-[#F2EFE9] border border-[#14171A]/[0.14] text-[#14171A] font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5"
                     >
                       <Mail className="w-3.5 h-3.5 text-[#0F4C4C]" />
-                      <span>{HAS_PUBLIC_CONTACT_EMAIL ? ADMIN_CONTACT_EMAIL : t('Написать по email', 'Email us')}</span>
+                      <span>{HAS_PUBLIC_CONTACT_EMAIL ? ADMIN_CONTACT_EMAIL : t('Написать по почте', 'Email us')}</span>
                     </a>
                     <button
                       type="button"
@@ -1805,7 +1814,7 @@ export default function ServicesMarketplace({
 
                   <div>
                     <label className="text-[#5E666E] block mb-1">
-                      {t('Тема / услуга *', 'Service topic *')}
+                      {t('Тема запроса или название услуги *', 'Service topic *')}
                     </label>
                     <input
                       type="text"
@@ -1858,7 +1867,7 @@ export default function ServicesMarketplace({
                     </div>
                     <div>
                       <label className="text-[#5E666E] block mb-1">
-                        {t('Телефон / WhatsApp', 'Phone / WhatsApp')}
+                        {t('Телефон или номер WhatsApp', 'Phone / WhatsApp')}
                       </label>
                       <input
                         type="text"
@@ -1880,7 +1889,7 @@ export default function ServicesMarketplace({
                       rows={3}
                       maxLength={1800}
                       placeholder={t(
-                        'Район, сколько гостей или комнат, номер рейса, особые пожелания',
+                        'Укажите район и пожелания. Для трансфера добавьте номер рейса и число пассажиров.',
                         'Specify area, number of guests/bedrooms, flight number, or special requests...'
                       )}
                       value={enquiryMessage}
@@ -1898,11 +1907,11 @@ export default function ServicesMarketplace({
                       ? t('Отправляем…', 'Sending...')
                       : isAuthenticated
                         ? t('Отправить запрос', 'Submit Service Enquiry')
-                        : t('Войти через Google и отправить', 'Sign in with Google to Submit')}
+                        : t('Войти через Google, чтобы отправить запрос', 'Sign in with Google to Submit')}
                   </button>
 
                   <div className="pt-2 border-t border-[#14171A]/[0.08] flex items-center justify-between text-[11px] text-[#5E666E]">
-                    <span>{t('Или сразу:', 'Or direct:')}</span>
+                    <span>{t('Другие способы связи', 'Or direct:')}</span>
                     <div className="flex items-center gap-3">
                       <a
                         href={activeEnquiryWhatsappUrl}
@@ -1920,7 +1929,7 @@ export default function ServicesMarketplace({
                         className="text-[#0F4C4C] font-medium hover:underline inline-flex items-center gap-1"
                       >
                         <Mail className="w-3 h-3" />
-                        <span>{HAS_PUBLIC_CONTACT_EMAIL ? ADMIN_CONTACT_EMAIL : t('Написать по email', 'Email us')}</span>
+                        <span>{HAS_PUBLIC_CONTACT_EMAIL ? ADMIN_CONTACT_EMAIL : t('Написать по почте', 'Email us')}</span>
                       </a>
                     </div>
                   </div>
@@ -1951,8 +1960,8 @@ export default function ServicesMarketplace({
               <div className="px-6 py-4 bg-[#FAF8F4] border-b border-[#14171A]/[0.08] flex items-center justify-between">
                 <span className="font-display font-semibold text-sm text-[#14171A]">
                   {isAdmin
-                    ? t(`Добавить сервис (${destinationName})`, `Publish Service in ${destinationName}`)
-                    : t(`Новая услуга (${destinationName})`, `New service in ${destinationName}`)}
+                    ? t(`Добавить услугу · ${destinationName}`, `Publish Service in ${destinationName}`)
+                    : t(`Новая услуга · ${destinationName}`, `New service in ${destinationName}`)}
                 </span>
                 <button
                   type="button"
@@ -1989,24 +1998,24 @@ export default function ServicesMarketplace({
                   >
                     {isAdmin
                       ? t(
-                          'Режим администратора: сервис сразу станет доступен клиентам.',
+                          'Вы вошли как администратор. После публикации клиенты увидят услугу в каталоге.',
                           'Admin Mode: this service will publish live to the public marketplace immediately.'
                         )
                       : t(
-                          'Заявка партнёра: после отправки администратор проверит и опубликует карточку.',
+                          'Администратор проверит карточку. После одобрения она появится в каталоге.',
                           'Partner Application: submitted for Admin verification before public listing.'
                         )}
                   </div>
 
                   <div>
                     <label className="text-[#5E666E] block mb-1">
-                      {t('Название компании или сервиса *', 'Company / Specialist name *')}
+                      {t('Название компании или услуги *', 'Company / Specialist name *')}
                     </label>
                     <input
                       type="text"
                       required
                       maxLength={160}
-                      placeholder={t('напр. Andaman Relocation Legal', 'e.g. Andaman Relocation Legal')}
+                      placeholder={t('Например, юридическая помощь при переезде', 'e.g. Andaman Relocation Legal')}
                       value={newProv.name}
                       onChange={(e) => setNewProv({ ...newProv, name: e.target.value })}
                       className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none focus:border-[#0F4C4C]"
@@ -2035,7 +2044,7 @@ export default function ServicesMarketplace({
                     </div>
                     <div>
                       <label className="text-[#5E666E] block mb-1">
-                        {t('Цена ($ USD) *', 'Price ($ USD) *')}
+                        {t('Цена в долларах США *', 'Price ($ USD) *')}
                       </label>
                       <input
                         type="number"
@@ -2057,7 +2066,7 @@ export default function ServicesMarketplace({
 
                   <div>
                     <label className="text-[#5E666E] block mb-1">
-                      {t('Формат тарифа', 'Display rate label')}
+                      {t('За что указана цена', 'Display rate label')}
                     </label>
                     <input
                       type="text"
@@ -2077,7 +2086,7 @@ export default function ServicesMarketplace({
                       rows={3}
                       maxLength={1500}
                       placeholder={t(
-                        'Что входит в услугу, сроки, языки',
+                        'Что входит в услугу, сколько времени она займёт и на каких языках вы общаетесь',
                         'Describe deliverables, turnaround SLA, and languages supported...'
                       )}
                       value={newProv.description}
