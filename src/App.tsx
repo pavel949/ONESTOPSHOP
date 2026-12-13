@@ -1,3 +1,4 @@
+import {TripRequest} from './components/TripRequest';
 import DestinationDiscovery from './components/DestinationDiscovery';
 import {AccountShelf,useAccountShelf} from './components/AccountShelf';
 import {phuketServices} from './data/phuketServices';
@@ -2086,6 +2087,16 @@ function AppContent() {
     </div>
   ) : null;
 
+  const savedTripOffers = (bundleDrawerOpen || activeTab === "crm-profile") ? (['services','experiences'] as const).flatMap(kind=>shelf.items[kind].map(id=>{
+                        const service=kind==='services';
+                        const ref=service && activeDestinationId==='phuket'?phuketServices.find(r=>r.id===id):undefined;
+                        const title=ref?t(ref.ru,ref.en):
+                          (service?market.services:market.tours).find(r=>'offer-'+r.id===id)?.title ??
+                          (service?market.cars:market.yachts).find(r=>'fleet-'+r.id===id)?.title ??
+                          (service?market.providers.find(r=>'provider-'+r.id===id)?.name:undefined);
+                        return {kind,id,title,remove:()=>shelf.toggle(kind,id)};
+                      })) : [];
+
   const userInitials = (profile?.name || firebaseUser?.displayName || 'G')
     .split(' ')
     .map((part) => part[0])
@@ -3204,15 +3215,7 @@ function AppContent() {
                   {liveUid && profile?.userId===liveUid ? (
                     <CrmProfileHub key={JSON.stringify([liveUid,activeDestinationId])}
                       staffTools={!isAdmin&&<Suspense fallback={null}><OperatorTasks admin={false} uid={liveUid} destination={activeDestinationId}/><EmployeeDesk uid={liveUid}/></Suspense>}
-                      otherSaved={(['services','experiences'] as const).flatMap(kind=>shelf.items[kind].map(id=>{
-                        const service=kind==='services';
-                        const ref=service && activeDestinationId==='phuket'?phuketServices.find(r=>r.id===id):undefined;
-                        const title=ref?t(ref.ru,ref.en):
-                          (service?market.services:market.tours).find(r=>'offer-'+r.id===id)?.title ??
-                          (service?market.cars:market.yachts).find(r=>'fleet-'+r.id===id)?.title ??
-                          (service?market.providers.find(r=>'provider-'+r.id===id)?.name:undefined);
-                        return {kind,id,title,remove:()=>shelf.toggle(kind,id)};
-                      }))}
+                      otherSaved={savedTripOffers}
                       profile={profile}
                       activeRole={activeRole}
                       isAdmin={isAdmin}
@@ -3465,6 +3468,9 @@ function AppContent() {
         {(bundleDrawerOpen || bundleStarted) && (
           <Suspense fallback={<div role="status" className="fixed bottom-4 right-4 bg-white rounded-xl p-4 z-50">{t('Открываем корзину…', 'Opening basket…')}</div>}>
             <TripBundleDrawer
+              request={<TripRequest key={JSON.stringify([liveUid,activeDestinationId])} offers={savedTripOffers}
+                destination={activeDestinationName} destinationId={activeDestinationId}
+                authenticated={isAuthenticated} login={handleSignIn} send={handleCreateEnquiry} />}
               onCommitted={() => {
                 track('order_submit',{kind:'bundle',destination:activeDestinationId});
                 void loadWorkspaceData(firebaseUser, activeDestinationId).catch(()=>undefined);

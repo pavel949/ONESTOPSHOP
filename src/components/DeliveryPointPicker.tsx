@@ -125,7 +125,7 @@ export default function DeliveryPointPicker({
 
   return (
     <section
-      className="min-w-0 space-y-2 rounded-xl bg-teal-50 p-3 text-xs text-slate-800"
+      className="delivery-pin min-w-0 space-y-3 rounded-2xl border border-line bg-mist p-4 text-sm text-ink"
       aria-labelledby={id + '-title'}
     >
       <h4
@@ -137,7 +137,7 @@ export default function DeliveryPointPicker({
       </h4>
       <p>
         {t(
-          'Отметьте место встречи или доставки. Мы запросим доступ к вашему местоположению, только если вы нажмёте «Моё местоположение».',
+          'Укажите, куда приехать. Доступ к геолокации понадобится только при выборе «Моё местоположение».',
           'Choose a pin to share with the provider. We request your location once, only when you tap the button.',
         )}
       </p>

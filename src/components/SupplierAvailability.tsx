@@ -31,8 +31,8 @@ export function SupplierAvailability({ admin, verticals, uid, destinationId, pro
   const [key, select] = useState('');
   const selected = items.find(({source,row}) => source + '/' + row.id === key);
   if (!items.length) return null;
-  return <section className="space-y-3 rounded-xl border p-4 bg-white text-slate-900">
-    <h3 className="font-semibold">{t('Доступность предложений', 'Listing availability')}</h3>
+  return <section className="availability-panel space-y-4 rounded-2xl border border-line p-4 bg-white text-ink">
+    <h3 className="text-lg font-bold">{t('Доступность предложений', 'Listing availability')}</h3>
     <p className="text-sm">{t('Закрытие дат останавливает новые заявки. Действующие заказы сохраняются.',
       'Closing dates stops new requests. Existing orders stay in place.')}</p>
     <select className="w-full min-w-0 rounded-lg border p-3" value={selected ? key : ''}
@@ -87,7 +87,7 @@ function Schedule({uid,source,resourceId}: {uid:string;source:string;resourceId:
   }
   return <div className="space-y-3 text-sm">
     <p>{t('Закрытые вами даты', 'Your closed dates')} · {failed ? t('Ошибка загрузки','Load failed') :
-      days === null ? '…' : days.join(', ') || t('нет','none')}</p>
+      days === null ? '…' : days.length ? <span className="mt-2 flex flex-wrap gap-2">{days.map(day=><time dateTime={day} key={day} className="rounded-lg bg-mist px-2 py-1 tabular-nums">{day}</time>)}</span> : t('нет','none')}</p>
     <fieldset disabled={busy} className="flex flex-wrap gap-3">
       <legend>{t('До 90 дней включительно', 'Up to 90 days inclusive')}</legend>
       <label>{t('С','From')} <input type="date" value={from} min={today} max={max}

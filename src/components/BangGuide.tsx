@@ -365,7 +365,7 @@ export function BangGuide({
           <button
             key={row.id}
             type="button"
-            className="group text-left flex flex-col min-w-0 rounded-3xl bg-white overflow-hidden border border-stone-200 hover:shadow-md focus-visible:outline-teal-800"
+            data-offer-card="" className="group text-left flex flex-col min-w-0 rounded-3xl bg-white overflow-hidden border border-stone-200 hover:shadow-md focus-visible:outline-teal-800"
             onClick={() => select(row)}
           >
             <div

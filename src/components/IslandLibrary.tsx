@@ -34,7 +34,7 @@ const format = (ms: number) =>
   });
 const current = () => new URL(location.href).searchParams.get('read');
 const button =
-  'rounded-xl border border-teal-800 text-teal-900 px-3 py-2 min-h-11';
+  'rounded-full border border-line bg-white text-brand font-medium px-4 py-2 min-h-11 hover:border-brand';
 const photo = (s: string) => safeLink(s) || /^\/guides\/[a-z]+\.webp$/.test(s);
 export default function IslandLibrary({
   uid,
@@ -153,7 +153,7 @@ export default function IslandLibrary({
       ref={modal}
       aria-label="Гиды по Пхукету"
       onCancel={close}
-      className="m-auto p-0 bg-stone-50 text-stone-900 w-full max-w-5xl h-[94dvh] rounded-2xl backdrop:bg-black/50 overflow-y-auto"
+      className="m-auto p-0 guide-library bg-mist text-ink w-full max-w-5xl h-[94dvh] rounded-2xl backdrop:bg-black/50 overflow-y-auto"
     >
       <header className="sticky top-0 z-10 bg-white border-b flex items-center justify-between gap-2 px-4 py-2">
         {id && id !== 'all' ? (
@@ -196,7 +196,7 @@ export default function IslandLibrary({
               {['Район', 'Справочник', 'Новость', 'Изменение правил'].map(
                 (k) => (
                   <button
-                    className={button + ' aria-pressed:bg-teal-100'}
+                    className={button + ' aria-pressed:bg-brand aria-pressed:text-white'}
                     key={k}
                     aria-pressed={kind === k}
                     onClick={() => {
@@ -216,7 +216,7 @@ export default function IslandLibrary({
               </a>
             </div>
             <input
-              className="w-full border rounded-xl p-3 bg-white"
+              className="w-full min-h-12 border border-line rounded-xl p-3 text-base bg-white"
               aria-label="Поиск по гидам"
               placeholder="Например, школа или Бангтао"
               value={text}
@@ -244,7 +244,7 @@ export default function IslandLibrary({
                 <label className="min-w-0" key={label}>
                   {label}
                   <select
-                    className="block border bg-white rounded-xl p-2 w-full min-h-11"
+                    className="block border border-line bg-white rounded-xl p-2 w-full min-h-11 text-base"
                     value={value}
                     onChange={(e) => change(e.target.value)}
                   >
@@ -300,19 +300,20 @@ export default function IslandLibrary({
                 .
               </p>
             )}
+            <p role="status" className="font-semibold text-base">Материалы · {found.length}</p>
             <div className="grid sm:grid-cols-2 gap-4">
               {found.map((g) => (
                 <button
                   key={g.id}
                   onClick={() => open(g.id)}
-                  className="text-left bg-white rounded-2xl overflow-hidden border flex flex-col"
+                  className="text-left bg-white rounded-2xl overflow-hidden border border-line hover:border-brand flex flex-col"
                 >
                   {photo(g.image) && (
                     <img
                       loading="lazy"
                       referrerPolicy="no-referrer"
                       alt=""
-                      className="h-32 object-cover w-full"
+                      className="aspect-[16/9] object-cover w-full"
                       src={g.image}
                     />
                   )}
@@ -325,7 +326,7 @@ export default function IslandLibrary({
                     <strong className="block text-lg leading-snug">
                       {g.title}
                     </strong>
-                    <span className="line-clamp-2">{g.body}</span>
+                    <span className="line-clamp-2 text-muted leading-relaxed">{g.body}</span>
                     <span className="block text-stone-600">
                       Обновлено {format(g.updated)} · Пхукет
                     </span>

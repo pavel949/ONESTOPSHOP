@@ -103,7 +103,7 @@ function Studio({ uid, destinationId, isAdmin, charters, refresh }: Props) {
   const number = (key: 'capacity' | 'pricePerDay' | 'pricePerWeek', label: string, max: number) =>
     <label>{label}<input className={field} type="number" inputMode="numeric" min={1} max={max} step={1} value={draft[key]} onChange={e => patch({ [key]: e.target.value })} /></label>;
 
-  return <section className="lg:col-span-3 min-w-0 rounded-2xl border bg-white p-4 text-sm text-slate-900">
+  return <section className="fleet-studio lg:col-span-3 min-w-0 rounded-2xl border border-line bg-white p-4 text-sm text-slate-900">
     <h3 className="font-bold text-lg">{t('Мои автомобили и яхты', 'My cars and yachts')} · {destinationId}</h3>
     {message && <p role="status" className="text-teal-800 py-2">{message}</p>}
     {storageError && <p role="alert">{t('Не удалось обновить локальный черновик.', 'Could not update local draft.')}</p>}

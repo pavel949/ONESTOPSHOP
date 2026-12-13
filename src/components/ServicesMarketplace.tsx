@@ -1073,7 +1073,7 @@ export default function ServicesMarketplace({
 
               return (
               <div
-                key={off.id} id={'offer-'+off.id} tabIndex={-1}
+                key={off.id} data-offer-card="" id={'offer-'+off.id} tabIndex={-1}
                 className="bg-white border border-line p-4 md:p-6 rounded-2xl hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] transition-colors flex flex-col md:flex-row justify-between gap-5 items-start md:items-center group"
               >
                   {browse.heart(off)}
@@ -1163,7 +1163,7 @@ export default function ServicesMarketplace({
                 <div className="grid grid-cols-1 gap-4">
                   {scopedCars.map((car) => (
                     <div
-                      key={car.id} data-layout="vehicle" id={'fleet-'+car.id} tabIndex={-1}
+                      key={car.id} data-layout="vehicle" data-offer-card="" id={'fleet-'+car.id} tabIndex={-1}
                       className="bg-white border border-line rounded-2xl overflow-hidden hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] flex flex-col justify-between group"
                     >
                   {browse.heart(car)}
@@ -1242,7 +1242,7 @@ export default function ServicesMarketplace({
                     : null;
                 return (
                 <div
-                  key={provider.id} id={'provider-'+provider.id} tabIndex={-1}
+                  key={provider.id} data-offer-card="" id={'provider-'+provider.id} tabIndex={-1}
                   className="bg-white border border-line p-4 md:p-6 rounded-2xl hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] transition-colors flex flex-col md:flex-row justify-between gap-5 items-start md:items-center group"
                 >
                   {browse.heart(provider)}

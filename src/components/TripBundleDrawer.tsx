@@ -30,6 +30,7 @@ import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
 
 interface TripBundleDrawerProps {
+  request: React.ReactNode;
   onCommitted: () => void;
   verticals: CatalogVertical[];
   isAuthenticated: boolean;
@@ -41,7 +42,7 @@ interface TripBundleDrawerProps {
 }
 
 export default function TripBundleDrawer({
-  verticals, onCommitted,
+  verticals, onCommitted, request,
   isAuthenticated,
   customerEmail,
   promotions,
@@ -304,7 +305,7 @@ export default function TripBundleDrawer({
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
             aria-label={t('Ваш маршрут', 'Concierge Trip Bundle')}
-            className="w-full max-w-lg bg-mist text-ink h-full shadow-2xl border-l border-ink/[0.1] flex flex-col"
+            className="trip-drawer w-full max-w-xl bg-mist text-ink h-full shadow-xl border-l border-ink/[0.1] flex flex-col"
           >
             {/* Header */}
             <div className="px-6 py-4 bg-white border-b border-line flex items-center justify-between gap-3">
@@ -317,9 +318,9 @@ export default function TripBundleDrawer({
                     {t('Маршрут поездки', 'One-Stop Trip Bundle')}
                   </h2>
                   <p className="text-[11px] text-muted">
-                    {t(
-                      'Жильё, трансфер и впечатления можно оплатить вместе',
-                      'Combine stays, yacht charters & arrival care in one checkout'
+                    {!items.length ? t('Подбор услуг и впечатлений','Services and experiences') : t(
+                      'Проверьте даты, состав заказа и способ расчёта',
+                      'Review dates, items and payment method'
                     )}
                   </p>
                 </div>
@@ -335,7 +336,7 @@ export default function TripBundleDrawer({
             </div>
 
             {/* Body */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-5 text-xs">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5 text-sm">
               {errorMsg && (
                     <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
                       {errorMsg}
@@ -388,18 +389,7 @@ export default function TripBundleDrawer({
                   </div>
                 </div>
               ) : items.length === 0 ? (
-                <div className="bg-white border border-dashed border-ink/[0.16] rounded-2xl p-8 text-center space-y-3">
-                  <Sparkles className="w-8 h-8 text-[#C89B3C] mx-auto" />
-                  <h3 className="text-card text-ink">
-                    {t('Маршрут пока пуст', 'Your concierge bag is empty')}
-                  </h3>
-                  <p className="text-muted leading-relaxed">
-                    {t(
-                      'Добавьте в маршрут жильё, трансфер или морскую прогулку. Если выберете предложения из двух или более разделов, скидка 5% на весь маршрут применится автоматически.',
-                      'Add a villa, airport chauffeur, or private yacht from any marketplace. Combining 2+ categories unlocks an automatic 5% Multi-Vertical Privilege.'
-                    )}
-                  </p>
-                </div>
+                request
               ) : (
                 <>
                   {/* Multi-Vertical Privilege Banner */}
@@ -540,11 +530,11 @@ export default function TripBundleDrawer({
 
             {/* Footer CTA */}
             {items.length > 0 && !receiptInfo && (
-              <div className="px-6 py-4 bg-white border-t border-line flex items-center justify-between gap-3">
+              <div className="trip-actions px-4 py-3 bg-white border-t border-line flex items-center justify-between gap-3">
                 <button
                   type="button"
                   disabled={submitting} onClick={clearBundle}
-                  className="text-xs text-muted hover:text-ink cursor-pointer"
+                  className="min-h-11 text-sm text-muted hover:text-ink cursor-pointer"
                 >
                   {t('Очистить', 'Clear all')}
                 </button>

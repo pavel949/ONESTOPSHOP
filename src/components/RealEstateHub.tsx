@@ -1717,7 +1717,7 @@ export default function RealEstateHub({
               : offerLabel;
 
             return (
-              <article
+              <article data-offer-card=""
                 key={item.id}
                 onMouseEnter={()=>{if(split)setPin(item.id)}}
                 onFocus={()=>{if(split)setPin(item.id)}}

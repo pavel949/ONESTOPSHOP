@@ -88,6 +88,7 @@ export default function CanonicalCalendar({
     return { year: now.getFullYear(), month: now.getMonth() };
   }, [selectedCheckIn]);
 
+  const [inspected, inspect] = useState<string | null>(null);
   const [viewYear, setViewYear] = useState(initialDate.year);
   const [viewMonth, setViewMonth] = useState(initialDate.month);
 
@@ -277,7 +278,7 @@ export default function CanonicalCalendar({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full [&>select]:w-full [&>div]:max-w-full [&>div]:justify-between [&>div]:grow [&_button]:min-h-11 [&_button]:min-w-11">
           {mode === 'host' && unitOptions && unitOptions.length > 1 && onChangeScopeUnitId && (
             <select
               value={activeScopeUnitId}
@@ -317,7 +318,7 @@ export default function CanonicalCalendar({
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
             <span
-              className={`px-2 font-medium min-w-[118px] text-center ${
+              className={`px-2 font-medium min-w-0 grow text-center ${
                 isLight ? 'text-ink' : 'text-ink'
               }`}
             >
@@ -396,6 +397,12 @@ export default function CanonicalCalendar({
         ))}
       </div>
 
+      <div className="min-h-10 rounded-xl bg-white px-3 py-2 text-sm text-ink" aria-live="polite">
+        {inspected && cells.includes(inspected) ? (() => {
+          const day = getCanonicalDayInfo(inspected, { baseNightlyRate, rateCard, unitId: effectiveUnitId, bookedMap, lockedNights, unitInventoryCount });
+          return <><time dateTime={inspected}>{inspected.split('-').reverse().join('.')}</time> · <strong>{day.status==='booked'?t('Забронировано','Booked'):day.status==='blocked'?t('Закрыто','Blocked'):formatPrice(day.priceUsd)+t(' за ночь',' per night')}</strong></>;
+        })() : t('Выберите дату, чтобы увидеть тариф','Select a date to see the rate')}
+      </div>
       {/* Day Grid */}
       <div className="grid grid-cols-7 gap-1">
         {cells.map((iso, idx) => {
@@ -457,8 +464,11 @@ export default function CanonicalCalendar({
             <button
               key={iso}
               type="button"
+              aria-pressed={isRangeEdge || isSelectedRange}
+              onFocus={() => inspect(iso)}
+              onMouseEnter={() => inspect(iso)}
               disabled={isDisabledGuest}
-              onClick={() => handleDayClick(iso, info.status)}
+              onClick={() => { inspect(iso); handleDayClick(iso, info.status); }}
               title={
                 info.status === 'booked'
                   ? `Booked${info.guestName ? ` (${info.guestName})` : ''}`
@@ -466,7 +476,7 @@ export default function CanonicalCalendar({
                     ? info.label || 'Blocked by host'
                     : `${formatPrice(info.priceUsd)} / night (${info.source})`
               }
-              className={`h-12 rounded-lg border px-1 py-1 flex flex-col items-center justify-between transition-all ${cellStyle} ${
+              className={`min-w-0 h-14 rounded-xl border px-0.5 py-2 flex flex-col items-center justify-between transition-all ${cellStyle} ${
                 isPast && mode === 'guest'
                   ? 'opacity-35 cursor-not-allowed'
                   : isDisabledGuest
@@ -474,7 +484,7 @@ export default function CanonicalCalendar({
                     : 'cursor-pointer'
               }`}
             >
-              <span className="text-[11px] leading-none font-mono">{dayNum}</span>
+              <span className="text-sm leading-none font-semibold tabular-nums">{dayNum}</span>
               <span
                 className={`text-[9px] leading-none font-mono truncate max-w-full ${
                   isRangeEdge

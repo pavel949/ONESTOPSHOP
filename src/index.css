@@ -248,3 +248,48 @@
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto }
 }
+
+/* Offer media, checkout, availability and partner tools */
+[data-offer-card] {
+  min-width: 0;
+  border-radius: 16px;
+  border-color: var(--color-line);
+  background-color: white;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+[data-offer-card]:focus-within { border-color: var(--color-brand) }
+[data-offer-card] h3 { line-height: 1.3; letter-spacing: -.015em }
+[data-offer-card] button:is(.bg-brand,.bg-teal-900) { min-height:44px; border-radius:12px; font-size:14px }
+[data-service-reference] { position:relative; overflow:hidden }
+[data-service-reference] > div:first-child > span { display:contents }
+[data-service-reference] > div:first-child {
+  display:flex; flex-direction:column; align-items:flex-start; gap:14px; color:var(--color-brand)
+}
+.offer-cover { width:calc(100% + 2rem); margin:-1rem -1rem 0 }
+.offer-cover > span { height:auto; aspect-ratio: 2 / 1; border-radius:0; margin:0 }
+[data-service-reference] > div:first-child button {
+  position:absolute; right:12px; top:12px; background:white; color:var(--color-brand); border:1px solid var(--color-line)
+}
+.trip-drawer > div:first-child button { min-height:44px; min-width:44px; display:grid; place-items:center }
+.trip-actions { padding-bottom: max(12px,env(safe-area-inset-bottom)) }
+.trip-actions button:last-child { flex:1; min-height:48px; font-size:14px; justify-content:center; padding-inline:10px }
+:is(.delivery-pin,.trip-drawer,.availability-panel,.fleet-studio,.listing-studio)
+  :where(select,textarea,input:not([type=hidden],[type=file],[type=checkbox],[type=radio],[type=range],[type=color])) {
+  max-width:100%; min-width:0; min-height:44px; border-radius:12px; font-size:16px;
+}
+:is(.delivery-pin,.availability-panel,.fleet-studio) :is(input[type=date],input[type=time],select) {
+  border:1px solid var(--color-line); padding:9px; background:white; color:var(--color-ink)
+}
+.availability-panel fieldset { min-width:0; background:var(--color-mist); border-radius:16px; padding:16px }
+.availability-panel fieldset label { display:grid; flex:1 1 140px; min-width:0; gap:6px }
+.availability-panel fieldset button { flex:1 1 145px; align-self:end; background:white; border-color:var(--color-line); color:var(--color-brand); font-weight:600 }
+.availability-panel fieldset button:last-child { background:var(--color-brand); color:white }
+.listing-studio > div:first-child button { min-width:44px; min-height:44px; display:grid; place-items:center }
+.guide-library > header { border-color:var(--color-line) }
+.guide-library :is(input,select):focus-visible { outline:2px solid var(--color-brand); outline-offset:2px }
+@media(max-width:640px) {
+  .guide-library { max-width:100vw; max-height:100dvh; height:100dvh; border-radius:0 }
+  .listing-studio > div.px-6 { padding-inline:14px }
+  .trip-drawer > div:first-child { padding-inline:16px }
+}

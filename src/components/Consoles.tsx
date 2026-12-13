@@ -2675,7 +2675,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-3">
               {[
                 { stage: 'lead' as const, next: 'contacted' as const, title: t('Новые лиды', 'New Leads') },
                 { stage: 'contacted' as const, next: 'negotiation' as const, title: t('Квалифицированы', 'Qualified') },
@@ -2686,21 +2686,25 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 return (
                   <div
                     key={col.stage}
-                    className="p-4 rounded-lg border border-line bg-mist flex flex-col gap-3 min-h-[240px]"
+                    className="min-w-0 p-3 rounded-2xl border border-line bg-mist flex flex-col gap-3"
                   >
                     <div className="flex justify-between items-center border-b border-ink/[0.06] pb-2 text-xs">
-                      <span className="font-medium text-ink">{col.title}</span>
-                      <span className="font-mono text-muted tabular-nums">{stageLeads.length}</span>
+                      <span className="font-semibold text-sm text-ink">{col.title}</span>
+                      <span className="rounded-full bg-brand px-2 py-1 text-white tabular-nums">{stageLeads.length}</span>
                     </div>
 
+                    <div className="h-1 rounded-full bg-line" aria-hidden>
+                      <div className="h-full rounded-full bg-brand" style={{width:(100*stageLeads.length/Math.max(1,leads.length))+'%'}} />
+                    </div>
                     <div className="space-y-2.5 flex-1">
+                      {!stageLeads.length && <p className="text-sm text-muted">{t('Здесь пока нет клиентов','No customers at this stage')}</p>}
                       {stageLeads.map((lead) => (
                         <div
                           key={lead.id}
                           className="bg-white p-3.5 rounded-lg border border-ink/[0.06] text-xs space-y-2"
                         >
                           <div className="flex justify-between items-center gap-2">
-                            <span className="font-medium text-ink truncate">{lead.name}</span>
+                            <span className="font-semibold text-sm text-ink break-words min-w-0">{lead.name}</span>
                             <span className="text-brand shrink-0">{lead.nationality}</span>
                           </div>
                           <span className="text-muted block truncate">{lead.email}</span>

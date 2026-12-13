@@ -93,12 +93,12 @@ function RecipientChoice(props: Props & Required<Pick<Props, 'source'>> & {item:
   </p>;
   if (!platform && !supplier) return <p role="status">{t('Оплата пока недоступна.', 'Payment unavailable right now.')}</p>;
   return <>
-    <div className="flex flex-wrap gap-2 text-sm font-medium">
+    <div className="flex flex-wrap gap-1 rounded-2xl bg-mist p-1 text-sm font-medium">
       {platform && <button type="button" aria-pressed={!direct} disabled={busy || !supplier}
-        className="rounded-xl border p-3 aria-pressed:bg-teal-800 aria-pressed:text-white"
+        className="flex-1 rounded-xl border border-transparent p-3 text-muted aria-pressed:border-line aria-pressed:bg-white aria-pressed:text-brand aria-pressed:font-bold"
         onClick={() => setChooseSupplier(false)}>{t('Оплата платформе', 'Pay the platform')}</button>}
       {supplier && <button type="button" aria-pressed={direct} disabled={busy || !platform}
-        className="rounded-xl border p-3 aria-pressed:bg-teal-800 aria-pressed:text-white"
+        className="flex-1 rounded-xl border border-transparent p-3 text-muted aria-pressed:border-line aria-pressed:bg-white aria-pressed:text-brand aria-pressed:font-bold"
         onClick={() => setChooseSupplier(true)}>{t('Оплата поставщику', 'Pay the supplier')}</button>}
     </div>
     {direct ? <div className="space-y-3 rounded-xl bg-teal-50 p-4 text-sm text-teal-950">

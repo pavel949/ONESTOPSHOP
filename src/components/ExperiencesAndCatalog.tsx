@@ -918,7 +918,7 @@ export default function ExperiencesAndCatalog({
             const isPerGuest = off.pricingUnit === 'per_person';
             return (
               <article
-                data-layout={restaurantNiche?"dining":undefined} key={off.id} id={'offer-'+off.id} tabIndex={-1}
+                data-offer-card="" data-layout={restaurantNiche?"dining":undefined} key={off.id} id={'offer-'+off.id} tabIndex={-1}
                 className="bg-white border border-line hover:border-brand/35 rounded-2xl overflow-visible flex flex-col justify-between transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_28px_rgba(20,23,26,0.07)] group"
               >
                   {browse.heart(off)}
@@ -1059,7 +1059,7 @@ export default function ExperiencesAndCatalog({
           <div className={selectedVerticalId==='hub:yachts'?"grid grid-cols-1 gap-6":"grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"}>
             {scopedCharters.map((ch) => (
               <article
-                data-layout={selectedVerticalId==='hub:yachts'?"marine":undefined} key={ch.id} id={'fleet-'+ch.id} tabIndex={-1}
+                data-offer-card="" data-layout={selectedVerticalId==='hub:yachts'?"marine":undefined} key={ch.id} id={'fleet-'+ch.id} tabIndex={-1}
                 className="bg-white border border-line hover:border-brand/35 rounded-2xl overflow-visible flex flex-col justify-between transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_28px_rgba(20,23,26,0.07)] group"
               >
                   {browse.heart(ch)}
@@ -1129,7 +1129,7 @@ export default function ExperiencesAndCatalog({
         <p className="text-sm text-stone-600">{t('Цены для ориентира на 13 декабря 2026 года. Перед поездкой уточним стоимость и свободные даты. Фото иллюстративные.',
           'Indicative prices on 13 December 2026. We will check rates and availability. Illustrative photos.')}</p>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {tripCards.map(r=><article key={r.id} data-trip={r.id} className="flex flex-col rounded-2xl bg-white border border-stone-200 overflow-hidden">
+          {tripCards.map(r=><article key={r.id} data-offer-card="" data-trip={r.id} className="flex flex-col rounded-2xl bg-white border border-stone-200 overflow-hidden">
             <img src={'/demo/'+r.photo+'.webp'} loading="lazy" alt="" className="aspect-[2/1] w-full object-cover"/>
             <div className="flex flex-col gap-3 p-4 grow">
               <h3 className="text-lg font-semibold">{t(r.ru,r.en)}</h3>

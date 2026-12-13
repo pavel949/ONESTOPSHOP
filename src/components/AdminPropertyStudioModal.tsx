@@ -1498,14 +1498,14 @@ export default function AdminPropertyStudioModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto"
+      className="fixed inset-0 bg-ink/55 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto"
     >
       <motion.div
         initial={{ scale: 0.97, y: 12 }}
         animate={{ scale: 1, y: 0 }}
         exit={{ scale: 0.97, y: 12 }}
         role="dialog" aria-modal="true" aria-labelledby="property-studio-title"
-        className="bg-white border border-line rounded-2xl max-w-5xl w-full max-h-[92dvh] flex flex-col overflow-hidden my-4 shadow-2xl [&_input]:max-w-full [&_input]:min-w-0 [&_textarea]:max-w-full [&_select]:max-w-full"
+        className="listing-studio bg-white border border-line rounded-2xl max-w-5xl w-full max-h-[92dvh] flex flex-col overflow-hidden my-4 shadow-2xl [&_input]:max-w-full [&_input]:min-w-0 [&_textarea]:max-w-full [&_select]:max-w-full"
       >
         {/* Header */}
         <div className="px-6 py-4 border-b border-line flex items-center justify-between gap-4">
@@ -1513,7 +1513,7 @@ export default function AdminPropertyStudioModal({
             <span className="text-[11px] font-medium text-brand block">
               {destinationName} · {t('Недвижимость · Аренда и продажа', 'Real Estate Listing Studio · Rentals & Sales')}
             </span>
-            <h3 id="property-studio-title" className="text-card text-ink">
+            <h3 id="property-studio-title" className="text-lg font-bold text-ink">
               {isEditMode
                 ? `${t('Редактирование:', 'Edit Listing:')} ${initialComplex?.title}`
                 : t('Добавление недвижимости', 'Publish Standalone Home, Project Units, or Full Resort')}
@@ -1531,8 +1531,12 @@ export default function AdminPropertyStudioModal({
         </div>
 
         {/* Jumpable 6-Tab Bar */}
+        {!savedMessage && stepIndex >= 0 && <div className="h-1 bg-wash shrink-0" role="progressbar"
+          aria-label={t('Шаг заполнения','Listing step')} aria-valuemin={1} aria-valuenow={stepIndex+1} aria-valuemax={stepsMeta.length}>
+          <div className="h-full bg-brand" style={{width:((stepIndex+1)/stepsMeta.length*100)+'%'}} />
+        </div>}
         {!savedMessage && (
-          <div className="px-6 py-3 bg-[#F5F2EC] border-b border-line flex shrink-0 overflow-x-auto whitespace-nowrap gap-2">
+          <div className="px-4 sm:px-6 py-2 bg-mist border-b border-line flex shrink-0 overflow-x-auto whitespace-nowrap gap-2">
             {stepsMeta.map((item) => {
               const Icon = item.icon;
               const active = step === item.id;
@@ -1540,14 +1544,14 @@ export default function AdminPropertyStudioModal({
                 <button
                   key={item.id}
                   type="button"
-                  aria-pressed={active} onClick={() => setStep(item.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  aria-current={active ? "step" : undefined} aria-pressed={active} onClick={() => setStep(item.id)}
+                  className={`min-h-11 px-3 py-1.5 rounded-xl text-sm font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                     active
                       ? 'bg-brand text-white font-semibold'
                       : 'text-muted hover:text-ink bg-white border border-line'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
+                  <Icon aria-hidden className="w-4 h-4" />
                   <span>{item.label}</span>
                 </button>
               );

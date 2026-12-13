@@ -131,14 +131,14 @@ function Summary({ data, go }: { data: Results; go: Go }) {
   return (
     <>
       <h3 className="font-semibold text-lg">Расчёты по региону · всё время</h3>
-      <dl className="grid gap-2 sm:grid-cols-2">
+      <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {cash.map(([k, v]) => (
           <div
             key={k}
-            className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-stone-50"
+            className="flex flex-col justify-between gap-3 p-4 rounded-2xl bg-mist border border-line text-muted"
           >
             <dt>{k}</dt>
-            <dd className="font-semibold tabular-nums">{invoiceUsd(v)}</dd>
+            <dd className="text-xl font-bold text-ink break-words tabular-nums">{invoiceUsd(v)}</dd>
           </div>
         ))}
       </dl>
@@ -201,7 +201,7 @@ function Summary({ data, go }: { data: Results; go: Go }) {
           Сбросить
         </button>
       </div>
-      <dl className="bg-teal-950 text-white rounded-2xl p-4 space-y-3">
+      <dl className="grid gap-4 sm:grid-cols-2 bg-brand text-white rounded-2xl p-5">
         {(
           [
             ['Начислено комиссий', view.income],
@@ -211,7 +211,7 @@ function Summary({ data, go }: { data: Results; go: Go }) {
             ['После вознаграждений до налогов', view.afterPartners],
           ] as const
         ).map(([k, v]) => (
-          <div key={k} className="flex flex-wrap gap-2 justify-between">
+          <div key={k} className="flex flex-col gap-1 break-words [&_dd]:text-xl">
             <dt>{k}</dt>
             <dd className="font-semibold tabular-nums">
               {v===null?'Требуется сверка':invoiceUsd(v / 100)}

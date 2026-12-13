@@ -42,13 +42,13 @@ export function PhuketServiceCards({
           const caption = shelf.find('services', 2, leaf) ?? leaf;
           return (
             <article
-              className="flex flex-col rounded-2xl border border-stone-200 shadow-sm bg-white p-4 gap-3"
+              className="flex flex-col rounded-2xl border border-line bg-white p-4 gap-3"
               key={row.id}
-              data-service-reference={row.id}
+              data-offer-card="" data-service-reference={row.id}
             >
               <div className="flex items-center justify-between gap-2 text-xs font-semibold text-teal-900">
                 <span className="flex items-center gap-3">
-                  <span className="block w-20 shrink-0 [&>span]:mb-0">
+                  <span className="offer-cover">
                     <CategoryArt
                       id={photoFor(row.leaf, row.path[1].id)}
                     />
