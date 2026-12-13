@@ -38,7 +38,10 @@ export function registerBusinessStaff(app: Express) {
           version,
           role = 'operator',
         } = req.body ?? {};
-        if (!valid(destination) || !['operator', 'accountant'].includes(role))
+        if (
+          !valid(destination) ||
+          !['operator', 'accountant', 'sales', 'dispatcher'].includes(role)
+        )
           return res.sendStatus(400);
         if (action === 'list') {
           const rows = await db

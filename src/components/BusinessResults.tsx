@@ -1,3 +1,4 @@
+import {CashCheck} from './CashCheck';
 import {PropertyReview} from './PropertyReview';
 import {JourneyDesk} from './Journey';
 import React, { useState, useEffect } from 'react';
@@ -76,7 +77,7 @@ export default function BusinessResults({
         </button>
       </div>
       {data && data.report.destination === destination && (
-        <><JourneyDesk key={data.report.asOf} data={data}/><PropertyReview data={data}/><Summary data={data} go={go} /></>
+        <><CashCheck key={data.report.asOf} destination={destination}/><JourneyDesk key={data.report.asOf} data={data}/><PropertyReview data={data}/><Summary data={data} go={go} /></>
       )}
     </section>
   );

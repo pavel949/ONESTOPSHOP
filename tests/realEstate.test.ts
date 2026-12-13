@@ -736,7 +736,8 @@ const entry = (over: Partial<DealEntry>): DealEntry => ({
 test('a deal-room entry is validated and carries the buyer and owner from the deal', () => {
   const p = buildEntryBody('e1', room, { kind: 'payment', title: ' Deposit ', date: '2027-03-01', amountUsd: 12345.6 });
   assert.equal(p.userId, 'buyer1');
-  assert.equal(p.amountUsd, 12346);
+  assert.equal(p.amountUsd, 12345.6);
+  assert.throws(() => buildEntryBody('e1', room, { kind: 'payment', title: 'Deposit', date: '2027-03-01', amountUsd: 1.001 }), /цента/);
   assert.equal(p.status, 'due');
   assert.throws(() => buildEntryBody('e1', room, { kind: 'payment', title: 'x', date: '2027-03-01' }), /сумм/i);
   assert.throws(() => buildEntryBody('e1', room, { kind: 'payment', title: '', date: '2027-03-01', amountUsd: 5 }), /назван/i);

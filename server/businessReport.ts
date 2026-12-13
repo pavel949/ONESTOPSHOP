@@ -157,8 +157,19 @@ function directValid(id: string, r: DocumentData, refs: Map<string, DocumentData
 // Never report the supplier's own payment volume or a property price as platform receipts.
 export async function businessReport(db: Firestore, destination: string): Promise<BusinessReport> {
   if (!valid(destination)) throw Error('Invalid destination');
-  return db.runTransaction(
-    async (tx: Transaction) => {
+  return db.runTransaction(tx=>readBooks(db,destination,tx),{readOnly:true});
+}
+export type Movement={hash:string;day:string;amount:number;category:string;document:string;session?:string};
+export async function readBooks(db:Firestore,destination:string,tx:Transaction,movements?:Movement[]):Promise<BusinessReport>{
+      if(!valid(destination))throw Error('destination');
+      function add(reference:unknown,date:unknown,amount:number,category:string,document:string,session?:string){
+        if(!movements)return;
+        const hash=category==='payout'?String(reference):proofPath(reference).split('offline_')[1];
+        const at=day(date);
+        if(!at||!hash||!/^[a-f0-9]{64}$/.test(hash)||!Number.isSafeInteger(amount)||!amount)throw Error('Invalid movement');
+        movements.push({hash,day:at,amount,category,document,...(session?{session}:{})})
+      }
+
       const direct = await tx.get(db.collection('directOrders'));
       const now = direct.readTime.toDate().toISOString();
       const out: BusinessReport = {
@@ -206,6 +217,12 @@ export async function businessReport(db: Firestore, destination: string): Promis
         if (row.review) out.reviewCount++;
         out.rows.push(row);
       }
+      // One statement line must never clear only a regional fragment of a payment.
+      const externalSessions = new Set(offline.filter(line => {
+        const invoice = invoices.get(line.id)!;
+        return line.received && line.session &&
+          (invoice.destinationId ?? refs.get(orderPath(invoice))?.destinationId) !== destination;
+      }).map(line => line.session));
       for (const line of offline) {
         const i = invoices.get(line.id)!;
         const b = refs.get(orderPath(i));
@@ -214,6 +231,7 @@ export async function businessReport(db: Firestore, destination: string): Promis
         const matches = sources(i).filter((s) => valid(key) && refs.has(s + '/' + key));
         const state = line.state;
         const invalid =
+          (line.received && externalSessions.has(line.session)) ||
           state === 'review' ||
           !b ||
           !valid(i.userId) ||
@@ -239,6 +257,9 @@ export async function businessReport(db: Firestore, destination: string): Promis
         };
         if (!invalid) {
           row.grossUsd = line.amount / 100;
+          if(line.received)add(line.receiptRef,line.received,line.amount,'receipt',line.id,line.session);
+          if(line.returned)add(line.refundRef,line.returned,-line.amount,'refund',line.id);
+          if(line.sent)add(line.disbursementId,line.sent,-line.net,'payout',line.id);
           if (line.received) row.receivedUsd = row.grossUsd;
           if (line.returned) row.refundedUsd = row.grossUsd;
           if (line.released) {
@@ -274,6 +295,7 @@ export async function businessReport(db: Firestore, destination: string): Promis
         if (!review) {
           row.grossUsd = r.amountUsd;
           if (r.status === 'approved') {
+            for(const p of r.payments)add(p.reference,p.at,Math.round(p.amountUsd*100),'collection',d.id);
             row.date = day(r.approvedAt);
             row.feeUsd = r.commissionUsd;
             row.receivedUsd = r.collectedUsd;
@@ -302,6 +324,8 @@ export async function businessReport(db: Firestore, destination: string): Promis
           state: line.needsReview ? 'review' : line.status,
         };
         if (!line.needsReview) {
+          add(line.reference,line.receivedAt,Math.round(line.commissionUsd*100),'sale',line.dealId);
+          if(line.status==='reversed')add(line.reversalReference,line.reversedAt,-Math.round(line.commissionUsd*100),'reversal',line.dealId);
           row.date = day(line.receivedAt);
           row.grossUsd = line.agreedPriceUsd;
           row.receivedUsd = line.commissionUsd;
@@ -314,7 +338,4 @@ export async function businessReport(db: Firestore, destination: string): Promis
         record(row);
       }
       return out;
-    },
-    { readOnly: true },
-  );
 }

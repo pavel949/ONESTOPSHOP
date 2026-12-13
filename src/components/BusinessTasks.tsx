@@ -70,7 +70,7 @@ function Access({ uid, admin, destination }: Props & { key?: string }) {
           me.uid === uid &&
           g?.active === true &&
           g.email === me.email &&
-          ['operator', 'accountant'].includes(g.role) &&
+          ['operator', 'accountant', 'dispatcher', 'sales'].includes(g.role) &&
           g.destinationId === destination &&
           left > 0,
         );
@@ -96,8 +96,25 @@ function Access({ uid, admin, destination }: Props & { key?: string }) {
     return (
       <BusinessCosts destination={destination} onChange={() => {}} accountant />
     );
+  if (!admin && allowed && role === 'sales')
+    return <SalesBoard destination={destination} />;
   return admin || allowed ? (
-    <Board uid={uid} admin={admin} destination={destination} />
+    <>
+      <Board
+        key={admin ? 'administrator' : role}
+        uid={uid}
+        admin={admin || role === 'dispatcher'}
+        destination={destination}
+      />
+      {admin && (
+        <details>
+          <summary className="cursor-pointer py-2">
+            Контроль обращений отдела продаж
+          </summary>
+          <SalesBoard destination={destination} supervisor />
+        </details>
+      )}
+    </>
   ) : null;
 }
 async function call(destination: string, action: string, body: object = {}) {
@@ -119,7 +136,7 @@ async function call(destination: string, action: string, body: object = {}) {
     );
   return response.json();
 }
-function Board({ admin, destination }: Props) {
+function Board({ admin, destination }: Props & { key?: string }) {
   const [rows, set] = useState<Task[]>([]),
     [people, team] = useState<Person[]>([]);
   const [status, say] = useState(''),
@@ -219,26 +236,7 @@ function Board({ admin, destination }: Props) {
       >
         {!task && (
           <>
-            <label>
-              Источник
-              <select className={field} name="source">
-                {Object.entries(sources).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              ID заказа
-              <input
-                className={field}
-                required
-                pattern="[a-zA-Z0-9_\-]+"
-                maxLength={128}
-                name="sourceId"
-              />
-            </label>
+            <OrderPicker destination={destination} />
             <label className="sm:col-span-2">
               Что сделать
               <input
@@ -500,5 +498,330 @@ function Ticket({
         </p>
       ))}
     </article>
+  );
+}
+
+type SalesRow = {
+  id: string;
+  status: string;
+  type: string;
+  revision: number;
+  mine: boolean;
+  taken: boolean;
+  manager?: string;
+  subject?: string;
+  due?: string;
+  updated?: number;
+  messages?: { text: string; senderRole: string }[];
+};
+const subjects: Record<string, string> = {
+  property_question: 'Вопрос о недвижимости',
+  booking_inquiry: 'Бронирование',
+  rental_booking: 'Аренда',
+  purchase_inquiry: 'Покупка',
+  service_enquiry: 'Услуга',
+  experience_enquiry: 'Впечатление',
+};
+function SalesBoard({
+  destination,
+  supervisor = false,
+}: {
+  destination: string;
+  supervisor?: boolean;
+}) {
+  const [rows, set] = useState<SalesRow[]>([]),
+    [busy, wait] = useState(false),
+    [marker, next] = useState(''),
+    [msg, say] = useState(''),
+    [filter, choose] = useState('');
+  async function run(
+    action = 'salesList',
+    row?: SalesRow,
+    body: object = {},
+    cursor = '',
+  ) {
+    if (busy) return;
+    wait(true);
+    say('');
+    try {
+      if (row)
+        await call(destination, action, {
+          id: row.id,
+          revision: row.revision,
+          updated: row.updated,
+          ...body,
+        });
+      const page = await call(
+        destination,
+        'salesList',
+        cursor ? { cursor } : {},
+      );
+      set((old) => (cursor ? [...old, ...page.rows] : page.rows));
+      next(page.cursor || '');
+      if (row)
+        say(
+          action === 'salesReply'
+            ? 'Ответ отправлен в переписку.'
+            : 'Изменения сохранены.',
+        );
+    } catch {
+      set([]);
+      next('');
+      say(
+        'Не удалось обновить обращения. Проверьте доступ и актуальность переписки. Обновите список перед повторной отправкой.',
+      );
+    } finally {
+      wait(false);
+    }
+  }
+  useEffect(() => {
+    void run();
+  }, [destination]);
+  const visible = rows.filter(
+    (r) =>
+      !filter ||
+      (filter === 'mine' && r.mine) ||
+      (filter === 'late' && r.due && Date.parse(r.due) < Date.now()) ||
+      (filter === 'free' && !r.taken),
+  );
+  return (
+    <section className="p-3 space-y-3 rounded-xl border bg-white text-sm [overflow-wrap:anywhere]">
+      <h3 className="font-semibold text-lg">Обращения отдела продаж</h3>
+      <p>
+        {supervisor
+          ? 'Можно снять назначение и вернуть обращение в очередь.'
+          : 'Возьмите обращение в работу, чтобы прочитать переписку. Срок следующего контакта указан по времени Пхукета.'}
+      </p>
+      <fieldset disabled={busy} className="space-y-3 min-w-0">
+        <button type="button" className={button} onClick={() => void run()}>
+          Обновить обращения
+        </button>
+        <select
+          className={field}
+          aria-label="Очередь продаж"
+          value={filter}
+          onChange={(e) => choose(e.target.value)}
+        >
+          <option value="">Все открытые</option>
+          <option value="free">Свободные</option>
+          {!supervisor && <option value="mine">Мои</option>}
+          <option value="late">Контакт просрочен</option>
+        </select>
+        <p role="status">
+          {busy
+            ? 'Обновляем…'
+            : msg ||
+              (!visible.length
+                ? 'Нет обращений в загруженной части очереди.'
+                : '')}
+        </p>
+        {visible.map((r) => (
+          <article
+            key={r.id + '_' + r.revision}
+            className="space-y-2 p-3 rounded-xl border"
+          >
+            <h4 className="font-semibold">
+              {subjects[r.type]} ·{' '}
+              {r.status === 'new'
+                ? 'Новое'
+                : r.status === 'scheduled'
+                  ? 'Назначено'
+                  : 'Ответ отправлен'}
+            </h4>
+            <p>
+              {r.id} ·{' '}
+              {r.mine ? 'У вас в работе' : r.taken ? 'Назначено' : 'Свободно'}{' '}
+              {r.manager}
+            </p>
+            {r.subject && <b>{r.subject}</b>}
+            {r.messages?.map((m, i) => (
+              <p key={i}>
+                {m.senderRole} · {m.text}
+              </p>
+            ))}
+            {r.due && (
+              <p
+                className={Date.parse(r.due) < Date.now() ? 'text-red-800' : ''}
+              >
+                Связаться до {date(r.due)}
+              </p>
+            )}
+            {!supervisor && (r.mine || !r.taken) && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const due = new Date(
+                    String(new FormData(e.currentTarget).get('due')) +
+                      ':00+07:00',
+                  );
+                  if (!Number.isFinite(+due) || +due <= Date.now())
+                    return say('Укажите будущий срок.');
+                  void run(r.mine ? 'salesDue' : 'salesClaim', r, {
+                    due: due.toISOString(),
+                  });
+                }}
+              >
+                <label>
+                  Следующий контакт
+                  <input
+                    required
+                    name="due"
+                    type="datetime-local"
+                    defaultValue={r.due ? local(r.due) : ''}
+                    className={field}
+                  />
+                </label>
+                <button className={button}>
+                  {r.mine ? 'Обновить срок' : 'Взять обращение'}
+                </button>
+              </form>
+            )}
+            {r.mine && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const reply = String(
+                    new FormData(e.currentTarget).get('reply'),
+                  ).trim();
+                  if (
+                    reply &&
+                    confirm('Отправить ответ в переписку с клиентом?')
+                  )
+                    void run('salesReply', r, { reply });
+                }}
+              >
+                <label>
+                  Ответ клиенту
+                  <textarea
+                    className={field}
+                    name="reply"
+                    required
+                    maxLength={2000}
+                  />
+                </label>
+                <button className={button}>Отправить ответ</button>
+              </form>
+            )}
+            {(r.mine || r.manager) && (
+              <button
+                type="button"
+                className="underline py-3"
+                onClick={() => {
+                  if (confirm('Вернуть обращение в очередь?'))
+                    void run('salesRelease', r);
+                }}
+              >
+                Вернуть в очередь
+              </button>
+            )}
+          </article>
+        ))}
+        {marker && (
+          <button
+            type="button"
+            className={button}
+            onClick={() => void run('salesList', undefined, {}, marker)}
+          >
+            Ещё обращения
+          </button>
+        )}
+      </fieldset>
+    </section>
+  );
+}
+function OrderPicker({ destination }: { destination: string }) {
+  const [source, choose] = useState('bookings'),
+    [list, set] = useState<{ id: string; title: string }[]>([]),
+    [cursor, next] = useState(''),
+    [msg, say] = useState('');
+  const serial = useRef(0),
+    id = React.useId();
+  async function read(more: boolean) {
+    const seq = ++serial.current;
+    try {
+      const page = await call(destination, 'orders', {
+        source,
+        ...(more ? { cursor } : {}),
+      });
+      if (seq !== serial.current) return;
+      set((old) => (more ? [...old, ...page.rows] : page.rows));
+      next(page.cursor || '');
+      say(page.rows.length ? '' : 'Нет доступных заказов на странице.');
+    } catch {
+      if (seq === serial.current)
+        say('Не удалось загрузить заказы. Укажите ID вручную.');
+    }
+  }
+  useEffect(() => {
+    set([]);
+    next('');
+    say('');
+    return () => {
+      serial.current++;
+    };
+  }, [source]);
+  return (
+    <>
+      <label>
+        Источник
+        <select
+          className={field}
+          name="source"
+          value={source}
+          onChange={(e) => choose(e.target.value)}
+        >
+          {Object.entries(sources).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        ID заказа
+        <input
+          key={source}
+          list={id}
+          className={field}
+          required
+          pattern="[a-zA-Z0-9_\-]+"
+          maxLength={128}
+          name="sourceId"
+        />
+      </label>
+      <datalist id={id}>
+        {list.map((r) => (
+          <option key={r.id} value={r.id}>
+            {r.title}
+          </option>
+        ))}
+      </datalist>
+      <div className="sm:col-span-2">
+        <button
+          type="button"
+          className="underline py-2"
+          onClick={() => void read(!!cursor)}
+        >
+          {cursor ? 'Ещё заказы' : 'Показать заказы региона'}
+        </button>
+        <p role="status">{msg}</p>
+        {list.map((r) => (
+          <button
+            key={r.id}
+            type="button"
+            className="text-left block min-h-11 break-all"
+            onClick={(e) => {
+              const input = e.currentTarget.form?.elements.namedItem(
+                'sourceId',
+              ) as HTMLInputElement;
+              input.value = r.id;
+              input.focus();
+            }}
+          >
+            {r.title} · {r.id}
+          </button>
+        ))}
+      </div>
+    </>
   );
 }

@@ -956,3 +956,84 @@ it('only an administrator can bind vehicle calendars and cancellation reopens th
   await command('buyer',{id,action:'cancel',reason:'Changed plans'});
   await call('buyer','/create',item(1));
 });
+
+for (const [source, kind, incidentKind] of [
+  ['charters','yacht','weather'], ['charters','car','damage'],
+  ['mobility','bike','insurance'], ['stays','home','guest'],
+] as const) {
+  it('84 incident '+kind, async () => {
+    const listing = db.collection(source === 'mobility' ? 'catalogOfferings' : source).doc();
+    const ownerId = users.supplier.uid;
+    const category = db.collection('catalogVerticals').doc();
+    if (source === 'mobility') await category.create({id:category.id,isActive:true,group:'mobility',commissionRate:0.1});
+    await listing.create({id:listing.id,ownerId,approvalStatus:'approved',destinationId:'phuket',title:'Synthetic '+kind,
+      ...(source === 'stays' ? {pricePerNight:100,pricePerMonth:1000} : source === 'charters'
+        ? {category:kind,pricePerDay:100,pricePerWeek:600,capacity:4}
+        : {verticalId:category.id,subcategory:'bike',pricingUnit:'per_day',priceAmount:100,capacity:1,managedByInHouseTeam:false})});
+    await db.doc('paymentPolicies/'+source+'/items/'+listing.id).set({ownerId,recipient:'supplier'});
+    const id = await create({...input(),source,listingId:listing.id,durationUnit:'days'});
+    await command('supplier',{id,action:'accept',depositUsd:25});
+    await command('buyer',{id,action:'agreeDeposit',depositUsd:25});
+    await command('supplier',{id,action:'receive',amountUsd:125,reference:'paid84'+kind});
+    const incidentId = crypto.randomUUID();
+    const incident: DirectCommand = {id,action:'incident',incidentId,incidentKind,reason:'Review '+kind};
+    const reporter = kind === 'home' ? 'buyer' : 'supplier';
+    await command('other',incident,403);
+    await command(reporter,{...incident,incidentKind:kind === 'home' ? 'weather' : 'guest'},400);
+    await command(reporter,incident);
+    await command(reporter,incident);
+    const booking = db.doc('bookings/'+id);
+    assert.equal((await booking.get()).get('directDispute'),true);
+    await command('supplier',{id,action:'complete'},409);
+    await command('admin',{id,action:'resolve',reason:'Incorrect case',incidentId:crypto.randomUUID()},409);
+    const refund: DirectCommand = {id,action:'refund',incidentId,amountUsd:125,reference:'refund84'+kind};
+    await command('admin',{...refund,amountUsd:100},409);
+    await command('admin',refund);
+    await command('admin',refund);
+    await command(reporter,incident);
+    assert.equal((await booking.get()).get('directDispute'),false);
+    const row = await db.doc('directOrders/'+id).get();
+    assert.equal(row.get('status'),'refunded');
+    assert.equal(row.get('refundedTotalUsd'),125);
+    assert.equal(row.get('collectedUsd'),0);
+    assert.equal((await row.ref.collection('incidents').doc(incidentId).get()).get('outcome'),'refund');
+  });
+}
+
+it('84 incident weather requires consent, free dates and unchanged price', async () => {
+  const listing = db.collection('charters').doc();
+  const ownerId = users.supplier.uid;
+  await listing.create({id:listing.id,ownerId,approvalStatus:'approved',destinationId:'phuket',title:'Synthetic yacht',
+    category:'yacht',pricePerDay:100,pricePerWeek:600,capacity:4});
+  await db.doc('paymentPolicies/charters/items/'+listing.id).set({ownerId,recipient:'supplier'});
+  const payload: DirectInput = {...input(),source:'charters',listingId:listing.id,durationUnit:'days'};
+  const id = await create(payload);
+  const proposedDate = new Date(Date.parse(date)+7*86400000).toISOString().slice(0,10);
+  const conflict = await create({...payload,requestId:crypto.randomUUID(),date:proposedDate});
+  await command('supplier',{id,action:'accept',depositUsd:0});
+  const incidentId = crypto.randomUUID();
+  const reason = 'Unsafe weather';
+  await command('supplier',{id,action:'incident',incidentKind:'weather',incidentId,proposedDate,reason});
+  const move: DirectCommand = {id,action:'reschedule',incidentId,proposedDate};
+  await command('supplier',move,403);
+  await command('buyer',move,409);
+  await command('buyer',{id:conflict,action:'cancel',reason});
+  await listing.update({pricePerDay:101});
+  await command('buyer',move,409);
+  const booking = db.doc('bookings/'+id);
+  assert.equal((await booking.get()).get('checkInDate'),date);
+  await listing.update({pricePerDay:100});
+  await command('buyer',move);
+  await command('buyer',move);
+  assert.equal((await booking.get()).get('checkInDate'),proposedDate);
+  const locks = await db.collection('inventoryLocks').where('bookingId','==',id).get();
+  assert.deepEqual(locks.docs.map(d=>d.get('slot')),[proposedDate]);
+  assert.deepEqual(await call('buyer','/create',payload),{id,duplicate:true});
+  const reopened: DirectCommand = {id,action:'incident',incidentKind:'weather',incidentId:crypto.randomUUID(),reason};
+  await command('supplier',reopened);
+  await command('admin',{id,action:'resolve',incidentId:reopened.incidentId,reason:'Safe again'});
+  await command('supplier',{...reopened,incidentId:crypto.randomUUID()});
+  const latest = (await db.doc('directOrders/'+id).get()).get('incident.id');
+  await command('admin',{id,action:'cancel',incidentId:latest,reason});
+  assert.equal((await booking.get()).get('status'),'cancelled');
+});

@@ -1,3 +1,4 @@
+import {SlotIssue,incidentState,type IncidentRow} from './SlotIncidents';
 import {DeliveryPointLink} from './DeliveryPointLink';
 import type {DeliveryPoint} from '../domain/deliveryPoint';
 import { useEffect, useState } from 'react';
@@ -11,7 +12,7 @@ interface Resource {
   capacity: number;
   hours: number[];
 }
-interface Booking {
+interface Booking extends IncidentRow {
   id: string;
   resourceId: string;
   hour: number;
@@ -53,6 +54,8 @@ export function SlotManager({
   const [refresh, reload] = useState(0);
   const [open, toggle] = useState(false);
   const base = { source, listingId };
+  const today=destinationDay(destinationId);
+  const currentHour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:destinationZone(destinationId),hour:'2-digit',hourCycle:'h23'}).format(new Date()));
   const dirty =
     JSON.stringify(draft) !== JSON.stringify(config?.resources ?? []);
   const label = table
@@ -223,7 +226,8 @@ export function SlotManager({
                   <p>{b.address}</p>
                   <DeliveryPointLink point={b.deliveryPoint} />
                   <p>{b.notes}</p>
-                  {b.status === 'completed' ? t('Клиент подтвердил получение', 'Confirmed by customer') :
+                  <SlotIssue row={b} supplier disabled={busy||dirty} saved={()=>reload(x=>x+1)} started={date<today||(date===today&&b.hour<=currentHour)} ended={date<today||(date===today&&b.hour<currentHour)}/>
+                  {incidentState(b.status)?null:b.status === 'completed' ? t('Клиент подтвердил получение', 'Confirmed by customer') :
                    b.status === 'fulfilled' ? t('Ожидаем подтверждения клиента', 'Awaiting customer confirmation') :
                    b.status === 'confirmed' && (date < destinationDay(destinationId) ||
                      (date === destinationDay(destinationId) && b.hour <= Number(new Intl.DateTimeFormat('en-GB', {timeZone:destinationZone(destinationId),hour:'2-digit',hourCycle:'h23'}).format(new Date())))) ? (

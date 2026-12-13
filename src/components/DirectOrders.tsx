@@ -1,3 +1,4 @@
+import { incidentKinds } from '../domain/direct';
 import {DeliveryPointLink} from './DeliveryPointLink';
 import { paymentReference } from "../domain/paymentReference";
 import React, { useState } from 'react';
@@ -23,7 +24,9 @@ function actions(role: DirectRole, row: DirectOrder): DirectAction[] {
   const needsConsent = row.rental && !!row.depositUsd && !row.depositAgreedAt;
   const outstanding = row.rental && !!row.depositUsd && !row.depositReturnedAt;
   if (dispute) {
+    if (role === 'buyer' && row.incident?.proposedDate) return ['reschedule'];
     if (role !== 'admin') return [];
+    if (row.incident && status === 'accepted') return ['resolve', 'cancel'];
     return status === 'received' || status === 'completed' ? ['resolve', 'refund'] : ['resolve'];
   }
   if (role === 'buyer') {
@@ -177,6 +180,18 @@ function OrderCard({
   const [saved, setSaved] = useState(false);
   const due = balance(row);
   const allowed = actions(role, row);
+  const attempt = React.useRef<string | undefined>(undefined);
+  const selectedCase = React.useRef<string | undefined>(undefined);
+  const choices = row.rentalKind ? incidentKinds[row.rentalKind] : [];
+  if (role !== 'admin' && choices.length && !row.dispute && ['accepted', 'received', 'completed'].includes(row.status)) {
+    allowed.push('incident');
+  }
+  const descriptions = {
+    weather: t('Выход в море небезопасен из-за погоды', 'Unsafe sailing conditions'),
+    damage: t('Повреждение имущества', 'Property damage'),
+    insurance: t('Страховой случай', 'Insurance incident'),
+    guest: t('Проблема с заселением или проживанием', 'Check-in or stay issue'),
+  };
   const labels: Record<DirectAction, string> = {
     message: t('Сообщение', 'Message'),
     accept: t('Принять заказ', 'Accept order'),
@@ -186,6 +201,8 @@ function OrderCard({
     receive: t('Подтвердить получение оплаты', 'Record payment received'),
     complete: t('Отметить выполненным', 'Mark delivered'),
     approve: t('Подтвердить получение услуги', 'Accept delivery'),
+    reschedule: t('Согласиться на перенос', 'Accept date change'),
+    incident: t('Сообщить о проблеме с арендой', 'Report a rental issue'),
     dispute: t('Открыть спор', 'Open dispute'),
     resolve: t('Закрыть спор без возврата', 'Resolve without refund'),
     refund: t('Зарегистрировать полный возврат', 'Record full refund'),
@@ -206,7 +223,7 @@ function OrderCard({
     refunded: t('Возврат зарегистрирован', 'Refund recorded'),
   };
   const reasonRequired =
-    action === 'cancel' || action === 'dispute' || action === 'resolve' || action === 'reject';
+    action === 'incident' || action === 'cancel' || action === 'dispute' || action === 'resolve' || action === 'reject';
   const deposit = row.depositUsd ?? 0;
   const full = action === 'receive' || action === 'refund' || action === 'returnDeposit';
   const expected = action === 'returnDeposit' ? deposit :
@@ -221,6 +238,17 @@ function OrderCard({
     if (busy || !action || !allowed.includes(action)) return;
     const data = new FormData(event.currentTarget);
     const cmd: DirectCommand = { id: row.id, action };
+    if (selectedCase.current !== row.incident?.id) {
+      setAction(undefined);
+      return setError(t('Обращение изменилось. Проверьте заказ.', 'Case changed. Review the order.'));
+    }
+    if (action === 'incident') {
+      attempt.current ??= crypto.randomUUID();
+      cmd.incidentId = attempt.current;
+      if (data.get('proposedDate')) cmd.proposedDate = String(data.get('proposedDate'));
+      cmd.incidentKind = choices.find(kind => kind === data.get('incidentKind'));
+    } else if (row.incident) cmd.incidentId = row.incident.id;
+    if (action === 'reschedule') cmd.proposedDate = row.incident?.proposedDate;
     if (action === 'accept' && row.rental) {
       const raw = String(data.get('deposit') ?? '').trim();
       if (!/^\d{1,7}$/.test(raw) || Number(raw) > 1_000_000) {
@@ -267,6 +295,7 @@ function OrderCard({
     setError('');
     try {
       await run(cmd);
+      attempt.current = undefined;
       setSaved(true);
       setAction(undefined);
     } catch {
@@ -348,6 +377,12 @@ function OrderCard({
       {row.dispute && (
         <div className="rounded-lg bg-amber-50 p-3 text-amber-950">
           <strong>{t('Заказ приостановлен до решения по спору.', 'Dispute open. Order on hold.')}</strong>
+          {row.incident && (
+            <p>{descriptions[row.incident.kind]} · {new Date(row.incident.openedAt).toLocaleString()}
+              {' '}{t('Заказ приостановлен до решения администратора. Сумма залога не изменилась.',
+                'Order on hold pending admin review. Deposit unchanged.')}</p>
+          )}
+          {row.incident?.proposedDate && <p>{t('Предложена новая дата выхода без изменения цены', 'New sailing date offered at the same price')} · {row.incident.proposedDate}</p>}
           <p>{row.dispute}</p>
         </div>
       )}
@@ -405,6 +440,7 @@ function OrderCard({
               className={button}
               disabled={busy}
               onClick={() => {
+                selectedCase.current = row.incident?.id;
                 setAction(key);
                 setSaved(false);
                 setError('');
@@ -418,6 +454,25 @@ function OrderCard({
       {action && allowed.includes(action) && (
         <form key={action} className="space-y-3 rounded-xl bg-slate-50 p-3" onSubmit={submit}>
           <h5 className="font-semibold">{labels[action]}</h5>
+          {action === 'incident' && (
+            <label className="block">
+              {t('Что произошло?', 'What happened?')}
+              <select className="block w-full border p-2" name="incidentKind" required>
+                {choices.map(kind => <option key={kind} value={kind}>{descriptions[kind]}</option>)}
+              </select>
+              {t('Заказ приостановим до решения администратора. Подробности увидит и вторая сторона. Не указывайте личные данные. По страховке отдельно свяжитесь со страховщиком.',
+                'Processing will pause for admin review. Both parties can see your description. Omit personal data. Contact your insurer separately for claims.')}
+            </label>
+          )}
+          {action === 'incident' && row.rentalKind === 'yacht' && role === 'supplier' && row.status !== 'completed' && (
+            <label className="block">
+              {t('Только для переноса из-за погоды. Предложите дату после текущей брони или оставьте поле пустым.',
+                'Weather only. Offer a date after the current booking or leave blank.')}
+              <input type="date" name="proposedDate" min={row.endDate} className="block border p-2" />
+            </label>
+          )}
+          {action === 'reschedule' && <p>{t('Перенести выход на указанную дату? Место проверим при подтверждении. Если дата занята или цена изменилась, исходная бронь сохранится.',
+            'Move to the proposed date? We will check availability. If unavailable or repriced, your booking stays unchanged.')}</p>}
           {action === 'accept' && row.rental && (
             <label className="block">
               {t('Возвратный залог в USD без центов. Если залог не нужен, укажите 0.',

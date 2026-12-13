@@ -48,19 +48,23 @@ export function funnel(rows: Journey[], data: Results) {
       (r.source === 'slotReservations' && r.stage === 'completed');
     const inquiry = ['enquiries', 'investmentInquiries'].includes(r.source);
     const phase: keyof typeof phaseNames =
-      info.length && !x
+      r.stage === 'disputed'
         ? 'review'
-        : x?.earned
-          ? x.due > 0
-            ? 'debt'
-            : 'settled'
-          : closed
-            ? 'closed'
-            : inquiry
-              ? 'lead'
-              : r.source === 'slotReservations'
-                ? 'slot'
-                : 'open';
+        : ['resolved', 'not_provided'].includes(r.stage)
+          ? 'closed'
+          : info.length && !x
+            ? 'review'
+            : x?.earned
+              ? x.due > 0
+                ? 'debt'
+                : 'settled'
+              : closed
+                ? 'closed'
+                : inquiry
+                  ? 'lead'
+                  : r.source === 'slotReservations'
+                    ? 'slot'
+                    : 'open';
     return { r, phase, origin, campaign, x, expenses };
   });
 }

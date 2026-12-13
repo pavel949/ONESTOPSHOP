@@ -93,6 +93,80 @@ export async function slotCommand(
   const days = db.collection('slotDays');
   const threads = db.collection('enquiries');
   return db.runTransaction(async (tx) => {
+    // Incidents never move funds or mark a customer as having acknowledged delivery.
+    if (action === 'incidents') {
+      check(valid(body.destination));
+      check(admin && await isLedgerAdmin(user, tx), 403);
+      const page = await tx.get(bookings.where('incidentQueue', '==', body.destination).limit(101));
+      return {
+        more: page.size > 100,
+        cases: page.docs.slice(0, 100).map(s => {
+          const r = s.data();
+          check(r.destinationId === body.destination && r.status === 'disputed', 409);
+          return {
+            id: s.id, title: r.title, date: r.date, hour: r.hour, zone: r.zone,
+            revision: r.incidentRevision, enquiryId: r.enquiryId, orderId: r.orderId,
+            supplier: r.supplierReport, customer: r.customerReport,
+          };
+        }),
+      };
+    }
+    if (action === 'report' || action === 'resolve') {
+      check(valid(body.id) && text(body.note, 500, 5));
+      const note = body.note.trim();
+      const ref = bookings.doc(body.id);
+      const row = (await tx.get(ref)).data();
+      check(row && row.buyerId !== row.ownerId, 409);
+      const supplier = row.ownerId === uid;
+      const customer = row.buyerId === uid;
+      const resolution = action === 'resolve';
+      const { reason } = body;
+      const role = supplier ? 'supplierReport' : 'customerReport';
+      if (resolution) {
+        check(admin && !customer && !supplier && row.fulfilledBy !== uid && await isLedgerAdmin(user, tx), 403);
+        check(row.destinationId === body.destination && ['resolved','not_provided'].includes(reason));
+        if (row.resolvedBy === uid && row.status === reason && row.decision === note && body.revision === row.incidentRevision)
+          return {id: ref.id, status: row.status};
+        check(row.status === 'disputed' && Number.isSafeInteger(body.revision) && row.incidentRevision === body.revision, 409);
+      } else {
+        check(supplier || customer, 403);
+        const kind = row.kind || 'service';
+        check(customer ? reason === 'customer_dispute' :
+          reason === 'service_issue' || (reason === 'delivery_failed' && kind === 'flowers') ||
+          (reason === 'no_show' && kind === 'restaurant'));
+        if (row[role]) {
+          check(row[role].reason === reason && row[role].note === note, 409);
+          return {id: ref.id, status: row.status};
+        }
+        const today = destinationDay(row.destinationId);
+        check(row.date < today || (row.date === today &&
+          localHour(row.zone) >= row.hour + (reason === 'no_show' ? 1 : 0)), 409);
+        check(row.status === 'confirmed' || row.status === 'disputed' ||
+          (customer && row.status === 'fulfilled'), 409);
+        if (supplier && row.fulfilledBy) check(reason === 'service_issue',409);
+      }
+      if (row.createdThread) {
+        const thread = await tx.get(threads.doc(row.enquiryId));
+        check(thread.exists && thread.id === ref.id && thread.get('userId') === row.buyerId &&
+          thread.get('targetOwnerId') === row.ownerId, 409);
+        tx.update(thread.ref, {
+          status: resolution ? 'closed' : 'scheduled',
+          subjectTitle: (resolution ? (reason === 'resolved' ? 'Вопрос решён' : 'Не выполнено') : 'Требуется разбор') + ' · ' + row.title.slice(0,150),
+          updatedAt: stamp(),
+        });
+      }
+      const status = resolution ? reason : 'disputed';
+      tx.create(ref.collection('events').doc(resolution ? 'decision' : role),
+        {by: uid, reason, note, at: stamp(), previous: row.status, status});
+      if (resolution) {
+        tx.update(ref, { status, decision: note, resolvedBy:uid, resolvedAt:stamp(),
+          incidentQueue:FieldValue.delete(), activeKey:FieldValue.delete() });
+      } else {
+        tx.update(ref, { status, [role]: {reason, note}, incidentQueue:row.destinationId,
+          incidentRevision:FieldValue.increment(1) });
+      }
+      return {id:ref.id, status};
+    }
     if (action === 'fulfill' || action === 'acknowledge') {
       check(valid(body.id));
       const ref = bookings.doc(body.id);
@@ -192,6 +266,7 @@ export async function slotCommand(
         reservations: rows.map(
           ({
             id,
+            kind, supplierReport, customerReport, decision,
             date,
             hour,
             resourceId,
@@ -207,6 +282,7 @@ export async function slotCommand(
             zone,
           }) => ({
             id,
+            kind, decision, supplierReason:supplierReport?.reason, customerReason:customerReport?.reason,
             date,
             hour,
             resourceId,
@@ -499,6 +575,7 @@ export async function slotCommand(
     tx.create(reservation, {
       ...(typeof body.touch==='string'&&touchPattern.test(body.touch)?{touch:body.touch}:{}),
       id,
+      kind:table?'restaurant':flower?'flowers':'service',
       activeKey: key,
       buyerKey: hash(key, uid),
       dayKey,
@@ -545,7 +622,7 @@ export function registerSlots(app: Express) {
         const user = await requireUser(req);
         if (!user) return res.sendStatus(401);
         const admin =
-          ['list', 'configure', 'cancel','fulfill'].includes(req.params.action) &&
+          ['list', 'configure', 'cancel','fulfill','incidents','resolve'].includes(req.params.action) &&
           (await isLedgerAdmin(user));
         return res.json(
           await slotCommand(

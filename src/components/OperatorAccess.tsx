@@ -1,6 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { authHeaders } from '../services/ledgerClient';
 import { phuketDay } from '../domain/guides';
+const roles: Record<string, string> = {
+  operator: 'Оператор',
+  accountant: 'Бухгалтер',
+  dispatcher: 'Диспетчер',
+  sales: 'Менеджер по продажам',
+};
+const actions: Record<string, string> = {
+  operator: 'Назначить оператора',
+  accountant: 'Назначить бухгалтера',
+  dispatcher: 'Назначить диспетчера',
+  sales: 'Назначить менеджера',
+};
 type Staff = {
   role: string;
   email: string;
@@ -56,10 +68,12 @@ export default function OperatorAccess({
     <section className="border rounded-2xl p-4 text-sm space-y-3">
       <h3 className="text-lg font-semibold">Операционная команда</h3>
       <p>
-        Бухгалтер видит расходы региона, регистрирует счета и фиксирует оплату
-        после согласования администратором. Оператор видит назначенные ему
-        задания в личном кабинете. Доступ действует в одном регионе. Чтобы
-        сменить регион или продлить срок, отзовите действующее назначение.
+        Диспетчер назначает и принимает задания региона. Менеджер по продажам
+        берёт коммерческие обращения и отвечает клиентам. Бухгалтер видит
+        расходы региона, регистрирует счета и фиксирует оплату после
+        согласования администратором. Оператор видит назначенные ему задания в
+        личном кабинете. Доступ действует в одном регионе. Чтобы сменить регион
+        или продлить срок, отзовите действующее назначение.
       </p>
       <form
         className="flex flex-wrap gap-2"
@@ -70,9 +84,11 @@ export default function OperatorAccess({
             days = Number(form.get('days'));
           if (
             confirm(
-              (role === 'operator'
-                ? 'Назначить оператором '
-                : 'Предоставить доступ к расходам региона ') +
+              'Назначить роль «' +
+                roles[role] +
+                '» в регионе ' +
+                destination +
+                ' для ' +
                 email +
                 ' на ' +
                 days +
@@ -87,8 +103,11 @@ export default function OperatorAccess({
           value={role}
           onChange={(e) => setRole(e.target.value)}
         >
-          <option value="operator">Оператор</option>
-          <option value="accountant">Бухгалтер</option>
+          {Object.entries(roles).map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
         </select>
         <input
           name="email"
@@ -113,7 +132,7 @@ export default function OperatorAccess({
           disabled={busy}
           className="rounded-xl px-3 py-3 bg-teal-900 text-white"
         >
-          {role === 'operator' ? 'Назначить оператора' : 'Назначить бухгалтера'}
+          {actions[role]}
         </button>
       </form>
       <button
@@ -126,7 +145,7 @@ export default function OperatorAccess({
       <p role="status">{status}</p>
       {rows.map((s) => (
         <div key={s.uid} className="border-t py-2 break-all">
-          {s.email} · {s.role === 'accountant' ? 'Бухгалтер' : 'Оператор'} ·{' '}
+          {s.email} · {roles[s.role]} ·{' '}
           {!s.active
             ? 'Доступ отозван'
             : s.expires <= Date.now()

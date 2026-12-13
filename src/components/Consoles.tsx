@@ -1,3 +1,4 @@
+import {SlotIncidents} from './SlotIncidents';
 import { purchaseNotes } from '../domain/purchaseNotes';
 import { DeliveryPointLink } from './DeliveryPointLink';
 import {LocalMarkets,TableDecision} from './LocalMarkets';
@@ -816,6 +817,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
           {consoleView==='overview'&&<Operations ready={synced} destination={activeDestinationId} owner={platformOwner} go={setConsoleView} settings={settings}
             pending={[...pendingProviders,...pendingStays,...pendingProperties,...pendingComplexes,...pendingCharters,...pendingOfferings].filter(r=>r.destinationId===activeDestinationId).length}
             {...{bookings,enquiries,emergencyRequests,invoices,partnerAccounts}}/>}
+          {consoleView==='tasks'&&isAdmin&&<SlotIncidents key={activeDestinationId} destination={activeDestinationId}/>}
           {consoleView==='tasks'&&<BusinessTasks uid={currentUid} admin={isAdmin} destination={activeDestinationId}/>}
           {consoleView==='contracts'&&<BusinessContracts destination={activeDestinationId}/>}
           {consoleView==='costs'&&<BusinessCosts destination={activeDestinationId} onChange={()=>{}}/>}

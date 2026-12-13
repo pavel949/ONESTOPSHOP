@@ -204,7 +204,11 @@ try {
   const btn = (page, name) => page.getByRole('button', { name, exact: true });
   await owner.getByLabel('Почта сотрудника').fill(employeeEmail);
   await btn(owner, 'Назначить оператора').click();
-  await btn(owner, 'Отозвать доступ').waitFor();
+  await owner
+    .locator('div.border-t')
+    .filter({ hasText: employeeEmail })
+    .getByRole('button', { name: 'Отозвать доступ' })
+    .waitFor();
   await staff.getByText('Мои задания', { exact: true }).waitFor();
   await btn(owner, 'Обновить задания').click();
   await owner.getByText('Новое задание', { exact: true }).click();
@@ -229,7 +233,11 @@ try {
   await owner.getByText('Проверить квартиру · Принято').waitFor();
   await btn(owner, 'История задания').click();
   await owner.getByText('Последние 50 изменений').waitFor();
-  await btn(owner, 'Отозвать доступ').click();
+  await owner
+    .locator('div.border-t')
+    .filter({ hasText: employeeEmail })
+    .getByRole('button', { name: 'Отозвать доступ' })
+    .click();
   await staff
     .getByText('Мои задания', { exact: true })
     .waitFor({ state: 'hidden' });
@@ -313,7 +321,37 @@ try {
     (await cost(staff, { ...draft, receipt: draft.receipt + 'b' })).status,
     409,
   );
-  await btn(owner, 'Отозвать доступ').click();
+  await owner.getByText('Сверка с выпиской и кассой', { exact: true }).click();
+  await owner.getByLabel('Месяц сверки').fill('2025-10');
+  const upload = async (amount) =>
+    owner.getByLabel('Выписка', { exact: true }).setInputFiles({
+      name: 'bank.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(
+        'reference,date,amount,currency\n' +
+          pay.paymentRef +
+          ',2025-10-01,' +
+          amount +
+          ',USD',
+      ),
+    });
+  await upload('-2.01');
+  await owner.getByText(/Сумма или знак не совпадают/).waitFor();
+  await upload('-2.00');
+  await btn(owner, 'Зафиксировать сверку за 2025-10').click();
+  await owner.getByText(/Сверка сохранена · версия 1/).waitFor();
+  assert.equal(
+    (await db.doc('businessOperations/phuket/cashChecks/2025-10').get()).get(
+      'debits',
+    ),
+    200,
+  );
+  console.log('PASS expense statement discrepancy and signed snapshot');
+  await owner
+    .locator('div.border-t')
+    .filter({ hasText: employeeEmail })
+    .getByRole('button', { name: 'Отозвать доступ' })
+    .click();
   await staff
     .getByText('Расходы платформы', { exact: true })
     .waitFor({ state: 'hidden' });
@@ -324,6 +362,63 @@ try {
 
   console.log(
     'PASS owner, verified employee, assignment, worker submission, acceptance, history and access revocation (HTTP + Chromium 360px)',
+  );
+
+  await db
+    .doc('businessStaff/secondOperator')
+    .set({
+      active: true,
+      uid: 'secondOperator',
+      role: 'operator',
+      email: 'secondary@example.test',
+      expiresAt: new Date(Date.now() + 3600000),
+      destinationId: 'phuket',
+    });
+  await owner.getByLabel('Роль сотрудника').selectOption('dispatcher');
+  await owner.getByLabel('Почта сотрудника').fill(employeeEmail);
+  await btn(owner, 'Назначить диспетчера').click();
+  await staff.getByText('Новое задание', { exact: true }).click();
+  await btn(staff, 'Показать заказы региона').click();
+  await staff.getByRole('button', { name: /Дом у моря/ }).click();
+  assert.equal(await staff.getByLabel('ID заказа').inputValue(), order);
+  await owner
+    .locator('div.border-t')
+    .filter({ hasText: employeeEmail })
+    .getByRole('button', { name: 'Отозвать доступ' })
+    .click();
+  await staff
+    .getByText('Новое задание', { exact: true })
+    .waitFor({ state: 'hidden' });
+  await db.doc('enquiries/' + order).update({
+    enquiryType: 'service_enquiry',
+    status: 'new',
+    message: 'Текст клиента',
+    subjectTitle: 'Уборка',
+  });
+  await owner.getByLabel('Роль сотрудника').selectOption('sales');
+  await owner.getByLabel('Почта сотрудника').fill(employeeEmail);
+  await btn(owner, 'Назначить менеджера').click();
+  await staff.getByLabel('Следующий контакт').fill('2040-04-20T08:00');
+  assert.ok(
+    !(await staff.locator('body').innerText()).includes('Текст клиента'),
+  );
+  await btn(staff, 'Взять обращение').click();
+  await staff.getByText('Клиент · Текст клиента').waitFor();
+  await staff.getByLabel('Ответ клиенту').fill('Уточните удобное время');
+  await btn(staff, 'Отправить ответ').click();
+  await staff.getByText('Ответ отправлен в переписку.').waitFor();
+  assert.equal(
+    (await db.doc('enquiries/' + order).get()).get('status'),
+    'replied',
+  );
+  await owner
+    .locator('div.border-t')
+    .filter({ hasText: employeeEmail })
+    .getByRole('button', { name: 'Отозвать доступ' })
+    .click();
+  await staff.getByText('Обращения отдела продаж').waitFor({ state: 'hidden' });
+  console.log(
+    'PASS dispatcher order selection, sales claim, reply, both roles revoked (360px)',
   );
 } finally {
   await browser.close();

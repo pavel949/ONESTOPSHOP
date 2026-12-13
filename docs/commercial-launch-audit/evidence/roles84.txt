@@ -1,0 +1,18 @@
+✔ Authenticated assignments, isolation, replay, work and managerial acceptance (33219.539672ms)
+✔ Service order reassignment, expiry, revocation and cancellation (1495.816608ms)
+✔ Direct mobility resolves destination via canonical supplier listing (338.198933ms)
+✔ Dispatch work, acceptance, isolation and immediate revocation (10486.561394ms)
+✔ Sales claims, private messages, stale revisions, takeover and owner release (4503.94634ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 59830.695713
+PASS expense statement discrepancy and signed snapshot
+PASS accountant scope, approval separation, month close, late write blocked, revocation
+PASS owner, verified employee, assignment, worker submission, acceptance, history and access revocation (HTTP + Chromium 360px)
+PASS dispatcher order selection, sales claim, reply, both roles revoked (360px)
+✔  Script exited successfully (code 0)

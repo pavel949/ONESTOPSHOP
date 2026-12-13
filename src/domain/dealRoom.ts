@@ -73,7 +73,8 @@ export function buildEntryBody(id: string, deal: Pick<Deal, 'id' | 'userId' | 'o
   if (input.kind === 'payment') {
     const a = Number(input.amountUsd);
     if (!Number.isFinite(a) || a <= 0 || a > 1e9) throw new Error('Укажите сумму платежа');
-    out.amountUsd = Math.round(a);
+    if (Math.round(a * 100) / 100 !== a) throw new Error('Укажите сумму с точностью до цента');
+    out.amountUsd = a;
   }
   const allowed = statusesFor(input.kind);
   if (allowed.length) out.status = input.status && allowed.includes(input.status) ? input.status : allowed[0];
@@ -112,14 +113,14 @@ export interface PaymentSummary {
 /** Totals for the payments tab. Overdue = still due and the date is before `today` (yyyy-mm-dd). */
 export function paymentSummary(entries: DealEntry[], agreedPriceUsd: number | undefined, today: string): PaymentSummary {
   const pays = entriesOfKind(entries, 'payment');
-  const scheduledUsd = pays.reduce((s, p) => s + (p.amountUsd ?? 0), 0);
-  const paidUsd = pays.filter((p) => p.status === 'paid').reduce((s, p) => s + (p.amountUsd ?? 0), 0);
+  const scheduledUsd = pays.reduce((s, p) => s + Math.round((p.amountUsd ?? 0) * 100), 0) / 100;
+  const paidUsd = pays.filter((p) => p.status === 'paid').reduce((s, p) => s + Math.round((p.amountUsd ?? 0) * 100), 0) / 100;
   const base = agreedPriceUsd && agreedPriceUsd > 0 ? agreedPriceUsd : scheduledUsd;
   const unpaid = sortEntries(pays.filter((p) => p.status !== 'paid'), 'soonest');
   return {
     scheduledUsd,
     paidUsd,
-    remainingUsd: Math.max(0, base - paidUsd),
+    remainingUsd: Math.max(0, Math.round((base - paidUsd) * 100) / 100),
     paidPct: base > 0 ? Math.min(100, Math.round((paidUsd / base) * 100)) : 0,
     next: unpaid[0],
     overdue: unpaid.filter((p) => p.date < today),

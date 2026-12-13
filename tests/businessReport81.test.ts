@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
-import { businessReport } from '../server/businessReport';
+import { businessReport,readBooks,type Movement } from '../server/businessReport';
 import { createDirectOrder } from '../server/directOrder';
 
 test('Phuket books isolate destinations, deposits and supplier volume, check evidence and exclude broken rows', async (t) => {
@@ -134,6 +134,12 @@ test('Phuket books isolate destinations, deposits and supplier volume, check evi
     .doc('auditLog/' + code(payment.reference))
     .set({ ...payment, by, action: 'collect', orderId: id, currency });
   const report = await businessReport(db, destinationId);
+  {
+    const entries:Movement[]=[];
+    await db.runTransaction(tx=>readBooks(db,destinationId,tx,entries),{readOnly:true});
+    assert.deepEqual(entries.map(e=>e.amount).sort((a,b)=>a-b),[225,10000,30000]);
+    assert.ok(!JSON.stringify(entries).includes('REFERENCE'));
+  }
   assert.equal(report.unassignedCount, 1);
   assert.equal(report.reviewCount, 0);
   assert.equal(report.rows.length, 3);
@@ -170,6 +176,12 @@ test('Phuket books isolate destinations, deposits and supplier volume, check evi
     .set({ ...commission, by, at, action: 'sale_reverse', reference: 'REFERENCE04', reason: 'Correction' });
   await db.doc('directOrders/' + id).update({ depositUsd: 25 });
   const adjustment = await businessReport(db, destinationId);
+  {
+    const entries:Movement[]=[];
+    await db.runTransaction(tx=>readBooks(db,destinationId,tx,entries),{readOnly:true});
+    assert.deepEqual(entries.map(e=>e.amount).sort((a,b)=>a-b),[-30000,10000,30000]);
+    assert.ok(!JSON.stringify(entries).includes('REFERENCE'));
+  }
   assert.deepEqual(adjustment.sales, { receivedUsd: 300, reversedUsd: 300, netUsd: 0 });
   assert.equal(adjustment.reviewCount, 1);
   assert.equal(adjustment.direct.collectedUsd, 0);

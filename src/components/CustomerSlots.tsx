@@ -1,3 +1,4 @@
+import {SlotIssue,incidentState,type IncidentRow} from './SlotIncidents';
 import {AddressPresets} from './BangGuide';
 import DeliveryPointPicker from './DeliveryPointPicker';
 import {DeliveryPointLink} from './DeliveryPointLink';
@@ -27,9 +28,8 @@ type Availability = {
   resources: { id: string; name: string }[];
   slots: { resourceId: string; hour: number; remaining: number }[];
 };
-type Reservation = {
+type Reservation = IncidentRow & {
   id: string;
-  status: 'confirmed' | 'cancelled' | 'fulfilled' | 'completed';
   date: string;
   resourceId: string;
   resourceName?: string;
@@ -331,7 +331,8 @@ function Picker({
                 {row.resourceName || resource(row.resourceId)} × {row.quantity}
                 {row.address && <p>{row.address}</p>}
                 <DeliveryPointLink point={row.deliveryPoint} />
-                {row.status === 'completed' ? t('Получение подтверждено','Delivery confirmed') :
+                <SlotIssue row={row} disabled={busy} saved={refresh} started={row.date<today||(row.date===today&&row.hour<=Number(new Intl.DateTimeFormat('en-GB',{timeZone:data.zone,hour:'2-digit',hourCycle:'h23'}).format(new Date())))} ended={false}/>
+                {incidentState(row.status)?null:row.status === 'completed' ? t('Получение подтверждено','Delivery confirmed') :
                  row.status === 'fulfilled' ? (
                    <button type="button" disabled={busy} className="min-h-11 text-teal-900 underline" onClick={()=>{
                      if(window.confirm(t('Подтвердить получение услуги и закрыть заявку? Оплата не изменится.', 'Confirm delivery and close the request? Payment remains unchanged.'))) void submit(row.id,true);

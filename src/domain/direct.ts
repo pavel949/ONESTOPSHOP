@@ -1,6 +1,14 @@
 import type { DeliveryPoint } from './deliveryPoint';
 export type DirectRole = 'buyer' | 'supplier' | 'admin';
+export const incidentKinds = {
+  yacht: ['weather', 'damage', 'insurance'],
+  vehicle: ['damage', 'insurance'],
+  home: ['guest', 'damage'],
+} as const;
+export type IncidentKind = (typeof incidentKinds)[keyof typeof incidentKinds][number];
 export type DirectAction =
+  | 'reschedule'
+  | 'incident'
   | 'accept'
   | 'agreeDeposit'
   | 'returnDeposit'
@@ -33,6 +41,8 @@ export interface DirectInput {
 }
 export interface DirectOrder {
   rental?: boolean;
+  rentalKind?: keyof typeof incidentKinds;
+  incident?: { id: string; kind: IncidentKind; reporter: DirectRole; openedAt: string; proposedDate?: string };
   holdExpiresAt?: string;
   expiredAt?: string;
   lockIds?: string[];
@@ -76,6 +86,9 @@ export interface DirectCommand {
   depositUsd?: number;
   id: string;
   action: DirectAction;
+  proposedDate?: string;
+  incidentKind?: IncidentKind;
+  incidentId?: string;
   messageId?: string;
   reference?: string;
   amountUsd?: number;

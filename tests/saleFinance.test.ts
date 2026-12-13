@@ -96,7 +96,67 @@ it('emulated sale receipt, replay, conflicts, reversal and evidence review', asy
     [summary.receivedUsd, summary.reversedUsd, summary.netUsd, summary.reviewCount],
     [1.01, 1.01, 0, 0],
   );
+  await db.doc('properties/t84').set({ ownerId: 'seller', destinationId: 'phuket' });
+  const unit = db.doc('properties/t84/units/flat');
+  await unit.set({ propertyId: 't84', ownerId: 'seller', status: 'available', offers: [{ mode: 'sale' }] });
+  const ids = ['buyer84a', 'buyer84b'];
+  for (const id of ids) await db.doc('deals/' + id).set({
+    id, projectId: 't84', ownerId: 'seller', userId: id, destinationId: 'phuket',
+    projectTitle: 'Test', dealMode: 'buy_new', stage: 'inquiry', stageHistory: [{ stage: 'inquiry' }],
+  });
+  const reserve = (dealId: string) => call({
+    action: 'transition', dealId, version: 1, from: 'inquiry', to: 'reserved', price: 500, physicalId: 'flat',
+  });
+  const statuses = (await Promise.all(ids.map(reserve))).map(r => r.status);
+  assert.deepEqual([...statuses].sort(), [200, 409]);
+  const winner = ids[statuses.indexOf(200)], loser = ids[statuses.indexOf(409)];
+  const move = (dealId: string, version: number, from: string, to: string) => call({
+    action: 'transition', dealId, version, from, to, previousPrice: 500, reason: 'cancelled',
+  });
+  assert.equal((await move(winner, 2, 'reserved', 'lost')).status, 200);
+  assert.equal((await unit.get()).data()?.status, 'available');
+  assert.equal((await reserve(loser)).status, 200);
+  const entries = db.collection('deals/' + loser + '/entries');
+  await entries.doc('instalment').set({ kind: 'payment', status: 'due', date: '2020-02-01', amountUsd: 500 });
+  assert.equal((await (await move(loser, 2, 'reserved', 'handover')).json()).error, 'overdue');
+  await entries.doc('instalment').update({status: 'paid'});
+  assert.equal((await (await move(loser, 2, 'reserved', 'lost')).json()).error, 'refund');
+  assert.equal((await move(loser, 2, 'reserved', 'handover')).status, 200);
+  await entries.doc('item').set({kind: 'handover', status: 'open'});
+  assert.equal((await (await move(loser, 3, 'handover', 'closed')).json()).error, 'snags');
+  await entries.doc('item').update({status: 'done'});
+  assert.equal((await move(loser, 3, 'handover', 'closed')).status, 200);
+  assert.equal((await unit.get()).data()?.status, 'sold');
   await db.doc('saleCommissions/a').update({ commissionUsd: 99 });
   const review = await (await call()).json();
   assert.deepEqual([review.receivedUsd, review.reviewCount], [0, 1]);
+  for (const [i, dealMode] of ['buy_new', 'buy_resale', 'buy_assignment'].entries()) {
+    const dealId = i === 0 ? loser : dealMode;
+    const physicalId = i === 0 ? 'flat' : 'flat' + i;
+    if (i > 0) {
+      await db.doc('properties/t84/units/' + physicalId).set({
+        propertyId: 't84', ownerId: 'seller', status: 'available', offers: [{ mode: 'sale' }],
+      });
+      await db.doc('deals/' + dealId).set({
+        id: dealId, projectId: 't84', ownerId: 'seller', userId: dealId, destinationId: 'phuket',
+        dealMode, projectTitle: 'Test', stage: 'inquiry', stageHistory: [{ stage: 'inquiry' }],
+      });
+      assert.equal((await reserve(dealId)).status, 409);
+      assert.equal((await call({
+        action: 'transition', dealId, version: 1, from: 'inquiry', to: 'reserved', price: 500, physicalId,
+      })).status, 200);
+      const items = db.collection('deals/' + dealId + '/entries');
+      await items.doc('first').set({ kind: 'payment', status: 'paid', amountUsd: 499.99, date: '2020-01-01' });
+      assert.equal((await (await move(dealId, 2, 'reserved', 'closed')).json()).error, 'balance');
+      await items.doc('last').set({ kind: 'payment', status: 'paid', amountUsd: 0.01, date: '2020-01-01' });
+      assert.equal((await move(dealId, 2, 'reserved', 'closed')).status, 200);
+    }
+    assert.equal((await call({
+      ...receive, dealId, reference: 'PAY084' + i, agreedPriceUsd: 500, commissionUsd: 5,
+    })).status, 200);
+    assert.equal((await db.doc('saleCommissions/' + dealId).get()).data()?.unitId, physicalId);
+    assert.equal((await (await call()).json()).netUsd, 5);
+    assert.equal((await call({ ...reverse, dealId, reference: 'REV084' + i })).status, 200);
+    assert.equal((await (await call()).json()).netUsd, 0);
+  }
 });

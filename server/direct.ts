@@ -1,3 +1,5 @@
+import { rentalQuote } from './rentalQuote';
+import { incidentKinds } from '../src/domain/direct';
 import { linkCalendar, calendarMembers } from './physicalCalendar';
 import { paymentReference } from '../src/domain/paymentReference';
 import { createHash } from 'node:crypto';
@@ -23,6 +25,8 @@ const messages: Record<DirectAction, [string, string]> = {
   receive: ['Поставщик подтвердил получение денег', 'Supplier recorded payment'],
   complete: ['Подтвердите исполнение или откройте спор', 'Review the delivered service'],
   approve: ['Услуга принята, комиссия начислена', 'Service accepted and fee accrued'],
+  reschedule: ['Дата выхода в море изменена', 'Sailing date changed'],
+  incident: ['Проблема с арендой. Нужна проверка', 'Rental incident requires review'],
   dispute: ['Открыт спор', 'Dispute opened'],
   resolve: ['Решение по спору зарегистрировано', 'Dispute resolved'],
   refund: ['Зарегистрирован возврат от поставщика', 'Supplier refund recorded'],
@@ -48,7 +52,7 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
   const reference = paymentReference(cmd.reference);
   const reason = typeof cmd.reason === 'string' ? cmd.reason.trim() : '';
   const money = monetary.includes(action);
-  const explain = ['dispute', 'resolve', 'reject', 'cancel'].includes(action);
+  const explain = ['incident', 'dispute', 'resolve', 'reject', 'cancel'].includes(action);
   if (money)
     check(
       reference &&
@@ -61,18 +65,18 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
   if (explain) check(reason.length >= 5 && reason.length <= 500, 400);
   const ref = db.doc('directOrders/' + id);
   return db.runTransaction(async (tx) => {
-    const r = (await tx.get(ref)).data() as DirectOrder;
+    const r = (await tx.get(ref)).data() as DirectOrder & { listingId: string; source: string; originalDate?: string; commissionRatePct: number; destinationId: string };
     check(r && r.id === id, 404);
     const buyer = uid === r.buyerId,
       supplier = uid === r.supplierId,
       operator = admin && !buyer && !supplier;
     const supplierAction = ['returnDeposit', 'accept', 'receive', 'complete', 'claim'].includes(action);
     check(
-      action === 'cancel' || action === 'message'
+      action === 'incident' ? buyer || supplier : action === 'cancel' || action === 'message'
         ? buyer || supplier || operator
         : supplierAction
           ? supplier
-          : ['agreeDeposit', 'approve', 'dispute'].includes(action)
+          : ['agreeDeposit', 'approve', 'dispute', 'reschedule'].includes(action)
             ? buyer
             : operator,
       403,
@@ -107,8 +111,21 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
     const due = cents(r.commissionUsd) - paidBefore;
     check(due >= 0 && paidBefore === cents(r.collectedUsd));
     const patch: Record<string, unknown> = { updatedAt: now };
-    if (r.dispute)
-      check(action === 'message' || action === 'resolve' || action === 'refund' || action === 'dispute');
+    let replacement: Awaited<ReturnType<typeof rentalQuote>> | undefined;
+    if (action === 'reschedule') {
+      check(typeof cmd.incidentId === 'string' && /^[a-f0-9-]{36}$/.test(cmd.incidentId));
+      const previous = await tx.get(ref.collection('incidents').doc(cmd.incidentId));
+      if (previous.get('outcome') === action && previous.get('proposedDate') === cmd.proposedDate) return duplicate;
+    }
+    if (action !== 'incident' && cmd.incidentId !== undefined) check(cmd.incidentId === r.incident?.id);
+    if (r.dispute && action !== 'message' && action !== 'incident') {
+      if (r.incident) {
+        check(cmd.incidentId === r.incident.id && (action === 'reschedule' ||
+          (operator && (action === 'resolve' || action === 'refund' || action === 'cancel'))));
+        patch.incident = FieldValue.delete();
+        patch.dispute = FieldValue.delete();
+      } else check(action === 'resolve' || action === 'refund' || action === 'dispute');
+    }
     switch (action) {
       case 'message': {
         const sender = buyer ? 'buyer' : supplier ? 'supplier' : 'admin';
@@ -182,6 +199,45 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
         patch.approvedAt = now;
         patch.dueAt = new Date(Date.parse(now) + (r.termDays ?? commissionDays()) * day).toISOString();
         break;
+      case 'reschedule': {
+        const date = r.incident?.proposedDate;
+        check(date && date === cmd.proposedDate && r.dispute && r.incident?.kind === 'weather' &&
+          r.incident.reporter === 'supplier' && r.source === 'charters' && r.rentalKind === 'yacht' &&
+          (r.status === 'accepted' || r.status === 'received'));
+        replacement = await rentalQuote(db, tx, {
+          source: 'charters', listingId: r.listingId, requestId: id, durationUnit: 'days',
+          date, quantity: r.quantity, guestsCount: r.guestsCount, amountUsd: r.amountUsd,
+        }, r.buyerId);
+        check(replacement.listing.category === 'yacht' && replacement.supplierId === r.supplierId &&
+          replacement.listing.destinationId === r.destinationId && replacement.commissionRatePct === r.commissionRatePct);
+        patch.date = date;
+        patch.originalDate = r.originalDate ?? r.date;
+        patch.endDate = replacement.endDate;
+        patch.lockIds = replacement.lockIds;
+        break;
+      }
+      case 'incident': {
+        const kind = cmd.incidentKind;
+        check(rental && r.rentalKind && kind && incidentKinds[r.rentalKind]?.some(k => k === kind), 400);
+        check(typeof cmd.incidentId === 'string' && /^[a-f0-9-]{36}$/.test(cmd.incidentId), 400);
+        const date = cmd.proposedDate;
+        if (date !== undefined) {
+          check(supplier && kind === 'weather' && typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+            Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0,10) === date, 400);
+        }
+        const history = ref.collection('incidents').doc(cmd.incidentId);
+        const previous = await tx.get(history);
+        if (previous.exists) {
+          check(previous.get('uid') === uid && previous.get('reason') === reason && previous.get('kind') === kind && previous.get('proposedDate') === date);
+          return duplicate;
+        }
+        check(!r.dispute && ['accepted', 'received', 'completed'].includes(r.status));
+        if (date) check(r.status !== 'completed' && r.endDate && date >= r.endDate && date >= now.slice(0,10));
+        patch.incident = { id: cmd.incidentId, kind, ...(date ? {proposedDate: date} : {}), reporter: buyer ? 'buyer' : 'supplier', openedAt: now };
+        patch.dispute = reason;
+        patch.resolution = FieldValue.delete();
+        break;
+      }
       case 'dispute':
         if (r.dispute === reason) return duplicate;
         check(!r.dispute && ['received', 'completed'].includes(r.status));
@@ -239,7 +295,7 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
         patch.lastReminderAt = now;
         break;
     }
-    if (rental && (patch.status || ['agreeDeposit', 'returnDeposit', 'dispute', 'resolve'].includes(action))) {
+    if (rental && (replacement || patch.status || ['agreeDeposit', 'returnDeposit', 'incident', 'dispute', 'resolve'].includes(action))) {
       const booking = await tx.get(db.collection('bookings').doc(id));
       const bookingState = (status: string) => {
         if (status === 'cancelled' || status === 'refunded') return 'cancelled';
@@ -251,7 +307,7 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
         booking.get('stayOwnerId') === r.supplierId && booking.get('directStatus') === r.status &&
         booking.get('status') === bookingState(r.status));
       const next = String(patch.status ?? r.status);
-      if (action === 'cancel' || action === 'refund') {
+      if (replacement || action === 'cancel' || action === 'refund') {
         const locks = r.lockIds;
         check(Array.isArray(locks) && locks.length > 0 && locks.length <= 480 && new Set(locks).size === locks.length &&
           locks.every(lock => typeof lock === 'string' && /^[a-zA-Z0-9_-]{1,256}$/.test(lock)));
@@ -262,9 +318,32 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
           for (const lock of reserved) tx.delete(lock.ref);
         }
       }
+      if (replacement) {
+        check(booking.get('checkInDate') === r.date && booking.get('checkOutDate') === r.endDate &&
+          booking.get('stayId') === r.listingId && booking.get('totalAmount') === r.amountUsd);
+        if (replacement.calendar) tx.update(replacement.calendar, {revision: FieldValue.increment(1)});
+        for (const lockId of replacement.lockIds) {
+          const split = lockId.lastIndexOf('__');
+          tx.create(db.collection('inventoryLocks').doc(lockId), {
+            resourceId: lockId.slice(0,split), slot: lockId.slice(split+2), bookingId:id,
+            userId:r.buyerId, createdAt:FieldValue.serverTimestamp(), direct:true,
+          });
+        }
+      }
       tx.update(booking.ref, {
-        directStatus: next, status: bookingState(next), directDispute: action === 'dispute',
+        ...(replacement ? {checkInDate: patch.date, checkOutDate: patch.endDate} : {}),
+        directStatus: next, status: bookingState(next), directDispute: action === 'dispute' || action === 'incident',
         updatedAt: FieldValue.serverTimestamp(),
+      });
+    }
+    if (action === 'incident') {
+      tx.create(ref.collection('incidents').doc(cmd.incidentId!), {
+        uid, reason, kind: cmd.incidentKind, openedAt: now, originalDate: r.date,
+        ...(cmd.proposedDate ? {proposedDate: cmd.proposedDate} : {}),
+      });
+    } else if (r.incident && patch.incident) {
+      tx.update(ref.collection('incidents').doc(r.incident.id), {
+        closedBy: uid, closedAt: now, outcome: action, resolution: replacement ? patch.date : reason || reference,
       });
     }
     const audit = db.collection('auditLog').doc();
@@ -277,6 +356,7 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
       ...(rental && ['accept', 'agreeDeposit', 'receive', 'returnDeposit', 'refund'].includes(action)
         ? { depositUsd: action === 'accept' ? (cmd.depositUsd ?? 0) : action === 'refund' ? outstanding : deposit }
         : {}),
+      ...(action === 'incident' ? { incident: patch.incident } : r.incident ? { incident: r.incident } : {}),
       ...(explain ? { reason } : {}),
     };
     if (money && action !== 'claim') tx.create(receipt, event);

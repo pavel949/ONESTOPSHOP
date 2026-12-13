@@ -254,4 +254,49 @@ test('Auth + Firestore: table exclusivity, pooled delivery, closures and CRM con
     (await call(a, 'list', service)).reservations[0].status,
     'cancelled',
   );
+
+  // An incident freezes the slot, keeps CRM open, and never certifies payment.
+  await call(owner,'configure',{...base,...config,version:2});
+  await db.doc(service.source+'/'+service.listingId).update({approvalStatus:'approved'});
+  const later=destinationDay('phuket',new Date(Date.now()+6*86400000));
+  const destination='phuket';
+  await call(a,'incidents',{destination},403);
+  for (const [item,reason,version] of [[base,'no_show',3],[one,'delivery_failed',1],[service,'service_issue',1]] as const) {
+    const result=await call(a,'reserve',{...item,...slot,date:later,version,requestId:'case_'+reason,...(item===one?{deliveryPoint}:{})});
+    const incident={id:result.id,reason,note:'Supplier test note'};
+    const ref=db.doc('slotReservations/'+result.id);
+    await call(owner,'report',incident,409);
+    await ref.update({date:'2020-01-01'});
+    await call(b,'report',incident,403);
+    await call(owner,'report',{...incident,reason:item===base?'delivery_failed':'no_show'},400);
+    if (item===service){
+      await call(owner,'fulfill',{id:result.id});
+      await call(owner,'report',incident,409);
+    } else {
+      for(let i=0;i<2;i++) assert.equal((await call(owner,'report',incident)).status,'disputed');
+      const buyerList=await call(a,'list',item);
+      assert.ok(!JSON.stringify(buyerList).includes(incident.note));
+    }
+    const complaint={id:result.id,reason:'customer_dispute',note:'Customer test note'};
+    await call(a,'report',complaint);
+    await call(a,'report',{...complaint,note:'Conflicting repeat'},409);
+    await call(a,'acknowledge',{id:result.id},409);
+    await call(owner,'fulfill',{id:result.id},409);
+    await call(a,'cancel',{id:result.id},409);
+    assert.equal((await db.doc('enquiries/'+result.enquiryId).get()).get('status'),'scheduled');
+    const queue=await call(admin,'incidents',{destination});
+    const entry=queue.cases.find((r:{id:string})=>r.id===result.id);
+    assert.equal(entry.customer.note,complaint.note);
+    assert.equal((await call(admin,'incidents',{destination:'samui'})).cases.length,0);
+    const resolution={id:result.id,destination,revision:entry.revision,reason:item===service?'resolved':'not_provided',note:'Review concluded'};
+    await call(owner,'resolve',resolution,403);
+    await call(admin,'resolve',{...resolution,revision:0},409);
+    for(let i=0;i<2;i++) assert.equal((await call(admin,'resolve',resolution)).status,resolution.reason);
+    await call(admin,'resolve',{...resolution,note:'Conflicting resolution'},409);
+    assert.equal((await ref.collection('events').get()).size,entry.revision+1);
+    assert.equal((await ref.get()).get('activeKey'),undefined);
+    assert.equal((await ref.get()).get('acknowledgedAt'),undefined);
+    assert.equal((await db.doc('enquiries/'+result.enquiryId).get()).get('status'),'closed');
+    assert.ok(!(await call(admin,'incidents',{destination})).cases.some((r:{id:string})=>r.id===result.id));
+  }
 });

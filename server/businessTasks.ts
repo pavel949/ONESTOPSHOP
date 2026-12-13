@@ -1,3 +1,4 @@
+import { salesCommand, SalesError } from './salesDesk';
 import type { Express } from 'express';
 import { createHash } from 'node:crypto';
 import {
@@ -30,9 +31,13 @@ const transitions: Record<string, string[]> = {
   submitted: [],
 };
 const closed = (s: string) => s === 'cancelled' || s === 'done';
-const grantValid = (s: DocumentData | undefined, destination: string) =>
+const grantValid = (
+  s: DocumentData | undefined,
+  destination: string,
+  role = 'operator',
+) =>
   s?.active === true &&
-  s.role === 'operator' &&
+  s.role === role &&
   s.destinationId === destination &&
   s.expiresAt?.toMillis?.() > Date.now() &&
   typeof s.email === 'string';
@@ -110,14 +115,63 @@ export async function businessCommand(
   );
   const tasks = db.collection('businessOperations/' + destination + '/tasks');
   return db.runTransaction(async (tx) => {
-    const admin = await isLedgerAdmin(user, tx);
+    const administrator = await isLedgerAdmin(user, tx);
+    let dispatch = administrator;
     const staff = db.collection('businessStaff');
-    if (!admin) {
+    if (!administrator) {
       const grant = (await tx.get(staff.doc(user.uid))).data();
-      check(grantValid(grant, destination) && grant?.email === user.email, 403);
+      check(
+        grant &&
+          grant.email === user.email &&
+          (!grant.uid || grant.uid === user.uid),
+        403,
+      );
+      if (grantValid(grant, destination, 'sales'))
+        return salesCommand(db, tx, user.uid, destination, input, false);
+      dispatch = grantValid(grant, destination, 'dispatcher');
+      check(dispatch || grantValid(grant, destination), 403);
+    }
+    if (
+      administrator &&
+      typeof action === 'string' &&
+      action.startsWith('sales')
+    )
+      return salesCommand(db, tx, user.uid, destination, input, true);
+    if (action === 'orders') {
+      const { source } = input;
+      check(dispatch, 403);
+      check(typeof source === 'string' && stages.includes(source));
+      const query = db
+        .collection(source)
+        .where('destinationId', '==', destination)
+        .orderBy(FieldPath.documentId())
+        .limit(51);
+      const page = await tx.get(cursor ? query.startAfter(cursor) : query);
+      return {
+        rows: page.docs
+          .slice(0, 50)
+          .filter(
+            (d) =>
+              !['cancelled', 'refunded', 'expired', 'rejected'].includes(
+                d.get('status'),
+              ) &&
+              !d.get('directOrderId') &&
+              d.get('calendarDecision') !== 'unavailable',
+          )
+          .map((d) => ({
+            id: d.id,
+            title: String(
+              d.get('stayTitle') ||
+                d.get('providerName') ||
+                d.get('title') ||
+                '',
+            ).slice(0, 160),
+          })),
+        cursor: page.size > 50 ? page.docs[49].id : null,
+      };
     }
     if (action === 'list') {
-      const q = (admin ? tasks : tasks.where('assignedTo', '==', user.uid))
+      const q = (dispatch ? tasks : tasks.where('assignedTo', '==', user.uid))
         .orderBy(FieldPath.documentId())
         .limit(51);
       const page = await tx.get(cursor ? q.startAfter(cursor) : q);
@@ -144,13 +198,13 @@ export async function businessCommand(
           due,
           revision,
           note,
-          ...(admin ? { assignedTo, assignedEmail } : {}),
+          ...(dispatch ? { assignedTo, assignedEmail } : {}),
         };
       });
       return { rows, cursor: page.size > 50 ? rows[49].id : null };
     }
     if (action === 'employees') {
-      check(admin, 403);
+      check(dispatch, 403);
       const q = staff
         .where('destinationId', '==', destination)
         .orderBy(FieldPath.documentId())
@@ -171,7 +225,7 @@ export async function businessCommand(
         action === 'history',
     );
     const creating = action === 'create';
-    if (action !== 'transition') check(admin, 403);
+    if (action !== 'transition') check(dispatch, 403);
     check(creating ? valid(input.requestId) : valid(input.id));
     const id = creating
       ? digest([user.uid, input.requestId])
@@ -179,7 +233,7 @@ export async function businessCommand(
     const ref = tasks.doc(id),
       prev = (await tx.get(ref)).data();
     if (!creating) {
-      check(prev && (admin || prev.assignedTo === user.uid), 403);
+      check(prev && (dispatch || prev.assignedTo === user.uid), 403);
       if (action === 'history') {
         const events = await tx.get(
           ref.collection('events').orderBy('revision', 'desc').limit(50),
@@ -223,13 +277,15 @@ export async function businessCommand(
     if (!assignment) {
       const current = prev!.status;
       const manager =
-        admin &&
+        dispatch &&
+        prev!.assignedTo !== user.uid &&
         (status === 'cancelled' ||
           (current === 'submitted' &&
             (status === 'done' || status === 'working')));
       check(
         manager ||
-          (prev!.assignedTo === user.uid &&
+          (!dispatch &&
+            prev!.assignedTo === user.uid &&
             transitions[current]?.includes(status)),
         403,
       );
@@ -299,7 +355,9 @@ export function registerBusinessTasks(app: Express) {
         return res.json(await businessCommand(db, user, req.body ?? {}));
       } catch (error) {
         return res.sendStatus(
-          error instanceof TaskFailure ? error.status : 503,
+          error instanceof TaskFailure || error instanceof SalesError
+            ? error.status
+            : 503,
         );
       }
     },

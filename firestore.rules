@@ -1768,7 +1768,7 @@ service cloud.firestore {
           && (incoming().ownerId == request.auth.uid || isAdmin())
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
-        allow update: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
+        allow update: if !('saleHeld' in existing()) && isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
           && isValidPhysicalUnit(incoming()) && !('physicalUnitId' in incoming())
           && incoming().id == existing().id
           && incoming().propertyId == existing().propertyId
@@ -1776,7 +1776,7 @@ service cloud.firestore {
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
-        allow delete: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
+        allow delete: if !('saleHeld' in existing()) && isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
           && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
       }
 
@@ -1915,7 +1915,7 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/properties/$(incoming().projectId)).data.approvalStatus == 'approved'
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
-      allow update: if isVerifiedUser() && isValidId(dealId) && isValidDeal(incoming())
+      allow update: if !('saleUnitId' in existing()) && isVerifiedUser() && isValidId(dealId) && isValidDeal(incoming())
         && incoming().id == existing().id
         && incoming().userId == existing().userId
         && incoming().projectId == existing().projectId
@@ -1926,14 +1926,18 @@ service cloud.firestore {
         && existing().stage != 'closed' && existing().stage != 'lost'
         && incoming().stageHistory.size() >= existing().stageHistory.size()
         && (isAdmin() || existing().ownerId == request.auth.uid);
-      allow delete: if isAdmin() && isValidId(dealId);
+      allow delete: if !('saleUnitId' in existing()) && isAdmin() && isValidId(dealId);
 
       match /entries/{entryId} {
+        function saleEditable() {
+          let deal = get(/databases/$(database)/documents/deals/$(dealId)).data;
+          return !('saleUnitId' in deal) || !(deal.stage in ['closed', 'lost']);
+        }
         allow get: if isVerifiedUser() && isValidId(dealId) && isValidId(entryId)
           && (existing().userId == request.auth.uid || existing().ownerId == request.auth.uid || isAdmin());
         allow list: if isVerifiedUser()
           && (resource.data.userId == request.auth.uid || resource.data.ownerId == request.auth.uid || isAdmin());
-        allow create: if isVerifiedUser() && isValidId(dealId) && isValidId(entryId)
+        allow create: if saleEditable() && isVerifiedUser() && isValidId(dealId) && isValidId(entryId)
           && isValidDealEntry(incoming())
           && incoming().id == entryId
           && incoming().dealId == dealId
@@ -1943,7 +1947,7 @@ service cloud.firestore {
           && (isAdmin() || incoming().ownerId == request.auth.uid)
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
-        allow update: if isVerifiedUser() && isValidId(dealId) && isValidId(entryId)
+        allow update: if saleEditable() && isVerifiedUser() && isValidId(dealId) && isValidId(entryId)
           && !(existing().kind == 'payment' && existing().get('status', '') == 'paid')
           && isValidDealEntry(incoming())
           && incoming().id == existing().id
@@ -1955,7 +1959,7 @@ service cloud.firestore {
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && (isAdmin() || existing().ownerId == request.auth.uid);
-        allow delete: if isVerifiedUser() && isValidId(dealId) && isValidId(entryId)
+        allow delete: if saleEditable() && isVerifiedUser() && isValidId(dealId) && isValidId(entryId)
           && !(existing().kind == 'payment' && existing().get('status', '') == 'paid')
           && (isAdmin() || existing().ownerId == request.auth.uid);
       }

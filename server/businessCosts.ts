@@ -109,7 +109,7 @@ export async function businessCosts(
     { readOnly: true },
   );
 }
-async function checkedCosts(
+export async function checkedCosts(
   db: Firestore,
   tx: FirebaseFirestore.Transaction,
   destination: string,

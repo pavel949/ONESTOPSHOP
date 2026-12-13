@@ -84,7 +84,7 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
           existing.durationUnit === body.durationUnit &&
           existing.unitId === body.unitId &&
           existing.guestsCount === body.guestsCount &&
-          existing.date === date &&
+          (existing.originalDate ?? existing.date) === date &&
           existing.amountUsd === amountUsd &&
           existing.deliveryAddress === deliveryAddress &&
           existing.deliveryPoint?.lat === deliveryPoint?.lat &&
@@ -196,7 +196,10 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
     }
     const order: DirectOrder = {
       ...(holdExpiresAt ? {holdExpiresAt} : {}),
-      ...(quote ? {rental:true, durationUnit:body.durationUnit, endDate:quote.endDate, lockIds:quote.lockIds,
+      ...(quote ? {rental:true,
+        rentalKind: source === 'charters' && listing.category === 'yacht' ? 'yacht'
+          : source === 'mobility' || source === 'charters' ? 'vehicle' : 'home',
+        durationUnit:body.durationUnit, endDate:quote.endDate, lockIds:quote.lockIds,
         ...(body.unitId ? {unitId:body.unitId} : {}), ...(body.guestsCount ? {guestsCount:body.guestsCount} : {})} : {}),
       id,
       termDays,

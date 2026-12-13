@@ -1,3 +1,4 @@
+import { registerCashCheck } from './cashCheck';
 import type { Express } from 'express';
 import {
   isLedgerAdmin,
@@ -5,10 +6,11 @@ import {
   requireUser,
   BOOTSTRAPPED_ADMIN_EMAIL,
 } from './ledger';
-import { businessCosts } from './businessCosts';
-import { businessReport } from './businessReport';
+import { checkedCosts } from './businessCosts';
+import { readBooks } from './businessReport';
 import { clientIp, createRateLimiter } from './security';
 export function registerBusinessOverview(app: Express) {
+  registerCashCheck(app);
   app.get(
     '/api/owner/results',
     createRateLimiter({ windowMs: 60000, max: () => 12, key: clientIp }),
@@ -30,29 +32,34 @@ export function registerBusinessOverview(app: Express) {
           !/^[-a-zA-Z0-9_]{1,128}$/.test(destination)
         )
           return res.sendStatus(400);
-        const [report, costs, contracts] = await Promise.all([
-          businessReport(db, destination),
-          businessCosts(db, destination),
-          db
-            .collection('businessContracts')
-            .where('destinationId', '==', destination)
-            .select(
-              'assetId',
-              'assetSource',
-              'counterparty',
-              'title',
-              'reference',
-              'start',
-              'end',
-              'mode',
-              'state',
-              'ownerId',
-              'revision',
-              'rateBps',
-            )
-            .limit(5001)
-            .get(),
-        ]);
+        const [report, costs, contracts] = await db.runTransaction(
+          (tx) =>
+            Promise.all([
+              readBooks(db, destination, tx),
+              checkedCosts(db, tx, destination),
+              tx.get(
+                db
+                  .collection('businessContracts')
+                  .where('destinationId', '==', destination)
+                  .select(
+                    'assetId',
+                    'assetSource',
+                    'counterparty',
+                    'title',
+                    'reference',
+                    'start',
+                    'end',
+                    'mode',
+                    'state',
+                    'ownerId',
+                    'revision',
+                    'rateBps',
+                  )
+                  .limit(5001),
+              ),
+            ]),
+          { readOnly: true },
+        );
         if (contracts.size > 5000) return res.sendStatus(413);
         if (!(await isLedgerAdmin(user))) return res.sendStatus(403);
         return res.json({

@@ -1,3 +1,4 @@
+import { destinationDay } from '../domain/destinationClock';
 import { useCallback, useEffect, useState } from 'react';
 import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
@@ -51,7 +52,8 @@ export default function AdminDealRoom({ deal, currentUid }: { deal: Deal; curren
     void guard(load);
   }, [load]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const sum = paymentSummary(entries, deal.agreedPriceUsd, todayLocal());
+  const readOnly = 'saleUnitId' in deal && (deal.stage === 'closed' || deal.stage === 'lost');
+  const sum = paymentSummary(entries, deal.agreedPriceUsd, destinationDay(deal.destinationId));
   const snags = handoverProgress(entries);
 
   const save = () =>
@@ -88,7 +90,7 @@ export default function AdminDealRoom({ deal, currentUid }: { deal: Deal; curren
               {e.date} · {e.title}{e.amountUsd ? ` · ${formatPrice(e.amountUsd)}` : ''}
               {e.status && <span className="ml-2 text-xs text-slate-500">{ENTRY_STATUS_LABEL[e.status][L]}</span>}
             </span>
-            {e.kind === 'payment' && e.status === 'paid' ? (
+            {readOnly ? null : e.kind === 'payment' && e.status === 'paid' ? (
               <span className="text-xs font-medium text-emerald-800">
                 {t('Платёж подтверждён. Изменение и удаление недоступны.', 'Payment confirmed. Editing and deletion are disabled.')}
               </span>
@@ -128,12 +130,13 @@ export default function AdminDealRoom({ deal, currentUid }: { deal: Deal; curren
         {entries.length === 0 && <li className="py-2 text-xs text-slate-500">{t('Записей пока нет. Покупатель увидит пустые вкладки с подсказками.', 'No entries yet. The buyer sees empty tabs with hints.')}</li>}
       </ul>
 
+      {readOnly ? <p>{t('Сделка завершена. Записи доступны только для чтения.', 'Finalized deal. Entries are read-only.')}</p> : <>
       <div className="grid gap-2 sm:grid-cols-3">
         <select className={field} value={form.kind} onChange={(e) => setForm(blank(e.target.value as DealEntryKind))}>
           {ENTRY_KINDS.map((k) => (<option key={k} value={k}>{ENTRY_KIND_LABEL[k][L]}</option>))}
         </select>
         <input className={field} type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
-        {form.kind === 'payment' && <input className={field} type="number" min={1} placeholder={t('Сумма, USD', 'Amount, USD')} value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />}
+        {form.kind === 'payment' && <input className={field} type="number" min={0.01} step={0.01} placeholder={t('Сумма, USD', 'Amount, USD')} value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />}
         <input className={`${field} sm:col-span-3`} placeholder={t('Название (EN)', 'Title (EN)')} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
         <input className={`${field} sm:col-span-3`} placeholder={t('Название (RU)', 'Title (RU)')} value={form.titleRu} onChange={(e) => setForm({ ...form, titleRu: e.target.value })} />
         {(form.kind === 'meeting' || form.kind === 'note' || form.kind === 'handover') && (
@@ -149,6 +152,7 @@ export default function AdminDealRoom({ deal, currentUid }: { deal: Deal; curren
       <button type="button" disabled={busy} className={`${btn} bg-slate-900 text-white`} onClick={save}>
         {t('Добавить в комнату сделки', 'Add to the deal room')}
       </button>
+      </>}
     </div>
   );
 }

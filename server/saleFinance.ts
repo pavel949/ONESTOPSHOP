@@ -1,3 +1,5 @@
+import {SaleConflict,transitionSale,checkSaleEntries} from './saleTransition';
+import {destinationDay} from '../src/domain/destinationClock';
 import { createHash } from 'node:crypto';
 import type { Express, Request, Response } from 'express';
 import { FieldValue, type DocumentData, type Firestore, type Transaction } from 'firebase-admin/firestore';
@@ -28,7 +30,7 @@ function matchesDeal(row: DocumentData, deal?: DocumentData) {
     deal.userId === row.userId &&
     deal.projectId === row.projectId &&
     deal.destinationId === row.destinationId &&
-    (deal.unitId ?? null) === row.unitId &&
+    (deal.saleUnitId ?? deal.unitId ?? null) === row.unitId &&
     deal.agreedPriceUsd === row.agreedPriceUsd
   );
 }
@@ -87,7 +89,7 @@ async function record(db: Firestore, tx: Transaction, uid: string, input: Docume
       ownerId,
       userId,
       destinationId,
-      unitId: deal.unitId ?? null,
+      unitId: deal.saleUnitId ?? deal.unitId ?? null,
       agreedPriceUsd,
       commissionUsd,
       rateBps,
@@ -109,6 +111,7 @@ async function record(db: Firestore, tx: Transaction, uid: string, input: Docume
         return;
       throw new Rejected(409);
     }
+    await checkSaleEntries(tx, dealDoc.ref, 'closed', agreedPriceUsd, destinationDay(destinationId));
     const project = (await tx.get(db.doc('properties/' + projectId))).data();
     if (proof.exists || project?.ownerId !== ownerId || project.destinationId !== destinationId)
       throw new Rejected(409);
@@ -221,11 +224,13 @@ export function registerSaleFinance(app: Express) {
       const result = await db.runTransaction(async (tx) => {
         if (!(await isLedgerAdmin(user, tx))) throw new Rejected(403);
         if (req.method !== 'POST') return readSaleRows(db, tx);
+        if (req.body?.action === 'transition') return transitionSale(db, tx, user.uid, req.body);
         await record(db, tx, user.uid, req.body ?? {});
         return { ok: true };
       });
       return res.json(result);
     } catch (e) {
+      if (e instanceof SaleConflict) return res.status(409).json({error:e.message});
       return res
         .status(e instanceof Rejected ? e.status : 503)
         .json({ error: 'Sale finance request rejected' });

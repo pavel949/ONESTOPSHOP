@@ -1,3 +1,5 @@
+import { authHeaders } from '../services/ledgerClient';
+import { fetchPropertyStructure } from '../services/propertyStructure';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
@@ -5,7 +7,6 @@ import {
   deleteDeveloper,
   fetchDeals,
   fetchDevelopers,
-  moveDeal,
   saveDeveloper,
 } from '../services/projectChain';
 import { DEAL_STAGE_LABEL, DEAL_STAGES, nextDealStages } from '../domain/deals';
@@ -78,6 +79,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
 
   const devName = (id?: string) => developers.find((d) => d.id === id)?.name || id || '—';
   const shownDeals = deals
+    .filter(d => d.destinationId === activeDestinationId)
     .filter((d) => (dealFilter === 'open' ? d.stage !== 'closed' && d.stage !== 'lost' : dealFilter === 'closed' ? d.stage === 'closed' : true))
     .sort((a, b) => (b.stageHistory?.at(-1)?.at ?? '').localeCompare(a.stageHistory?.at(-1)?.at ?? ''));
 
@@ -263,7 +265,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
               </div>
               {nextDealStages(d.stage).length > 0 && (
                 <div className="flex flex-wrap gap-2">
-                  {nextDealStages(d.stage).slice(0, 3).map((to) => (
+                  {nextDealStages(d.stage).filter((s, i) => i < 3 || s === "lost").map((to) => (
                     <button
                       key={to}
                       type="button"
@@ -282,8 +284,42 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
                               if (!price) throw new Error(t('Укажите положительную цену в USD с точностью до цента.', 'Enter a positive USD price with up to two decimal places.'));
                             }
                           }
-                          const next = await moveDeal(d, to, currentUid, price);
-                          setDeals((all) => all.map((x) => (x.id === next.id ? next : x)));
+                          const reason = to === 'lost' ? window.prompt(t('Укажите причину отказа', 'Reason for cancellation')) : '';
+                          if (reason === null) return;
+                          if (to === 'lost' && !reason.trim()) throw new Error(t('Укажите причину отказа.', 'Enter a reason.'));
+                          let physicalId: string | undefined;
+                          if (!('saleUnitId' in d && d.saleUnitId) && !['viewing','lost'].includes(to)) {
+                            const { units } = await fetchPropertyStructure(d.projectId);
+                            if (units.length) {
+                              const available = units.filter(u => u.status === 'available' && u.offers.some(o => o.mode === 'sale')
+                                && (!d.unitId || d.unitId === u.id || d.unitId === u.typeId)
+                                && (!d.phaseId || d.phaseId === u.phaseId) && (!d.buildingId || d.buildingId === u.buildingId));
+                              if (!available.length) throw new Error(t('Нет свободных квартир для этой заявки.', 'No matching units available.'));
+                              const code = window.prompt(t('Выберите квартиру по номеру', 'Select unit by code') + '\n' + available.slice(0, 30).map(u => u.unitCode).join(', '), available.length === 1 ? available[0].unitCode : '');
+                              if (code === null) return;
+                              const matches = available.filter(u => u.unitCode === code.trim() || u.id === code.trim());
+                              if (matches.length !== 1) throw new Error(t('Проверьте номер квартиры или укажите её уникальный ID.', 'Check the unit code or enter its unique ID.'));
+                              physicalId = matches[0].id;
+                            }
+                          }
+                          const response = await fetch('/api/admin/sale-finance', {
+                            method: 'POST', headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
+                            body: JSON.stringify({ action: 'transition', dealId: d.id, from: d.stage, version: d.stageHistory.length,
+                              previousPrice: d.agreedPriceUsd, to, price, reason, physicalId }),
+                          });
+                          if (!response.ok) {
+                            const messages: Record<string,string> = {
+                              overdue: t('Есть просроченные платежи. Проверьте график.', 'Review overdue payments.'),
+                              balance: t('Платежи не сходятся с ценой договора.', 'Payments do not match the contract price.'),
+                              snags: t('Закройте замечания по передаче квартиры.', 'Resolve open handover items.'),
+                              refund: t('Есть оплаченные взносы. Нужна ручная сверка возврата.', 'Paid instalments require manual refund review.'),
+                              ownership: t('Сначала проверьте права собственника.', 'Review ownership first.'),
+                              unavailable: t('Квартира недоступна. Обновите список.', 'Unit unavailable. Refresh the list.'),
+                            };
+                            const { error } = await response.json();
+                            throw new Error(messages[error] || t('Не удалось изменить этап. Обновите данные и проверьте сделку.', 'Could not advance. Refresh and review the deal.'));
+                          }
+                          await loadDeals();
                         })
                       }
                     >
