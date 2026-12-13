@@ -819,6 +819,7 @@ export interface DealEntry {
 }
 
 export interface PropertyComplex {
+  updatedAt?: import('firebase/firestore').Timestamp;
   /** Public display projection of projectLinks, never user-controlled property metadata. */
   handoverConfirmed?: boolean;
   developerId?: string;

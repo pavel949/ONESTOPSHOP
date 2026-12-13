@@ -116,6 +116,27 @@ try {
       const row=rows.docs[0];
       assert.deepEqual(row.get('coordinates'),tab==='investments'?{lat:7.990123,lng:98.288882}:undefined);
       assert.equal(row.get('distances')?.length??0,0);
+      if(tab==='stays'){
+        const otherEmail='other-'+uid+'@example.test';
+        const other=await getAuth(app).createUser({email:otherEmail,password,emailVerified:true});
+        await db.doc('admins/'+other.uid).set({uid:other.uid});
+        const revision=row.get('updatedAt');
+        const expectedUpdatedAt={seconds:revision.seconds,nanoseconds:revision.nanoseconds};
+        const edit=title=>p.evaluate(async ({propertyId,title,expectedUpdatedAt})=>{
+          const {auth}=await import('/src/firebase.ts');
+          const {updatePropertyComplex}=await import('/src/services/firestoreService.ts');
+          try {
+            await updatePropertyComplex({propertyId,expectedUpdatedAt,patch:{title},userId:auth.currentUser.uid,isAdmin:true});
+            return 'ok';
+          } catch(e){return e.message}
+        },{propertyId:row.id,title,expectedUpdatedAt});
+        assert.equal(await edit('First revision'),'ok');
+        await login(otherEmail);
+        assert.equal(await edit('Stale revision'),'property_edit_conflict');
+        assert.equal((await row.ref.get()).get('title'),'First revision');
+        await login(email);
+        console.log('PASS second admin cannot overwrite first revision');
+      }
       assert.equal(row.get('unitSummaries')[0].availableCount,0);
       assert.equal(row.get('approvalStatus'),'approved');
       assert.ok(row.get('dealModes').includes(tab==='investments'?'buy_resale':'rent_long'));

@@ -2293,6 +2293,7 @@ export async function createPropertyComplex(params: {
 }
 
 export async function updatePropertyComplex(params: {
+  expectedUpdatedAt?: unknown;
   propertyId: string;
   patch: Partial<
     Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'rating' | 'image'>
@@ -2339,9 +2340,23 @@ export async function updatePropertyComplex(params: {
   const stamp = Date.now();
 
   try {
-    const batch = writeBatch(db);
-    const currentSnap = await getDoc(doc(db, 'properties', cleanPropId));
-    const current = (currentSnap.data() ?? {}) as Partial<PropertyComplex>;
+    const ref = doc(db, 'properties', cleanPropId);
+    await runTransaction(db, async batch => {
+      const snapshot = await batch.get(ref);
+      if (!snapshot.exists()) throw new Error('property_edit_conflict');
+      const current = snapshot.data() as Partial<PropertyComplex>;
+      // Check the original form revision on every retry, including the first edit of legacy records.
+      if ('expectedUpdatedAt' in params && !sameRevision(params.expectedUpdatedAt, current.updatedAt)) {
+        throw new Error('property_edit_conflict');
+      }
+      await stageEdit(batch, current);
+    });
+  } catch (err) {
+    if (err instanceof Error && err.message === 'property_edit_conflict') throw err;
+    handleFirestoreError(err, OperationType.UPDATE, `properties/${cleanPropId}`);
+  }
+
+  async function stageEdit(batch: import('firebase/firestore').Transaction, current: Partial<PropertyComplex>) {
     const structure: PropertyStructureInput = params.structure ?? { phases: [], buildings: [] };
     const effectiveDealModes = patch.dealModes ?? current.dealModes ?? ['rent_long'];
     const effectiveClass = patch.propertyClass ?? current.propertyClass ?? 'condo';
@@ -2593,10 +2608,14 @@ export async function updatePropertyComplex(params: {
     if (units && units.length > 0) await stageResaleUnits(batch, cleanPropId, uid, resaleRows);
 
     batch.update(doc(db, 'properties', cleanPropId), updateBody);
-    await batch.commit();
-  } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, `properties/${cleanPropId}`);
   }
+}
+
+function sameRevision(expected: unknown, actual: unknown) {
+  if (expected == null || actual == null) return expected == null && actual == null;
+  if (typeof expected !== 'object' || typeof actual !== 'object') return expected === actual;
+  return 'seconds' in expected && 'seconds' in actual && 'nanoseconds' in expected && 'nanoseconds' in actual &&
+    expected.seconds === actual.seconds && expected.nanoseconds === actual.nanoseconds;
 }
 
 function isValidIdFormat(id: string): boolean {

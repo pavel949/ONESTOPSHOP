@@ -150,6 +150,7 @@ interface RealEstateHubProps {
     structure?: import('../services/propertyStructure').PropertyStructureInput;
   }) => Promise<void>;
   onUpdateComplex?: (params: {
+    expectedUpdatedAt: PropertyComplex['updatedAt'] | null;
     propertyId: string;
     patch: Partial<Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'rating' | 'image'>>;
     units?: StudioUnitDraft[];
@@ -1212,13 +1213,7 @@ export default function RealEstateHub({
                   structure, initialUnit: units[0],
                 });
               }}
-              onUpdateComplex={
-                onUpdateComplex
-                  ? async ({ propertyId, patch, units, structure }) => {
-                      await onUpdateComplex({ propertyId, patch, units, structure });
-                    }
-                  : undefined
-              }
+              onUpdateComplex={onUpdateComplex}
             />
           )}
         </AnimatePresence>
@@ -3252,13 +3247,7 @@ export default function RealEstateHub({
                 structure, initialUnit: units[0],
               });
             }}
-            onUpdateComplex={
-              onUpdateComplex
-                ? async ({ propertyId, patch, units, structure }) => {
-                    await onUpdateComplex({ propertyId, patch, units, structure });
-                  }
-                : undefined
-            }
+            onUpdateComplex={onUpdateComplex}
           />
         )}
       </AnimatePresence>

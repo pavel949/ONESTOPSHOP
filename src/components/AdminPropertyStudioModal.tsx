@@ -130,6 +130,7 @@ interface AdminPropertyStudioModalProps {
     structure: { phases: PhaseDraft[]; buildings: BuildingDraft[] };
   }) => Promise<void>;
   onUpdateComplex?: (params: {
+    expectedUpdatedAt: PropertyComplex['updatedAt'] | null;
     propertyId: string;
     patch: Partial<Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'rating' | 'image'>>;
     units: StudioUnitDraft[];
@@ -1452,6 +1453,7 @@ export default function AdminPropertyStudioModal({
       if (isEditMode && initialComplex && onUpdateComplex) {
         await onUpdateComplex({
           propertyId: initialComplex.id,
+          expectedUpdatedAt: initialComplex.updatedAt ?? null,
           patch: complexPayload,
           units: normalizedUnits,
           structure: { phases, buildings },
@@ -1487,7 +1489,9 @@ export default function AdminPropertyStudioModal({
       }, 1350);
     } catch (err: unknown) {
       setFormError(
-        err instanceof Error ? err.message : 'Failed to save property listing. Please review inputs.'
+        err instanceof Error && err.message === 'property_edit_conflict'
+          ? t('Объект изменился после открытия. Скопируйте свои правки и обновите страницу. Изменения не сохранены.', 'This listing changed while you were editing. Copy your changes and reload the page. Nothing was saved.')
+          : err instanceof Error ? err.message : 'Failed to save property listing. Please review inputs.'
       );
     } finally {
       submitLock.current = false;
@@ -3722,7 +3726,7 @@ export default function AdminPropertyStudioModal({
                           onClick={importBulkPhotos}
                           className="px-3 py-2 bg-brand text-white font-semibold rounded-lg cursor-pointer self-stretch"
                         >
-                          {t('Загрузить фото', 'Import')}
+                          {t('Добавить по ссылкам', 'Import URLs')}
                         </button>
                       </div>
                     </div>

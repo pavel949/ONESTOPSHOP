@@ -13,7 +13,8 @@ import {
   query,
   serverTimestamp,
   writeBatch,
-  type WriteBatch,
+  type DocumentReference,
+  type SetOptions,
 } from 'firebase/firestore';
 import { db, OperationType, handleFirestoreError } from '../firebase';
 import {
@@ -53,9 +54,16 @@ async function structureRows(propertyId: string, part: 'phases' | 'buildings' | 
   }
 }
 
+// Both a creation batch and an edit transaction can stage these operations.
+type StructureWriter = {
+  set(ref: DocumentReference, data: Record<string, unknown>, options?: SetOptions): void;
+  update(ref: DocumentReference, data: Record<string, unknown>): void;
+  delete(ref: DocumentReference): void;
+};
+
 /** Writes phases and buildings; ids that vanished from the draft are deleted. */
 export async function stageStructure(
-  batch: WriteBatch,
+  batch: StructureWriter,
   propertyId: string,
   ownerId: string,
   input: PropertyStructureInput,
@@ -111,7 +119,7 @@ export async function stageStructure(
  * Written for every unit type that carries a resale offer and a unit code.
  */
 export async function stageResaleUnits(
-  batch: WriteBatch,
+  batch: StructureWriter,
   propertyId: string,
   ownerId: string,
   rows: ResaleRow[],

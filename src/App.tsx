@@ -1110,6 +1110,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   };
 
   const handleUpdateComplex = async (params: {
+    expectedUpdatedAt: PropertyComplex['updatedAt'] | null;
     propertyId: string;
     patch: Partial<
       Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'rating' | 'image'>
