@@ -537,6 +537,7 @@ for (const [source, kind, quantity, durationUnit, amountUsd, expectedFee] of [
           id: unit.id,
           propertyId: listing.id,
           name: 'Test unit',
+          availableFrom: 'Available Now',
           ownerId,
           pricePerNight: 50,
           pricePerMonth: 1000,

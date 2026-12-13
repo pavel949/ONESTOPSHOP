@@ -1,3 +1,4 @@
+import {useShelf} from './Shelf';
 import { hitCriteria, nextDay } from '../domain/heroNavigation';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -135,12 +136,13 @@ export default function FirstScreenConcierge({
     [searchSources, destId]
   );
   const buyCount = buy.areas.length + buy.kinds.length + buy.homeTypes.length + buy.priceBands.length + (buy.installment ? 1 : 0);
+  const shelf=useShelf();
   const federated = useMemo(
     () =>
       searchSources
-        ? federatedSearch(query, searchSources, { destinationId: destId, isRu: lang === 'ru', guests, buy: marketMode === 'buy' ? buy : undefined })
+        ? federatedSearch(query, {...searchSources,shelfText:shelf.text}, { destinationId: destId, isRu: lang === 'ru', guests, buy: marketMode === 'buy' ? buy : undefined })
         : null,
-    [query, searchSources, destId, lang, guests, marketMode, buy]
+    [query, searchSources, destId, lang, guests, marketMode, buy,shelf.text]
   );
 
   const mode = rentalIntent(checkInDate, checkOutDate, federated?.groups.rentals || []);

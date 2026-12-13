@@ -1,0 +1,48 @@
+remarket65:PASS services empty
+remarket65:PASS experiences empty
+remarket65:PASS stays empty
+remarket65:PASS investments empty
+remarket65:PASS services published
+remarket65:PASS category, subcategory, type, saved, area, date and price services
+remarket65:PASS search and eight widths services
+remarket65:PASS partner navigation services
+remarket65:PASS experiences published
+remarket65:PASS category, subcategory, type, saved, area, date and price experiences
+remarket65:PASS search and eight widths experiences
+remarket65:PASS partner navigation experiences
+remarket65:PASS stays published
+remarket65:PASS search and eight widths stays
+remarket65:PASS partner navigation stays
+remarket65:PASS investments published
+remarket65:PASS search and eight widths investments
+remarket65:PASS partner navigation investments
+remarket65:PASS recommendations, popularity and AC repair path
+publog65:PASS admin vertical and shelf persist
+publog65:PASS admin creates vertical and publishes service
+publog65:PASS guest services
+publog65:PASS guest services
+publog65:PASS guest experiences
+publog65:PASS emergency assistance links and arrival services
+redir65:✔ direct rental nightly unit: lock, cancellation, refund, deposit return and commission collection (895.220806ms)
+redir65:✔ direct rental monthly unit: lock, cancellation, refund, deposit return and commission collection (62040.691367ms)
+redir65:✔ direct rental nightly stay: lock, cancellation, refund, deposit return and commission collection (866.092327ms)
+redir65:✔ direct rental monthly stay: lock, cancellation, refund, deposit return and commission collection (1168.00666ms)
+redir65:✔ direct rental weekly car: lock, cancellation, refund, deposit return and commission collection (756.101799ms)
+redir65:✔ direct rental daily charter: lock, cancellation, refund, deposit return and commission collection (1182.344173ms)
+redir65:✔ direct rental weekly charter: lock, cancellation, refund, deposit return and commission collection (902.961464ms)
+redir65:✔ direct rental mobility: lock, cancellation, refund, deposit return and commission collection (613.550469ms)
+redir65:✔ direct rental race: one confirmed hold and no double refund after deposit return (3703.196786ms)
+redir65:✔ public iCal derives only unavailable nights from server inventory, including multi-unit stays (90.364506ms)
+redir65:ℹ tests 42
+redir65:ℹ pass 42
+redir65:ℹ fail 0
+sync65:✔ calendar preview, repeat, conflicting edit, empty response and external feed privacy (6876.946255ms)
+sync65:ℹ tests 2
+sync65:ℹ pass 2
+sync65:ℹ fail 0
+domainfinal65:ℹ tests 198
+domainfinal65:ℹ pass 198
+domainfinal65:ℹ fail 0
+searchfinal65:ℹ tests 137
+searchfinal65:ℹ pass 137
+searchfinal65:ℹ fail 0

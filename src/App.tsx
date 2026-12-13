@@ -1,3 +1,4 @@
+import {ShelfProvider} from './components/Shelf';
 import { searchForNewPage } from './domain/heroNavigation';
 import { experienceVertical, saleProject, serviceOfferings, uniqueProviders } from './domain/market';
 import { pageMeta, type MetaTab } from './domain/pageMeta';
@@ -1655,12 +1656,13 @@ function AppContent() {
   }, [propertyComplexes, catalogOfferings, catalogVerticals, charters, serviceProviders, activeDestinationId, reviews]);
 
   const searchSources = useMemo<SearchSources>(() => ({
+    verticals: catalogVerticals,
     complexes: market.projects, stays: [], investments: [],
     offerings: [...market.tours, ...market.services],
     serviceIds: new Set(market.services.map(o => o.id)),
     saleIds: new Set(market.sales.map(o => o.id)),
     charters: market.fleet, providers: market.providers, situations: LIFE_SITUATIONS_CATALOG,
-  }), [market]);
+  }), [market,catalogVerticals]);
 
   const marketplaceStats = useMemo(() => {
     const {projects, sales, tours, services, providers, cars, yachts} = market;
@@ -2868,7 +2870,13 @@ function AppContent() {
         )}
 
         {/* MAIN VIEWPORT */}
-        <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 py-6 md:py-9 w-full">
+        <ShelfProvider><main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 py-6 md:py-9 w-full">
+           {['stays','services','experiences','investments','situations','transport','mobility','home'].includes(activeTab)&&(
+            <aside aria-label={t('Связь с командой','Contact the team')} className="mb-4 flex flex-wrap items-center justify-between gap-x-3 rounded-2xl bg-teal-950 px-4 text-sm text-white">
+              <a className="inline-flex items-center gap-2 min-h-11 font-medium" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)} target="_blank" rel="noopener noreferrer"><MessageCircle size={17}/>{t('Написать нам','Contact us')}</a>
+              <button type="button" className="min-h-11 underline underline-offset-4" onClick={()=>{setActiveTab('situations');setSituationCategoryFilter('emergency_24_7');window.scrollTo(0,0)}}>{t('Особые ситуации','Special assistance')} →</button>
+            </aside>
+          )}
           {/* Onboarding Wizard Modal */}
           <AnimatePresence>
             {showQuiz && (
@@ -3213,7 +3221,7 @@ function AppContent() {
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16 }}
                 >
-                  <LifeSituationsHub
+                  <LifeSituationsHub destinationId={activeDestinationId}
                     destinationName={activeDestinationName}
                     initialCategory={situationCategoryFilter}
                     isAuthenticated={isAuthenticated}
@@ -3497,7 +3505,7 @@ function AppContent() {
               <GeoKnowledgeSection destination={activeDestination} />
             )}
           </div>
-        </main>
+        </main></ShelfProvider>
 
         <SettlementBanner onOpenHub={() => setActiveTab('crm-profile')} />
 

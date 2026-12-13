@@ -1,3 +1,6 @@
+import type {CatalogVertical} from '../types';
+import {catalogServicePath,catalogTourRoot,matchesStorefront} from '../domain/storefrontSearch';
+import {servicePath,carPath,yachtPath,pathText,branch,experienceFormat,type Path} from '../domain/marketTree';
 import type {
   CatalogOffering,
   CharterListing,
@@ -29,6 +32,8 @@ export interface SearchHit {
 }
 
 export interface SearchSources {
+  verticals?: CatalogVertical[];
+  shelfText?: (scope:'services'|'experiences',path:Path)=>string;
   complexes: PropertyComplex[];
   saleIds?: Set<string>;
   serviceIds?: Set<string>;
@@ -76,8 +81,11 @@ export function federatedSearch(
   const groups: Record<MarketGroup, SearchHit[]> = { rentals: [], experiences: [], services: [], situations: [], buy: [] };
   if (q.length < 2) return { groups, totals: { rentals: 0, experiences: 0, services: 0, situations: 0, buy: 0 } };
   const inDest = (d?: string) => !opts.destinationId || !d || d === opts.destinationId;
+  const verticals=new Map(src.verticals?.map(v=>[v.id,v]));
+  const labels=(scope:'services'|'experiences',path:Path)=>[pathText(path),src.shelfText?.(scope,path)].join(' ');
   const push = (hit: Omit<SearchHit, 'score'>, rest: string) => {
-    const s = score(q, hit.title, rest);
+    const s = score(q, hit.title, rest) ||
+      ((hit.group==='services'||hit.group==='experiences') && matchesStorefront(hit.title+' '+rest,q)?1:0);
     if (s > 0) groups[hit.group].push({ ...hit, score: s });
   };
 
@@ -113,11 +121,15 @@ export function federatedSearch(
   }
   for (const o of src.offerings) {
     if (!inDest(o.destinationId)) continue;
-    const service = src.serviceIds?.has(o.id);
+    const v=verticals.get(o.verticalId);
+    if(src.verticals && !v?.isActive)continue;
+    const service = src.serviceIds?.has(o.id)??v?.group==='services';
+    const caption=service?labels('services',catalogServicePath(o,v)):v?
+      labels('experiences',[catalogTourRoot(o,v),branch(o.subcategory,o.subcategory,o.subcategory),experienceFormat(o)]):'';
     if (!service && opts.guests && o.capacity < opts.guests) continue;
     push(
       { group: service ? 'services' : 'experiences', id: o.id, title: opts.isRu && o.titleRu || o.title, subtitle: String(o.area), image: o.image, priceUsd: o.priceAmount || undefined, priceUnit: 'item' },
-      [o.area, o.verticalId, o.title, o.titleRu, o.descriptionRu, o.description, o.subcategory,
+      [caption,v?.title,v?.titleRu,o.area, o.verticalId, o.title, o.titleRu, o.descriptionRu, o.description, o.subcategory,
         o.highlights?.join(' '), o.highlightsRu?.join(' ')].join(' ')
     );
   }
@@ -126,14 +138,14 @@ export function federatedSearch(
     if (ch.category === 'yacht' && opts.guests && ch.capacity < opts.guests) continue;
     push(
       { group: ch.category === 'car' ? 'services' : 'experiences', id: ch.id, title: opts.isRu && ch.titleRu || ch.title, subtitle: `${ch.area} · ${ch.category}`, image: ch.image, priceUsd: ch.pricePerDay || undefined, priceUnit: 'day' },
-      [ch.area, ch.category, ch.title, ch.titleRu, ch.descriptionRu, ch.description, ch.specs, ch.specsRu].join(' ')
+      [ch.category==='car'?labels('services',carPath):labels('experiences',yachtPath),ch.area, ch.category, ch.title, ch.titleRu, ch.descriptionRu, ch.description, ch.specs, ch.specsRu].join(' ')
     );
   }
   for (const p of src.providers) {
     if (!inDest(p.destinationId)) continue;
     push(
       { group: 'services', id: p.id, title: opts.isRu && p.nameRu || p.name, subtitle: p.category, priceUsd: p.priceAmount || undefined, priceUnit: 'item' },
-      `${p.category} ${p.name} ${p.nameRu || ''} ${p.descriptionRu || ''} ${p.description}`
+      `${labels('services',servicePath(p))} ${p.area||''} ${p.category} ${p.name} ${p.nameRu || ''} ${p.descriptionRu || ''} ${p.description}`
     );
   }
   for (const s of src.situations) {

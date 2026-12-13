@@ -481,12 +481,9 @@ export default function InvestmentRealEstate({
   return (
     <div className="space-y-8">
       <MarketplacePageHeader
-        eyebrow={<>{destinationName} · {t('Новостройки, готовое жильё и застройщики', 'New Builds, Resale & Vetted Developers')}</>}
-        title={<>{t('Инвестиции и покупка недвижимости', 'Real Estate Sales & Yield Investments')}</>}
-        description={<>{t(
-              `Новостройки, готовое жильё и проверенные застройщики в локации ${destinationName}. Здесь можно рассчитать доходность и проверить разрешение EIA и квоту Freehold.`,
-              `Unified portfolio of developer off-plan releases, title-ready resale properties, and vetted builders in ${destinationName}. Model net rental yields, verify EIA approvals, and inspect Freehold quotas.`
-            )}</>}
+        eyebrow={destinationName}
+        title={t('Покупка недвижимости','Property for sale')}
+        description={t('Сравните новостройки, вторичное жильё и доходность.','Compare new builds, resale homes and estimated yields.')}
         actions={<>
           {canPublish && (
           <button

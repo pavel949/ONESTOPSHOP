@@ -201,7 +201,7 @@ export async function rentalQuote(db: Firestore, tx: Transaction, body: DirectIn
         check(Number.isSafeInteger(capacity) && capacity > 0, 'Unit sold out');
         const summary = listing.unitSummaries?.find((entry: DocumentData) => entry.unitId === unitId);
         check(!summary || summary.availableCount === capacity, 'Unit inventory changed');
-        check(!unit.availableFrom || unit.availableFrom <= date, 'Unit not yet available');
+        check(!unit.availableFrom || unit.availableFrom === 'Available Now' || (stayRange(unit.availableFrom, 1, 'days') && unit.availableFrom <= date), 'Unit not yet available');
         if (monthly) check(!unit.minLeaseMonths || unit.minLeaseMonths <= quantity, 'Lease too short');
       } else {
         check(

@@ -1,5 +1,8 @@
+import {destinationDay} from '../domain/destinationClock';
+import {useShelf} from './Shelf';
+import {activeFleet,catalogServicePath,matchesStorefront,sameFleetQuote,sortPrices,type ServiceSort} from '../domain/storefrontSearch';
 import {MarketTree, OfferType, Picks, useBrowse} from './MarketTree';
-import {label, carPath, pathText, serviceNode, servicePath} from '../domain/marketTree';
+import {label, primaryServices, carPath, pathText, serviceNode, servicePath} from '../domain/marketTree';
 import { useListingClosed } from '../services/useListingClosed';
 import { MobileFilters } from './MobileFilters';
 import RentalCheckout from './RentalCheckout';
@@ -46,7 +49,7 @@ import {
   UnifiedUserProfile,
 } from '../types';
 import { pickText, pickList } from '../domain/localize';
-import { matchesBilingualQuery, useLanguage } from '../i18n';
+import { useLanguage } from '../i18n';
 import GooglePlacesSearchInput from './GooglePlacesSearchInput';
 import { useCurrency } from '../currency';
 import { InstantPriceConverter } from './CurrencyConverterWidget';
@@ -280,7 +283,7 @@ export default function ServicesMarketplace({
   const [carCapacityFilter, setCarCapacityFilter] = useState<'all' | 'up_to_5' | 'mpv_6_plus'>('all');
 
   useEffect(() => {
-    setSelectedCategory(initialCategory);browse.choose([]);
+    setSelectedCategory(initialCategory);browse.choose([]);setCarCapacityFilter('all');
   }, [initialCategory]);
 
   const [targetDate, setTargetDate] = useState(
@@ -303,8 +306,7 @@ export default function ServicesMarketplace({
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>('bank_wire');
   const [checkoutReady, setCheckoutReady] = useState(false);
   const checkoutLock = React.useRef(false);
-  const now = new Date();
-  const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const today=destinationDay(destinationId);
   const [promoCode, setPromoCode] = useState('');
   const [submittingPayment, setSubmittingPayment] = useState(false);
 
@@ -357,6 +359,10 @@ export default function ServicesMarketplace({
       ? taxonomies.serviceCategories
       : DEFAULT_TAXONOMIES_REGISTRY.serviceCategories;
 
+  const shelf=useShelf();
+  const verticalById=new Map(catalogVerticals.map(v=>[v.id,v]));
+  const offeringPath=(row:CatalogOffering)=>catalogServicePath(row,verticalById.get(row.verticalId));
+  const [sortBy,setSortBy]=useState<ServiceSort>('featured');
   const scopedOfferings = serviceOfferings(catalogOfferings, catalogVerticals, destinationId);
 
   const matchesOfferingFilter = (o:CatalogOffering) => {
@@ -371,34 +377,36 @@ export default function ServicesMarketplace({
 
   const scopedProviders = uniqueProviders(providers, scopedOfferings, destinationId);
   const [quickDate,setQuickDate]=useState('');
-  const localCars=carCharters.filter(c=>c.category==='car'&&c.destinationId===destinationId);
-  const browse=useBrowse(JSON.stringify(['services',destinationId,profile?.userId]),[...scopedProviders,...scopedOfferings,...localCars],quickDate,setQuickDate,true);
+  const localCars=activeFleet(carCharters,destinationId,'car');
+  const browse=useBrowse(JSON.stringify(['services',destinationId,profile?.userId]),[...scopedProviders,...scopedOfferings,...localCars],quickDate,setQuickDate,today,true);
   const areaFilter=browse.near||'All';
-  const paths=[...scopedProviders.map(servicePath),...scopedOfferings.map(servicePath),...localCars.map(()=>carPath)];
+  const paths=[...scopedProviders.map(servicePath),...scopedOfferings.map(offeringPath),...localCars.map(()=>carPath)];
   const areaOptions = Array.from(
     new Set([
       ...scopedProviders.map(p => p.area?.trim() || '').filter(Boolean),
-      ...scopedOfferings.map((o) => o.area).filter(Boolean),
-      ...carCharters.filter((c) => c.destinationId === destinationId && c.category === 'car').map((c) => c.area).filter(Boolean),
+      ...scopedOfferings.map(o=>o.area?.trim()).filter(Boolean),
+      ...localCars.map(c=>c.area?.trim()).filter(Boolean),
     ])
   );
   const effectiveAreaFilter = areaOptions.includes(areaFilter) ? areaFilter : 'All';
 
 
-  const filteredOfferings = scopedOfferings.filter((o) => {
-    if(!browse.matches(o,servicePath(o)))return false;
+  const filteredOfferings = sortPrices(scopedOfferings.filter((o) => {
+    if(carCapacityFilter!=='all')return false;
+    if(effectiveAreaFilter!=='All' && o.area?.trim()!==effectiveAreaFilter)return false;
+    if(!browse.matches(o,offeringPath(o)))return false;
     if (!matchesOfferingFilter(o)) return false;
     if (teamFilter === 'inhouse' && !o.managedByInHouseTeam) return false;
     if (teamFilter === 'partner' && o.managedByInHouseTeam) return false;
     if (billingFilter === 'monthly' && o.pricingUnit !== 'monthly') return false;
     if (billingFilter === 'one_off' && o.pricingUnit === 'monthly') return false;
-    if (effectiveAreaFilter !== 'All' && o.area !== effectiveAreaFilter) return false;
+
     if (q) {
-      const hay = `${pathText(servicePath(o))} ${o.title} ${o.titleRu || ''} ${o.descriptionRu || ''} ${o.highlightsRu?.join(' ') || ''} ${o.description} ${o.subcategory} ${o.area} ${o.highlights?.join(' ') || ''}`.toLowerCase();
-      if (!matchesBilingualQuery(hay, q)) return false;
+      const hay = `${shelf.text('services',offeringPath(o))} ${pathText(offeringPath(o))} ${o.title} ${o.titleRu || ''} ${o.descriptionRu || ''} ${o.highlightsRu?.join(' ') || ''} ${o.description} ${o.subcategory} ${o.area} ${o.highlights?.join(' ') || ''}`.toLowerCase();
+      if (!matchesStorefront(hay, q,verticalById.get(o.verticalId))) return false;
     }
     return true;
-  });
+  }),sortBy);
 
 
   // Recheck the open order against current data, not just the card that opened it.
@@ -426,10 +434,12 @@ export default function ServicesMarketplace({
     }
   }, [direct, canSubmitDirect, canSubmitPlatform, submittedReference, submittingPayment]);
 
-  const filteredProviders = scopedProviders.filter((prov) => {
+  const filteredProviders = sortPrices(scopedProviders.filter((prov) => {
+    if(carCapacityFilter!=='all')return false;
+    if(effectiveAreaFilter!=='All' && prov.area?.trim()!==effectiveAreaFilter)return false;
     if(!browse.matches(prov,servicePath(prov)))return false;
     if (teamFilter === 'inhouse') return false;
-    if (effectiveAreaFilter !== 'All' && prov.area?.trim() !== effectiveAreaFilter) return false;
+
     const isMonthlyProvider =
       /(?:^|[^\p{L}])(?:mo|months?|monthly|мес|месяц|ежемесячно)(?!\p{L})/iu.test(prov.priceRate || '');
     if (billingFilter === 'monthly' && !isMonthlyProvider) return false;
@@ -446,35 +456,33 @@ export default function ServicesMarketplace({
 
     if (q) {
       const catMeta = canonicalServiceCategories.find((c) => c.id === prov.category);
-      const hay = `${pathText(servicePath(prov))} ${prov.name} ${prov.area || ''} ${prov.nameRu || ''} ${prov.descriptionRu || ''} ${prov.description} ${enumLabel(prov.category, t)} ${catMeta?.labelRu || ''} ${catMeta?.labelEn || ''}`.toLowerCase();
-      if (!matchesBilingualQuery(hay, q)) return false;
+      const hay = `${shelf.text('services',servicePath(prov))} ${pathText(servicePath(prov))} ${prov.name} ${prov.area || ''} ${prov.nameRu || ''} ${prov.descriptionRu || ''} ${prov.description} ${enumLabel(prov.category, t)} ${catMeta?.labelRu || ''} ${catMeta?.labelEn || ''}`.toLowerCase();
+      if (!matchesStorefront(hay, q)) return false;
     }
     return true;
-  });
+  }),sortBy);
 
-  const hasInventory = scopedProviders.length > 0 || scopedOfferings.length > 0 || carCharters.some(c => c.destinationId === destinationId && c.category === "car");
-  const scopedCars = carCharters.filter((c) => {
+  const hasInventory = scopedProviders.length > 0 || scopedOfferings.length > 0 || localCars.length>0;
+  const scopedCars = sortPrices(localCars.filter((c) => {
+    if(effectiveAreaFilter!=='All' && c.area?.trim()!==effectiveAreaFilter)return false;
     if(!browse.matches(c,carPath))return false;
     if (c.destinationId !== destinationId || c.category !== 'car') return false;
     if (teamFilter === 'inhouse' || billingFilter === 'monthly') return false;
-    if (effectiveAreaFilter !== 'All' && c.area !== effectiveAreaFilter) {
-      return false;
-    }
     if (carCapacityFilter === 'up_to_5' && c.capacity > 5) return false;
     if (carCapacityFilter === 'mpv_6_plus' && c.capacity < 6) return false;
     if (q) {
-      const hay = `${c.title} ${c.titleRu || ''} ${c.descriptionRu || ''} ${c.specs} ${c.specsRu || ''} ${c.description} ${c.area}`.toLowerCase();
-      if (!matchesBilingualQuery(hay, q)) return false;
+      const hay = `${shelf.text('services',carPath)} ${pathText(carPath)} ${c.title} ${c.titleRu || ''} ${c.descriptionRu || ''} ${c.specs} ${c.specsRu || ''} ${c.description} ${c.area}`.toLowerCase();
+      if (!matchesStorefront(hay, q)) return false;
     }
     return true;
-  });
+  }),sortBy);
 
   const showCarsSection =
     selectedCategory === 'All' ||
     selectedCategory === 'group:auto_rental' ||
     selectedCategory === 'auto_rental';
 
-  const hasActiveFilters = browse.count>0 ||
+  const hasActiveFilters = browse.count>0 || sortBy!=='featured' ||
     selectedCategory !== 'All' ||
     Boolean(q) ||
     teamFilter !== 'all' ||
@@ -483,7 +491,7 @@ export default function ServicesMarketplace({
     carCapacityFilter !== 'all';
 
   const resetFilters = () => {
-    browse.reset();
+    browse.reset();setSortBy('featured');
     setSelectedCategory('All');
     setSearchQuery('');
     setTeamFilter('all');
@@ -499,7 +507,7 @@ export default function ServicesMarketplace({
     }
     setBookingForOffering(null);
     setBookingForCar(null);
-    if(quickDate)setTargetDate(quickDate);
+    setTargetDate(quickDate || new Date(Date.parse(today)+3*86400000).toISOString().slice(0,10));
     setBookingForProvider(provider);
     setOrderNotes('');
     setPromoCode('');
@@ -515,7 +523,7 @@ export default function ServicesMarketplace({
     }
     setBookingForProvider(null);
     setBookingForCar(null);
-    if(quickDate)setTargetDate(quickDate);
+    setTargetDate(quickDate || new Date(Date.parse(today)+3*86400000).toISOString().slice(0,10));
     setBookingForOffering(offering);
     setOrderNotes('');
     setPromoCode('');
@@ -531,7 +539,7 @@ export default function ServicesMarketplace({
     }
     setBookingForProvider(null);
     setBookingForOffering(null);
-    if(quickDate)setTargetDate(quickDate);
+    setTargetDate(quickDate || new Date(Date.parse(today)+3*86400000).toISOString().slice(0,10));
     setBookingForCar(car);
     setCarRentalDays(3);
     setOrderNotes('');
@@ -570,6 +578,10 @@ export default function ServicesMarketplace({
   const handleConfirmBooking = async () => {
     setBookingError(null);
     if (closed || !canSubmitPlatform || checkoutLock.current || submittingPayment || !checkoutReady || loading) return;
+    if (bookingForCar && !sameFleetQuote(bookingForCar,localCars)){
+      setBookingError(t('Автомобиль или тариф изменился. Выберите автомобиль заново.','Availability or pricing changed. Select the vehicle again.'));
+      return;
+    }
     if (bookingForCar && (!Number.isInteger(carRentalDays) || carRentalDays < 1 || carRentalDays > 60)) {
       setBookingError(t('Укажите от 1 до 60 полных дней.', 'Enter 1 to 60 whole days.'));
       return;
@@ -844,11 +856,11 @@ export default function ServicesMarketplace({
               className="w-full min-h-11 pl-8 pr-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A] placeholder-[#8A929A] focus:outline-none focus:border-[#0F4C4C]"
             />
           </div>
-          <MarketTree paths={paths} trail={browse.trail} choose={trail=>{
+          <MarketTree scope="services" paths={paths} roots={primaryServices.filter(r=>paths.some(p=>p[0].id===r.id))} trail={browse.trail} choose={trail=>{
             setSelectedCategory('All');browse.choose(trail);setCarCapacityFilter('all');
           }}/>
           <MobileFilters quick={browse.quick}
-            activeCount={browse.count+[selectedCategory !== 'All', teamFilter !== 'all', billingFilter !== 'all',
+            activeCount={browse.count+[sortBy!=='featured',selectedCategory !== 'All', teamFilter !== 'all', billingFilter !== 'all',
               carCapacityFilter !== 'all'].filter(Boolean).length}
             resultCount={filteredOfferings.length + filteredProviders.length + (showCarsSection ? scopedCars.length : 0)}
             onClear={resetFilters}
@@ -857,6 +869,17 @@ export default function ServicesMarketplace({
           <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-3.5 shadow-[0_2px_12px_rgba(20,23,26,0.03)] space-y-2.5 text-xs">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
 
+              <select aria-label={t('Сортировка','Sort by')} value={sortBy}
+                onChange={e=>setSortBy(e.target.value as ServiceSort)} className="min-w-0 rounded-xl border px-3 py-2 bg-[#FAF8F4]">
+                <option value="featured">{t('По умолчанию','Default order')}</option>
+                <option value="price_asc">{t('В каждом разделе · дешевле','Each section · lower prices first')}</option>
+                <option value="price_desc">{t('В каждом разделе · дороже','Each section · higher prices first')}</option>
+              </select>
+              <label className="flex items-center gap-2 px-3 py-2 bg-[#FAF8F4] rounded-xl border">
+                {t('Дата услуги','Service date')}
+                <input className="min-w-0 flex-1" type="date" min={today} value={quickDate}
+                  onChange={e=>setQuickDate(e.target.value)}/>
+              </label>
               <select
                 aria-label={t('Исполнитель', 'Execution team')}
                 value={teamFilter}
@@ -903,7 +926,7 @@ export default function ServicesMarketplace({
                 {effectiveAreaFilter !== 'All' && scopedProviders.some(p => !p.area?.trim()) && (
                   <span>{t('Услуги без указанного района скрыты.', 'Services without a district are hidden.')}</span>
                 )}
-                {showCarsSection && (!browse.trail.length||browse.trail[0]==="cars") && carCharters.some(c=>c.destinationId===destinationId && c.category==="car") && (
+                {showCarsSection && (!browse.trail.length||browse.trail[0]==="cars") && localCars.length>0 && (
                   <select
                     aria-label={t('Вместимость авто', 'Vehicle seats')}
                     value={carCapacityFilter}

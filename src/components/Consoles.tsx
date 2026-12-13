@@ -1,3 +1,6 @@
+import {ShelfEditor,VerticalEditor} from './Shelf';
+import HostBoard from './HostBoard';
+import {hostBookings,hostEvent,type HostEvent,type HostProperty} from '../domain/HostSchedule';
 import {stayRange} from '../domain/realEstate';
 import {services as serviceTypes,formats,label} from '../domain/marketTree';
 import {OfferType} from './MarketTree';
@@ -320,11 +323,20 @@ export default function Consoles({
   const [expModalOpen, setExpModalOpen] = useState(false);
   const [savingExp, setSavingExp] = useState(false);
   const [expFormMsg, setExpFormMsg] = useState<string | null>(null);
-  const expDraft = usePublisherDraft([currentUid,activeDestinationId,'tour'],{...emptyExperience,image:'',offerType:''});
+  const [catalogService,setCatalogService]=useState(false);
+  const catalogServices=catalogVerticals.filter(v=>v.isActive&&v.group==='services');
+  const catalogDraft=usePublisherDraft([currentUid,activeDestinationId,'catalogService'],{...emptyExperience,image:'',offerType:''});
+  const tourDraft = usePublisherDraft([currentUid,activeDestinationId,'tour'],{...emptyExperience,image:'',offerType:''});
+  const expDraft=catalogService?catalogDraft:tourDraft;
+  const catalogButton=onCreateOffering&&catalogServices.length>0&&<button
+    type="button" disabled={serviceDraft.busy||savingService} className="my-2 min-h-11 rounded-xl border border-teal-900/20 px-3 text-sm text-teal-900"
+    onClick={()=>{setServiceModalOpen(false);setCatalogService(true);setExpError('');setExpFormMsg(null);setExpModalOpen(true)}}>
+    {t('Добавить услугу из каталога','List a catalog service')}
+  </button>;
   const {value:serviceForm,update:setServiceForm}=serviceDraft;
   const {value:expForm,update:setExpForm}=expDraft;
   const [expError, setExpError] = useState('');
-  const experienceOptions = availableExperiences(catalogVerticals);
+  const experienceOptions = catalogService?catalogServices:availableExperiences(catalogVerticals);
   const selectedExperience = experienceOptions.find(v => v.id === expForm.verticalId);
   const subcategories = experienceCategories(selectedExperience);
 
@@ -392,9 +404,7 @@ export default function Consoles({
     }
   }, [activeRole]);
 
-  const ownerStays = isAdmin
-    ? stays
-    : stays.filter((s) => Boolean(currentUid && s.ownerId === currentUid));
+  const ownerStays = stays.filter(s=>s.destinationId===activeDestinationId&&(isAdmin||Boolean(currentUid&&s.ownerId===currentUid)));
 
   const primaryStay =
     ownerStays.find((s) => s.id === selectedStayId) || ownerStays[0] || null;
@@ -402,12 +412,26 @@ export default function Consoles({
   const [arrival,setArrival]=useState('');
   const [propertyQuery,setPropertyQuery]=useState('');
   const rentals=propertyComplexes.filter(p=>p.destinationId===activeDestinationId&&(isAdmin||p.ownerId===currentUid)&&p.dealModes?.some(mode=>mode.startsWith('rent_')));
-  const ownerBookings=bookings.filter(b=>!b.directOrderId && b.destinationId===activeDestinationId &&
-    (isAdmin||Boolean(currentUid&&b.stayOwnerId===currentUid)) &&
-    (b.verticalKey==='short_term_rental'||b.verticalKey==='long_term_rental'||(!b.verticalKey&&[...ownerStays,...rentals].some(p=>p.id===b.stayId))))
-    .sort((a,b)=>a.checkInDate.localeCompare(b.checkInDate));
-  const arrivals=ownerBookings.filter(b=>!arrival||b.checkInDate===arrival);
-
+  const hostProperties=[...new Map<string,HostProperty>([...ownerStays,...rentals].map(p=>[p.id,p])).values()];
+  const journal=hostBookings(bookings,hostProperties,activeDestinationId,isAdmin,currentUid);
+  const ownerBookings=journal.filter(b=>!b.directOrderId);
+  const [event,setEvent]=useState<HostEvent>('arrival');
+  const [propertyId,setPropertyId]=useState('');
+  const [channel,setChannel]=useState('');
+  const [confirmedOnly,setConfirmedOnly]=useState(false);
+  const [directOpen,setDirectOpen]=useState(false);
+  React.useEffect(()=>{
+    setArrival('');setPropertyId('');setChannel('');setConfirmedOnly(false);setDirectOpen(false);
+  },[activeDestinationId,currentUid]);
+  const arrivals=journal.filter(b=>(!propertyId||propertyId===b.stayId)&&
+    (!channel||(channel==='direct')===!!b.directOrderId)&&
+    (!confirmedOnly||!['pending','cancelled'].includes(b.status))&&
+    (!arrival||hostEvent(b,arrival,event)));
+  const showBookings=(date:string,kind:HostEvent,id?:string)=>{
+    setEvent(kind);setArrival(date);setPropertyId(id||'');setChannel('');
+    setConfirmedOnly(!!date&&!id);
+    requestAnimationFrame(()=>document.getElementById('host-journal')?.scrollIntoView());
+  };
 
   const commitments = bookingCommitments(ownerBookings);
   const providerTickets = isAdmin
@@ -787,6 +811,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     <button
                       type="button"
                       onClick={() => {
+                        setCatalogService(false);
                         setExpFormMsg(null);
                         setExpError('');
                         setExpModalOpen(true);
@@ -824,14 +849,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
               <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
                 <span className="text-xs text-[#5E666E] block">{t('Объекты в управлении', 'Managed stays')}</span>
                 <span className="text-2xl font-display font-bold text-[#14171A] font-mono tabular-nums mt-1 block">
-                  {new Set([...ownerStays.filter(s=>s.destinationId===activeDestinationId),...rentals].map(p=>p.id)).size}
+                  {hostProperties.length}
                 </span>
                 <p className="text-xs text-[#5E666E] mt-1 truncate">
-                  {primaryStay ? `${primaryStay.title} · ${primaryStay.area}` : t('Опубликуйте объект для управления', 'Publish a residence in Stays to manage')}
+                  {hostProperties.length ? `${hostProperties[0].title} · ${hostProperties[0].area}` : t('Опубликуйте объект для управления', 'Publish a residence in Stays to manage')}
                 </p>
               </div>
               <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
-                <span className="text-xs text-[#5E666E] block">{t('Входящие бронирования', 'Incoming lease bookings')}</span>
+                <span className="text-xs text-[#5E666E] block">{t('Брони платформы', 'Platform bookings')}</span>
                 <span className="text-2xl font-display font-bold text-[#0F4C4C] font-mono tabular-nums mt-1 block">
                   {ownerBookings.length}
                 </span>
@@ -841,16 +866,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 </p>
               </div>
               <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
-                <span className="text-xs text-[#5E666E] block">{t('Включено в настройках объекта', 'Enabled in property settings')}</span>
-                <span className="text-2xl font-display font-bold text-[#14171A] font-mono tabular-nums mt-1 block">
-                  {[otaSync.airbnb, otaSync.booking, otaSync.expedia].filter(value => value === true).length} / 3
-                </span>
-                <p className="text-xs text-[#5E666E] mt-1">
-                  {otaSync.airbnb ? t('Airbnb: вкл', 'Airbnb Active') : t('Airbnb: пауза', 'Airbnb Paused')} ·{' '}
-                  {otaSync.booking ? t('Booking: вкл', 'Booking Active') : t('Booking: пауза', 'Booking Paused')}
-                </p>
+                <span className="text-xs text-slate-600">{t('Прямые брони за всё время','All direct bookings')}</span>
+                <strong className="block text-2xl my-1">{journal.length-ownerBookings.length}</strong>
+                <button type="button" className="text-xs underline text-teal-900" onClick={()=>{showBookings('','arrival');setChannel('direct')}}>{t('Оплата поставщику','Supplier payments')}</button>
               </div>
             </div>
+            <div className="lg:col-span-3 min-w-0" key={activeDestinationId}><HostBoard properties={hostProperties} orders={journal} destination={activeDestinationId} show={showBookings} refresh={onRefresh}/></div>
 
             {/* Maintenance Work Orders */}
             <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 lg:col-span-2">
@@ -861,7 +882,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     <span>{t('Заявки на обслуживание', 'Maintenance Work Orders')}</span>
                   </h3>
                   <p className="text-xs text-[#5E666E] mt-0.5">
-                    Logged directly for your properties.
+                    {t('Для выбранного объекта','For the selected property')}
                   </p>
                 </div>
 
@@ -946,17 +967,17 @@ Internal statement only. Not a tax receipt or proof of transfer.
             {/* OTA Channel Sync */}
             <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4">
               <div>
-                <h3 className="text-card text-[#14171A]">{t('Синхронизация OTA-каналов', 'OTA Channel Sync')}</h3>
+                <h3 className="text-card text-[#14171A]">{t('Отметки каналов продаж', 'Channel markers')}</h3>
                 <p className="text-xs text-[#5E666E] mt-0.5">
                   {primaryStay
-                    ? `Active sync settings for ${primaryStay.title}.`
-                    : 'Select or create a residence to manage OTA sync.'}
+                    ? primaryStay.title
+                    : t('Выберите объект','Select a property')} · {t('Эти отметки не запускают синхронизацию.', 'These markers do not start synchronization.')}
                 </p>
               </div>
 
               <div className="space-y-3 pt-1">
                 {[
-                  { id: 'airbnb' as const, label: t('Синхронизация Airbnb', 'Airbnb Partner Sync'), active: otaSync.airbnb },
+                  { id: 'airbnb' as const, label: 'Airbnb', active: otaSync.airbnb },
                   { id: 'booking' as const, label: t('Канал Booking.com', 'Booking.com Channel'), active: otaSync.booking },
                   { id: 'expedia' as const, label: t('Expedia Luxury', 'Expedia Luxury'), active: otaSync.expedia },
                 ].map((ota) => (
@@ -969,7 +990,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       type="button"
                       disabled={!primaryStay}
                       onClick={() => primaryStay && onToggleOtaSync(primaryStay, ota.id)}
-                      aria-label={`Toggle ${ota.label}`}
+                      aria-label={ota.label} aria-pressed={!!ota.active}
                       className={`w-10 h-5 rounded-full p-0.5 transition-colors cursor-pointer disabled:opacity-40 ${
                         ota.active ? 'bg-[#0F4C4C]' : 'bg-[#14171A]/15'
                       }`}
@@ -1126,7 +1147,22 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   )}
                 </p>
               </div>
-              <label id="host-arrivals" className="block scroll-mt-28 my-3">{t('Дата заезда','Arrival date')} <input className="border rounded p-2" type="date" value={arrival} onChange={e=>setArrival(e.target.value)}/></label>
+              <div id="host-journal" className="flex flex-wrap items-center gap-2 scroll-mt-24 text-sm">
+                <select className="border rounded-lg p-2" aria-label={t('Событие','Event')} value={event} onChange={e=>setEvent(e.target.value as HostEvent)}>
+                  <option value="arrival">{t('Заезды','Arrivals')}</option><option value="departure">{t('Выезды','Departures')}</option><option value="night">{t('Ночёвки','Stays')}</option>
+                </select>
+                <label>{event==='arrival'?t('Дата заезда','Arrival date'):event==='departure'?t('Дата выезда','Departure date'):t('Ночь','Night')} <input className="border rounded p-2" type="date" value={arrival} onChange={e=>setArrival(e.target.value)}/></label>
+                <select className="border rounded-lg p-2 max-w-full" aria-label={t('Объект','Property')} value={propertyId} onChange={e=>setPropertyId(e.target.value)}>
+                  <option value="">{t('Все объекты','All properties')}</option>
+                  {hostProperties.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}
+                </select>
+                <select className="border rounded-lg p-2" aria-label={t('Канал','Channel')} value={channel} onChange={e=>setChannel(e.target.value)}>
+                  <option value="">{t('Все каналы','All channels')}</option><option value="direct">{t('Напрямую','Direct')}</option><option value="platform">{t('Платформа','Platform')}</option>
+                </select>
+                <label><input type="checkbox" checked={confirmedOnly} onChange={e=>setConfirmedOnly(e.target.checked)}/> {t('Только подтверждённые','Confirmed only')}</label>
+                <button className="p-2 underline" type="button" onClick={()=>showBookings('','arrival')}>{t('Сбросить','Reset')}</button>
+              </div>
+              {directOpen&&<div id="host-direct" className="scroll-mt-24 min-w-0"><button type="button" className="p-2 underline" onClick={()=>setDirectOpen(false)}>{t('Закрыть прямые заказы','Close direct orders')}</button><DirectDesk role={isAdmin?'admin':'supplier'} account={currentUid}/></div>}
               {arrivals.length === 0 ? (
                 <p className="text-xs text-[#5E666E] py-6 text-center border border-dashed border-[#14171A]/[0.1] rounded-lg">
                   {t('Нет бронирований для выбранных условий.', 'No stay bookings recorded for your properties yet.')}
@@ -1136,6 +1172,19 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   {arrivals.map((bk) => {
                     const offlineStay = ['manager_invoice','bank_wire','card','apple_pay'].includes(bk.paymentMethod);
                     const canManageBooking = isAdmin || bk.stayOwnerId === currentUid;
+                    const direct = bk as BookingRecord & {directStatus?:string;directDispute?:boolean};
+                    const state = new Map([
+                      ['requested',t('Ожидает принятия','Awaiting acceptance')],
+                      ['accepted',t('Принят, ожидает расчёта','Accepted, payment pending')],
+                      ['received',t('Поставщик подтвердил оплату','Supplier confirmed payment')],
+                      ['completed',t('Исполнено','Completed')],
+                      ['approved',t('Подтверждено гостем','Accepted by guest')],
+                      ['cancelled',t('Отменено','Cancelled')],
+                      ['refunded',t('Возврат зарегистрирован','Refund recorded')],
+                      ['pending',t('Ожидает подтверждения','Pending confirmation')],
+                      ['escrow',t('Оплачено','Paid')],
+                      ['active',t('Активно','Active')],
+                    ]);
                     return (
                       <div
                         key={bk.id}
@@ -1157,15 +1206,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                       : 'bg-[#0F4C4C]/15 text-[#0F4C4C]'
                               }`}
                             >
-                              {bk.status === 'pending'
-                                ? t('Ожидает подтверждения', 'Pending SLA')
-                                : bk.status === 'escrow'
-                                  ? t('Оплачено', 'Paid')
-                                  : bk.status}
+                              {bk.directOrderId&&direct.directDispute?t('Спор','Disputed'):state.get((bk.directOrderId&&direct.directStatus)||bk.status)??bk.status}
                             </span>
                           </div>
                           <span className="text-[#5E666E] block">
-                            {t('Гость', 'Guest')}: {bk.clientName} ({bk.clientEmail})
+                            {bk.directOrderId?t('Прямой заказ','Direct order'):t('Платформа','Platform')} · <span className="break-all">{bk.id}</span>
+                            {bk.clientName&&<span className="block">{t('Гость','Guest')} · {bk.clientName} {bk.clientEmail}</span>}
                           </span>
                           <span className="text-[#5E666E] font-mono tabular-nums block">
                             {t('Заезд', 'Start')} {bk.checkInDate} → {stayRange(bk.checkInDate,bk.durationMonths,bk.durationUnit??'months')?.end||'—'} {bk.departedAt?t('Выезд отмечен','Checked out'):bk.arrivedAt?t('Гость заехал','Checked in'):''} · {bk.durationMonths}{' '}
@@ -1182,6 +1228,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         </div>
 
                         <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[#14171A]/[0.06]">
+                          {bk.directOrderId&&<button type="button" className="p-3 bg-teal-900 text-white rounded-lg" onClick={()=>{setDirectOpen(true);requestAnimationFrame(()=>document.getElementById('host-direct')?.scrollIntoView())}}>{t('Управлять прямыми заказами','Manage direct orders')}</button>}
                           {bk.status === 'pending' && bk.calendarDecision && (
                             <span className="text-xs">{bk.calendarDecision === 'available'
                               ? t('Даты доступны. Оплата проверяется отдельно.', 'Dates available. Payment is verified separately.')
@@ -1255,12 +1302,13 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 try {
                                   const r=await fetch('/api/ledger/complete-stay',{method:'POST',headers:{...await offlineHeaders(),'Content-Type':'application/json'},body:JSON.stringify({bookingId:bk.id})});
                                   if(!r.ok) throw Error();
+                                  await onRefresh();
                                   window.alert(t('Исполнение зарегистрировано','Completion recorded'));
                                 } catch {window.alert(t('Не удалось подтвердить исполнение','Unable to confirm completion'))}
                                 finally {setBusyBookingId(null)}
                               }}>{t('Подтвердить исполнение','Mark complete')}</button>
                           )}
-                          {!offlineStay && bk.status === 'escrow' && canManageBooking && (
+                          {!bk.directOrderId && !offlineStay && bk.status === 'escrow' && canManageBooking && (
                             <button
                               type="button"
                               onClick={() => {if(window.confirm(t('Перечислить средства из эскроу?', 'Release escrow funds?')))onReleaseBookingEscrow(bk)}}
@@ -1740,6 +1788,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       <button
                         type="button"
                         onClick={() => {
+                          setCatalogService(false);
                           setExpFormMsg(null);
                           setExpError('');
                           setExpModalOpen(true);
@@ -3077,14 +3126,16 @@ Internal statement only. Not a tax receipt or proof of transfer.
               <div>
                 <h3 className="text-card text-[#14171A] flex items-center gap-2">
                   <Layers className="w-4 h-4 text-[#0F4C4C]" />
-                  <span>Registered Catalog Verticals ({catalogVerticals.length})</span>
+                  <span>{t('Вертикали каталога','Registered Catalog Verticals')} ({catalogVerticals.length})</span>
                 </h3>
                 <p className="text-xs text-[#5E666E] mt-0.5">
-                  Every active vertical automatically drives tabs, filters, and submission schemas across Experiences and Services.
+                  {t('Витрина показывает опубликованные предложения выбранного региона.','Storefronts show published listings in the selected region.')}
                 </p>
               </div>
 
               <div className="space-y-3">
+                {isAdmin&&<ShelfEditor/>}
+                {catalogButton}
                 {catalogVerticals.map((v) => {
                   const count = catalogOfferings.filter((o) => o.verticalId === v.id).length;
                   return (
@@ -3104,20 +3155,25 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         {isAdmin && onUpsertVertical && (
                           <button
                             type="button"
-                            onClick={() => void onUpsertVertical({ ...v, isActive: !v.isActive })}
+                            onClick={async () => {
+                              if(v.isActive&&count&&!window.confirm(t('Скрыть предложения этой вертикали?','Hide this vertical’s offers?')))return;
+                              try{await onUpsertVertical({ ...v, isActive: !v.isActive })}
+                              catch{window.alert(t('Обновите каталог и повторите попытку','Refresh the catalog and retry'))}
+                            }}
                             className={`px-3 py-1 rounded font-semibold cursor-pointer ${
                               v.isActive
                                 ? 'bg-emerald-500/15 text-[#157F56]'
                                 : 'bg-[#14171A]/10 text-[#5E666E]'
                             }`}
                           >
-                            {v.isActive ? 'Active' : 'Paused'}
+                            {v.isActive ? t('Приостановить','Pause') : t('Активировать','Activate')}
                           </button>
                         )}
                       </div>
                       <p className="text-[#5E666E]">{v.description}</p>
+                      {isAdmin&&onUpsertVertical&&<VerticalEditor v={v} save={onUpsertVertical}/>}
                       <div className="text-[11px] text-[#0F4C4C]">
-                        Tracks: {v.subcategories.join(' · ')}
+                        {t('Подкатегории','Subcategories')} · {v.subcategories.join(' · ')}
                       </div>
                     </div>
                   );
@@ -3127,7 +3183,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
 
             <div className="lg:col-span-5 bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 text-xs">
               <h3 className="text-card text-[#14171A]">
-                Launch New Catalog Vertical
+                {t('Добавить вертикаль','Launch New Catalog Vertical')}
               </h3>
               {!isAdmin ? (
                 <p className="text-[#5E666E]">
@@ -3162,6 +3218,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             ]
                           : [];
 
+                      if(catalogVerticals.some(v=>v.id===cleanSlug||v.slug===cleanSlug)||cleanSlug.length>80||newVert.title.trim().length<2||subcategories.length>15||subcategories.some(s=>s.length>60)||new Set(subcategories.map(s=>s.toLowerCase())).size!==subcategories.length){
+                        window.alert(t('Проверьте уникальность кода и подкатегорий, длину названия.','Check slug, name length and unique subcategories.'));
+                        return;
+                      }
                       await onUpsertVertical({
                         id: cleanSlug,
                         slug: cleanSlug,
@@ -3191,7 +3251,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         attributeLabel: '',
                         attributeKey: '',
                       });
-                    } finally {
+                    } catch {window.alert(t('Ошибка сохранения вертикали','Could not save vertical'))} finally {
                       setSavingVert(false);
                     }
                   }}
@@ -3296,7 +3356,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     disabled={savingVert}
                     className="w-full py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md cursor-pointer"
                   >
-                    {savingVert ? 'Publishing Vertical...' : 'Create & Activate Vertical'}
+                    {savingVert ? t('Сохранение…','Publishing Vertical...') : t('Создать и активировать','Create & Activate Vertical')}
                   </button>
                 </form>
               )}
@@ -3402,6 +3462,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   <X className="w-5 h-5" />
                 </button>
               </div>
+              {!serviceFormMsg&&!serviceDraft.review&&<div className="px-6">{catalogButton}</div>}
               {serviceFormMsg ? (
                 <div className="p-8 text-center space-y-2">
                   <CheckCircle className="w-8 h-8 text-[#157F56] mx-auto" />
@@ -3580,7 +3641,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             >
               <div className="px-6 py-4 border-b border-[#14171A]/[0.08] flex items-center justify-between">
                 <span id="publisher-title" className="font-display font-semibold text-sm text-[#14171A]">
-                  {t('Добавить впечатление', 'List experience')} · {destinationName}
+                  {catalogService?t('Услуга каталога','Catalog service'):t('Добавить впечатление', 'List experience')} · {destinationName}
                 </span>
                 <button
                   type="button"
@@ -3601,7 +3662,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   onSubmit={async (e) => {
                     e.preventDefault();
                     if (savingExp) return;
-                    const input = buildExperience(expForm, catalogVerticals, activeDestinationId, isAdmin);
+                    const input = buildExperience(expForm, catalogVerticals, activeDestinationId, isAdmin,'quick',catalogService?'services':'experiences');
                     if (!input) {
                       setExpError(t('Проверьте категорию, район и заполнение полей. Не используйте одни пробелы.',
                         'Check the category, area and required fields. Enter more than whitespace.'));
@@ -3634,7 +3695,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   </fieldset>
                   <fieldset hidden={expDraft.review} disabled={savingExp || expDraft.busy || !experienceOptions.length} className="min-w-0 space-y-3.5">
                     <div>
-                      <label htmlFor="quick-title" className="text-[#5E666E] block mb-1">{t('Название впечатления *', 'Experience Title *')}</label>
+                      <label htmlFor="quick-title" className="text-[#5E666E] block mb-1">{catalogService?t('Название услуги *','Service name *'):t('Название впечатления *', 'Experience Title *')}</label>
                       <input
                         type="text"
                         required
@@ -3720,7 +3781,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         />
                       </div>
                       <div>
-                        <label htmlFor="quick-capacity" className="text-[#5E666E] block mb-1">{t('Макс. гостей', 'Max Guests')}</label>
+                        <label htmlFor="quick-capacity" className="text-[#5E666E] block mb-1">{catalogService?t('Максимум клиентов','Max clients'):t('Макс. гостей', 'Max Guests')}</label>
                         <input
                           type="number"
                           min={1}
@@ -3734,17 +3795,17 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       </div>
                     </div>
                     <div>
-                      <label htmlFor="quick-description" className="text-[#5E666E] block mb-1">{t('Маршрут и что включено *', 'Itinerary & Inclusions *')}</label>
+                      <label htmlFor="quick-description" className="text-[#5E666E] block mb-1">{catalogService?t('Описание услуги *','Service details *'):t('Маршрут и что включено *', 'Itinerary & Inclusions *')}</label>
                       <textarea
                         rows={3}
                         required
                         maxLength={2000} id="quick-description" value={expForm.description}
                         onChange={(e) => setExpForm({ ...expForm, description: e.target.value })}
-                        placeholder={t('Что включено: капитан/экипаж, трансферы, еда и напитки...', 'What is included, captain/crew, transfers, food & drinks...')}
+                        placeholder={catalogService?t('Что входит в стоимость услуги?','What does the price include?'):t('Что включено: капитан/экипаж, трансферы, еда и напитки...', 'What is included, captain/crew, transfers, food & drinks...')}
                         className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       />
                     </div>
-                    <OfferType value={expForm.offerType} onChange={offerType=>setExpForm({...expForm,offerType})}/>
+                    {!catalogService&&<OfferType value={expForm.offerType} onChange={offerType=>setExpForm({...expForm,offerType})}/>}
                   </fieldset>
                   {!experienceOptions.length && <p role="alert">{t('Нет доступных направлений. Обратитесь к администратору.',
                     'No active categories. Contact the administrator.')}</p>}

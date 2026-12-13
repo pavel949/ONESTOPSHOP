@@ -210,6 +210,7 @@ export default function CanonicalCalendar({
 
     if (action === 'reset') {
       const cleaned = existing.filter((ov) => {
+        if (ov.id.startsWith('ical_')) return true;
         const sameScope = (ov.unitId || 'all') === (effectiveUnitId || 'all');
         const overlaps = !(ov.endDate < start || ov.startDate > end);
         return !(sameScope && overlaps);
@@ -234,7 +235,7 @@ export default function CanonicalCalendar({
           }),
     };
 
-    onChangeOverrides([...existing.slice(-29), newOv]);
+    onChangeOverrides([...existing, newOv]);
     setOverrideLabel('');
     setRangeStart(null);
     setRangeEnd(null);
@@ -654,9 +655,11 @@ export default function CanonicalCalendar({
                 </div>
                 <button
                   type="button"
-                  onClick={() =>
-                    onChangeOverrides(overridesList.filter((item) => item.id !== ov.id))
-                  }
+                  aria-label={t('Удалить правило', 'Delete rule')+' '+ov.startDate+' – '+ov.endDate}
+                  onClick={() => {
+                    if (ov.id.startsWith('ical_') && !window.confirm(t('Снять блокировку внешнего календаря?', 'Remove this external calendar block?'))) return;
+                    onChangeOverrides(overridesList.filter((item) => item.id !== ov.id));
+                  }}
                   className={isLight ? 'text-[#C53030] hover:opacity-75 cursor-pointer shrink-0' : 'text-[#C53030] hover:text-[#C53030] cursor-pointer shrink-0'}
                 >
                   <Trash2 className="w-3.5 h-3.5" />

@@ -49,7 +49,7 @@ try {
           await tap(/Юридическая помощь/);
           await tap(/Консультация юриста/);
         }else{
-          await tap(/Все категории/);
+          assert.equal(await tree.getByRole('button',{name:/Все категории/}).count(),0);
           await tap(/QA Tours/);
           await tap(/Kayak/);
           await tap(/Программа/);
@@ -118,6 +118,7 @@ try {
   batch.set(db.doc('catalogVerticals/tours58'),{id:'tours58',slug:'tours58',title:'QA Tours',group:'experiences',description:'QA',commissionRate:0.1,slaMinutes:20,subcategories:['Kayak'],attributeSchema:[],isActive:true,sortOrder:1});
   batch.set(db.doc('catalogOfferings/kayak58'),{...common,id:'kayak58',title:'Kayak QA',verticalId:'tours58',
     subcategory:'Kayak',pricingUnit:'per_person',priceAmount:45,durationLabel:'2 hours',capacity:8,highlights:[],customAttributes:{},managedByInHouseTeam:false});
+  batch.set(db.doc('serviceProviders/visa65'),{...common,id:'visa65',name:'Visa QA',category:'visa',rating:0,priceRate:'$75',priceAmount:75,verifiedBadge:false});
   batch.set(db.doc("serviceProviders/legal60"),{...common,id:"legal60",name:"Legal QA",category:"legal",rating:0,priceRate:"$75",priceAmount:75,verifiedBadge:false});
   batch.set(db.doc('properties/rental60'),{...common,id:'rental60',title:'Rental QA',propertyCode:'RENT60',
     propertyClass:'condo',dealModes:['rent_long'],ownershipType:'freehold',minPricePerNight:0,minPricePerMonth:700,

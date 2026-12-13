@@ -355,7 +355,17 @@ export function registerDirect(app: Express) {
       }
       if (op === 'create') {
         check(commissionDays(), 503);
-        return res.json(await createDirectOrder(db, user.uid, req.body, commissionDays()));
+        // Firestore may report contention at commit, after the availability read.
+        // Re-read under the same idempotency key before reporting a conflict.
+        const days=commissionDays();
+        for(let attempt=0; ;attempt++){
+          try{return res.json(await createDirectOrder(db,user.uid,req.body,days))}
+          catch(error){
+            const code=(error as {code?:number})?.code;
+            if(code!==6 && code!==10)throw error;
+            if(attempt)throw new Failure(409);
+          }
+        }
       }
       if (op === 'action') return res.json(await apply(db, user.uid, await isLedgerAdmin(user), req.body));
       const role = req.query.role;

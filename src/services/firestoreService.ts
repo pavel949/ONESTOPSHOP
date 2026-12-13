@@ -2909,12 +2909,13 @@ export async function upsertCatalogVertical(vertical: CatalogVertical): Promise<
   const verticalId = sanitizeId(vertical.id || vertical.slug);
   const slug = sanitizeId(vertical.slug || verticalId);
   try {
-    const existing = await getDoc(doc(db, 'catalogVerticals', verticalId));
+    const ref=doc(db,'catalogVerticals',verticalId);
+    const version=(vertical as CatalogVertical & {updatedAt?:{isEqual(other:unknown):boolean}}).updatedAt;
     const payload = {
       id: verticalId,
       slug,
       title: clampStr(vertical.title, 100),
-      ...(vertical.titleRu ? { titleRu: clampStr(vertical.titleRu, 120) } : {}),
+      titleRu: vertical.titleRu?.trim().slice(0,120) || '',
       group: vertical.group,
       description: clampStr(vertical.description, 600, 'Extensible platform vertical'),
       ...(vertical.descriptionRu
@@ -2932,14 +2933,18 @@ export async function upsertCatalogVertical(vertical: CatalogVertical): Promise<
       updatedAt: serverTimestamp(),
     };
 
-    if (existing.exists()) {
-      await updateDoc(doc(db, 'catalogVerticals', verticalId), payload);
-    } else {
-      await setDoc(doc(db, 'catalogVerticals', verticalId), {
-        ...payload,
-        createdAt: serverTimestamp(),
-      });
-    }
+    await runTransaction(db,async tx=>{
+      const existing=await tx.get(ref);
+      if(existing.exists()){
+        if(!version?.isEqual(existing.get('updatedAt'))||existing.get('group')!==vertical.group
+          || existing.get('subcategories').some((key:string)=>!payload.subcategories.includes(key)))
+          throw Error('Catalog changed. Refresh before editing.');
+        tx.update(ref,payload);
+      }else{
+        if(version)throw Error('Vertical no longer exists');
+        tx.set(ref,{...payload,createdAt:serverTimestamp()});
+      }
+    });
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `catalogVerticals/${verticalId}`);
   }

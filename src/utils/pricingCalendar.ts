@@ -164,6 +164,10 @@ export function findOverrideForDate(
 ): CalendarDateOverride | null {
   if (!overrides || overrides.length === 0) return null;
 
+  // An imported booking continues to hold inventory when a host changes the nightly rate.
+  const imported = unitId && overrides.find(ov => ov.blocked && ov.unitId === unitId &&
+    ov.id?.startsWith('ical_') && ov.startDate <= iso && iso <= ov.endDate);
+  if (imported) return imported;
   let propertyWideMatch: CalendarDateOverride | null = null;
   for (let i = overrides.length - 1; i >= 0; i--) {
     const ov = overrides[i];

@@ -1,3 +1,5 @@
+import {destinationDay} from '../domain/destinationClock';
+import { arrivalSituations, matchesSituation } from '../domain/arrivalSituations';
 import React, { useEffect, useMemo, useState } from 'react';
 import MarketplacePageHeader from './MarketplacePageHeader';
 import { motion, AnimatePresence } from 'motion/react';
@@ -32,6 +34,8 @@ import {
 import { useLanguage } from '../i18n';
 import {
   ADMIN_CONTACT_EMAIL,
+  HAS_PUBLIC_CONTACT_EMAIL,
+  ADMIN_WHATSAPP_NUMBER,
   ADMIN_WHATSAPP_DISPLAY,
   buildAdminMailtoUrl,
   buildAdminWhatsAppUrl,
@@ -48,6 +52,14 @@ export interface LifeSituationCategoryMeta {
 }
 
 export const LIFE_SITUATION_CATEGORIES: LifeSituationCategoryMeta[] = [
+  {
+    id: 'arrival_everyday',
+    labelRu: 'Планирование приезда',
+    labelEn: 'Plan your arrival',
+    subtitleRu: 'Жильё на отпуск, авто, трансфер, Fast Track, вопросы въезда и первые дни',
+    subtitleEn: 'Vacation stays, car rental, transfers, Fast Track, entry advice and first days',
+    icon: Home,
+  },
   {
     id: 'family_kids',
     labelRu: 'Семья и дети',
@@ -71,14 +83,6 @@ export const LIFE_SITUATION_CATEGORIES: LifeSituationCategoryMeta[] = [
     subtitleRu: 'Визы DTV, LTR и KITAS, регистрация TM30, банк, права и спокойный старт',
     subtitleEn: 'DTV/LTR/KITAS visas, TM30 filing, local bank accounts, driver licenses & setup',
     icon: Compass,
-  },
-  {
-    id: 'arrival_everyday',
-    labelRu: 'Прилёт и быт дома',
-    labelEn: 'Arrival & Home Life',
-    subtitleRu: 'Быстрый ремонт на вилле, клининг, приёмка жилья по депозиту, авто с доставкой',
-    subtitleEn: 'Same-day AC & plumbing rescue, deep clean, deposit inspection & car delivery',
-    icon: Home,
   },
   {
     id: 'health_safety',
@@ -106,10 +110,10 @@ export const LIFE_SITUATION_CATEGORIES: LifeSituationCategoryMeta[] = [
   },
   {
     id: 'emergency_24_7',
-    labelRu: 'Экстренная помощь 24/7',
-    labelEn: 'Emergency SOS 24/7',
-    subtitleRu: 'Переводчик в больницу, юрист в полицию или аварийная бригада — выезжаем сразу',
-    subtitleEn: 'Immediate hospital liaison, police/legal dispatch & 24/7 villa engineering rescue',
+    labelRu: 'Срочная помощь',
+    labelEn: 'Urgent help',
+    subtitleRu: 'Помощь на границе, переводчик в больницу, юрист и бытовые аварии',
+    subtitleEn: 'Border assistance, medical interpreting, legal contacts and home emergencies',
     icon: AlertTriangle,
   },
 ];
@@ -141,6 +145,7 @@ interface LifeSituationItem {
 }
 
 export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
+  ...arrivalSituations,
   // 1. Семья и дети
   {
     id: 'sit_school_admission',
@@ -364,7 +369,7 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     },
   },
 
-  // 4. Прилёт и быт дома
+  // 4. Планирование приезда
   {
     id: 'sit_villa_repair',
     category: 'arrival_everyday',
@@ -397,39 +402,6 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
       serviceFilter: 'group:home_care',
     },
   },
-  {
-    id: 'sit_arrival_fasttrack',
-    category: 'arrival_everyday',
-    urgency: 'planned',
-    titleRu: 'Спокойный прилёт всей семьёй: Fast Track, минивэн и заселение',
-    titleEn: 'Stress-Free Family Arrival: Airport Fast-Track + Alphard',
-    problemRu:
-      'После долгого перелёта — паспортный контроль без очереди, встреча с табличкой, помощь с багажом и дорога до дверей виллы.',
-    problemEn:
-      'Skip 90-minute immigration lines after a long-haul flight with tarmac/gate meet-and-greet, luggage escort, and lounge MPV transfer.',
-    deliverablesRu: [
-      'Ускоренный проход паспортного контроля и помощь с визой по прилёту',
-      'Просторная машина (Toyota Alphard / Mercedes V-Class) с детскими креслами',
-      'Координация с принимающим менеджером виллы по времени заселения',
-    ],
-    deliverablesEn: [
-      'Priority immigration lane & visa-on-arrival escort',
-      'Executive MPV with chilled towels, Wi-Fi & child seats',
-      'Direct handover with your villa check-in coordinator',
-    ],
-    responseTimeRu: 'Можно заказать за 15 минут до рейса',
-    responseTimeEn: 'Tracked to flight',
-    priceGuideRu: 'от $65 трансфер / $95 VIP',
-    priceGuideEn: 'from $65 transfer / $95 VIP',
-    actionType: 'enquiry',
-    linkedMarketplace: {
-      labelRu: 'Аренда авто и трансферы',
-      labelEn: 'Auto Rental & Transfers',
-      tab: 'services',
-      serviceFilter: 'group:auto_rental',
-    },
-  },
-
   // 5. Здоровье и страховка
   {
     id: 'sit_insurance_check',
@@ -562,24 +534,24 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     id: 'sit_sos_medical_police',
     category: 'emergency_24_7',
     urgency: 'urgent',
-    titleRu: 'Срочная помощь 24/7: больница, ДТП, полиция или утеря паспорта',
-    titleEn: '24/7 Urgent Dispatch: Hospital, Traffic Accident, Police or Lost Passport',
+    titleRu: 'Больница, ДТП, полиция или утеря паспорта',
+    titleEn: 'Hospital, Traffic Accident, Police or Lost Passport',
     problemRu:
-      'В любое время суток к вам выедет дежурный координатор или юрист с переводчиком и будет рядом, пока ситуация не решится.',
+      'При угрозе жизни сначала позвоните в местную экстренную службу. У координатора можно запросить помощь переводчика или юриста.',
     problemEn:
-      'Critical incident any hour: our on-duty medical liaison or bilingual legal counsel dispatches directly to the hospital or police station.',
+      'In immediate danger call local emergency services first. You can request an interpreter or lawyer through the coordinator.',
     deliverablesRu: [
-      'Дежурный координатор ответит за 10–15 минут, круглосуточно',
+      'Уточнение доступности координатора',
       'Выезд переводчика в приёмный покой или к месту ДТП / в полицию',
       'Оформление справок для консульства и страховой компании',
     ],
     deliverablesEn: [
-      '10–15 min 24/7 emergency desk dispatch',
+      'Check coordinator availability',
       'On-site translator & counsel at ER or police station',
       'Consulate & insurer documentation coordination',
     ],
-    responseTimeRu: 'Реакция 10–15 мин 24/7',
-    responseTimeEn: '10–15 min 24/7 SOS',
+    responseTimeRu: 'По доступности',
+    responseTimeEn: 'Subject to availability',
     priceGuideRu: 'Приоритетный выезд SOS',
     priceGuideEn: 'Priority SOS dispatch',
     actionType: 'sos',
@@ -591,9 +563,9 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     titleRu: 'Ночная авария в доме или потеря ключей / заблокирован сейф',
     titleEn: 'After-Hours Villa Emergency: Leak, Power Outage or Lockout',
     problemRu:
-      'Прорвало трубу, выбило электричество, захлопнулась дверь или сломался замок — дежурная бригада приедет в любое время.',
+      'Прорвало трубу, выбило электричество, захлопнулась дверь или сломался замок — уточните возможность выезда бригады.',
     problemEn:
-      'Midnight water leak, power outage, broken smart-lock or lockout — our 24/7 island engineering team handles it immediately.',
+      'Midnight water leak, power outage, broken smart-lock or lockout — check technician availability.',
     deliverablesRu: [
       'Аварийное перекрытие воды, восстановление электричества и вскрытие замков',
       'Если жить там пока нельзя, найдём временное жильё',
@@ -604,8 +576,8 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
       'Immediate backup stay coordination if uninhabitable',
       'Timestamped photo log protecting guest liability',
     ],
-    responseTimeRu: 'Выезд 25–45 мин 24/7',
-    responseTimeEn: '25–45 min 24/7',
+    responseTimeRu: 'По доступности',
+    responseTimeEn: 'Subject to availability',
     priceGuideRu: 'Через экстренную линию SOS',
     priceGuideEn: 'Immediate SOS line',
     actionType: 'sos',
@@ -613,6 +585,7 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
 ];
 
 interface LifeSituationsHubProps {
+  destinationId?: string;
   destinationName: string;
   initialCategory?: LifeSituationCategoryId | 'all';
   isAuthenticated: boolean;
@@ -641,17 +614,21 @@ interface LifeSituationsHubProps {
 }
 
 export default function LifeSituationsHub({
+  destinationId,
   destinationName,
   initialCategory = 'all',
   isAuthenticated,
   profile,
-  userBookings = [],
+  userBookings: bookings = [],
   onRequireAuth,
   onOpenSos,
   onNavigateMarketplace,
   onCreateEnquiry,
 }: LifeSituationsHubProps) {
   const { lang, t } = useLanguage();
+  const userBookings = bookings.filter(b => b.userId === profile?.userId && b.status !== 'cancelled'
+    && b.status !== 'completed' && b.verticalKey !== 'experience_charter'
+    && (!destinationId || b.destinationId === destinationId));
   const [selectedCategory, setSelectedCategory] = useState<LifeSituationCategoryId | 'all'>(
     initialCategory
   );
@@ -667,7 +644,8 @@ export default function LifeSituationsHub({
   const [reqName, setReqName] = useState(profile?.name || '');
   const [reqEmail, setReqEmail] = useState(profile?.email || '');
   const [reqPhone, setReqPhone] = useState(profile?.phone || '');
-  const [reqDate, setReqDate] = useState(new Date().toISOString().split('T')[0]);
+  const today=destinationDay(destinationId);
+  const [reqDate, setReqDate] = useState(today);
   const [reqDetails, setReqDetails] = useState('');
   const [selectedBookingId, setSelectedBookingId] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -693,17 +671,20 @@ export default function LifeSituationsHub({
         item.titleEn,
         item.problemRu,
         item.problemEn,
+        LIFE_SITUATIONS_CATEGORY_LOOKUP[item.category].labelRu,
+        LIFE_SITUATIONS_CATEGORY_LOOKUP[item.category].labelEn,
         ...item.deliverablesRu,
         ...item.deliverablesEn,
       ]
         .join(' ')
         .toLowerCase();
-      return haystack.includes(q);
+      return matchesSituation(haystack, q);
     });
   }, [selectedCategory, urgencyFilter, searchQuery]);
 
   const openRequestModal = (item: LifeSituationItem) => {
     setActiveSituation(item);
+    setReqDate(today);
     setReqDetails('');
     setSelectedBookingId('');
     setReqError(null);
@@ -712,9 +693,9 @@ export default function LifeSituationsHub({
 
   const handleSubmitSituationRequest = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeSituation) return;
+    if (!activeSituation || submitting) return;
     setReqError(null);
-    if (!reqDetails.trim()) {
+    if (!reqDetails.trim() && !activeSituation.id.startsWith('sit_entry_')) {
       setReqError(
         t(
           'Опишите вашу ситуацию или задачу в 1–2 предложениях.',
@@ -735,12 +716,12 @@ export default function LifeSituationsHub({
         subjectTitle: `[Жизненная ситуация] ${catMeta?.titleRu || activeSituation.titleRu}`,
         situationCategory: activeSituation.category,
         urgency: activeSituation.urgency,
-        ...(selectedBookingId ? { relatedBookingId: selectedBookingId } : {}),
+        ...(userBookings.some(b=>b.id===selectedBookingId) ? { relatedBookingId: selectedBookingId } : {}),
         clientName: reqName.trim() || profile?.name || 'Guest',
         clientEmail: reqEmail.trim() || profile?.email || '',
         clientPhone: reqPhone.trim() || profile?.phone || '',
-        checkInDate: reqDate,
-        message: reqDetails.trim(),
+        ...(reqDate ? {checkInDate: reqDate} : {}),
+        message: activeSituation.id.startsWith('sit_entry_') ? activeSituation.titleRu : reqDetails.trim(),
       });
       setSentSuccess(true);
     } catch (err) {
@@ -758,22 +739,13 @@ export default function LifeSituationsHub({
 
   const activeCategoryMeta = LIFE_SITUATION_CATEGORIES.find((c) => c.id === selectedCategory);
 
-  const whatsappUrl = activeSituation
-    ? buildAdminWhatsAppUrl(
-        `Ситуация (${destinationName}): ${activeSituation.titleRu}\nДата: ${reqDate}\nКлиент: ${
-          reqName || 'Гость'
-        } (${reqPhone || reqEmail || 'без контакта'})\nДетали: ${reqDetails || 'Нужна помощь команды'}`
-      )
-    : '#';
-
-  const mailtoUrl = activeSituation
-    ? buildAdminMailtoUrl(
-        `Жизненная ситуация (${destinationName}): ${activeSituation.titleRu}`,
-        `Ситуация: ${activeSituation.titleRu}\nЛокация: ${destinationName}\nДата: ${reqDate}\nКлиент: ${
-          reqName || 'Гость'
-        }\nEmail: ${reqEmail}\nТелефон: ${reqPhone}\n\nОписание:\n${reqDetails}`
-      )
-    : '#';
+  // Never include enquiry details or client contact information in third-party URLs.
+  const contactText = t(`Нужна помощь в локации ${destinationName}.`, `I need help in ${destinationName}.`);
+  const whatsappUrl = buildAdminWhatsAppUrl(contactText);
+  const mailtoUrl = buildAdminMailtoUrl(t('Помощь','Help'),contactText);
+  const call = <a href={`tel:+${ADMIN_WHATSAPP_NUMBER}`} className="inline-flex items-center px-4 py-3 rounded-xl text-xs font-semibold bg-teal-900 text-white">
+    {t('Позвонить нам','Call us')}
+  </a>;
 
   return (
     <section className="space-y-8 text-[#14171A]" aria-label="Особые ситуации">
@@ -789,15 +761,15 @@ export default function LifeSituationsHub({
                 : activeCategoryMeta.labelEn
               : t(
                   'Особые ситуации: от семьи и праздников до экстренной помощи',
-                  'Real-Life Situations Abroad — from Family & Celebrations to 24/7 Rescue'
+                  'Planning, local services and urgent help'
                 )}</>}
         description={<>{activeCategoryMeta
               ? lang === 'ru'
                 ? activeCategoryMeta.subtitleRu
                 : activeCategoryMeta.subtitleEn
               : t(
-                  'Не нужно искать подрядчиков по чатам. Выберите ситуацию, и мы решим её с нашей командой на месте: школы и няни, праздники, визы и переезд, споры по залогу, медицина и экстренная помощь.',
-                  'Stop searching random chats. Pick your real-life situation — our local team handles school admissions, nannies, villa birthdays, DTV/LTR relocation, deposit disputes, medical care, and 24/7 SOS.'
+                  'Выберите задачу и перейдите к предложениям или оставьте запрос координатору. Сроки, цены и доступность уточняются до заказа.',
+                  'Browse offers or contact a coordinator. Confirm availability, timing and prices before ordering.'
                 )}</>}
         actions={<><button
             type="button"
@@ -805,7 +777,7 @@ export default function LifeSituationsHub({
             className="px-4 py-2.5 bg-[#C53030] hover:bg-[#A62424] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
           >
             <AlertTriangle className="w-3.5 h-3.5" />
-            <span>{t('Экстренная помощь 24/7', '24/7 Emergency SOS')}</span>
+            <span>{t('Срочная помощь', 'Urgent help')}</span>
           </button>
           <button
             type="button"
@@ -817,9 +789,18 @@ export default function LifeSituationsHub({
           </button></>}
       />
 
-      {/* Category Tiles Grid (8 clear real-life scenarios) */}
+      <aside className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-teal-50 p-4 text-teal-950">
+        <div className="max-w-xl space-y-1">
+          <h2 className="font-semibold">{t('Сложности на границе?', 'At the border?')}</h2>
+          <p className="text-xs">{t('Запросите переводчика или контакт юриста. Мы не гарантируем въезд или немедленный ответ. Не отправляйте паспорт.', 'Request interpreting or legal contacts. Admission and immediate response are not guaranteed. Do not send your passport.')}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {call}
+          <a className="p-3 rounded-xl bg-white border border-teal-900/20 text-xs font-semibold" href={buildAdminWhatsAppUrl(t('Нужна помощь с переводом на границе.', 'I need an interpreter at the border.'))} target="_blank" rel="noreferrer">WhatsApp</a>
+        </div>
+      </aside>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {LIFE_SITUUATION_CATEGORIES_SAFE_RENDER()}
+        {renderCategories()}
       </div>
 
       {/* Search & Urgency Filter Bar */}
@@ -827,7 +808,8 @@ export default function LifeSituationsHub({
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 text-[#8A929A] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
-            type="text"
+            type="search"
+            aria-label={t('Найти ситуацию', 'Find a situation')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t(
@@ -839,7 +821,7 @@ export default function LifeSituationsHub({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex bg-[#F2EFE9] p-1 rounded-xl border border-[#14171A]/[0.08] text-xs">
+          <div className="inline-flex flex-wrap bg-[#F2EFE9] p-1 rounded-xl border border-[#14171A]/[0.08] text-xs">
             {(
               [
                 { id: 'all', ru: 'Все ситуации', en: 'All Situations' },
@@ -850,6 +832,7 @@ export default function LifeSituationsHub({
             ).map((opt) => (
               <button
                 key={opt.id}
+                aria-pressed={urgencyFilter===opt.id}
                 type="button"
                 onClick={() => setUrgencyFilter(opt.id)}
                 className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer whitespace-nowrap ${
@@ -881,7 +864,7 @@ export default function LifeSituationsHub({
           <p className="text-sm font-semibold text-[#14171A]">
             {t(
               'Готового решения под этот запрос нет, но мы поможем и с нестандартной задачей.',
-              'No exact preset matched — our on-island team handles custom requests anytime.'
+              'No exact preset matched — you can send a custom request.'
             )}
           </p>
           <div className="flex flex-wrap justify-center gap-3">
@@ -901,14 +884,14 @@ export default function LifeSituationsHub({
               onClick={() =>
                 openRequestModal({
                   id: 'sit_custom',
-                  category: 'arrival_everyday',
-                  urgency: 'planned',
-                  titleRu: searchQuery || 'Своя ситуация',
-                  titleEn: searchQuery || 'Custom Situation Request',
+                  category: selectedCategory === 'all' ? 'arrival_everyday' : selectedCategory,
+                  urgency: urgencyFilter === 'all' ? 'planned' : urgencyFilter,
+                  titleRu: 'Своя ситуация',
+                  titleEn: 'Custom Situation Request',
                   problemRu: 'Нестандартная задача на месте — опишите, что нужно организовать.',
                   problemEn: 'Custom on-site coordination request.',
-                  deliverablesRu: ['Личный координатор на русском языке', 'План решения за 30 минут'],
-                  deliverablesEn: ['Dedicated bilingual coordinator', 'Action plan within 30 min'],
+                  deliverablesRu: ['Личный координатор на русском языке', 'План решения'],
+                  deliverablesEn: ['Dedicated bilingual coordinator', 'Action plan'],
                   responseTimeRu: 'Ответ за 30 мин',
                   responseTimeEn: '30 min response',
                   priceGuideRu: 'Индивидуальный расчёт',
@@ -964,7 +947,7 @@ export default function LifeSituationsHub({
 
                   <div className="bg-[#FAF8F4] border border-[#14171A]/[0.07] rounded-xl p-3.5 space-y-1.5">
                     <span className="text-[11px] font-semibold text-[#14171A] block">
-                      {t('Что делаем на месте:', 'What we handle on site:')}
+                      {t('Что можно запросить', 'What you can request')}
                     </span>
                     <ul className="space-y-1.5 text-xs text-[#424950]">
                       {(lang === 'ru' ? sit.deliverablesRu : sit.deliverablesEn).map((line) => (
@@ -1001,6 +984,7 @@ export default function LifeSituationsHub({
                       </button>
                     )}
 
+                    {sit.id === 'sit_entry_help' && call}
                     {isEmergency ? (
                       <button
                         type="button"
@@ -1008,7 +992,7 @@ export default function LifeSituationsHub({
                         className="px-4 py-2 bg-[#C53030] hover:bg-[#A62424] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                       >
                         <AlertTriangle className="w-3.5 h-3.5" />
-                        <span>{t('Вызвать SOS сейчас', 'Dispatch SOS Now')}</span>
+                        <span>{t('Открыть SOS', 'Open SOS')}</span>
                       </button>
                     ) : (
                       <button
@@ -1051,7 +1035,7 @@ export default function LifeSituationsHub({
         </div>
         <div className="flex flex-wrap gap-2 shrink-0">
           <a
-            href={buildAdminWhatsAppUrl(`Здравствуйте. Нужна помощь, локация ${destinationName}.`)}
+            href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="px-4 py-2.5 bg-[#157F56] hover:bg-[#116846] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
@@ -1064,8 +1048,8 @@ export default function LifeSituationsHub({
             onClick={() =>
               openRequestModal({
                 id: 'sit_custom_desk',
-                category: 'arrival_everyday',
-                urgency: 'planned',
+                category: selectedCategory === 'all' ? 'arrival_everyday' : selectedCategory,
+                urgency: urgencyFilter === 'all' ? 'planned' : urgencyFilter,
                 titleRu: `Индивидуальная ситуация в локации ${destinationName}`,
                 titleEn: `Custom Expat Request in ${destinationName}`,
                 problemRu: 'Расскажите, с чем нужна помощь.',
@@ -1100,6 +1084,8 @@ export default function LifeSituationsHub({
               initial={{ scale: 0.97, y: 10 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
+              role="dialog" aria-modal="true" aria-label={t(activeSituation.titleRu,activeSituation.titleEn)}
+              onKeyDown={e=>{if(e.key==='Escape'&&!submitting)setActiveSituation(null)}}
               className="bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain shadow-2xl"
             >
               <div className="px-6 py-4 bg-[#FAF8F4] border-b border-[#14171A]/[0.08] flex items-center justify-between gap-3">
@@ -1108,6 +1094,7 @@ export default function LifeSituationsHub({
                 </span>
                 <button
                   type="button"
+                  aria-label={t('Закрыть','Close')} disabled={submitting}
                   onClick={() => setActiveSituation(null)}
                   className="text-[#5E666E] hover:text-[#14171A] cursor-pointer shrink-0"
                 >
@@ -1124,8 +1111,8 @@ export default function LifeSituationsHub({
                     </p>
                     <p className="text-xs text-[#5E666E] leading-relaxed">
                       {t(
-                        `Заявка сохранена в личном кабинете, дежурный координатор уже её видит. Если срочно, напишите в WhatsApp:`,
-                        `Tracked in My Hub and routed to ${ADMIN_CONTACT_EMAIL}. Message us directly for fastest response:`
+                        'Заявка сохранена. Если вопрос срочный, свяжитесь с нами напрямую.',
+                        'Your request was saved. For urgent questions contact us directly.'
                       )}
                     </p>
                   </div>
@@ -1139,7 +1126,7 @@ export default function LifeSituationsHub({
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
                     </a>
-                    <a
+                    {HAS_PUBLIC_CONTACT_EMAIL && <a
                       href={mailtoUrl}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -1147,7 +1134,7 @@ export default function LifeSituationsHub({
                     >
                       <Mail className="w-3.5 h-3.5 text-[#0F4C4C]" />
                       <span>{ADMIN_CONTACT_EMAIL}</span>
-                    </a>
+                    </a>}
                     <button
                       type="button"
                       onClick={() => setActiveSituation(null)}
@@ -1162,7 +1149,7 @@ export default function LifeSituationsHub({
                   {reqError && (
                     <div className="p-2.5 rounded-lg bg-[#FDECEC] border border-[#C53030]/35 text-[#C53030] flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 shrink-0" />
-                      <span>{reqError}</span>
+                      <span role="alert">{reqError}</span><a className="underline" href={whatsappUrl} rel="noreferrer" target="_blank">WhatsApp</a>
                     </div>
                   )}
 
@@ -1172,24 +1159,24 @@ export default function LifeSituationsHub({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[#5E666E] block mb-1">
+                      <label htmlFor="situationName" className="text-[#5E666E] block mb-1">
                         {t('Ваше имя', 'Your name')}
                       </label>
                       <input
                         type="text"
                         required
-                        value={reqName}
+                        id="situationName" value={reqName}
                         onChange={(e) => setReqName(e.target.value)}
                         className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none focus:border-[#0F4C4C]"
                       />
                     </div>
                     <div>
-                      <label className="text-[#5E666E] block mb-1">
+                      <label htmlFor="situationDate" className="text-[#5E666E] block mb-1">
                         {t('Когда нужно', 'Target date')}
                       </label>
                       <input
-                        type="date"
-                        value={reqDate}
+                        type="date" min={today}
+                        id="situationDate" value={reqDate}
                         onChange={(e) => setReqDate(e.target.value)}
                         className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] font-mono [color-scheme:light]"
                       />
@@ -1198,30 +1185,30 @@ export default function LifeSituationsHub({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[#5E666E] block mb-1">Email</label>
+                      <label htmlFor="situationEmail" className="text-[#5E666E] block mb-1">Email</label>
                       <input
                         type="email"
                         required
-                        value={reqEmail}
+                        id="situationEmail" value={reqEmail}
                         onChange={(e) => setReqEmail(e.target.value)}
                         className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none focus:border-[#0F4C4C]"
                       />
                     </div>
                     <div>
-                      <label className="text-[#5E666E] block mb-1">
+                      <label htmlFor="situationPhone" className="text-[#5E666E] block mb-1">
                         {t('Телефон / WhatsApp', 'Phone / WhatsApp')}
                       </label>
                       <input
                         type="text"
                         placeholder="+66 ..."
-                        value={reqPhone}
+                        id="situationPhone" value={reqPhone}
                         onChange={(e) => setReqPhone(e.target.value)}
                         className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] font-mono outline-none focus:border-[#0F4C4C]"
                       />
                     </div>
                   </div>
 
-                  {userBookings.length > 0 && (
+                  {!activeSituation.id.startsWith('sit_entry_') && userBookings.length > 0 && (
                     <div>
                       <label className="text-[#5E666E] block mb-1">
                         {t('Связать с бронью жилья (по желанию)', 'Link to an active stay booking (optional)')}
@@ -1241,14 +1228,16 @@ export default function LifeSituationsHub({
                     </div>
                   )}
 
-                  <div>
-                    <label className="text-[#5E666E] block mb-1">
+                  {activeSituation.id.startsWith('sit_entry_') ?
+                    <p>{t('Для обратной связи нужны только контакты. Не передавайте данные паспорта или историю поездок.', 'Only your contact details are needed. Do not share passport details or travel history.')}</p>
+                    : <div>
+                    <label htmlFor="situationDetails" className="text-[#5E666E] block mb-1">
                       {t('Детали вашей ситуации *', 'Details of your situation *')}
                     </label>
                     <textarea
                       required
-                      rows={3}
-                      value={reqDetails}
+                      rows={3} maxLength={1000}
+                      id="situationDetails" value={reqDetails}
                       onChange={(e) => setReqDetails(e.target.value)}
                       placeholder={t(
                         'Район, возраст детей или число гостей, суть вопроса, насколько срочно',
@@ -1256,7 +1245,7 @@ export default function LifeSituationsHub({
                       )}
                       className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none focus:border-[#0F4C4C]"
                     />
-                  </div>
+                  </div>}
 
                   <button
                     type="submit"
@@ -1267,7 +1256,7 @@ export default function LifeSituationsHub({
                       ? t('Отправляем…', 'Submitting...')
                       : isAuthenticated
                         ? t('Отправить заявку', 'Send Request to Coordinator')
-                        : t('Войти через Google и отправить', 'Sign in with Google to Send')}
+                        : t('Войти и продолжить', 'Sign in to continue')}
                   </button>
                 </form>
               )}
@@ -1278,7 +1267,7 @@ export default function LifeSituationsHub({
     </section>
   );
 
-  function LIFE_SITUUATION_CATEGORIES_SAFE_RENDER() {
+  function renderCategories() {
     return LIFE_SITUATIONS_CATEGORY_ORDER.map((cat) => {
       const Icon = cat.icon;
       const isActive = selectedCategory === cat.id;
@@ -1287,6 +1276,7 @@ export default function LifeSituationsHub({
       return (
         <button
           key={cat.id}
+          aria-pressed={isActive}
           type="button"
           onClick={() => setSelectedCategory(isActive ? 'all' : cat.id)}
           className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2 ${
@@ -1301,7 +1291,7 @@ export default function LifeSituationsHub({
         >
           <div className="flex items-center justify-between">
             <Icon
-              className={`w-5 h-5 ${
+              className={`w-10 h-10 p-2 rounded-xl bg-gradient-to-br from-amber-200/30 via-teal-400/10 to-sky-200/25 ${
                 isActive ? 'text-white' : isSosCat ? 'text-[#C53030]' : 'text-[#0F4C4C]'
               }`}
               strokeWidth={1.75}

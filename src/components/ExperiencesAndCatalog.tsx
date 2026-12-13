@@ -1,5 +1,9 @@
+import {destinationDay} from '../domain/destinationClock';
+import {useShelf} from './Shelf';
+import {activeFleet,catalogTourRoot,groupMinimum,matchesStorefront,sameFleetQuote,verticalBranch} from '../domain/storefrontSearch';
+import {useListingClosed} from '../services/useListingClosed';
 import {MarketTree, OfferType, Picks, useBrowse} from './MarketTree';
-import {tourRoots,tourRoot,branch, experienceFormat, pathText, privateYacht, yachtPath, type Path} from '../domain/marketTree';
+import {branch, experienceFormat, pathText, privateYacht, yachtPath, type Path} from '../domain/marketTree';
 import { MobileFilters } from './MobileFilters';
 import { charterGrossUsd } from '../domain/checkoutPrice';
 import RentalCheckout from './RentalCheckout';
@@ -39,7 +43,7 @@ import {
 import MarketplaceMedia from './MarketplaceMedia';
 import { useCurrency } from '../currency';
 import { pickText, pickList } from '../domain/localize';
-import { matchesBilingualQuery, useLanguage } from '../i18n';
+import { useLanguage } from '../i18n';
 import GooglePlacesSearchInput from './GooglePlacesSearchInput';
 import CurrencyConverterWidget, { InstantPriceConverter } from './CurrencyConverterWidget';
 import {
@@ -306,21 +310,28 @@ export default function ExperiencesAndCatalog({
   const modalVertical =
     experienceVerticals.find((v) => v.id === newOff.verticalId);
 
+  const shelf=useShelf();
+  const today=destinationDay(destinationId);
+  const defaultDate=new Date(Date.parse(today)+2*86400000).toISOString().slice(0,10);
+  const guests=groupMinimum(minGuests,capacityFilter);
+  const verticalById=new Map<string,CatalogVertical>(experienceVerticals.map((v:CatalogVertical)=>[v.id,v] as const));
   const scopedOfferings = offerings.filter(
     (o) =>
       o.destinationId === destinationId &&
-      experienceVerticals.some((v) => v.id === o.verticalId)
+      o.approvalStatus==='approved' && verticalById.has(o.verticalId)
   );
 
-  const localYachts=charters.filter(c=>c.category==='yacht'&&c.destinationId===destinationId);
-  const browse=useBrowse(JSON.stringify(['experiences',destinationId,profile?.userId]),[...scopedOfferings,...localYachts],dateFilter,setDateFilter);
-  const configured=experienceVerticals.map(v=>branch(v.id,getVerticalTitle(v),getVerticalTitle(v)));
+  const localYachts=activeFleet(charters,destinationId,'yacht');
+  const fleetPath:Path=[verticalById.has('sea_programs')?verticalBranch(verticalById.get('sea_programs')!):yachtPath[0],yachtPath[1],yachtPath[2]];
+  const browse=useBrowse(JSON.stringify(['experiences',destinationId,profile?.userId]),[...scopedOfferings,...localYachts],dateFilter,setDateFilter,today);
+  const configured=[...experienceVerticals].sort((a,b)=>a.sortOrder-b.sortOrder).map(verticalBranch);
   const tourPath=(o:CatalogOffering):Path=>[
-    tourRoot(o.verticalId,o.subcategory,configured.find(r=>r.id===o.verticalId)??branch(o.verticalId,o.verticalId,o.verticalId)),
+    catalogTourRoot(o,verticalById.get(o.verticalId)!),
     privateYacht(o.subcategory)?yachtPath[1]:branch(o.subcategory,getSubcategoryLabel(o.subcategory),o.subcategory),
     experienceFormat(o)];
-  const roots=[...tourRoots,...configured.filter(v=>!tourRoots.some(r=>r.id===v.id))];
-  const paths=[...scopedOfferings.map(tourPath),...localYachts.map(()=>yachtPath)];
+
+  const paths=[...scopedOfferings.map(tourPath),...localYachts.map(()=>fleetPath)];
+  const roots=configured.filter(r=>paths.some(p=>p[0].id===r.id));
   const filteredOfferings = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = scopedOfferings.filter((o) => {
@@ -334,11 +345,7 @@ export default function ExperiencesAndCatalog({
       if (pricingScopeFilter === 'private_group' && o.pricingUnit === 'per_person') return false;
 
       if (dateFilter && (!busyOnDate || busyOnDate.has(inventoryResourceId(o.id)))) return false;
-      if (o.capacity < minGuests) return false;
-      if (capacityFilter === '1-2' && o.capacity < 1) return false;
-      if (capacityFilter === '3-6' && o.capacity < 3) return false;
-      if (capacityFilter === '7-12' && o.capacity < 7) return false;
-      if (capacityFilter === '12+' && o.capacity < 12) return false;
+      if (o.capacity < guests) return false;
 
       if (durationFilter !== 'all') {
         const hrs = parseDurationHours(o.durationLabel);
@@ -349,8 +356,8 @@ export default function ExperiencesAndCatalog({
       }
 
       if (q) {
-        const hay = `${pathText(tourPath(o))} ${o.title} ${o.titleRu || ''} ${o.descriptionRu || ''} ${o.highlightsRu?.join(' ') || ''} ${o.description} ${o.subcategory} ${o.area} ${o.highlights?.join(' ') || ''}`.toLowerCase();
-        if (!matchesBilingualQuery(hay, q)) return false;
+        const hay = `${shelf.text('experiences',tourPath(o))} ${pathText(tourPath(o))} ${o.title} ${o.titleRu || ''} ${o.descriptionRu || ''} ${o.highlightsRu?.join(' ') || ''} ${o.description} ${o.subcategory} ${o.area} ${o.highlights?.join(' ') || ''}`.toLowerCase();
+        if (!matchesStorefront(hay,q,verticalById.get(o.verticalId))) return false;
       }
       return true;
     });
@@ -378,18 +385,15 @@ export default function ExperiencesAndCatalog({
     // Fleet records lack guided-tour subcategories, operator and inclusion flags.
     if ((selectedSubcategory !== 'All' && !privateYacht(selectedSubcategory)) || inHouseOnly || transferOnly ||
         (durationFilter !== 'all' && durationFilter !== 'full_day')) return [];
-    const fleet = charters.filter((c) => {
-      if(!browse.matches(c,yachtPath))return false;
+    const fleet = localYachts.filter((c) => {
+      if(!browse.matches(c,fleetPath))return false;
       if (c.destinationId !== destinationId || c.category !== 'yacht') return false;
-      if (c.capacity < minGuests) return false;
-      if (capacityFilter === '3-6' && c.capacity < 3) return false;
-      if (capacityFilter === '7-12' && c.capacity < 7) return false;
-      if (capacityFilter === '12+' && c.capacity < 12) return false;
+      if (c.capacity < guests) return false;
       if (pricingScopeFilter === 'per_guest') return false;
       if (dateFilter && (!busyOnDate || busyOnDate.has(inventoryResourceId(c.id)))) return false;
       if (q) {
-        const hay = `${c.title} ${c.titleRu || ''} ${c.descriptionRu || ''} ${c.area} ${c.specs} ${c.specsRu || ''} ${c.description}`.toLowerCase();
-        if (!matchesBilingualQuery(hay, q)) return false;
+        const hay = `${shelf.text('experiences',fleetPath)} ${pathText(fleetPath)} ${c.title} ${c.titleRu || ''} ${c.descriptionRu || ''} ${c.area} ${c.specs} ${c.specsRu || ''} ${c.description}`.toLowerCase();
+        if (!matchesStorefront(hay,q)) return false;
       }
       return true;
     });
@@ -437,8 +441,19 @@ export default function ExperiencesAndCatalog({
     : bookingOffering?.pricingUnit === 'monthly' ? 12
     : bookingOffering?.pricingUnit === 'per_hour' ? 24 : 1;
 
+  const currentOffer=bookingOffering && scopedOfferings.find(o=>o.id===bookingOffering.id);
+  const quoteValid=!!(currentOffer && bookingOffering && currentOffer.ownerId===bookingOffering.ownerId &&
+    currentOffer.priceAmount===bookingOffering.priceAmount && currentOffer.pricingUnit===bookingOffering.pricingUnit &&
+    currentOffer.capacity===bookingOffering.capacity && currentOffer.verticalId===bookingOffering.verticalId);
+  const limit=mobility || bookingOffering?.pricingUnit==='per_person'?mobilityLimit:40;
+  const closed=useListingClosed(bookingCharter?.id || bookingOffering?.id,scheduledDate,
+    bookingCharter?charterDays:mobility && bookingOffering?.pricingUnit==='per_day'?quantity:1);
+  const invalidOffer=closed || !quoteValid || !Number.isInteger(quantity) || quantity<1 || quantity>limit || !scheduledDate || scheduledDate<today;
+  const invalidYacht=closed || !scheduledDate || scheduledDate<today || !bookingCharter || !sameFleetQuote(bookingCharter,localYachts) || !charterGrossUsd(bookingCharter,charterDays);
+  const bookingHint=closed?t('Даты заняты. Выберите другие даты.','Dates unavailable. Choose different dates.'):
+    t('Проверьте дату, тариф и количество. Если предложение изменилось, откройте его заново.','Check date, price and quantity. Reopen the listing if it changed.');
   const handleConfirmOfferingBooking = async () => {
-    if (!bookingOffering) return;
+    if (!bookingOffering || invalidOffer || submittingBook) return;
     setBookError(null);
     if (!scheduledDate) {
       setBookError(t('Выберите дату.', 'Please pick a date.'));
@@ -514,7 +529,7 @@ export default function ExperiencesAndCatalog({
   };
 
   const handleConfirmCharterBooking = async () => {
-    if (!bookingCharter) return;
+    if (!bookingCharter || invalidYacht || submittingCharter) return;
     setCharterError(null);
     if (!scheduledDate) {
       setCharterError(t('Выберите дату начала.', 'Please select a start date.'));
@@ -539,9 +554,7 @@ export default function ExperiencesAndCatalog({
     setSubmittingCharter(true);
     try {
       const gross =
-        charterDays >= 7
-          ? Math.round((bookingCharter.pricePerWeek / 7) * charterDays)
-          : bookingCharter.pricePerDay * charterDays;
+        charterGrossUsd(bookingCharter,charterDays);
       const promoPct = resolvePromoDiscountPct(promoCode, promotions);
       const payment = await verifyAndConfirmPayment({
         grossAmountUsd: gross,
@@ -629,7 +642,7 @@ export default function ExperiencesAndCatalog({
           className="w-full min-h-11 pl-8 pr-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A] placeholder-[#8A929A] focus:outline-none focus:border-[#0F4C4C]"
         />
       </div>
-      <MarketTree paths={paths} roots={roots} trail={browse.trail} choose={trail=>{
+      <MarketTree scope="experiences" paths={paths} roots={roots} trail={browse.trail} choose={trail=>{
         setSelectedVerticalId('all');setSelectedSubcategory('All');browse.choose(trail);
         if(trail[0]==='sea_programs')setIncludeFleet(true);
       }}/>
@@ -663,7 +676,7 @@ export default function ExperiencesAndCatalog({
                 type="date"
                 aria-label={t('Свободно в дату', 'Free on date')}
                 value={dateFilter}
-                min={new Date().toISOString().slice(0, 10)}
+                min={today}
                 onChange={(e) => setDateFilter(e.target.value)}
                 className="bg-transparent font-mono outline-none min-w-0 flex-1"
               />
@@ -680,10 +693,10 @@ export default function ExperiencesAndCatalog({
             >
               {minGuests > 0 && <option value="requested">{t('Гости', 'Guests')}: {minGuests}</option>}
               <option value="all">{t('Любая группа', 'Any group size')}</option>
-              <option value="1-2">{t('1–2 гостя (пара)', '1–2 guests')}</option>
+              <option value="1-2">{t('От 2 гостей', '2+ guests')}</option>
               <option value="3-6">{t('От 3 гостей (семья)', '3+ guests')}</option>
               <option value="7-12">{t('От 7 гостей (компания)', '7+ guests')}</option>
-              <option value="12+">{t('От 12 гостей (большая яхта)', '12+ guests')}</option>
+              <option value="12+">{t('От 12 гостей', '12+ guests')}</option>
             </select>
 
             <select
@@ -693,7 +706,7 @@ export default function ExperiencesAndCatalog({
               className="px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A] focus:outline-none focus:border-[#0F4C4C] cursor-pointer"
             >
               <option value="all">{t('Любой формат цены', 'Any pricing format')}</option>
-              <option value="private_group">{t('Весь борт / приватная группа', 'Private charter / group')}</option>
+              <option value="private_group">{t('Цена за группу или единицу услуги', 'Group or unit rate')}</option>
               <option value="per_guest">{t('Билет за 1 гостя', 'Per guest ticket')}</option>
             </select>
 
@@ -902,7 +915,7 @@ export default function ExperiencesAndCatalog({
                     <span className="text-[11px] text-[#5E666E] block mb-0.5">
                       {isPerGuest
                         ? t('За 1 гостя · от', 'Per guest · from')
-                        : t('За всю яхту или группу · от', 'Private group · from')}
+                        : t('За единицу услуги · от', 'Per unit · from')}
                     </span>
                     <InstantPriceConverter
                       usdAmount={off.priceAmount}
@@ -920,8 +933,8 @@ export default function ExperiencesAndCatalog({
                       }
                       setBookingOffering(off);
                       setOfferingActionMode('book');
-                      setQuantity(off.pricingUnit === 'per_person' ? Math.max(1, minGuests) : 1);
-                      if (dateFilter) setScheduledDate(dateFilter);
+                      setQuantity(off.pricingUnit === 'per_person' ? Math.max(1, guests) : 1);
+                      setScheduledDate(dateFilter||defaultDate);
                       setNotes('');
                       setQuestionText('');
                       setBookError(null);
@@ -1005,7 +1018,7 @@ export default function ExperiencesAndCatalog({
                         onRequireAuth();
                         return;
                       }
-                      if(dateFilter)setScheduledDate(dateFilter);
+                      setScheduledDate(dateFilter||defaultDate);
                       setBookingCharter(ch);
                       setCharterDays(1);
                       setCharterSuccess(false);
@@ -1180,7 +1193,7 @@ export default function ExperiencesAndCatalog({
                           {t('Желаемая дата', 'Preferred date')}
                         </label>
                         <input
-                          type="date"
+                          type="date" min={today}
                           value={scheduledDate}
                           onChange={(e) => setScheduledDate(e.target.value)}
                           className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] font-mono [color-scheme:light] focus:border-[#0F4C4C] outline-none"
@@ -1220,7 +1233,7 @@ export default function ExperiencesAndCatalog({
                             <Calendar className="w-3.5 h-3.5 text-[#0F4C4C]" /> {t('Дата', 'Date')}
                           </label>
                           <input
-                            type="date"
+                            type="date" min={today}
                             value={scheduledDate}
                             onChange={(e) => setScheduledDate(e.target.value)}
                             className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] font-mono [color-scheme:light] focus:border-[#0F4C4C] outline-none"
@@ -1233,7 +1246,7 @@ export default function ExperiencesAndCatalog({
                           <input
                             type="number"
                             min={1}
-                            max={mobility ? mobilityLimit : 40}
+                            max={limit}
                             value={quantity}
                             onChange={(e) => setQuantity(Math.max(1, Number(e.target.value) || 1))}
                             className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] font-mono focus:border-[#0F4C4C] outline-none"
@@ -1288,13 +1301,14 @@ export default function ExperiencesAndCatalog({
                           className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] placeholder:text-[#7C848D] focus:border-[#0F4C4C] outline-none"
                         />
                       </div>
+                      {invalidOffer&&<p role="status">{bookingHint}</p>}
                       <RentalCheckout
                         source={mobility ? 'mobility' : undefined} item={bookingOffering}
                         buyerId={profile?.userId} signedIn={isAuthenticated} onSignIn={onRequireAuth}
                         busy={submittingBook} date={scheduledDate} quantity={quantity} notes={fullNotes}
                         durationUnit={bookingOffering.pricingUnit === 'monthly' ? 'months' : 'days'}
                         amountUsd={Math.round(bookingOffering.priceAmount * quantity)}
-                        invalid={quantity > mobilityLimit}
+                        invalid={invalidOffer}
                       >
                       <CheckoutSettlementPanel
                         tone="light"
@@ -1316,7 +1330,7 @@ export default function ExperiencesAndCatalog({
                         </span>
                         <button
                           type="button"
-                          disabled={submittingBook}
+                          disabled={submittingBook||invalidOffer}
                           onClick={() => void handleConfirmOfferingBooking()}
                           className="px-4 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-xl cursor-pointer transition-colors disabled:opacity-60"
                         >
@@ -1408,7 +1422,7 @@ export default function ExperiencesAndCatalog({
                         {t('Дата начала', 'Start Date')}
                       </label>
                       <input
-                        type="date"
+                        type="date" min={today}
                         value={scheduledDate}
                         onChange={(e) => setScheduledDate(e.target.value)}
                         className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] font-mono [color-scheme:light] focus:border-[#0F4C4C] outline-none"
@@ -1428,22 +1442,21 @@ export default function ExperiencesAndCatalog({
                       />
                     </div>
                   </div>
+                  {invalidYacht&&<p role="status">{bookingHint}</p>}
                   <RentalCheckout
                     source="charters" item={bookingCharter}
                     buyerId={profile?.userId} signedIn={isAuthenticated} onSignIn={onRequireAuth}
                     busy={submittingCharter || bookingLoading === bookingCharter.id}
                     date={scheduledDate} quantity={charterDays} notes={fullNotes}
                     amountUsd={charterGrossUsd(bookingCharter, charterDays)}
-                    invalid={charterDays > 60 || (!!scheduledDate && charterDays > 0 && findDateRangeOverlap({
+                    invalid={invalidYacht || (!!scheduledDate && charterDays > 0 && findDateRangeOverlap({
                       bookings: userBookings, targetId: bookingCharter.id, startDate: scheduledDate, daysOrNights: charterDays
                     }).hasConflict)}
                   >
                   <CheckoutSettlementPanel
                     tone="light"
                     grossAmountUsd={
-                      charterDays >= 7
-                        ? Math.round((bookingCharter.pricePerWeek / 7) * charterDays)
-                        : bookingCharter.pricePerDay * charterDays
+                      charterGrossUsd(bookingCharter,charterDays)
                     }
                     paymentMethod={paymentMethod}
                     onChangePaymentMethod={setPaymentMethod}
@@ -1455,23 +1468,19 @@ export default function ExperiencesAndCatalog({
                     compact
                     showRateHint
                     usdReferenceAmount={
-                      charterDays >= 7
-                        ? Math.round((bookingCharter.pricePerWeek / 7) * charterDays)
-                        : bookingCharter.pricePerDay * charterDays
+                      charterGrossUsd(bookingCharter,charterDays)
                     }
                   />
                   <div className="flex items-center justify-between pt-2 border-t border-[#14171A]/[0.08]">
                     <span className="font-mono font-bold text-base text-[#0F4C4C] tabular-nums">
                       {formatPrice(
-                        charterDays >= 7
-                          ? Math.round((bookingCharter.pricePerWeek / 7) * charterDays)
-                          : bookingCharter.pricePerDay * charterDays
+                        charterGrossUsd(bookingCharter,charterDays)
                       )}{' '}
                       {currency}
                     </span>
                     <button
                       type="button"
-                      disabled={submittingCharter || bookingLoading === bookingCharter.id}
+                      disabled={invalidYacht || submittingCharter || bookingLoading === bookingCharter.id}
                       onClick={() => void handleConfirmCharterBooking()}
                       className="px-4 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-xl cursor-pointer transition-colors disabled:opacity-60"
                     >

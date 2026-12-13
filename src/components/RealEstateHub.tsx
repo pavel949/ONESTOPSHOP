@@ -1196,25 +1196,9 @@ export default function RealEstateHub({
       aria-label={t('Каталог недвижимости', 'Real Estate Marketplace')}
     >
       <MarketplacePageHeader
-        eyebrow={<>{destinationName} · {t('Жильё для проживания', 'Homes to stay')}</>}
-        title={<>{currentHubView === 'projects'
-              ? t(
-                  `Жилые комплексы, курорты и виллы: ${destinationName}`,
-                  `Residential Projects & Estates in ${destinationName}`
-                )
-              : t(
-                  `Аренда жилья: ${destinationName}`,
-                  `Stays in ${destinationName}`
-                )}</>}
-        description={<>{currentHubView === 'projects'
-              ? t(
-                  'Посмотрите расположение на карте, расстояния до пляжей и школ, видеообзоры и планировки — и забронируйте свободную квартиру напрямую.',
-                  'Explore project locations on the interactive map, nearby distances, video walkthroughs, floorplans, and book individual available units directly.'
-                )
-              : t(
-                  'Посуточная и помесячная аренда, новостройки и готовое жильё. Каждый объект мы проверяем сами и сопровождаем вас на месте.',
-                  'Book verified short stays and monthly residences, or explore new builds and resale villas backed by our on-site local team.'
-                )}</>}
+        eyebrow={destinationName}
+        title={currentHubView==='projects'?t('Комплексы и виллы','Residences and villas'):t('Аренда жилья','Places to stay')}
+        description={currentHubView==='projects'?t('Сравните расположение и планировки.','Compare locations and floor plans.'):t('Выберите район и даты для аренды на дни или месяцы.','Choose an area and dates for nightly or monthly stays.')}
         actions={<>
               <div className="inline-flex bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1 rounded-xl">
                     <button

@@ -22,10 +22,10 @@ export function experienceCategories(row?: Category): string[] {
   return row.subcategories?.length ? row.subcategories : ['Featured'];
 }
 
-export function buildExperience(draft: Draft, rows: Category[], destinationId: string, isAdmin: boolean, form: 'quick' | 'catalog' = 'quick'):
+export function buildExperience(draft: Draft, rows: Category[], destinationId: string, isAdmin: boolean, form: 'quick' | 'catalog' = 'quick', channel:'experiences'|'services'='experiences'):
   Omit<CatalogOffering, 'id' | 'ownerId' | 'approvalStatus' | 'image'> | null {
   const { verticalId, subcategory, pricingUnit, priceAmount, capacity } = draft;
-  const category = availableExperiences(rows).find(row => row.id === verticalId);
+  const category = (channel==='services'?rows.filter(v=>v.isActive&&v.group==='services'):availableExperiences(rows)).find(row => row.id === verticalId);
   const title = draft.title.trim();
   const area = draft.area.trim();
   const durationLabel = draft.durationLabel.trim();

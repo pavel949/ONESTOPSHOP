@@ -1,3 +1,5 @@
+import {CategoryArt} from './CategoryArt';
+import {useShelf} from './Shelf';
 import {useEffect,useState} from 'react';
 import {Heart,MapPin} from 'lucide-react';
 import {primaryServices,type Branch} from '../domain/marketTree';
@@ -8,10 +10,12 @@ import {useCurrency} from '../currency';
 type Listing=ServiceProvider|CatalogOffering|CharterListing;
 const keyOf=(r:Listing)=>('name' in r?'provider': 'verticalId' in r?'offer':'fleet')+'-'+r.id;
 const price=(r:Listing)=>'pricePerDay' in r?r.pricePerDay:r.priceAmount;
-const icons:Record<string,string>={islands:'🏝️',nature:'🐘',golf:'⛳',diving:'🤿',home:'🧹',repairs:'🔧',cars:'🚗',travel:'🚕',visas:'🛂',law:'⚖️',family:'🎓',business:'💼',sea_programs:'⛵',shows_events:'🎭',food_culture:'🍽️',wellness_nature:'🌿'};
-export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:string)=>void,service=false){
+export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:string)=>void,today:string,service=false){
   const {t}=useLanguage();
   const [trail,choose]=useState<string[]>([]);
+  const {currency,ratesPerUsd}=useCurrency();
+  const rate=ratesPerUsd[currency]||1;
+  useEffect(()=>setLimit(''),[currency]);
   const [limit,setLimit]=useState('');
   const [near,setNear]=useState('');
   const [panel,show]=useState('');
@@ -39,10 +43,9 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
   }
   function matches(row:Listing,path:Path){
     return under(path,trail) && (!only||ids.includes(keyOf(row))) && (!near||near===row.area?.trim()) &&
-      (!limit||price(row)<=Number(limit)) && (!service||!date||(locks?.date===date && !!locks.busy && !locks.busy.has(inventoryResourceId(row.id))));
+      (!limit||price(row)*rate<=Number(limit)+1e-8) && (!service||!date||(locks?.date===date && !!locks.busy && !locks.busy.has(inventoryResourceId(row.id))));
   }
   function reset(){choose([]);setNear('');setLimit('');filter(false);show('');setDate('')}
-  const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
   const count=[near,limit,only,trail.length,service&&date].filter(Boolean).length;
   const quick=<>{[['today',t('Сегодня','Today')],['near',t('Рядом','Nearby')],['price',t('Цена','Price')]].map(([id,title])=>{
     const active=id==='today'?date===today:panel===id||Boolean(id==='near'?near:limit);
@@ -57,10 +60,10 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
       </select>
       {!areas.length&&t('У предложений пока не указан район','No areas listed yet')}
     </label>}
-    {panel==='price' && <label className="block">{t('Цена за единицу до, USD','Maximum unit price, USD')}
+    {panel==='price' && <label className="block">{t('Цена за единицу до, ','Maximum unit price, ')+currency}
       <input type="number" min="0" className="block w-full border rounded-lg p-2" value={limit} onChange={e=>setLimit(e.target.value)}/>
     </label>}
-    {(near||limit||only)&&<p>{[near,limit&&'≤ $'+limit,only&&t('Избранное','Saved')].filter(Boolean).join(' · ')} <button className="underline" onClick={reset}>{t('Сбросить','Reset')}</button></p>}
+    {(near||limit||only)&&<p>{[near,limit&&'≤ '+limit+' '+currency,only&&t('Избранное','Saved')].filter(Boolean).join(' · ')} <button className="underline" onClick={reset}>{t('Сбросить','Reset')}</button></p>}
     {service&&date&&<p role="status">{locks?.date!==date?t('Проверяем даты…','Checking dates…'):!locks.busy?t('Календарь недоступен','Calendar unavailable'):t('Без закрытия на эту дату. Время подтвердит поставщик.','No closure recorded. Supplier confirms time.')}</p>}
     {warning&&<p role="status">{t('Избранное доступно только до перезагрузки','Saved items available until reload only')}</p>}
   </div>;
@@ -108,8 +111,9 @@ export function Picks({rows,reviews,ids,service=false}:{rows:Listing[];reviews:R
 import {useLanguage} from '../i18n';
 import {type Path,label,services,formats,under} from '../domain/marketTree';
 
-export function MarketTree({paths,trail,choose,roots=primaryServices}:{roots?:Branch[];paths:Path[];trail:string[];choose:(value:string[])=>void}){
+export function MarketTree({paths,trail,choose,roots=primaryServices,scope='services'}:{scope?:'services'|'experiences';roots?:Branch[];paths:Path[];trail:string[];choose:(value:string[])=>void}){
   const {lang,t}=useLanguage();
+  const shelf=useShelf();
   const [expanded,expand]=useState(false);
   const names=[t('Категория','Category'),t('Подкатегория','Subcategory'),t('Тип предложения','Offer type')];
   return <nav aria-label={t('Каталог предложений','Browse listings')} className="space-y-3">
@@ -117,9 +121,9 @@ export function MarketTree({paths,trail,choose,roots=primaryServices}:{roots?:Br
       const prefix=trail.slice(0,i);
       const rows=paths.filter(p=>under(p,prefix));
       const nodes=new Map<string,Branch>();
-      if(!i)for(const n of roots)nodes.set(n.id,n);
+      if(!i)for(const n of roots)if(rows.some(p=>p[0].id===n.id))nodes.set(n.id,n);
       for(const p of rows)nodes.set(p[i].id,p[i]);
-      const visible=[...nodes.values()].filter((n,index)=>i||expanded||index<6||n.id===trail[i]);
+      const visible=[...nodes.values()].sort((a,b)=>(shelf.find(scope,i,a)?.rank??50)-(shelf.find(scope,i,b)?.rank??50)).filter((n,index)=>i||expanded||index<6||n.id===trail[i]);
       if(!nodes.size)return null;
       return <div key={i} role="group" aria-label={name}>
         <div className="flex items-center justify-between text-sm font-semibold mb-2">{i?name:t('Категории','Categories')}
@@ -127,11 +131,12 @@ export function MarketTree({paths,trail,choose,roots=primaryServices}:{roots?:Br
         <div className={i?'flex flex-wrap gap-2':'grid grid-cols-3 sm:grid-cols-6 gap-2'}>
           {visible.map(n=>{
             const active=trail[i]===n.id;
+            const caption=shelf.find(scope,i,n);
             return <button type="button" key={n.id} aria-pressed={active}
               onClick={()=>choose(active?prefix:[...prefix,n.id])}
-              className={'min-h-11 min-w-0 break-words rounded-xl border p-2 text-xs font-medium focus-visible:outline-offset-2 '+(active?'border-teal-900 bg-teal-900 text-white':'bg-white border-stone-200 text-slate-800 hover:border-teal-700')}>
-              {!i&&<span aria-hidden className="block text-xl mb-1">{icons[n.id]||'✦'}</span>}
-              {!i&&lang==='ru'?(({home:'Уборка',cars:'Авто',law:'Юристы'} as Record<string,string>)[n.id]||n.ru):label(n,lang)}
+              className={'min-h-11 min-w-0 break-words rounded-2xl border p-1.5 pb-2 text-xs font-semibold transition-colors sm:text-sm focus-visible:outline-offset-2 '+(active?'border-teal-900 bg-teal-900 text-white':'bg-white border-stone-200 text-slate-800 hover:border-teal-700')}>
+              {!i&&<CategoryArt id={n.id}/>}
+              {caption?(lang==='ru'?caption.ru:caption.en):!i&&lang==='ru'?(({home:'Уборка',cars:'Авто',law:'Юристы'} as Record<string,string>)[n.id]||n.ru):label(n,lang)}
             </button>
           })}
         </div>

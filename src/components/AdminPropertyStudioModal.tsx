@@ -1,3 +1,5 @@
+import HostRatePreview from './HostRatePreview';
+import IcalImport from './IcalImport';
 import {RentalIntake} from './RentalIntake';
 import { auth } from '../firebase';
 import { removeCalendarUnit, propertyDraftKey, invalidStudioUnit, isListingPhoto } from '../domain/propertyStudio';
@@ -3081,6 +3083,14 @@ export default function AdminPropertyStudioModal({
             {/* ================================================================= */}
             {step === 'rates_calendar' && (
               <div className="space-y-5">
+                {(supportsNightly || supportsMonthly) && <HostRatePreview
+                  units={units} bookings={bookings} propertyId={initialComplex?.id}
+                  card={liveRateCardDraft} nightly={supportsNightly} monthly={supportsMonthly}
+                  minimum={nightlyAllowed?1:minAllowedStayDays(legal)} onChange={setDateOverrides}
+                />}
+                {supportsMonthly && !supportsNightly && <p className="text-xs text-slate-600">
+                  {t('Для помесячной аренды укажите стоимость в разделе «Юниты». Сезонные цены за ночь и скидки на них не применяются.', 'Set monthly rent under Units. Nightly seasonal rates and discounts do not apply to monthly leases.')}
+                </p>}
                 {/* Base, Weekend & Seasonal Rates */}
                 <div className="bg-[#FAF8F4] border border-[#14171A]/[0.1] p-4 rounded-xl space-y-3">
                   <span className="text-[#14171A] font-semibold block">
@@ -3521,6 +3531,7 @@ export default function AdminPropertyStudioModal({
                   </div>
                 )}
 
+                {initialComplex?.id && activeCalendarUnit?.id && <IcalImport overrides={dateOverrides} unitId={activeCalendarUnit.id} capacity={activeCalendarUnit.availableCount} onChange={setDateOverrides}/>}
                 {initialComplex?.id && activeCalendarUnit?.id && (
                   <div className="p-3.5 rounded-xl bg-[#FAF8F4] border border-[#14171A]/[0.1] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                     <div className="min-w-0">

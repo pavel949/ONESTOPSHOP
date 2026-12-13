@@ -1,3 +1,6 @@
+import { matchesSituation } from '../src/domain/arrivalSituations';
+import { LIFE_SITUATION_CATEGORIES } from '../src/components/LifeSituationsHub';
+import {activeFleet,groupMinimum,matchesStorefront,sortPrices,catalogServicePath} from '../src/domain/storefrontSearch';
 import {serviceNode,servicePath,carPath,privateYacht,yachtPath,pathText} from '../src/domain/marketTree';
 import { getBestPromoForTarget, SERVICE_GROUPS_META } from '../src/utils/platformRegistries';
 import { test } from 'node:test';
@@ -39,6 +42,7 @@ function catalog(component: string, names: string[], defaults: Inputs, extra = '
   return (criteria: Inputs, target = names[names.length-1]) => {
     assert.ok(names.includes(target));
     const result = runInNewContext(code + '\n' + target, {
+      activeFleet,groupMinimum,matchesStorefront,sortPrices,catalogServicePath,verticalById:new Map(),shelf:{text:()=>""},fleetPath:yachtPath,sortBy:"featured",
       SERVICE_GROUPS_META,serviceNode,servicePath,carPath,privateYacht,yachtPath,pathText,
       browse:{matches:()=>true,count:0},tourPath:(o:any)=>[ {ru:o.subcategory,en:o.subcategory} ], promotions: [], destinationId:'phuket', useMemo: (compute: () => unknown) => compute(), matchesBilingualQuery,
       isForSale, matchesSaleSearch, getPropertyDisplayCode, adviseRank, getEffectiveSalePrice: publishedSalePrice, getBestPromoForTarget, ...defaults, ...criteria,
@@ -91,10 +95,10 @@ cases('rentals', rentals, [
   ['ready-only purchase excludes off-plan',{marketMode:'buy'},['e']],
 ]);
 
-const base = {title:'Beach trip',destinationId:'phuket',area:'Kata',description:'',verticalId:'sea',subcategory:'boat',pricingUnit:'per_person'};
+const base = {approvalStatus:'approved',title:'Beach trip',destinationId:'phuket',area:'Kata',description:'',verticalId:'sea',subcategory:'boat',pricingUnit:'per_person'};
 const inventory = declarations('services/inventory.ts', ['safeKey','inventoryResourceId']);
 const tours = catalog('ExperiencesAndCatalog',
-  ['parseDurationHours','hasIncludedTransfer','scopedCharters','showChartersSection','hasActiveFilters','filteredOfferings'], {
+  ['parseDurationHours','hasIncludedTransfer','guests','localYachts','scopedCharters','showChartersSection','hasActiveFilters','filteredOfferings'], {
     scopedOfferings:[
       {...base,id:'x',capacity:3,durationLabel:'3 h',priceAmount:40,managedByInHouseTeam:true,customAttributes:{transferIncluded:true}},
       {...base,id:'y',capacity:7,durationLabel:'5.5 h',priceAmount:25,description:'No transfer',customAttributes:{transferIncluded:false}},
@@ -127,7 +131,7 @@ cases('experiences', tours, [
 ]);
 
 const services = catalog('ServicesMarketplace',
-  ['matchesOfferingFilter','q','areaOptions','effectiveAreaFilter','scopedCars','filteredProviders','filteredOfferings'], {
+  ['matchesOfferingFilter','q','offeringPath','localCars','areaOptions','effectiveAreaFilter','scopedCars','filteredProviders','filteredOfferings'], {
     scopedOfferings:[{...base,id:'care',subcategory:'Cleaning',verticalId:'property_care',pricingUnit:'monthly',titleRu:'Уборка'},
       {...base,id:'visa',area:'Rawai',subcategory:'Visa',managedByInHouseTeam:true,pricingUnit:'per_visit'}],
     scopedProviders:[{id:'move',area:' Chalong ',priceRate:'$40 per move'},{id:'month',priceRate:'$90 / mo'},{id:'ru',priceRate:'$120 / мес'}],
@@ -170,6 +174,7 @@ cases('buy',sales,[
 
 const situation={titleEn:'Help',titleRu:'Помощь',problemRu:'',problemEn:'',deliverablesRu:['План'],deliverablesEn:['Plan']};
 const situations = catalog('LifeSituationsHub',['filteredSituations'],{
+  matchesSituation, LIFE_SITUATIONS_CATEGORY_LOOKUP:Object.fromEntries(LIFE_SITUATION_CATEGORIES.map(c=>[c.id,c])),
   LIFE_SITUATIONS_CATALOG:[{...situation,id:'family',category:'family_kids',urgency:'planned'},
     {...situation,id:'sos',category:'health_safety',urgency:'urgent'}],
   selectedCategory:'all',urgencyFilter:'all',searchQuery:'',
