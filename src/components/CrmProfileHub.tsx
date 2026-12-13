@@ -544,7 +544,7 @@ export default function CrmProfileHub({
               className="px-3.5 py-2 bg-[#C53030] hover:bg-[#A62424] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
             >
               <AlertTriangle className="w-3.5 h-3.5" />
-              <span>{t('Помощь 24/7', '24/7 SOS Help')}</span>
+              <span>{t('Срочная помощь', 'SOS Help')}</span>
             </button>
           )}
         </div>

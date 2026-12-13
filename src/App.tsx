@@ -2652,9 +2652,8 @@ function AppContent() {
                       >
                         <span className="inline-flex items-center gap-2">
                           <AlertTriangle className="w-4 h-4" strokeWidth={1.75} />
-                          <span>{t('Экстренная помощь 24/7', '24/7 Emergency SOS')}</span>
+                          <span>{t('Экстренная помощь', 'Emergency SOS')}</span>
                         </span>
-                        <span className="text-[11px] font-mono">24/7</span>
                       </button>
                     </div>
 
@@ -2877,6 +2876,7 @@ function AppContent() {
           {(activeTab==='services'||activeTab==='experiences')&&<a className="block w-fit mb-3 text-sm text-teal-900 underline py-2" href={'?tab='+activeTab+'&lang='+lang+(demo?'':'&demo=1')}>{demo?t('Вернуться к предложениям поставщиков','Return to supplier offers'):t('Посмотреть демокаталог','Explore demo catalog')}</a>}
            {['stays','services','experiences','investments','situations','transport','mobility','home'].includes(activeTab)&&(
             <aside aria-label={t('Связь с командой','Contact the team')} className="mb-4 flex flex-wrap items-center justify-between gap-x-3 rounded-2xl bg-teal-950 px-4 text-sm text-white">
+              <button type="button" className="font-bold min-h-11 px-2 text-red-100" onClick={()=>setShowSosModal(true)}>SOS</button>
               <a className="inline-flex items-center gap-2 min-h-11 font-medium" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)} target="_blank" rel="noopener noreferrer"><MessageCircle size={17}/>{t('Написать нам','Contact us')}</a>
               <button type="button" className="min-h-11 underline underline-offset-4" onClick={()=>{setActiveTab('situations');setSituationCategoryFilter('emergency_24_7');window.scrollTo(0,0)}}>{t('Особые ситуации','Special assistance')} →</button>
             </aside>
@@ -3036,6 +3036,38 @@ function AppContent() {
                         }}
                       />
 
+                      <nav aria-label={t('Быстрый выбор','Quick access')} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 my-4">
+                        {([
+                          ['rent_short',t('Жильё на отпуск','Holiday rentals')],
+                          ['rent_long',t('Долгосрочная аренда','Long stays')],
+                          ['buy',t('Купить жильё','Buy a home')],
+                          ['sea_programs',t('Яхты и катамараны','Yachts & catamarans')],
+                          ['auto_rental',t('Авто и байки','Cars & bikes')],
+                          ['fast_track','Fast Track'],
+                          ['legal',t('Юридическая помощь','Legal help')],
+                          ['sos',t('Экстренная помощь','Emergency help')],
+                        ] as const).map(([key,title])=>
+                          <button key={key} type="button" className={'min-h-12 rounded-xl border p-2 text-sm font-semibold '+(key==='sos'?'bg-red-800 text-white':'bg-white text-teal-950 border-teal-900/15 hover:bg-teal-50')}
+                            onClick={()=>{
+                              if(key==='sos'){setShowSosModal(true);return}
+                              if(key==='sea_programs'){
+                                setHeroExpSearch(null);
+                                setExperienceVerticalFilter(key);
+                                setActiveTab('experiences');
+                              }else if(key==='auto_rental'||key==='fast_track'||key==='legal'){
+                                setHeroServiceSearch(null);
+                                setServiceCategoryFilter(key);
+                                setActiveTab('services');
+                              }else{
+                                setActiveProjectId(null);
+                                setRealEstateView('listings');
+                                setRealEstateDealIntent(key);
+                                setHeroSearchRequest(null);
+                                setActiveTab('stays');
+                              }
+                              window.scrollTo(0,0);
+                            }}>{title}</button>)}
+                      </nav>
                       {catalogNotice}
                       <MarketplaceGrid
                         stats={marketplaceStats}
@@ -3354,7 +3386,7 @@ function AppContent() {
                       <p className="text-sm text-[#5E666E] max-w-md mx-auto leading-relaxed">
                         {t(
                           'Здесь собраны ваши брони, трансферы, избранное, документы для визы и заявки. Всё в одном месте.',
-                          'Manage your active stays, airport transfers, saved homes, visa checklist, and 24/7 support requests in one place.'
+                          'Manage your active stays, airport transfers, saved homes, visa checklist, and support requests in one place.'
                         )}
                       </p>
                       <button
@@ -3695,7 +3727,7 @@ function AppContent() {
             {/* Col 4: 24/7 Direct Concierge & SOS */}
             <div className="lg:col-span-3 space-y-3">
               <div className="font-display font-bold text-xs uppercase tracking-wider text-[#14171A]">
-                {t('Консьерж на связи 24/7', '24/7 Direct Concierge')}
+                {t('Связаться с командой', 'Contact the team')}
               </div>
               <div className="space-y-1.5">
                 <a
@@ -3725,7 +3757,7 @@ function AppContent() {
                   className="px-3.5 py-2 rounded-xl bg-[#FFF5F5] border border-[#C53030]/30 hover:bg-[#C53030] text-[#C53030] hover:text-white font-semibold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <AlertTriangle className="w-3.5 h-3.5" />
-                  <span>{t('SOS 24/7', '24/7 Emergency SOS')}</span>
+                  <span>{t('SOS', 'Emergency SOS')}</span>
                 </button>
 
                 {preview && isAdmin && (

@@ -1,0 +1,171 @@
+import { useState } from 'react';
+import { useLanguage } from '../i18n';
+import { authHeaders } from '../services/ledgerClient';
+import {
+  catalogDrafts,
+  maxCatalog,
+  publicCatalog,
+  type Excerpt,
+} from '../domain/catalogIntake';
+
+export function CatalogIntake({
+  admin,
+  apply,
+  batch,
+  service = false,
+}: {
+  key?: string;
+  admin: boolean;
+  apply?: (d: Excerpt) => void;
+  batch?: (rows: Excerpt[]) => void;
+  service?: boolean;
+}) {
+  const { t } = useLanguage();
+  const [source, change] = useState('');
+  const [rows, show] = useState<Excerpt[]>([]);
+  const [busy, wait] = useState(false);
+  const [error, report] = useState('');
+  function update(text: string) {
+    change(text);
+    show([]);
+    report('');
+  }
+  async function parse(ai: boolean) {
+    wait(true);
+    report('');
+    show([]);
+    try {
+      if (!publicCatalog(source))
+        return report(
+          t(
+            'Удалите контакты, ссылки и номера документов.',
+            'Remove contacts, URLs and document numbers.',
+          ),
+        );
+      let entries;
+      if (ai) {
+        const res = await fetch('/api/gemini/catalog-intake', {
+          method: 'POST',
+          headers: {
+            ...(await authHeaders()),
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ source }),
+          signal: AbortSignal.timeout(40000),
+        });
+        if (!res.ok) throw Error();
+        entries = await res.json();
+      }
+      const result = catalogDrafts(source, entries);
+      if (
+        !result.length ||
+        result.some(
+          (d) => (d.description?.length || 0) > (service ? 1500 : 2000),
+        )
+      )
+        return report(
+          t(
+            'Проверьте заголовки, длину, разделители и повторы.',
+            'Check titles, length, separators and duplicates.',
+          ),
+        );
+      show(result);
+    } catch {
+      report(
+        t(
+          'AI недоступен или ответ не прошёл проверку. Используйте шаблон.',
+          'AI unavailable or invalid response. Use the template.',
+        ),
+      );
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <details className="border p-3 rounded-xl text-sm space-y-3">
+      <summary className="font-bold cursor-pointer">
+        {t('Разобрать каталог', 'Import catalogue')} {admin && '· AI Intake'}
+      </summary>
+      <p>
+        {t(
+          'Вставьте публичный текст до 12 предложений без контактов и документов. Для шаблона разделяйте записи строкой --- .',
+          'Paste up to 12 public offers without contacts or documents. Separate template entries with a line containing --- .',
+        )}
+      </p>
+      {admin && (
+        <p>
+          {t(
+            'Кнопка Gemini отправляет текст в Google.',
+            'Gemini sends this text to Google.',
+          )}
+        </p>
+      )}
+      <textarea
+        aria-label={t('Текст каталога', 'Catalogue text')}
+        className="border w-full p-2"
+        rows={6}
+        disabled={busy}
+        value={source}
+        maxLength={maxCatalog}
+        onChange={(e) => update(e.target.value)}
+        placeholder={t(
+          'Название: Катамаран\nРайон: Чалонг\nОписание: Прогулка с капитаном\n---\nНазвание: Яхта',
+          'Title: Catamaran\nArea: Chalong\nDescription: Sailing with crew\n---\nTitle: Yacht',
+        )}
+      />
+      <div className="flex gap-2">
+        {(admin ? [false, true] : [false]).map((ai) => (
+          <button
+            key={String(ai)}
+            className="border p-3 rounded-xl"
+            type="button"
+            disabled={busy || !source.trim()}
+            onClick={() => parse(ai)}
+          >
+            {ai ? 'Gemini AI' : t('По шаблону', 'Use template')}
+          </button>
+        ))}
+      </div>
+      <p role="status">{busy ? '…' : error}</p>
+      {!!rows.length && (
+        <p>
+          {t(
+            'Сверьте с оригиналом. Цены, категории и наличие заполняются вручную.',
+            'Verify against the source. Enter pricing, category and availability manually.',
+          )}
+        </p>
+      )}
+      {rows.map((d) => (
+        <div key={d.title} className="border-t py-2 break-words">
+          <strong>{d.title}</strong>
+          <p>{d.area}</p>
+          <p>{d.description}</p>
+          {apply && (
+            <button
+              type="button"
+              className="underline py-3"
+              onClick={() => {
+                apply(d);
+                show([]);
+              }}
+            >
+              {t('Заменить показанные поля', 'Replace previewed fields')}
+            </button>
+          )}
+        </div>
+      ))}
+      {batch && !!rows.length && (
+        <button
+          type="button"
+          className="p-3 bg-teal-900 text-white rounded-xl"
+          onClick={() => {
+            batch(rows);
+            show([]);
+          }}
+        >
+          {t('Заменить CSV черновиками', 'Replace CSV with drafts')}
+        </button>
+      )}
+    </details>
+  );
+}

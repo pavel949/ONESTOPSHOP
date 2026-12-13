@@ -1,5 +1,5 @@
-export function rentalDraft(source:string,value:unknown){
-  if(!value||typeof value!=='object'||source.length>4000)return null;
+export function rentalDraft(source:string,value:unknown,max=4000){
+  if(!value||typeof value!=='object'||source.length>max)return null;
   const draft:Partial<Record<'title'|'area'|'description',string>>={};
   for(const key of ['title','area','description'] as const){
     const v=(value as Record<string,unknown>)[key];

@@ -314,6 +314,9 @@ test('managed rental visits require paid dates, separate host from guest and pre
 test('intake restricted to admins and unavailable without key',async()=>{
   await call(buyer,'gemini/rental-intake',{source:'Demo'},403);
   await call(admin,'gemini/rental-intake',{source:'Demo'},503);
+  await call(buyer,'gemini/catalog-intake',{source:'Demo'},403);
+  await call(admin,'gemini/catalog-intake',{source:'qa@example.test'},400);
+  await call(admin,'gemini/catalog-intake',{source:'Demo'},503);
 });
 test('closure after reservation prevents offline settlement',async()=>{
   const {params,invoice,booking}=await property(4);

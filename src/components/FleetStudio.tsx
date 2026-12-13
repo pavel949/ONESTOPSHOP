@@ -1,3 +1,4 @@
+import {CatalogIntake} from './CatalogIntake';
 import React, { useState } from 'react';
 import { useLanguage } from '../i18n';
 import { db } from '../firebase';
@@ -125,6 +126,7 @@ function Studio({ uid, destinationId, isAdmin, charters, refresh }: Props) {
           <label>{t('Тип транспорта', 'Vehicle type')}<select className={field} value={draft.category} onChange={e => patch({category: e.target.value === 'car' ? 'car' : 'yacht'})}>
             <option value="car">{t('Автомобиль', 'Car')}</option><option value="yacht">{t('Яхта', 'Yacht')}</option>
           </select></label>
+          {!editing&&<CatalogIntake admin={isAdmin} apply={patch}/>}
           {text('title', t('Название и модель', 'Name and model'), 160)}
           {text('area', car ? t('Район выдачи', 'Pickup area') : t('Марина', 'Marina'), 80)}
           {text('specs', car ? t('Коробка передач, топливо', 'Transmission, fuel') : t('Длина, каюты', 'Length, cabins'), 200)}

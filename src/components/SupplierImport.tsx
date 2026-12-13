@@ -1,3 +1,5 @@
+import {CatalogIntake} from './CatalogIntake';
+import {catalogCsv} from '../domain/catalogIntake';
 import React, { useState } from 'react';
 import { db } from '../firebase';
 import { useLanguage } from '../i18n';
@@ -10,6 +12,7 @@ import {
 import { commitSupplierImport } from '../services/supplierImport';
 
 interface Props {
+  admin:boolean;
   uid: string;
   destinationId: string;
   providers: ServiceProvider[];
@@ -24,7 +27,7 @@ export default function SupplierImport(props: Props) {
   return <ImportForm key={JSON.stringify([props.uid,props.destinationId])} {...props}/>;
 }
 
-function ImportForm({uid,destinationId,providers,offerings,verticals,refresh}: Props & {key?:string}) {
+function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refresh}: Props & {key?:string}) {
   const {t} = useLanguage();
   const [mode,setMode] = useState<ImportMode>('service');
   const [raw,setRaw] = useState('');
@@ -125,6 +128,7 @@ function ImportForm({uid,destinationId,providers,offerings,verticals,refresh}: P
             try {reset(await file.text());} catch {setMessage(errors.format);} finally {setBusy(false);}
           }}/>
       </div>
+      {mode!=='prices'&&!busy&&<CatalogIntake key={mode} admin={admin} service={mode==='service'} batch={rows=>reset(supplierHeaders[mode]+'\n'+catalogCsv(mode,rows))}/>}
       <textarea aria-label={t('Таблица CSV','CSV data')} value={raw} placeholder={supplierHeaders[mode]}
         onChange={e=>reset(e.target.value)} rows={5} className="block w-full rounded-xl border p-3 text-base font-mono"/>
       <button type="button" className={button} onClick={preview} disabled={!raw.trim()}>{t('Проверить таблицу','Preview changes')}</button>

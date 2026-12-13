@@ -96,7 +96,7 @@ export default function MarketplaceGrid({ stats, onOpen, onOpenSos, staffLabel }
             onClick={onOpenSos}
             className="inline-flex items-center gap-1.5 font-semibold text-[#C53030] hover:underline cursor-pointer"
           >
-            <AlertTriangle className="w-3.5 h-3.5" strokeWidth={1.75} /> {t('SOS 24/7', 'SOS 24/7')}
+            <AlertTriangle className="w-3.5 h-3.5" strokeWidth={1.75} /> {t('SOS', 'SOS')}
           </button>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import {PhuketHelp} from './PhuketHelp';
 import {CategoryArt} from './CategoryArt';
 import {destinationDay} from '../domain/destinationClock';
 import { arrivalSituations, matchesSituation } from '../domain/arrivalSituations';
@@ -750,6 +751,7 @@ export default function LifeSituationsHub({
 
   return (
     <section className="space-y-8 text-[#14171A]" aria-label="Особые ситуации">
+      {destinationId==='phuket'&&selectedCategory==='emergency_24_7'&&<PhuketHelp/>}
       <MarketplacePageHeader
         eyebrow={<>{destinationName} ·{' '}
             {t(

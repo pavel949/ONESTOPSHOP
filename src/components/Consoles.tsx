@@ -1,3 +1,4 @@
+import {CatalogIntake} from './CatalogIntake';
 import {ShowcaseEditor} from './Showcase';
 import {CategorySales} from './CategorySales';
 import {ShelfEditor,VerticalEditor} from './Shelf';
@@ -832,7 +833,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               <SupplierPublications uid={currentUid} providers={providers} offerings={catalogOfferings} refresh={onRefresh}/>}
             <FleetStudio uid={currentUid} destinationId={activeDestinationId} isAdmin={isAdmin} charters={charters} refresh={onRefresh}/>
             <SupplierAvailability uid={currentUid} destinationId={activeDestinationId} providers={providers} offerings={catalogOfferings} charters={charters}/>
-            <SupplierImport uid={currentUid} destinationId={activeDestinationId} providers={providers} offerings={catalogOfferings} verticals={catalogVerticals} refresh={onRefresh}/>
+            <SupplierImport admin={isAdmin} uid={currentUid} destinationId={activeDestinationId} providers={providers} offerings={catalogOfferings} verticals={catalogVerticals} refresh={onRefresh}/>
             <SupplierMetrics uid={currentUid} destinationId={activeDestinationId} {...{propertyComplexes,providers,catalogOfferings,charters,bookings,tickets,invoices}}/>
           </section>
         )}
@@ -3515,6 +3516,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     <PublisherTools scope="service" draft={serviceDraft} summary={[serviceForm.name,destinationName,serviceForm.area,serviceTypes.find(s=>s.category===serviceForm.category&&(!serviceForm.offerType||s.path[2].id===serviceForm.offerType))?.path.map(n=>label(n,lang)).join(' › '),`USD ${serviceForm.priceAmount} / ${serviceForm.priceUnit}`,serviceForm.description].filter(Boolean).join('\n')}/>
                   </fieldset>
                   <fieldset hidden={serviceDraft.review} disabled={serviceDraft.busy||savingService} className="space-y-3 min-w-0">
+                  <CatalogIntake admin={isAdmin} service apply={({title,...rest})=>setServiceForm({...serviceForm,...rest,name:title!})}/>
                   <div>
                     <label>{t('Район','Area')}<input id="service-area" maxLength={80} className="w-full border rounded p-2" value={serviceForm.area} onChange={e=>setServiceForm({...serviceForm,area:e.target.value})}/></label>
                     <label htmlFor="service-name"  className="text-[#5E666E] block mb-1">{t('Название услуги / исполнителя *', 'Service / Provider Name *')}</label>
@@ -3698,6 +3700,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     <PublisherTools scope="tour" draft={expDraft} summary={[expForm.title,destinationName,expForm.area,expForm.subcategory,formats.find(f=>f.id===expForm.offerType)?.[lang==='ru'?'ru':'en'],expForm.durationLabel,expForm.capacity+' '+t('мест','places'),'USD '+expForm.priceAmount+' / '+expForm.pricingUnit,expForm.description].join('\n')}/>
                   </fieldset>
                   <fieldset hidden={expDraft.review} disabled={savingExp || expDraft.busy || !experienceOptions.length} className="min-w-0 space-y-3.5">
+                    <CatalogIntake admin={isAdmin} apply={d=>setExpForm({...expForm,...d})}/>
                     <div>
                       <label htmlFor="quick-title" className="text-[#5E666E] block mb-1">{catalogService?t('Название услуги *','Service name *'):t('Название впечатления *', 'Experience Title *')}</label>
                       <input

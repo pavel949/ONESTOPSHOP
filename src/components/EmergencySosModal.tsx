@@ -1,3 +1,4 @@
+import {PhuketHelp} from './PhuketHelp';
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -141,7 +142,7 @@ export default function EmergencySosModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
-          className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto"
+          className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-start justify-center p-4 z-50 overflow-y-auto"
         >
           <motion.div
             initial={{ scale: 0.97, y: 10 }}
@@ -157,16 +158,10 @@ export default function EmergencySosModal({
                 <div>
                   <h2 className="text-panel text-[#14171A]">
                     {t(
-                      `Экстренная линия 24/7 · ${destinationName}`,
-                      `24/7 Emergency Support Line · ${destinationName}`
+                      `Срочная помощь · ${destinationName}`,
+                      `Urgent help · ${destinationName}`
                     )}
                   </h2>
-                  <p className="text-[11px] text-[#C53030]/80">
-                    {t(
-                      `Сейчас на смене дежурных координаторов: ${activeOnDutyCount}`,
-                      `On-Island Team · ${activeOnDutyCount} active dispatch leads on shift now`
-                    )}
-                  </p>
                 </div>
               </div>
               <button
@@ -180,6 +175,7 @@ export default function EmergencySosModal({
             </div>
 
             <div className="p-6 space-y-5">
+              {destinationId==='phuket'&&<PhuketHelp/>}
               {/* Active SOS Tickets for Current User */}
               {activeUserTickets.length > 0 && (
                 <div className="space-y-2.5">
@@ -252,14 +248,14 @@ export default function EmergencySosModal({
                   <ShieldCheck className="w-8 h-8 text-[#0F4C4C] mx-auto" />
                   <h3 className="text-subhead text-[#14171A]">
                     {t(
-                      'Войдите через Google, чтобы вызвать помощь',
-                      'Sign in with Google for Instant 24/7 Dispatch'
+                      'Войдите, чтобы оставить заявку команде',
+                      'Sign in to send the team a request'
                     )}
                   </h3>
                   <p className="text-[#5E666E] leading-relaxed">
                     {t(
-                      'Так координатор сразу получит ваши контакты и адрес и не потратит время на уточнения.',
-                      'Emergency tickets require verified account authentication so medical, legal, and property responders can verify your location and villa records immediately.'
+                      'Для звонка и WhatsApp вход не нужен.',
+                      'Calls and WhatsApp do not require sign-in.'
                     )}
                   </p>
                   <div className="flex flex-wrap justify-center gap-2">
@@ -268,7 +264,7 @@ export default function EmergencySosModal({
                       onClick={onRequireAuth}
                       className="px-5 py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-semibold rounded-md cursor-pointer"
                     >
-                      {t('Войти и вызвать помощь', 'Sign In to Dispatch 24/7 Help')}
+                      {t('Войти для заявки', 'Sign in for a request')}
                     </button>
                     <a
                       href={buildAdminWhatsAppUrl(`URGENT SOS (${destinationName}): Please contact me immediately.`)}
@@ -384,16 +380,11 @@ export default function EmergencySosModal({
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="text-[#5E666E] inline-flex items-center gap-1.5">
                         <Clock className="w-3.5 h-3.5 text-[#C53030]" />
-                        {t('Время ответа:', 'Target dispatch SLA:')}{' '}
-                        {urgency === 'critical'
-                          ? t('10 мин', '10 min')
-                          : urgency === 'high'
-                            ? t('15 мин', '15 min')
-                            : t('30 мин', '30 min')}
+                        {t('Заявка не вызывает экстренные службы','Requests do not dispatch emergency services')}
                       </span>
                       <a
                         href={buildAdminWhatsAppUrl(
-                          `URGENT SOS (${destinationName}) - ${category}: ${locationText || 'Location pending'}. ${description || 'Immediate help requested.'}`
+                          t('Нужна срочная помощь','I need urgent assistance')
                         )}
                         target="_blank"
                         rel="noopener noreferrer"
@@ -410,7 +401,7 @@ export default function EmergencySosModal({
                     >
                       {submitting
                         ? t('Отправляем…', 'Dispatching...')
-                        : t('Вызвать помощь', 'Send 24/7 SOS Alert')}
+                        : t('Отправить заявку команде', 'Send team request')}
                     </button>
                   </div>
                 </form>
