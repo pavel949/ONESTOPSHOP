@@ -1,3 +1,4 @@
+import {catalogIdentity, privateCatalogText} from './catalogValidation';
 import type { CatalogVertical, OfferingPricingUnit, ServiceProvider, ServiceProviderCategory } from '../types';
 import { availableExperiences, buildExperience, experienceCategories } from './supplierExperience';
 import type { SupplierListing } from '../services/supplierPublication';
@@ -22,7 +23,7 @@ export type SupplierScope = {
   listings: SupplierListing[];
   verticals: CatalogVertical[];
 };
-type Failure = 'format' | 'limits' | 'duplicate' | 'price' | 'service' | 'experience' | 'missing' | 'rate';
+type Failure = 'format' | 'limits' | 'duplicate' | 'price' | 'service' | 'experience' | 'missing' | 'rate' | 'private';
 type PlannedRow = {
   line: number;
   listing: SupplierListing;
@@ -43,7 +44,7 @@ export function eligiblePrices(scope: SupplierScope) {
 
 export const supplierTitle = (item: SupplierListing) => 'name' in item ? item.name : item.title;
 const kind = (item: SupplierListing) => 'name' in item ? 'service' : 'experience';
-const identity = (mode: ImportMode, title: string) => mode + ':' + title.normalize('NFKC').trim().toLowerCase().replace(/\s+/gu,' ');
+const identity = (mode: ImportMode, title: string) => mode + ':' + catalogIdentity(title);
 
 export function supplierTemplate(mode: ImportMode, scope: SupplierScope) {
   if (mode !== 'prices') return (mode === 'service' ? serviceAreaHeader : supplierHeaders[mode]) + '\n';
@@ -100,6 +101,11 @@ export async function planSupplierImport(mode: ImportMode, raw: string, scope: S
       }
       result.rows.push({line,previous,listing});
       continue;
+    }
+    const visible = mode === 'service' ? [cells[0],cells[4],cells[5] || ''] : [cells[0],cells[2],cells[3],cells[6],cells[8]];
+    if (visible.some(privateCatalogText)) { fail(line,'private'); continue; }
+    if (catalogIdentity(cells[0]).length < 2 || /^[=+@-]/.test(catalogIdentity(cells[0]))) {
+      fail(line,mode); continue;
     }
     const id = await uniqueId(scope, key);
     if (existing.has(key) || existing.has(id)) { fail(line,'duplicate'); continue; }

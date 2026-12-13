@@ -13,15 +13,22 @@ const field = 'block w-full border rounded-xl p-3 bg-white';
 export function PropertyReview({ data }: { data: Results }) {
   const [owner, setOwner] = useState(''),
     [asset, setAsset] = useState(''),
+    [contract, choose] = useState(''),
     [period, month] = useState('');
   const properties = data.contracts.filter((c) => realEstate(c.assetSource));
-  const owners = new Map(properties.map((c) => [c.ownerId, c.counterparty]));
+  const owners = new Set(properties.map((c) => c.ownerId));
+  const agreements = properties.filter(
+    (c) =>
+      c.ownerId === owner &&
+      (!asset || c.assetSource + ':' + c.assetId === asset),
+  );
+  const selected = agreements.find((c) => c.id === contract);
   const assets = new Map(
     properties
       .filter((c) => c.ownerId === owner)
       .map((c) => [c.assetSource + ':' + c.assetId, c.title]),
   );
-  const s = owner ? ownerStatement(data, owner, asset, period) : null;
+  const s = owner ? ownerStatement(data, owner, asset, period, contract) : null;
   return (
     <details className="rounded-xl border p-4 space-y-3 [overflow-wrap:anywhere]">
       <summary className="cursor-pointer font-semibold text-lg">
@@ -41,12 +48,13 @@ export function PropertyReview({ data }: { data: Results }) {
           onChange={(e) => {
             setOwner(e.target.value);
             setAsset('');
+            choose('');
           }}
         >
           <option value="">Выберите владельца</option>
-          {[...owners].map(([id, name]) => (
+          {[...owners].map((id) => (
             <option key={id} value={id}>
-              {name} · {id}
+              {id}
             </option>
           ))}
         </select>
@@ -59,12 +67,31 @@ export function PropertyReview({ data }: { data: Results }) {
               style={{ maxWidth: '100%' }}
               className={field}
               value={asset}
-              onChange={(e) => setAsset(e.target.value)}
+              onChange={(e) => {
+                setAsset(e.target.value);
+                choose('');
+              }}
             >
               <option value="">Все объекты владельца</option>
               {[...assets].map(([id, title]) => (
                 <option key={id} value={id}>
                   {title} · {id}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Договор и получатель отчёта
+            <select
+              className={field}
+              value={contract}
+              onChange={(e) => choose(e.target.value)}
+            >
+              <option value="">Сводка по всем договорам без выгрузки</option>
+              {agreements.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.counterparty} · {c.reference} · {c.title} · {c.start} —{' '}
+                  {c.end} · {c.id}
                 </option>
               ))}
             </select>
@@ -109,15 +136,27 @@ export function PropertyReview({ data }: { data: Results }) {
             региона — {s.missing}. Расходы без договора — {s.unmatched}.
           </p>
           <button
-            disabled={!s.lines.length && !s.costs.length}
+            disabled={!selected || (!s.lines.length && !s.costs.length)}
             className="underline"
             onClick={() => {
+              if (
+                !selected ||
+                !window.confirm(
+                  'Сверили собственника и полномочия получателя по договору ' +
+                    selected.reference +
+                    ' с контрагентом «' +
+                    selected.counterparty +
+                    '»? Сохранить ведомость?',
+                )
+              )
+                return;
               const url = URL.createObjectURL(
                 new Blob([statementCsv(s)], { type: 'text/csv;charset=utf-8' }),
               );
               const a = document.createElement('a');
               a.href = url;
-              a.download = 'property-' + (period || 'all') + '.csv';
+              a.download =
+                'property-' + selected.id + '-' + (period || 'all') + '.csv';
               a.click();
               setTimeout(() => URL.revokeObjectURL(url), 1000);
             }}
@@ -150,7 +189,7 @@ function Review({ region }: { region: string }) {
       set(rows);
       say(
         (linked ? 'Связь сохранена. ' : '') +
-          'Одобренных объявлений без связи — ' +
+          'Одобренных объявлений без связи или с расхождениями — ' +
           rows.length,
       );
     } catch {

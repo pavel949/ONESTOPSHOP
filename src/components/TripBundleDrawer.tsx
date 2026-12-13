@@ -1,5 +1,6 @@
 import {writeBatch} from 'firebase/firestore';
 import {db,auth} from '../firebase';
+import {savedBundleItems} from '../services/bundleRecovery85';
 import {stageBundle} from '../domain/bundle83';
 import {settleWithLedger} from '../services/ledgerClient';
 import { usePaymentPolicy } from '../services/paymentPolicy';
@@ -130,6 +131,21 @@ export default function TripBundleDrawer({
     busy.current=true;
     setSubmitting(true);
     try {
+      // A lost commit response or a second tab must not start another payment session.
+      const saved = await savedBundleItems(db, uid, items);
+      if (!allowedRef.current || current.current !== items || auth.currentUser?.uid !== uid) {
+        setErrorMsg(t('Корзина или условия изменились. Проверьте маршрут.', 'Basket or terms changed. Review your trip.'));
+        return;
+      }
+      if (saved.size) {
+        saved.forEach(removeItem);
+        setErrorMsg(saved.size === items.length
+          ? t('У этих позиций уже есть счета. Проверьте статус в личном кабинете. Повторно оформлять маршрут не нужно.',
+              'Invoices already exist. Check their status in your account. Do not book again.')
+          : t('Убрали позиции, по которым уже есть счета. Проверьте заказы в профиле и новую сумму перед оформлением остатка.',
+              'Previously invoiced items removed. Check your orders and the revised total before booking the remaining items.'));
+        return;
+      }
       const effectiveCode =
         bundleDiscountPct > 0 && promoCode
           ? `BUNDLE5+${promoCode}`
@@ -320,6 +336,12 @@ export default function TripBundleDrawer({
 
             {/* Body */}
             <div className="flex-1 overflow-y-auto p-6 space-y-5 text-xs">
+              {errorMsg && (
+                    <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+                      {errorMsg}
+                      <button type="button" className="underline block min-h-11" onClick={()=>{setDrawerOpen(false);onGoToMyHub()}}>{t('Проверить заказы','Check orders')}</button>
+                    </div>
+                  )}
               {receiptInfo ? (
                 <div className="bg-white border border-[#157F56]/30 rounded-2xl p-6 text-center space-y-4">
                   <CheckCircle2 className="w-10 h-10 text-[#157F56] mx-auto" />
@@ -512,12 +534,6 @@ export default function TripBundleDrawer({
                   </fieldset>
 
                   </>}
-                  {errorMsg && (
-                    <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
-                      {errorMsg}
-                      <button type="button" className="underline block min-h-11" onClick={()=>{setDrawerOpen(false);onGoToMyHub()}}>{t('Проверить заказы','Check orders')}</button>
-                    </div>
-                  )}
                 </>
               )}
             </div>

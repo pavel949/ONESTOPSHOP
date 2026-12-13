@@ -6,12 +6,14 @@ export function ownerStatement(
   owner: string,
   asset: string,
   month: string,
+  contractId = '',
 ) {
   const view = results(data, month, '');
   const contracts = data.contracts.filter(
     (c) =>
       realEstate(c.assetSource) &&
       c.ownerId === owner &&
+      (!contractId || c.id === contractId) &&
       (!asset || c.assetSource + ':' + c.assetId === asset),
   );
   const chosen = new Set(contracts);
@@ -50,7 +52,9 @@ export function statementCsv(s: ReturnType<typeof ownerStatement>) {
       'Тип',
       'Дата UTC',
       'Договор',
-      'Владелец',
+      'ID договора',
+      'Контрагент',
+      'ID владельца объявления',
       'Объект',
       'Источник',
       'ID',
@@ -64,6 +68,8 @@ export function statementCsv(s: ReturnType<typeof ownerStatement>) {
       'Операция',
       r.date,
       r.contract!.reference,
+      r.contract!.id,
+      r.contract!.counterparty,
       r.contract!.ownerId,
       r.contract!.assetSource + ':' + r.contract!.assetId,
       r.orderSource,
@@ -78,6 +84,8 @@ export function statementCsv(s: ReturnType<typeof ownerStatement>) {
       'Расход',
       c.date,
       c.contract!.reference,
+      c.contract!.id,
+      c.contract!.counterparty,
       c.contract!.ownerId,
       c.contract!.assetSource + ':' + c.contract!.assetId,
       c.source,

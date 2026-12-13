@@ -1,5 +1,5 @@
 import {useTripBundle} from '../tripBundle';
-import {tripQuestion} from '../domain/bundle83';
+import {tripChecklist,tripQuestion} from '../domain/bundle83';
 import React, { useState, useRef, useEffect } from 'react';
 import { authHeaders } from '../services/ledgerClient';
 import {
@@ -67,6 +67,7 @@ export default function RelocationHub({
 }: RelocationHubProps) {
   const { lang, t } = useLanguage();
   const {items,setDrawerOpen}=useTripBundle();
+  const checklist=tripChecklist(items,destinationId,lang==='ru');
   const question=tripQuestion(items,destinationId,lang==='ru');
   const [chatInput, setChatInput] = useState('');
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>(() => [
@@ -537,6 +538,15 @@ export default function RelocationHub({
               </div>
             )}
 
+            {checklist.length > 0 && (
+              <details className="rounded-xl border p-3 text-sm">
+                <summary className="cursor-pointer font-semibold">{t('Что проверить перед оформлением маршрута', 'Before booking your trip')}</summary>
+                <ul className="mt-2 list-disc space-y-2 pl-5">
+                  {checklist.map(line => <li key={line}>{line}</li>)}
+                </ul>
+                <p className="mt-2">{t('Это памятка. Даты и цены нужно проверить при оформлении.', 'This is a checklist. Verify availability and prices at checkout.')}</p>
+              </details>
+            )}
             <div ref={chatEndRef} />
           </div>
 

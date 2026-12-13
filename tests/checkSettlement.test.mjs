@@ -42,3 +42,9 @@ it('rejects missing configuration, emulator flags, invalid terms and mismatched 
  }
  assert.equal(await probe({BANK_WIRE_ACCOUNT_NUMBER:'OTHER-123'},['--url',origin]),1);
 });
+it('manager invoice mode rejects partial bank and still validates credentials',async()=>{
+ const off={BANK_WIRE_BANK_NAME:'',BANK_WIRE_SWIFT:'',BANK_WIRE_ACCOUNT_NAME:'',BANK_WIRE_ACCOUNT_NUMBER:''};
+ assert.equal(await probe(off,['--without-bank']),0);
+ assert.equal(await probe({...off,BANK_WIRE_SWIFT:'partial'},['--without-bank']),1);
+ assert.equal(await probe({...off,FIREBASE_SERVICE_ACCOUNT_JSON:'{}'},['--without-bank']),1);
+});

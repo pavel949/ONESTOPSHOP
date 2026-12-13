@@ -128,5 +128,35 @@ const guideDestinations = new Map([
   ['Доставка', ['/phuket/services/flowers', 'Цветы с доставкой']],
 ]);
 export const guideDestination = (topic: string) => guideDestinations.get(topic);
-const resources = new Set(['health','move','school','buy','lease','owner','event','flower-delivery','table-request','beach-day','rental-check','charter-check']);
-export const guideLinkLabel = (id: string) => resources.has(id) ? 'Полезная ссылка' : 'Источник';
+const resources = new Set([
+  'health',
+  'move',
+  'school',
+  'buy',
+  'lease',
+  'owner',
+  'event',
+  'flower-delivery',
+  'table-request',
+  'beach-day',
+  'rental-check',
+  'charter-check',
+]);
+export const guideLinkLabel = (id: string) =>
+  resources.has(id) ? 'Полезная ссылка' : 'Источник';
+
+export function editorialReview(g: Guide, now: number) {
+  const today = phuketDay(now);
+  const week = phuketDay(now + 7 * 86400000);
+  const valid =
+    /^\d{4}-\d{2}-\d{2}$/.test(g.review) &&
+    Number.isFinite(Date.parse(g.review)) &&
+    new Date(g.review).toISOString().slice(0, 10) === g.review;
+  const issues: string[] = [];
+  if (!valid) issues.push('Укажите дату проверки');
+  else if (g.review <= today) issues.push('Пора проверить');
+  else if (g.review <= week) issues.push('Проверить в ближайшие 7 дней');
+  if (!safeLink(g.source)) issues.push('Уточните источник');
+  if (g.kind === 'Район' && !g.image) issues.push('Добавьте фото района');
+  return { issues, valid, overdue: !valid || g.review <= today };
+}

@@ -18,7 +18,7 @@ export const phuketPlaces: Place[] = [
       'Теп Красаттри',
       'Тхепкрасаттри',
     ],
-    point: [8.0339, 98.3377, 'Thep Krasattri', '', '', ''],
+    point: [8.0339, 98.3377, 'Thep Krasattri', '(2024)_วัดพระทอง_อ.ถลาง_จ.ภูเก็ต_(2).jpg', 'กสิณธร ราชโอรส', 'by-sa/4.0'],
     source: 'https://nearo.guide/phuket/thep-krasattri',
     body: `В глубине северной части острова находятся жилые кварталы Таланга. Если вы ищете дом с участком и планируете ездить на машине, посмотрите несколько улиц по обе стороны основной дороги.
 
@@ -307,7 +307,7 @@ export const phuketPlaces: Place[] = [
     id: 'ko',
     name: 'Ко-Кео',
     aliases: ['Ko Kaeo', 'Koh Kaew', 'Ко Кэу', 'Ко Кеу'],
-    point: [7.963715, 98.387725, 'Ko Kaeo', '', '', ''],
+    point: [7.963715, 98.387725, 'Ko Kaeo', 'Пхукет_март_2013_-_panoramio_(3).jpg', 'Roma Neus', 'by/3.0'],
     source:
       'https://thelifenomadicphuket.com/ko-kaeo-guide-marinas-local-villages-and-island-views/',
     body: `Ко-Кео расположен севернее Пхукет-тауна у восточного побережья. Здесь находятся яхтенные марины и международная школа. Район стоит рассмотреть семьям и тем, кто регулярно выходит в море.

@@ -44,25 +44,52 @@ export function reviewUnits(
   units: RecordUnit[],
 ): Candidate[] {
   const index = new Map<string, RecordUnit[]>();
+  const byId = new Map(units.map((u) => [u.id, u]));
+  const unsafeAddresses = new Set<string>();
   for (const u of units) {
     const key = unitAddressKey(u);
     const bucket = index.get(key) ?? [];
     bucket.push(u);
     index.set(key, bucket);
   }
-  return listings
-    .filter((l) => l.approvalStatus === 'approved' && !l.physicalUnitId)
-    .map((listing) => {
-      const matches = index.get(unitAddressKey(listing)) || [];
-      const problem = !canonicalUnitCode(listing.unitCode)
-        ? 'Проверьте номер'
+  const rows: Candidate[] = [];
+  for (const listing of listings) {
+    if (listing.approvalStatus !== 'approved' || !listing.physicalUnitId)
+      continue;
+    const target = byId.get(listing.physicalUnitId);
+    const key = unitAddressKey(listing);
+    const problem = !target
+      ? 'Квартира отсутствует в реестре'
+      : !sameUnit(listing, target)
+        ? 'Адрес не совпадает с реестром'
+        : index.get(key)?.length !== 1
+          ? 'Несколько квартир по одному адресу'
+          : conflict(listing, target);
+    if (problem) {
+      unsafeAddresses.add(key);
+      if (target) unsafeAddresses.add(unitAddressKey(target));
+      rows.push({
+        listing,
+        problem: 'Связь с квартирой ' + listing.physicalUnitId + '. ' + problem,
+      });
+    }
+  }
+  for (const listing of listings) {
+    if (listing.approvalStatus !== 'approved' || listing.physicalUnitId)
+      continue;
+    const matches = index.get(unitAddressKey(listing)) || [];
+    const problem = !canonicalUnitCode(listing.unitCode)
+      ? 'Проверьте номер'
+      : unsafeAddresses.has(unitAddressKey(listing))
+        ? 'Сначала проверьте существующие связи'
         : matches.length === 0
           ? 'Нет квартиры по этому адресу'
           : matches.length > 1
             ? 'Несколько квартир по одному адресу'
             : conflict(listing, matches[0]);
-      return { listing, problem, unit: problem ? undefined : matches[0] };
-    });
+    rows.push({ listing, problem, unit: problem ? undefined : matches[0] });
+  }
+  return rows;
 }
 export async function scanUnits(db: Firestore, region: string, id: string) {
   if (!/^[a-zA-Z0-9_-]{1,128}$/.test(id)) throw Error('id');

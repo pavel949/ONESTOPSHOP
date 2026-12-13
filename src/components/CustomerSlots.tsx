@@ -1,4 +1,4 @@
-import {SlotIssue,incidentState,type IncidentRow} from './SlotIncidents';
+import {BouquetChange,SlotIssue,incidentState,type IncidentRow} from './SlotIncidents';
 import {AddressPresets} from './BangGuide';
 import DeliveryPointPicker from './DeliveryPointPicker';
 import {DeliveryPointLink} from './DeliveryPointLink';
@@ -331,6 +331,7 @@ function Picker({
                 {row.resourceName || resource(row.resourceId)} × {row.quantity}
                 {row.address && <p>{row.address}</p>}
                 <DeliveryPointLink point={row.deliveryPoint} />
+                <BouquetChange row={row} disabled={busy} saved={refresh} ended={row.date<today||(row.date===today&&row.hour<Number(new Intl.DateTimeFormat('en-GB',{timeZone:data.zone,hour:'2-digit',hourCycle:'h23'}).format(new Date())))}/>
                 <SlotIssue row={row} disabled={busy} saved={refresh} started={row.date<today||(row.date===today&&row.hour<=Number(new Intl.DateTimeFormat('en-GB',{timeZone:data.zone,hour:'2-digit',hourCycle:'h23'}).format(new Date())))} ended={false}/>
                 {incidentState(row.status)?null:row.status === 'completed' ? t('Получение подтверждено','Delivery confirmed') :
                  row.status === 'fulfilled' ? (

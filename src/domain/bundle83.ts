@@ -29,6 +29,9 @@ export function splitDiscount(prices: number[], discount: number) {
     return share;
   });
 }
+export async function bundleInvoiceId(uid: string, id: string) {
+  return 'inv_trip_' + (await fingerprint([uid, id]));
+}
 export async function stageBundle(
   batch: WriteBatch,
   uid: string,
@@ -46,7 +49,7 @@ export async function stageBundle(
     let staged = false;
     // Stable across reload, quote renewal and concurrent tabs. Existing server
     // invoices cannot be overwritten by a client under the Firestore rules.
-    const key = 'trip_' + (await fingerprint([uid, item.id]));
+    const key = (await bundleInvoiceId(uid, item.id)).slice('inv_'.length);
     await send(
       i,
       {
@@ -101,4 +104,43 @@ export function tripQuestion(
     : 'My trip includes ' +
         kinds.join(', ') +
         '. Suggest a pre-arrival checklist and questions about dates and terms for each supplier. Do not confirm any booking.';
+}
+
+// Always available without network access. No personal data or inferred availability.
+export function tripChecklist(
+  items: { destinationId: string; payload: { kind: string } }[],
+  destination: string,
+  ru: boolean,
+) {
+  const kinds = new Set(
+    items
+      .filter((item) => item.destinationId === destination)
+      .map((item) => item.payload.kind),
+  );
+  const entries: string[] = [];
+  if (kinds.has('complex_unit') || kinds.has('stay'))
+    entries.push(
+      ru
+        ? 'Жильё. Уточните время заезда, передачу ключей и порядок возврата залога.'
+        : 'Housing. Confirm check-in, key collection and deposit return terms.',
+    );
+  if (kinds.has('charter'))
+    entries.push(
+      ru
+        ? 'Транспорт или яхта. Проверьте место встречи, время возврата, страховку и условия переноса.'
+        : 'Vehicle or yacht. Check the meeting point, return time, insurance and rescheduling terms.',
+    );
+  if (kinds.has('service'))
+    entries.push(
+      ru
+        ? 'Услуги. Согласуйте адрес, время и состав работ с исполнителем.'
+        : 'Services. Agree on the address, time and scope with the provider.',
+    );
+  if (kinds.has('offering'))
+    entries.push(
+      ru
+        ? 'Предложения каталога. Проверьте дату, количество участников и условия отмены.'
+        : 'Catalog items. Review the date, participant count and cancellation terms.',
+    );
+  return entries;
 }

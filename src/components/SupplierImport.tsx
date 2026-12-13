@@ -42,6 +42,7 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
     prices:t('Обновить цены','Update prices'),
   };
   const errors = {
+    private:t('Уберите контакты, ссылки и номера документов из публичных полей. Проверьте кодировку UTF-8.','Remove contacts, links and ID numbers from public fields. Check UTF-8 encoding.'),
     format:t('Проверьте шапку, разделители и количество столбцов.','Check header, separators and column count.'),
     limits:t('До 100 строк и 512 КБ.','Up to 100 rows and 512 KB.'),
     duplicate:t('Название или идентификатор уже используется.','Duplicate title or ID.'),
@@ -59,6 +60,7 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
   async function preview() {
     setBusy(true);
     setMessage('');
+    setPlan(undefined);
     try { setPlan(await planSupplierImport(mode,raw,scope)); }
     catch { setMessage(errors.format); }
     finally { setBusy(false); }
@@ -123,10 +125,14 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
             const file=e.currentTarget.files?.[0];
             e.currentTarget.value='';
             if (!file) return;
-            reset('');
+            setPlan(undefined);
             if (file.size > maxSupplierBytes) {setMessage(errors.limits);return;}
             setBusy(true);
-            try {reset(await file.text());} catch {setMessage(errors.format);} finally {setBusy(false);}
+            try {
+              const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+              if (!text.trim()) throw Error('empty');
+              if (!raw.trim() || window.confirm(t('Заменить текущую таблицу данными из файла?', 'Replace the current table with the file?'))) reset(text);
+            } catch {setMessage(errors.format);} finally {setBusy(false);}
           }}/>
       </div>
       {mode!=='prices'&&!busy&&<CatalogIntake key={mode} admin={admin} service={mode==='service'} batch={rows=>reset(header+'\n'+catalogCsv(mode,rows,true))}/>}

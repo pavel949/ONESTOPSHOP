@@ -184,7 +184,13 @@ export async function inspect(args, env, request = fetch, file = read) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    const result = await inspect(process.argv.slice(2), process.env);
+    const args = process.argv.slice(2);
+    if (args.length === 2 && args[0] === '--config' && args[1] === 'firebase.target.json') {
+      // Defaults are local only. Remote inspection always needs an explicit target.
+      const web = JSON.parse(read('firebase-applet-config.json'));
+      args.push('--project', web.projectId, '--database', web.firestoreDatabaseId);
+    }
+    const result = await inspect(args, process.env);
     console.log(JSON.stringify(result));
     if (Object.values(result.checks).some(v => v !== 'PASS')) process.exitCode = 1;
   } catch {

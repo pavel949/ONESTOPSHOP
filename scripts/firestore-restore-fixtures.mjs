@@ -16,7 +16,18 @@ const confirmationId = 'offline_' + digest('TEST-WIRE-1');
 const disbursementId = digest('TEST-OUT-1');
 const feeId = 'offline_' + digest('TEST-FEE-1');
 const collectionEvent = { orderId: 'd1', by: 'ops', at: iso, amountUsd: 5.25, currency: 'USD', reference: 'TEST-FEE-1' };
+const cashCheck = { by: 'ops', at, credits: 10525, debits: 9000, currency: 'USD',
+  version: 1, matched: 4, digest: digest('synthetic-month') };
+const checkPath = 'businessOperations/phuket/cashChecks/2026-01';
 const fixtures = {
+  'businessStaff/employee': { role: 'accountant', active: false, destinationId: 'phuket', revokedAt: at },
+  'businessCosts/c1': { state: 'paid', amountCents: 200, paymentRef: 'TEST-EXPENSE', destinationId: 'phuket', version: 3 },
+  'businessCosts/c1/events/3': { action: 'pay', by: 'employee', at },
+  // The production ledger writes its monthly summaries without creating the parent document.
+  [checkPath]: cashCheck,
+  [checkPath + '/versions/1']: cashCheck,
+  'slotReservations/r1': { status: 'disputed', destinationId: 'phuket' },
+  'slotReservations/r1/events/1': { action: 'dispute', at },
   'appMeta/ledger': { serverEnforced: true, updatedAt: at },
   'serviceTickets/t1': { id: 't1', userId: 'buyer', providerOwnerId: 'supplier', status: 'completed', price: 100 },
   'invoices/i1': {
@@ -47,9 +58,11 @@ const fixtures = {
 // Compare all paths and data, including nested collections, against the independent fixture.
 async function readAll(parent, result) {
   for (const col of await parent.listCollections()) {
-    for (const doc of (await col.get()).docs) {
-      result[doc.ref.path] = doc.data();
-      await readAll(doc.ref, result);
+    // Include missing ancestors, which are invisible to a regular document query.
+    for (const ref of await col.listDocuments()) {
+      const doc = await ref.get();
+      if (doc.exists) result[ref.path] = doc.data();
+      await readAll(ref, result);
     }
   }
   return result;
@@ -72,6 +85,11 @@ try {
   assert.ok(actual['auditLog/' + inv.confirmationId].invoiceIds.includes(inv.id));
   assert.equal(order.payments.reduce((s, p) => s + p.amountUsd, 0), order.collectedUsd);
   assert.equal(order.commissionUsd - order.collectedUsd, 14.75);
+  const check = actual[checkPath];
+  assert.deepEqual(check, actual[checkPath + '/versions/' + check.version]);
+  assert.equal(check.credits, Math.round(100 * (inv.amount + order.collectedUsd)));
+  assert.equal(check.debits, payout.amountUsd * 100 + actual['businessCosts/c1'].amountCents);
+  assert.equal(actual['businessStaff/employee'].active, false);
   console.log(stage, 'PASS', Object.keys(actual).length, 'documents, payout USD 88, debt USD 14.75');
   if (stage === 'restore') {
     // A new write to the first restored database must not appear in the second import.

@@ -89,7 +89,7 @@ test('Auth + Firestore: table exclusivity, pooled delivery, closures and CRM con
     data: object,
     expected = 200,
   ) => {
-    const resp = await fetch(origin + action, {
+    const request = () => fetch(origin + action, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -97,6 +97,13 @@ test('Auth + Firestore: table exclusivity, pooled delivery, closures and CRM con
       },
       body: JSON.stringify(data),
     });
+    let resp = await request();
+    // This integration suite now exceeds 120 operations from a single loopback IP.
+    if (resp.status === 429 && expected !== 429) {
+      await resp.text();
+      await new Promise(resolve=>setTimeout(resolve,61000));
+      resp = await request();
+    }
     assert.equal(resp.status, expected, action + ' returned ' + resp.status);
     return resp.ok ? await resp.json() : null;
   };
@@ -229,10 +236,32 @@ test('Auth + Firestore: table exclusivity, pooled delivery, closures and CRM con
   await call(owner,'fulfill',{id:located.id},409);
   await call(a,'fulfill',{id:located.id},403);
   await call(a,'acknowledge',{id:located.id},409);
+  const proposal={id:located.id,choice:'offer',revision:0,note:'White roses instead of red'};
+  await call(a,'substitute',proposal,403);
+  await call(owner,'substitute',proposal);
+  await call(owner,'substitute',proposal);
+  await call(owner,'substitute',{...proposal,note:'Something else'},409);
+  const answer={id:located.id,choice:'accepted',revision:1};
+  await call(b,'substitute',answer,403);
+  await call(owner,'substitute',answer,403);
+  await call(a,'substitute',{...answer,choice:'declined'});
+  await call(a,'substitute',answer,409);
+  await call(owner,'substitute',{...proposal,revision:2,note:'Pink roses instead of red'});
+  await call(a,'substitute',answer,409);
   const proof = db.doc('slotReservations/'+located.id);
+  assert.equal((await proof.get()).get('substitution.state'),'pending');
+  await proof.update({date:'2020-01-01'});
+  await call(owner,'fulfill',{id:located.id,revision:3},409);
+  await proof.update({date});
+  await call(a,'substitute',{...answer,revision:3});
+  await call(a,'substitute',{...answer,revision:3});
+  assert.equal((await proof.collection('events').get()).size,4);
+  assert.equal((await proof.get()).get('substitution.note'),'Pink roses instead of red');
+  assert.equal((await db.doc('enquiries/'+located.enquiryId).get()).get('subjectTitle').startsWith('Замена согласована'),true);
   await proof.update({date:'2020-01-01'});
   await call(b,'fulfill',{id:located.id},403);
-  for(let i=0;i<2;i++) assert.equal((await call(owner,'fulfill',{id:located.id})).status,'fulfilled');
+  await call(owner,'fulfill',{id:located.id,revision:2},409);
+  for(let i=0;i<2;i++) assert.equal((await call(owner,'fulfill',{id:located.id,revision:4})).status,'fulfilled');
   assert.equal((await db.doc('enquiries/'+located.enquiryId).get()).get('status'),'scheduled');
   await call(owner,'acknowledge',{id:located.id},403);
   for(let i=0;i<2;i++) assert.equal((await call(a,'acknowledge',{id:located.id})).status,'completed');

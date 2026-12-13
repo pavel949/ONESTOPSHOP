@@ -31,6 +31,7 @@ before(async () => {
   const {outputFiles} = await build({
     stdin: { resolveDir:process.cwd(), contents:`
       export * from './src/services/inventory';
+      export {savedBundleItems} from './src/services/bundleRecovery85';
       export {stageBundle} from './src/domain/bundle83';
       export {createStayBooking, createCharterBooking, createServiceOrder, completeServiceOrderAndReleaseEscrow,
         releaseBookingEscrow, settleUnpaidInvoice, cancelBookingAndProcessRefund, issueInvoiceRefundOrRelease,
@@ -381,10 +382,18 @@ test('83 mixed offline trip commits together, rejects replay and settles once',a
    await batch.commit();
  }
  const invoices=()=>db.collection('invoices').where('paymentReference','==',sessionId).get();
+ const basket=[provider,charter];
+ const restore=(items=basket)=>buyer.savedBundleItems(buyer.store,buyer.uid,items);
  await assert.rejects(book(true));
  assert.equal((await invoices()).size,0);
+ assert.equal((await restore()).size,0);
  await book();
  assert.equal((await invoices()).size,2);
+ // Ignore the commit response as after a dropped connection. Check both pages of a larger basket.
+ assert.deepEqual(await restore(),new Set(basket.map(item=>item.id)));
+ assert.deepEqual(await restore([provider,...Array.from({length:30},(_,i)=>({id:'new'+i})),charter]),new Set(basket.map(item=>item.id)));
+ assert.equal((await owner.savedBundleItems(owner.store,owner.uid,basket)).size,0);
+ await assert.rejects(restore([provider,provider]));
  await assert.rejects(book());
  const receipt={sessionId,amountUsd:190,currency:'USD',cashReceipt:'DEMO-'+sessionId};
  await call(admin,'ledger/confirm-transfer',receipt);

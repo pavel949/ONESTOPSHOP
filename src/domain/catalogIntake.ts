@@ -1,3 +1,4 @@
+import { catalogIdentity, privateCatalogText } from './catalogValidation';
 import { localRentalDraft, rentalDraft } from './rentalIntake';
 export type Excerpt = NonNullable<ReturnType<typeof rentalDraft>>;
 export const maxCatalog = 12000;
@@ -5,9 +6,7 @@ export function publicCatalog(source: string) {
   return (
     source.trim() &&
     source.length <= maxCatalog &&
-    !/(?:@|https?:\/\/|(?:\d[ .()-]*){9}|паспорт\s*[:№]|passport\s*(?:no\.?|number|:))/i.test(
-      source,
-    )
+    !privateCatalogText(source)
   );
 }
 export function catalogDrafts(source: string, values?: unknown): Excerpt[] {
@@ -28,6 +27,12 @@ export function catalogDrafts(source: string, values?: unknown): Excerpt[] {
   // Explicit separators define record boundaries even when Gemini reorders offers.
   const unused = new Set(blocks);
   if (blocks.length > 12) return [];
+  // A structured source must have one unambiguous value per labelled field.
+  for (const block of blocks) {
+    for (const label of [/^(?:Название|Title):/gim, /^(?:Район|Area):/gim, /^(?:Описание|Description):/gim]) {
+      if ((block.match(label) || []).length > 1) return [];
+    }
+  }
 
   for (const value of rows) {
     const d = rentalDraft(source, value, maxCatalog);
@@ -37,13 +42,17 @@ export function catalogDrafts(source: string, values?: unknown): Excerpt[] {
       Object.values(d).some((v) => /^[=+@-]/.test(v))
     )
       return [];
-    const key = d.title.normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ');
+    const key = catalogIdentity(d.title);
+    if (key.length < 2) return [];
     if (titles.has(key)) return [];
     titles.add(key);
-    if (values !== undefined && blocks.length > 1) {
-      const matches = [...unused].filter((block) =>
-        Object.values(d).every((field) => block.includes(field)),
-      );
+    if (values !== undefined && (blocks.length > 1 || /^(?:Название|Title):/im.test(source))) {
+      const matches = [...unused].filter((block) => {
+        if (!Object.values(d).every((field) => block.includes(field))) return false;
+        const original = localRentalDraft(block);
+        if (!/^(?:Название|Title):/im.test(block)) return true;
+        return original?.title === d.title && original.area === d.area && original.description === d.description;
+      });
       if (matches.length !== 1) return [];
       unused.delete(matches[0]);
     }

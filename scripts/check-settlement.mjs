@@ -44,8 +44,9 @@ async function getJson(base, path) {
 
 async function run() {
   const args = process.argv.slice(2);
+  const noBank = args.length===1 && args[0]==="--without-bank";
   const base = args.length === 2 && args[0] === '--url' && origin(args[1], true);
-  if (args.length && !base) {
+  if (args.length && !base && !noBank) {
     console.error('Usage: node scripts/check-settlement.mjs [--url https://host]');
     process.exitCode = 2;
     return;
@@ -69,6 +70,10 @@ async function run() {
     bankName: 'BANK_WIRE_BANK_NAME', swiftCode: 'BANK_WIRE_SWIFT',
     accountName: 'BANK_WIRE_ACCOUNT_NAME', accountNumber: 'BANK_WIRE_ACCOUNT_NUMBER',
   };
+  if(noBank){
+    check('Bank details absent',Object.values(fields).every(k=>!value(k)));
+    return;
+  }
   for (const key of Object.values(fields)) {
     const v = value(key);
     let valid = Boolean(v) && !/^demo\b/i.test(v);

@@ -16,6 +16,12 @@ export type IncidentRow = {
   id: string;
   status: string;
   kind?: string;
+  mayOffer?: boolean;
+  substitution?: {
+    note: string;
+    state: 'pending' | 'declined' | 'accepted';
+    revision: number;
+  };
   decision?: string;
   customerReason?: Reason;
   supplierReason?: Reason;
@@ -305,5 +311,127 @@ export function SlotIncidents({
         </>
       )}
     </section>
+  );
+}
+
+export function BouquetChange({
+  row,
+  supplier = false,
+  disabled,
+  saved,
+  ended,
+}: {
+  row: IncidentRow;
+  supplier?: boolean;
+  disabled: boolean;
+  saved: () => void;
+  ended: boolean;
+}) {
+  const { t } = useLanguage();
+  const [note, write] = useState('');
+  const [busy, lock] = useState(false);
+  const [error, say] = useState('');
+  if (row.kind !== 'flowers') return null;
+  const sub = row.substitution;
+  const active = row.status === 'confirmed' && !ended;
+  async function send(choice: string) {
+    if (busy || disabled) return;
+    lock(true);
+    say('');
+    try {
+      await slotCall('substitute', {
+        id: row.id,
+        revision: sub?.revision ?? 0,
+        choice,
+        ...(choice === 'offer' ? { note: note.trim() } : {}),
+      });
+      write('');
+      saved();
+    } catch {
+      say(
+        t(
+          'Не удалось сохранить. Обновите бронь и проверьте время доставки.',
+          'Unable to save. Refresh the booking and check delivery time.',
+        ),
+      );
+    } finally {
+      lock(false);
+    }
+  }
+  return (
+    <fieldset
+      disabled={disabled || busy}
+      className="grid min-w-0 gap-2 text-sm break-words"
+    >
+      {sub && (
+        <p className="whitespace-pre-wrap">
+          {sub.state === 'accepted'
+            ? t('Замена согласована', 'Change accepted')
+            : sub.state === 'declined'
+              ? t(
+                  'Замена отклонена. Нужен исходный состав',
+                  'Declined. Original bouquet required',
+                )
+              : t('Замена не согласована', 'Change not approved')}{' '}
+          · {sub.note}
+        </p>
+      )}
+      {active &&
+        supplier &&
+        row.mayOffer &&
+        (!sub || sub.state === 'declined') &&
+        (sub?.revision ?? 0) < 20 && (
+          <details>
+            <summary className="py-3 cursor-pointer">
+              {t('Предложить замену цветов', 'Suggest a substitution')}
+            </summary>
+            <label>
+              {t(
+                'Какие цветы и в каком количестве вы предлагаете заменить? Цена и время доставки не изменятся.',
+                'Specify the original and replacement flowers and quantities. Price and time stay the same.',
+              )}
+              <textarea
+                value={note}
+                maxLength={300}
+                className="w-full p-2 border rounded-xl"
+                onChange={(e) => write(e.target.value)}
+              />
+            </label>
+            <button
+              type="button"
+              className="underline py-3"
+              disabled={note.trim().length < 5}
+              onClick={() => send('offer')}
+            >
+              {t('Отправить клиенту', 'Send to customer')}
+            </button>
+          </details>
+        )}
+      {active && !supplier && sub?.state === 'pending' && (
+        <>
+          <p>
+            {t(
+              'Цена и время доставки не изменятся.',
+              'Price and time stay the same.',
+            )}
+          </p>
+          <button
+            type="button"
+            className="rounded-xl p-3 bg-teal-900 text-white"
+            onClick={() => send('accepted')}
+          >
+            {t('Согласовать замену', 'Accept substitution')}
+          </button>
+          <button
+            type="button"
+            className="py-3 underline"
+            onClick={() => send('declined')}
+          >
+            {t('Оставить исходный состав', 'Keep original bouquet')}
+          </button>
+        </>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </fieldset>
   );
 }

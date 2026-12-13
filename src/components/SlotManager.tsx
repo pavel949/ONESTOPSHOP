@@ -1,4 +1,4 @@
-import {SlotIssue,incidentState,type IncidentRow} from './SlotIncidents';
+import {BouquetChange,SlotIssue,incidentState,type IncidentRow} from './SlotIncidents';
 import {DeliveryPointLink} from './DeliveryPointLink';
 import type {DeliveryPoint} from '../domain/deliveryPoint';
 import { useEffect, useState } from 'react';
@@ -101,7 +101,7 @@ export function SlotManager({
     setBusy(true);
     report('');
     try {
-      if (id) await slotCall(fulfill ? 'fulfill' : 'cancel', { id });
+      if (id) await slotCall(fulfill ? 'fulfill' : 'cancel', { id,revision:rows.find(r=>r.id===id)?.substitution?.revision });
       else
         await slotCall('configure', {
           ...base,
@@ -226,12 +226,13 @@ export function SlotManager({
                   <p>{b.address}</p>
                   <DeliveryPointLink point={b.deliveryPoint} />
                   <p>{b.notes}</p>
+                  <BouquetChange row={b} supplier disabled={busy||dirty} saved={()=>reload(x=>x+1)} ended={date<today||(date===today&&b.hour<currentHour)}/>
                   <SlotIssue row={b} supplier disabled={busy||dirty} saved={()=>reload(x=>x+1)} started={date<today||(date===today&&b.hour<=currentHour)} ended={date<today||(date===today&&b.hour<currentHour)}/>
                   {incidentState(b.status)?null:b.status === 'completed' ? t('Клиент подтвердил получение', 'Confirmed by customer') :
                    b.status === 'fulfilled' ? t('Ожидаем подтверждения клиента', 'Awaiting customer confirmation') :
                    b.status === 'confirmed' && (date < destinationDay(destinationId) ||
                      (date === destinationDay(destinationId) && b.hour <= Number(new Intl.DateTimeFormat('en-GB', {timeZone:destinationZone(destinationId),hour:'2-digit',hourCycle:'h23'}).format(new Date())))) ? (
-                     <button type="button" disabled={busy || dirty} className="py-3 underline text-teal-900" onClick={()=>submit(b.id,true)}>
+                     <button type="button" disabled={busy || dirty || b.substitution?.state==='pending'} className="py-3 underline text-teal-900" onClick={()=>submit(b.id,true)}>
                        {flowers ? t('Букет доставлен','Flowers delivered') : table ? t('Гости обслужены','Guests served') : t('Услуга оказана','Service delivered')}
                      </button>
                    ) : b.status === 'confirmed' ? (

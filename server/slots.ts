@@ -167,6 +167,39 @@ export async function slotCommand(
       }
       return {id:ref.id, status};
     }
+    if (action === 'substitute') {
+      const {id,revision,choice} = body;
+      check(valid(id) && Number.isSafeInteger(revision) && revision >= 0 &&
+        ['offer','accepted','declined'].includes(choice));
+      const ref = bookings.doc(id);
+      const row = (await tx.get(ref)).data();
+      const offer = choice === 'offer';
+      check(row && row.ownerId !== row.buyerId &&
+        (offer ? uid === row.ownerId : uid === row.buyerId),403);
+      check(row.kind === 'flowers' && row.status === 'confirmed',409);
+      if (offer) check(text(body.note,300,5));
+      const old = row.substitution;
+      const state = offer ? 'pending' : choice;
+      if (old?.revision === revision + 1 && old.state === state &&
+        (!offer || old.note === body.note.trim())) return {id,state,revision:old.revision};
+      check(revision === (old?.revision ?? 0) && revision < 20,409);
+      check(offer ? (!old || old.state === 'declined') : old?.state === 'pending',409);
+      const today = destinationDay(row.destinationId);
+      check(row.date > today || (row.date === today && row.hour >= localHour(row.zone)),409);
+      const note = offer ? body.note.trim() : old.note;
+      if (row.createdThread) {
+        const thread = await tx.get(threads.doc(row.enquiryId));
+        check(thread.exists && thread.id === ref.id && thread.get('userId') === row.buyerId &&
+          thread.get('targetOwnerId') === row.ownerId && thread.get('status') === 'scheduled',409);
+        const label = offer ? 'Предложена замена' : choice === 'accepted' ? 'Замена согласована' : 'Исходный состав';
+        tx.update(thread.ref,{subjectTitle:label+' · '+row.title.slice(0,150), updatedAt:stamp()});
+      }
+      const substitution = {state,note,revision:revision+1};
+      tx.create(ref.collection('events').doc('flowers_'+substitution.revision),
+        {...substitution,by:uid,at:stamp()});
+      tx.update(ref,{substitution});
+      return {id,state,revision:substitution.revision};
+    }
     if (action === 'fulfill' || action === 'acknowledge') {
       check(valid(body.id));
       const ref = bookings.doc(body.id);
@@ -177,6 +210,8 @@ export async function slotCommand(
       if (row.status === 'completed' || (supplier && row.status === 'fulfilled'))
         return { id: ref.id, status: row.status };
       if (supplier) {
+        if (row.substitution) check(row.substitution.state !== 'pending' &&
+          row.substitution.revision === body.revision,409);
         const today = destinationDay(row.destinationId);
         check(row.status === 'confirmed' && (row.date < today ||
           (row.date === today && row.hour <= localHour(row.zone))), 409);
@@ -266,7 +301,7 @@ export async function slotCommand(
         reservations: rows.map(
           ({
             id,
-            kind, supplierReport, customerReport, decision,
+            kind, supplierReport, customerReport, decision, substitution, ownerId,
             date,
             hour,
             resourceId,
@@ -282,7 +317,7 @@ export async function slotCommand(
             zone,
           }) => ({
             id,
-            kind, decision, supplierReason:supplierReport?.reason, customerReason:customerReport?.reason,
+            kind, decision, substitution, mayOffer:ownerId===uid, supplierReason:supplierReport?.reason, customerReason:customerReport?.reason,
             date,
             hour,
             resourceId,

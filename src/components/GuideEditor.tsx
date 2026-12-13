@@ -9,6 +9,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import {
+  editorialReview,
   areas,
   kinds,
   topics,
@@ -32,7 +33,7 @@ const fields = {
   services: 'Услуги',
 };
 const options = { topic: topics, area: areas, kind: kinds };
-const today = () => phuketDay(Date.now());
+
 export function GuideEditor({
   rows,
   draftsOnly = false,
@@ -40,6 +41,16 @@ export function GuideEditor({
   rows: Guide[];
   draftsOnly?: boolean;
 }) {
+  const [reviewOnly, filterReviews] = useState(false);
+  const now = Date.now();
+  const reviews = rows
+    .map((g) => ({ g, ...editorialReview(g, now) }))
+    .filter((r) => r.issues.length)
+    .sort(
+      (a, b) =>
+        Number(b.overdue) - Number(a.overdue) ||
+        a.g.review.localeCompare(b.g.review),
+    );
   const [drafts, list] = useState<Guide[]>([]);
   const [value, set] = useState<Guide>();
   const [busy, wait] = useState(false);
@@ -93,8 +104,7 @@ export function GuideEditor({
       return say('Для внешних ссылок используйте HTTPS.');
     if (
       action === 'publish' &&
-      (!g.review ||
-        g.review <= today() ||
+      (editorialReview(g, Date.now()).overdue ||
         (['Новость', 'Изменение правил'].includes(g.kind) && !g.source))
     )
       return say(
@@ -185,23 +195,40 @@ export function GuideEditor({
             <button className="p-3 underline" onClick={load}>
               Обновить черновики
             </button>
-            {[...drafts, ...rows].map((g) => {
-              const draft = drafts.includes(g);
-              return (
-                <button
-                  className="block text-left p-2 border-b w-full"
-                  key={String(draft) + g.id}
-                  onClick={() => choose(g, draft)}
-                >
-                  {draft
-                    ? 'Черновик'
-                    : g.review <= today()
-                      ? 'Пора проверить'
-                      : 'Опубликовано'}{' '}
-                  · {g.title} · {phuketDay(g.updated)}
-                </button>
-              );
-            })}
+            <label className="flex items-center gap-2 rounded-xl bg-stone-100 p-3">
+              <input
+                type="checkbox"
+                checked={reviewOnly}
+                onChange={(e) => filterReviews(e.target.checked)}
+              />
+              Только публикации для проверки · {reviews.length}
+            </label>
+            {reviewOnly && !reviews.length && (
+              <p>В ближайшие 7 дней проверок нет.</p>
+            )}
+            {(reviewOnly ? reviews.map((r) => r.g) : [...drafts, ...rows]).map(
+              (g) => {
+                const draft = drafts.includes(g);
+                return (
+                  <button
+                    className="block text-left p-2 border-b w-full"
+                    key={String(draft) + g.id}
+                    onClick={() => choose(g, draft)}
+                  >
+                    {draft
+                      ? 'Черновик'
+                      : editorialReview(g, now).issues.join(' · ') ||
+                        'Опубликовано'}{' '}
+                    · {g.title} · {phuketDay(g.updated)}
+                    {!draft && g.review && (
+                      <span className="block text-xs">
+                        Срок проверки · {g.review}
+                      </span>
+                    )}
+                  </button>
+                );
+              },
+            )}
           </>
         ) : (
           <>

@@ -168,3 +168,56 @@ test(
     }
   },
 );
+test('85 already linked addresses are checked before offering another seller the same apartment', () => {
+  const base = {
+    unitCode: 'A1',
+    propertyId: 'p',
+    approvalStatus: 'approved',
+    status: 'available',
+    id: 'l',
+  } as Candidate['listing'];
+  const unit = { ...base, id: 'u' };
+  const linked = { ...base, physicalUnitId: 'u' };
+  const next = { ...base, id: 'second' };
+  assert.equal(reviewUnits([linked, next], [unit])[0].unit?.id, 'u');
+  for (const units of [
+    [],
+    [unit, { ...unit, id: 'x' }],
+    [{ ...unit, unitCode: 'A2' }],
+    [{ ...unit, status: 'sold' as const }],
+  ]) {
+    const issues = reviewUnits([linked, next], units);
+    assert.equal(issues.length, 2);
+    assert.ok(issues.every((x) => x.problem && !x.unit));
+  }
+});
+test('85 separate contracts on a single agency account do not leak other statements', () => {
+  const contracts = ['a', 'b'].map((id) => ({
+    id,
+    ownerId: 'agency',
+    assetId: 'one',
+    assetSource: 'stays',
+    start: '2026-0' + (id === 'a' ? 1 : 2) + '-01',
+    end: '2026-0' + (id === 'a' ? 1 : 2) + '-28',
+    counterparty: 'name-' + id,
+    reference: id,
+  }));
+  const costs = contracts.map((c) => ({
+    date: c.start,
+    id: 'cost-' + c.id,
+    source: 'stays',
+    refId: 'one',
+    amountCents: 99,
+    state: 'paid',
+  }));
+  const data = {
+    contracts,
+    costs,
+    report: { rows: [], direct: { dueUsd: 0 }, unassignedCount: 0 },
+  } as unknown as Results;
+  const s = ownerStatement(data, 'agency', '', '', 'a');
+  assert.equal(s.paidExpenses, 99);
+  assert.match(statementCsv(s), /name-a/);
+  assert.doesNotMatch(statementCsv(s), /name-b|cost-b/);
+  assert.equal(ownerStatement(data, 'agency', '', '', 'unknown').expenses, 0);
+});

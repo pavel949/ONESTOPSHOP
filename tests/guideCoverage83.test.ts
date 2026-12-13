@@ -37,3 +37,36 @@ test('Every starter district includes a distinct itinerary, transport and weathe
   }
   assert.equal(routes.size, districts.length);
 });
+import { editorialReview } from '../src/domain/guides';
+import { readFileSync } from 'node:fs';
+import { beaches } from '../src/data/islandGuides';
+test('All districts include a local WebP and photo attribution', () => {
+  for (const g of starterGuides.filter((g) => g.kind === 'Район')) {
+    assert.equal(g.image, '/guides/' + g.id + '.webp');
+    assert.equal(
+      readFileSync('public' + g.image)
+        .subarray(8, 12)
+        .toString(),
+      'WEBP',
+    );
+    assert.ok(beaches[g.id][3] && beaches[g.id][4], g.id);
+  }
+});
+test('Phuket editorial deadline rolls over at midnight and invalid dates are flagged', () => {
+  const now = Date.parse('2026-12-12T17:00:00Z');
+  const guide = { ...starterGuides[0], review: '2026-12-13' };
+  assert.equal(editorialReview(guide, now - 1).overdue, false);
+  assert.equal(editorialReview(guide, now).overdue, true);
+  assert.equal(
+    editorialReview({ ...guide, review: '2027-02-29' }, now).overdue,
+    true,
+  );
+  assert.equal(
+    editorialReview({ ...guide, review: '2026-12-20' }, now).issues.length,
+    1,
+  );
+  assert.equal(
+    editorialReview({ ...guide, review: '2026-12-21' }, now).issues.length,
+    0,
+  );
+});
