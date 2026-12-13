@@ -30,6 +30,7 @@ interface ProjectInteractiveMapProps {
   mode: 'directory' | 'single';
   destinationId: string;
   projects?: PropertyComplex[];
+  markerLabel?: (p:PropertyComplex)=>string;
   project?: PropertyComplex;
   selectedProjectId?: string | null;
   hoveredProjectId?: string | null;
@@ -160,6 +161,7 @@ export default function ProjectInteractiveMap({
   mode,
   destinationId,
   projects = [],
+  markerLabel,
   project,
   selectedProjectId = null,
   hoveredProjectId = null,
@@ -236,7 +238,8 @@ export default function ProjectInteractiveMap({
       mode === 'directory'
         ? projects.map((p) => ({
             id: p.id,
-            label: p.title,
+            label: markerLabel?.(p) || p.title,
+            title: p.title,
             sub: p.area,
             coords: p.coordinates || projectCoords,
             isSelected: p.id === selectedProjectId || p.id === hoveredProjectId,
@@ -275,7 +278,7 @@ export default function ProjectInteractiveMap({
 
     return (
       <div
-        className={`relative w-full ${heightClassName} rounded-2xl overflow-hidden bg-[#F5F2EC] border border-[#14171A]/[0.1]`}
+        className={`relative w-full ${heightClassName} rounded-2xl overflow-hidden bg-[#EAF5F2] border border-[#14171A]/[0.1]`}
       >
         <div
           className="absolute inset-0 opacity-20"
@@ -287,7 +290,7 @@ export default function ProjectInteractiveMap({
         />
         <div className="absolute top-3 left-3 z-10 px-3 py-1.5 rounded-lg bg-[#FAF8F4]/90 border border-[#14171A]/[0.1] text-[11px] text-[#5E666E] flex items-center gap-2">
           <Compass className="w-3.5 h-3.5 text-[#0F4C4C]" />
-          <span>{t('Интерактивная карта координат', 'Interactive Location Plot')}</span>
+          <span>{t('Схема по координатам', 'Coordinate view')}</span>
         </div>
 
         <div className="relative w-full h-full">
@@ -301,6 +304,7 @@ export default function ProjectInteractiveMap({
             return (
               <button
                 key={item.id}
+                aria-label={'title' in item ? String(item.title) : item.label}
                 type="button"
                 onClick={() => {
                   if (mode === 'directory') {
@@ -313,7 +317,7 @@ export default function ProjectInteractiveMap({
                 className={`absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-lg border text-left transition-all cursor-pointer shadow-lg ${
                   isPrimary || item.isSelected
                     ? 'bg-[#0F4C4C] text-white border-[#14171A] z-20 scale-105'
-                    : 'bg-[#14171A]/95 text-[#14171A] border-[#14171A]/[0.18] hover:border-[#0F4C4C] z-10'
+                    : 'bg-white text-[#14171A] border-[#14171A]/[0.18] hover:border-[#0F4C4C] z-10'
                 }`}
               >
                 <div className="text-[11px] font-semibold leading-tight whitespace-nowrap max-w-[160px] truncate">
@@ -332,7 +336,7 @@ export default function ProjectInteractiveMap({
         </div>
 
         {mode === 'directory' && activeDirectoryProject && (
-          <div className="absolute bottom-3 left-3 right-3 sm:right-auto sm:w-80 bg-[#14171A]/95 border border-[#14171A]/[0.14] rounded-xl p-3 shadow-2xl z-30 flex items-center justify-between gap-3">
+          <div className="absolute bottom-3 left-3 right-3 sm:right-auto sm:w-80 bg-white border border-[#14171A]/[0.14] rounded-xl p-3 shadow-2xl z-30 flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="text-xs font-semibold text-[#14171A] truncate">
                 {activeDirectoryProject.title}
@@ -361,7 +365,7 @@ export default function ProjectInteractiveMap({
       className={`relative w-full ${heightClassName} rounded-2xl overflow-hidden border ${
         isLight
           ? 'bg-[#F2EFE9] border-[#14171A]/[0.1]'
-          : 'bg-[#F5F2EC] border-[#14171A]/[0.1]'
+          : 'bg-[#EAF5F2] border-[#14171A]/[0.1]'
       }`}
     >
       <APIProvider
@@ -412,12 +416,12 @@ export default function ProjectInteractiveMap({
                           : 'bg-[#0F4C4C] text-white border-white scale-110'
                         : isLight
                           ? 'bg-white text-[#14171A] border-[#14171A]/20 hover:border-[#0F4C4C]'
-                          : 'bg-[#14171A]/95 text-[#14171A] border-[#14171A]/25 hover:border-[#0F4C4C]'
+                          : 'bg-white text-[#14171A] border-[#14171A]/25 hover:border-[#0F4C4C]'
                     }`}
                   >
                     <Building2 className="w-3.5 h-3.5 shrink-0" />
                     <span className="text-[11px] font-mono font-bold tabular-nums whitespace-nowrap">
-                      <span className="block max-w-32 truncate">{proj.title}</span>
+                      <span className="block max-w-32 truncate">{markerLabel?.(proj) || proj.title}</span>
                     </span>
                     {availableUnitsTotal > 0 && (
                       <span

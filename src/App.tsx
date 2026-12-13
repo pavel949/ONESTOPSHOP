@@ -2636,7 +2636,7 @@ function AppContent() {
 
           {/* Mobile compact nav row */}
           <nav
-            className={activeTab==="home"?"hidden":"grid lg:hidden grid-cols-3 gap-1 px-2 pb-1 border-t border-[#14171A]/[0.06]"}
+            className={(activeTab==="home"||activeTab==="stays")?"hidden":"grid lg:hidden grid-cols-3 gap-1 px-2 pb-1 border-t border-[#14171A]/[0.06]"}
             aria-label={t('Мобильная навигация', 'Mobile navigation')}
           >
             {primaryNavItems.map((item) => {
@@ -2846,7 +2846,7 @@ function AppContent() {
               </button>
             </div>
           )}
-          {!canPublish && ['stays','investments'].includes(activeTab) && (
+          {!canPublish && activeTab==='investments' && (
             <div className="flex justify-end mb-2">
               <a className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-900 underline underline-offset-4"
                 href={`/?tab=become-partner&lang=${lang}&dest=${encodeURIComponent(activeDestinationId)}&track=${'property_owner'}`}>
@@ -2997,9 +2997,13 @@ function AppContent() {
                       taxonomies={registries.taxonomies}
                       externalSearch={heroSearchRequest}
                       externalDealIntent={realEstateDealIntent} onModeChange={setRealEstateDealIntent}
-                      onOpenInvestments={() => setActiveTab('investments')}
+                      onOpenInvestments={()=>{setInvestmentSection('new_builds');setActiveTab('investments');window.scrollTo(0,0)}}
                     />
                   </div>
+                  {!canPublish && <a className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-900 underline"
+                    href={`/?tab=become-partner&lang=${lang}&dest=${encodeURIComponent(activeDestinationId)}&track=property_owner`}>
+                    {t('Разместить предложение','List your offer')}
+                  </a>}
                 </motion.div>
               )}
 

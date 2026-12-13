@@ -1,3 +1,4 @@
+import {UnitBoard} from './UnitBoard';
 import {rentalProblem} from '../domain/rentalGuard';
 import {useRentalInventory} from './useRentalInventory';
 import { minAllowedStayDays, stayRange } from '../domain/realEstate';
@@ -437,7 +438,7 @@ export default function ProjectProfilePage({
       minLeaseMonths: s.minLeaseMonths ?? 1,
       name: s.name,
       bedrooms: s.bedrooms,
-      bathrooms: s.bathrooms ?? Math.max(1, s.bedrooms),
+      bathrooms: s.bathrooms ?? 0,
       areaSqm: s.areaSqm,
       viewType: s.viewType || '',
       pricePerNight: s.pricePerNight,
@@ -451,9 +452,9 @@ export default function ProjectProfilePage({
     }));
   }, [fetchedUnits, project, loadingUnits, unitError]);
 
-  const filteredUnits = useMemo(() => {
+  const matchingUnits = useMemo(() => {
     const list = units.filter((u) => {
-      if (u.propertyId !== project.id || u.availabilityStatus !== 'available' || !(u.availableCount > 0)) return false;
+      if (u.propertyId !== project.id) return false;
       if (!(unitTermView === 'buy' ? u.salePrice > 0 : unitTermView === 'rent_short' ? u.pricePerNight > 0 : u.pricePerMonth > 0)) return false;
       if (unitFloorTier !== 'all' && u.floor == null) return false;
       if (phaseFilter !== 'all' && u.phaseId !== phaseFilter) return false;
@@ -480,6 +481,8 @@ export default function ProjectProfilePage({
       return priceOf(a) - priceOf(b);
     });
   }, [units, project.id, phaseFilter, buildingFilter, unitBedFilter, unitFloorTier, unitSort, unitTermView]);
+
+  const filteredUnits = useMemo(()=>matchingUnits.filter(u=>u.availabilityStatus==='available' && u.availableCount>0),[matchingUnits]);
 
   const selectedUnit = useMemo(() => {
     if (selectedUnitId) {
@@ -1342,7 +1345,7 @@ export default function ProjectProfilePage({
             <p className="text-xs text-[#5E666E] mt-1">
               {t(
                 'Сравните этажи, планировки и виды из окна. Выберите квартиру, чтобы узнать условия аренды или покупки.',
-                'Compare floors, floorplans, and views — inspect any unit gallery and reserve it instantly.'
+                'Compare floor plans and views, then select a unit to check terms.'
               )}
             </p>
           </div>
@@ -1486,6 +1489,14 @@ export default function ProjectProfilePage({
           </div>
         </div>
 
+        {unitTermView==='buy' && fetchedUnits.length>0 && !loadingUnits && !unitError &&
+          <UnitBoard units={matchingUnits} buildings={buildings} selected={selectedUnit?.id}
+            choose={id=>{
+              setSelectedUnitId(id);
+              setSubmitSuccess(null);
+              setSubmitError(null);
+              document.getElementById('choice-'+id)?.scrollIntoView({block:'center'});
+            }}/>}
         {/* 2-Column Layout: Left Units List + Right Sticky Instant Booking Panel */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* LEFT: Unit Cards */}
@@ -1510,6 +1521,8 @@ export default function ProjectProfilePage({
                   onClick={() => {
                     setUnitBedFilter('all');
                     setUnitFloorTier('all');
+                    setPhaseFilter('all');
+                    setBuildingFilter('all');
                   }}
                   className="text-xs text-[#0F4C4C] hover:underline cursor-pointer"
                 >
@@ -1544,6 +1557,7 @@ export default function ProjectProfilePage({
                 return (
                   <div
                     key={unit.id}
+                    id={'choice-'+unit.id}
                     onClick={() => {
                       setSelectedUnitId(unit.id);
                       setSubmitSuccess(null);
@@ -1595,10 +1609,10 @@ export default function ProjectProfilePage({
                               ? t('Студия', 'Studio')
                               : `${unit.bedrooms} ${t('сп.', 'BR')}`}
                           </span>
-                          <span className="inline-flex items-center gap-1">
+                          {unit.bathrooms>0 && <span className="inline-flex items-center gap-1">
                             <Bath className="w-3.5 h-3.5 text-[#0F4C4C]" />
                             {unit.bathrooms} {t('с/у', 'BA')}
-                          </span>
+                          </span>}
                           <span className="inline-flex items-center gap-1 font-mono">
                             <Maximize2 className="w-3.5 h-3.5 text-[#0F4C4C]" />
                             {unit.areaSqm} {t('м²', 'm²')}
@@ -2368,7 +2382,7 @@ export default function ProjectProfilePage({
                     {inspectingUnit.bedrooms === 0
                       ? t('Студия', 'Studio')
                       : `${inspectingUnit.bedrooms}BR`}{' '}
-                    · {inspectingUnit.bathrooms}BA · {inspectingUnit.areaSqm} {t('м²', 'm²')}
+                    {inspectingUnit.bathrooms>0 && '· '+inspectingUnit.bathrooms+t(' с/у',' BA')} · {inspectingUnit.areaSqm} {t('м²', 'm²')}
                   </span>
                 </div>
 

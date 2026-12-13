@@ -76,9 +76,10 @@ const rentals = catalog('RealEstateHub', ['filteredItems'], {
     {...home,id:'e',dealModes:['buy_assignment'],minSalePrice:180000},
   ],
   marketMode:'rent_long', searchArea:'', categoryTab:'all', guestsCount:1, minBedrooms:0,
-  maxMonthlyBudget:0, ownershipFilter:'all', instantBookOnly:false, sortBy:'featured',
+  maxMonthlyBudget:0, ownershipFilter:'all', instantBookOnly:false, poolOnly:false, sortBy:'featured',
 });
 cases('rentals', rentals, [
+  ['pool and two bedrooms',{poolOnly:true,minBedrooms:2},['a']],
   ['monthly ascending uses monthly price',{sortBy:'price_asc'},['a','b']],
   ['monthly descending uses monthly price',{sortBy:'price_desc'},['b','a']],
   ['nightly ascending',{marketMode:'rent_short',sortBy:'price_asc'},['c','b','a']],

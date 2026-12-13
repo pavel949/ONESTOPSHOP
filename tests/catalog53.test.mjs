@@ -100,6 +100,7 @@ after(async () => {
 import * as storefront from '../src/domain/storefrontSearch';
 import * as treeNodes from '../src/domain/marketTree';
 import { cuisines } from '../src/domain/localMarkets';
+import {projectForMarket} from '../src/domain/projectInventory.ts';
 import * as selectors from '../src/domain/market.ts';
 import { getPropertyDisplayCode } from '../src/utils/contactRouting.ts';
 import { matchesBilingualQuery } from '../src/i18n.tsx';
@@ -123,7 +124,7 @@ function extract(file, names) {
   const code = ts.transpile(names.map((n) => expr.get(n)).join('\n'), { target: ts.ScriptTarget.ES2022 });
   return (values) => {
     const context = {
-      ...selectors, ...storefront, ...treeNodes, cuisines,
+      projectForMarket, guideLinks: {}, ...selectors, ...storefront, ...treeNodes, cuisines,
       // No extra quick filters or local label overrides in this fixture.
       browse: {matches:()=>true,count:0}, shelf:{text:()=>''},
       useMemo: (fn) => fn(),
@@ -139,7 +140,7 @@ function extract(file, names) {
   };
 }
 const app = extract('App', ['market', 'marketplaceStats', 'searchSources']);
-const rentals = extract('RealEstateHub', ['unifiedItems', 'filteredItems']);
+const rentals = extract('RealEstateHub', ['listingPhotos', 'unifiedItems', 'filteredItems']);
 const buy = extract('InvestmentRealEstate', ['saleComplexes', 'filteredProperties']);
 const trips = extract('ExperiencesAndCatalog', [
   'parseDurationHours',
@@ -188,6 +189,7 @@ function view(destinationId, searchQuery = '', lang = 'ru', extra = {}) {
     maxMonthlyBudget: 0,
     ownershipFilter: 'all',
     instantBookOnly: false,
+    poolOnly: false,
   });
   const sales = buy({
     ...base,
