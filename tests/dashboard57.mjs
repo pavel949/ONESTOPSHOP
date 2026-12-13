@@ -69,14 +69,14 @@ try {
     for(const [i,key] of ['Новые лиды','Квалифицированы','Оформление','Активный клиент'].entries()) await check(key,String(counts[i]));
     console.log('PASS CRM',counts);
     await choose.selectOption('dispatch');
-    await p.getByText(/Live 24\/7 Emergency SOS Queue \(3\)/).waitFor();
+    await p.getByText(/Экстренные обращения \(3\)/).waitFor();
     assert.match(await choose.locator('option[value=dispatch]').innerText(),/\(2\)/);
     console.log('PASS dispatch 2 active / 3 total');
     await choose.selectOption('commissions');
     await check('Эффективная ставка','12.0%');
     await check('Комиссия платформы','USD 12.00');
     await p.getByLabel('Событие').selectOption('paidAtText');
-    await check('Оплачено (paid)','USD 100.00');
+    await check('Оплачено','USD 100.00');
     await p.getByLabel('Событие').selectOption('refundedAtText');
     await check('Комиссия платформы','USD 0.00');
     await p.getByText(/Возвращено USD 101.00/).waitFor();

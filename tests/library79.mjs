@@ -94,10 +94,16 @@ try {
     await dialog.getByText('Подписка отменена').waitFor();
     await btn('Сбросить').click();
     await dialog.locator('select').nth(2).selectOption('Район');
-    assert.equal(await dialog.locator('img').count(), 4);
-    await dialog
-      .locator('img')
-      .evaluateAll((imgs) => Promise.all(imgs.map((i) => i.decode())));
+    assert.equal(await dialog.locator('img').count(), 17);
+    assert.equal(await dialog.locator('strong').count(), 19);
+    await dialog.locator('img').evaluateAll((imgs) =>
+      Promise.all(
+        imgs.map((i) => {
+          i.loading = 'eager';
+          return i.decode();
+        }),
+      ),
+    );
     await dialog.screenshot({ path: '/tmp/guides79.png' });
     await dialog.getByLabel('Поиск по гидам').fill('Лаян');
     await dialog

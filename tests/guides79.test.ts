@@ -41,7 +41,14 @@ test('Location matching and subscriptions', () => {
     selectGuides(rows, '', '', '', '', 'Подписки', ['Школы', 'Камала']).map(
       (g) => g.id,
     ),
-    ['kamala', 'school'],
+    [
+      'bis-school',
+      'headstart-city',
+      'headstart-north',
+      'uwc-school',
+      'kamala',
+      'school',
+    ],
   );
   assert.equal(selectGuides(rows, '', '', '', '', 'Подписки', []).length, 0);
 });

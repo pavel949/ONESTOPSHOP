@@ -30,7 +30,7 @@ type PaymentMethod = 'card' | 'promptpay_qr' | 'apple_pay' | 'bank_wire' | 'mana
 const ONLINE_METHODS: PaymentMethod[] = ['card', 'apple_pay'];
 const HOLD_MINUTES = 30;
 const MAX_DISCOUNT_RATIO = 0.4;
-const BOOTSTRAPPED_ADMIN_EMAIL = 'pavel@ignatevestate.com';
+export const BOOTSTRAPPED_ADMIN_EMAIL = 'pavel@ignatevestate.com';
 
 let adminApp: App | null = null;
 let adminDb: Firestore | null = null;

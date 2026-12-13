@@ -1,12 +1,24 @@
 import type { Express } from 'express';
 
 /** Pages a search engine should index. Everything else (consoles, hub, settings) is private or per-user. */
-export const PUBLIC_TABS = ['stays', 'experiences', 'services', 'situations', 'relocation', 'investments', 'become-partner'] as const;
+export const PUBLIC_TABS = [
+  'stays',
+  'experiences',
+  'services',
+  'situations',
+  'relocation',
+  'investments',
+  'become-partner',
+] as const;
 
 const SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
 function xmlEscape(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 export function buildRobots(origin: string): string {
@@ -22,24 +34,49 @@ export function buildRobots(origin: string): string {
   ].join('\n');
 }
 
-export function buildSitemap(origin: string, projectIds: string[], lastmod?: string): string {
+type GuideMap = { id: string; updated: number }[];
+export function buildSitemap(
+  origin: string,
+  projectIds: string[],
+  lastmod?: string,
+  guides?: GuideMap,
+): string {
   const urls = [
     `${origin}/`,
+    ...(guides ? [origin + '/phuket/guides'] : []),
     ...PUBLIC_TABS.map((tab) => `${origin}/?tab=${tab}`),
-    ...projectIds.filter((id) => SAFE_ID.test(id)).map((id) => `${origin}/?tab=stays&project=${encodeURIComponent(id)}`),
+    ...projectIds
+      .filter((id) => SAFE_ID.test(id))
+      .map((id) => `${origin}/?tab=stays&project=${encodeURIComponent(id)}`),
   ];
   const body = urls
-    .map((loc) => `  <url><loc>${xmlEscape(loc)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`)
+    .map(
+      (loc) =>
+        `  <url><loc>${xmlEscape(loc)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`,
+    )
+    .concat(
+      (guides ?? [])
+        .filter((g) => SAFE_ID.test(g.id))
+        .map(
+          (g) =>
+            `  <url><loc>${xmlEscape(origin)}/phuket/guides/${g.id}</loc><lastmod>${new Date(g.updated).toISOString()}</lastmod></url>`,
+        ),
+    )
     .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
 }
 
 /** The public origin, from APP_URL when set, otherwise from the request. Never trusts a client-supplied scheme list. */
-export function publicOrigin(appUrl: string | undefined, host: string | undefined, protocol: string): string {
+export function publicOrigin(
+  appUrl: string | undefined,
+  host: string | undefined,
+  protocol: string,
+): string {
   if (appUrl) {
     try {
       const url = new URL(appUrl);
-      if (url.protocol === 'https:' || url.protocol === 'http:') return url.origin;
+      if (url.protocol === 'https:' || url.protocol === 'http:')
+        return url.origin;
     } catch {
       /* fall through to the request */
     }
@@ -51,22 +88,37 @@ export function publicOrigin(appUrl: string | undefined, host: string | undefine
 export function registerSeoRoutes(
   app: Express,
   listProjectIds: () => Promise<string[]>,
-  appUrl: string | undefined
+  appUrl: string | undefined,
+  listGuides?: () => Promise<GuideMap>,
 ): void {
   app.get('/robots.txt', (req, res) => {
-    res.type('text/plain').send(buildRobots(publicOrigin(appUrl, req.get('host'), req.protocol)));
+    res
+      .type('text/plain')
+      .send(buildRobots(publicOrigin(appUrl, req.get('host'), req.protocol)));
   });
   app.get('/sitemap.xml', async (req, res) => {
     let ids: string[] = [];
+    let guides: GuideMap | undefined;
     try {
-      ids = await listProjectIds();
+      [ids, guides] = await Promise.all([listProjectIds(), listGuides?.()]);
     } catch {
-      res.status(503).set('Retry-After', '60').set('Cache-Control', 'no-store').end();
+      res
+        .status(503)
+        .set('Retry-After', '60')
+        .set('Cache-Control', 'no-store')
+        .end();
       return;
     }
     res
       .type('application/xml')
-      .set('Cache-Control', 'public, max-age=3600')
-      .send(buildSitemap(publicOrigin(appUrl, req.get('host'), req.protocol), ids));
+      .set('Cache-Control', 'public, max-age=0, must-revalidate')
+      .send(
+        buildSitemap(
+          publicOrigin(appUrl, req.get('host'), req.protocol),
+          ids,
+          undefined,
+          guides,
+        ),
+      );
   });
 }

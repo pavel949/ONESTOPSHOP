@@ -163,7 +163,7 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
         <div><h1>${heading}</h1><p>${lang === 'ru' ? 'Найдите квартиру, выберите экскурсию или закажите трансфер.' : 'Rent, buy, explore and get local support.'}</p>
           <nav>${['stays', 'experiences', 'services', 'investments'].map(key =>
             `<a href="/?tab=${key}&amp;lang=${lang}">${escapeHtml(h1For(key as MetaTab, lang))}</a>`
-          ).join('')}</nav>
+          ).join('')}<a href="/phuket/guides" hreflang="ru">${lang === 'ru' ? 'Гиды по Пхукету' : 'Phuket guides · RU'}</a></nav>
         </div>
       </main></div>`;
     return html.replace('<div id="root"></div>', () => intro);

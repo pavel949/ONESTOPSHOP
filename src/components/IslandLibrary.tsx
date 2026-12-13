@@ -191,6 +191,29 @@ export default function IslandLibrary({
         ) : (
           <>
             <h3 className="text-2xl font-semibold">Что вы хотите узнать?</h3>
+            <div className="flex flex-wrap gap-2">
+              {['Район', 'Справочник', 'Новость', 'Изменение правил'].map(
+                (k) => (
+                  <button
+                    className={button + ' aria-pressed:bg-teal-100'}
+                    key={k}
+                    aria-pressed={kind === k}
+                    onClick={() => {
+                      show(kind === k ? '' : k);
+                      order('По обновлению');
+                      filter('');
+                      search('');
+                      locate('');
+                    }}
+                  >
+                    {k === 'Район' ? 'Районы' : k === 'Новость' ? 'Новости' : k}
+                  </button>
+                ),
+              )}
+              <a className="p-3 underline" href="/phuket/guides">
+                Все статьи
+              </a>
+            </div>
             <input
               className="w-full border rounded-xl p-3 bg-white"
               aria-label="Поиск по гидам"
@@ -295,7 +318,7 @@ export default function IslandLibrary({
                   <span className="p-4 space-y-2 block">
                     <span className="text-teal-800">
                       {g.kind === 'Район'
-                        ? 'Пляжи Пхукета'
+                        ? 'Районы Пхукета'
                         : g.topic + ' · ' + g.kind}
                     </span>
                     <strong className="block text-lg leading-snug">
@@ -338,6 +361,9 @@ function Article({ g }: { g: Guide }) {
           <a className={button} href="tel:1669">
             Скорая помощь · 1669
           </a>
+          <a className={button} href="tel:1155">
+            Туристическая полиция · 1155
+          </a>
           <a className={button} href="tel:191">
             Полиция · 191
           </a>
@@ -379,7 +405,7 @@ function Article({ g }: { g: Guide }) {
             </p>
           )}
           <p className="mt-3">
-            От аэропорта до точки на пляже около{' '}
+            От аэропорта до ориентира в районе около{' '}
             {airportDistance(beach[0], beach[1])} км по прямой.{' '}
             <a
               className="underline"
@@ -402,13 +428,19 @@ function Article({ g }: { g: Guide }) {
           {part.includes('\n') ? (
             <>
               <strong>{part.split('\n')[0]}</strong>
-              {part.slice(part.indexOf('\n'))}
+              {phoneLinks(part.slice(part.indexOf('\n')))}
             </>
           ) : (
-            part
+            phoneLinks(part)
           )}
         </p>
       ))}
+      <a
+        className="underline block"
+        href={'/phuket/guides/' + encodeURIComponent(g.id)}
+      >
+        Открыть отдельную страницу
+      </a>
       {safeLink(g.source) && (
         <a
           className="underline block"
@@ -487,5 +519,21 @@ function Related({ g }: { g: Guide }) {
         />
       )}
     </>
+  );
+}
+
+function phoneLinks(text: string) {
+  return text.split(/(\+66 \d{1,2} \d{3} \d{3,4})/g).map((part, i) =>
+    i % 2 ? (
+      <a
+        className="text-teal-900 underline"
+        key={i}
+        href={'tel:' + part.replaceAll(' ', '')}
+      >
+        {part}
+      </a>
+    ) : (
+      part
+    ),
   );
 }

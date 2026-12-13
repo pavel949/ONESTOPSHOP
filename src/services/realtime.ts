@@ -96,6 +96,7 @@ export interface OpsSetters {
   invoices?: Setter<any>;
   serviceTickets?: Setter<any>;
   enquiries?: Setter<any>;
+  opsSynced?: (ready:boolean)=>void;
   enquiriesSynced?: (ready: boolean) => void;
   emergencyRequests?: Setter<any>;
   notifications?: Setter<AppNotification>;
@@ -112,8 +113,13 @@ export function subscribeUserOps(uid: string, isAdmin: boolean, set: OpsSetters,
     if (setter) unsubs.push(mergedListener(queries, setter, sync));
   };
 
-  add(isAdmin ? [all('bookings')] : [mine('bookings'), mine('bookings', 'stayOwnerId')], set.bookings);
-  add(isAdmin ? [all('invoices')] : [mine('invoices'), mine('invoices', 'payeeId')], set.invoices);
+  const synced=new Set<string>()
+  const syncFor=(name:string)=>set.opsSynced?(ready:boolean)=>{
+    if(ready)synced.add(name);else synced.delete(name)
+    set.opsSynced?.(synced.size===3)
+  }:undefined
+  add(isAdmin ? [all('bookings')] : [mine('bookings'), mine('bookings', 'stayOwnerId')], set.bookings, syncFor('bookings'));
+  add(isAdmin ? [all('invoices')] : [mine('invoices'), mine('invoices', 'payeeId')], set.invoices, syncFor('invoices'));
   add(
     isAdmin ? [all('serviceTickets')] : [mine('serviceTickets'), mine('serviceTickets', 'providerOwnerId')],
     set.serviceTickets
@@ -122,7 +128,7 @@ export function subscribeUserOps(uid: string, isAdmin: boolean, set: OpsSetters,
     isAdmin ? [all('enquiries')] : [mine('enquiries'), mine('enquiries', 'targetOwnerId')],
     set.enquiries, set.enquiriesSynced ?? (() => {})
   );
-  add(isAdmin ? [all('emergencyRequests')] : [mine('emergencyRequests', 'userId')], set.emergencyRequests);
+  add(isAdmin ? [all('emergencyRequests')] : [mine('emergencyRequests', 'userId')], set.emergencyRequests, syncFor('emergencyRequests'));
 
   if (set.notifications) {
     const notes = set.notifications;

@@ -33,7 +33,13 @@ const fields = {
 };
 const options = { topic: topics, area: areas, kind: kinds };
 const today = () => phuketDay(Date.now());
-export function GuideEditor({ rows }: { rows: Guide[] }) {
+export function GuideEditor({
+  rows,
+  draftsOnly = false,
+}: {
+  rows: Guide[];
+  draftsOnly?: boolean;
+}) {
   const [drafts, list] = useState<Guide[]>([]);
   const [value, set] = useState<Guide>();
   const [busy, wait] = useState(false);
@@ -65,6 +71,7 @@ export function GuideEditor({ rows }: { rows: Guide[] }) {
     rev(draft ? g.updated : 0);
   }
   async function save(g: Guide, action: 'draft' | 'publish' | 'archive') {
+    if (draftsOnly && action !== 'draft') return;
     const { id, updated, published, ...content } = g;
     if (
       !g.title.trim() ||
@@ -289,13 +296,15 @@ export function GuideEditor({ rows }: { rows: Guide[] }) {
             <button className="p-3" onClick={() => save(value, 'draft')}>
               Сохранить черновик
             </button>
-            <button
-              className="p-3 bg-teal-900 text-white rounded-lg"
-              onClick={() => save(value, 'publish')}
-            >
-              Опубликовать
-            </button>
-            {!!value.published && !revision && (
+            {!draftsOnly && (
+              <button
+                className="p-3 bg-teal-900 text-white rounded-lg"
+                onClick={() => save(value, 'publish')}
+              >
+                Опубликовать
+              </button>
+            )}
+            {!draftsOnly && !!value.published && !revision && (
               <button className="p-3" onClick={() => save(value, 'archive')}>
                 Снять с публикации
               </button>

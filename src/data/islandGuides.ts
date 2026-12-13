@@ -1,8 +1,11 @@
+import { phuketPlaces } from './areas80';
+import { extraGuides } from './topics80';
 import { areas, type Guide } from '../domain/guides';
 export const beaches: Record<
   string,
   [number, number, string, string, string, string]
 > = {
+  ...Object.fromEntries(phuketPlaces.map((p) => [p.id, p.point] as const)),
   bang: [
     7.999,
     98.294,
@@ -232,4 +235,11 @@ export const starterGuides = [
 Отправьте гостям точку входа на карте. Подтвердите время доставки цветов и приезда водителя. Передайте подрядчикам контакт координатора с его согласия.`,
     'bouquet,chef,transfer',
   ),
+  ...phuketPlaces.map(({ id, name, body, source, point }) => ({
+    ...guide(id, 'Районы', name, body, 'transfer', source),
+    area: name,
+    kind: 'Район',
+    image: point[3] ? '/guides/' + id + '.webp' : '',
+  })),
+  ...extraGuides,
 ];

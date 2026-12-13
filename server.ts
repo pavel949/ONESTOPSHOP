@@ -1,3 +1,5 @@
+import {startGuideDelivery} from './server/guideDelivery';
+import {registerOwnerCrm} from './server/ownerCrm';
 import { registerSlots } from './server/slots';
 import { registerSaleFinance } from './server/saleFinance';
 import {catalogDrafts,publicCatalog} from './src/domain/catalogIntake';
@@ -25,6 +27,7 @@ import {
 import firebaseConfig from './firebase-applet-config.json';
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import { getApps as getAdminApps } from 'firebase-admin/app';
+import { guideIndex, publicationReader, registerGuidePages } from './server/guideSeo';
 import { registerSeoRoutes } from './server/seo';
 import { notFound, registerPrerender } from './server/prerender';
 import { readFile } from 'node:fs/promises';
@@ -72,13 +75,27 @@ app.use(['/api/payments', '/api/ledger'], async (req, res, next) => {
   next();
 });
 registerLedgerRoutes(app);
+app.get('/api/admin/readiness',async(req,res)=>{
+  res.set('Cache-Control','no-store')
+  const user=await requireUser(req)
+  if(!user)return res.sendStatus(401)
+  if(!await isLedgerAdmin(user))return res.sendStatus(403)
+  res.json({
+    'Платёжный реестр':await paymentBackendReady(),
+    'Stripe':Boolean(stripeConfig()),
+    'Карты':Boolean(process.env.GOOGLE_MAPS_API_KEY?.trim()),
+    'Gemini':Boolean(process.env.GEMINI_API_KEY?.trim()),
+    'Рассылка гидов':process.env.GUIDE_DELIVERY_ENABLED==='true',
+    'Мониторинг новостей':process.env.GUIDE_WATCH_ENABLED==='true'
+  })
+})
+registerOwnerCrm(app);
 registerReviewWorkflow(app);
 registerOffline(app);
 registerDirect(app);
 registerSlots(app);
 registerSaleFinance(app);
 registerFulfillment(app);
-registerSeoRoutes(app, listApprovedProjectIds, process.env.APP_URL);
 registerAnalyticsRoutes(
   app,
   recordAnalyticsEvent,
@@ -133,6 +150,9 @@ const promoDb = getFirestoreLite(
   initFirebaseApp(firebaseConfig, 'server-promo-reader'),
   (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId
 );
+const guideReader = publicationReader(ledgerDb(), promoDb);
+registerGuidePages(app, guideReader, process.env.APP_URL);
+registerSeoRoutes(app, listApprovedProjectIds, process.env.APP_URL, () => guideIndex(guideReader));
 const promoCache = new Map<string, { pct: number; at: number }>();
 const BUNDLE_TOKEN = 'BUNDLE5';
 const BUNDLE_PCT = 5;
@@ -685,6 +705,9 @@ async function startServer() {
     app.get(/^\/demo\/(c(0[0-9]|1[0-9]|2[0-4])|p(0[0-9]|1[0-5]))\.webp$/, (req,res)=>{
       res.sendFile(path.join(distPath,req.path),{maxAge:'1h'});
     });
+    app.get(/^\/(guides|bang\/(dining|homes|flowers))\/[\w-]+\.webp$/, (req, res) => {
+      res.sendFile(path.join(distPath,req.path),{maxAge:'1h'});
+    });
     app.use('/assets', express.static(path.join(distPath, 'assets'), { index: false, redirect: false }));
     app.use(notFound);
   }
@@ -692,6 +715,7 @@ async function startServer() {
   app.use(requestFailure);
   await startLedger();
   startDirectExpiry();
+  startGuideDelivery(ledgerDb());
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server is running at http://localhost:${PORT}`);
   });

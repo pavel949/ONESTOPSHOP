@@ -174,6 +174,7 @@ import {
   AdminKycReviewItem,
 } from './types';
 
+const EmployeeDesk = lazy(()=>import('./components/StaffAccess').then(m=>({default:m.EmployeeDesk})))
 const IslandLibrary = lazy(() => import('./components/IslandLibrary'));
 const OnboardingQuiz = lazy(() => import('./components/OnboardingQuiz'));
 import FirstScreenConcierge, {
@@ -519,12 +520,15 @@ function AppContent() {
   const canPublish =
     isAdmin || Boolean(profile?.activeRoles?.some((r) => r === 'owner' || r === 'provider'));
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [partnersReady,setPartnersReady]=useState(false)
+  const [opsReady,setOpsReady]=useState(false)
   const [queueReady, setQueueReady] = useState(false);
   const [queueRetry, setQueueRetry] = useState(0);
   const liveUid = isAuthenticated ? firebaseUser!.uid : null;
 
   // Live updates: statuses, replies and payments appear without a reload.
   useEffect(() => {
+    setOpsReady(false);
     setQueueReady(false);
     setEnquiries([]);
     setBookings([]);
@@ -541,6 +545,7 @@ function AppContent() {
       serviceTickets: setServiceTickets,
       enquiries: setEnquiries,
       enquiriesSynced: setQueueReady,
+      opsSynced: isAdmin?setOpsReady:undefined,
       emergencyRequests: setEmergencyRequests,
       notifications: setNotifications,
     });
@@ -625,7 +630,7 @@ function AppContent() {
             fetchCatalogVerticals(verifiedAdmin),
             fetchCatalogOfferings(user.uid, verifiedAdmin),
             fetchStaffRoster(),
-            fetchPartnerAccounts(user.uid, verifiedAdmin).catch(() => []),
+            fetchPartnerAccounts(user.uid, verifiedAdmin).catch(() => null),
             fetchPromotions(verifiedAdmin).catch(() => []),
             fetchReviews().catch(() => []),
             verifiedAdmin ? fetchPendingKycUsers().catch(() => []) : Promise.resolve([]),
@@ -634,7 +639,8 @@ function AppContent() {
 
           if (generation !== loadGeneration.current) return;
           applyCatalog(fsStays, fsProviders, fsInvestments, fsCharters, fsComplexes, fsVerticals, fsOfferings, fsStaff, fsPromos);
-          setPartnerAccounts(fsPartners);
+          setPartnersReady(fsPartners !== null);
+          setPartnerAccounts(fsPartners ?? []);
           setReviews(fsReviews);
           setPendingKycUsers(fsPendingKyc);
           setInvestmentInquiries(ops.investmentInquiries);
@@ -2287,7 +2293,11 @@ function AppContent() {
                 <NotificationInbox
                   uid={liveUid}
                   notifications={notifications}
-                  onOpen={() => setActiveTab('crm-profile')}
+                  onOpen={n => {
+                    if(n.kind==='guide'&&n.link&&/^\/phuket\/guides\/[a-zA-Z0-9_-]+$/.test(n.link))location.assign(n.link)
+                    else if(isAdmin&&n.kind==='guide-watch'&&n.link&&/^https:\/\/thailand\.prd\.go\.th\/en\/content\/category\/detail\/id\/2078\/iid\/\d+$/.test(n.link))window.open(n.link,'_blank','noopener,noreferrer')
+                    else setActiveTab('crm-profile')
+                  }}
                 />
               )}
 
@@ -2686,7 +2696,7 @@ function AppContent() {
           </div>
         )}
 
-        {isAdmin && catalogSeeded && (
+        {isAdmin && activeTab==='destination-config' && catalogSeeded && (
           <div className="bg-[#F6F7F8] border-b border-[#14171A]/10 px-6 py-3">
             <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
               <span className="text-[#14171A]">
@@ -2708,7 +2718,7 @@ function AppContent() {
           </div>
         )}
 
-        {isAdmin && catalogSeeded && (stays.length + investmentProperties.length > 0 || migrationNote) && (
+        {isAdmin && activeTab==='destination-config' && catalogSeeded && (stays.length + investmentProperties.length > 0 || migrationNote) && (
           <div className="bg-[#EEF4F4] border-b border-[#0F4C4C]/20 px-6 py-3">
             <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
               <span className="text-[#14171A]">
@@ -2739,7 +2749,7 @@ function AppContent() {
             return link && market.projects.some(p=>p.id===link.propertyId) ? link : undefined;
           },
           openProject: pid => {setActiveTab('stays');setRealEstateView('projects');setActiveProjectId(pid);window.scrollTo(0,0);}}}><ShelfProvider><main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 py-3 md:py-9 w-full">
-          {activeDestinationId==='phuket' && (reading || (activeTab==='consoles'&&isAdmin&&activeRole==='admin')) &&
+          {activeDestinationId==='phuket' && reading &&
             <Suspense fallback={<p>Загружаем гиды…</p>}>
               <IslandLibrary key={JSON.stringify([liveUid,reading])} uid={liveUid} editor={!reading} login={handleSignIn} close={()=>{
                 const url=new URL(location.href)
@@ -3162,6 +3172,7 @@ function AppContent() {
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16 }}
                 >
+                    {liveUid&&!isAdmin&&<Suspense fallback={null}><EmployeeDesk uid={liveUid}/></Suspense>}
                   {profile ? (
                     <CrmProfileHub
                       profile={profile}
@@ -3293,7 +3304,10 @@ function AppContent() {
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16 }}
                 >
-                  <Consoles key={JSON.stringify([firebaseUser?.uid, activeDestinationId])}
+                  <Consoles
+                    synced={partnersReady&&opsReady&&queueReady&&!catalogError&&!dbLoading}
+                    settings={()=>{setActiveTab('destination-config');window.scrollTo(0,0)}}
+                    key={JSON.stringify([firebaseUser?.uid, activeDestinationId])}
                     onRefresh={() => loadWorkspaceData(firebaseUser, activeDestinationId)}
                     stays={stays}
                     providers={serviceProviders}

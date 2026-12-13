@@ -11,7 +11,8 @@ import {stayRange} from '../domain/realEstate';
 import {services as serviceTypes,formats,label} from '../domain/marketTree';
 import {OfferType} from './MarketTree';
 import {changePropertyPublication} from '../services/supplierPublication';
-import {db} from '../firebase';
+import {auth,db,isBootstrappedAdmin} from '../firebase';
+import {Operations,Portfolio} from './BusinessDesk'
 import {SupplierAvailability} from './SupplierAvailability';
 import {PublisherTools,usePublisherDraft} from './PublisherDraft';
 import FleetStudio from './FleetStudio';
@@ -102,7 +103,13 @@ import {
 } from '../types';
 import { enumLabel } from '../utils/enumLabels';
 
+const StaffAccess=React.lazy(()=>import('./StaffAccess'))
+const OwnerCustomers=React.lazy(()=>import('./OwnerCustomers'))
+const Library=React.lazy(()=>import('./IslandLibrary'))
 interface ConsolesProps {
+  synced:boolean;
+  settings:()=>void;
+
   stays: StayListing[];
   providers: ServiceProvider[];
   properties: InvestmentProperty[];
@@ -274,7 +281,7 @@ export default function Consoles({
   onCreateProvider,
   onCreateOffering,
   onReplyEnquiry,
-  onRefresh,
+  onRefresh, synced,settings,
   onCompleteTicket,
   onReleaseBookingEscrow,
   onCreateWorkOrder,
@@ -375,7 +382,9 @@ export default function Consoles({
   });
   const [savingVert, setSavingVert] = useState(false);
 
+  const platformOwner=isAdmin&&auth.currentUser?.uid===currentUid&&isBootstrappedAdmin(auth.currentUser)
   const [consoleView, setConsoleView] = useState<
+    | 'overview' | 'customers' | 'portfolio' | 'access' | 'content'
     | 'owner'
     | 'provider'
     | 'dispatch'
@@ -388,14 +397,14 @@ export default function Consoles({
     | 'crm'
     | 'finance'
   >(
-    activeRole === 'owner' ||
+    isAdmin&&activeRole==='admin'?'overview':activeRole === 'owner' ||
       activeRole === 'provider' ||
-      activeRole === 'admin' ||
+
       activeRole === 'crm' ||
       activeRole === 'finance'
       ? activeRole
       : isAdmin
-      ? 'admin'
+      ? 'overview'
       : 'owner'
   );
 
@@ -407,9 +416,9 @@ export default function Consoles({
       activeRole === 'crm' ||
       activeRole === 'finance'
     ) {
-      setConsoleView(activeRole);
+      setConsoleView(isAdmin&&activeRole==='admin'?'overview':activeRole);
     }
-  }, [activeRole]);
+  }, [activeRole,isAdmin]);
 
   const ownerStays = stays.filter(s=>s.destinationId===activeDestinationId&&(isAdmin||Boolean(currentUid&&s.ownerId===currentUid)));
 
@@ -575,6 +584,13 @@ Internal statement only. Not a tax receipt or proof of transfer.
   };
 
   const sidebarGroups: Array<{ title: string; items: ConsoleNavItem[] }> = [
+    ...(isAdmin?[{title:t('Мой бизнес','Business'),items:[
+      {id:'overview' as const,label:t('Обзор','Overview'),icon:Layers},
+      ...(platformOwner?[{id:'customers' as const,label:t('Клиенты и заказы','Customer records'),icon:Users}]:[]),
+      {id:'portfolio' as const,label:t('Портфель объектов','Portfolio'),icon:Building2},
+      {id:'access' as const,label:t('Сотрудники и доступ','Team access'),icon:ShieldAlert},
+      ...(activeDestinationId==='phuket'?[{id:'content' as const,label:t('Гиды и новости','Guides and news'),icon:Megaphone}]:[])
+    ]}]:[]),
     {
       title: t('Маркетплейс и объекты', 'Marketplace & Listings'),
       items: [
@@ -601,7 +617,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
       ],
     },
     {
-      title: t('Операции и 24/7', 'Operations & 24/7'),
+      title: t('Операции и поддержка', 'Operations & 24/7'),
       items: [
         ...(isAdmin ? [{
           id: 'admin' as const,
@@ -611,7 +627,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
         }] : []),
         {
           id: 'dispatch',
-          label: isAdmin ? t('Диспетчер 24/7 SOS', '24/7 SOS Dispatch') : t('Мои обращения SOS', 'My SOS requests'),
+          label: isAdmin ? t('Диспетчер SOS', '24/7 SOS Dispatch') : t('Мои обращения SOS', 'My SOS requests'),
           badge: openSosCount,
           icon: AlertTriangle,
         },
@@ -713,9 +729,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
               {t('Управление заказами', 'Operations & Partner Portal')} {isAdmin ? t('· Доступ администратора', '· Admin Access') : ''}
             </p>
             <h2 className="text-section text-[#14171A]">
+              {consoleView==='overview'&&t('Обзор бизнеса','Business overview')}
+              {consoleView==='customers'&&t('Клиенты и заказы','Customers and orders')}
+              {consoleView==='portfolio'&&t('Портфель объектов','Portfolio')}
+              {consoleView==='access'&&t('Сотрудники и доступ','Staff access')}
+              {consoleView==='content'&&t('Гиды и новости','Guides and news')}
               {consoleView === 'owner' && t('Кабинет владельца', 'Owner portal')}
               {consoleView === 'provider' && t('Кабинет поставщика услуг', 'Service Partner Workspace')}
-              {consoleView === 'dispatch' && t('Диспетчер 24/7 SOS и дежурная команда', '24/7 Emergency Dispatch & 40+ Team')}
+              {consoleView === 'dispatch' && t('Экстренные обращения и дежурная команда', 'Emergency response team')}
               {consoleView === 'verticals' && t('Настройка разделов каталога', 'Extensible Catalog Vertical Builder')}
               {consoleView === 'partners' && t('CRM партнёров и условия комиссии', 'Partner CRM & Commission Agreements')}
               {consoleView === 'promos' && t('Акции и скидки витрины и спецпредложений', 'Storefront Promo & Spotlight Manager')}
@@ -779,6 +800,15 @@ Internal statement only. Not a tax receipt or proof of transfer.
             </p>
           </div>
 
+        {isAdmin&&currentUid&&<React.Suspense fallback={<p>Загрузка…</p>}>
+          {consoleView==='overview'&&<Operations ready={synced} destination={activeDestinationId} owner={platformOwner} go={setConsoleView} settings={settings}
+            pending={[...pendingProviders,...pendingStays,...pendingProperties,...pendingComplexes,...pendingCharters,...pendingOfferings].filter(r=>r.destinationId===activeDestinationId).length}
+            {...{bookings,enquiries,emergencyRequests,invoices,partnerAccounts}}/>}
+          {consoleView==='portfolio'&&<Portfolio key={activeDestinationId} destination={activeDestinationId} uid={currentUid} {...{propertyComplexes,stays,charters,properties}}/>}
+          {consoleView==='access'&&<StaffAccess uid={currentUid} admin={isAdmin}/>}
+          {consoleView==='customers'&&platformOwner&&<OwnerCustomers/>}
+          {(consoleView==='overview'||consoleView==='content')&&activeDestinationId==='phuket'&&<Library editor uid={currentUid} login={onRequireAuth} close={()=>setConsoleView('overview')}/>}
+        </React.Suspense>}
         {currentUid && (consoleView==='owner'||consoleView==='provider') && (
           <section className="min-w-0 space-y-3 bg-white rounded-xl p-4 mb-4 text-sm">
               <div>

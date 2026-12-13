@@ -1,0 +1,536 @@
+import React, { useState, useEffect } from 'react';
+import {
+  collection,
+  doc,
+  onSnapshot,
+  query,
+  where,
+  runTransaction,
+  serverTimestamp,
+} from 'firebase/firestore';
+import { db } from '../firebase';
+import {
+  financialSummary,
+  invoicePeriod,
+  invoiceUsd,
+  reportableInvoice,
+  needsCalendarReview,
+} from '../domain/financialSummary';
+import { hostEvent } from '../domain/HostSchedule';
+import { phuketDay } from '../domain/guides';
+import type {
+  BookingRecord,
+  Invoice,
+  CustomerEnquiry,
+  EmergencyRequest,
+  PropertyComplex,
+  StayListing,
+  CharterListing,
+  InvestmentProperty,
+  PartnerAccount,
+} from '../types';
+import { authHeaders } from '../services/ledgerClient';
+import {
+  ArrowUpRight,
+  Building2,
+  CalendarDays,
+  Inbox,
+  ShieldCheck,
+  Wallet,
+} from 'lucide-react';
+
+const button =
+  'rounded-xl border border-stone-200 bg-white min-h-11 p-3 text-left hover:border-teal-800 text-sm font-medium';
+type Target =
+  | 'dispatch'
+  | 'admin'
+  | 'partners'
+  | 'commissions'
+  | 'owner'
+  | 'provider'
+  | 'verticals'
+  | 'finance'
+  | 'crm'
+  | 'portfolio'
+  | 'access'
+  | 'customers'
+  | 'developers';
+type Assets = {
+  destination: string;
+  propertyComplexes: PropertyComplex[];
+  stays: StayListing[];
+  charters: CharterListing[];
+  properties: InvestmentProperty[];
+};
+const modes = {
+  unknown: 'Не указан',
+  owned: 'Собственный объект',
+  managed: 'В управлении',
+  partner: 'Предложение партнёра',
+};
+type Mode = keyof typeof modes;
+type Mark = { mode: Mode; updatedAt: { toMillis(): number } };
+export function Portfolio({
+  destination,
+  propertyComplexes,
+  stays,
+  charters,
+  properties,
+  uid,
+}: Assets & { uid: string; key?: string }) {
+  const [marks, set] = useState<Record<string, Mark>>({});
+  const [ready, mark] = useState(false),
+    [error, note] = useState(''),
+    [busy, lock] = useState(false);
+  const [term, search] = useState(''),
+    [filter, choose] = useState(''),
+    [size, limit] = useState(25);
+  useEffect(
+    () =>
+      onSnapshot(
+        query(
+          collection(db, 'portfolioAssignments'),
+          where('destinationId', '==', destination),
+        ),
+        { includeMetadataChanges: true },
+        (s) => {
+          const ok = !s.metadata.fromCache && !s.metadata.hasPendingWrites;
+          mark(ok);
+          if (ok)
+            set(
+              Object.fromEntries(s.docs.map((d) => [d.id, d.data() as Mark])),
+            );
+        },
+        () => {
+          mark(false);
+          note('Не удалось загрузить данные. Проверьте права доступа.');
+        },
+      ),
+    [destination],
+  );
+  const assets = Object.entries({
+    properties: propertyComplexes,
+    stays,
+    charters,
+    investmentProperties: properties,
+  }).flatMap(([source, list]) =>
+    list
+      .filter((a) => a.destinationId === destination)
+      .map((a) => {
+        const id = source + '_' + a.id;
+        const title = a.title;
+        return {
+          id,
+          source,
+          assetId: a.id,
+          title,
+          mode: marks[id]?.mode ?? 'unknown',
+          team: 'managedByTeam' in a && a.managedByTeam,
+        };
+      }),
+  );
+  const shown = assets.filter(
+    (a) =>
+      (!filter || filter === a.mode) &&
+      [a.title, a.id]
+        .join(' ')
+        .toLowerCase()
+        .includes(term.trim().toLowerCase()),
+  );
+  async function change(a: (typeof assets)[number], mode: Mode) {
+    if (
+      !ready ||
+      busy ||
+      !confirm(
+        'Изменить тип работы с объектом «' +
+          a.title +
+          '» на «' +
+          modes[mode] +
+          '»?',
+      )
+    )
+      return;
+    lock(true);
+    note('');
+    try {
+      const ref = doc(db, 'portfolioAssignments', a.id);
+      await runTransaction(db, async (tx) => {
+        const row = await tx.get(ref);
+        if (
+          row.data()?.updatedAt.toMillis() !== marks[a.id]?.updatedAt.toMillis()
+        )
+          throw Error('stale');
+        tx.set(ref, {
+          mode,
+          source: a.source,
+          assetId: a.assetId,
+          destinationId: destination,
+          updatedBy: uid,
+          updatedAt: serverTimestamp(),
+        });
+      });
+      note('Изменения сохранены.');
+    } catch {
+      note(
+        'Не удалось сохранить. Проверьте последнюю версию и повторите попытку.',
+      );
+    } finally {
+      lock(false);
+    }
+  }
+  return (
+    <section className="space-y-4 text-sm">
+      <p>
+        Записи каталога могут относиться к одному физическому объекту. Тип
+        работы используется для внутреннего учёта. Права, комиссии и получатель
+        оплаты остаются прежними.
+      </p>
+      <input
+        type="search"
+        aria-label="Найти объект"
+        placeholder="Название или ID"
+        className="w-full p-3 border rounded-xl"
+        value={term}
+        onChange={(e) => search(e.target.value)}
+      />
+      <div className="flex flex-wrap gap-2">
+        {['', ...Object.keys(modes)].map((k) => (
+          <button
+            key={k}
+            aria-pressed={filter === k}
+            className={button + ' aria-pressed:bg-teal-50'}
+            onClick={() => choose(k)}
+          >
+            {modes[k as Mode] ?? 'Все записи'} ·{' '}
+            {ready ? assets.filter((a) => !k || a.mode === k).length : '…'}
+          </button>
+        ))}
+      </div>
+      <p role="status">
+        {error ||
+          (!ready ? 'Обновляем данные…' : 'Найдено записей — ' + shown.length)}
+      </p>
+      {shown.slice(0, size).map((a) => (
+        <div
+          key={a.id}
+          className="flex flex-wrap justify-between gap-3 border-b pb-3"
+        >
+          <div className="min-w-0 break-all">
+            <b>{a.title}</b>
+            <div>{a.id}</div>
+            {a.team && <small>В карточке указано управление командой</small>}
+          </div>
+          <select
+            disabled={!ready || busy}
+            aria-label={'Тип работы · ' + a.title}
+            value={a.mode}
+            className={button + ' max-w-full'}
+            onChange={(e) => change(a, e.target.value as Mode)}
+          >
+            {Object.entries(modes).map(([k, v]) => (
+              <option value={k} key={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </div>
+      ))}
+      {size < shown.length && (
+        <button className={button} onClick={() => limit(size + 25)}>
+          Показать ещё
+        </button>
+      )}
+    </section>
+  );
+}
+export function Operations({
+  destination,
+  go,
+  bookings,
+  invoices,
+  enquiries,
+  emergencyRequests,
+  partnerAccounts,
+  pending,
+  ready,
+  owner,
+  settings,
+}: {
+  destination: string;
+  go: (s: Target) => void;
+  bookings: BookingRecord[];
+  invoices: Invoice[];
+  enquiries: CustomerEnquiry[];
+  emergencyRequests: EmergencyRequest[];
+  partnerAccounts: PartnerAccount[];
+  pending: number;
+  ready: boolean;
+  owner: boolean;
+  settings: () => void;
+}) {
+  const today = phuketDay(Date.now());
+  const [day, date] = useState(today),
+    [month, period] = useState('');
+  const local = (x: { destinationId: string }) =>
+    x.destinationId === destination;
+  const queue = bookings.filter(local);
+  const events = queue
+    .filter((b) => ['active', 'escrow'].includes(b.status))
+    .flatMap((b) =>
+      hostEvent(b, day, 'arrival') && !b.arrivedAt
+        ? [{ b, event: 'Заезд' }]
+        : hostEvent(b, day, 'departure') && !b.departedAt
+          ? [{ b, event: 'Выезд' }]
+          : [],
+    );
+  const bills = invoices.filter(local);
+  const paid = bills.filter((i) => reportableInvoice(i) && i.status === 'paid');
+  const selected = paid.filter(
+    (i) => !month || invoicePeriod(i, 'paidAtText') === month,
+  );
+  const totals = financialSummary(selected);
+  const missing = paid.filter((i) => !invoicePeriod(i, 'paidAtText')).length;
+  const invalid = bills.filter((i) => !reportableInvoice(i)).length;
+  const jobs: [string, number, Target][] = [
+    [
+      'Экстренные обращения',
+      emergencyRequests
+        .filter(local)
+        .filter((e) => ['new', 'dispatched', 'on_site'].includes(e.status))
+        .length,
+      'dispatch',
+    ],
+    [
+      'Новые обращения',
+      enquiries.filter(local).filter((e) => e.status === 'new').length,
+      'admin',
+    ],
+    [
+      'Согласовать даты',
+      queue.filter(needsCalendarReview).length,
+      'commissions',
+    ],
+    ['Проверить объявления', pending, 'admin'],
+    [
+      'Заявки партнёров',
+      partnerAccounts.filter(local).filter((p) => p.status === 'pending')
+        .length,
+      'partners',
+    ],
+    [
+      'Счета на проверке',
+      bills.filter((i) => i.reviewRequired && !i.serviceReviewResolvedAt)
+        .length,
+      'finance',
+    ],
+  ];
+  return (
+    <section data-desk className="space-y-6 text-sm">
+      {!ready && (
+        <p role="status" className="bg-amber-50 p-3 rounded-xl">
+          Данные ещё не подтверждены сервером. Итоги временно скрыты.
+        </p>
+      )}
+      <div className="rounded-2xl bg-teal-950 text-white p-4">
+        <h3 className="text-lg font-semibold flex gap-2 items-center">
+          <Inbox size={20} /> Требуют внимания
+        </h3>
+        <div className="grid sm:grid-cols-2 gap-x-5 mt-2">
+          {jobs.map(([caption, count, target], i) => (
+            <button
+              key={caption}
+              className="border-t border-white/15 py-3 flex items-center gap-3 text-left hover:underline"
+              onClick={() => go(target)}
+            >
+              <span
+                className={
+                  'rounded-lg min-w-8 p-1 text-center font-semibold ' +
+                  (ready && i === 0 && count
+                    ? 'bg-red-100 text-red-900'
+                    : 'bg-white/10')
+                }
+              >
+                {ready ? count : '—'}
+              </span>
+              {caption}
+              <ArrowUpRight size={16} className="ml-auto" />
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+        {(
+          [
+            ...(owner ? ['customers' as const] : []),
+            'portfolio',
+            'verticals',
+            'access',
+          ] as const
+        ).map((k) => (
+          <button key={k} className={button} onClick={() => go(k)}>
+            {
+              {
+                customers: 'Клиенты',
+                portfolio: 'Портфель',
+                verticals: 'Каталоги',
+                access: 'Сотрудники',
+              }[k]
+            }{' '}
+            <ArrowUpRight className="inline" size={15} />
+          </button>
+        ))}
+      </div>
+      <div className="flex gap-3 flex-wrap items-center justify-between">
+        <h3 className="font-semibold text-lg flex items-center gap-2">
+          <CalendarDays size={20} />
+          Заезды и выезды
+        </h3>
+        <input
+          type="date"
+          aria-label="Дата заездов и выездов"
+          className={button}
+          value={day}
+          onChange={(e) => date(e.target.value || today)}
+        />
+      </div>
+      {ready &&
+        (!events.length ? (
+          <p>На выбранную дату нет ожидаемых заездов и выездов.</p>
+        ) : (
+          events.map(({ b, event }) => (
+            <button
+              className={button + ' block w-full'}
+              key={b.id}
+              onClick={() => go('owner')}
+            >
+              {event} · {b.stayTitle} · {b.clientName}{' '}
+              <ArrowUpRight className="inline" size={15} />
+            </button>
+          ))
+        ))}
+      <div className="rounded-2xl border p-4 space-y-3">
+        <h3 className="font-semibold text-lg flex items-center gap-2">
+          <Wallet size={20} />
+          Оплаченные счета
+        </h3>
+        <div className="flex flex-wrap gap-2">
+          <input
+            type="month"
+            aria-label="Месяц оплаты"
+            className={button + ' max-w-full'}
+            value={month}
+            onChange={(e) => period(e.target.value)}
+          />
+          <button className="underline" onClick={() => period('')}>
+            Всё время
+          </button>
+        </div>
+        {ready && (
+          <>
+            <dl>
+              {(
+                [
+                  ['Объём оплат', totals.paid],
+                  ['Комиссия платформы', totals.commission],
+                  ['Начислено партнёрам', totals.payable],
+                ] as const
+              ).map(([name, value]) => (
+                <div
+                  className="flex flex-wrap justify-between gap-1 py-2"
+                  key={name}
+                >
+                  <dt>{name}</dt>
+                  <dd className="font-semibold tabular-nums">
+                    {invoiceUsd(value)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p>
+              Только счета со статусом «Оплачен». Офлайн-поступления и
+              фактические выплаты сверяйте отдельно в финансах.
+            </p>
+            {(invalid > 0 || missing > 0) && (
+              <p className="bg-amber-50 p-2">
+                Исключено некорректных счетов — {invalid}. Без даты оплаты —{' '}
+                {missing}. Они учитываются только за всё время.
+              </p>
+            )}
+            <details>
+              <summary className="cursor-pointer">
+                Счета в расчёте · {selected.length}
+              </summary>
+              <ul className="max-h-52 overflow-auto">
+                {selected.map((i) => (
+                  <li className="border-b py-2 break-words" key={i.id}>
+                    {i.id} · {i.paidAtText || 'Без даты'} ·{' '}
+                    {invoiceUsd(i.amount)}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </>
+        )}
+        <button
+          className="font-semibold text-teal-900 underline"
+          onClick={() => go('finance')}
+        >
+          Открыть финансовый реестр
+        </button>
+      </div>
+      <button
+        className={button + ' flex gap-2 items-center w-full'}
+        onClick={settings}
+      >
+        <Building2 size={18} />
+        Регион, реестры и правила комиссий{' '}
+        <ArrowUpRight className="inline" size={15} />
+      </button>
+      <Connections />
+    </section>
+  );
+}
+function Connections() {
+  const [checks, set] = useState<Record<string, boolean>>();
+  const [status, note] = useState('');
+  async function inspect() {
+    note('Проверяем…');
+    set(undefined);
+    try {
+      const r = await fetch('/api/admin/readiness', {
+        headers: await authHeaders(),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!r.ok) throw Error();
+      set(await r.json());
+      note(
+        'Проверено наличие настроек. Работу внешних сервисов нужно проверить отдельно.',
+      );
+    } catch {
+      note(
+        'Статус недоступен. Проверьте подключение к серверу и права доступа.',
+      );
+    }
+  }
+  return (
+    <details className="border rounded-xl p-3">
+      <summary className="font-semibold cursor-pointer">
+        Подключения и ключи
+      </summary>
+      <p className="my-3">
+        Ключи меняются в хранилище секретов сервера. Их значения здесь скрыты.
+      </p>
+      <button className={button + ' flex gap-2 items-center'} onClick={inspect}>
+        <ShieldCheck size={16} /> Проверить настройки
+      </button>
+      <p role="status">{status}</p>
+      {Object.entries(checks ?? {}).map(([k, v]) => (
+        <div key={k} className="flex flex-wrap justify-between py-1">
+          <span>{k}</span>
+          <strong>{v ? 'Настроено' : 'Проверить'}</strong>
+        </div>
+      ))}
+    </details>
+  );
+}

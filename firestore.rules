@@ -35,14 +35,68 @@ service cloud.firestore {
           : request.auth.token.email == 'pavel@ignatevestate.com'
       );
     }
+    // Editorial delegation only. Display roles, the public roster and profile email grant no access.
+    match /editorRequests/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isOwner(uid) && isValidId(uid)
+        && incoming().keys().hasOnly(['email','requestedAt'])
+        && incoming().email == request.auth.token.email
+        && incoming().email is string && incoming().email.size() <= 254
+        && incoming().requestedAt == request.time;
+      allow delete: if isOwner(uid) || isAdmin();
+    }
+    function editorDecision(uid, data) {
+      return isAdmin() && isValidId(uid) && uid != request.auth.uid
+        && data.keys().hasOnly(['uid','email','role','actor','changedAt','expiresAt','eventId'])
+        && data.uid == uid && data.actor == request.auth.uid && data.changedAt == request.time
+        && isValidId(data.eventId) && data.expiresAt is timestamp
+        && ((data.role in ['author','publisher']
+          && data.expiresAt > request.time && data.expiresAt <= request.time + duration.value(91, 'd')
+          && data.email == get(/databases/$(database)/documents/editorRequests/$(uid)).data.email
+          && !existsAfter(/databases/$(database)/documents/editorRequests/$(uid)))
+          || (data.role == 'revoked' && data.expiresAt == request.time && data.email == existing().email))
+        && !exists(/databases/$(database)/documents/editorEvents/$(data.eventId))
+        && getAfter(/databases/$(database)/documents/editorEvents/$(data.eventId)).data == data;
+    }
+    match /editorGrants/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if editorDecision(uid, incoming());
+    }
+    match /editorEvents/{eventId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && incoming().eventId == eventId && incoming().changedAt == request.time
+        && getAfter(/databases/$(database)/documents/editorGrants/$(incoming().uid)).data == incoming();
+    }
+    function delegatedEditor(destination, roles) {
+      let g = get(/databases/$(database)/documents/editorGrants/$(request.auth.uid)).data;
+      return destination == 'phuket' && g.email == request.auth.token.email
+        && g.expiresAt > request.time && g.role in roles;
+    }
+    function canEditGuide(destination, stage) {
+      return isAdmin() || (isVerifiedUser()
+        && delegatedEditor(destination, stage == 'drafts' ? ['author','publisher'] : ['publisher']));
+    }
+    function safeEditorialText(c) {
+      return c.title is string && c.body is string && c.topic is string && c.area is string
+        && c.kind is string && c.services is string && c.review is string
+        && c.topic.size() <= 120 && c.area.size() <= 120 && c.kind.size() <= 120
+        && c.services.size() <= 2000 && c.review.size() <= 10
+        && (c.source == '' || c.source.matches('https://.+'))
+        && (c.image == '' || c.image.matches('https://.+') || c.image.matches('/guides/[a-z0-9_-]+[.]webp'))
+        && (c.video == '' || c.video.matches('https://.+'));
+    }
     // Published articles, private editorial workspace and per-reader preferences.
     match /guideBooks/{destination}/{stage}/{article} {
-      allow read: if stage == 'published' || (stage == 'drafts' && isAdmin());
-      allow create, update: if stage in ['published','drafts'] && isAdmin()
+      allow read: if stage == 'published' || (stage == 'drafts' && canEditGuide(destination, stage));
+      allow create, update: if stage in ['published','drafts'] && canEditGuide(destination, stage)
         && isValidId(destination) && isValidId(article)
         && incoming().keys().hasOnly(['content','updated','published','hidden'])
         && incoming().updated == request.time
         && incoming().hidden is bool
+        && (incoming().published == null || (incoming().published is timestamp && incoming().published <= request.time))
+        && (isAdmin() || (incoming().hidden ? stage == 'published' : safeEditorialText(incoming().content)))
         && (stage == 'drafts' || (incoming().published is timestamp && incoming().published <= request.time
           && (resource == null || incoming().published == existing().published)))
         && ((incoming().hidden == true && incoming().content == null)
@@ -50,13 +104,34 @@ service cloud.firestore {
             && incoming().content.keys().hasOnly(['topic','kind','area','title','body','source','image','video','services','review'])
             && incoming().content.title.size() > 0 && incoming().content.title.size() <= 160
             && incoming().content.body.size() > 0 && incoming().content.body.size() <= 30000));
-      allow delete: if stage == 'drafts' && isAdmin();
+      allow delete: if stage == 'drafts' && canEditGuide(destination, 'published');
     }
     match /guideReaders/{uid}/destinations/{destination} {
       allow get, delete: if isOwner(uid);
       allow create, update: if isOwner(uid) && isValidId(destination)
         && incoming().keys().hasOnly(['following','updated']) && incoming().updated == request.time
         && incoming().following is list && incoming().following.size() <= 100;
+    }
+
+    // Private next actions belong to the individual operator. They are never public profile fields.
+    match /workDiaries/{actor}/nextActions/{customer} {
+      allow read, delete: if isAdmin() && isOwner(actor);
+      allow create, update: if isAdmin() && isOwner(actor) && isValidId(customer)
+        && incoming().keys().hasOnly(['action','due','updatedAt'])
+        && incoming().action is string && incoming().action.size() > 0 && incoming().action.size() <= 180
+        && incoming().due is string && incoming().due.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && incoming().updatedAt == request.time;
+    }
+
+    match /portfolioAssignments/{id} {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin() &&
+        incoming().keys().hasOnly(['mode','source','assetId','destinationId','updatedBy','updatedAt']) &&
+        incoming().updatedAt == request.time && incoming().updatedBy == request.auth.uid &&
+        incoming().mode in ['owned','managed','partner','unknown'] &&
+        incoming().source in ['stays','properties','charters','investmentProperties'] &&
+        isValidId(incoming().assetId) && id == incoming().source + '_' + incoming().assetId &&
+        get(/databases/$(database)/documents/$(incoming().source)/$(incoming().assetId)).data.destinationId == incoming().destinationId;
     }
 
     match /privateServiceSources/{referenceId} {

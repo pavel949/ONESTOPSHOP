@@ -1,3 +1,4 @@
+import { phuketPlaces } from '../data/areas80';
 export const topics = [
   'Районы',
   'Экстренная помощь',
@@ -17,14 +18,20 @@ export const topics = [
   'Рестораны',
   'Доставка',
 ];
-export const kinds = ['Район', 'Инструкция', 'Новость', 'Изменение правил'];
+export const kinds = [
+  'Район',
+  'Инструкция',
+  'Новость',
+  'Изменение правил',
+  'Справочник',
+];
 export const areas = [
   'Весь Пхукет',
   'Бангтао / Лаян',
   'Камала',
   'Сурин',
   'Найянг',
-  'Тепкрасаттри',
+  ...phuketPlaces.map((p) => p.name),
 ];
 export type Guide = {
   id: string;
@@ -70,7 +77,7 @@ export function selectGuides(
     ['камала', 'kamala'],
     ['сурин', 'surin'],
     ['найянг', 'naiyang'],
-    ['тепкрасаттри', 'thepkrasattri'],
+    ...phuketPlaces.map((p) => [p.name, ...p.aliases].map(normalize)),
   ].findIndex((names) => names.includes(normalize(text)));
   return rows
     .filter(
