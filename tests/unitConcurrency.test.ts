@@ -330,20 +330,22 @@ it('an imported directory creates a registry with real buildings and no availabl
 
 import { diffUnits, prepareImportRows, parseDelimited } from '../src/domain/unitImport';
 it('a concurrent bulk import and moderation cannot register the same unit twice',async()=>{
-  const entry = listing('Q 505');
-  await seller.saveUnitListing(entry);
-  const submission = await forReview(entry.id);
-  const draft = {id:'u_import_505',unitCode:'q505',floor:5,name:'Q 505',bedrooms:1,bathrooms:1,areaSqm:42,offers:[]};
-  const [approval,bulk] = await Promise.allSettled([
-    operator.moderateListing(propertyId,entry.id,'approved',submission),
-    operator.writeBulkUnits(propertyId,operatorId,[draft])
-  ]);
-  if(approval.status==='rejected') throw approval.reason;
-  if(bulk.status==='rejected') assert.equal(bulk.reason.code,'permission-denied');
-  const matches=(await operator.fetchPropertyStructure(propertyId)).units.filter(u=>u.unitCode==='Q 505'||u.unitCode==='q505');
-  assert.equal(matches.length,1);
-  assert.equal((await published(entry.id))?.physicalUnitId,matches[0].id);
-  assert.deepEqual(await operator.writeBulkUnits(propertyId,operatorId,[draft]),{created:0,skipped:1});
+  for (const code of [505,506,507,508,509]) {
+    const entry = listing('Q '+code);
+    await seller.saveUnitListing(entry);
+    const submission = await forReview(entry.id);
+    const draft = {id:'u_import_'+code,unitCode:'q'+code,floor:5,name:'Q '+code,bedrooms:1,bathrooms:1,areaSqm:42,offers:[]};
+    const [approval,bulk] = await Promise.allSettled([
+      operator.moderateListing(propertyId,entry.id,'approved',submission),
+      operator.writeBulkUnits(propertyId,operatorId,[draft])
+    ]);
+    if(approval.status==='rejected') throw approval.reason;
+    if(bulk.status==='rejected') assert.equal(bulk.reason.code,'permission-denied');
+    const matches=(await operator.fetchPropertyStructure(propertyId)).units.filter(u=>u.unitCode==='Q '+code||u.unitCode==='q'+code);
+    assert.equal(matches.length,1);
+    assert.equal((await published(entry.id))?.physicalUnitId,matches[0].id);
+    assert.deepEqual(await operator.writeBulkUnits(propertyId,operatorId,[draft]),{created:0,skipped:1});
+  }
 });
 
 it('a CSV prepared before approval cannot duplicate inventory or commit a false receipt',async()=>{

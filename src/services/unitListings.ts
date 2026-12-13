@@ -117,6 +117,7 @@ export async function moderateListing(propertyId: string, id: string, status: Ap
 class MissingPhysicalRecord extends ListingIdentityConflict {}
 async function commitModeration(propertyId:string,id:string,status:ApprovalStatus,expected:UnitListing,retry:boolean):Promise<void>{
   const ref = doc(db, 'properties', propertyId, 'listings', id);
+  let proposedKey: string | undefined;
   try {
     if (expected?.approvalStatus !== 'pending' || !['approved', 'rejected'].includes(status)) throw new ListingVersionConflict();
     const key = unitAddressKey(expected);
@@ -148,6 +149,7 @@ async function commitModeration(propertyId:string,id:string,status:ApprovalStatu
       const [pointer, parent] = await Promise.all([tx.get(index), tx.get(project)]);
       if (parent.get('approvalStatus') !== 'approved') throw new ListingIdentityConflict();
       if (unit.buildingId && !(await tx.get(doc(project,'buildings', unit.buildingId))).exists()) throw new ListingIdentityConflict();
+      proposedKey = pointer.get(key) ? undefined : key;
       const physicalUnitId = pointer.get(key) ?? candidate ?? key;
       if (unit.physicalUnitId && physicalUnitId !== unit.physicalUnitId) throw new ListingIdentityConflict();
       const physicalRef = doc(project, 'units', physicalUnitId);
@@ -171,6 +173,12 @@ async function commitModeration(propertyId:string,id:string,status:ApprovalStatu
   } catch (err) {
     // Re-read index and unit after a concurrent batch first registered this address.
     // A persistent dangling pointer remains a conflict, never create a second unit.
+    // Rules may reject a conflicting immutable index write before the SDK
+    // detects the transaction conflict. Retry once only if a new mapping exists.
+    if (retry && proposedKey && (err as {code?:string})?.code === 'permission-denied') {
+      const fresh = await getDocFromServer(unitKeyRef(propertyId,proposedKey));
+      if (fresh.get(proposedKey)) return commitModeration(propertyId,id,status,expected,false);
+    }
     if(retry&&err instanceof MissingPhysicalRecord)return commitModeration(propertyId,id,status,expected,false);
     if (err instanceof ListingIdentityConflict || err instanceof ListingVersionConflict) throw err;
     handleFirestoreError(err, OperationType.UPDATE, ref.path);
