@@ -52,12 +52,13 @@ export async function persist(
       );
       const locks = await Promise.all(refs.map((r) => tx.get(r)));
       for (const lock of locks) {
+        const indexRef = lock.ref;
         if (after.includes(lock.id)) {
           if (lock.exists() && lock.get('contact') !== id)
             throw Error(
               'Проверьте контакты. Телефон или почта уже используются.',
             );
-          if (!lock.exists()) tx.set(lock.ref, { contact: id });
+          if (!lock.exists()) tx.set(indexRef, { contact: id });
         } else if (lock.get('contact') === id) tx.delete(lock.ref);
       }
     }

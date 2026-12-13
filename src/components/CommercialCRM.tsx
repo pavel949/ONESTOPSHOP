@@ -1,3 +1,6 @@
+import CrmReport from './CrmReport';
+import { addDaysToIso } from '../utils/pricingCalendar';
+import { CrmOrders } from './CrmOrders';
 import React, { useState, useEffect } from 'react';
 import {
   collection,
@@ -12,19 +15,15 @@ import { db } from '../firebase';
 import type {
   CustomerEnquiry as Case,
   BookingRecord,
+  ServiceTicket,
   Invoice,
   CrmLead,
 } from '../types';
 import { destinationDay } from '../domain/destinationClock';
-import {
-  financialSummary,
-  invoiceUsd,
-  reportableInvoice,
-} from '../domain/financialSummary';
+
 import {
   active,
   initial,
-  linked,
   stages,
   title,
   totals,
@@ -50,11 +49,12 @@ type Contact = {
   contact: string;
 };
 type Props = {
-  key?:string;
+  key?: string;
   actor: string;
   region: string;
   leads: CrmLead[];
   bookings: BookingRecord[];
+  tickets: ServiceTicket[];
   invoices: Invoice[];
   ready: boolean;
   ops: boolean;
@@ -267,7 +267,9 @@ export default function CommercialCRM(props: Props) {
         doc(db, 'crmPipelines', region),
         opts,
         (s) => {
-          config(s.exists() ? (s.data() as Pipeline) : initial);
+          config(
+            s.exists() ? { ...initial, ...(s.data() as Pipeline) } : initial,
+          );
           done(1, s.metadata.fromCache);
         },
         error,
@@ -336,7 +338,7 @@ export default function CommercialCRM(props: Props) {
         ),
       );
     }
-  for (const [k, c] of Object.entries(people as Record<string,Contact>)) {
+  for (const [k, c] of Object.entries(people as Record<string, Contact>)) {
     const u = clients.get(k);
     clients.set(
       k,
@@ -369,7 +371,31 @@ export default function CommercialCRM(props: Props) {
   const today = destinationDay(region);
   const match = (...values: (string | undefined)[]) =>
     values.some((x) => x?.toLowerCase().includes(clean(q)));
-  const found = rows.filter((r) => {
+  // Manual opportunities project existing contacts into the board only. No synthetic guest messages.
+  function manualCase(id: string, d: Opportunity): Case {
+    const c = clients.get(d.contactId!);
+    return {
+      id,
+      userId: d.userId,
+      destinationId: region,
+      subjectTitle: d.subject || 'Новая сделка',
+      clientName: c?.name || d.contactId!,
+      clientPhone: c?.phone || '',
+      clientEmail: c?.email || '',
+      message: '',
+      status: 'new',
+      enquiryType: 'service_enquiry',
+      recipientEmail: '',
+      recipientWhatsApp: '',
+    };
+  }
+  const allCases = [
+    ...rows,
+    ...Object.entries(deals as Record<string, Opportunity>)
+      .filter(([, d]) => d.contactId)
+      .map(([id, d]) => manualCase(id, d)),
+  ];
+  const found = allCases.filter((r) => {
     const d = deals[r.id];
     return (
       d &&
@@ -379,9 +405,18 @@ export default function CommercialCRM(props: Props) {
         r.subjectTitle,
         d.source,
         d.action,
+        d.reason,
+        ...Object.values<string>(d.fields ?? {}),
         team[d.assigned],
       ) &&
       (filter === 'Все' ||
+        (filter === 'Без следующего шага' &&
+          active(d.stage) &&
+          !d.action.trim()) ||
+        (filter === 'На неделю' &&
+          active(d.stage) &&
+          d.due >= today &&
+          d.due < addDaysToIso(today, 7)) ||
         (filter === 'Мои' && d.assigned === actor) ||
         (filter === 'Без менеджера' && !d.assigned) ||
         (filter === 'На сегодня' && active(d.stage) && d.due === today) ||
@@ -447,7 +482,7 @@ export default function CommercialCRM(props: Props) {
           save={async () => {
             if (
               new Set(options.order.map((k) => clean(options[k].title)))
-                .size !== 4
+                .size !== options.order.length
             )
               throw Error('Проверьте названия этапов. Они должны различаться.');
             await persist(db, actor, 'crmPipelines', region, options);
@@ -458,6 +493,27 @@ export default function CommercialCRM(props: Props) {
             Изменения действуют для всей команды. Вероятность влияет только на
             прогноз. Выигранные и отклонённые сделки в него не входят.
           </p>
+          {options.order.length < 8 && (
+            <button
+              type="button"
+              className={btn}
+              onClick={() => {
+                const k = (['e', 'f', 'g', 'h'] as const).find(
+                  (v) => !options.order.includes(v),
+                )!;
+                edit({
+                  ...options,
+                  order: [...options.order, k],
+                  [k]: {
+                    title: 'Этап ' + (options.order.length + 1),
+                    chance: 50,
+                  },
+                });
+              }}
+            >
+              Добавить этап
+            </button>
+          )}
           {options.order.map((k, i) => (
             <div key={k} className="flex items-end gap-2 flex-wrap">
               <Input
@@ -499,6 +555,23 @@ export default function CommercialCRM(props: Props) {
               >
                 Выше
               </button>
+            </div>
+          ))}
+          <h4>Дополнительные поля сделки</h4>
+          <p>
+            Введите название, чтобы показать поле. При скрытии значения
+            сохранятся.
+          </p>
+          {(['x', 'y', 'z'] as const).map((k, i) => (
+            <div key={k}>
+              <Input
+                label={'Поле ' + (i + 1)}
+                value={options.fields?.[k] || ''}
+                max={48}
+                set={(v) =>
+                  edit({ ...options, fields: { ...options.fields, [k]: v } })
+                }
+              />
             </div>
           ))}
         </Editor>
@@ -646,6 +719,46 @@ export default function CommercialCRM(props: Props) {
               onChange={(e) => patch({ preferences: e.target.value })}
             />
           </label>
+          {!!c.rev && (
+            <div className="space-y-2">
+              <button
+                type="button"
+                className={btn}
+                onClick={() => {
+                  const key =
+                    'manual_' + doc(collection(db, 'crmOpportunities')).id;
+                  change('Сделки');
+                  price('');
+                  setDeal({
+                    id: key,
+                    data: {
+                      ...draft(
+                        { userId: c.uid, destinationId: region } as Case,
+                        p,
+                      ),
+                      assigned: actor,
+                      contactId: id,
+                      subject: '',
+                    },
+                  });
+                }}
+              >
+                Новая сделка с контактом
+              </button>
+              {allCases
+                .filter((r) => deals[r.id]?.contactId === id)
+                .map((r) => (
+                  <button
+                    type="button"
+                    key={r.id}
+                    className={btn + ' block'}
+                    onClick={() => opportunity(r)}
+                  >
+                    {r.subjectTitle} · {title(p, deals[r.id].stage)}
+                  </button>
+                ))}
+            </div>
+          )}
           {c.uid && (
             <>
               <h4>Обращения в регионе · {related.length}</h4>
@@ -676,7 +789,9 @@ export default function CommercialCRM(props: Props) {
     }
     if (deal) {
       const { id, data: d } = deal,
-        r = rows.find((x) => x.id === id && x.userId === d.userId);
+        r = d.contactId
+          ? manualCase(id, d)
+          : rows.find((x) => x.id === id && x.userId === d.userId);
       if (!r)
         return (
           <button className={btn} onClick={close}>
@@ -685,8 +800,7 @@ export default function CommercialCRM(props: Props) {
         );
       const patch = (x: Partial<Opportunity>) =>
         setDeal({ id, data: { ...d, ...x } });
-      const { booking, bills } = linked(r, bookings, invoices);
-      const cash = financialSummary(bills);
+
       return (
         <Editor
           close={close}
@@ -708,9 +822,19 @@ export default function CommercialCRM(props: Props) {
           }}
         >
           <p className="text-xs text-muted">
-            {groupNames[r.enquiryType]} · {id}
+            {d.contactId ? 'Из контактов' : groupNames[r.enquiryType]} · {id}
           </p>
-          <h3 className="text-xl font-semibold">{r.subjectTitle}</h3>
+          {d.contactId ? (
+            <Input
+              label="Название сделки"
+              value={d.subject || ''}
+              required
+              max={140}
+              set={(subject) => patch({ subject })}
+            />
+          ) : (
+            <h3 className="text-xl font-semibold">{r.subjectTitle}</h3>
+          )}
           <p>
             {r.clientName} · {r.clientPhone || r.clientEmail}
           </p>
@@ -719,13 +843,15 @@ export default function CommercialCRM(props: Props) {
             <button
               type="button"
               className={btn}
-              onClick={() => contact('u_' + r.userId)}
+              onClick={() => contact(d.contactId || 'u_' + r.userId)}
             >
               Карточка клиента
             </button>
-            <button type="button" className={btn} onClick={() => open(id)}>
-              Переписка по заявке
-            </button>
+            {!d.contactId && (
+              <button type="button" className={btn} onClick={() => open(id)}>
+                Переписка по заявке
+              </button>
+            )}
           </div>
           <div className={grid}>
             <label>
@@ -793,6 +919,29 @@ export default function CommercialCRM(props: Props) {
                   value={d.action}
                   set={(action) => patch({ action })}
                 />
+                <div className="flex items-end gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    className={btn}
+                    onClick={() =>
+                      patch({
+                        action: d.action || 'Связаться с клиентом',
+                        due: addDaysToIso(today, 1),
+                        assigned: d.assigned || actor,
+                      })
+                    }
+                  >
+                    Связаться завтра
+                  </button>
+                  <button
+                    type="button"
+                    className={btn}
+                    disabled={!d.action && !d.due}
+                    onClick={() => patch({ action: '', due: '' })}
+                  >
+                    Завершить шаг
+                  </button>
+                </div>
                 <Input
                   label="Срок"
                   type="date"
@@ -811,35 +960,38 @@ export default function CommercialCRM(props: Props) {
               onChange={(e) => patch({ note: e.target.value })}
             />
           </label>
+          {(['x', 'y', 'z'] as const).map((k) =>
+            p.fields?.[k]?.trim() ? (
+              <div key={k}>
+                <Input
+                  label={p.fields[k]!}
+                  max={160}
+                  value={d.fields?.[k] || ''}
+                  set={(v) => patch({ fields: { ...d.fields, [k]: v } })}
+                />
+              </div>
+            ) : null,
+          )}
           <div className="bg-mist rounded-xl p-3 space-y-2">
             <p>Этап сделки не меняет бронь и оплату.</p>
-            {!props.ops ? (
-              'Ждём подтверждения данных заказов.'
-            ) : booking ? (
-              <>
-                <button
-                  className={btn}
-                  type="button"
-                  onClick={() => showBooking(booking.id)}
-                >
-                  {booking.stayTitle} · {booking.id}
-                </button>
-                <p>Исполнитель · {booking.stayOwnerId}</p>
-                {bills.length && bills.every(reportableInvoice) ? (
-                  <p>
-                    Получено за вычетом возвратов · {invoiceUsd(cash.paid)} ·
-                    Комиссия {invoiceUsd(cash.commission)} · Возвращено{' '}
-                    {invoiceUsd(cash.refunded)} · В резерве{' '}
-                    {invoiceUsd(cash.escrow)}
-                  </p>
-                ) : (
-                  <p>Проверенных счетов пока нет.</p>
-                )}
-              </>
-            ) : r.relatedBookingId ? (
-              'Связанная бронь недоступна'
+            {!d.rev ? (
+              'Сохраните сделку, чтобы связать заказы.'
+            ) : !d.userId ? (
+              'Для связи с заказами нужен зарегистрированный клиент.'
+            ) : !props.ops ? (
+              'Ждём данные заказов.'
             ) : (
-              'Нет связанной брони'
+              <CrmOrders
+                id={id}
+                region={region}
+                uid={d.userId}
+                actor={actor}
+                suggested={r.relatedBookingId}
+                bookings={bookings}
+                tickets={props.tickets}
+                invoices={invoices}
+                showBooking={showBooking}
+              />
             )}
           </div>
           {d.rev > 0 && <History id={id} p={p} />}
@@ -885,7 +1037,33 @@ export default function CommercialCRM(props: Props) {
             Настроить воронку
           </button>
         </div>
-        {toolbar(['Мои', 'Без менеджера', 'На сегодня', 'Просрочены'])}
+        <div className="flex gap-2 flex-wrap">
+          {[
+            ['Выиграно', 'won'],
+            ['Отказ', 'lost'],
+          ].map(([name, stage]) => (
+            <span className="rounded-xl bg-mist p-3" key={stage}>
+              {name} · {found.filter((r) => deals[r.id].stage === stage).length}
+            </span>
+          ))}
+          <span className="rounded-xl bg-mist p-3">
+            Без следующего шага ·{' '}
+            {
+              found.filter(
+                (r) => active(deals[r.id].stage) && !deals[r.id].action,
+              ).length
+            }
+          </span>
+        </div>
+        {toolbar([
+          'Мои',
+          'Без менеджера',
+          'На сегодня',
+          'На неделю',
+          'Просрочены',
+          'Без следующего шага',
+        ])}
+        <CrmReport p={p} team={team} items={found.map((r) => deals[r.id])} />
         <div className={grid}>
           {['THB', 'USD'].map((c) => {
             const v = totals(

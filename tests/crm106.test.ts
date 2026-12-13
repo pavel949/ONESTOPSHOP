@@ -6,6 +6,7 @@ import {
   assertFails,
 } from '@firebase/rules-unit-testing';
 import {
+  serverTimestamp,
   collection,
   doc,
   getDoc,
@@ -67,6 +68,12 @@ test('admin pipeline, client privacy, atomic audit and concurrent edits', async 
       const db = ctx.firestore();
       await setDoc(doc(db, 'admins', 'op'), { active: true });
       await setDoc(doc(db, 'enquiries', 'case'), row);
+      await setDoc(doc(db, 'bookings', 'b'), row);
+      await setDoc(doc(db, 'serviceTickets', 's'), row);
+      await setDoc(doc(db, 'bookings', 'foreign'), {
+        ...row,
+        userId: 'someone',
+      });
     });
     const session = (uid: string) =>
       env
@@ -120,6 +127,42 @@ test('admin pipeline, client privacy, atomic audit and concurrent edits', async 
     await assert.rejects(save({ ...deal, stage: 'lost' }));
     await assert.rejects(save({ ...deal, assigned: 'guest' }));
     await save({ ...deal, assigned: 'op' });
+    const plan = {
+      ...initial,
+      rev: 1,
+      order: [...initial.order, 'e'],
+      e: { title: 'Договор', chance: 95 },
+      fields: { x: 'Рейс' },
+    };
+    await persist(db, 'op', 'crmPipelines', 'phuket', plan);
+    const direct = {
+      ...deal,
+      stage: 'e',
+      fields: { x: 'F1' },
+      contactId: 'u_guest',
+      subject: 'Аренда виллы',
+    };
+    await persist(
+      db,
+      'op',
+      'crmOpportunities',
+      'manual_' + 'a'.repeat(20),
+      direct,
+    );
+    const add = (kind: string, order: string, id = 'case') =>
+      setDoc(doc(db, 'crmOrderLinks', kind + '_' + order), {
+        order,
+        kind,
+        deal: id,
+        destinationId: 'phuket',
+        updated: serverTimestamp(),
+        editor: 'op',
+      });
+    await add('bookings', 'b');
+    await add('serviceTickets', 's');
+    await assertFails(add('bookings', 'foreign'));
+    await assertFails(add('bookings', 'b', 'manual_' + 'a'.repeat(20)));
+    await assertFails(getDoc(doc(guest, 'crmOrderLinks', 'bookings_b')));
     const result = await Promise.allSettled([
       save({ ...deal, rev: 1, stage: 'won' }),
       save({ ...deal, rev: 1, stage: 'b' }),

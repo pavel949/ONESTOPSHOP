@@ -13,14 +13,25 @@ service cloud.firestore {
       return s.keys().hasOnly(['title','chance']) && crmText(s.title,36) && s.title.matches('.*[^ ].*')
         && s.chance is int && s.chance >= 0 && s.chance <= 100;
     }
+    function crmExtras(m) {
+      return m is map && m.keys().hasOnly(['x','y','z']) && crmText(m.get('x',''),160)
+        && crmText(m.get('y',''),160) && crmText(m.get('z',''),160);
+    }
     match /crmPipelines/{region} {
       allow get: if isAdmin();
       allow create, update: if isAdmin() && isValidId(region) && crmRevision(incoming())
-        && incoming().keys().hasOnly(['rev','editor','updated','order','a','b','c','d'])
-        && incoming().order is list && incoming().order.size()==4
+        && incoming().keys().hasOnly(['rev','editor','updated','order','a','b','c','d','e','f','g','h','fields'])
+        && incoming().order is list && incoming().order.size()<=8 && incoming().order.toSet().size()==incoming().order.size()
+        && incoming().order.hasOnly(['a','b','c','d','e','f','g','h'])
+        && (resource==null || incoming().order.hasAll(existing().order))
+        && crmExtras(incoming().get('fields',{}))
         && incoming().order.hasAll(['a','b','c','d'])
         && crmPhase(incoming().a) && crmPhase(incoming().b)
-        && crmPhase(incoming().c) && crmPhase(incoming().d);
+        && crmPhase(incoming().c) && crmPhase(incoming().d)
+        && (!('e' in incoming().order) || crmPhase(incoming().e))
+        && (!('f' in incoming().order) || crmPhase(incoming().f))
+        && (!('g' in incoming().order) || crmPhase(incoming().g))
+        && (!('h' in incoming().order) || crmPhase(incoming().h));
     }
     match /crmContactKeys/{hash} {
       allow get: if isAdmin();
@@ -45,12 +56,33 @@ service cloud.firestore {
       allow create, update: if isAdmin() && crmRevision(incoming()) && validContact(incoming())
         && (resource==null || (existing().kind==incoming().kind && existing().uid==incoming().uid));
     }
+    match /crmOrderLinks/{link} {
+      function validLink(d) {
+        let deal=get(/databases/$(database)/documents/crmOpportunities/$(d.deal)).data;
+        let order=get(/databases/$(database)/documents/$(d.kind)/$(d.order)).data;
+        return d.keys().hasOnly(['deal','kind','order','editor','updated','destinationId'])
+          && d.kind in ['bookings','serviceTickets'] && isValidId(d.order) && link==d.kind+'_'+d.order
+          && deal.userId!='' && deal.userId==order.userId && deal.destinationId==order.destinationId
+          && deal.destinationId==d.destinationId && d.editor==request.auth.uid && d.updated==request.time;
+      }
+      allow read: if isAdmin();
+      allow create: if isAdmin() && validLink(incoming());
+      allow delete: if isAdmin();
+    }
     match /crmOpportunities/{id} {
       function validOpportunity(d) {
-        let source = get(/databases/$(database)/documents/enquiries/$(id)).data;
-        return d.keys().hasOnly(['rev','editor','updated','userId','destinationId','stage','assigned','source','amount','currency','action','due','note','reason','event'])
-          && d.userId == source.userId && d.destinationId == source.destinationId
-          && d.stage in ['a','b','c','d','won','lost']
+        let contact=d.get('contactId','');
+        let manual=contact!='';
+        let source=manual ? get(/databases/$(database)/documents/crmClients/$(contact)).data
+                          : get(/databases/$(database)/documents/enquiries/$(id)).data;
+        return d.keys().hasOnly(['rev','editor','updated','userId','destinationId','stage','assigned','source','amount','currency','action','due','note','reason','event','contactId','subject','fields'])
+          && crmExtras(d.get('fields',{})) && crmText(d.get('subject',''),140)
+          && (resource==null || (existing().get('contactId','')==contact && d.destinationId==existing().destinationId && existing().userId==d.userId))
+          && (manual ? (id.matches('^manual_[A-Za-z0-9]{20}$') && isValidId(contact) && isValidId(d.destinationId)
+             && d.subject.size()>0 && source.uid==d.userId && !exists(/databases/$(database)/documents/enquiries/$(id)))
+             : (d.userId == source.userId && d.destinationId == source.destinationId))
+          && (d.stage in ['a','b','c','d','won','lost'] || (d.stage in ['e','f','g','h'] &&
+            d.stage in get(/databases/$(database)/documents/crmPipelines/$(d.destinationId)).data.order))
           && (d.assigned == '' || d.assigned == request.auth.uid ||
             (isValidId(d.assigned) && get(/databases/$(database)/documents/admins/$(d.assigned)).data.get('active',true) != false))
           && crmText(d.source,100) && crmText(d.action,240) && crmText(d.note,1600)

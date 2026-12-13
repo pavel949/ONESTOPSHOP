@@ -1,12 +1,18 @@
+import { touchPattern } from './attribution';
 import type { CustomerEnquiry, BookingRecord, Invoice } from '../types';
-export type Phase = 'a' | 'b' | 'c' | 'd';
+export type Phase = 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h';
 export type Stage = Phase | 'won' | 'lost';
-export type Pipeline = { rev: number; order: Phase[] } & Record<
+export type Extra = Partial<Record<'x' | 'y' | 'z', string>>;
+export type Pipeline = { fields?: Extra; rev: number; order: Phase[] } & Record<
   Phase,
   { title: string; chance: number }
 >;
 export const initial: Pipeline = {
   rev: 0,
+  e: { title: '', chance: 50 },
+  f: { title: '', chance: 50 },
+  g: { title: '', chance: 50 },
+  h: { title: '', chance: 50 },
   order: ['a', 'b', 'c', 'd'],
   a: { title: 'Квалификация', chance: 10 },
   b: { title: 'Подбор', chance: 30 },
@@ -18,6 +24,9 @@ export const title = (p: Pipeline, s: Stage) =>
   s === 'won' ? 'Выиграно' : s === 'lost' ? 'Отказ' : p[s].title;
 export const active = (s: Stage): s is Phase => s !== 'won' && s !== 'lost';
 export type Opportunity = {
+  fields?: Extra;
+  subject?: string;
+  contactId?: string;
   rev: number;
   userId: string;
   destinationId: string;
@@ -38,7 +47,7 @@ export function draft(r: CustomerEnquiry, p: Pipeline): Opportunity {
     destinationId: r.destinationId,
     assigned: '',
     stage: p.order[0],
-    source: '',
+    source: campaign(r),
     amount: 0,
     currency: 'THB',
     action: '',
@@ -81,4 +90,16 @@ export function linked(
             i.billingType === 'rental',
         ),
   };
+}
+
+export function campaign(row: CustomerEnquiry) {
+  const code = (row as CustomerEnquiry & { touch?: string }).touch;
+  return code && touchPattern.test(code)
+    ? code
+        .split(':')
+        .slice(0, 3)
+        .filter((v) => v !== '-')
+        .join(' / ')
+        .slice(0, 100)
+    : '';
 }

@@ -101,6 +101,8 @@ try {
     await click('Сохранить');
     await p.getByText('Сделки · 1', { exact: true }).waitFor();
     await click('Настроить воронку');
+    await click('Добавить этап');
+    await p.getByLabel('Поле 1').fill('Рейс');
     await p.getByLabel('Этап 2').fill('Подбор виллы');
     await click('Сохранить');
     await p.getByText('Подбор виллы · 1', { exact: true }).waitFor();
@@ -112,7 +114,15 @@ try {
       .fill('hello@example.test');
     await click('Агент');
     await click('Сохранить');
-    await p.getByText('Тестовое агентство', { exact: true }).waitFor();
+    await p.getByRole('button', { name: /Тестовое агентство/ }).waitFor();
+    await p.getByRole('button', { name: /Тестовое агентство/ }).click();
+    await click('Новая сделка с контактом');
+    await p.getByLabel('Название сделки').fill('Группа на 10 человек');
+    await p.getByLabel('Рейс', { exact: true }).fill('F1');
+    await p.getByLabel('Этап сделки').selectOption('e');
+    await click('Сохранить');
+    await p.getByText('Сделки · 2', { exact: true }).waitFor();
+    await p.screenshot({ path: '/tmp/deals108.png' });
     await click('Обращения');
     await click('Срочные');
     await p.getByText('Открыть сделку', { exact: true }).waitFor();

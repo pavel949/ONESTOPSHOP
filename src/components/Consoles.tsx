@@ -2727,7 +2727,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
           >
             {isAdmin && currentUid && <CommercialCRM key={activeDestinationId+':'+currentUid} actor={currentUid}
               region={activeDestinationId} ready={queueReady} ops={synced}
-              rows={enquiries} bookings={journal} invoices={invoices} leads={leads}
+              rows={enquiries} bookings={journal} invoices={invoices} leads={leads} tickets={tickets}
               profile={platformOwner?uid=>{focusClient(uid);setConsoleView('customers')}:undefined}
               open={id=>{focusCase(id);setConsoleView('admin')}}
               showBooking={id=>{setConsoleView('owner');showBookings('','arrival');setBookingFilter(id)}}/>}
