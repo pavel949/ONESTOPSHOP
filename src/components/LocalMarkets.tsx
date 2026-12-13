@@ -93,6 +93,9 @@ export function TableDecision({
   const { t } = useLanguage();
   const [busy, set] = useState(false);
   const [failed, fail] = useState(false);
+  if(item.id.startsWith('slot_') && item.status==='scheduled') return (
+    <p className="text-xs text-teal-800">{t('Время забронировано. Для отмены откройте расписание предложения.','Time reserved. Cancel from the listing schedule.')}</p>
+  );
   if (
     !reply ||
     item.enquiryType !== 'experience_enquiry' ||
@@ -149,8 +152,8 @@ export function TableDecision({
       {failed && (
         <p role="alert">
           {t(
-            'Обновите переписку и проверьте статус',
-            'Refresh thread and check status',
+            'Если настроено расписание, попросите гостя выбрать столик в нём. Иначе обновите переписку и проверьте статус.',
+            'If a schedule is configured, ask the guest to book there. Otherwise refresh the thread and check status.',
           )}
         </p>
       )}

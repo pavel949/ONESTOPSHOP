@@ -55,6 +55,11 @@ export async function commitCrmReply(
     const snapshot = await tx.get(ref);
     if (!snapshot.exists()) throw new Error('Enquiry unavailable');
     let status=nextStatus;
+    // A message cannot release a server-managed reservation.
+    if (snapshot.id.startsWith('slot_') && snapshot.get('status') === 'scheduled') {
+      if (nextStatus === 'closed') throw new Error('Cancel in the booking calendar');
+      status = 'scheduled';
+    }
     if(snapshot.get('subjectTitle')?.startsWith('Table request · ')&&snapshot.get('status')==='scheduled'){
       if(nextStatus==='scheduled')throw new Error('Already confirmed');
       if(nextStatus!=='closed')status='scheduled';

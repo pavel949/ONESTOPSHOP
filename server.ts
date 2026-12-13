@@ -1,3 +1,5 @@
+import { registerSlots } from './server/slots';
+import { registerSaleFinance } from './server/saleFinance';
 import {catalogDrafts,publicCatalog} from './src/domain/catalogIntake';
 import {rentalDraft} from './src/domain/rentalIntake';
 import {requireUser,isLedgerAdmin} from './server/ledger';
@@ -73,6 +75,8 @@ registerLedgerRoutes(app);
 registerReviewWorkflow(app);
 registerOffline(app);
 registerDirect(app);
+registerSlots(app);
+registerSaleFinance(app);
 registerFulfillment(app);
 registerSeoRoutes(app, listApprovedProjectIds, process.env.APP_URL);
 registerAnalyticsRoutes(

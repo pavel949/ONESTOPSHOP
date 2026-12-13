@@ -1,0 +1,514 @@
+import type { Express } from 'express';
+import { FieldValue, type Firestore } from 'firebase-admin/firestore';
+import { createHash } from 'node:crypto';
+import { isLedgerAdmin, ledgerDb, requireUser } from './ledger';
+import { clientIp, createRateLimiter } from './security';
+import {
+  destinationDay,
+  destinationZone,
+} from '../src/domain/destinationClock';
+import { isDemoDocument } from '../src/data/seedPaths';
+import {
+  ADMIN_CONTACT_EMAIL,
+  ADMIN_WHATSAPP_DISPLAY,
+} from '../src/utils/contactRouting';
+
+type Resource = { id: string; name: string; capacity: number; hours: number[] };
+type Actor = { uid: string; email?: string; admin: boolean };
+const hash = (...args: unknown[]) =>
+  createHash('sha256').update(JSON.stringify(args)).digest('hex');
+const valid = (id: unknown): id is string =>
+  typeof id === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(id);
+const text = (s: unknown, max: number, min = 0): s is string =>
+  typeof s === 'string' && s.trim().length >= min && s.length <= max;
+const hour = (n: number) => Number.isInteger(n) && n >= 0 && n < 24;
+// Do not expose HTTP 409 as error.code. Firestore retries that code with maximum backoff.
+class SlotError extends Error {
+  constructor(public httpStatus: number) {
+    super('Slot request failed');
+  }
+}
+function check(ok: unknown, status = 400): asserts ok {
+  if (!ok) throw new SlotError(status);
+}
+function parseResources(rows: Resource[], limit: number) {
+  check(Array.isArray(rows) && rows.length <= 24);
+  const ids = new Set<string>();
+  return rows.map((r) => {
+    check(
+      r &&
+        valid(r.id) &&
+        !ids.has(r.id) &&
+        text(r.name, 80, 1) &&
+        Number.isInteger(r.capacity) &&
+        r.capacity >= 1 &&
+        r.capacity <= limit &&
+        Array.isArray(r.hours) &&
+        r.hours.length > 0 &&
+        r.hours.length <= 24 &&
+        r.hours.every(hour) &&
+        new Set(r.hours).size === r.hours.length,
+    );
+    ids.add(r.id);
+    return {
+      id: r.id,
+      name: r.name.trim(),
+      capacity: r.capacity,
+      hours: [...r.hours].sort((a, b) => a - b),
+    };
+  });
+}
+const stamp = () => FieldValue.serverTimestamp();
+const dayValid = (date: string) =>
+  typeof date === 'string' &&
+  /^\d{4}-\d\d-\d\d$/.test(date) &&
+  Number.isFinite(Date.parse(date)) &&
+  new Date(date).toISOString().slice(0, 10) === date;
+const localHour = (zone: string) =>
+  Number(
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: zone,
+      hour: '2-digit',
+      hourCycle: 'h23',
+    }).format(new Date()),
+  );
+
+// Time reservations never certify payment, create an invoice or change a financial order.
+export async function slotCommand(
+  db: Firestore,
+  user: Actor,
+  action: string,
+  body: Record<string, any>,
+) {
+  check(body && typeof body === 'object' && !Array.isArray(body));
+  const { uid, admin } = user;
+  const { source, listingId, date, resourceId, quantity, requestId, version } =
+    body;
+  const bookings = db.collection('slotReservations');
+  const locks = db.collection('slotLocks');
+  const configs = db.collection('slotConfigs');
+  const days = db.collection('slotDays');
+  const threads = db.collection('enquiries');
+  return db.runTransaction(async (tx) => {
+    if (action === 'cancel') {
+      check(valid(body.id));
+      const ref = bookings.doc(body.id);
+      const row = (await tx.get(ref)).data();
+      check(row && (admin || uid === row.buyerId || uid === row.ownerId), 403);
+      if (row.status === 'cancelled')
+        return { id: ref.id, status: 'cancelled' };
+      check(
+        row.status === 'confirmed' &&
+          (row.date > destinationDay(row.destinationId) ||
+            (row.date === destinationDay(row.destinationId) &&
+              row.hour > localHour(row.zone))),
+        409,
+      );
+      const [lock, day, thread] = await tx.getAll(
+        locks.doc(row.lockId),
+        days.doc(row.dayKey),
+        threads.doc(row.enquiryId),
+      );
+      check(
+        lock.exists &&
+          lock.get('used') >= row.units &&
+          day.exists &&
+          day.get('count') > 0,
+        409,
+      );
+      if (lock.get('used') === row.units) tx.delete(lock.ref);
+      else tx.update(lock.ref, { used: FieldValue.increment(-row.units) });
+      if (day.get('count') === 1) tx.delete(day.ref);
+      else tx.update(day.ref, { count: FieldValue.increment(-1) });
+      if (
+        row.createdThread &&
+        thread.exists &&
+        thread.get('userId') === row.buyerId
+      )
+        tx.update(thread.ref, {
+          status: 'closed',
+          subjectTitle: 'Cancelled · ' + row.title.slice(0, 160),
+          updatedAt: stamp(),
+        });
+      tx.delete(db.collection('slotClaims').doc(row.claim));
+      tx.update(ref, {
+        status: 'cancelled',
+        activeKey: FieldValue.delete(),
+        cancelledAt: stamp(),
+        cancelledBy: uid,
+      });
+      return { id: ref.id, status: 'cancelled' };
+    }
+    check(
+      ['catalogOfferings', 'serviceProviders'].includes(source) &&
+        valid(listingId) &&
+        !isDemoDocument(source, listingId),
+    );
+    const key = source + '_' + listingId;
+    const dayKey = key + '__' + date;
+    if (action === 'list') {
+      check(date === undefined || dayValid(date));
+      const mine = body.mine === true || date === undefined;
+      const query = mine
+        ? bookings.where('buyerKey', '==', hash(key, uid))
+        : bookings.where('dayKey', '==', dayKey);
+      const rows = (await tx.get(query)).docs
+        .map((d) => d.data())
+        .filter(
+          (r) =>
+            (!date || r.date === date) &&
+            (admin || r.ownerId === uid || r.buyerId === uid),
+        );
+      return {
+        reservations: rows.map(
+          ({
+            id,
+            date,
+            hour,
+            resourceId,
+            resourceName,
+            status,
+            quantity,
+            contact,
+            address,
+            notes,
+            enquiryId,
+            orderId,
+            zone,
+          }) => ({
+            id,
+            date,
+            hour,
+            resourceId,
+            resourceName,
+            status,
+            quantity,
+            contact,
+            address,
+            notes,
+            enquiryId,
+            orderId,
+            zone,
+          }),
+        ),
+      };
+    }
+    const ref = configs.doc(key);
+    const [item, config] = await tx.getAll(
+      db.collection(source).doc(listingId),
+      ref,
+    );
+    const listing = item.data();
+    check(
+      listing &&
+        listing.approvalStatus === 'approved' &&
+        (!listing.id || listing.id === listingId) &&
+        valid(listing.ownerId) &&
+        valid(listing.destinationId),
+      404,
+    );
+    const { ownerId, destinationId } = listing;
+    const zone = destinationZone(destinationId);
+    check(zone !== 'UTC', 409);
+    const catalog = source === 'catalogOfferings';
+    const title = catalog ? listing.title : listing.name;
+    check(text(title, 200, 1), 409);
+    const table = catalog && listing.verticalId === 'restaurants';
+    const flower = catalog
+      ? listing.verticalId === 'flowers'
+      : listing.category === 'household' &&
+        ['basket', 'bouquet'].includes(listing.offerType);
+    if (catalog) {
+      check(valid(listing.verticalId), 409);
+      const vertical = (
+        await tx.get(db.collection('catalogVerticals').doc(listing.verticalId))
+      ).data();
+      check(
+        vertical?.isActive === true &&
+          vertical.group === (table ? 'experiences' : 'services'),
+        409,
+      );
+    } else
+      check(valid(listing.category) && listing.category !== 'auto_rental', 409);
+    const limit = table ? Math.min(100, listing.capacity) : 100;
+    check(Number.isInteger(limit) && limit >= 1, 409);
+    const pool = hash(
+      ownerId,
+      destinationId,
+      table ? 'table' : flower ? 'flowers' : 'service',
+    );
+    const current = config.data();
+    const revision = current?.version ?? 0;
+    const resources: Resource[] =
+      current?.pool === pool ? current.resources : [];
+    const today = destinationDay(destinationId);
+    if (action === 'configure') {
+      check(admin || (uid === ownerId && !listing.managedByInHouseTeam), 403);
+      check(version === revision, 409);
+      const next = parseResources(body.resources, limit);
+      const others = await tx.get(configs.where('pool', '==', pool));
+      for (const other of others.docs)
+        if (other.id !== ref.id)
+          for (const r of other.get('resources') as Resource[]) {
+            const match = next.find((n) => n.id === r.id);
+            check(!match || match.capacity === r.capacity, 409);
+          }
+      // A new timetable must still cover every pending reservation.
+      const active = await tx.get(bookings.where('activeKey', '==', key));
+      for (const d of active.docs) {
+        const row = d.data();
+        if (row.date < today) continue;
+        const match = next.find((r) => r.id === row.resourceId);
+        check(
+          current?.pool === pool &&
+            match &&
+            match.capacity === row.capacity &&
+            match.hours.includes(row.hour),
+          409,
+        );
+      }
+      tx.set(ref, {
+        pool,
+        ownerId,
+        destinationId,
+        source,
+        listingId,
+        resources: next,
+        version: revision + 1,
+        updatedBy: uid,
+        updatedAt: stamp(),
+      });
+      return { version: revision + 1 };
+    }
+    check(
+      dayValid(date) &&
+        date >= today &&
+        Date.parse(date) <= Date.parse(today) + 730 * 86400000,
+    );
+    const closed = (
+      await tx.get(db.collection('inventoryLocks').doc(listingId + '__' + date))
+    ).exists;
+    const nowHour = date === today ? localHour(zone) : -1;
+    const lockRef = (id: string, h: number) =>
+      locks.doc(hash(pool, id, date, h));
+    if (action === 'read') {
+      const entries = closed
+        ? []
+        : resources.flatMap((r) =>
+            r.hours
+              .filter((h) => h > nowHour && r.capacity <= limit)
+              .map((h) => ({ r, h })),
+          );
+      const found = entries.length
+        ? await tx.getAll(...entries.map(({ r, h }) => lockRef(r.id, h)))
+        : [];
+      const slots = entries
+        .map(({ r, h }, i) => ({
+          resourceId: r.id,
+          hour: h,
+          remaining: Math.max(0, r.capacity - (found[i].data()?.used ?? 0)),
+        }))
+        .filter((s) => s.remaining > 0);
+      return { resources, slots, zone, version: revision };
+    }
+    check(
+      action === 'reserve' &&
+        valid(requestId) &&
+        valid(resourceId) &&
+        hour(body.hour) &&
+        Number.isInteger(quantity) &&
+        quantity > 0 &&
+        quantity <= 100 &&
+        text(body.contact, 150, 3) &&
+        text(body.address ?? '', 300, flower ? 3 : 0) &&
+        text(body.notes ?? '', 500),
+    );
+    check(ownerId !== uid, 403);
+    const contact = body.contact.trim(),
+      address = (body.address ?? '').trim(),
+      notes = (body.notes ?? '').trim();
+    const id = 'slot_' + hash(uid, requestId);
+    const reservation = bookings.doc(id);
+    const fingerprint = hash(
+      key,
+      date,
+      resourceId,
+      body.hour,
+      quantity,
+      version,
+      contact,
+      address,
+      notes,
+      body.enquiryId,
+      body.orderId,
+    );
+    const prev = (await tx.get(reservation)).data();
+    if (prev) {
+      check(prev.fingerprint === fingerprint, 409);
+      return { id, status: prev.status, enquiryId: prev.enquiryId };
+    }
+    const r = resources.find((r) => r.id === resourceId);
+    check(
+      !closed &&
+        r &&
+        version === revision &&
+        r.hours.includes(body.hour) &&
+        body.hour > nowHour &&
+        r.capacity <= limit,
+      409,
+    );
+    const claim = hash(uid, key, date, body.hour);
+    const lock = lockRef(r.id, body.hour);
+    const [occupied, duplicate] = await tx.getAll(
+      lock,
+      db.collection('slotClaims').doc(claim),
+    );
+    const units = table ? r.capacity : quantity;
+    check(
+      !duplicate.exists &&
+        quantity <= r.capacity &&
+        (!occupied.exists || occupied.get('capacity') === r.capacity) &&
+        units + (occupied.data()?.used ?? 0) <= r.capacity,
+      409,
+    );
+    if (body.orderId !== undefined) {
+      check(valid(body.orderId));
+      const order = (
+        await tx.get(db.collection('directOrders').doc(body.orderId))
+      ).data();
+      check(
+        order &&
+          order.source === source &&
+          order.listingId === listingId &&
+          order.buyerId === uid &&
+          order.supplierId === ownerId &&
+          order.date === date &&
+          ['requested', 'accepted'].includes(order.status),
+        409,
+      );
+    }
+    const enquiryId = body.enquiryId ?? id;
+    check(valid(enquiryId));
+    const thread = threads.doc(enquiryId);
+    if (body.enquiryId !== undefined) {
+      const e = (await tx.get(thread)).data();
+      check(
+        e &&
+          e.serviceId === listingId &&
+          e.userId === uid &&
+          e.targetOwnerId === ownerId &&
+          e.checkInDate === date &&
+          e.status !== 'closed',
+        409,
+      );
+    } else {
+      check(text(user.email, 160, 3), 403);
+      tx.create(thread, {
+        id,
+        userId: uid,
+        destinationId,
+        enquiryType: table ? 'experience_enquiry' : 'service_enquiry',
+        subjectTitle: 'Slot confirmed · ' + title.slice(0, 160),
+        serviceId: listingId,
+        targetOwnerId: ownerId,
+        clientName: user.email.split('@')[0].slice(0, 120) || 'Guest',
+        clientEmail: user.email,
+        clientPhone: '',
+        checkInDate: date,
+        ...(table ? { guests: quantity } : {}),
+        message: [
+          date +
+            ' ' +
+            String(body.hour).padStart(2, '0') +
+            ':00 (' +
+            zone +
+            ')',
+          r.name + ' × ' + quantity,
+          contact,
+          address,
+          notes,
+          id,
+        ]
+          .filter(Boolean)
+          .join('\n'),
+        recipientEmail: ADMIN_CONTACT_EMAIL,
+        recipientWhatsApp: ADMIN_WHATSAPP_DISPLAY,
+        status: 'scheduled',
+        createdAt: stamp(),
+        updatedAt: stamp(),
+      });
+    }
+    tx.create(duplicate.ref, { id });
+    tx.set(
+      lock,
+      { capacity: r.capacity, used: FieldValue.increment(units) },
+      { merge: true },
+    );
+    tx.set(
+      days.doc(dayKey),
+      { count: FieldValue.increment(1) },
+      { merge: true },
+    );
+    tx.create(reservation, {
+      id,
+      activeKey: key,
+      buyerKey: hash(key, uid),
+      dayKey,
+      claim,
+      lockId: lock.id,
+      source,
+      listingId,
+      ownerId,
+      buyerId: uid,
+      destinationId,
+      zone,
+      title,
+      date,
+      hour: body.hour,
+      quantity,
+      units,
+      capacity: r.capacity,
+      resourceId,
+      resourceName: r.name,
+      contact,
+      address,
+      notes,
+      enquiryId,
+      createdThread: body.enquiryId === undefined,
+      ...(body.orderId ? { orderId: body.orderId } : {}),
+      fingerprint,
+      status: 'confirmed',
+      createdAt: stamp(),
+    });
+    return { id, status: 'confirmed', enquiryId };
+  });
+}
+
+export function registerSlots(app: Express) {
+  app.post(
+    '/api/slots/:action',
+    createRateLimiter({ windowMs: 60000, max: () => 120, key: clientIp }),
+    async (req, res) => {
+      res.set('Cache-Control', 'no-store');
+      try {
+        const db = ledgerDb();
+        if (!db) return res.sendStatus(503);
+        const user = await requireUser(req);
+        if (!user) return res.sendStatus(401);
+        const admin =
+          ['list', 'configure', 'cancel'].includes(req.params.action) &&
+          (await isLedgerAdmin(user));
+        return res.json(
+          await slotCommand(
+            db,
+            { ...user, admin },
+            req.params.action,
+            req.body,
+          ),
+        );
+      } catch (e) {
+        return res.sendStatus(e instanceof SlotError ? e.httpStatus : 503);
+      }
+    },
+  );
+}

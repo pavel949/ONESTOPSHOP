@@ -1,3 +1,4 @@
+import CustomerSlots from './CustomerSlots';
 import {cuisines,tableRequest} from '../domain/localMarkets';
 import {destinationDay,destinationZone} from '../domain/destinationClock';
 import {useShelf} from './Shelf';
@@ -937,6 +938,10 @@ export default function ExperiencesAndCatalog({
                   </div>
                 </div>
 
+                {off.verticalId==='restaurants'&&<CustomerSlots
+                  ownerId={off.ownerId} listingId={off.id} source="catalogOfferings" kind="restaurant" title={pickText(lang,off.title,off.titleRu)}
+                  destinationId={destinationId} guests={guests} initialDate={dateFilter}
+                  buyer={isAuthenticated?profile:null} onSignIn={onRequireAuth}/>}
                 <div className="px-5 py-4 bg-[#FAF8F4] border-t border-[#14171A]/[0.08] rounded-b-2xl flex items-center justify-between gap-3">
                   <div>
                     <span className="text-[11px] text-[#5E666E] block mb-0.5">

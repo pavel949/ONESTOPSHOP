@@ -63,6 +63,7 @@ import { AttachToCaseButton, MessageAttachments } from './CaseAttachments';
 import { useCurrency } from '../currency';
 import AdminPropertyStudioModal, { StudioUnitDraft } from './AdminPropertyStudioModal';
 import AdminPlatformGrowthPanels from './AdminPlatformGrowthPanels';
+import SaleFinance from './SaleFinance';
 import AdminDevelopersDeals from './AdminDevelopersDeals';
 import {
   ADMIN_CONTACT_EMAIL,
@@ -833,7 +834,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             {consoleView==='owner' && [...providers,...catalogOfferings].some(r=>r.ownerId===currentUid) &&
               <SupplierPublications uid={currentUid} providers={providers} offerings={catalogOfferings} refresh={onRefresh}/>}
             <FleetStudio uid={currentUid} destinationId={activeDestinationId} isAdmin={isAdmin} charters={charters} refresh={onRefresh}/>
-            <SupplierAvailability uid={currentUid} destinationId={activeDestinationId} providers={providers} offerings={catalogOfferings} charters={charters}/>
+            <SupplierAvailability verticals={catalogVerticals} admin={isAdmin} uid={currentUid} destinationId={activeDestinationId} providers={providers} offerings={catalogOfferings} charters={charters}/>
             <SupplierImport admin={isAdmin} uid={currentUid} destinationId={activeDestinationId} providers={providers} offerings={catalogOfferings} verticals={catalogVerticals} refresh={onRefresh}/>
             <SupplierMetrics uid={currentUid} destinationId={activeDestinationId} {...{propertyComplexes,providers,catalogOfferings,charters,bookings,tickets,invoices}}/>
           </section>
@@ -1372,12 +1373,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       return (
                         <div
                           key={enq.id}
-                          className="p-4 border border-[#14171A]/[0.08] rounded-xl bg-[#F5F2EC] space-y-2.5"
+                          className="min-w-0 [overflow-wrap:anywhere] p-4 border border-[#14171A]/[0.08] rounded-xl bg-[#F5F2EC] space-y-2.5"
                         >
                           {replyErrorId === enq.id && (
                             <p role="alert" className="text-red-700">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
                           )}
-                          <div className="flex items-start justify-between gap-2">
+                          <div className="flex flex-wrap items-start justify-between gap-2">
                             <div>
                               <span className="font-semibold text-sm text-[#14171A] block">
                                 {enq.subjectTitle}
@@ -1410,7 +1411,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           </div>
                           <TableDecision item={enq} reply={onAppendEnquiryMessage}/>
                           {enq.status !== 'closed' && (onAppendEnquiryMessage || onReplyEnquiry) && (
-                            <div className="flex gap-2 pt-1">
+                            <div className="flex flex-wrap gap-2 pt-1">
                               <input
                                 type="text"
                                 maxLength={1000}
@@ -1420,7 +1421,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                   setReplyDraftByEnq({ ...replyDraftByEnq, [enq.id]: e.target.value })
                                 }
                                 placeholder={t('Ваш ответ гостю...', 'Reply to guest...')}
-                                className="flex-1 px-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded text-[#14171A]"
+                                className="min-w-0 basis-48 grow px-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded text-[#14171A]"
                               />
                               {onAppendEnquiryMessage && (
                                 <AttachToCaseButton
@@ -1594,12 +1595,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       return (
                         <div
                           key={enq.id}
-                          className="p-4 border border-[#14171A]/[0.08] rounded-xl bg-[#F5F2EC] space-y-2.5"
+                          className="min-w-0 [overflow-wrap:anywhere] p-4 border border-[#14171A]/[0.08] rounded-xl bg-[#F5F2EC] space-y-2.5"
                         >
                           {replyErrorId === enq.id && (
                             <p role="alert" className="text-red-700">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
                           )}
-                          <div className="flex items-start justify-between gap-2">
+                          <div className="flex flex-wrap items-start justify-between gap-2">
                             <div>
                               <span className="font-semibold text-sm text-[#14171A] block">
                                 {enq.subjectTitle}
@@ -1632,7 +1633,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           </div>
                           <TableDecision item={enq} reply={onAppendEnquiryMessage}/>
                           {enq.status !== 'closed' && (onAppendEnquiryMessage || onReplyEnquiry) && (
-                            <div className="flex gap-2 pt-1">
+                            <div className="flex flex-wrap gap-2 pt-1">
                               <input
                                 type="text"
                                 maxLength={1000}
@@ -1642,7 +1643,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                   setReplyDraftByEnq({ ...replyDraftByEnq, [enq.id]: e.target.value })
                                 }
                                 placeholder={t('Ваш ответ клиенту...', 'Reply to guest...')}
-                                className="flex-1 px-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded text-[#14171A]"
+                                className="min-w-0 basis-48 grow px-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded text-[#14171A]"
                               />
                               {onAppendEnquiryMessage && (
                                 <AttachToCaseButton
@@ -2305,12 +2306,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         return (
                           <div
                             key={enq.id}
-                            className="p-4 border border-[#14171A]/[0.08] rounded-xl bg-[#F5F2EC] space-y-2.5"
+                            className="min-w-0 [overflow-wrap:anywhere] p-4 border border-[#14171A]/[0.08] rounded-xl bg-[#F5F2EC] space-y-2.5"
                           >
                             {replyErrorId === enq.id && (
                               <p role="alert" className="text-red-700">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
                             )}
-                            <div className="flex items-start justify-between gap-2">
+                            <div className="flex flex-wrap items-start justify-between gap-2">
                               <div className="space-y-0.5 min-w-0">
                                 <div className="flex flex-wrap items-center gap-1.5">
                                   <span className="text-[11px] px-1.5 py-0.5 rounded bg-[#0F4C4C]/15 text-[#0F4C4C] capitalize font-medium">
@@ -2654,6 +2655,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             className="space-y-6"
           >
             {isAdmin && <StripeReviews />}
+            {isAdmin && currentUid && <div key={currentUid}><SaleFinance /></div>}
             {isAdmin && currentUid && <PaymentPolicySettings listings={[
               ...providers.filter(eligibleForPaymentPolicy).map(p => ({
                 source: 'serviceProviders' as const, id: p.id, ownerId: p.ownerId,

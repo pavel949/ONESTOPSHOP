@@ -628,6 +628,39 @@ describe('platform bank and cash receipts', () => {
     assert.equal((await post('/api/ledger/release', { invoiceId })).status, 200);
   });
 
+  it('serializes receipt retries without accepting a competing session, receipt or amount', async () => {
+    await db.doc('admins/' + uid).set({ active: true });
+    const first = await open(false);
+    const second = await open(false);
+    const shared = first.proof.sessionId;
+    const contenders = [first, second];
+    const results = await Promise.all(contenders.map(item =>
+      post(confirm, { ...item.proof, bankReference: shared })));
+    assert.deepEqual(results.map(r => r.status).sort(), [200, 409], JSON.stringify(results));
+    const winner = contenders[results.findIndex(r => r.status === 200)];
+    const loser = winner === first ? second : first;
+    assert.equal((await loser.invoice.get()).get('status'), 'unpaid');
+    assert.equal((await loser.order.get()).get('status'), 'pending');
+    const proof = { ...winner.proof, bankReference: shared.toUpperCase() };
+    const retries = await Promise.all([
+      ...Array.from({length: 8}, () => post(confirm, proof)),
+      post(confirm, { ...proof, amountUsd: 99 }),
+      post(confirm, { ...proof, bankReference: 'OTHER-' + shared }),
+    ]);
+    for (const retry of retries.slice(0, 8)) {
+      assert.equal(retry.status, 200, JSON.stringify(retry));
+      assert.equal(retry.json.duplicate, true);
+    }
+    assert.deepEqual(retries.slice(8).map(r => r.status), [409, 409]);
+    const audits = await db.collection('auditLog').where('sessionId', '==', winner.proof.sessionId).get();
+    assert.equal(audits.size, 1);
+    assert.deepEqual(audits.docs[0].get('invoiceIds'), [winner.invoiceId]);
+    const notifications = await db.collection('users/' + uid + '/notifications')
+      .where('referenceId', '==', winner.order.id).get();
+    assert.equal(notifications.size, 1);
+    assert.equal((await post(confirm, { ...loser.proof, bankReference: 'OTHER-' + shared })).status, 200);
+  });
+
   it('holds cash until the right provider completes the accepted job', async () => {
     const { invoiceId, proof, order } = await open();
     const r = await post(confirm, proof);

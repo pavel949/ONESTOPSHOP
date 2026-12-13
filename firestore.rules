@@ -2237,17 +2237,28 @@ service cloud.firestore {
 
     // 12. Customer Enquiries, Life Situations & 2-Way Client/Partner/Admin Dialogue
     match /enquiries/{enquiryId} {
+      // Timed reservations are created and cancelled together with their locks by the server.
+      function manualTableAllowed() {
+        let key = 'catalogOfferings_' + existing().get('serviceId', '');
+        return incoming().status != 'scheduled' || existing().status == 'scheduled'
+          || !existing().subjectTitle.matches('^Table request .*')
+          || !exists(/databases/$(database)/documents/slotConfigs/$(key))
+          || get(/databases/$(database)/documents/slotConfigs/$(key)).data.resources.size() == 0;
+      }
       allow get: if isValidId(enquiryId) && isVerifiedUser()
         && (existing().userId == request.auth.uid || ('targetOwnerId' in existing() && existing().targetOwnerId == request.auth.uid) || isAdmin());
       allow list: if isVerifiedUser()
         && (resource.data.userId == request.auth.uid || resource.data.targetOwnerId == request.auth.uid || isAdmin());
       allow create: if isVerifiedUser() && isValidId(enquiryId) && isValidEnquiry(incoming())
+        && !enquiryId.matches('^slot_.*')
         && incoming().id == enquiryId
         && incoming().userId == request.auth.uid
         && incoming().status == 'new'
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser() && isValidId(enquiryId) && isValidEnquiry(incoming())
+        && manualTableAllowed()
+        && (!enquiryId.matches('^slot_.*') || incoming().diff(existing()).affectedKeys().hasOnly(['messages', 'adminReply', 'updatedAt']))
         && incoming().id == existing().id
         && incoming().userId == existing().userId
         && incoming().createdAt == existing().createdAt
@@ -2264,7 +2275,7 @@ service cloud.firestore {
               && incoming().status in ['new', 'replied', 'scheduled', 'closed']
               && incoming().diff(existing()).affectedKeys().hasOnly(['messages', 'status', 'adminReply', 'updatedAt']))
         );
-      allow delete: if isAdmin() && isValidId(enquiryId);
+      allow delete: if isAdmin() && isValidId(enquiryId) && !enquiryId.matches('^slot_.*');
     }
 
     // 13. Canonical Master Registries (Currencies, Taxonomies, Commission Defaults)

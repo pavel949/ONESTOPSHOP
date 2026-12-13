@@ -2,10 +2,11 @@ import {createServer} from 'vite';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 const base='http://127.0.0.1:5385';
-export async function mobileRun(check){
+export async function mobileRun(check, localPort){
+if(localPort!==undefined)assert.ok(Number.isInteger(localPort)&&localPort>0&&localPort<65536);
 const vite=await createServer({
   cacheDir:'/tmp/oss-mobile55',
-  server:{host:'127.0.0.1',port:5385,strictPort:true,hmr:false,watch:null},
+  server:{proxy:localPort?{"/api/admin/sale-finance":"http://127.0.0.1:"+localPort}:undefined,host:'127.0.0.1',port:5385,strictPort:true,hmr:false,watch:null},
     plugins: [
       {
         name: 'local-sdk',

@@ -1,0 +1,379 @@
+import { useEffect, useState } from 'react';
+import { useLanguage } from '../i18n';
+import { destinationDay, destinationZone } from '../domain/destinationClock';
+import { slotCall } from '../services/slotsClient';
+
+interface Resource {
+  id: string;
+  name: string;
+  capacity: number;
+  hours: number[];
+}
+interface Booking {
+  id: string;
+  resourceId: string;
+  hour: number;
+  quantity: number;
+  status: string;
+  contact: string;
+  address?: string;
+  notes?: string;
+}
+interface Config {
+  version: number;
+  resources: Resource[];
+}
+interface Props {
+  source: string;
+  listingId: string;
+  destinationId: string;
+  vertical: string;
+}
+const clock = (h: number) => String(h).padStart(2, '0') + ':00';
+const control = 'w-full min-w-0 p-2 rounded-lg border bg-white';
+export function SlotManager({
+  source,
+  listingId,
+  destinationId,
+  vertical,
+}: Props) {
+  const { t } = useLanguage();
+  const table = vertical === 'restaurants',
+    flowers = vertical === 'flowers';
+  const [date, setDate] = useState(destinationDay(destinationId));
+  const [config, setConfig] = useState<Config>();
+  const [draft, edit] = useState<Resource[]>([]);
+  const [rows, setRows] = useState<Booking[]>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const [notice, report] = useState('');
+  const [refresh, reload] = useState(0);
+  const [open, toggle] = useState(false);
+  const base = { source, listingId };
+  const dirty =
+    JSON.stringify(draft) !== JSON.stringify(config?.resources ?? []);
+  const label = table
+    ? t('Столик', 'Table')
+    : flowers
+      ? t('Курьер', 'Courier')
+      : t('Ресурс', 'Resource');
+  useEffect(() => {
+    if (!open || !date) return;
+    let live = true;
+    setRows(undefined);
+    setError(false);
+    const body = { source, listingId, date };
+    Promise.all([
+      slotCall<Config>('read', body),
+      slotCall<{ reservations: Booking[] }>('list', body),
+    ])
+      .then(([cfg, list]) => {
+        if (!live) return;
+        setConfig(cfg);
+        edit(cfg.resources);
+        setRows([...list.reservations].sort((a, b) => a.hour - b.hour));
+      })
+      .catch(() => {
+        if (live) setError(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [source, listingId, date, refresh, open]);
+  async function submit(id?: string) {
+    if (busy || !config || !rows) return;
+    if (
+      id &&
+      !window.confirm(
+        t(
+          'Отменить бронь и освободить время?',
+          'Cancel this booking and free the time?',
+        ),
+      )
+    )
+      return;
+    setBusy(true);
+    report('');
+    try {
+      if (id) await slotCall('cancel', { id });
+      else
+        await slotCall('configure', {
+          ...base,
+          version: config.version,
+          resources: draft.map((r) => ({ ...r, name: r.name.trim() })),
+        });
+      report(
+        id
+          ? t('Бронь отменена', 'Booking cancelled')
+          : t('Расписание сохранено', 'Schedule saved'),
+      );
+      reload((n) => n + 1);
+    } catch (e) {
+      report(
+        (e as { status?: number }).status === 409
+          ? t(
+              'Конфликт изменений или действующая бронь. Обновите список.',
+              'Conflict or active reservation. Refresh the list.',
+            )
+          : t(
+              'Не удалось сохранить. Проверьте данные и связь.',
+              'Could not save. Check inputs and connection.',
+            ),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  const update = (i: number, patch: Partial<Resource>) => {
+    report('');
+    edit(draft.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  };
+  const valid =
+    draft.every(
+      (r) =>
+        r.name.trim() && r.hours.length && r.capacity >= 1 && r.capacity <= 100,
+    ) && new Set(draft.map((r) => r.id)).size === draft.length;
+  return (
+    <div className="mt-4 border-t pt-3 space-y-3 text-sm">
+      <button
+        type="button"
+        aria-expanded={open}
+        className="font-semibold text-teal-800 py-2"
+        onClick={() => {
+          if (!dirty || window.confirm(t('Сбросить правки?', 'Discard edits?')))
+            toggle(!open);
+        }}
+      >
+        {table
+          ? t('Столики и брони', 'Tables and reservations')
+          : flowers
+            ? t('Интервалы доставки', 'Delivery windows')
+            : t('Часовые слоты', 'Hourly slots')}{' '}
+        {open ? '−' : '+'}
+      </button>
+      {open && (
+        <>
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="min-w-0 flex-1">
+              {t('Брони на дату', 'Bookings on')} ·{' '}
+              {destinationZone(destinationId)}
+              <input
+                type="date"
+                className={control}
+                value={date}
+                disabled={dirty || busy}
+                onChange={(e) => {
+                  setDate(e.target.value);
+                  report('');
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              className="p-2 underline"
+              disabled={busy}
+              onClick={() => {
+                if (
+                  !dirty ||
+                  window.confirm(t('Сбросить правки?', 'Discard edits?'))
+                ) {
+                  report('');
+                  reload((n) => n + 1);
+                }
+              }}
+            >
+              {t('Обновить', 'Refresh')}
+            </button>
+          </div>
+          {notice && <p role="status">{notice}</p>}
+          {error ? (
+            <p role="alert">
+              {t(
+                'Расписание недоступно. Повторите загрузку.',
+                'Schedule unavailable. Retry loading.',
+              )}
+            </p>
+          ) : !date ? null : !rows ? (
+            <p role="status">{t('Загрузка…', 'Loading…')}</p>
+          ) : (
+            <>
+              {!rows.length && (
+                <p>
+                  {t(
+                    'На выбранную дату броней нет.',
+                    'No reservations on this date.',
+                  )}
+                </p>
+              )}
+              {rows.map((b) => (
+                <article
+                  key={b.id}
+                  className="p-3 bg-stone-50 rounded-lg break-words"
+                >
+                  <strong>
+                    {clock(b.hour)}–{clock(b.hour + 1)} ·{' '}
+                    {config?.resources.find((r) => r.id === b.resourceId)
+                      ?.name ?? b.resourceId}{' '}
+                    × {b.quantity}
+                  </strong>
+                  <p>{b.contact}</p>
+                  <p>{b.address}</p>
+                  <p>{b.notes}</p>
+                  {b.status === 'confirmed' ? (
+                    <button
+                      type="button"
+                      disabled={busy || dirty}
+                      className="py-2 underline text-red-800"
+                      onClick={() => submit(b.id)}
+                    >
+                      {t('Отменить бронь', 'Cancel booking')}
+                    </button>
+                  ) : (
+                    <span>{t('Отменено', 'Cancelled')}</span>
+                  )}
+                </article>
+              ))}
+              <form
+                className="space-y-3"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (valid) void submit();
+                }}
+              >
+                <h4 className="font-semibold">
+                  {t('Ежедневное расписание', 'Daily schedule')}
+                </h4>
+                <p>
+                  {t(
+                    'Выберите начало каждого часа. Для общего ресурса укажите один код и одинаковую вместимость в разных предложениях.',
+                    'Select start hours. Use the same code and capacity across offers sharing a resource.',
+                  )}
+                </p>
+                {draft.map((r, i) => (
+                  <fieldset
+                    key={i}
+                    disabled={busy}
+                    className="border p-3 rounded-lg grid grid-cols-1 gap-2 min-w-0"
+                  >
+                    <legend>
+                      {label} {i + 1}
+                    </legend>
+                    <label>
+                      {t('Название', 'Name')}
+                      <input
+                        className={control}
+                        value={r.name}
+                        maxLength={80}
+                        required
+                        onChange={(e) => update(i, { name: e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      {t('Код ресурса', 'Resource code')}
+                      <input
+                        className={control}
+                        value={r.id}
+                        required
+                        pattern="[A-Za-z0-9_\-]+"
+                        maxLength={128}
+                        onChange={(e) => update(i, { id: e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      {table
+                        ? t('Мест за столиком', 'Seats per table')
+                        : t('Вместимость в час', 'Hourly capacity')}
+                      <input
+                        className={control}
+                        type="number"
+                        min={1}
+                        max={100}
+                        required
+                        value={r.capacity || ''}
+                        onChange={(e) =>
+                          update(i, { capacity: Number(e.target.value) })
+                        }
+                      />
+                    </label>
+                    <div className="grid grid-cols-3 sm:grid-cols-6 gap-1">
+                      {Array.from({ length: 24 }, (_, h) => {
+                        const checked = r.hours.includes(h);
+                        return (
+                          <button
+                            type="button"
+                            key={h}
+                            aria-pressed={checked}
+                            className={
+                              'rounded py-3 ' +
+                              (checked
+                                ? 'bg-teal-900 text-white'
+                                : 'bg-stone-100')
+                            }
+                            onClick={() =>
+                              update(i, {
+                                hours: checked
+                                  ? r.hours.filter((v) => v !== h)
+                                  : [...r.hours, h].sort((a, b) => a - b),
+                              })
+                            }
+                          >
+                            {clock(h)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <button
+                      type="button"
+                      className="text-red-800 p-2"
+                      onClick={() => edit(draft.filter((_, j) => j !== i))}
+                    >
+                      {t('Убрать из расписания', 'Remove from schedule')}
+                    </button>
+                  </fieldset>
+                ))}
+                <button
+                  type="button"
+                  disabled={busy || draft.length >= 24}
+                  className={control}
+                  onClick={() =>
+                    edit([
+                      ...draft,
+                      {
+                        id: crypto.randomUUID(),
+                        name: label + ' ' + (draft.length + 1),
+                        capacity: 1,
+                        hours: [],
+                      },
+                    ])
+                  }
+                >
+                  {table
+                    ? t('Добавить столик', 'Add table')
+                    : flowers
+                      ? t('Добавить курьера', 'Add courier')
+                      : t('Добавить ресурс', 'Add resource')}
+                </button>
+                {dirty && !valid && (
+                  <p>
+                    {t(
+                      'Проверьте названия, уникальность кодов, вместимость и выберите часы.',
+                      'Check names, unique codes, capacity and start hours.',
+                    )}
+                  </p>
+                )}
+                {dirty && (
+                  <button
+                    disabled={!valid || busy}
+                    className="w-full rounded-lg bg-teal-900 text-white p-3 disabled:opacity-50"
+                  >
+                    {t('Сохранить расписание', 'Save schedule')}
+                  </button>
+                )}
+              </form>
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

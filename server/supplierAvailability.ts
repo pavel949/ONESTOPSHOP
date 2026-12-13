@@ -28,6 +28,10 @@ export async function setSupplierAvailability(db: Firestore, uid: string, body: 
     const item = (await tx.get(db.collection(source).doc(resourceId))).data();
     if (!uid || item?.ownerId !== uid || item.approvalStatus !== 'approved' ||
         item.managedByInHouseTeam === true || (item.id && item.id !== resourceId)) return 403;
+    if (blocked && source !== 'charters') {
+      const hourly = await tx.getAll(...dates.map(date => db.collection('slotDays').doc(source + '_' + resourceId + '__' + date)));
+      if (hourly.some(d => d.exists)) return 409;
+    }
     const locks = await tx.getAll(...refs);
     for (const lock of locks) {
       const row = lock.data();

@@ -101,7 +101,7 @@ export function ShelfEditor({verticals=[]}:{verticals?:CatalogVertical[]}){
         {options.map(n=><option key={n.id} value={n.id}>{label(n,lang)} · {n.id}</option>)}
       </select>
     </div>
-    <form key={key(scope,level,item.id)+JSON.stringify(current)} className="my-3 grid gap-2" onSubmit={async e=>{
+    <form key={key(scope,level,item.id)+JSON.stringify(current)} className="my-3 grid grid-cols-1 min-w-0 gap-2" onSubmit={async e=>{
       e.preventDefault();
       const data=new FormData(e.currentTarget);
       const ru=String(data.get('ru')).trim(),en=String(data.get('en')).trim(),rank=Number(data.get('rank'));
@@ -112,13 +112,13 @@ export function ShelfEditor({verticals=[]}:{verticals?:CatalogVertical[]}){
         set(t('Витрина обновлена','Storefront updated'));
       }catch{set(t('Ошибка записи в каталог','Catalog write failed'))}finally{wait(false)}
     }}>
-      {(['ru','en'] as const).map(l=><label key={l}>{l.toUpperCase()} <input className="border rounded-lg p-2" maxLength={60} required name={l} defaultValue={current?.[l]??item[l]}/></label>)}
-      {<label className="flex items-center gap-3"><span className="w-24"><CategoryArt id={preview||current?.art||item.id}/></span>
-        {t('Иллюстрация','Artwork')}<select className="min-w-0 border p-2 rounded-lg" name="art" defaultValue={current?.art||''} onChange={e=>show(e.target.value||item.id)}>
+      {(['ru','en'] as const).map(l=><label key={l}>{l.toUpperCase()} <input className="w-full min-w-0 border rounded-lg p-2" maxLength={60} required name={l} defaultValue={current?.[l]??item[l]}/></label>)}
+      {<label className="flex flex-wrap min-w-0 items-center gap-3"><span className="w-24"><CategoryArt id={preview||current?.art||item.id}/></span>
+        {t('Иллюстрация','Artwork')}<select className="min-w-0 w-full sm:w-auto sm:flex-1 border p-2 rounded-lg" name="art" defaultValue={current?.art||''} onChange={e=>show(e.target.value||item.id)}>
         <option value="">{t('Автоматически','Automatic')}</option>
         {artwork.map(code=><option key={code} value={code}>{label([...primaryServices,...tourRoots,...propertyMenus.stays,...propertyMenus.investments].find(n=>n.id===code)??branch(code,code,code),lang)}</option>)}
         </select></label>}
-      <label>{t('Порядок','Order')} <input name="rank" className="border p-2 rounded-lg" type="number" min="0" max="999" required defaultValue={current?.rank??50}/></label>
+      <label>{t('Порядок','Order')} <input name="rank" className="w-full min-w-0 border p-2 rounded-lg" type="number" min="0" max="999" required defaultValue={current?.rank??50}/></label>
       <button disabled={busy} className="bg-teal-900 text-white rounded-lg p-3">{t('Сохранить на витрине','Save to storefront')}</button>
     </form>
     <p role="status">{message}</p>

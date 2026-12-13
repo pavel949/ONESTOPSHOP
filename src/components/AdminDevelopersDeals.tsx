@@ -9,6 +9,8 @@ import {
   saveDeveloper,
 } from '../services/projectChain';
 import { DEAL_STAGE_LABEL, DEAL_STAGES, nextDealStages } from '../domain/deals';
+import SaleFinance from './SaleFinance';
+import { saleHundredths } from '../domain/saleFinanceInput';
 import AdminDealRoom from './AdminDealRoom';
 import AdminCatalogTexts from './AdminCatalogTexts';
 import AdminUnitImport from './AdminUnitImport';
@@ -46,7 +48,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
   const [draftIsNew, setDraftIsNew] = useState(true);
 
   const [deals, setDeals] = useState<Deal[]>([]);
-  const [dealFilter, setDealFilter] = useState<'open' | 'all'>('open');
+  const [dealFilter, setDealFilter] = useState<'open' | 'closed' | 'all'>('open');
   const [roomOpen, setRoomOpen] = useState<string | null>(null);
 
   const projects = useMemo(
@@ -76,7 +78,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
 
   const devName = (id?: string) => developers.find((d) => d.id === id)?.name || id || '—';
   const shownDeals = deals
-    .filter((d) => (dealFilter === 'open' ? d.stage !== 'closed' && d.stage !== 'lost' : true))
+    .filter((d) => (dealFilter === 'open' ? d.stage !== 'closed' && d.stage !== 'lost' : dealFilter === 'closed' ? d.stage === 'closed' : true))
     .sort((a, b) => (b.stageHistory?.at(-1)?.at ?? '').localeCompare(a.stageHistory?.at(-1)?.at ?? ''));
 
   const countByStage = (stage: Deal['stage']) => shownDeals.filter((d) => d.stage === stage).length;
@@ -225,9 +227,12 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
               </div>
             ))}
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button type="button" className={`${btn} ${dealFilter === 'open' ? 'bg-slate-900 text-white' : 'bg-slate-100'}`} onClick={() => setDealFilter('open')}>
               {t('Открытые', 'Open')}
+            </button>
+            <button type="button" className={`${btn} ${dealFilter === 'closed' ? 'bg-slate-900 text-white' : 'bg-slate-100'}`} onClick={() => setDealFilter('closed')}>
+              {t('Закрытые и комиссии', 'Closed & commissions')}
             </button>
             <button type="button" className={`${btn} ${dealFilter === 'all' ? 'bg-slate-900 text-white' : 'bg-slate-100'}`} onClick={() => setDealFilter('all')}>
               {t('Все', 'All')}
@@ -266,10 +271,16 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
                       onClick={() =>
                         guard(async () => {
                           let price: number | undefined;
-                          if (to === 'reserved' || to === 'contract') {
-                            const raw = window.prompt(t('Согласованная цена, USD (можно пропустить)', 'Agreed price, USD (optional)'), String(d.agreedPriceUsd || d.budgetUsd));
-                            const n = Number(raw);
-                            if (Number.isFinite(n) && n > 0) price = n;
+                          if (to === 'reserved' || to === 'contract' || to === 'closed') {
+                            const raw = window.prompt(to === 'closed'
+                              ? t('Для закрытия подтвердите цену договора в USD. После закрытия её нельзя изменить.', 'Confirm the contract price in USD. It cannot be changed after closing.')
+                              : t('Согласованная цена в USD. Оставьте поле пустым, чтобы пропустить.', 'Agreed price in USD. Leave blank to skip.'),
+                              String(d.agreedPriceUsd ?? ''));
+                            if (raw === null) return;
+                            if (raw.trim() || to === 'closed') {
+                              price = saleHundredths(raw) / 100;
+                              if (!price) throw new Error(t('Укажите положительную цену в USD с точностью до цента.', 'Enter a positive USD price with up to two decimal places.'));
+                            }
                           }
                           const next = await moveDeal(d, to, currentUid, price);
                           setDeals((all) => all.map((x) => (x.id === next.id ? next : x)));
@@ -282,8 +293,9 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
                 </div>
               )}
               <button type="button" className={`${btn} bg-slate-100 text-slate-700`} onClick={() => setRoomOpen(roomOpen === d.id ? null : d.id)}>
-                {roomOpen === d.id ? t('Скрыть комнату сделки', 'Hide deal room') : t('Комната сделки: платежи, встречи, документы', 'Deal room: payments, meetings, documents')}
+                {roomOpen === d.id ? t('Скрыть комнату сделки', 'Hide deal room') : d.stage === 'closed' ? t('Комиссия и документы сделки', 'Commission & deal documents') : t('Комната сделки: платежи, встречи, документы', 'Deal room: payments, meetings, documents')}
               </button>
+              {roomOpen === d.id && d.stage === 'closed' && <div key={d.id}><SaleFinance deal={d} /></div>}
               {roomOpen === d.id && <AdminDealRoom deal={d} currentUid={currentUid} />}
             </div>
           ))}

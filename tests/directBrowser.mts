@@ -187,6 +187,81 @@ try {
   );
   console.log('PASS buyer creation');
   await Promise.all([login('supplier'), login('admin')]);
+  if (process.env.SLOT_ACCEPTANCE === '1') {
+    const provider = pages.get('supplier')!;
+    const day = new Date(Date.now()+7*86400000).toISOString().slice(0,10);
+    const openCalendar = async () => {
+      await show('supplier');
+      await provider.getByRole('combobox',{name:'Предложение',exact:true}).selectOption('serviceProviders/'+listingId);
+      await provider.getByRole('button',{name:/Часовые слоты/}).click();
+      await provider.getByLabel(/Брони на дату/).fill(day);
+    };
+    await openCalendar();
+    await provider.getByRole('button',{name:'Добавить ресурс'}).click();
+    await provider.getByRole('button',{name:'14:00',exact:true}).click();
+    await provider.getByRole('button',{name:'Сохранить расписание'}).click();
+    await provider.getByText('Расписание сохранено',{exact:true}).waitFor();
+    const picker = buyer.getByRole('dialog',{name:requestTitle});
+    const openSlots = async () => {
+      await buyer.goto(base+'services');
+      await buyer.getByRole('button',{name:'Расписание и мои брони'}).first().click();
+      await picker.locator('input[type=date]').fill(day);
+    };
+    await openSlots();
+    await picker.getByRole('button',{name:/14:00/}).first().click();
+    await picker.getByLabel(/Телефон или email/).fill('slot@example.test');
+    await picker.getByRole('button',{name:/Забронировать время/}).click();
+    await picker.getByText('Подтверждено',{exact:true}).waitFor();
+    await openCalendar();
+    await provider.getByText('slot@example.test',{exact:true}).waitFor();
+    await openSlots();
+    await picker.getByRole('button',{name:'Отменить бронь',exact:true}).click();
+    await picker.getByRole('button',{name:'Да, отменить бронь'}).click();
+    await picker.getByText('Отменено',{exact:true}).waitFor();
+    await picker.getByRole('button',{name:/14:00/}).first().waitFor();
+    await show('buyer');
+    console.log('PASS hourly listing setup, booking, provider calendar, reload, cancellation and release');
+    const {localMarkets}=await import('../src/domain/localMarkets');
+    for (const market of localMarkets) {
+      const table=market.id==='restaurants';
+      const id='schedule'+market.id+stamp;
+      await db.doc('catalogVerticals/'+market.id).set(market);
+      await db.doc('catalogOfferings/'+id).set({
+        id,ownerId:users.supplier,destinationId:'phuket',approvalStatus:'approved',
+        title:id,verticalId:market.id,subcategory:market.subcategories[0],
+        pricingUnit:table?'per_person':'per_visit',capacity:6,area:'Kata',image:'/demo/c10.webp',
+        priceAmount:25,durationLabel:'1 hour',description:'Synthetic',highlights:[],
+        customAttributes:{},managedByInHouseTeam:false
+      });
+      await show('supplier');
+      await provider.getByRole('combobox',{name:'Предложение',exact:true}).selectOption('catalogOfferings/'+id);
+      await provider.getByRole('button',{name:table?/Столики и брони/:/Интервалы доставки/}).click();
+      await provider.getByRole('button',{name:table?'Добавить столик':'Добавить курьера'}).click();
+      if (table) await provider.getByLabel('Мест за столиком').fill('4');
+      await provider.getByRole('button',{name:'18:00',exact:true}).click();
+      await provider.getByRole('button',{name:'Сохранить расписание'}).click();
+      await provider.getByText('Расписание сохранено',{exact:true}).waitFor();
+      await buyer.goto(base+(table?'experiences&exp=restaurants':'services&svc=flowers'));
+      await buyer.getByRole('button',{name:'Расписание и мои брони'}).first().click();
+      const modal=buyer.getByRole('dialog',{name:id});
+      await modal.locator('input[type=date]').fill(day);
+      await modal.getByRole('button',{name:/18:00/}).first().click();
+      const submit=modal.getByRole('button',{name:/Забронировать время/});
+      if(table) await modal.locator('input[type=number]').fill('2');
+      else {
+        assert.equal(await submit.isDisabled(),true);
+        await modal.getByLabel('Адрес доставки').fill('Synthetic delivery destination');
+      }
+      await submit.click();
+      await modal.getByText('Подтверждено',{exact:true}).waitFor();
+      const saved=await db.collection('slotReservations').where('listingId','==',id).get();
+      assert.equal(saved.size,1);
+      assert.equal(saved.docs[0].get('quantity'),table?2:1);
+      if(!table)assert.equal(saved.docs[0].get('address'),'Synthetic delivery destination');
+      console.log('PASS mobile slot setup and confirmed reservation',market.id);
+    }
+    await show('buyer');
+  }
   if (phone && process.env.PUBLISH_ACCEPTANCE === '1') {
     const publisher = pages.get('supplier')!;
     const admin = pages.get('admin')!;
@@ -238,7 +313,7 @@ try {
     for (const [i,status] of ['active','completed','escrow','cancelled','pending'].entries()) {
       const id = 'sampleBooking'+i;
       batch.set(db.doc('bookings/'+id),{...common,id,status,stayOwnerId:users.supplier,stayTitle:'Demo stay',
-        stayId:'demo',durationMonths:1,monthlyRate:100,checkInDate:'2028-01-01',totalAmount:100+i});
+        verticalKey:'long_term_rental',stayId:'demo',durationMonths:1,monthlyRate:100,checkInDate:'2028-01-01',totalAmount:100+i});
     }
     for (const [i,status] of ['paid','refunded','escrow','unpaid'].entries()) {
       const id='sampleInvoice'+i;

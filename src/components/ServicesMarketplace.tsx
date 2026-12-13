@@ -1,3 +1,4 @@
+import CustomerSlots from './CustomerSlots';
 import SupplierPreferences from './SupplierPreferences';
 import {emptyPreferences, supplierNotes, fulfilmentKind} from '../domain/serviceFulfilment71';
 import {stayRange} from '../domain/realEstate';
@@ -1074,6 +1075,10 @@ export default function ServicesMarketplace({
                 </div>
 
                 <div className="flex flex-col gap-2 self-stretch md:self-auto shrink-0">
+                  {!isVehicle(off)&&kindFor(off)!=='vehicle'&&<CustomerSlots
+                    ownerId={off.ownerId} listingId={off.id} source="catalogOfferings" kind={kindFor(off)==='flowers'?'flowers':'service'}
+                    title={pickText(lang,off.title,off.titleRu)} destinationId={destinationId}
+                    initialDate={quickDate} buyer={isAuthenticated?profile:null} onSignIn={onRequireAuth}/>}
                   {paymentActions(off, pickText(lang, off.title, off.titleRu), unitSuffix)}
                   <button
                     type="button"
@@ -1245,6 +1250,10 @@ export default function ServicesMarketplace({
                   </div>
 
                   <div className="flex flex-col gap-2 self-stretch md:self-auto shrink-0">
+                    {provider.category!=='auto_rental'&&kindFor(provider)!=='vehicle'&&<CustomerSlots
+                      ownerId={provider.ownerId} listingId={provider.id} source="serviceProviders" kind={kindFor(provider)==='flowers'?'flowers':'service'}
+                      title={pickText(lang,provider.name,provider.nameRu)} destinationId={destinationId}
+                      initialDate={quickDate} buyer={isAuthenticated?profile:null} onSignIn={onRequireAuth}/>}
                     {paymentActions(provider, pickText(lang, provider.name, provider.nameRu),
                       provider.priceRate?.match(/\/[^0-9$]+$/)?.[0] || t('/ услуга', '/ service'))}
                     <button

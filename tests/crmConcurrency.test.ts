@@ -87,3 +87,20 @@ it('unrelated users cannot reply and a closed case never silently reopens', asyn
   assert.equal((await getDoc(ref)).get('status'), 'closed');
   assert.equal((await getDoc(ref)).get('messages').length, 2);
 });
+
+it('scheduled slots retain status in CRM and cannot be released by editing the thread', async () => {
+  const sample = (await getDoc(await create())).data()!;
+  const id = 'slot_' + crypto.randomUUID();
+  const table = 'table_' + crypto.randomUUID();
+  await env.withSecurityRulesDisabled(async ctx => {
+    const store = ctx.firestore();
+    await setDoc(doc(store,'enquiries',id),{...sample,id,status:'scheduled'});
+    await setDoc(doc(store,'enquiries',table),{...sample,id:table,subjectTitle:'Table request · QA',serviceId:table});
+    await setDoc(doc(store,'slotConfigs','catalogOfferings_'+table),{resources:[{id:'A'}]});
+  });
+  await commitCrmReply(reference(partner,id),message('Confirmed details','partner'));
+  assert.equal((await getDoc(reference(owner,id))).get('status'),'scheduled');
+  await assert.rejects(commitCrmReply(reference(partner,id),message('Close','partner'),'closed'));
+  await assert.rejects(commitCrmReply(reference(partner,table),message('Confirm','partner'),'scheduled'), {code:'permission-denied'});
+  await commitCrmReply(reference(partner,table),message('Please select a slot','partner'),'replied');
+});

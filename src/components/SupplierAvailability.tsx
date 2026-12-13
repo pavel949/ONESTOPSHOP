@@ -1,10 +1,14 @@
+import {isDemoDocument} from '../data/seedPaths';
+import { SlotManager } from './SlotManager';
 import { useEffect, useState } from 'react';
 import { collection, documentId, endAt, onSnapshot, orderBy, query, startAt } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 import { useLanguage } from '../i18n';
-import type { CatalogOffering, CharterListing, ServiceProvider } from '../types';
+import type { CatalogVertical, CatalogOffering, CharterListing, ServiceProvider } from '../types';
 
 interface Props {
+  admin?: boolean;
+  verticals: CatalogVertical[];
   uid: string;
   destinationId: string;
   providers: ServiceProvider[];
@@ -12,15 +16,18 @@ interface Props {
   charters: CharterListing[];
 }
 
-export function SupplierAvailability({ uid, destinationId, providers, offerings, charters }: Props) {
+export function SupplierAvailability({ admin, verticals, uid, destinationId, providers, offerings, charters }: Props) {
   const { t, lang } = useLanguage();
+  const timed = (row: ServiceProvider | CatalogOffering | CharterListing) =>
+    'verticalId' in row ? verticals.some(v=>v.id===row.verticalId&&v.isActive&&(v.group==='services'||v.id==='restaurants')) :
+    'name' in row && row.category!=='auto_rental';
   const items = [
     ...providers.map(row => ({ row, source: 'serviceProviders', title: lang === 'ru' && row.nameRu || row.name })),
-    ...offerings.filter(row => !row.managedByInHouseTeam).map(row => ({
+    ...offerings.filter(row => admin || !row.managedByInHouseTeam).map(row => ({
       row, source: 'catalogOfferings', title: lang === 'ru' && row.titleRu || row.title,
     })),
     ...charters.map(row => ({ row, source: 'charters', title: lang === 'ru' && row.titleRu || row.title })),
-  ].filter(({row}) => row.ownerId === uid && row.destinationId === destinationId && row.approvalStatus === 'approved');
+  ].filter(({row,source}) => (row.ownerId === uid || (admin && timed(row) && !isDemoDocument(source,row.id))) && row.destinationId === destinationId && row.approvalStatus === 'approved');
   const [key, select] = useState('');
   const selected = items.find(({source,row}) => source + '/' + row.id === key);
   if (!items.length) return null;
@@ -35,7 +42,12 @@ export function SupplierAvailability({ uid, destinationId, providers, offerings,
         {title} · {row.id.slice(-6)}
       </option>)}
     </select>
-    {selected && <div key={key}><Schedule uid={uid} source={selected.source} resourceId={selected.row.id}/></div>}
+    {selected && <div key={key}>
+      {selected.row.ownerId===uid && !('managedByInHouseTeam' in selected.row && selected.row.managedByInHouseTeam) &&
+        <Schedule uid={uid} source={selected.source} resourceId={selected.row.id}/>}
+      {timed(selected.row) && !isDemoDocument(selected.source,selected.row.id) && <SlotManager source={selected.source} listingId={selected.row.id}
+        destinationId={destinationId} vertical={'verticalId' in selected.row ? selected.row.verticalId : ('offerType' in selected.row && ['bouquet','basket'].includes(selected.row.offerType??'') ? 'flowers' : '')}/>}
+    </div>}
   </section>;
 }
 

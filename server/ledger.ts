@@ -301,10 +301,10 @@ async function bookingRuleViolation(inv: InvoiceDoc, tx?: FirebaseFirestore.Tran
 
   if (b.unitId) {
     const unitSnap = await read(db.collection('properties').doc(b.stayId).collection('unitTypes').doc(b.unitId));
-    if(rentalProblem(range.start,Number(b.durationMonths),b.durationUnit??'months',b.unitId,unitSnap.data()))
-      return 'Unit unavailable for this interval';
     const capacity = unitSnap.data()?.availableCount;
     if (!Number.isSafeInteger(capacity) || capacity < 1) return 'No units left for these dates';
+    if(rentalProblem(range.start,Number(b.durationMonths),b.durationUnit??'months',b.unitId,unitSnap.data()))
+      return 'Unit unavailable for this interval';
     const othersQuery = db
       .collection('bookings')
       .where('stayId', '==', b.stayId)
@@ -604,6 +604,24 @@ function checkTransfer(condition: unknown, message: string): asserts condition {
   if (!condition) throw new TransferConflict(message);
 }
 
+// Avoid same-instance transaction contention on either side of a receipt.
+// Queue work, never results: each request must validate its own actor and
+// amounts. Across instances the transaction and audit document remain decisive.
+const pendingTransfers = new Map<string, Promise<void>>();
+async function serializeTransfer<T>(sessionId: string, confirmationId: string, work: () => Promise<T>): Promise<T> {
+  const keys = [sessionId, confirmationId]; // disjoint chk_ and offline_ namespaces
+  const result = Promise.all(keys.map(key => pendingTransfers.get(key))).then(work);
+  const tail = result.then(() => {}, () => {});
+  for (const key of keys) pendingTransfers.set(key, tail);
+  try {
+    return await result;
+  } finally {
+    for (const key of keys) {
+      if (pendingTransfers.get(key) === tail) pendingTransfers.delete(key);
+    }
+  }
+}
+
 /** Reconcile an administrator's statement/receipt against server data. No bank calls. */
 async function confirmTransfer(req: Request, res: Response) {
   const db = adminDb;
@@ -623,14 +641,17 @@ async function confirmTransfer(req: Request, res: Response) {
   const audit = db.collection('auditLog').doc(confirmationId);
   const sessionRef = db.collection('paymentSessions').doc(sessionId);
   try {
-    const result = await db.runTransaction(async tx => {
+    const result = await serializeTransfer(sessionId, confirmationId, () => db.runTransaction(async tx => {
+      // Administrator access may have changed while this request was waiting.
+      if (!(await isLedgerAdmin(actor, tx))) return 'forbidden';
       const [sessionDoc, proof, priorRefund] = await tx.getAll(sessionRef, audit, db.collection('offlineRefunds').doc(confirmationId));
       const session = sessionDoc.data();
       if (!session) return null;
       checkTransfer(session.paymentMethod === method && session.uid && cents(session.netAmountUsd) === amount &&
         (session.currency == null || session.currency === currency), 'Quote does not match receipt');
       if (proof.exists) {
-        checkTransfer(proof.get('sessionId') === sessionId && proof.get('paymentMethod') === method &&
+        checkTransfer(proof.get('action') === 'confirm_transfer' && proof.get('currency') === currency &&
+          proof.get('sessionId') === sessionId && proof.get('paymentMethod') === method &&
           proof.get('amount') === amountUsd && session.confirmationId === confirmationId && session.status === 'paid',
           'Reference already in use');
         return { state: 'escrow', duplicate: true };
@@ -725,7 +746,8 @@ async function confirmTransfer(req: Request, res: Response) {
       }
       tx.update(sessionRef, { status: 'paid', paidVia: method, confirmationId, paidAt: at });
       return { state: 'escrow', duplicate: false };
-    });
+    }));
+    if (result === 'forbidden') return res.status(403).json({ error: 'Administrator access required' });
     return result ? res.json(result) : res.status(404).json({ error: 'Unknown session' });
   } catch (error) {
     if (error instanceof TransferConflict) return res.status(409).json({ error: error.message });
@@ -1138,8 +1160,9 @@ export function registerLedgerRoutes(app: Express): void {
 }
 
 /** Administrators are documents in `admins/{uid}`, plus any email listed in ADMIN_EMAILS. */
-export async function isLedgerAdmin(user: { uid: string; email?: string }): Promise<boolean> {
-  const role = await adminDb!.collection('admins').doc(user.uid).get();
+export async function isLedgerAdmin(user: { uid: string; email?: string }, tx?: FirebaseFirestore.Transaction): Promise<boolean> {
+  const ref = adminDb!.collection('admins').doc(user.uid);
+  const role = await (tx ? tx.get(ref) : ref.get());
   if (role.exists) return role.get('active') !== false;
   // Same bootstrap administrator as firestore.rules; further admins are `admins/{uid}` or ADMIN_EMAILS.
   const listed = [BOOTSTRAPPED_ADMIN_EMAIL, ...(process.env.ADMIN_EMAILS || '').split(',')]

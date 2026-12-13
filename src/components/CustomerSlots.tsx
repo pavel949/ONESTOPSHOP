@@ -1,0 +1,469 @@
+import { isDemoDocument } from '../data/seedPaths';
+import React, { useEffect, useRef, useState } from 'react';
+import { useLanguage } from '../i18n';
+import { destinationDay } from '../domain/destinationClock';
+import { slotCall } from '../services/slotsClient';
+import type { UnifiedUserProfile } from '../types';
+
+type Props = {
+  listingId: string;
+  ownerId: string;
+  source: 'catalogOfferings' | 'serviceProviders';
+  title: string;
+  destinationId: string;
+  buyer?: UnifiedUserProfile | null;
+  onSignIn: () => void;
+  initialDate?: string;
+  guests?: number;
+  kind: 'restaurant' | 'flowers' | 'service';
+};
+type Availability = {
+  version: number;
+  zone: string;
+  resources: { id: string; name: string }[];
+  slots: { resourceId: string; hour: number; remaining: number }[];
+};
+type Reservation = {
+  id: string;
+  status: 'confirmed' | 'cancelled';
+  date: string;
+  resourceId: string;
+  resourceName?: string;
+  hour: number;
+  quantity: number;
+};
+const clock = (hour: number) => String(hour).padStart(2, '0') + ':00';
+const field =
+  'block mt-1 p-2 min-h-11 rounded-xl bg-white border w-full min-w-0';
+
+export default function CustomerSlots(props: Props) {
+  const { t } = useLanguage();
+  const [open, setOpen] = useState(false);
+  if (
+    isDemoDocument(props.source, props.listingId) ||
+    props.ownerId === props.buyer?.userId
+  )
+    return null;
+  return (
+    <>
+      <button
+        type="button"
+        className="min-h-11 px-3 py-2 rounded-xl text-xs font-medium text-teal-900 bg-teal-50 hover:bg-teal-100"
+        onClick={() => (props.buyer?.userId ? setOpen(true) : props.onSignIn())}
+      >
+        {t('Расписание и мои брони', 'Schedule & my reservations')}
+      </button>
+      {open && props.buyer?.userId && (
+        <Picker
+          key={JSON.stringify([
+            props.buyer.userId,
+            props.source,
+            props.listingId,
+            props.destinationId,
+          ])}
+          {...props}
+          close={() => setOpen(false)}
+        />
+      )}
+    </>
+  );
+}
+
+function Picker({
+  listingId,
+  source,
+  title,
+  destinationId,
+  buyer,
+  initialDate,
+  guests,
+  kind,
+  close,
+}: Props & { close: () => void; key?: string }) {
+  const { t } = useLanguage();
+  const dining = kind === 'restaurant';
+  const flowers = kind === 'flowers';
+  const dialog = useRef<HTMLDialogElement>(null);
+  const today = destinationDay(destinationId);
+  const latest = new Date(Date.parse(today) + 730 * 86400000)
+    .toISOString()
+    .slice(0, 10);
+  const [date, setDate] = useState(
+    initialDate && initialDate >= today && initialDate <= latest
+      ? initialDate
+      : today,
+  );
+  const [reload, setReload] = useState(0);
+  const [data, setData] = useState<Availability>();
+  const [rows, setRows] = useState<Reservation[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [choice, setChoice] = useState<number>();
+  const [contact, setContact] = useState(buyer?.phone || buyer?.email || '');
+  const [quantity, setQuantity] = useState(
+    String(dining ? Math.max(1, guests || 1) : 1),
+  );
+  const [address, setAddress] = useState('');
+  const [notes, setNotes] = useState('');
+  const [message, setMessage] = useState('');
+  const [cancelId, setCancelId] = useState('');
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  const retry = useRef<{ key: string; id: string } | undefined>(undefined);
+  const chosen = data && choice !== undefined ? data.slots[choice] : undefined;
+  const valid =
+    chosen &&
+    Number.isSafeInteger(Number(quantity)) &&
+    Number(quantity) > 0 &&
+    Number(quantity) <= chosen.remaining &&
+    contact.trim().length >= 3 &&
+    contact.trim().length <= 150 &&
+    (!flowers || address.trim().length >= 3);
+  const resource = (id: string) =>
+    data?.resources.find((x) => x.id === id)?.name || id;
+  const refresh = () => {
+    setData(undefined);
+    setFailed(false);
+    setChoice(undefined);
+    setCancelId('');
+    setReload((v) => v + 1);
+  };
+  useEffect(() => {
+    const el = dialog.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  useEffect(() => {
+    let ignore = false;
+    const base = { listingId, source };
+    Promise.all([
+      slotCall<Availability>('read', { ...base, date }),
+      slotCall<{ reservations: Reservation[] }>('list', {
+        ...base,
+        mine: true,
+      }),
+    ])
+      .then(([schedule, history]) => {
+        if (ignore) return;
+        if (
+          !Array.isArray(schedule.resources) ||
+          !Array.isArray(schedule.slots) ||
+          !Array.isArray(history.reservations)
+        )
+          throw Error('Malformed response');
+        setData(schedule);
+        setRows(history.reservations);
+      })
+      .catch(() => {
+        if (!ignore) setFailed(true);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [listingId, source, date, reload]);
+  const submit = async (id?: string) => {
+    if (lock.current || !data || (!id && (!valid || !chosen))) return;
+    lock.current = true;
+    setBusy(true);
+    setMessage('');
+    try {
+      if (id) {
+        const result = await slotCall<Reservation>('cancel', { id });
+        if (result.status !== 'cancelled') throw Error('Unknown cancellation');
+        setMessage(t('Бронь отменена.', 'Reservation cancelled.'));
+      } else if (chosen) {
+        const payload = {
+          listingId,
+          source,
+          date,
+          resourceId: chosen.resourceId,
+          hour: chosen.hour,
+          quantity: Number(quantity),
+          version: data.version,
+          contact: contact.trim(),
+          ...(flowers ? { address: address.trim() } : {}),
+          ...(notes.trim() ? { notes: notes.trim() } : {}),
+        };
+        const key = JSON.stringify(payload);
+        if (retry.current?.key !== key)
+          retry.current = { key, id: crypto.randomUUID() };
+        const result = await slotCall<Reservation>('reserve', {
+          ...payload,
+          requestId: retry.current.id,
+        });
+        if (!result.id || result.status !== 'confirmed')
+          throw Error('Unknown reservation');
+        retry.current = undefined;
+        setMessage(
+          t(
+            'Время забронировано. Платёж не проводился.',
+            'Time reserved. No payment was made.',
+          ),
+        );
+        setAddress('');
+        setNotes('');
+      }
+    } catch (err) {
+      const status = (err as { status?: number })?.status;
+      setMessage(
+        status === 409
+          ? t(
+              'Условия изменились. Проверьте расписание и свои брони.',
+              'Availability changed. Check your reservations and the schedule.',
+            )
+          : status === 400
+            ? t(
+                'Проверьте дату, количество и контактные данные.',
+                'Check date, quantity and contact details.',
+              )
+            : t(
+                'Результат не подтверждён. Сначала проверьте свои брони.',
+                'Status unknown. Check your reservations before retrying.',
+              ),
+      );
+    } finally {
+      refresh();
+      lock.current = false;
+      setBusy(false);
+    }
+  };
+  return (
+    <dialog
+      ref={dialog}
+      aria-label={title}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!lock.current) close();
+      }}
+      className="m-auto w-[94vw] max-w-md max-h-[90dvh] rounded-2xl p-4 text-sm text-slate-900 space-y-3 overflow-auto backdrop:bg-black/50"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="font-semibold break-words min-w-0">{title}</h3>
+        <button
+          type="button"
+          disabled={busy}
+          className="min-h-11 px-2 underline"
+          onClick={close}
+        >
+          {t('Закрыть', 'Close')}
+        </button>
+      </div>
+      <p className="text-xs">
+        {t(
+          'Бронируется только время на один час. Стоимость и оплату согласуйте с поставщиком. Обычная заявка не резервирует время.',
+          'Reserve one hour only. Agree price and payment with the provider. A standard request does not hold a time slot.',
+        )}
+      </p>
+      {message && (
+        <p role="status" className="p-3 bg-amber-50 rounded-xl">
+          {message}
+        </p>
+      )}
+      <fieldset disabled={busy} className="space-y-3 min-w-0">
+        <div className="flex items-end gap-2">
+          <label className="flex-1 min-w-0">
+            {t('Дата', 'Date')} · {data?.zone}
+            <input
+              type="date"
+              className={field}
+              value={date}
+              min={today}
+              max={latest}
+              onChange={(e) => {
+                if (
+                  !e.target.value ||
+                  e.target.value < today ||
+                  e.target.value > latest
+                )
+                  return;
+                setDate(e.target.value);
+                setMessage('');
+                refresh();
+              }}
+            />
+          </label>
+          <button
+            type="button"
+            className="min-h-11 underline"
+            onClick={refresh}
+          >
+            {t('Обновить', 'Refresh')}
+          </button>
+        </div>
+        {failed ? (
+          <p role="alert">
+            {t(
+              'Не удалось загрузить расписание. Повторите попытку.',
+              'Could not load the schedule. Try again.',
+            )}
+          </p>
+        ) : !data ? (
+          <p role="status">{t('Загрузка…', 'Loading…')}</p>
+        ) : (
+          <>
+            <h4 className="font-semibold">
+              {t(
+                'Мои брони по этому предложению',
+                'My reservations for this offer',
+              )}
+            </h4>
+            {!rows.length && (
+              <p>{t('Броней пока нет.', 'No reservations yet.')}</p>
+            )}
+            {rows.map((row) => (
+              <div
+                key={row.id}
+                className="p-2 bg-slate-50 rounded-xl break-words"
+              >
+                {row.date} · {clock(row.hour)} ·{' '}
+                {row.resourceName || resource(row.resourceId)} × {row.quantity}
+                {row.status === 'cancelled' ? (
+                  <p>{t('Отменено', 'Cancelled')}</p>
+                ) : (
+                  <>
+                    <p className="text-teal-800">
+                      {t('Подтверждено', 'Confirmed')}
+                    </p>
+                    {row.date < today ||
+                    (row.date === today &&
+                      row.hour <=
+                        Number(
+                          new Intl.DateTimeFormat('en-GB', {
+                            timeZone: data.zone,
+                            hour: '2-digit',
+                            hourCycle: 'h23',
+                          }).format(new Date()),
+                        )) ? null : cancelId === row.id ? (
+                      <div className="flex flex-wrap gap-4">
+                        <button
+                          type="button"
+                          className="min-h-11 text-red-800"
+                          onClick={() => void submit(row.id)}
+                        >
+                          {t('Да, отменить бронь', 'Yes, cancel reservation')}
+                        </button>
+                        <button
+                          type="button"
+                          className="min-h-11"
+                          onClick={() => setCancelId('')}
+                        >
+                          {t('Сохранить', 'Keep')}
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        className="min-h-11 underline"
+                        onClick={() => setCancelId(row.id)}
+                      >
+                        {t('Отменить бронь', 'Cancel reservation')}
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            ))}
+            {!data.resources.length ? (
+              <p>
+                {t(
+                  'Расписание пока не опубликовано. Отправьте обычную заявку.',
+                  'No published schedule yet. Send a standard request.',
+                )}
+              </p>
+            ) : !data.slots.some((s) => s.remaining > 0) ? (
+              <p>
+                {t(
+                  'Нет свободного времени. Выберите другую дату.',
+                  'No openings. Pick another date.',
+                )}
+              </p>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 gap-2">
+                  {data.slots.map(
+                    (s, i) =>
+                      s.remaining > 0 && (
+                        <button
+                          type="button"
+                          key={i}
+                          aria-pressed={choice === i}
+                          onClick={() => setChoice(i)}
+                          className="min-h-11 border rounded-xl p-2 break-words aria-pressed:bg-teal-900 aria-pressed:text-white"
+                        >
+                          {resource(s.resourceId)} · {clock(s.hour)} ·{' '}
+                          {t('до', 'up to')} {s.remaining}
+                        </button>
+                      ),
+                  )}
+                </div>
+                {chosen && (
+                  <>
+                    <label className="block">
+                      {dining
+                        ? t('Гостей', 'Guests')
+                        : t('Количество', 'Quantity')}{' '}
+                      (1–{chosen.remaining})
+                      <input
+                        className={field}
+                        min={1}
+                        max={chosen.remaining}
+                        type="number"
+                        value={quantity}
+                        onChange={(e) => setQuantity(e.target.value)}
+                      />
+                    </label>
+                    <label className="block">
+                      {t(
+                        'Телефон или email для поставщика',
+                        'Phone or email for the supplier',
+                      )}
+                      <input
+                        className={field}
+                        maxLength={150}
+                        value={contact}
+                        onChange={(e) => setContact(e.target.value)}
+                      />
+                    </label>
+                    {flowers && (
+                      <label className="block">
+                        {t('Адрес доставки', 'Delivery address')}
+                        <input
+                          className={field}
+                          maxLength={300}
+                          value={address}
+                          onChange={(e) => setAddress(e.target.value)}
+                        />
+                      </label>
+                    )}
+                    <label className="block">
+                      {flowers
+                        ? t(
+                            'Текст открытки и пожелания',
+                            'Gift card and requests',
+                          )
+                        : t('Пожелания', 'Requests')}
+                      <textarea
+                        className={field}
+                        maxLength={500}
+                        value={notes}
+                        onChange={(e) => setNotes(e.target.value)}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      disabled={!valid}
+                      className="w-full min-h-11 rounded-xl bg-teal-900 text-white disabled:opacity-50"
+                      onClick={() => void submit()}
+                    >
+                      {t('Забронировать время', 'Reserve time')} ·{' '}
+                      {clock(chosen.hour)}
+                    </button>
+                  </>
+                )}
+              </>
+            )}
+          </>
+        )}
+      </fieldset>
+    </dialog>
+  );
+}
