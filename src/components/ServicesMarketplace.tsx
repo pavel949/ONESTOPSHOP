@@ -1,3 +1,4 @@
+import {BangGuide,AddressPresets,guideEnabled} from './BangGuide';
 import { DeliveryPointLink } from './DeliveryPointLink';
 import DeliveryPointPicker from './DeliveryPointPicker';
 import type { DeliveryPoint } from '../domain/deliveryPoint';
@@ -908,7 +909,7 @@ export default function ServicesMarketplace({
           <MarketTree scope="services" paths={paths} roots={primaryServices.filter(r=>paths.some(p=>p[0].id===r.id))} trail={browse.trail} choose={trail=>{
             browse.choose(trail);setCarCapacityFilter('all');
           }}/>
-          <MobileFilters quick={browse.quick}
+          <MobileFilters quick={browse.quick} inventoryLabel={guideEnabled&&destinationId==='phuket'&&selectedCategory==='flowers'}
             activeCount={browse.count+[sortBy!=='featured', teamFilter !== 'all', billingFilter !== 'all',
               carCapacityFilter !== 'all'].filter(Boolean).length}
             resultCount={filteredOfferings.length + filteredProviders.length + (showCarsSection ? scopedCars.length : 0)}
@@ -1002,6 +1003,7 @@ export default function ServicesMarketplace({
           </div>
 
           </MobileFilters>
+          {selectedCategory==='flowers'&&!browse.count&&teamFilter==='all'&&billingFilter==='all'&&<BangGuide destinationId={destinationId} section="flowers" query={searchQuery}/>}
           </>
           {browse.options}
           <Picks service rows={[...filteredOfferings,...filteredProviders,...(showCarsSection?scopedCars:[])]} ids={browse.ids} reviews={reviews}/>
@@ -1165,7 +1167,7 @@ export default function ServicesMarketplace({
               </div>
             )}
 
-            {(hasInventory||browse.count>0) && filteredProviders.length === 0 &&
+            {!(guideEnabled&&destinationId==='phuket'&&selectedCategory==='flowers'&&!hasActiveFilters) && (hasInventory||browse.count>0) && filteredProviders.length === 0 &&
             filteredOfferings.length === 0 &&
             !(showCarsSection && scopedCars.length > 0) ? (
               <div className="bg-white border border-dashed border-[#14171A]/[0.15] rounded-2xl p-10 text-center space-y-3">
@@ -1624,6 +1626,7 @@ export default function ServicesMarketplace({
                     <label className="text-xs font-medium text-[#5E666E] block mb-1">
                       {kind==='vehicle'?t('Место получения','Pickup location'):kind==='flowers'?t('Адрес доставки','Delivery address'):t('Адрес оказания услуги', 'Service address')}
                     </label>
+                    <AddressPresets destinationId={destinationId} onChoose={(address,point)=>{setServiceAddress(address);setDeliveryPoint(point)}}/>
                     <GooglePlacesSearchInput
                       destinationId={destinationId}
                       value={serviceAddress}

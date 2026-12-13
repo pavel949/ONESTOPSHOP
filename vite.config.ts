@@ -1,5 +1,5 @@
 import { gzipSync } from 'node:zlib';
-import { writeFileSync } from 'node:fs';
+import { cpSync, writeFileSync } from 'node:fs';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
@@ -12,6 +12,10 @@ export default defineConfig(() => {
       apply: 'build',
       writeBundle(options, bundle) {
         if (!options.dir) return;
+        // Supplier media is available locally. Exclude it from normal release builds.
+        if (process.env.VITE_BANG_TAO_PREVIEW === 'true') {
+          cpSync('bang', path.join(options.dir, 'bang'), {recursive:true});
+        }
         for (const [name, asset] of Object.entries(bundle)) {
           if (!/^assets\/[^/]+\.(js|css)$/.test(name)) continue;
           const content = asset.type === 'chunk' ? asset.code : asset.source;

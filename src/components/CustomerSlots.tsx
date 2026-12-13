@@ -1,3 +1,4 @@
+import {AddressPresets} from './BangGuide';
 import DeliveryPointPicker from './DeliveryPointPicker';
 import {DeliveryPointLink} from './DeliveryPointLink';
 import type {DeliveryPoint} from '../domain/deliveryPoint';
@@ -435,13 +436,14 @@ function Picker({
                       />
                     </label>
                     {!dining && <>
+                      <AddressPresets destinationId={destinationId} onChoose={(address,point)=>{setAddress(address);setPoint(point)}}/>
                       <label className="block">
                         {flowers ? t('Адрес доставки', 'Delivery address') : t('Адрес оказания услуги','Service address')}
                         <input
                           className={field}
                           maxLength={300}
                           value={address}
-                          onChange={(e) => setAddress(e.target.value)}
+                          onChange={(e) => {setAddress(e.target.value);setPoint(undefined)}}
                         />
                       </label>
                       {flowers && <p>{t('Укажите адрес или точку на карте.', 'Enter an address or choose a map pin.')}</p>}

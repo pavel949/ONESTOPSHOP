@@ -3,6 +3,7 @@ import { SlidersHorizontal } from 'lucide-react';
 import { useLanguage } from '../i18n';
 
 type Props = {
+  inventoryLabel?:boolean;
   quick?:ReactNode;
   activeCount: number;
   resultCount: number;
@@ -10,7 +11,7 @@ type Props = {
   children: ReactNode;
 };
 
-export function MobileFilters({ activeCount, resultCount, onClear, quick, children }: Props) {
+export function MobileFilters({ activeCount, resultCount, onClear, quick, inventoryLabel, children }: Props) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const id = useId();
@@ -36,7 +37,7 @@ export function MobileFilters({ activeCount, resultCount, onClear, quick, childr
             trigger.current?.focus();
           }}>{t('Сбросить всё', 'Reset all')}</button>
         )}
-        <span role="status" className="ml-auto">{t('Найдено', 'Results')}: {resultCount}</span>
+        <span role="status" className="ml-auto">{inventoryLabel?t('Для заказа','Bookable'):t('Найдено', 'Results')}: {resultCount}</span>
       </div>
       <div id={id} className={open ? 'space-y-3' : 'hidden md:block md:space-y-3'}
         onKeyDown={event => {

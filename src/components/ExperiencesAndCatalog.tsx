@@ -1,3 +1,4 @@
+import {BangGuide,AddressPresets,guideEnabled} from './BangGuide';
 import DeliveryPointPicker from './DeliveryPointPicker';
 import type { DeliveryPoint } from '../domain/deliveryPoint';
 import CustomerSlots from './CustomerSlots';
@@ -711,7 +712,7 @@ export default function ExperiencesAndCatalog({
         if(trail[0]==='sea_programs')setIncludeFleet(true);
       }}/>}
       {(dateFilter||minGuests>0)&&<p className="md:hidden text-sm font-semibold text-teal-900">{[dateFilter,minGuests>0?t('Гости','Guests')+' · '+minGuests:''].filter(Boolean).join(' · ')}</p>}
-      <MobileFilters quick={browse.quick}
+      <MobileFilters quick={browse.quick} inventoryLabel={guideEnabled&&destinationId==='phuket'&&restaurantNiche}
         activeCount={activeCriteria}
         resultCount={filteredOfferings.length + (showChartersSection ? scopedCharters.length : 0)}
         onClear={()=>resetAllFilters(false)}
@@ -850,6 +851,7 @@ export default function ExperiencesAndCatalog({
       </div>
 
       </MobileFilters>
+          {restaurantNiche&&activeCriteria===Number(!!searchQuery.trim())&&<BangGuide destinationId={destinationId} section="dining" query={searchQuery}/>}
       {browse.options}
       <Picks rows={[...filteredOfferings,...(showChartersSection?scopedCharters:[])]} ids={browse.ids} reviews={reviews}/>
       {canPublish && (
@@ -880,7 +882,7 @@ export default function ExperiencesAndCatalog({
       ) : (scopedOfferings.length>0||localYachts.length>0||hasActiveFilters) && filteredOfferings.length === 0 && !(showChartersSection && scopedCharters.length > 0) && (
         <div className="bg-white border border-dashed border-[#14171A]/[0.15] rounded-2xl p-10 text-center space-y-3">
           <p className="text-sm font-semibold text-[#14171A]">
-            {emptyNiche?t('В этом разделе пока нет опубликованных предложений.','There are no published listings in this section yet.'):t(
+            {restaurantNiche&&guideEnabled&&destinationId==='phuket'?t('Бронирование через платформу пока недоступно.','On-platform booking is not available yet.'):emptyNiche?t('В этом разделе пока нет опубликованных предложений.','There are no published listings in this section yet.'):t(
               `В локации ${destinationName} по этим фильтрам ничего не нашлось. Попробуйте их ослабить.`,
               `No curated experiences matched those filters in ${destinationName}.`
             )}
@@ -1360,6 +1362,7 @@ export default function ExperiencesAndCatalog({
                         <label className="text-[#5E666E] font-medium block mb-1">
                           {t('Откуда забрать (отель, вилла, адрес)', 'Pickup hotel, villa or address')}
                         </label>
+                        <AddressPresets destinationId={destinationId} onChoose={(address,point)=>{setPickupAddress(address);setDeliveryPoint(point)}}/>
                         <GooglePlacesSearchInput
                           destinationId={destinationId}
                           value={pickupAddress}

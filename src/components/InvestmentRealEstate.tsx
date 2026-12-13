@@ -1,3 +1,4 @@
+import {BangGuide} from './BangGuide';
 import {PropertyMenu} from './Shelf';
 import { saleProject } from '../domain/market';
 import {
@@ -787,6 +788,7 @@ export default function InvestmentRealEstate({
             </div>
           </div>
 
+          {['all','new_builds'].includes(activeSection)&&!criteriaActive&&selectedDeveloperFilter==='All'&&effectiveSelectedArea==='All'&&<BangGuide destinationId={destinationId} section="homes" query={searchIdOrTitle}/>}
           {filteredProperties.length === 0 ? (
             <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-10 text-center space-y-3">
               <p className="text-sm font-semibold text-[#14171A]">

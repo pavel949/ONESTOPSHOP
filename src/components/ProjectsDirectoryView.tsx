@@ -1,3 +1,4 @@
+import {BangGuide} from './BangGuide';
 import React, { useMemo, useState } from 'react';
 import {
   Building2,
@@ -638,6 +639,8 @@ export default function ProjectsDirectoryView({
         </span>
       </div>
 
+      {districtFilter==='all' && classFilter==='all' && dealFilter==='all' && minBeds==='any' && !maxMonthlyUsd && !petFriendlyOnly && !walkToBeachOnly && !hasVideoOnly &&
+        <BangGuide destinationId={destinationId} section="homes" query={query}/>}
       {/* Empty State */}
       {filteredProjects.length === 0 ? (
         <div className="bg-white border border-dashed border-[#14171A]/[0.15] rounded-2xl p-12 text-center space-y-3">

@@ -1,3 +1,4 @@
+import {AddressPresets} from './BangGuide';
 import DeliveryPointPicker from './DeliveryPointPicker';
 import type { DeliveryPoint } from '../domain/deliveryPoint';
 import SupplierPreferences from './SupplierPreferences';
@@ -204,9 +205,10 @@ export function DirectServiceOrderForm({ destinationId, kind='service', selectio
                 className="mt-1 block w-full rounded-xl border border-gray-300 p-3"
               />
             </label>
+            <AddressPresets destinationId={destinationId} onChoose={(address,point)=>{setAddress(address);setPoint(point)}}/>
             <label className="block">
               {kind==='flowers'?t('Адрес доставки','Delivery address'):kind==='vehicle'?t('Место получения','Pickup location'):t('Адрес оказания услуги','Service address')}
-              <input type="text" maxLength={250} value={address} onChange={e=>setAddress(e.target.value)} className="mt-1 block w-full rounded-xl border border-gray-300 p-3"/>
+              <input type="text" maxLength={250} value={address} onChange={e=>{setAddress(e.target.value);setPoint(undefined)}} className="mt-1 block w-full rounded-xl border border-gray-300 p-3"/>
             </label>
             {kind==='flowers'&&<p>{t('Укажите адрес или точку на карте.', 'Enter an address or choose a map pin.')}</p>}
             {address.trim() && address.trim().length < 3 && <p role="alert">{t('Уточните адрес (минимум 3 символа).','Enter at least 3 characters for the address.')}</p>}
