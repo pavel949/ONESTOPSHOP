@@ -1,3 +1,4 @@
+import { profilePhone } from '../domain/profilePhone';
 import {attribution} from '../domain/attribution';
 import { isDeliveryPoint, type DeliveryPoint } from '../domain/deliveryPoint';
 import {rentalProblem} from '../domain/rentalGuard';
@@ -1630,6 +1631,8 @@ export async function updateUserIdentityProfile(
     preferredLanguages: string[];
   }
 ): Promise<void> {
+  const phone = profilePhone(fields.phone);
+  if (phone === null) throw new Error('Invalid international phone number');
   const cleanUid = sanitizeId(uid);
   try {
     const batch = writeBatch(db);
@@ -1640,7 +1643,7 @@ export async function updateUserIdentityProfile(
     batch.update(doc(db, 'users', cleanUid, 'private', 'profile'), {
       name: clampStr(fields.name, 120, 'Member'),
       email: clampStr(fields.email, 160, 'member@example.com'),
-      phone: clampStr(fields.phone, 40),
+      phone,
       nationality: clampStr(fields.nationality, 80),
       preferredLanguages: fields.preferredLanguages.slice(0, 10).map((l) => clampStr(l, 40)),
       updatedAt: serverTimestamp(),

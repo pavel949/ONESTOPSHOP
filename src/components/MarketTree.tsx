@@ -1,3 +1,5 @@
+import {AccountShelf} from './AccountShelf';
+import {useContext} from 'react';
 import {photoFor} from '../data/photos';
 import {CategoryArt} from './CategoryArt';
 import {useShelf} from './Shelf';
@@ -21,27 +23,21 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
   const [near,setNear]=useState('');
   const [panel,show]=useState('');
   const [only,filter]=useState(false);
-  const [cache,save]=useState<{scope:string;ids:string[]}>({scope:'',ids:[]});
-  const [warning,warn]=useState(false);
+  const shelf=useContext(AccountShelf);
+  const kind=service?'services':'experiences';
+  const ids=shelf.items[kind];
+  const toggle=(key:string)=>shelf.toggle(kind,key);
+  const warning=shelf.warning;
   const [locks,receive]=useState<{date:string;busy:Set<string>|null}>();
   useEffect(()=>{
     if(service && date)return watchResourcesLockedOn(date,busy=>receive({date,busy}));
   },[service,date]);
   useEffect(()=>{
-    try{
-      const ids=JSON.parse(localStorage.getItem(scope)||'[]');
-      save({scope,ids:Array.isArray(ids)?ids.filter(id=>typeof id==='string'):[]});
-    }catch{warn(true)}
     filter(false);choose([]);setNear('');setLimit('');show('');
   },[scope]);
-  const ids=cache.scope===scope?cache.ids:[];
+
   const areas=[...new Set(rows.map(r=>r.area?.trim()).filter(Boolean))].sort();
   useEffect(()=>{if(near&&!areas.includes(near))setNear('')},[areas,near]);
-  function toggle(key:string){
-    const next=ids.includes(key)?ids.filter(k=>key!==k):[...ids,key];
-    save({scope,ids:next});
-    try{localStorage.setItem(scope,JSON.stringify(next))}catch{warn(true)}
-  }
   function matches(row:Listing,path:Path){
     return under(path,trail) && (!only||ids.includes(keyOf(row))) && (!near||near===row.area?.trim()) &&
       (!limit||price(row)*rate<=Number(limit)+1e-8) && (!service||!date||(locks?.date===date && !!locks.busy && !locks.busy.has(inventoryResourceId(row.id))));

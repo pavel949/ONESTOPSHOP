@@ -424,6 +424,10 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function validProfilePhone(phone) {
+      return phone == '' || phone.matches('^[+][1-9][0-9]{7,14}$');
+    }
+
     function isValidUserPrivateProfile(data) {
       return data.keys().hasAll([
           'id', 'userId', 'name', 'email', 'phone', 'nationality',
@@ -2051,6 +2055,15 @@ service cloud.firestore {
     }
 
     // 5. Users & Split Private PII Collections
+    match /users/{userId}/favorites/{region} {
+      allow get: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidId(region)
+        && incoming().keys().hasOnly(['homes', 'services', 'experiences'])
+        && incoming().get('homes', []) is list && incoming().get('homes', []).size() <= 500
+        && incoming().get('services', []) is list && incoming().get('services', []).size() <= 500
+        && incoming().get('experiences', []) is list && incoming().get('experiences', []).size() <= 500;
+    }
+
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
       allow list: if isAdmin();
@@ -2079,6 +2092,7 @@ service cloud.firestore {
         allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
         allow list: if isAdmin() || (isOwner(userId) && resource.data.userId == request.auth.uid);
         allow create: if isValidId(userId) && isValidId(docId) && isOwner(userId) && isValidUserPrivateProfile(incoming())
+          && validProfilePhone(incoming().phone)
           && incoming().userId == userId
           && incoming().id == docId
           && (isValidPublicRole(incoming().currentRole) || isAdmin())
@@ -2087,6 +2101,7 @@ service cloud.firestore {
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
         allow update: if isValidId(userId) && isValidId(docId) && isValidUserPrivateProfile(incoming())
+          && (incoming().phone == existing().phone || validProfilePhone(incoming().phone))
           && incoming().id == existing().id
           && incoming().userId == existing().userId
           && incoming().createdAt == existing().createdAt

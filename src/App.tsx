@@ -1,3 +1,5 @@
+import {AccountShelf,useAccountShelf} from './components/AccountShelf';
+import {phuketServices} from './data/phuketServices';
 import { projectForMarket } from './domain/projectInventory';
 import type { DeliveryPoint } from './domain/deliveryPoint';
 import {GuideContact} from './components/GuideContact';
@@ -491,32 +493,6 @@ function AppContent() {
   const [charterBookingLoading, setCharterBookingLoading] = useState<string | null>(null);
   const [serviceLoading, setServiceLoading] = useState(false);
 
-  const [savedPropertyIds, setSavedPropertyIds] = useState<string[]>(() => {
-    if (typeof window === 'undefined') return [];
-    try {
-      const raw = window.localStorage.getItem('osa_saved_homes');
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  });
-
-  const handleToggleSaveProperty = useCallback((propertyId: string) => {
-    setSavedPropertyIds((prev) => {
-      const exists = prev.includes(propertyId);
-      const next = exists ? prev.filter((id) => id !== propertyId) : [...prev, propertyId];
-      if (typeof window !== 'undefined') {
-        try {
-          window.localStorage.setItem('osa_saved_homes', JSON.stringify(next));
-        } catch {
-          // ignore storage quota errors
-        }
-      }
-      return next;
-    });
-  }, []);
-
   const isAuthenticated = Boolean(firebaseUser && firebaseUser.emailVerified);
   const canPublish =
     isAdmin || Boolean(profile?.activeRoles?.some((r) => r === 'owner' || r === 'provider'));
@@ -526,6 +502,10 @@ function AppContent() {
   const [queueReady, setQueueReady] = useState(false);
   const [queueRetry, setQueueRetry] = useState(0);
   const liveUid = isAuthenticated ? firebaseUser!.uid : null;
+
+  const shelf=useAccountShelf(liveUid,activeDestinationId);
+  const savedPropertyIds=shelf.items.homes;
+  const handleToggleSaveProperty=(id:string)=>shelf.toggle('homes',id);
 
   // Live updates: statuses, replies and payments appear without a reload.
   useEffect(() => {
@@ -1515,6 +1495,7 @@ function AppContent() {
   };
 
   const handleCreateEnquiry = async (params: {
+    onCreated?: (id:string)=>void;
     enquiryType: EnquiryType;
     subjectTitle: string;
     propertyId?: string;
@@ -1539,14 +1520,16 @@ function AppContent() {
       throw new Error(t('Чтобы отправить заявку, войдите в аккаунт и подтвердите адрес электронной почты.', 'Enquiry not sent. Sign in, verify your email and submit again.'));
     }
     const current = profile?.userId === firebaseUser.uid ? profile : null;
-    await createCustomerEnquiry({
-      ...params,
+    const {onCreated,...details}=params;
+    const enquiryId=await createCustomerEnquiry({
+      ...details,
       userId: firebaseUser.uid,
       destinationId: activeDestinationId,
       clientName: params.clientName || current?.name || firebaseUser.displayName || 'Guest',
       clientEmail: params.clientEmail || current?.email || firebaseUser.email || '',
       clientPhone: params.clientPhone || current?.phone || '',
     });
+    onCreated?.(enquiryId);
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
 
@@ -1880,6 +1863,7 @@ function AppContent() {
     params.set('lang', lang);
     params.set('role', activeRole);
     params.set('tab', activeTab);
+    if(activeTab!=='crm-profile'){params.delete('section');params.delete('thread')}
     if (activeTab === 'services' && serviceCategoryFilter !== 'All') {
       params.set('svc', serviceCategoryFilter);
     } else {
@@ -2761,12 +2745,13 @@ function AppContent() {
         )}
 
         {/* MAIN VIEWPORT */}
-        <GuideContact.Provider value={{authenticated:isAuthenticated,signIn:handleSignIn,send:handleCreateEnquiry,
+        <AccountShelf.Provider value={shelf}><GuideContact.Provider value={{authenticated:isAuthenticated,signIn:handleSignIn,send:handleCreateEnquiry,
           linkedProject: id => {
             const link = guideLinks[id];
             return link && market.projects.some(p=>p.id===link.propertyId) ? link : undefined;
           },
           openProject: pid => {setActiveTab('stays');setRealEstateView('projects');setActiveProjectId(pid);window.scrollTo(0,0);}}}><ShelfProvider><main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 py-3 md:py-9 w-full">
+          {shelf.warning && (activeTab==="crm-profile" || activeTab==="stays") && <p role="alert">{t("Не удалось сохранить избранное. Проверьте подключение и обновите страницу.","Could not save favorites. Check your connection and reload.")}</p>}
           {activeDestinationId==='phuket' && reading &&
             <Suspense fallback={<p>Загружаем гиды…</p>}>
               <IslandLibrary key={JSON.stringify([liveUid,reading])} uid={liveUid} editor={!reading} login={handleSignIn} close={()=>{
@@ -3190,9 +3175,18 @@ function AppContent() {
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16 }}
                 >
-                    {liveUid&&!isAdmin&&<Suspense fallback={null}><OperatorTasks admin={false} uid={liveUid} destination={activeDestinationId}/><EmployeeDesk uid={liveUid}/></Suspense>}
-                  {profile ? (
-                    <CrmProfileHub
+                  {liveUid && profile?.userId===liveUid ? (
+                    <CrmProfileHub key={JSON.stringify([liveUid,activeDestinationId])}
+                      staffTools={!isAdmin&&<Suspense fallback={null}><OperatorTasks admin={false} uid={liveUid} destination={activeDestinationId}/><EmployeeDesk uid={liveUid}/></Suspense>}
+                      otherSaved={(['services','experiences'] as const).flatMap(kind=>shelf.items[kind].map(id=>{
+                        const service=kind==='services';
+                        const ref=service && activeDestinationId==='phuket'?phuketServices.find(r=>r.id===id):undefined;
+                        const title=ref?t(ref.ru,ref.en):
+                          (service?market.services:market.tours).find(r=>'offer-'+r.id===id)?.title ??
+                          (service?market.cars:market.yachts).find(r=>'fleet-'+r.id===id)?.title ??
+                          (service?market.providers.find(r=>'provider-'+r.id===id)?.name:undefined);
+                        return {kind,id,title,remove:()=>shelf.toggle(kind,id)};
+                      }))}
                       profile={profile}
                       activeRole={activeRole}
                       isAdmin={isAdmin}
@@ -3401,7 +3395,7 @@ function AppContent() {
               <GeoKnowledgeSection destination={activeDestination} />
             )}
           </div>
-        </main></ShelfProvider></GuideContact.Provider>
+        </main></ShelfProvider></GuideContact.Provider></AccountShelf.Provider>
 
         <SettlementBanner onOpenHub={() => setActiveTab('crm-profile')} />
 

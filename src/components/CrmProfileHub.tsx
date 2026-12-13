@@ -1,3 +1,4 @@
+import { profilePhone } from '../domain/profilePhone';
 import { purchaseNotes } from '../domain/purchaseNotes';
 import { DeliveryPointLink } from './DeliveryPointLink';
 import {stayRange} from '../domain/realEstate';
@@ -80,6 +81,9 @@ interface QuickNavTarget {
 }
 
 interface CrmProfileHubProps {
+  staffTools?: React.ReactNode;
+  otherSaved?: {kind:'services'|'experiences'; id:string; title?:string; remove:()=>void}[];
+
   profile: UnifiedUserProfile;
   activeRole: PlatformRole;
   isAdmin: boolean;
@@ -182,6 +186,7 @@ const DISTRICT_CHOICES = [
 ];
 
 export default function CrmProfileHub({
+  staffTools,otherSaved=[],
   profile,
   activeRole,
   isAdmin,
@@ -218,7 +223,21 @@ export default function CrmProfileHub({
   const { currency, formatPrice, setCurrency } = useCurrency();
   const { t, lang } = useLanguage();
   const availableRails = usePaymentRails();
-  const [hubTab, setHubTab] = useState<'trips' | 'enquiries' | 'saved' | 'documents' | 'purchase'>('trips');
+  type Section='trips'|'enquiries'|'saved'|'documents'|'purchase';
+  const [selection,select] = useState<Section>(()=>{
+    const section=new URLSearchParams(window.location.search).get('section');
+    return section==='enquiries'||section==='documents'||section==='saved'||section==='purchase'?section:'trips';
+  });
+  const [threadId,focusThread]=useState(()=>new URLSearchParams(window.location.search).get('thread'));
+  function setHubTab(section:Section) {
+    const url=new URL(window.location.href);
+    url.searchParams.set('section',section);
+    url.searchParams.delete('thread');
+    window.history.replaceState(window.history.state,'',url);
+    focusThread(null);
+    select(section);
+  }
+
   const [isEditing, setIsEditing] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileFeedback, setProfileFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -273,6 +292,8 @@ export default function CrmProfileHub({
 
   const availableLanguages = ['English', 'Russian', 'Thai', 'Chinese', 'French', 'Japanese'];
 
+  const profilePhoneInput = React.useRef<HTMLInputElement>(null);
+  const [invalidPhone, markInvalidPhone] = useState(false);
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setProfileFeedback(null);
@@ -283,13 +304,23 @@ export default function CrmProfileHub({
       });
       return;
     }
+    if (!editForm.nationality.trim()) {
+      setProfileFeedback({ type: 'err', text: t('Укажите гражданство.', 'Enter your nationality.') });
+      return;
+    }
+    const phone = profilePhone(editForm.phone);
+    markInvalidPhone(phone === null);
+    if (phone === null) {
+      profilePhoneInput.current?.focus();
+      return;
+    }
     setSavingProfile(true);
     try {
       await onUpdateIdentity({
         ...editForm,
         name: editForm.name.trim(),
         email: editForm.email.trim(),
-        phone: editForm.phone.trim(),
+        phone,
         nationality: editForm.nationality.trim(),
       });
       setIsEditing(false);
@@ -421,6 +452,18 @@ export default function CrmProfileHub({
   const myTickets = serviceTickets.filter((tk) => tk.userId === profile.userId);
   const myInquiries = inquiries.filter((i) => i.userId === profile.userId);
   const myEnquiries = enquiries.filter((e) => e.userId === profile.userId);
+  const hubTab=selection==='purchase' && !myInquiries.length?'trips':selection;
+  const target=hubTab==='enquiries' && myEnquiries.some(e=>e.id===threadId)?threadId:null;
+  React.useEffect(()=>{
+    if(!target)return;
+    const timer=window.setTimeout(()=>{
+      const node=document.getElementById('thread-'+target);
+      if(node?.contains(document.activeElement))return;
+      node?.focus({preventScroll:true});
+      node?.scrollIntoView({block:'center',behavior:'instant'});
+    },300);
+    return ()=>window.clearTimeout(timer);
+  },[target]);
   const myInvoices = invoices.filter((inv) => inv.userId === profile.userId);
   const unpaidInvoicesCount = myInvoices.filter((inv) => inv.status === 'unpaid' && !inv.cancelledAt).length;
   const passportReady = Boolean(
@@ -500,15 +543,15 @@ export default function CrmProfileHub({
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[#14171A]/[0.08] pb-6">
         <div>
           <p className="text-xs font-semibold text-[#A57A22]">
-            {destinationName} · {t('Ваш профиль и документы', 'Unified identity & member center')}
+            {destinationName} · {t('Ваши поездки и услуги', 'Your trips and services')}
           </p>
           <h2 className="text-section text-[#14171A] mt-1">
             {t('Личный кабинет', 'My Abroad Hub')}
           </h2>
           <p className="text-sm text-[#5E666E] mt-1.5 max-w-2xl leading-relaxed">
             {t(
-              'Здесь можно проверить бронирования, оплатить счета и найти документы для поездки.',
-              'Unified account with multi-role switching, KYC document wallet, online invoice checkout, escrow protection, and arrival concierge tracking.'
+              'Проверяйте заказы и ответы команды, управляйте личными данными.',
+              'Check your orders and messages or update your profile.'
             )}
           </p>
         </div>
@@ -552,154 +595,29 @@ export default function CrmProfileHub({
         </div>
       </div>
 
-      <DirectDesk role="buyer" account={profile.userId} />
-      {/* Unified Identity, Multi-Role Switcher & KYC Status Strip */}
-      <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
-        <div className="flex flex-wrap items-center gap-4 text-xs">
-          <div className="flex items-center gap-2.5">
-            <ShieldCheck
-              className={`w-4 h-4 shrink-0 ${
-                profile.kycStatus === 'verified'
-                  ? 'text-[#157F56]'
-                  : profile.kycStatus === 'pending'
-                    ? 'text-[#A57A22]'
-                    : 'text-[#8A929A]'
-              }`}
-            />
-            <div>
-              <span className="text-[#5E666E] block">{t('Проверка документов', 'KYC Identity Status')}</span>
-              <span
-                className={`font-semibold ${
-                  profile.kycStatus === 'verified'
-                    ? 'text-[#157F56]'
-                    : profile.kycStatus === 'pending'
-                      ? 'text-[#A57A22]'
-                      : 'text-[#14171A]'
-                }`}
-              >
-                {profile.kycStatus === 'verified'
-                  ? t('Профиль подтверждён', 'Verified')
-                  : profile.kycStatus === 'pending'
-                    ? t('Документы на проверке', 'Documents In Review')
-                    : t('Загрузите паспорт, чтобы пройти проверку', 'Standard (Upload Passport)')}
-              </span>
-            </div>
-          </div>
-
-          <span className="hidden sm:inline text-[#14171A]/15">|</span>
-
-          <div>
-            <span className="text-[#5E666E] block">{t('Оплата', 'Payment')}</span>
-            <span className="text-[#14171A] font-medium">
-              {t('Способ оплаты указан в заказе', 'See the order for payment method')}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="text-[#5E666E] mr-1">{t('Роль:', 'Active role:')}</span>
-          {(profile.activeRoles.length > 0 ? profile.activeRoles : (['tourist'] as PlatformRole[])).map(
-            (r) => (
-              <button
-                key={r}
-                type="button"
-                onClick={() => onRoleSwitch(r)}
-                className={`px-2.5 py-1.5 rounded-lg font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                  activeRole === r
-                    ? 'bg-[#0F4C4C] text-white font-semibold'
-                    : 'bg-[#FAF8F4] hover:bg-[#F2EFE9] border border-[#14171A]/[0.1] text-[#14171A]'
-                }`}
-              >
-                {roleLabels[r] || r}
-              </button>
-            )
-          )}
-          <button
-            type="button"
-            onClick={() => setHubTab('documents')}
-            className="px-2.5 py-1.5 text-[#0F4C4C] font-semibold hover:underline cursor-pointer whitespace-nowrap"
-          >
-            {t('+ Роли и документы', '+ Manage Roles & KYC')}
-          </button>
-        </div>
-      </div>
-
-      {/* Live Actionable Readiness Banner (Unpaid Invoices or Missing KYC) */}
-      {(unpaidInvoicesCount > 0 || (!passportReady && (activeRole === 'expat' || activeRole === 'investor' || myBookings.some((b) => b.status !== 'cancelled')))) && (
-        <div className="bg-[#FFFDF8] border border-[#C89B3C]/40 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-          <div className="flex items-start gap-2.5">
-            <CreditCard className="w-4 h-4 text-[#A57A22] shrink-0 mt-0.5" />
-            <div className="space-y-0.5">
-              {unpaidInvoicesCount > 0 && (
-                <p className="font-semibold text-[#14171A]">
-                  {t(
-                    `Неоплаченных счетов: ${unpaidInvoicesCount}. Проверьте способ оплаты в заказе. Если уже оплатили, дождитесь подтверждения.`,
-                    `You have ${unpaidInvoicesCount} unpaid invoice(s). Check the payment method on your order. If you already paid, wait for confirmation.`
-                  )}
-                </p>
-              )}
-              {!passportReady && (
-                <p className="text-[#5E666E]">
-                  {t(
-                    'Для уведомления о проживании по форме TM30 или долгосрочного договора может понадобиться копия загранпаспорта. Загружайте её только по запросу.',
-                    'Upload your passport copy in the Document Wallet to fast-track TM30 visa registration and check-in.'
-                  )}
-                </p>
-              )}
-            </div>
-          </div>
-          {!passportReady && (
-            <button
-              type="button"
-              onClick={() => setHubTab('documents')}
-              className="px-3.5 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-xl cursor-pointer whitespace-nowrap shrink-0"
-            >
-              {t('Загрузить паспорт →', 'Upload Passport →')}
-            </button>
-          )}
-        </div>
-      )}
-
       {/* Hub Tab Navigation (Clean Segmented Bar — Zero Pill Clutter) */}
-      <div className="flex flex-wrap items-center gap-1 bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1 rounded-xl w-fit max-w-full">
+      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1 bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1 rounded-xl w-fit max-w-full">
         {[
           {
-            id: 'trips' as const,
-            label: t(
-              `Бронирования и услуги (${myBookings.length + myTickets.length})`,
-              `Trips, Stays & Services (${myBookings.length + myTickets.length})`
-            ),
+            id:'trips' as const,label:t('Заказы','Orders'),
           },
           {
-            id: 'enquiries' as const,
-            label: t(
-              `Вопросы и запросы (${myEnquiries.length})`,
-              `Enquiries & Questions (${myEnquiries.length})`
-            ),
+            id:'enquiries' as const,label:t('Сообщения','Messages')+' ('+myEnquiries.length+')',
           },
           ...(myInquiries.length > 0
             ? [{ id: 'purchase' as const, label: t('Моя покупка', 'My purchase') }]
             : []),
           {
-            id: 'saved' as const,
-            label: t(
-              `Избранное и заявки (${savedTotal + myInquiries.length})`,
-              `Saved Homes & Purchase Inquiries (${savedTotal + myInquiries.length})`
-            ),
+            id:'saved' as const,label:t('Избранное','Saved')+' ('+(savedTotal+otherSaved.length)+')',
           },
-          {
-            id: 'documents' as const,
-            label: t(
-              'Профиль и документы',
-              'Profile, Preferences, Visa & Documents'
-            ),
-          },
+          {id:'documents' as const,label:t('Профиль','Profile')},
         ].map((tab) => (
           <button
             key={tab.id}
             type="button"
+            aria-pressed={hubTab===tab.id}
             onClick={() => setHubTab(tab.id)}
-            className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+            className={`min-h-11 px-2 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
               hubTab === tab.id
                 ? 'bg-[#0F4C4C] text-white font-semibold shadow-xs'
                 : 'text-[#5E666E] hover:text-[#14171A]'
@@ -710,6 +628,11 @@ export default function CrmProfileHub({
         ))}
       </div>
 
+      {hubTab==='trips' && <>
+        {myEnquiries.some(e=>e.status==='replied') && <button type="button" className="min-h-11 text-teal-900 font-semibold underline" onClick={()=>setHubTab('enquiries')}>{t('Посмотреть ответы команды','View team replies')}</button>}
+        {unpaidInvoicesCount>0 && <p className="text-sm">{t('Счета к оплате','Unpaid invoices')} · {unpaidInvoicesCount}</p>}
+        <DirectDesk role="buyer" account={profile.userId} />
+      </>}
       {/* TAB 1: TRIPS, STAYS & SERVICES */}
       {hubTab === 'trips' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -1580,8 +1503,8 @@ export default function CrmProfileHub({
                         ];
                   return (
                     <div
-                      key={enq.id}
-                      className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4 space-y-2.5"
+                      key={enq.id} id={'thread-'+enq.id} tabIndex={-1}
+                      className={'min-w-0 [overflow-wrap:anywhere] '+(target===enq.id?'ring-2 ring-teal-700 ':'')+'bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4 space-y-2.5'}
                     >
                       {replyErrorId === enq.id && (
                         <p role="alert" className="text-red-700">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
@@ -1669,7 +1592,7 @@ export default function CrmProfileHub({
 
                       {onAppendEnquiryMessage && enq.status !== 'closed' && (
                         <div className="pt-2 border-t border-[#14171A]/[0.08] space-y-2">
-                          <div className="flex gap-2">
+                          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
                             <input
                               type="text"
                               maxLength={1000}
@@ -1681,8 +1604,8 @@ export default function CrmProfileHub({
                                   [enq.id]: e.target.value,
                                 })
                               }
-                              placeholder={t('Ответить консьержу', 'Add a follow-up message...')}
-                              className="flex-1 px-3 py-1.5 bg-white border border-[#14171A]/[0.14] rounded-lg text-[#14171A] outline-none focus:border-[#0F4C4C]"
+                              aria-label={t('Ваш ответ','Your reply')} placeholder={t('Ответить консьержу', 'Add a follow-up message...')}
+                              className="w-full min-w-0 min-h-11 text-base px-3 py-1.5 bg-white border border-[#14171A]/[0.14] rounded-lg text-[#14171A] outline-none focus:border-[#0F4C4C]"
                             />
                             <AttachToCaseButton
                               enquiryId={enq.id}
@@ -1708,7 +1631,7 @@ export default function CrmProfileHub({
                                   setSendingReplyEnqId(null);
                                 }
                               }}
-                              className="px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-lg inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                              className="col-span-2 justify-center min-h-11 text-sm px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-lg inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                             >
                               <Send className="w-3 h-3" />
                               <span>{t('Отправить', 'Send')}</span>
@@ -1749,11 +1672,72 @@ export default function CrmProfileHub({
         </div>
       )}
 
-      {hubTab === 'purchase' && <BuyerDealRoom onOpenProject={onOpenProject} />}
+      {hubTab === 'purchase' && <div className="space-y-6"><BuyerDealRoom onOpenProject={onOpenProject} />
+          {/* Active Property Acquisition Inquiries */}
+          <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-6 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
+            <div className="flex items-center justify-between">
+              <h3 className="text-card text-[#14171A] flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-[#0F4C4C]" />
+                <span>
+                  {t(
+                    `Заявки на покупку и просмотры (${myInquiries.length})`,
+                    `Property Viewing & Purchase Inquiries (${myInquiries.length})`
+                  )}
+                </span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => onNavigateAction?.({ tab: 'investments' })}
+                className="text-xs font-semibold text-[#0F4C4C] hover:underline cursor-pointer"
+              >
+                {t('Выбрать недвижимость', 'Browse properties')}
+              </button>
+            </div>
+            {myInquiries.length === 0 ? (
+              <p className="text-xs text-[#5E666E]">
+                {t(
+                  'У вас пока нет активных заявок на покупку недвижимости.',
+                  'No property purchase or developer viewing requests submitted yet.'
+                )}
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                {myInquiries.map((inq) => (
+                  <div
+                    key={inq.id}
+                    className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4 space-y-1.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-semibold text-sm text-[#14171A]">
+                        {inq.propertyTitle}
+                      </span>
+                      <span className="text-[#A57A22] font-semibold">
+                        {humanizeStatus(inq.status)}
+                      </span>
+                    </div>
+                    <p className="font-mono text-[#5E666E] tabular-nums">
+                      {t('Бюджет', 'Budget')} {formatPrice(inq.customBudget)}
+                    </p>
+                    {purchaseNotes(inq.notes) && <p className="text-[#5E666E] italic">{purchaseNotes(inq.notes)}</p>}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>}
 
       {/* TAB 3: SAVED HOMES & PURCHASE INQUIRIES */}
       {hubTab === 'saved' && (
         <div className="space-y-8">
+          {otherSaved.map(item=><div key={item.kind+item.id} className="rounded-xl bg-white p-4 border border-stone-200">
+            <p className="font-semibold break-words">{item.title||t('Предложение недоступно','Listing unavailable')}</p>
+            <div className="flex flex-wrap justify-between gap-2 text-sm">
+              <button type="button" className="min-h-11 text-teal-900 underline" onClick={()=>onNavigateAction?.({tab:item.kind})}>
+                {item.kind==='services'?t('Перейти к услугам','Browse services'):t('Перейти к впечатлениям','Browse experiences')}
+              </button>
+              <button type="button" className="min-h-11 underline" onClick={item.remove}>{t('Убрать из избранного','Remove from saved')}</button>
+            </div>
+          </div>)}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
@@ -1798,7 +1782,7 @@ export default function CrmProfileHub({
                       <div className="aspect-[4/3] relative bg-[#F2EFE9] overflow-hidden rounded-t-2xl">
                         <PropertyMedia
                           id={prop.id}
-                          imageSrc={prop.galleryImages?.[0]}
+                          photos={[...(Array.isArray(prop.galleryImages) ? prop.galleryImages : []), prop.image]}
                           title={prop.title}
                           area={prop.area}
                           destinationId={prop.destinationId}
@@ -1871,6 +1855,7 @@ export default function CrmProfileHub({
                       <div className="aspect-[4/3] relative bg-[#F2EFE9] overflow-hidden rounded-t-2xl">
                         <PropertyMedia
                           id={st.id}
+                          photos={[st.image]}
                           title={st.title}
                           area={st.area}
                           destinationId={st.destinationId}
@@ -1920,60 +1905,77 @@ export default function CrmProfileHub({
             )}
           </div>
 
-          {/* Active Property Acquisition Inquiries */}
-          <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-6 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
-            <div className="flex items-center justify-between">
-              <h3 className="text-card text-[#14171A] flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-[#0F4C4C]" />
-                <span>
-                  {t(
-                    `Заявки на покупку и просмотры (${myInquiries.length})`,
-                    `Property Viewing & Purchase Inquiries (${myInquiries.length})`
-                  )}
-                </span>
-              </h3>
-              <button
-                type="button"
-                onClick={() => onNavigateAction?.({ tab: 'investments' })}
-                className="text-xs font-semibold text-[#0F4C4C] hover:underline cursor-pointer"
-              >
-                {t('Выбрать недвижимость', 'Browse properties')}
-              </button>
-            </div>
-            {myInquiries.length === 0 ? (
-              <p className="text-xs text-[#5E666E]">
-                {t(
-                  'У вас пока нет активных заявок на покупку недвижимости.',
-                  'No property purchase or developer viewing requests submitted yet.'
-                )}
-              </p>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                {myInquiries.map((inq) => (
-                  <div
-                    key={inq.id}
-                    className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4 space-y-1.5"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="font-semibold text-sm text-[#14171A]">
-                        {inq.propertyTitle}
-                      </span>
-                      <span className="text-[#A57A22] font-semibold">
-                        {humanizeStatus(inq.status)}
-                      </span>
-                    </div>
-                    <p className="font-mono text-[#5E666E] tabular-nums">
-                      {t('Бюджет', 'Budget')} {formatPrice(inq.customBudget)}
-                    </p>
-                    {purchaseNotes(inq.notes) && <p className="text-[#5E666E] italic">{purchaseNotes(inq.notes)}</p>}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+
         </div>
       )}
 
+      {hubTab==='documents' && <>
+      {/* Unified Identity, Multi-Role Switcher & KYC Status Strip */}
+      <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
+        <div className="flex flex-wrap items-center gap-4 text-xs">
+          <div className="flex items-center gap-2.5">
+            <ShieldCheck
+              className={`w-4 h-4 shrink-0 ${
+                profile.kycStatus === 'verified'
+                  ? 'text-[#157F56]'
+                  : profile.kycStatus === 'pending'
+                    ? 'text-[#A57A22]'
+                    : 'text-[#8A929A]'
+              }`}
+            />
+            <div>
+              <span className="text-[#5E666E] block">{t('Проверка документов', 'KYC Identity Status')}</span>
+              <span
+                className={`font-semibold ${
+                  profile.kycStatus === 'verified'
+                    ? 'text-[#157F56]'
+                    : profile.kycStatus === 'pending'
+                      ? 'text-[#A57A22]'
+                      : 'text-[#14171A]'
+                }`}
+              >
+                {profile.kycStatus === 'verified'
+                  ? t('Профиль подтверждён', 'Verified')
+                  : profile.kycStatus === 'pending'
+                    ? t('Документы на проверке', 'Documents In Review')
+                    : t('Документы можно добавить по запросу', 'Add documents when requested')}
+              </span>
+            </div>
+          </div>
+
+          <span className="hidden sm:inline text-[#14171A]/15">|</span>
+
+          <div>
+            <span className="text-[#5E666E] block">{t('Оплата', 'Payment')}</span>
+            <span className="text-[#14171A] font-medium">
+              {t('Способ оплаты указан в заказе', 'See the order for payment method')}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="text-[#5E666E] mr-1">{t('Роль:', 'Active role:')}</span>
+          {(profile.activeRoles.length > 0 ? profile.activeRoles : (['tourist'] as PlatformRole[])).map(
+            (r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => onRoleSwitch(r)}
+                className={`px-2.5 py-1.5 rounded-lg font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  activeRole === r
+                    ? 'bg-[#0F4C4C] text-white font-semibold'
+                    : 'bg-[#FAF8F4] hover:bg-[#F2EFE9] border border-[#14171A]/[0.1] text-[#14171A]'
+                }`}
+              >
+                {roleLabels[r] || r}
+              </button>
+            )
+          )}
+        </div>
+      </div>
+
+      {staffTools}
+      </>}
       {/* TAB 4: VISA CHECKLIST, DOCUMENT WALLET & ACCOUNT */}
       {hubTab === 'documents' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -2025,7 +2027,7 @@ export default function CrmProfileHub({
 
               <div className="mt-5">
                 {profileFeedback && (
-                  <div
+                  <div role={profileFeedback.type === 'err' ? 'alert' : 'status'}
                     className={`mb-3 p-2.5 rounded-xl border text-xs flex items-center gap-2 ${
                       profileFeedback.type === 'ok'
                         ? 'bg-[#ECF7F2] border-[#157F56]/25 text-[#157F56]'
@@ -2045,6 +2047,7 @@ export default function CrmProfileHub({
                     type="button"
                     onClick={() => {
                       setProfileFeedback(null);
+                      markInvalidPhone(false);
                       setEditForm({
                         name: profile.name,
                         email: profile.email,
@@ -2066,54 +2069,58 @@ export default function CrmProfileHub({
                     className="bg-[#FAF8F4] p-4 rounded-xl border border-[#14171A]/[0.08] text-xs space-y-3 mt-3"
                   >
                     <div>
-                      <label className="text-[#5E666E] block mb-1">{t('Имя и фамилия', 'Full Name')}</label>
-                      <input
+                      <label htmlFor="contact-name" className="text-[#5E666E] block mb-1">{t('Имя и фамилия', 'Full Name')}</label>
+                      <input id="contact-name" name="name" maxLength={120} autoComplete="name"
                         type="text"
                         required
                         value={editForm.name}
                         onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                        className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.14] p-2 text-xs focus:border-[#0F4C4C] outline-none rounded-lg"
+                        className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.14] p-2 min-h-11 text-base focus:border-[#0F4C4C] outline-none rounded-lg"
                       />
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid gap-3 sm:grid-cols-2">
                       <div>
-                        <label className="text-[#5E666E] block mb-1">Email</label>
-                        <input
+                        <label htmlFor="contact-email" className="text-[#5E666E] block mb-1">Email</label>
+                        <input id="contact-email" name="email" maxLength={160} autoComplete="email"
                           type="email"
                           required
                           value={editForm.email}
                           onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-                          className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.14] p-2 text-xs focus:border-[#0F4C4C] outline-none rounded-lg"
+                          className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.14] p-2 min-h-11 text-base focus:border-[#0F4C4C] outline-none rounded-lg"
                         />
                       </div>
                       <div>
-                        <label className="text-[#5E666E] block mb-1">{t('Гражданство', 'Nationality')}</label>
-                        <input
+                        <label htmlFor="contact-nationality" className="text-[#5E666E] block mb-1">{t('Гражданство', 'Nationality')}</label>
+                        <input id="contact-nationality" name="nationality" maxLength={80} aria-describedby="nationality-hint"
                           type="text"
                           required
                           value={editForm.nationality}
                           onChange={(e) => setEditForm({ ...editForm, nationality: e.target.value })}
-                          className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.14] p-2 text-xs focus:border-[#0F4C4C] outline-none rounded-lg"
+                          className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.14] p-2 min-h-11 text-base focus:border-[#0F4C4C] outline-none rounded-lg"
                         />
+                      <p id="nationality-hint" className="mt-1 text-stone-600">{t('Обязательное поле. По гражданству подбираем визовые условия.', 'Required to match visa requirements to your nationality.')}</p>
                       </div>
                     </div>
                     <div>
-                      <label className="text-[#5E666E] block mb-1">WhatsApp / {t('Телефон', 'Phone')}</label>
-                      <input
-                        type="text"
+                      <label htmlFor="contact-phone" className="text-[#5E666E] block mb-1">WhatsApp / {t('Телефон', 'Phone')}</label>
+                      <input id="contact-phone" name="phone" maxLength={40} autoComplete="tel" ref={profilePhoneInput} inputMode="tel" aria-invalid={invalidPhone} aria-describedby="contact-phone-hint"
+                        type="tel"
                         value={editForm.phone}
-                        onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
-                        className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.14] p-2 text-xs focus:border-[#0F4C4C] outline-none rounded-lg font-mono"
+                        onChange={(e) => {markInvalidPhone(false); setEditForm({ ...editForm, phone: e.target.value });}}
+                        className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.14] p-2 min-h-11 text-base focus:border-[#0F4C4C] outline-none rounded-lg font-mono"
                       />
+                      <p id="contact-phone-hint" role={invalidPhone ? 'alert' : undefined} className={invalidPhone ? 'mt-1 text-red-800' : 'mt-1 text-stone-600'}>
+                        {invalidPhone ? t('Проверьте номер. Начните с + и кода страны, всего от 8 до 15 цифр. Можно оставить поле пустым.', 'Use + and the country code, with 8 to 15 digits in total, or leave this blank.') : t('Необязательно. Укажите код страны, например +66 81 234 5678.', 'Optional. Include the country code, for example +66 81 234 5678.')}
+                      </p>
                     </div>
                     <div>
-                      <label className="text-[#5E666E] block mb-1.5">{t('Языки общения', 'Preferred languages')}</label>
-                      <div className="flex flex-wrap gap-1.5">
+                      <p id="contact-languages" className="text-[#5E666E] block mb-1.5">{t('Языки общения', 'Preferred languages')}</p>
+                      <div role="group" aria-labelledby="contact-languages" className="flex flex-wrap gap-1.5">
                         {availableLanguages.map((langItem) => {
                           const isSelected = editForm.preferredLanguages.includes(langItem);
                           return (
                             <button
-                              key={langItem}
+                              key={langItem} aria-pressed={isSelected}
                               type="button"
                               onClick={() => toggleLang(langItem)}
                               className={`px-2.5 py-1 text-xs rounded-lg border transition-colors cursor-pointer ${
@@ -2138,7 +2145,7 @@ export default function CrmProfileHub({
                       </button>
                       <button
                         type="button"
-                        onClick={() => setIsEditing(false)}
+                        disabled={savingProfile} onClick={() => setIsEditing(false)}
                         className="flex-1 py-2 border border-[#14171A]/[0.14] hover:bg-white text-[#14171A] text-xs font-medium rounded-lg cursor-pointer"
                       >
                         {t('Отмена', 'Cancel')}

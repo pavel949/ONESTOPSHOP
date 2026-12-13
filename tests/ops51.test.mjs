@@ -156,12 +156,20 @@ it('81 edit profile, CRM and public record', async () => {
   const fields = {
     name: 'Updated',
     email: user + '@example.test',
-    phone: '000',
+    phone: '+1 (202) 555-0123',
     nationality: 'Test',
     preferredLanguages: ['en'],
   };
   await denied(other.updateUserIdentityProfile(user, fields));
+  for (const phone of ['abc','000','0812345678','+0123456789','+1234567','+1234567890123456']) {
+    await assert.rejects(client.updateUserIdentityProfile(user, { ...fields, phone }), /Invalid international/);
+    await denied(updateDoc(doc(client.db, profile), {phone, updatedAt: serverTimestamp()}));
+  }
+  assert.equal((await read(path)).displayName, 'Synthetic');
   await client.updateUserIdentityProfile(user, fields);
+  assert.equal((await read(profile)).phone, '+12025550123');
+  await client.updateUserIdentityProfile(user, { ...fields, phone: '' });
+  assert.equal((await read(profile)).phone, '');
   assert.equal((await read(path)).displayName, fields.name);
   assert.equal((await read(profile)).name, fields.name);
   assert.equal((await read('crmLeads/lead_' + user, desk)).name, fields.name);
@@ -379,4 +387,14 @@ it('86–87 competing decisions produce exactly one final result', async () => {
   assert.ok(['verified', 'missing'].includes(result.status));
   assert.equal((await read(profile)).kycStatus, 'verified');
   assert.equal((await read(path)).kycStatus, 'verified');
+});
+
+it('isolates regional favorites and rejects unknown fields',async()=>{
+  const ref=uid=>doc(env.authenticatedContext(uid,{email_verified:true}).firestore(),'users/favA/favorites/phuket');
+  const mine=ref('favA');
+  await setDoc(mine,{homes:['unit1'],services:['transfer'],experiences:['boat']});
+  assert.deepEqual((await getDocFromServer(mine)).data().homes,['unit1']);
+  await assert.rejects(getDocFromServer(ref('favB')), {code:'permission-denied'});
+  await assert.rejects(updateDoc(ref('favB'),{homes:[]}), {code:'permission-denied'});
+  await assert.rejects(updateDoc(mine,{extra:true}), {code:'permission-denied'});
 });

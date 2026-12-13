@@ -4,6 +4,7 @@ import { useLanguage } from '../i18n';
 import type { EnquiryType } from '../types';
 
 type Request = {
+  onCreated?: (id:string)=>void;
   enquiryType: EnquiryType;
   subjectTitle: string;
   message: string;
@@ -31,10 +32,11 @@ export function SearchAssistance({
   const { t, lang } = useLanguage();
   const [state, set] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [message, edit] = useState('');
+  const [thread, setThread] = useState('');
   const lock = useRef(false);
   if (!send) return null;
   const context = criteria.filter(Boolean).join(' · ').slice(0, 450);
-  const hub = '/?' + new URLSearchParams({tab:'crm-profile', dest:destinationId, lang});
+  const hub = '/?' + new URLSearchParams({tab:'crm-profile', dest:destinationId, lang, section:'enquiries', ...(thread?{thread}:{})});
   const suggestion = specific ? t('Уточните доступные даты и итоговую стоимость.', 'Please check dates and the total price.') : t('Подберите несколько вариантов и уточните итоговую стоимость.', 'Please suggest a few options and confirm the total price.');
   if (state === 'sent')
     return (
@@ -87,6 +89,7 @@ export function SearchAssistance({
             set('sending');
             try {
               await send({
+                onCreated:setThread,
                 enquiryType: type,
                 subjectTitle: topic.slice(0, 180),
                 message: [context, message.trim()].filter(Boolean).join('\n'),
