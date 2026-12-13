@@ -1,0 +1,229 @@
+import { useState } from 'react';
+import { useLanguage } from '../i18n';
+import { slotCall } from '../services/slotsClient';
+
+export type BillRow = {
+  id: string;
+  billRole?: 'supplier' | 'customer' | 'admin';
+  bill?: {
+    revision: number;
+    state: 'submitted' | 'accepted' | 'rejected' | 'verified';
+    satang: number;
+  };
+};
+export type BouquetInventory = { version: number; available: number | null };
+type Control = { disabled: boolean; saved: () => void };
+const input = 'w-full min-w-0 bg-white rounded-xl border p-2 min-h-11';
+const cta = 'p-3 rounded-xl bg-teal-900 text-white disabled:opacity-50';
+function useRequest(saved: () => void) {
+  const [busy, set] = useState(false);
+  const [error, say] = useState('');
+  const { t } = useLanguage();
+  async function send(action: string, payload: object) {
+    if (busy) return;
+    set(true);
+    say('');
+    try {
+      await slotCall(action, payload);
+      saved();
+    } catch {
+      say(
+        t(
+          'Не удалось сохранить. Проверьте значения и обновите список перед повтором.',
+          'Unable to save. Check the values and refresh the list before retrying.',
+        ),
+      );
+    } finally {
+      set(false);
+    }
+  }
+  return { busy, error, send };
+}
+export function BouquetStock({
+  stock,
+  base,
+  disabled,
+  saved,
+}: Control & {
+  stock: BouquetInventory;
+  base: { listingId: string; source: string };
+}) {
+  const { busy, error, send } = useRequest(saved);
+  const { t } = useLanguage();
+  const [amount, set] = useState('');
+  const [note, edit] = useState('');
+  return (
+    <details className="p-3 border rounded-xl">
+      <summary>
+        {t('Свободные букеты для доставки', 'Available bouquets for delivery')}{' '}
+        · {stock.available ?? t('Учёт выключен', 'Not tracked')}
+      </summary>
+      <fieldset className="space-y-2 min-w-0" disabled={busy || disabled}>
+        <p>
+          {t(
+            'Укажите свободный остаток этого предложения за вычетом всех броней. Новые брони на любую дату уменьшат остаток. При отмене до доставки букет вернётся в продажу.',
+            'Enter available stock for this offer excluding existing reservations. New bookings for any date reduce stock. Cancellation before delivery restores it.',
+          )}
+        </p>
+        <label className="block">
+          {t('В наличии, шт.', 'Available quantity')}
+          <input
+            className={input}
+            inputMode="numeric"
+            value={amount}
+            onChange={(e) => set(e.target.value)}
+          />
+        </label>
+        <label className="block">
+          {t('Основание изменения', 'Reason for adjustment')}
+          <input
+            className={input}
+            maxLength={160}
+            value={note}
+            onChange={(e) => edit(e.target.value)}
+          />
+        </label>
+        <button
+          type="button"
+          className={cta}
+          disabled={
+            !/^\d{1,7}$/.test(amount) ||
+            +amount > 1000000 ||
+            note.trim().length < 3
+          }
+          onClick={() =>
+            send('stock', {
+              ...base,
+              version: stock.version,
+              quantity: +amount,
+              note,
+            })
+          }
+        >
+          {t('Установить остаток', 'Set stock')}
+        </button>
+        {error && <p role="alert">{error}</p>}
+      </fieldset>
+    </details>
+  );
+}
+export function VisitBill({
+  row,
+  disabled,
+  saved,
+}: Control & { row: BillRow }) {
+  const { t } = useLanguage();
+  const { busy, error, send } = useRequest(saved);
+  const [receipt, set] = useState('');
+  const [amount, edit] = useState('');
+  const { bill, billRole: role, id } = row;
+  if (!role) return null;
+  const state = bill?.state;
+  const submit = role === 'supplier' && (!bill || state === 'rejected');
+  const verify = role === 'admin' && state === 'accepted';
+  const review = role === 'customer' && state === 'submitted';
+  const label =
+    state === 'submitted'
+      ? t('Ожидаем ответа гостя', 'Awaiting guest')
+      : state === 'rejected'
+        ? t('Гость просит исправить сумму', 'Guest requested a correction')
+        : state === 'verified'
+          ? t('Чек сверен', 'Bill verified')
+          : state === 'accepted'
+            ? t('Гость подтвердил сумму', 'Guest confirmed the total')
+            : t('Ожидаем чек', 'Awaiting bill');
+  const command = (step: string) =>
+    send('bill', {
+      id,
+      step,
+      revision: bill?.revision ?? 0,
+      ...(submit || verify
+        ? {
+            receipt,
+            satang: Math.round(Number(amount.replace(',', '.')) * 100),
+          }
+        : {}),
+    });
+  return (
+    <fieldset
+      disabled={busy || disabled}
+      className="min-w-0 p-3 my-2 bg-white rounded-xl space-y-2"
+    >
+      <legend>{t('Счёт ресторана', 'Restaurant bill')}</legend>
+      <p>
+        {label}
+        {bill && !verify ? ' · ' + (bill.satang / 100).toFixed(2) + ' THB' : ''}
+      </p>
+      {(submit || verify) && (
+        <>
+          <p>
+            {t(
+              'Сверьте номер и итог по кассовому чеку. Деньги не списываются.',
+              'Check the receipt number and total against the original. No charge will be made.',
+            )}
+          </p>
+          <label className="block">
+            {t('Номер чека', 'Receipt number')}
+            <input
+              className={input}
+              value={receipt}
+              maxLength={64}
+              onChange={(e) => set(e.target.value)}
+            />
+          </label>
+          <label className="block">
+            {t('Итого, THB', 'Total, THB')}
+            <input
+              className={input}
+              value={amount}
+              inputMode="decimal"
+              onChange={(e) => edit(e.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            className={cta}
+            disabled={
+              !/^[a-zA-Z0-9][a-zA-Z0-9._/-]{2,63}$/.test(receipt) ||
+              !/^\d{1,8}([.,]\d{1,2})?$/.test(amount) ||
+              Number(amount.replace(',', '.')) <= 0
+            }
+            onClick={() => command(submit ? 'submit' : 'verify')}
+          >
+            {verify
+              ? t('Сверить с оригиналом', 'Verify original')
+              : t(
+                  'Запросить подтверждение гостя',
+                  'Request guest confirmation',
+                )}
+          </button>
+        </>
+      )}
+      {review && (
+        <>
+          <p>
+            {t(
+              'Проверьте сумму по чеку. Подтверждение не списывает деньги.',
+              'Check your bill. Confirmation does not charge you.',
+            )}
+          </p>
+          <button
+            type="button"
+            className={cta}
+            onClick={() => command('accept')}
+          >
+            {t('Сумма верна', 'Correct amount')}
+          </button>
+          <button
+            type="button"
+            className="p-3 underline"
+            onClick={() => command('reject')}
+          >
+            {t('Сообщить об ошибке', 'Report an error')}
+          </button>
+        </>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </fieldset>
+  );
+}

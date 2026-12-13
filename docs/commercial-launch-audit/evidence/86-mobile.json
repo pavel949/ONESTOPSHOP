@@ -1,0 +1,170 @@
+[
+  {
+    "width": 360,
+    "height": 740,
+    "tab": "home",
+    "scrollWidth": 360,
+    "viewport": 360,
+    "h1": 1
+  },
+  {
+    "width": 360,
+    "height": 740,
+    "tab": "stays",
+    "scrollWidth": 360,
+    "viewport": 360,
+    "h1": 1
+  },
+  {
+    "width": 360,
+    "height": 740,
+    "tab": "experiences",
+    "scrollWidth": 360,
+    "viewport": 360,
+    "h1": 1
+  },
+  {
+    "width": 360,
+    "height": 740,
+    "tab": "services",
+    "scrollWidth": 360,
+    "viewport": 360,
+    "h1": 1
+  },
+  {
+    "width": 360,
+    "height": 740,
+    "tab": "relocation",
+    "scrollWidth": 360,
+    "viewport": 360,
+    "h1": 1
+  },
+  {
+    "width": 360,
+    "height": 740,
+    "tab": "investments",
+    "scrollWidth": 360,
+    "viewport": 360,
+    "h1": 1
+  },
+  {
+    "width": 360,
+    "height": 740,
+    "tab": "crm-profile",
+    "scrollWidth": 360,
+    "viewport": 360,
+    "h1": 1
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "tab": "home",
+    "scrollWidth": 390,
+    "viewport": 390,
+    "h1": 1
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "tab": "stays",
+    "scrollWidth": 390,
+    "viewport": 390,
+    "h1": 1
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "tab": "experiences",
+    "scrollWidth": 390,
+    "viewport": 390,
+    "h1": 1
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "tab": "services",
+    "scrollWidth": 390,
+    "viewport": 390,
+    "h1": 1
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "tab": "relocation",
+    "scrollWidth": 390,
+    "viewport": 390,
+    "h1": 1
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "tab": "investments",
+    "scrollWidth": 390,
+    "viewport": 390,
+    "h1": 1
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "tab": "crm-profile",
+    "scrollWidth": 390,
+    "viewport": 390,
+    "h1": 1
+  },
+  {
+    "width": 430,
+    "height": 932,
+    "tab": "home",
+    "scrollWidth": 430,
+    "viewport": 430,
+    "h1": 1
+  },
+  {
+    "width": 430,
+    "height": 932,
+    "tab": "stays",
+    "scrollWidth": 430,
+    "viewport": 430,
+    "h1": 1
+  },
+  {
+    "width": 430,
+    "height": 932,
+    "tab": "experiences",
+    "scrollWidth": 430,
+    "viewport": 430,
+    "h1": 1
+  },
+  {
+    "width": 430,
+    "height": 932,
+    "tab": "services",
+    "scrollWidth": 430,
+    "viewport": 430,
+    "h1": 1
+  },
+  {
+    "width": 430,
+    "height": 932,
+    "tab": "relocation",
+    "scrollWidth": 430,
+    "viewport": 430,
+    "h1": 1
+  },
+  {
+    "width": 430,
+    "height": 932,
+    "tab": "investments",
+    "scrollWidth": 430,
+    "viewport": 430,
+    "h1": 1
+  },
+  {
+    "width": 430,
+    "height": 932,
+    "tab": "crm-profile",
+    "scrollWidth": 430,
+    "viewport": 430,
+    "h1": 1
+  }
+]

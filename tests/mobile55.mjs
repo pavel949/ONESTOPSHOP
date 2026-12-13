@@ -9,6 +9,7 @@ p.setDefaultTimeout(12000);
 const open=async(tab='home',lang='ru')=>{
  await p.goto(base+'/?tab='+tab+'&lang='+lang,{waitUntil:'domcontentloaded'});
  await p.locator('header button').first().waitFor({timeout:40000});
+ await p.locator('h1').first().waitFor({state:'visible',timeout:12000});
  await p.waitForTimeout(950);
 };
 const shot=async name=>p.screenshot({path:dir+name+'.png',animations:'disabled'});

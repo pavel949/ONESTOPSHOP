@@ -1,3 +1,4 @@
+import { acquisition } from '../domain/acquisition86';
 import { funnel, campaigns, phaseNames } from '../domain/funnel83';
 import React, { useEffect, useState } from 'react';
 import { authHeaders } from '../services/ledgerClient';
@@ -65,6 +66,10 @@ export function JourneyDesk({ data }: { data: Results; key?: string }) {
     };
   }, [destination, refresh]);
   const pipeline = React.useMemo(() => funnel(rows, data), [rows, data]);
+  const stats = React.useMemo(
+    () => acquisition(pipeline, data),
+    [pipeline, data],
+  );
   const marketing = React.useMemo(() => campaigns(pipeline), [pipeline]);
   const visible = pipeline
     .filter((v) => !phase || v.phase === phase)
@@ -115,10 +120,52 @@ export function JourneyDesk({ data }: { data: Results; key?: string }) {
         <summary className="cursor-pointer font-semibold py-2">
           Кампании за всё время
         </summary>
+        <div className="rounded-xl bg-white p-3 space-y-2">
+          <h4 className="font-semibold">Привлечение клиентов в регионе</h4>
+          <p>
+            Расходы на продвижение · {money(stats.spend)}. Из них без связи с
+            кампанией или заказом · {money(stats.unallocated)}.
+          </p>
+          {stats.missing ? (
+            <p role="status">
+              Показатели клиентов недоступны. Требуют сверки документов ·{' '}
+              {stats.missing}.
+            </p>
+          ) : (
+            <>
+              <p>
+                Клиентов · {stats.clients}. Повторные поступления ·{' '}
+                {stats.repeat}.
+              </p>
+              <p>
+                Стоимость привлечения (CAC) ·{' '}
+                {stats.cac === null ? '—' : money(stats.cac)}. Результат на
+                клиента до рекламы ·{' '}
+                {stats.observedValue === null
+                  ? '—'
+                  : money(stats.observedValue)}
+                .
+              </p>
+              {stats.channels.map((c) => (
+                <p key={c.name}>
+                  {c.name === '- / -' ? 'Без метки' : c.name} · новых клиентов{' '}
+                  {c.newClients} · расходы {money(c.spend)}
+                </p>
+              ))}
+            </>
+          )}
+          <p>
+            Учитываем первую подтверждённую выручку платформы по клиенту за всю
+            историю региона. Одновременные поступления считаем одним событием.
+            При прямом заказе учитываем дату поступления комиссии. В CAC входят
+            согласованные и оплаченные рекламные расходы. Результат по
+            завершённым сделкам показан за наблюдаемый период без прогноза
+            будущих покупок.
+          </p>
+        </div>
         <p>
-          По всему региону. Учитываем только привязанные к заказам расходы. Цена
-          клиента рассчитана по уникальным клиентам с поступлением, включая
-          повторных. Общие расходы на рекламу сюда не входят.
+          Ниже показаны расходы, связанные с заказами. В одном канале клиент
+          учитывается один раз, в разных каналах может повторяться.
         </p>
         {marketing.map(([k, t]) => (
           <article key={k} className="bg-white rounded-xl p-3 my-2">

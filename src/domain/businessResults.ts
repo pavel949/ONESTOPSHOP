@@ -96,16 +96,19 @@ export function results(data: Results, month: string, model: Model | '') {
   const lines = rows.filter(
     (r) => inPeriod(r.date) && (!model || r.mode === model),
   );
+  // Keep ambiguous multi-line orders unassigned instead of guessing a contract.
+  const orderIndex = new Map<string, typeof rows[number] | null>();
+  for (const row of rows) {
+    const id = key(row.orderSource, row.orderId);
+    orderIndex.set(id, orderIndex.has(id) ? null : row);
+  }
   const costs = data.costs
     .filter((c) => ['approved', 'paid'].includes(c.state) && inPeriod(c.date))
     .map((c) => {
-      const order = rows.filter(
-        (r) => c.refId && r.orderId === c.refId && r.orderSource === c.source,
-      );
-      const contract =
-        order.length === 1
-          ? order[0].contract
-          : resolve(c.source, c.refId, c.date);
+      const id = key(c.source,c.refId);
+      const contract = c.refId && orderIndex.has(id)
+        ? orderIndex.get(id)?.contract
+        : resolve(c.source, c.refId, c.date);
       return { ...c, contract, mode: contract?.mode ?? 'unmatched' };
     })
     .filter((c) => !model || c.mode === model);

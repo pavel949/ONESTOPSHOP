@@ -48,7 +48,7 @@ export function funnel(rows: Journey[], data: Results) {
       (r.source === 'slotReservations' && r.stage === 'completed');
     const inquiry = ['enquiries', 'investmentInquiries'].includes(r.source);
     const phase: keyof typeof phaseNames =
-      r.stage === 'disputed'
+      r.stage === 'disputed' || info.some(line=>line.payoutBlocked||line.state==='disputed')
         ? 'review'
         : ['resolved', 'not_provided'].includes(r.stage)
           ? 'closed'

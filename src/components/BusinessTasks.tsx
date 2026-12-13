@@ -31,7 +31,12 @@ type Task = {
 };
 type Person = { id: string; email: string };
 type Event = Task & { actor: string; at: string };
-type Props = { uid: string | null; admin: boolean; destination: string };
+type Props = {
+  focus?: string;
+  uid: string | null;
+  admin: boolean;
+  destination: string;
+};
 const field = 'p-2 rounded-lg border bg-white w-full min-h-11 text-sm';
 const button =
   'p-3 rounded-xl bg-teal-900 text-white disabled:opacity-50 text-sm';
@@ -50,6 +55,7 @@ export default function BusinessTasks(props: Props) {
   return <Access {...props} key={JSON.stringify(props)} />;
 }
 function Access({ uid, admin, destination }: Props & { key?: string }) {
+  const [focus, select] = useState<Attention>();
   const [role, setRole] = useState('');
   const [allowed, allow] = useState(false);
   useEffect(() => {
@@ -70,7 +76,13 @@ function Access({ uid, admin, destination }: Props & { key?: string }) {
           me.uid === uid &&
           g?.active === true &&
           g.email === me.email &&
-          ['operator', 'accountant', 'dispatcher', 'sales'].includes(g.role) &&
+          [
+            'operator',
+            'accountant',
+            'dispatcher',
+            'sales',
+            'sales_dispatcher',
+          ].includes(g.role) &&
           g.destinationId === destination &&
           left > 0,
         );
@@ -98,12 +110,28 @@ function Access({ uid, admin, destination }: Props & { key?: string }) {
     );
   if (!admin && allowed && role === 'sales')
     return <SalesBoard destination={destination} />;
+  if (admin && focus)
+    return (
+      <div className="space-y-3">
+        <button className={button} onClick={() => select(undefined)}>
+          К общей очереди
+        </button>
+        <p className="break-all">Открыта одна запись · {focus.id}</p>
+        {focus.kind === 'sales' ? (
+          <SalesBoard destination={destination} supervisor focus={focus.id} />
+        ) : (
+          <Board destination={destination} admin uid={uid} focus={focus.id} />
+        )}
+      </div>
+    );
   return admin || allowed ? (
     <>
+      {admin && <AttentionBoard destination={destination} select={select} />}
+      {role === 'sales_dispatcher' && <SalesBoard destination={destination} />}
       <Board
         key={admin ? 'administrator' : role}
         uid={uid}
-        admin={admin || role === 'dispatcher'}
+        admin={admin || role === 'dispatcher' || role === 'sales_dispatcher'}
         destination={destination}
       />
       {admin && (
@@ -136,7 +164,132 @@ async function call(destination: string, action: string, body: object = {}) {
     );
   return response.json();
 }
-function Board({ admin, destination }: Props & { key?: string }) {
+type Attention = {
+  id: string;
+  kind: 'tasks' | 'sales';
+  reasons: string[];
+  due: string;
+};
+const flags: Record<string, string> = {
+  unassigned: 'Без ответственного',
+  expired: 'Нет действующего доступа',
+  unscheduled: 'Не назначен срок',
+  late: 'Просрочено',
+  blocked: 'Нужна помощь',
+  submitted: 'Проверить исполнение',
+};
+function AttentionBoard({
+  destination,
+  select,
+}: {
+  destination: string;
+  select: (v: Attention) => void;
+}) {
+  const [report, set] = useState<{
+    items: Attention[];
+    total: number;
+    at: number;
+  }>();
+  const [busy, wait] = useState(false),
+    [msg, say] = useState(''),
+    [filter, choose] = useState(''),
+    [limit, more] = useState(15);
+  async function scan() {
+    if (busy) return;
+    wait(true);
+    say('');
+    set(undefined);
+    more(15);
+    try {
+      const items: Attention[] = [];
+      let total = 0;
+      for (const kind of ['sales', 'tasks'] as const) {
+        let cursor;
+        do {
+          const page = await call(destination, 'attention', { kind, cursor });
+          total += page.open;
+          items.push(...page.rows.map((r: Attention) => ({ ...r, kind })));
+          cursor = page.cursor;
+        } while (cursor);
+      }
+      items.sort((a, b) => (Date.parse(a.due) || 0) - (Date.parse(b.due) || 0));
+      set({ items, total, at: Date.now() });
+    } catch {
+      say('Не удалось проверить все страницы. Повторите проверку позже.');
+    } finally {
+      wait(false);
+    }
+  }
+  const list =
+    report?.items.filter((r) => !filter || r.reasons.includes(filter)) || [];
+  return (
+    <section className="space-y-3 p-4 border rounded-xl mb-3 text-sm [overflow-wrap:anywhere]">
+      <h3 className="font-semibold text-lg">Требуют внимания</h3>
+      <p>
+        Проверьте все страницы открытых обращений отдела продаж и рабочих
+        заданий региона. Перед назначением мы повторно проверим запись.
+      </p>
+      <button
+        type="button"
+        className={button}
+        disabled={busy}
+        onClick={() => void scan()}
+      >
+        Проверить очереди
+      </button>
+      <p role="status">{busy ? 'Проверяем все страницы…' : msg}</p>
+      {report && (
+        <>
+          <p>
+            Проверено {date(new Date(report.at).toISOString())} по Пхукету.
+            Открыто · {report.total}. Требуют внимания · {report.items.length}.
+          </p>
+          <select
+            className={field}
+            aria-label="Причина проверки"
+            value={filter}
+            onChange={(e) => {
+              choose(e.target.value);
+              more(15);
+            }}
+          >
+            <option value="">Все причины</option>
+            {Object.entries(flags).map(([k, v]) => (
+              <option value={k} key={k}>
+                {v} · {report.items.filter((r) => r.reasons.includes(k)).length}
+              </option>
+            ))}
+          </select>
+          {list.slice(0, limit).map((r) => (
+            <button
+              type="button"
+              className="block w-full rounded-xl text-left bg-amber-50 p-3"
+              key={r.kind + r.id}
+              onClick={() => select(r)}
+            >
+              <b>
+                {r.kind === 'sales' ? 'Обращение' : 'Задание'} ·{' '}
+                {r.reasons.map((k) => flags[k]).join(', ')}
+              </b>
+              <br />
+              {r.id} {r.due && date(r.due)} · Открыть
+            </button>
+          ))}
+          {list.length > limit && (
+            <button
+              type="button"
+              className={button}
+              onClick={() => more(limit + 15)}
+            >
+              Показать ещё
+            </button>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+function Board({ admin, destination, focus }: Props & { key?: string }) {
   const [rows, set] = useState<Task[]>([]),
     [people, team] = useState<Person[]>([]);
   const [status, say] = useState(''),
@@ -150,7 +303,11 @@ function Board({ admin, destination }: Props & { key?: string }) {
     const seq = ++sequence.current;
     wait(true);
     try {
-      const page = await call(destination, 'list', more ? { cursor } : {});
+      const page = await call(
+        destination,
+        'list',
+        more ? { cursor } : { focus },
+      );
       if (sequence.current !== seq) return;
       set((old) => (more ? [...old, ...page.rows] : page.rows));
       next(page.cursor);
@@ -300,6 +457,7 @@ function Board({ admin, destination }: Props & { key?: string }) {
       </p>
       <fieldset disabled={busy} className="grid min-w-0 gap-3">
         {admin &&
+          !focus &&
           (people.length ? (
             <details>
               <summary className="cursor-pointer font-semibold py-2">
@@ -525,10 +683,13 @@ const subjects: Record<string, string> = {
 function SalesBoard({
   destination,
   supervisor = false,
+  focus,
 }: {
   destination: string;
   supervisor?: boolean;
+  focus?: string;
 }) {
+  const [people, team] = useState<Person[]>([]);
   const [rows, set] = useState<SalesRow[]>([]),
     [busy, wait] = useState(false),
     [marker, next] = useState(''),
@@ -554,8 +715,18 @@ function SalesBoard({
       const page = await call(
         destination,
         'salesList',
-        cursor ? { cursor } : {},
+        cursor ? { cursor } : { focus },
       );
+      if (supervisor && !cursor) {
+        let after;
+        const sellers: Person[] = [];
+        do {
+          const part = await call(destination, 'salesTeam', { cursor: after });
+          sellers.push(...part.rows);
+          after = part.cursor;
+        } while (after);
+        team(sellers);
+      }
       set((old) => (cursor ? [...old, ...page.rows] : page.rows));
       next(page.cursor || '');
       if (row)
@@ -589,7 +760,7 @@ function SalesBoard({
       <h3 className="font-semibold text-lg">Обращения отдела продаж</h3>
       <p>
         {supervisor
-          ? 'Можно снять назначение и вернуть обращение в очередь.'
+          ? 'Назначьте сотрудника и срок следующего контакта по Пхукету. Если сотрудник недоступен, передайте обращение коллеге или верните в очередь.'
           : 'Возьмите обращение в работу, чтобы прочитать переписку. Срок следующего контакта указан по времени Пхукета.'}
       </p>
       <fieldset disabled={busy} className="space-y-3 min-w-0">
@@ -631,7 +802,7 @@ function SalesBoard({
             <p>
               {r.id} ·{' '}
               {r.mine ? 'У вас в работе' : r.taken ? 'Назначено' : 'Свободно'}{' '}
-              {r.manager}
+              {people.find((p) => p.id === r.manager)?.email || r.manager}
             </p>
             {r.subject && <b>{r.subject}</b>}
             {r.messages?.map((m, i) => (
@@ -646,6 +817,65 @@ function SalesBoard({
                 Связаться до {date(r.due)}
               </p>
             )}
+            {supervisor &&
+              (people.length ? (
+                <form
+                  className="space-y-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const form = new FormData(e.currentTarget);
+                    const due = new Date(form.get('due') + ':00+07:00');
+                    if (!Number.isFinite(+due) || +due <= Date.now())
+                      return say('Укажите будущий срок.');
+                    const manager = String(form.get('manager'));
+                    if (
+                      confirm(
+                        'Передать обращение сотруднику ' +
+                          people.find((p) => p.id === manager)?.email +
+                          '?',
+                      )
+                    )
+                      void run('salesAssign', r, {
+                        manager,
+                        due: due.toISOString(),
+                      });
+                  }}
+                >
+                  <label>
+                    Ответственный за обращение
+                    <select
+                      required
+                      className={field}
+                      name="manager"
+                      defaultValue={r.taken ? r.manager : ''}
+                    >
+                      <option value="">Выберите менеджера</option>
+                      {people.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.email}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Срок следующего контакта
+                    <input
+                      required
+                      name="due"
+                      type="datetime-local"
+                      className={field}
+                      defaultValue={r.due ? local(r.due) : ''}
+                    />
+                  </label>
+                  <button className={button}>
+                    {r.taken
+                      ? 'Изменить назначение'
+                      : 'Назначить ответственного'}
+                  </button>
+                </form>
+              ) : (
+                <p>Нет доступных менеджеров по продажам в регионе.</p>
+              ))}
             {!supervisor && (r.mine || !r.taken) && (
               <form
                 onSubmit={(e) => {

@@ -6,7 +6,7 @@ import { useLanguage } from '../i18n';
 import type { CatalogOffering, CatalogVertical, ServiceProvider } from '../types';
 import { availableExperiences, experienceCategories } from '../domain/supplierExperience';
 import {
-  eligiblePrices, maxSupplierBytes, maxSupplierRows, planSupplierImport, serviceCategories, serviceUnits,
+  eligiblePrices, maxPreviewBytes, supplierBatch, maxSupplierRows, planSupplierImport, serviceCategories, serviceUnits,
   serviceAreaHeader, supplierHeaders, supplierTemplate, supplierTitle, type ImportMode, type SupplierPlan,
 } from '../domain/supplierImport';
 import { commitSupplierImport } from '../services/supplierImport';
@@ -44,7 +44,7 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
   const errors = {
     private:t('Уберите контакты, ссылки и номера документов из публичных полей. Проверьте кодировку UTF-8.','Remove contacts, links and ID numbers from public fields. Check UTF-8 encoding.'),
     format:t('Проверьте шапку, разделители и количество столбцов.','Check header, separators and column count.'),
-    limits:t('До 100 строк и 512 КБ.','Up to 100 rows and 512 KB.'),
+    limits:t('До 1 000 строк и 2 МБ. Каждые 100 изменений подтверждаются отдельно.','Up to 1,000 rows and 2 MB. Confirm each batch of 100 changes separately.'),
     duplicate:t('Название или идентификатор уже используется.','Duplicate title or ID.'),
     price:t('Укажите положительную целую цену в USD в допустимом диапазоне.','Enter a positive whole USD price within range.'),
     service:t('Проверьте название, категорию, единицу цены и описание.','Check name, category, pricing unit and description.'),
@@ -61,7 +61,7 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
     setBusy(true);
     setMessage('');
     setPlan(undefined);
-    try { setPlan(await planSupplierImport(mode,raw,scope)); }
+    try { setPlan(await planSupplierImport(mode,raw,scope,true)); }
     catch { setMessage(errors.format); }
     finally { setBusy(false); }
   }
@@ -69,12 +69,15 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
     if (busy || !plan?.rows.length || plan.errors.length) return;
     setBusy(true);
     try {
-      await commitSupplierImport(db,plan,uid,destinationId);
-      reset('');
+      const batch=supplierBatch(plan);
+      await commitSupplierImport(db,batch,uid,destinationId);
+      const remaining=plan.rows.slice(batch.rows.length);
+      if(remaining.length) setPlan({...plan,rows:remaining});
+      else reset('');
       const done = mode === 'prices'
         ? t('Цены обновлены. Статусы не изменены.','Prices updated. Statuses unchanged.')
         : t('Предложения отправлены на модерацию.','Listings submitted for review.');
-      setMessage(done);
+      setMessage(done+' '+t('Подтверждено до строки','Confirmed through row')+' '+batch.rows.at(-1)!.line+'. '+t('Осталось изменений','Changes remaining')+' · '+remaining.length);
       try { await refresh(); }
       catch { setMessage(done+' '+t('Обновите страницу.','Reload this page.')); }
     } catch {
@@ -126,7 +129,7 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
             e.currentTarget.value='';
             if (!file) return;
             setPlan(undefined);
-            if (file.size > maxSupplierBytes) {setMessage(errors.limits);return;}
+            if (file.size > maxPreviewBytes) {setMessage(errors.limits);return;}
             setBusy(true);
             try {
               const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
@@ -144,6 +147,7 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
           {plan.errors.map(e=><li key={e.line}>#{e.line} · {errors[e.reason]}</li>)}
         </ul>}
         {!plan.errors.length && !plan.rows.length && <p>{t('Нет изменений','No changes')}</p>}
+        {!!plan.rows.length && <p>{t('Перед подтверждением проверьте текущую партию. Уже сохранённые партии не отменяются при выходе.','Review this batch before confirming. Leaving will not roll back saved batches.')}</p>}
         <ul className="max-h-56 overflow-auto divide-y break-words">
           {plan.rows.slice(0,maxSupplierRows).map(({line,listing,previous})=><li key={line} className="py-2">
             #{line} · {supplierTitle(listing)} · {previous && previous.priceAmount+' → '}{listing.priceAmount} USD
@@ -151,7 +155,7 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
           </li>)}
         </ul>
         <button type="button" className={button+' bg-teal-900 text-white'} disabled={!!plan.errors.length || !plan.rows.length}
-          onClick={apply}>{mode==='prices'?t('Сохранить цены','Save prices'):t('На модерацию','Submit for review')} ({plan.rows.length})</button>
+          onClick={apply}>{mode==='prices'?t('Сохранить цены','Save prices'):t('На модерацию','Submit for review')} ({Math.min(maxSupplierRows,plan.rows.length)} / {plan.rows.length})</button>
       </>}
     </fieldset>
     <p role="status">{busy?t('Подождите…','Working…'):message}</p>

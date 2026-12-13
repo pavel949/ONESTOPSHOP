@@ -45,7 +45,7 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
     if (!uid) return setDeals([]);
     fetchDeals(uid, false)
       .then((all) => {
-        const mine = all.filter((d) => d.stage !== 'lost').sort((a, b) => b.id.localeCompare(a.id));
+        const mine = all.filter((d) => d.stage !== 'lost' || ('saleCancelled' in d && d.saleCancelled === true)).sort((a, b) => Number(a.stage === 'lost') - Number(b.stage === 'lost') || b.id.localeCompare(a.id));
         setDeals(mine);
         if (mine[0]) setDealId(mine[0].id);
       })
@@ -87,6 +87,8 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
     );
   }
 
+  const cancellation = deal.stage === 'lost' && 'saleCancelled' in deal && deal.saleCancelled === true;
+  const refund = cancellation && 'saleRefundCents' in deal && typeof deal.saleRefundCents === 'number' ? deal.saleRefundCents : 0;
   const stageIdx = buyerStageIndex(deal.stage);
   const owner = becomesOwnerAt(deal.stage);
   const docEntries = sortEntries(entriesOfKind(entries, 'document'), 'newest');
@@ -108,11 +110,17 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
       {deals.length > 1 && (
         <select className="w-full rounded-lg border border-[#14171A]/[0.14] bg-white px-3 py-2 text-sm" value={dealId} onChange={(e) => { setDealId(e.target.value); setTab('overview'); }} aria-label={t('Выбор сделки', 'Choose a deal')}>
           {deals.map((d) => (
-            <option key={d.id} value={d.id}>{d.projectTitle}{d.unitName ? ` · ${d.unitName}` : ''}</option>
+            <option key={d.id} value={d.id}>{d.projectTitle}{d.unitName ? ` · ${d.unitName}` : ''}{d.stage === 'lost' ? t(' · расторгнут', ' · cancelled') : ''}</option>
           ))}
         </select>
       )}
 
+      {cancellation ? <section className={card}>
+        <h3 className="font-semibold">{deal.projectTitle} · {t('Договор расторгнут', 'Contract cancelled')}</h3>
+        <p>{t('График платежей отменён. По документам поставщика возвращено', 'Instalments cancelled. Supplier records show a refund of')} {(refund / 100).toFixed(2)} USD.</p>
+        <p>{t('Если деньги не поступили, свяжитесь с нами.', 'Contact us if you have not received the refund.')}</p>
+        <ContactActions topic={{projectCode:deal.projectCode || deal.projectId, projectTitle:deal.projectTitle, unitName:deal.unitName}} compact />
+      </section> : <>
       <header className={card}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -297,6 +305,7 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
           <div className="mt-4"><ContactActions topic={{ projectCode: deal.projectCode || deal.projectId, projectTitle: deal.projectTitle, unitName: deal.unitName }} compact /></div>
         </section>
       )}
+      </>}
     </div>
   );
 }

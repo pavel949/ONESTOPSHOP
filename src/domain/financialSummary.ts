@@ -5,7 +5,7 @@ export function invoiceReportingStatus(invoice: Pick<Invoice, 'status' | 'cancel
   return invoice.status === 'unpaid' && invoice.cancelledAt ? 'cancelled' : invoice.status;
 }
 
-type LedgerLine = Pick<Invoice, 'status' | 'cancelledAt' | 'amount' | 'platformCommission' | 'providerPayout'> & {
+type LedgerLine = Pick<Invoice, 'partialRefundUsd' | 'status' | 'cancelledAt' | 'amount' | 'platformCommission' | 'providerPayout'> & {
   currency?: string;
   currencyCode?: string;
 };
@@ -25,7 +25,8 @@ export function reportableInvoice(i: LedgerLine) {
     ['paid','unpaid','refunded','escrow'].includes(i.status) &&
     (!i.cancelledAt || i.status === 'unpaid') &&
     [i.amount, i.providerPayout, i.platformCommission].every(validAmount) &&
-    Math.round(i.amount * 100) === Math.round(i.providerPayout * 100) + Math.round(i.platformCommission * 100);
+    (i.partialRefundUsd===undefined || (i.status==='paid' && validAmount(i.partialRefundUsd) && i.partialRefundUsd>0 && i.partialRefundUsd<i.amount)) &&
+    Math.round(i.amount * 100) === Math.round((i.partialRefundUsd??0)*100) + Math.round(i.providerPayout * 100) + Math.round(i.platformCommission * 100);
 }
 
 export function canDownloadBookingReceipt(b: BookingRecord, i: Invoice, uid: string) {
@@ -57,6 +58,9 @@ export function financialSummary(invoices: readonly LedgerLine[]) {
     if (status === 'cancelled') continue;
     totals[status] += Math.round(invoice.amount * 100);
     if (invoice.status === 'paid') {
+      const refunded=Math.round((invoice.partialRefundUsd??0)*100);
+      totals.paid-=refunded;
+      totals.refunded+=refunded;
       totals.commission += Math.round(invoice.platformCommission * 100);
       totals.payable += Math.round(invoice.providerPayout * 100);
     }

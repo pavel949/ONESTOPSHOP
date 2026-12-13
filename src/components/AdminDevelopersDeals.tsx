@@ -1,3 +1,4 @@
+import { SaleCancellation86 } from './SaleCancellation86';
 import { authHeaders } from '../services/ledgerClient';
 import { fetchPropertyStructure } from '../services/propertyStructure';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -295,7 +296,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
                                 && (!d.unitId || d.unitId === u.id || d.unitId === u.typeId)
                                 && (!d.phaseId || d.phaseId === u.phaseId) && (!d.buildingId || d.buildingId === u.buildingId));
                               if (!available.length) throw new Error(t('Нет свободных квартир для этой заявки.', 'No matching units available.'));
-                              const code = window.prompt(t('Выберите квартиру по номеру', 'Select unit by code') + '\n' + available.slice(0, 30).map(u => u.unitCode).join(', '), available.length === 1 ? available[0].unitCode : '');
+                              const code = window.prompt(t('Введите номер квартиры или ID из скобок', 'Select unit by code') + '\n' + available.slice(0, 30).map(u => u.unitCode+' ('+u.id+')').join(', '), available.length === 1 ? available[0].unitCode : '');
                               if (code === null) return;
                               const matches = available.filter(u => u.unitCode === code.trim() || u.id === code.trim());
                               if (matches.length !== 1) throw new Error(t('Проверьте номер квартиры или укажите её уникальный ID.', 'Check the unit code or enter its unique ID.'));
@@ -312,7 +313,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
                               overdue: t('Есть просроченные платежи. Проверьте график.', 'Review overdue payments.'),
                               balance: t('Платежи не сходятся с ценой договора.', 'Payments do not match the contract price.'),
                               snags: t('Закройте замечания по передаче квартиры.', 'Resolve open handover items.'),
-                              refund: t('Есть оплаченные взносы. Нужна ручная сверка возврата.', 'Paid instalments require manual refund review.'),
+                              refund: t('Есть оплаченные взносы. Откройте «Расторжение договора» в комнате сделки.', 'Paid instalments require manual refund review.'),
                               ownership: t('Сначала проверьте права собственника.', 'Review ownership first.'),
                               unavailable: t('Квартира недоступна. Обновите список.', 'Unit unavailable. Refresh the list.'),
                             };
@@ -332,6 +333,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
                 {roomOpen === d.id ? t('Скрыть комнату сделки', 'Hide deal room') : d.stage === 'closed' ? t('Комиссия и документы сделки', 'Commission & deal documents') : t('Комната сделки: платежи, встречи, документы', 'Deal room: payments, meetings, documents')}
               </button>
               {roomOpen === d.id && d.stage === 'closed' && <div key={d.id}><SaleFinance deal={d} /></div>}
+              {roomOpen === d.id && d.stage !== 'lost' && 'saleUnitId' in d && !!d.saleUnitId && <SaleCancellation86 dealId={d.id} reload={loadDeals} />}
               {roomOpen === d.id && <AdminDealRoom deal={d} currentUid={currentUid} />}
             </div>
           ))}

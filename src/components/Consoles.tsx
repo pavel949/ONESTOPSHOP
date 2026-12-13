@@ -530,6 +530,7 @@ Status: ${enumLabel(invoiceReportingStatus(inv), t).toUpperCase()}
 
 -----------------------------------------
 Invoice amount: ${invoiceUsd(inv.amount)}
+Partial refund: ${invoiceUsd(inv.partialRefundUsd??0)}
 Accrued commission: ${inv.status === 'paid' ? invoiceUsd(inv.platformCommission) : '—'}
 Partner payable: ${inv.status === 'paid' ? invoiceUsd(inv.providerPayout) : '—'}
 -----------------------------------------
@@ -2848,6 +2849,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <td className="py-3.5 pr-4 font-medium text-[#14171A]">{inv.clientName}</td>
                             <td className="py-3.5 pr-4 font-mono text-[#14171A] text-right tabular-nums">
                               {invoiceUsd(inv.amount)}
+                              {inv.partialRefundUsd!==undefined&&<span className="block">{t('Возвращено','Refunded')} · {invoiceUsd(inv.partialRefundUsd)}</span>}
                             </td>
                             <td className="py-3.5 pr-4 font-mono text-[#0F4C4C] text-right tabular-nums">
                               {inv.status === 'paid' ? invoiceUsd(inv.platformCommission) : '—'}
@@ -2878,6 +2880,22 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <td className="py-3.5 pr-4 capitalize text-[#5E666E]">{enumLabel(inv.billingType, t)}</td>
                             <td className="py-3.5 text-right">
                               <div className="inline-flex items-center justify-end gap-1.5">
+                                {inv.payoutBlocked&&<span>{t('Выплата приостановлена','Payout on hold')}</span>}
+                                {!inv.payoutSentAt&&!inv.payoutBlocked&&inv.status==='paid'&&inv.providerPayout>0&&
+                                  ['bank_wire','manager_invoice'].includes(inv.paymentMethod)&&
+                                  (inv.userId===currentUid||inv.payeeId===currentUid)&&
+                                  <button type="button" className="underline p-2" disabled={busyInvoiceId===inv.id} onClick={async()=>{
+                                    const reason=window.prompt(t('Почему нужно приостановить выплату? Укажите от 5 до 500 символов без личных данных.','Why should we pause payment? Use 5–500 characters without personal details.'))?.trim();
+                                    if(!reason)return;
+                                    setBusyInvoiceId(inv.id);
+                                    try{
+                                      const res=await fetch('/api/ledger/adjust-payout',{method:'POST',headers:{...await offlineHeaders(),'Content-Type':'application/json'},body:JSON.stringify({invoiceId:inv.id,version:inv.payoutVersion??0,action:'hold',reason})});
+                                      if(!res.ok)throw Error();
+                                      window.dispatchEvent(new Event('offline-ledger-updated'));
+                                      await onRefresh();
+                                    }catch{window.alert(t('Проверьте причину и статус выплаты. Если деньги уже перечислены, обратитесь в поддержку.','Check the reason and payout status. Contact support if already sent.'))}
+                                    finally{setBusyInvoiceId(null)}
+                                  }}>{t('Оспорить выплату','Dispute payout')}</button>}
                                 {inv.reviewRequired && <span>{t('На проверке', 'Under review')}</span>}
                                 {canManageInv && canRelease && inv.status === 'escrow' && (
                                   <button

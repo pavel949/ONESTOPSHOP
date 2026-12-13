@@ -247,6 +247,10 @@ export interface CrmLead {
 }
 
 export interface Invoice {
+  partialRefundUsd?: number;
+  payoutBlocked?: boolean;
+  payoutSentAt?: unknown;
+  payoutVersion?: number;
   reviewRequired?: boolean;
   serviceReviewId?: string;
   serviceReviewResolvedAt?: unknown;

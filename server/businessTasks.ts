@@ -1,4 +1,9 @@
-import { salesCommand, SalesError } from './salesDesk';
+import {
+  commercial,
+  activeSeller,
+  salesCommand,
+  SalesError,
+} from './salesDesk';
 import type { Express } from 'express';
 import { createHash } from 'node:crypto';
 import {
@@ -126,9 +131,13 @@ export async function businessCommand(
           (!grant.uid || grant.uid === user.uid),
         403,
       );
-      if (grantValid(grant, destination, 'sales'))
+      const combined = grantValid(grant, destination, 'sales_dispatcher');
+      if (
+        grantValid(grant, destination, 'sales') ||
+        (combined && typeof action === 'string' && action.startsWith('sales'))
+      )
         return salesCommand(db, tx, user.uid, destination, input, false);
-      dispatch = grantValid(grant, destination, 'dispatcher');
+      dispatch = combined || grantValid(grant, destination, 'dispatcher');
       check(dispatch || grantValid(grant, destination), 403);
     }
     if (
@@ -137,6 +146,75 @@ export async function businessCommand(
       action.startsWith('sales')
     )
       return salesCommand(db, tx, user.uid, destination, input, true);
+    if (action === 'attention') {
+      check(administrator, 403);
+      const leads = input.kind === 'sales';
+      check(leads || input.kind === 'tasks');
+      const q = (
+        leads
+          ? db
+              .collection('enquiries')
+              .where('destinationId', '==', destination)
+              .select('status', 'enquiryType')
+          : tasks.select('status', 'due', 'assignedTo')
+      )
+        .orderBy(FieldPath.documentId())
+        .limit(201);
+      const page = await tx.get(cursor ? q.startAfter(cursor) : q);
+      const rows = page.docs
+        .slice(0, 200)
+        .filter(
+          (d) =>
+            valid(d.id) &&
+            (leads ? commercial(d.data()) : !closed(d.get('status'))),
+        );
+      const claims =
+        leads && rows.length
+          ? await tx.getAll(
+              ...rows.map((d) =>
+                db.doc('businessOperations/' + destination + '/sales/' + d.id),
+              ),
+            )
+          : [];
+      const items = rows.map((d, i) => {
+        const row = leads ? claims[i].data() : d.data();
+        return {
+          id: d.id,
+          status: d.get('status'),
+          due: row?.due || '',
+          person: leads ? row?.manager : row?.assignedTo,
+        };
+      });
+      const ids = [...new Set(items.map((r) => r.person).filter(valid))];
+      const team = ids.length
+        ? await tx.getAll(...ids.map((k) => staff.doc(k)))
+        : [];
+      const live = new Set(
+        team
+          .filter((d) =>
+            leads
+              ? activeSeller(d.data(), destination)
+              : grantValid(d.data(), destination),
+          )
+          .map((d) => d.id),
+      );
+      const now = Date.now();
+      return {
+        open: rows.length,
+        rows: items.flatMap(({ id, status, due, person }) => {
+          const reasons = [];
+          if (!person) reasons.push('unassigned');
+          else if (!live.has(person)) reasons.push('expired');
+          if (person && !Number.isFinite(Date.parse(due)))
+            reasons.push('unscheduled');
+          if (Date.parse(due) <= now) reasons.push('late');
+          if (status === 'blocked' || status === 'submitted')
+            reasons.push(status);
+          return reasons.length ? [{ id, due, reasons }] : [];
+        }),
+        cursor: page.size > 200 ? page.docs[199].id : null,
+      };
+    }
     if (action === 'orders') {
       const { source } = input;
       check(dispatch, 403);
@@ -174,7 +252,15 @@ export async function businessCommand(
       const q = (dispatch ? tasks : tasks.where('assignedTo', '==', user.uid))
         .orderBy(FieldPath.documentId())
         .limit(51);
-      const page = await tx.get(cursor ? q.startAfter(cursor) : q);
+      if (input.focus !== undefined)
+        check(administrator && valid(input.focus), 403);
+      const page = await tx.get(
+        valid(input.focus)
+          ? q.where(FieldPath.documentId(), '==', input.focus)
+          : cursor
+            ? q.startAfter(cursor)
+            : q,
+      );
       const rows = page.docs.slice(0, 50).map((d) => {
         const {
           title,

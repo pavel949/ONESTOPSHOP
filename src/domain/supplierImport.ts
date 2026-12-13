@@ -16,6 +16,8 @@ export const serviceCategories: ServiceProviderCategory[] = [
 ];
 export const serviceUnits = ['per_visit','monthly','per_hour'] as const;
 export const maxSupplierRows = 100;
+export const maxPreviewRows = 1000;
+export const maxPreviewBytes = 2 * 1024 * 1024;
 export const maxSupplierBytes = 512 * 1024;
 export type SupplierScope = {
   uid: string;
@@ -60,21 +62,21 @@ async function uniqueId(scope: SupplierScope, key: string) {
 
 const amount = (text: string) => /^\d{1,7}$/.test(text) ? Number(text) : NaN;
 
-export async function planSupplierImport(mode: ImportMode, raw: string, scope: SupplierScope): Promise<SupplierPlan> {
+export async function planSupplierImport(mode: ImportMode, raw: string, scope: SupplierScope, multiBatch = false): Promise<SupplierPlan> {
   const { uid, destinationId } = scope;
   const result: SupplierPlan = { uid, destinationId, rows: [], errors: [] };
   const fail = (line: number, reason: Failure) => {
     result.errors.push({line,reason});
     return result;
   };
-  if (!uid || !destinationId || new TextEncoder().encode(raw).length > maxSupplierBytes) return fail(1,'limits');
+  if (!uid || !destinationId || new TextEncoder().encode(raw).length > (multiBatch ? maxPreviewBytes : maxSupplierBytes)) return fail(1,'limits');
   let table: string[][];
   try { table = parseDelimited(raw); } catch { return fail(1,'format'); }
   const header = table.shift();
   const expected = mode === 'service' && header?.length === 6 ? serviceAreaHeader : supplierHeaders[mode];
   if (!header || !table.length || header.join(',') !== expected ||
       header.length !== expected.split(',').length) return fail(1,'format');
-  if (table.length > maxSupplierRows) return fail(1,'limits');
+  if (table.length > (multiBatch ? maxPreviewRows : maxSupplierRows)) return fail(1,'limits');
   const seen = new Set<string>();
   const own = scope.listings.filter(item => item.ownerId === uid && item.destinationId === destinationId);
   const existing = new Set(own.flatMap(item => [identity(kind(item), supplierTitle(item)), item.id]));
@@ -137,4 +139,12 @@ export async function planSupplierImport(mode: ImportMode, raw: string, scope: S
 export function validExperiencePath(listing: SupplierListing, vertical: CatalogVertical | undefined) {
   return 'verticalId' in listing && !!vertical && vertical.id === listing.verticalId &&
     availableExperiences([vertical]).length === 1 && experienceCategories(vertical).includes(listing.subcategory);
+}
+
+
+// Retain a single validation scope for the whole file. Never commit a prefix of
+// a file with a duplicate or invalid row, even when the error is on the last page.
+export function supplierBatch(plan: SupplierPlan): SupplierPlan {
+  if (plan.errors.length) throw Error('unvalidated');
+  return {...plan, rows: plan.rows.slice(0,maxSupplierRows)};
 }

@@ -85,7 +85,18 @@ export function reconcileBank(ledger, statement) {
     excluded: { cashRows: 0, uncollectedRows: 0, debits: 0 }, issues: [],
   };
   const issue = (reason, ledgerLines = [], bankLines = []) => result.issues.push({ reason, ledgerLines, bankLines });
-  for (const { row, line } of records(ledger, 'ledger', ledgerHeader)) {
+  const adjustedHeader = ledgerHeader.replace('amount_usd,', 'amount_usd,refundAmount_usd,payoutBlocked,');
+  const schema = ledger.replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0] === adjustedHeader ? adjustedHeader : ledgerHeader;
+  // This CLI reconciles gross incoming credits only. Refund debits remain separate.
+  for (const { row, line } of records(ledger, 'ledger', schema)) {
+    if (schema === adjustedHeader) {
+      if (!['', 'true', 'false'].includes(row.payoutBlocked)) reject('ledger', line);
+      if (row.refundAmount_usd) {
+        const refunded = cents(row.refundAmount_usd, 'ledger', line);
+        if (!refunded || refunded > cents(row.amount_usd, 'ledger', line) || !row.returned || !row.refundRef)
+          reject('ledger', line);
+      }
+    }
     if (!row.id || invoices.has(row.id)) reject('ledger', line);
     invoices.add(row.id);
     if (row.rail === 'manager_invoice') { result.excluded.cashRows++; continue; }

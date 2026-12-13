@@ -33,9 +33,12 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
     setRows(undefined);
     setActive(undefined);
     void load();
-    const refresh = () => { setActive(undefined); void load(); };
-    window.addEventListener('offline-ledger-updated',refresh);
-    return () => window.removeEventListener('offline-ledger-updated',refresh);
+    const refresh = () => {
+      setActive(undefined);
+      void load();
+    };
+    window.addEventListener('offline-ledger-updated', refresh);
+    return () => window.removeEventListener('offline-ledger-updated', refresh);
   }, [account]);
   const total = offlineSummary(rows ?? [], month);
   const labels: Record<string, string> = {
@@ -46,7 +49,7 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
     earned: t('Заработанная комиссия', 'Earned commission'),
     sent: t('Выплачено', 'Disbursed'),
     held: t('Сейчас на удержании', 'Held now'),
-    due: t('К выплате сейчас', 'Due now'),
+    due: t('Начислено, включая споры', 'Due including holds'),
   };
   const states: Record<string, string> = {
     disputed: t('Спор', 'Disputed'),
@@ -99,6 +102,56 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
       setBusy(false);
     }
   }
+  const [editing, edit] = useState<{ id: string; version: number; action: 'hold' | 'resume' | 'partial' }>();
+  async function adjust(event: React.FormEvent<HTMLFormElement>, row: OfflineRow) {
+    event.preventDefault();
+    if (!editing || busy || editing.version !== row.payoutVersion) return;
+    const form = new FormData(event.currentTarget);
+    const amount = (key: string) => Number(String(form.get(key)).replace(',', '.'));
+    const action = editing.action;
+    setBusy(true);
+    try {
+      const response = await fetch('/api/ledger/adjust-payout', {
+        method: 'POST',
+        headers: { ...(await authHeaders()), 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          invoiceId: row.id,
+          version: editing.version,
+          action,
+          reason: form.get('reason'),
+          ...(action === 'partial'
+            ? {
+                currency: 'USD',
+                amountUsd: amount('refund'),
+                feeReductionUsd: amount('reduction'),
+                reference: form.get('reference'),
+              }
+            : {}),
+        }),
+      });
+      if (!response.ok) throw Error();
+      edit(undefined);
+      setNotice(
+        action === 'partial'
+          ? t(
+              'Возврат учтён. Выплата остаётся на удержании до решения.',
+              'Credit recorded. Resolve the hold before paying.',
+            )
+          : t('Решение зарегистрировано', 'Decision recorded'),
+      );
+      await load();
+      await onRefresh().catch(() => {});
+    } catch {
+      setNotice(
+        t(
+          'Проверьте документы, суммы и статус выплаты. Не повторяйте перевод.',
+          'Check the documents, amounts and payout status. Do not transfer again.',
+        ),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
   const expected = (r: OfflineRow) =>
     r.state === 'queued'
       ? r.net
@@ -118,7 +171,7 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
       amountUsd: Number(amount),
       currency: 'USD',
       ...(outgoing
-        ? { invoiceId: active.id, payeeId: active.payee, reference }
+        ? { invoiceId: active.id, payeeId: active.payee, reference, version: active.payoutVersion }
         : {
             sessionId: active.session,
             [active.rail === 'bank_wire' ? 'bankReference' : 'cashReceipt']: reference,
@@ -159,7 +212,9 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
   return (
     <section className="rounded-xl border bg-white p-4 space-y-3 text-sm text-slate-800">
       <div className="flex gap-2 flex-wrap items-center">
-        <h2 className="text-lg font-semibold mr-auto">{t('Расчёты платформы через банк и кассу', 'Offline settlement')}</h2>
+        <h2 className="text-lg font-semibold mr-auto">
+          {t('Расчёты платформы через банк и кассу', 'Offline settlement')}
+        </h2>
         <button
           className={button}
           type="button"
@@ -185,7 +240,9 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
         )}
       </p>
       {failure ? (
-        <p role="alert">{t('Не удалось сверить операции. Пока итоги скрыты.', 'Reconciliation unavailable. Totals hidden.')}</p>
+        <p role="alert">
+          {t('Не удалось сверить операции. Пока итоги скрыты.', 'Reconciliation unavailable. Totals hidden.')}
+        </p>
       ) : !rows ? (
         <p>{t('Загрузка…', 'Loading…')}</p>
       ) : (
@@ -199,7 +256,8 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
           </button>
           {total.review > 0 && (
             <p role="alert" className="text-red-800">
-              {t('Итоги неполные. Операций вне расчёта до сверки', 'Incomplete. Excluded pending review')} · {total.review}
+              {t('Итоги неполные. Операций вне расчёта до сверки', 'Incomplete. Excluded pending review')} ·{' '}
+              {total.review}
             </p>
           )}
           <dl className="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -299,12 +357,121 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
                       </button>
                     </div>
                   )}
-                  {['waiting', 'queued'].includes(r.state) && (
+                  {r.refundAmount !== undefined && (
+                    <p>
+                      {t('Частичный возврат', 'Partial refund')} · {usd(r.refundAmount)}
+                    </p>
+                  )}
+                  {r.state === 'queued' && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {r.payoutBlocked && (
+                        <strong>
+                          {t('Выплата приостановлена', 'Payout on hold')} · {r.payoutReason}
+                        </strong>
+                      )}
+                      {(['hold', 'partial', 'resume'] as const)
+                        .filter((action) =>
+                          action === 'hold'
+                            ? !r.payoutBlocked
+                            : r.payoutBlocked && (action === 'resume' || !r.refundAmount),
+                        )
+                        .map((action) => (
+                          <button
+                            key={action}
+                            type="button"
+                            className={button}
+                            disabled={busy}
+                            onClick={() => {
+                              setActive(undefined);
+                              edit({ id: r.id, version: r.payoutVersion, action });
+                            }}
+                          >
+                            {action === 'hold'
+                              ? t('Приостановить', 'Hold')
+                              : action === 'partial'
+                                ? t('Учесть частичный возврат', 'Record partial refund')
+                                : t('Возобновить выплату', 'Resume payout')}
+                          </button>
+                        ))}
+                      {editing?.id === r.id && editing.version === r.payoutVersion && (
+                        <form
+                          key={editing.action}
+                          className="p-3 bg-stone-50 grid gap-3 w-full break-normal"
+                          onSubmit={(e) => adjust(e, r)}
+                        >
+                          <p>
+                            {editing.action === 'hold'
+                              ? t('Открыть спор и остановить выплату', 'Open dispute and stop payment')
+                              : editing.action === 'resume'
+                                ? t('Снять блокировку и вернуть выплату в очередь', 'Resolve and return to queue')
+                                : t(
+                                    'Учесть одну документированную компенсацию. Введите согласованные суммы. Остаток возврата после уменьшения комиссии вычитается из выплаты поставщику. Выплата должна остаться положительной.',
+                                    'Record one documented refund. Enter the agreed fee reduction. Remaining credit reduces the payout, which must stay positive.',
+                                  )}
+                          </p>
+                          {editing.action === 'partial' && (
+                            <>
+                              <p>
+                                {t('Комиссия до возврата', 'Original commission')} · {usd(r.fee)}
+                              </p>
+                              <label>
+                                {t('Возвращено, USD', 'Refunded, USD')}{' '}
+                                <input
+                                  className={input}
+                                  required
+                                  type="number"
+                                  min="0.01"
+                                  step="0.01"
+                                  max={(r.amount - 1) / 100}
+                                  name="refund"
+                                />
+                              </label>
+                              <label>
+                                {t('Уменьшение комиссии, USD', 'Fee reduction, USD')}{' '}
+                                <input
+                                  className={input}
+                                  required
+                                  type="number"
+                                  min="0"
+                                  step="0.01"
+                                  max={r.fee / 100}
+                                  name="reduction"
+                                />
+                              </label>
+                              <label>
+                                {t('Номер документа возврата', 'Refund document ID')}{' '}
+                                <input className={input} name="reference" minLength={4} maxLength={128} required />
+                              </label>
+                              <label>
+                                <input type="checkbox" required />{' '}
+                                {t(
+                                  'Возврат уже выполнен и сверён. Денег эта операция не переводит.',
+                                  'Refund settled and verified. No money will move.',
+                                )}
+                              </label>
+                            </>
+                          )}
+                          <label>
+                            {t('Основание решения', 'Reason')}{' '}
+                            <textarea className={input} name="reason" required minLength={5} maxLength={500} />
+                          </label>
+                          <button className={button} disabled={busy}>
+                            {t('Подтвердить решение', 'Confirm decision')}
+                          </button>
+                          <button type="button" disabled={busy} onClick={() => edit(undefined)}>
+                            {t('Отмена', 'Cancel')}
+                          </button>
+                        </form>
+                      )}
+                    </div>
+                  )}
+                  {!r.payoutBlocked && ['waiting', 'queued'].includes(r.state) && (
                     <button
                       type="button"
                       className={button}
                       disabled={busy}
                       onClick={() => {
+                        edit(undefined);
                         setActive(r);
                         setNotice('');
                       }}

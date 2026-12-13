@@ -15,6 +15,9 @@ export type BusinessRow = {
   assetId?: string;
   partnerId?: string;
   date?: string;
+  firstReceiptAt?: string;
+  originalFeeCents?: number;
+  payoutBlocked?: boolean;
   feeUsd: number;
   receivedUsd: number;
   dueUsd: number;
@@ -258,10 +261,12 @@ export async function readBooks(db:Firestore,destination:string,tx:Transaction,m
         if (!invalid) {
           row.grossUsd = line.amount / 100;
           if(line.received)add(line.receiptRef,line.received,line.amount,'receipt',line.id,line.session);
-          if(line.returned)add(line.refundRef,line.returned,-line.amount,'refund',line.id);
+          if(line.returned)add(line.refundRef,line.returned,-(line.refundAmount ?? line.amount),'refund',line.id);
           if(line.sent)add(line.disbursementId,line.sent,-line.net,'payout',line.id);
-          if (line.received) row.receivedUsd = row.grossUsd;
-          if (line.returned) row.refundedUsd = row.grossUsd;
+          if (line.received) { row.receivedUsd = row.grossUsd; row.firstReceiptAt = line.received; }
+          if (line.returned) row.refundedUsd = (line.refundAmount ?? line.amount) / 100;
+          if (line.originalFee !== undefined) row.originalFeeCents = line.originalFee;
+          if (line.payoutBlocked) row.payoutBlocked = true;
           if (line.released) {
             row.feeUsd = line.fee / 100;
             row.date = day(line.released);
@@ -296,6 +301,7 @@ export async function readBooks(db:Firestore,destination:string,tx:Transaction,m
           row.grossUsd = r.amountUsd;
           if (r.status === 'approved') {
             for(const p of r.payments)add(p.reference,p.at,Math.round(p.amountUsd*100),'collection',d.id);
+            if (r.payments.length) row.firstReceiptAt = r.payments.map((p:{at:string})=>new Date(p.at).toISOString()).sort()[0];
             row.date = day(r.approvedAt);
             row.feeUsd = r.commissionUsd;
             row.receivedUsd = r.collectedUsd;
@@ -326,6 +332,7 @@ export async function readBooks(db:Firestore,destination:string,tx:Transaction,m
         if (!line.needsReview) {
           add(line.reference,line.receivedAt,Math.round(line.commissionUsd*100),'sale',line.dealId);
           if(line.status==='reversed')add(line.reversalReference,line.reversedAt,-Math.round(line.commissionUsd*100),'reversal',line.dealId);
+          row.firstReceiptAt = line.receivedAt;
           row.date = day(line.receivedAt);
           row.grossUsd = line.agreedPriceUsd;
           row.receivedUsd = line.commissionUsd;

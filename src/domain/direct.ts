@@ -6,7 +6,19 @@ export const incidentKinds = {
   home: ['guest', 'damage'],
 } as const;
 export type IncidentKind = (typeof incidentKinds)[keyof typeof incidentKinds][number];
+export type InspectionStage = 'pickup' | 'dropoff';
+export interface Inspection {
+  km: number;
+  fuel: number;
+  condition: string;
+  photoHash: string;
+  at: string;
+  signedAt?: string;
+}
 export type DirectAction =
+  | 'inspect'
+  | 'signInspection'
+  | 'crew'
   | 'reschedule'
   | 'incident'
   | 'accept'
@@ -40,6 +52,9 @@ export interface DirectInput {
   deliveryPoint?: DeliveryPoint;
 }
 export interface DirectOrder {
+  pickup?: Inspection;
+  dropoff?: Inspection;
+  crew?: { codes: string[]; version: number; date: string };
   rental?: boolean;
   rentalKind?: keyof typeof incidentKinds;
   incident?: { id: string; kind: IncidentKind; reporter: DirectRole; openedAt: string; proposedDate?: string };
@@ -86,6 +101,10 @@ export interface DirectCommand {
   depositUsd?: number;
   id: string;
   action: DirectAction;
+  stage?: InspectionStage;
+  inspection?: { km: number; fuel: number; condition: string; pixels: string };
+  photoHash?: string;
+  crew?: { codes: string[]; version: number; date: string };
   proposedDate?: string;
   incidentKind?: IncidentKind;
   incidentId?: string;

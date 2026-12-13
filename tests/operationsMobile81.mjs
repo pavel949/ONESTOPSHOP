@@ -346,7 +346,21 @@ try {
     ),
     200,
   );
-  console.log('PASS expense statement discrepancy and signed snapshot');
+  await owner.getByLabel('На начало, USD').fill('5.00');
+  await owner.getByLabel('На конец, USD').fill('4.00');
+  await upload('-2.00');
+  await owner.getByText(/Остатки не сходятся/).waitFor();
+  await owner.getByLabel('На конец, USD').fill('3.00');
+  await upload('-2.00');
+  await owner.getByLabel('Причина корректировки').fill('Balance statement attached');
+  await btn(owner,'Зафиксировать сверку за 2025-10').click();
+  await owner.getByText(/Сверка сохранена · версия 2/).waitFor();
+  const snapshot=await db.doc('businessOperations/phuket/cashChecks/2025-10/versions/2').get();
+  assert.equal(snapshot.get('balance.closing'),300);
+  assert.equal(snapshot.get('summary.margin'),-200);
+  assert.equal(snapshot.get('priorDigest'),(await db.doc('businessOperations/phuket/cashChecks/2025-10/versions/1').get()).get('digest'));
+  console.log('PASS expense statement discrepancy, balance controls, linked revision');
+
   await owner
     .locator('div.border-t')
     .filter({ hasText: employeeEmail })
@@ -420,6 +434,28 @@ try {
   console.log(
     'PASS dispatcher order selection, sales claim, reply, both roles revoked (360px)',
   );
+  await btn(owner, 'Проверить очереди').click();
+  const expired = owner.getByRole('button', { name: /Обращение · Нет действующего доступа/ });
+  await expired.waitFor();
+  await owner.getByLabel('Роль сотрудника').selectOption('sales_dispatcher');
+  await owner.getByLabel('Почта сотрудника').fill(employeeEmail);
+  await btn(owner, 'Совместить продажи и диспетчеризацию').click();
+  await staff.getByText('Новое задание', { exact: true }).waitFor();
+  await staff.getByText('Обращения отдела продаж', { exact: true }).waitFor();
+  await expired.click();
+  await owner.getByLabel('Ответственный за обращение').selectOption(worker.uid);
+  await owner.getByLabel('Срок следующего контакта').fill('2040-04-21T08:00');
+  await owner.getByRole('button', { name: /^(Изменить назначение|Назначить ответственного)$/ }).click();
+  await owner.getByText('Изменения сохранены.', { exact: true }).waitFor();
+  assert.equal((await db.doc('businessOperations/phuket/sales/'+order).get()).get('due'),'2040-04-21T01:00:00.000Z');
+  await btn(owner, 'К общей очереди').click();
+  await btn(owner, 'Проверить очереди').click();
+  await owner.getByText(/Требуют внимания · 0/).waitFor();
+  await owner.locator('div.border-t').filter({ hasText: employeeEmail })
+    .getByRole('button', {name:'Отозвать доступ'}).click();
+  await staff.getByText('Обращения отдела продаж').waitFor({ state: 'hidden' });
+  await staff.getByText('Новое задание', { exact: true }).waitFor({ state: 'hidden' });
+  console.log('PASS whole-region attention queue, sales assignment and dual-role revocation at 360px');
 } finally {
   await browser.close();
   await vite.close();

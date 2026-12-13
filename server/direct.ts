@@ -17,6 +17,9 @@ export function commissionDays() {
   return Number.isInteger(days) && days > 0 && days <= 365 ? days : 0;
 }
 const messages: Record<DirectAction, [string, string]> = {
+  crew: ['Экипаж обновлён', 'Crew updated'],
+  inspect: ['Проверьте акт осмотра транспорта', 'Review the vehicle inspection'],
+  signInspection: ['Клиент подтвердил акт осмотра', 'Inspection acknowledged'],
   message: ['Новое сообщение по заказу', 'New order message'],
   agreeDeposit: ['Клиент согласовал залог', 'Customer agreed to the deposit'],
   returnDeposit: ['Поставщик зарегистрировал возврат залога', 'Supplier recorded deposit return'],
@@ -70,13 +73,13 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
     const buyer = uid === r.buyerId,
       supplier = uid === r.supplierId,
       operator = admin && !buyer && !supplier;
-    const supplierAction = ['returnDeposit', 'accept', 'receive', 'complete', 'claim'].includes(action);
+    const supplierAction = ['inspect', 'crew', 'returnDeposit', 'accept', 'receive', 'complete', 'claim'].includes(action);
     check(
       action === 'incident' ? buyer || supplier : action === 'cancel' || action === 'message'
         ? buyer || supplier || operator
         : supplierAction
           ? supplier
-          : ['agreeDeposit', 'approve', 'dispute', 'reschedule'].includes(action)
+          : ['signInspection', 'agreeDeposit', 'approve', 'dispute', 'reschedule'].includes(action)
             ? buyer
             : operator,
       403,
@@ -126,7 +129,50 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
         patch.dispute = FieldValue.delete();
       } else check(action === 'resolve' || action === 'refund' || action === 'dispute');
     }
+    let snapshot: Buffer | undefined;
     switch (action) {
+      case 'inspect':
+      case 'signInspection': {
+        const key = cmd.stage;
+        check(key === 'pickup' || key === 'dropoff', 400);
+        check(rental && r.rentalKind === 'vehicle' && r.status === 'received' && !r.depositReturnedAt);
+        const existing = r[key];
+        if (action === 'signInspection') {
+          check(existing && existing.photoHash === cmd.photoHash);
+          if (existing.signedAt) return duplicate;
+          patch[key] = { ...existing, signedAt: now };
+          break;
+        }
+        const input = cmd.inspection;
+        check(input && typeof input.condition === 'string' && input.condition.trim().length >= 3 &&
+          input.condition.length <= 400 && Number.isInteger(input.km) && input.km >= 0 && input.km <= 9999999 &&
+          Number.isInteger(input.fuel) && input.fuel >= 0 && input.fuel <= 100 &&
+          typeof input.pixels === 'string' && input.pixels.length === 307200, 400);
+        snapshot = Buffer.from(input.pixels, 'base64');
+        // Raw RGB, fixed size, no encoded files, EXIF or location metadata.
+        check(snapshot.length === 320 * 240 * 3 && snapshot.toString('base64') === input.pixels, 400);
+        const photoHash = createHash('sha256').update(snapshot).digest('hex');
+        const condition = input.condition.trim();
+        if (existing) {
+          check(existing.km === input.km && existing.fuel === input.fuel &&
+            existing.condition === condition && existing.photoHash === photoHash);
+          return duplicate;
+        }
+        if (key === 'dropoff') check(r.pickup?.signedAt && input.km >= r.pickup.km && photoHash !== r.pickup.photoHash);
+        patch[key] = {km:input.km, fuel:input.fuel, condition, photoHash, at:now};
+        break;
+      }
+      case 'crew': {
+        const c = cmd.crew;
+        check(rental && r.rentalKind === 'yacht' && ['accepted','received'].includes(r.status));
+        check(c && c.date === r.date && c.version === (r.crew?.version ?? 0));
+        check(Array.isArray(c.codes) && c.codes.length <= 10 &&
+          c.codes.every(code => typeof code === 'string' && /^[A-Z0-9_-]{2,24}$/.test(code)) &&
+          new Set(c.codes).size === c.codes.length, 400);
+        if (JSON.stringify(c.codes) === JSON.stringify(r.crew?.codes ?? [])) return duplicate;
+        patch.crew = {codes:c.codes, date:r.date, version:c.version+1};
+        break;
+      }
       case 'message': {
         const sender = buyer ? 'buyer' : supplier ? 'supplier' : 'admin';
         check(
@@ -181,12 +227,14 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
         if (deposit) patch.depositReceivedAt = now;
         break;
       case 'returnDeposit':
+        check(!r.pickup || r.dropoff?.signedAt);
         check(rental && outstanding > 0 && r.depositReceivedAt && amountUsd === outstanding &&
           ['received', 'completed'].includes(r.status));
         patch.depositReturnedAt = now;
         patch.depositReturnReference = reference;
         break;
       case 'complete':
+        check(!r.pickup || r.dropoff?.signedAt);
         if (r.status === 'completed') return duplicate;
         check(r.status === 'received');
         patch.status = 'completed';
@@ -295,7 +343,26 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
         patch.lastReminderAt = now;
         break;
     }
-    if (rental && (replacement || patch.status || ['agreeDeposit', 'returnDeposit', 'incident', 'dispute', 'resolve'].includes(action))) {
+    // A crew code is unique within the supplier. The first code is the skipper.
+    // All reads precede the booking writes. A conflict rolls back the whole assignment.
+    const shifts = new Map<string, {id:string;start:string;end:string}[]>();
+    if (action === 'crew' || (r.crew?.codes.length && (replacement || action === 'cancel' || action === 'refund'))) {
+      const planned = action === 'crew' ? cmd.crew!.codes : [];
+      if (action !== 'crew') patch.crew = {codes:[], date:patch.date ?? r.date, version:r.crew!.version+1};
+      check(r.endDate && r.endDate > r.date);
+      for (const code of [...new Set([...(r.crew?.codes ?? []), ...planned])].sort()) {
+        const path = 'directCrew/' + createHash('sha256').update(JSON.stringify([r.supplierId,code])).digest('hex');
+        const schedule = await tx.get(db.doc(path));
+        const entries: {id:string;start:string;end:string}[] = schedule.get('shifts') ?? [];
+        const retained = entries.filter(x=>x.id!==id && x.end>=now.slice(0,10));
+        if (planned.includes(code)) {
+          check(retained.length<500 && retained.every(x=>x.end <= r.date || x.start >= r.endDate!));
+          retained.push({id,start:r.date,end:r.endDate});
+        }
+        shifts.set(path,retained);
+      }
+    }
+    if (rental && (replacement || patch.status || ['inspect','signInspection','crew','agreeDeposit', 'returnDeposit', 'incident', 'dispute', 'resolve'].includes(action))) {
       const booking = await tx.get(db.collection('bookings').doc(id));
       const bookingState = (status: string) => {
         if (status === 'cancelled' || status === 'refunded') return 'cancelled';
@@ -332,10 +399,15 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
       }
       tx.update(booking.ref, {
         ...(replacement ? {checkInDate: patch.date, checkOutDate: patch.endDate} : {}),
+        ...(patch.crew ? {crewCount: (patch.crew as NonNullable<DirectOrder['crew']>).codes.length} : {}),
+        ...(cmd.stage && patch[cmd.stage] && ['inspect','signInspection'].includes(action)
+          ? {inspectionStage: cmd.stage, inspectionSigned: action === 'signInspection'} : {}),
         directStatus: next, status: bookingState(next), directDispute: action === 'dispute' || action === 'incident',
         updatedAt: FieldValue.serverTimestamp(),
       });
     }
+    for (const [path,entries] of shifts) tx.set(db.doc(path),{shifts:entries});
+    if (snapshot) tx.create(ref.collection('inspections').doc(cmd.stage!), {pixels:snapshot, at:now, by:uid});
     if (action === 'incident') {
       tx.create(ref.collection('incidents').doc(cmd.incidentId!), {
         uid, reason, kind: cmd.incidentKind, openedAt: now, originalDate: r.date,
@@ -357,6 +429,8 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
         ? { depositUsd: action === 'accept' ? (cmd.depositUsd ?? 0) : action === 'refund' ? outstanding : deposit }
         : {}),
       ...(action === 'incident' ? { incident: patch.incident } : r.incident ? { incident: r.incident } : {}),
+      ...(patch.crew ? {crew:patch.crew} : {}),
+      ...(action === 'inspect' || action === 'signInspection' ? {stage:cmd.stage, inspection:patch[cmd.stage!]} : {}),
       ...(explain ? { reason } : {}),
     };
     if (money && action !== 'claim') tx.create(receipt, event);
@@ -423,13 +497,23 @@ export function startDirectExpiry() {
 export function registerDirect(app: Express) {
   const base = '/api/ledger/direct';
   app.use(base, createRateLimiter({ windowMs: 60000, max: () => 180, key: clientIp }));
-  async function handle(req: Request, res: Response, op: 'list' | 'action' | 'create' | 'availability' | 'calendar') {
+  async function handle(req: Request, res: Response, op: 'photo' | 'list' | 'action' | 'create' | 'availability' | 'calendar') {
     res.set('Cache-Control', 'private, no-store');
     try {
       const db = ledgerDb();
       check(db && (op === 'availability' || op === 'calendar' || settlementReady()), 503);
       const user = await requireUser(req);
       check(user, 401);
+      if (op === 'photo') {
+        const {id,stage} = req.body ?? {};
+        check(typeof id === 'string' && /^direct_[a-f0-9]{64}$/.test(id) && (stage === 'pickup' || stage === 'dropoff'),400);
+        const order = await db.doc('directOrders/'+id).get();
+        check(order.exists && (order.get('buyerId')===user.uid || order.get('supplierId')===user.uid || await isLedgerAdmin(user)),403);
+        const image = await order.ref.collection('inspections').doc(stage).get();
+        const pixels = image.get('pixels');
+        check(Buffer.isBuffer(pixels) && pixels.length===230400 && createHash('sha256').update(pixels).digest('hex') === order.get(stage+'.photoHash'),404);
+        return res.json({pixels:pixels.toString('base64')});
+      }
       if (op === 'calendar') {
         check(await isLedgerAdmin(user), 403);
         if (req.body?.action==='lookup') return res.json(await calendarMembers(db,req.body));
@@ -496,5 +580,6 @@ export function registerDirect(app: Express) {
   app.post(base + '/calendar', (req, res) => handle(req, res, 'calendar'));
   app.post(base + '/availability', (req, res) => handle(req, res, 'availability'));
   app.post(base + '/create', (req, res) => handle(req, res, 'create'));
+  app.post(base + '/photo', (req, res) => handle(req, res, 'photo'));
   app.post(base + '/action', (req, res) => handle(req, res, 'action'));
 }

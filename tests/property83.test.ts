@@ -77,6 +77,10 @@ test('Reconcile owner by source, date, cost and payment state', () => {
   );
   assert.equal(ownerStatement(data, ownerId, '', '2026-02').expenses, 0);
   assert.match(statementCsv(s), /"'=alert"/);
+  Object.assign(data.report.rows[0],{state:'queued',payoutBlocked:true,paidOutUsd:0,payableUsd:70,refundedUsd:20});
+  const held=ownerStatement(data,ownerId,'stays:one','2026-01');
+  assert.deepEqual([held.due,held.blocked,held.refunded],[0,7000,2000]);
+  assert.match(statementCsv(held),/"blocked";"0\.00";"0\.00";"10\.00";"";"70\.00";"20\.00"/);
 });
 test('No automatic resolution of duplicate addresses, occupied units or floor conflicts', () => {
   const l = {

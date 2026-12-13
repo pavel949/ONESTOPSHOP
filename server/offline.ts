@@ -20,7 +20,7 @@ function balanced(i: DocumentData) {
     cents(i.amount) > 0 &&
     cents(i.providerPayout) >= 0 &&
     cents(i.platformCommission) >= 0 &&
-    cents(i.amount) === cents(i.providerPayout) + cents(i.platformCommission)
+    cents(i.amount) === cents(i.providerPayout) + cents(i.platformCommission) + (i.partialRefundUsd===undefined?0:cents(i.partialRefundUsd))
   );
 }
 function documentHash(raw: unknown) {
@@ -51,6 +51,207 @@ function receiptMatches(i: DocumentData, receipt?: DocumentData) {
   );
 }
 
+// Original invoice gross stays unchanged. Each component of an approved credit
+// must either reduce the supplier liability or reverse accrued commission.
+function adjustmentValid(
+  i: DocumentData,
+  release: DocumentData | undefined,
+  credit?: DocumentData,
+  marker?: DocumentData,
+) {
+  if (i.partialRefundUsd === undefined)
+    return !credit && !i.partialRefundId && release?.payout === i.providerPayout;
+  const amount = cents(i.partialRefundUsd),
+    fee = cents(i.platformCommission),
+    net = cents(i.providerPayout);
+  return (
+    !!credit &&
+    !!release &&
+    amount > 0 &&
+    amount < cents(i.amount) &&
+    net >= 0 &&
+    fee >= 0 &&
+    credit.action === 'partial_refund' &&
+    credit.invoiceId === i.id &&
+    credit.currency === 'USD' &&
+    credit.amountUsd === i.partialRefundUsd &&
+    credit.net === net &&
+    credit.fee === fee &&
+    credit.originalNet === cents(release.payout) &&
+    credit.originalFee === cents(i.amount) - credit.originalNet &&
+    credit.originalNet >= net &&
+    credit.originalFee >= fee &&
+    !!credit.at?.toMillis?.() &&
+    !!documentHash(credit.reference) &&
+    i.partialRefundId === 'offline_' + documentHash(credit.reference) &&
+    marker?.action === 'reserve_partial_reference' &&
+    marker.invoiceId === i.id &&
+    marker.by === credit.by &&
+    !!credit.by &&
+    credit.by !== i.payeeId &&
+    credit.by !== i.userId
+  );
+}
+
+function registerAdjustments(app: Express) {
+  app.post('/api/ledger/adjust-payout', async (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    const { invoiceId, action, version, reason, amountUsd, feeReductionUsd, reference, currency } = req.body ?? {};
+    if (
+      !validId(invoiceId) ||
+      !['hold', 'resume', 'partial'].includes(action) ||
+      !Number.isSafeInteger(version) ||
+      version < 0 ||
+      typeof reason !== 'string' ||
+      reason.trim().length < 5 ||
+      reason.length > 500
+    )
+      return res.sendStatus(400);
+    const partial = action === 'partial';
+    const hash = documentHash(reference);
+    if (partial && (!hash || currency !== 'USD' || cents(amountUsd) <= 0 || cents(feeReductionUsd) < 0))
+      return res.sendStatus(400);
+    try {
+      const db = ledgerDb();
+      if (!db) return res.sendStatus(503);
+      const user = await requireUser(req);
+      if (!user) return res.sendStatus(401);
+      const result = await db.runTransaction(async (tx) => {
+        const [invoice, payout, release, credit, previous] = await tx.getAll(
+          db.doc('invoices/' + invoiceId),
+          db.doc('payouts/' + invoiceId),
+          db.doc('auditLog/release_' + invoiceId),
+          db.doc('auditLog/partial_' + invoiceId),
+          db.doc('auditLog/payoutChange_' + invoiceId + '_' + (version + 1)),
+        );
+        const i = invoice.data(),
+          p = payout.data();
+        if (
+          !i ||
+          !p ||
+          i.id !== invoiceId ||
+          i.status !== 'paid' ||
+          !rails.includes(i.paymentMethod) ||
+          !validId(i.payeeId) ||
+          !validId(i.userId) ||
+          !validId(i.confirmationId) ||
+          !validId(i.paymentReference)
+        )
+          return null;
+        const party = user.uid === i.userId || user.uid === i.payeeId;
+        if (party ? action !== 'hold' : !(await isLedgerAdmin(user, tx))) return { forbidden: true };
+        const change = {
+          invoiceId,
+          action,
+          by: user.uid,
+          version: version + 1,
+          reason: reason.trim(),
+          ...(partial ? { amountUsd, feeReductionUsd, hash } : {}),
+        };
+        if (previous.exists)
+          return Object.entries(change).every(([k, v]) => previous.get(k) === v) ? { duplicate: true } : null;
+        if (
+          (i.payoutVersion ?? 0) !== version ||
+          i.reviewRequired ||
+          i.refundStartedAt ||
+          p.status !== 'queued' ||
+          p.invoiceId !== invoiceId ||
+          p.payeeId !== i.payeeId ||
+          p.amountUsd !== i.providerPayout ||
+          p.platformCommission !== i.platformCommission ||
+          p.amountUsd <= 0 ||
+          release.get('action') !== 'release' ||
+          release.get('amount') !== i.amount ||
+          !balanced(i) ||
+          (action === 'hold' ? i.payoutBlocked : !i.payoutBlocked)
+        )
+          return null;
+        const [session, receipt] = await tx.getAll(
+          db.doc('paymentSessions/' + i.paymentReference),
+          db.doc('auditLog/' + i.confirmationId),
+        );
+        const marker = validId(i.partialRefundId)
+          ? await tx.get(db.doc('auditLog/' + i.partialRefundId))
+          : undefined;
+        if (
+          session.get('status') !== 'paid' ||
+          session.get('confirmationId') !== i.confirmationId ||
+          session.get('uid') !== i.userId ||
+          session.get('reviewRequired') ||
+          !receiptMatches(i, receipt.data()) ||
+          !adjustmentValid(i, release.data(), credit.data(), marker?.data())
+        )
+          return null;
+        const at = FieldValue.serverTimestamp();
+        const update: DocumentData = {
+          payoutVersion: version + 1,
+          payoutBlocked: action !== 'resume',
+          updatedAt: at,
+        };
+        if (partial) {
+          if (credit.exists || cents(amountUsd) >= cents(i.amount) || cents(feeReductionUsd) > cents(amountUsd))
+            return null;
+          const originalFee = cents(i.platformCommission),
+            originalNet = cents(i.providerPayout);
+          const fee = originalFee - cents(feeReductionUsd),
+            net = originalNet - (cents(amountUsd) - cents(feeReductionUsd));
+          if (
+            fee < 0 ||
+            net <= 0 ||
+            !Number.isSafeInteger(net + fee + cents(amountUsd)) ||
+            net + fee + cents(amountUsd) !== cents(i.amount)
+          )
+            return null;
+          const ref = db.doc('auditLog/offline_' + hash);
+          if ((await tx.get(ref)).exists) return null;
+          tx.create(ref, { invoiceId, action: 'reserve_partial_reference', by: user.uid, at });
+          tx.create(credit.ref, {
+            ...change,
+            action: 'partial_refund',
+            reference: paymentReference(reference),
+            currency,
+            originalFee,
+            originalNet,
+            net,
+            fee,
+            at,
+          });
+          tx.update(payout.ref, { amountUsd: net / 100, platformCommission: fee / 100, partialRefundId: ref.id });
+          Object.assign(update, {
+            partialRefundUsd: amountUsd,
+            partialRefundId: ref.id,
+            platformCommission: fee / 100,
+            providerPayout: net / 100,
+            partialRefundAt: at,
+          });
+        }
+        tx.create(previous.ref, { ...change, at });
+        tx.update(invoice.ref, update);
+        const title = partial
+          ? ['Частичный возврат зарегистрирован', 'Partial refund recorded']
+          : action === 'hold'
+            ? ['Выплата приостановлена', 'Payout on hold']
+            : ['Выплата снова в очереди', 'Payout returned to queue'];
+        for (const uid of new Set([i.userId, i.payeeId]))
+          tx.create(db.doc('users/' + uid + '/notifications/' + previous.id), {
+            id: previous.id,
+            kind: 'payout_change',
+            titleRu: title[0],
+            titleEn: title[1],
+            referenceId: i.referenceId,
+            createdAt: at,
+            read: false,
+          });
+        return { duplicate: false };
+      });
+      if (!result) return res.sendStatus(409);
+      if ('forbidden' in result) return res.sendStatus(403);
+      return res.json(result);
+    } catch {
+      return res.sendStatus(503);
+    }
+  });
+}
 async function report(db: Firestore) {
   // Read a single consistent snapshot. Fail the report instead of returning partial totals.
   return db.runTransaction((tx) => readOfflineRows(db, tx), {readOnly:true});
@@ -67,6 +268,11 @@ export async function readOfflineRows(db: Firestore, tx: Transaction, metadata?:
         if (validId(i.confirmationId)) refs.add('auditLog/' + i.confirmationId);
         if (i.status === 'paid') {
           refs.add('payouts/' + doc.id);
+          if(i.payoutVersion)refs.add('auditLog/payoutChange_'+doc.id+'_'+i.payoutVersion);
+          if(i.partialRefundUsd!==undefined){
+            refs.add('auditLog/partial_'+doc.id);
+            if(validId(i.partialRefundId))refs.add('auditLog/'+i.partialRefundId);
+          }
           refs.add('auditLog/sent_' + doc.id);
           refs.add('auditLog/release_' + doc.id);
         }
@@ -111,7 +317,14 @@ export async function readOfflineRows(db: Firestore, tx: Transaction, metadata?:
         const payout = data.get('payouts/' + doc.id);
         const session = data.get('paymentSessions/' + i.paymentReference);
         const sent = data.get('auditLog/sent_' + doc.id);
+        const credit=data.get('auditLog/partial_'+doc.id);
+        const change=data.get('auditLog/payoutChange_'+doc.id+'_'+i.payoutVersion);
         const row = {
+          payoutVersion:i.payoutVersion??0,
+          payoutBlocked:i.payoutBlocked===true,
+          payoutReason:i.payoutBlocked?change?.reason??'':'',
+          refundAmount:undefined as number|undefined,
+          originalFee:undefined as number|undefined,
           receiptRef: paymentReference(proof?.reference),
           refundRef: paymentReference(refund?.reference),
           disbursementId: sent?.disbursementId ?? '',
@@ -166,7 +379,8 @@ export async function readOfflineRows(db: Firestore, tx: Transaction, metadata?:
           i.status !== 'paid' ||
           release?.action !== 'release' ||
           release.amount !== i.amount ||
-          release.payout !== i.providerPayout ||
+          !adjustmentValid(i,release,credit,data.get('auditLog/'+i.partialRefundId)) ||
+          (i.payoutVersion && (!change || change.invoiceId!==i.id || (change.action!=='resume')!==row.payoutBlocked)) ||
           !release.at ||
           payout?.amountUsd !== i.providerPayout ||
           payout.payeeId !== i.payeeId ||
@@ -174,6 +388,7 @@ export async function readOfflineRows(db: Firestore, tx: Transaction, metadata?:
         )
           return row;
         const released = release.at.toDate().toISOString();
+        if(credit)Object.assign(row,{originalFee:credit.originalFee,refundAmount:cents(i.partialRefundUsd),returned:credit.at.toDate().toISOString(),refundRef:credit.reference});
         if (payout.status === 'queued')
           return { ...row, received, released, state: row.net ? 'queued' : 'closed' };
         if (payout.status === 'sent' && payout.sentAt && payout.disbursementId &&
@@ -188,6 +403,7 @@ export async function readOfflineRows(db: Firestore, tx: Transaction, metadata?:
 export type OfflineRow = Awaited<ReturnType<typeof report>>[number];
 
 export function registerOffline(app: Express) {
+  registerAdjustments(app);
   app.post('/api/ledger/cancel-unpaid', async (req, res) => {
     const id = req.body?.invoiceId;
     if (!validId(id)) return res.sendStatus(400);
@@ -416,7 +632,10 @@ export function registerOffline(app: Express) {
           p.platformCommission !== i.platformCommission ||
           release.get('action') !== 'release' ||
           release.get('amount') !== i.amount ||
-          release.get('payout') !== amountUsd ||
+          i.payoutBlocked || i.refundStartedAt || session.reviewRequired ||
+          (i.payoutVersion??0)!==(req.body?.version??0) ||
+          !adjustmentValid(i,release.data(),(await tx.get(db.doc('auditLog/partial_'+invoiceId))).data(),
+            validId(i.partialRefundId)?(await tx.get(db.doc('auditLog/'+i.partialRefundId))).data():undefined) ||
           uid === payeeId
         )
           return null;
@@ -438,6 +657,7 @@ export function registerOffline(app: Express) {
           at,
           by: uid,
         });
+        tx.update(inv.ref,{payoutSentAt:at,updatedAt:at});
         tx.update(payout.ref, { status: 'sent', sentAt: at, disbursementId: id, sentBy: uid });
         tx.create(db.doc('auditLog/sent_' + invoiceId), {
           action: 'payout_sent',

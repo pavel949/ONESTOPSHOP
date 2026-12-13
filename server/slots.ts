@@ -88,12 +88,55 @@ export async function slotCommand(
   const { source, listingId, date, resourceId, quantity, requestId, version } =
     body;
   const bookings = db.collection('slotReservations');
+  const stock = db.collection('slotFlowerStock');
   const locks = db.collection('slotLocks');
   const configs = db.collection('slotConfigs');
   const days = db.collection('slotDays');
   const threads = db.collection('enquiries');
   return db.runTransaction(async (tx) => {
     // Incidents never move funds or mark a customer as having acknowledged delivery.
+    // A restaurant bill is evidence of on-site spend, never money received by the platform.
+    if (action === 'bill') {
+      const {id,step,revision} = body;
+      check(valid(id) && ['submit','accept','reject','verify'].includes(step));
+      const ref = bookings.doc(id);
+      const row = (await tx.get(ref)).data();
+      check(row && row.kind === 'restaurant' && row.ownerId !== row.buyerId,409);
+      if (step === 'submit') check(uid===row.ownerId,403);
+      else if (step === 'verify') check(admin && uid!==row.buyerId && uid!==row.ownerId &&
+        uid!==row.fulfilledBy && await isLedgerAdmin(user,tx),403);
+      else check(uid===row.buyerId,403);
+      check(row.status==='completed' && row.acknowledgedBy===row.buyerId &&
+        row.fulfilledBy===row.ownerId && row.acknowledgedAt,409);
+      const old=row.visitBill;
+      check(Number.isSafeInteger(revision) && revision>=0 && revision<30);
+      const state = step==='submit'?'submitted':step==='accept'?'accepted':step==='reject'?'rejected':'verified';
+      const {satang}=body;
+      let receiptHash='';
+      if(step==='submit'||step==='verify'){
+        check(Number.isSafeInteger(satang)&&satang>0&&satang<=1000000000&&
+          typeof body.receipt==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9._/-]{2,63}$/.test(body.receipt));
+        receiptHash=hash(row.ownerId,row.listingId,row.date,body.receipt.toUpperCase());
+      }
+      if(old?.revision===revision+1 && old.state===state &&
+        (!receiptHash || (old.receiptHash===receiptHash&&old.satang===satang))) return {id,state};
+      check((old?.revision??0)===revision,409);
+      if(step==='submit'){
+        check(!old || old.state==='rejected',409);
+        const key=db.collection('slotRestaurantBills').doc(receiptHash);
+        const claim=await tx.get(key);
+        check(!claim.exists||claim.get('reservation')===id,409);
+        if (!claim.exists) tx.create(key,{reservation:id,at:stamp()});
+      } else if(step==='verify'){
+        check(old?.state==='accepted'&&old.receiptHash===receiptHash&&old.satang===satang,409);
+      } else check(old?.state==='submitted',409);
+      const visitBill={state,revision:revision+1,currency:'THB',
+        receiptHash: receiptHash || old.receiptHash,
+        satang:step==='submit'?satang:old.satang};
+      tx.create(ref.collection('events').doc('bill_'+visitBill.revision),{...visitBill,by:uid,at:stamp()});
+      tx.update(ref,{visitBill});
+      return {id,state};
+    }
     if (action === 'incidents') {
       check(valid(body.destination));
       check(admin && await isLedgerAdmin(user, tx), 403);
@@ -254,6 +297,13 @@ export async function slotCommand(
           day.get('count') > 0,
         409,
       );
+      if (row.stockKey) {
+        const inv = await tx.get(stock.doc(row.stockKey));
+        check(inv.exists && inv.get('ownerId')===row.ownerId && inv.get('listingId')===row.listingId &&
+          Number.isSafeInteger(inv.get('available')+row.quantity),409);
+        tx.update(inv.ref,{available:FieldValue.increment(row.quantity),version:FieldValue.increment(1)});
+        tx.create(inv.ref.collection('events').doc('cancel_'+ref.id),{by:uid,delta:row.quantity,at:stamp()});
+      }
       if (lock.get('used') === row.units) tx.delete(lock.ref);
       else tx.update(lock.ref, { used: FieldValue.increment(-row.units) });
       if (day.get('count') === 1) tx.delete(day.ref);
@@ -301,7 +351,7 @@ export async function slotCommand(
         reservations: rows.map(
           ({
             id,
-            kind, supplierReport, customerReport, decision, substitution, ownerId,
+            kind, supplierReport, customerReport, decision, substitution, ownerId, visitBill, buyerId, fulfilledBy,
             date,
             hour,
             resourceId,
@@ -317,7 +367,12 @@ export async function slotCommand(
             zone,
           }) => ({
             id,
-            kind, decision, substitution, mayOffer:ownerId===uid, supplierReason:supplierReport?.reason, customerReason:customerReport?.reason,
+            kind, decision, substitution,
+            ...(kind==='restaurant'&&status==='completed'&&fulfilledBy===ownerId?{
+              billRole:uid===buyerId?'customer':uid===ownerId?'supplier':admin?'admin':null,
+              ...(visitBill?{bill:{state:visitBill.state,revision:visitBill.revision,satang:visitBill.satang}}:{})
+            }:{}),
+            mayOffer:ownerId===uid, supplierReason:supplierReport?.reason, customerReason:customerReport?.reason,
             date,
             hour,
             resourceId,
@@ -379,6 +434,19 @@ export async function slotCommand(
       destinationId,
       table ? 'table' : flower ? 'flowers' : 'service',
     );
+    const stockRef=stock.doc(hash(pool,key));
+    const inventory=flower?(await tx.get(stockRef)).data():undefined;
+    const manageStock=flower && (admin || (uid===ownerId && !listing.managedByInHouseTeam));
+    if (action==='stock') {
+      check(manageStock && (uid===ownerId || await isLedgerAdmin(user,tx)),403);
+      check(Number.isSafeInteger(quantity)&&quantity>=0&&quantity<=1000000&&text(body.note,160,3));
+      check(version===(inventory?.version??0),409);
+      const next=version+1;
+      tx.set(stockRef,{ownerId,listingId,source,destinationId,version:next,available:quantity,updatedAt:stamp()});
+      tx.create(stockRef.collection('events').doc('count_'+next),{by:uid,previous:inventory?.available??null,
+        available:quantity,note:body.note.trim(),at:stamp()});
+      return {version:next};
+    }
     const current = config.data();
     const revision = current?.version ?? 0;
     const resources: Resource[] =
@@ -458,10 +526,11 @@ export async function slotCommand(
         .map(({ r, h }) => ({
           resourceId: r.id,
           hour: h,
-          remaining: Math.max(0, r.capacity - lockSet(r.id,h).reduce((n,ref)=>n+(used.get(ref.id)??0),0)),
+          remaining: Math.max(0,Math.min(inventory?.available??r.capacity, r.capacity - lockSet(r.id,h).reduce((n,ref)=>n+(used.get(ref.id)??0),0))),
         }))
         .filter((s) => s.remaining > 0);
-      return { resources, slots, zone, version: revision };
+      return { resources, slots, zone, version: revision,
+        ...(manageStock?{stock:{available:inventory?.available??null,version:inventory?.version??0}}:{}) };
     }
     check(
       action === 'reserve' &&
@@ -594,6 +663,11 @@ export async function slotCommand(
         updatedAt: stamp(),
       });
     }
+    if (inventory) {
+      check(Number.isSafeInteger(inventory.available)&&inventory.available>=quantity,409);
+      tx.update(stockRef,{available:FieldValue.increment(-quantity),version:FieldValue.increment(1)});
+      tx.create(stockRef.collection('events').doc('reserve_'+id),{by:uid,delta:-quantity,at:stamp()});
+    }
     const shared = groups.get(r.id);
     if(shared) tx.update(shared.ref,{revision:FieldValue.increment(1)});
     tx.create(duplicate.ref, { id });
@@ -611,6 +685,7 @@ export async function slotCommand(
       ...(typeof body.touch==='string'&&touchPattern.test(body.touch)?{touch:body.touch}:{}),
       id,
       kind:table?'restaurant':flower?'flowers':'service',
+      ...(inventory?{stockKey:stockRef.id}:{}),
       activeKey: key,
       buyerKey: hash(key, uid),
       dayKey,
@@ -657,7 +732,7 @@ export function registerSlots(app: Express) {
         const user = await requireUser(req);
         if (!user) return res.sendStatus(401);
         const admin =
-          ['list', 'configure', 'cancel','fulfill','incidents','resolve'].includes(req.params.action) &&
+          ['bill','stock','read','list', 'configure', 'cancel','fulfill','incidents','resolve'].includes(req.params.action) &&
           (await isLedgerAdmin(user));
         return res.json(
           await slotCommand(

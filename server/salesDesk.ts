@@ -15,7 +15,7 @@ export class SalesError extends Error {
 }
 const valid = (id: unknown): id is string =>
   typeof id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(id);
-const commercial = (r: DocumentData) =>
+export const commercial = (r: DocumentData) =>
   [
     'property_question',
     'booking_inquiry',
@@ -25,8 +25,8 @@ const commercial = (r: DocumentData) =>
     'experience_enquiry',
   ].includes(r.enquiryType) &&
   ['new', 'replied', 'scheduled'].includes(r.status);
-const active = (s: DocumentData | undefined, region: string) =>
-  s?.role === 'sales' &&
+export const activeSeller = (s: DocumentData | undefined, region: string) =>
+  (s?.role === 'sales' || s?.role === 'sales_dispatcher') &&
   s.active === true &&
   s.destinationId === region &&
   s.expiresAt?.toMillis?.() > Date.now();
@@ -41,12 +41,41 @@ export async function salesCommand(
   const { action, cursor, id, revision, due, reply } = input;
   const source = db.collection('enquiries');
   const assignments = db.collection('businessOperations/' + region + '/sales');
+  if (action === 'salesTeam') {
+    if (!owner) throw new SalesError(403);
+    const q = db
+      .collection('businessStaff')
+      .where('destinationId', '==', region)
+      .orderBy(FieldPath.documentId())
+      .limit(101);
+    const team = await tx.get(valid(cursor) ? q.startAfter(cursor) : q);
+    return {
+      rows: team.docs
+        .slice(0, 100)
+        .filter(
+          (d) =>
+            activeSeller(d.data(), region) &&
+            valid(d.id) &&
+            typeof d.get('email') === 'string',
+        )
+        .map((d) => ({ id: d.id, email: d.get('email') })),
+      cursor: team.size > 100 ? team.docs[99].id : null,
+    };
+  }
   if (action === 'salesList') {
     const q = source
       .where('destinationId', '==', region)
       .orderBy(FieldPath.documentId())
       .limit(41);
-    const page = await tx.get(valid(cursor) ? q.startAfter(cursor) : q);
+    if (input.focus !== undefined && (!owner || !valid(input.focus)))
+      throw new SalesError(403);
+    const page = await tx.get(
+      valid(input.focus)
+        ? q.where(FieldPath.documentId(), '==', input.focus)
+        : valid(cursor)
+          ? q.startAfter(cursor)
+          : q,
+    );
     const docs = page.docs
       .slice(0, 40)
       .filter((d) => commercial(d.data()) && valid(d.id));
@@ -60,7 +89,7 @@ export async function salesCommand(
       ? await tx.getAll(...staffIds.map((id) => db.doc('businessStaff/' + id)))
       : [];
     const live = new Set(
-      current.filter((d) => active(d.data(), region)).map((d) => d.id),
+      current.filter((d) => activeSeller(d.data(), region)).map((d) => d.id),
     );
     const rows = docs.map((d, i) => {
       const c = claims[i].data(),
@@ -100,9 +129,13 @@ export async function salesCommand(
   }
   if (
     !valid(id) ||
-    !['salesClaim', 'salesRelease', 'salesReply', 'salesDue'].includes(
-      String(action),
-    )
+    ![
+      'salesClaim',
+      'salesRelease',
+      'salesReply',
+      'salesDue',
+      'salesAssign',
+    ].includes(String(action))
   )
     throw new SalesError(400);
   const ref = assignments.doc(id);
@@ -112,11 +145,23 @@ export async function salesCommand(
   if (!r || r.destinationId !== region || !commercial(r))
     throw new SalesError(404);
   if ((c?.revision ?? 0) !== revision) throw new SalesError(409);
-  if (action === 'salesClaim') {
+  if (action === 'salesAssign') {
+    if (!owner) throw new SalesError(403);
+    if (!valid(input.manager)) throw new SalesError(400);
+    const next = (
+      await tx.get(db.collection('businessStaff').doc(input.manager))
+    ).data();
+    if (
+      !activeSeller(next, region) ||
+      !next?.email ||
+      (next.uid && next.uid !== input.manager)
+    )
+      throw new SalesError(409);
+  } else if (action === 'salesClaim') {
     if (owner) throw new SalesError(403);
     if (
       c?.manager &&
-      active(
+      activeSeller(
         (await tx.get(db.doc('businessStaff/' + c.manager))).data(),
         region,
       )
@@ -145,7 +190,10 @@ export async function salesCommand(
       updatedAt: FieldValue.serverTimestamp(),
     });
   }
-  const schedule = action === 'salesDue' || action === 'salesClaim';
+  const schedule =
+    action === 'salesAssign' ||
+    action === 'salesDue' ||
+    action === 'salesClaim';
   if (
     schedule &&
     (typeof due !== 'string' ||
@@ -155,7 +203,12 @@ export async function salesCommand(
   )
     throw new SalesError(400);
   const update = {
-    manager: action === 'salesRelease' ? '' : uid,
+    manager:
+      action === 'salesRelease'
+        ? ''
+        : action === 'salesAssign'
+          ? input.manager
+          : uid,
     due: action === 'salesRelease' ? '' : schedule ? due : c?.due || '',
     revision: (c?.revision ?? 0) + 1,
     at: FieldValue.serverTimestamp(),

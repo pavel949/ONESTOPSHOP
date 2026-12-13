@@ -476,7 +476,7 @@ export default function RelocationHub({
             </span>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-6 space-y-5 bg-white">
+          <div role="region" tabIndex={0} aria-label={t("Переписка с помощником", "Advisor conversation")} className="flex-1 overflow-y-auto p-6 space-y-5 bg-white focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-800">
             {chatHistory.map((msg) => (
               <div
                 key={msg.id}

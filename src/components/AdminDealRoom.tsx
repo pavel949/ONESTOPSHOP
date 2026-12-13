@@ -76,9 +76,10 @@ export default function AdminDealRoom({ deal, currentUid }: { deal: Deal; curren
   return (
     <div className="mt-3 space-y-3 rounded-lg bg-slate-50 p-3">
       {error && <p role="alert" className="rounded bg-red-50 px-2 py-1 text-xs text-red-700">{error}</p>}
+      {'saleCancelled' in deal && deal.saleCancelled === true && <p>{t('Договор расторгнут. Возврат подтверждён. График ниже приведён для справки.', 'Cancellation and refund confirmed. Historical schedule below.')}</p>}
       <p className="text-xs text-slate-600">
         {t('Оплачено', 'Paid')} {formatPrice(sum.paidUsd)} ({sum.paidPct}%) · {t('график', 'schedule')} {formatPrice(sum.scheduledUsd)}
-        {sum.overdue.length > 0 && <span className="ml-1 font-semibold text-amber-700">· {t(`просрочено: ${sum.overdue.length}`, `overdue: ${sum.overdue.length}`)}</span>}
+        {deal.stage !== 'lost' && sum.overdue.length > 0 && <span className="ml-1 font-semibold text-amber-700">· {t(`просрочено: ${sum.overdue.length}`, `overdue: ${sum.overdue.length}`)}</span>}
         {snags.total > 0 && ` · ${t('замечания', 'snags')} ${snags.done}/${snags.total}`}
       </p>
 

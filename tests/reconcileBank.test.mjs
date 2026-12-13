@@ -74,3 +74,11 @@ test('CLI returns 0/1/2, never writes inputs or prints raw identifiers', t => {
     assert.equal(readFileSync(files[1], 'utf8'), statement);
   }
 });
+
+test('prior ledger schema and new partial refunds preserve the gross incoming credit',()=>{
+ const old=ledger.replace('refundAmount_usd,payoutBlocked,','').replace(',"","",',',');
+ assert.equal(reconcileBank(old,good).ok,true);
+ const adjusted=offlineCsv([{...row,state:'queued',payoutBlocked:true,refundAmount:200,returned:row.received,refundRef:'demo-refund'}]);
+ assert.equal(reconcileBank(adjusted,good).ok,true);
+ assert.throws(()=>reconcileBank(adjusted.replace('"2.00"','"20.00"'),good));
+});

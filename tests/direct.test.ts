@@ -1037,3 +1037,57 @@ it('84 incident weather requires consent, free dates and unchanged price', async
   await command('admin',{id,action:'cancel',incidentId:latest,reason});
   assert.equal((await booking.get()).get('status'),'cancelled');
 });
+
+async function rental86(category:'car'|'yacht') {
+ const listing=db.collection('charters').doc(),ownerId=users.supplier.uid;
+ await listing.create({id:listing.id,ownerId,approvalStatus:'approved',destinationId:'phuket',title:'Synthetic '+category,
+ category,pricePerDay:100,pricePerWeek:600,capacity:4});
+ await db.doc('paymentPolicies/charters/items/'+listing.id).set({ownerId,recipient:'supplier'});
+ const id=await create({...input(),source:'charters',listingId:listing.id,durationUnit:'days'});
+ await command('supplier',{id,action:'accept',depositUsd:category==='car'?25:0});
+ return id;
+}
+it('86 vehicle inspection requires two parties, protects images and gates deposit and completion', async()=>{
+ const id=await rental86('car');
+ const inspection={km:10,fuel:80,condition:'No damage',pixels:Buffer.alloc(230400,1).toString('base64')};
+ const pickup: DirectCommand={id,action:'inspect',stage:'pickup',inspection};
+ const deposit:DirectCommand={id,action:'returnDeposit',amountUsd:25,reference:'return86'};
+ await command('supplier',pickup,409);
+ await command('buyer',{id,action:'agreeDeposit',depositUsd:25});
+ await command('supplier',{id,action:'receive',amountUsd:125,reference:'paid86'});
+ await command('buyer',pickup,403);
+ await command('supplier',{...pickup,inspection:{...inspection,pixels:'bad'}},400);
+ await command('supplier',pickup);
+ await command('supplier',pickup);
+ await command('supplier',{...pickup,inspection:{...inspection,km:20}},409);
+ const hash=(await order(id)).pickup!.photoHash;
+ const request:DirectCommand={id,action:'signInspection',stage:'pickup',photoHash:hash};
+ await call('other','/photo',request,403);
+ assert.equal((await call('buyer','/photo',request)).pixels,inspection.pixels);
+ await command('buyer',{...request,photoHash:'changed'},409);
+ await command('supplier',request,403);
+ await command('supplier',deposit,409);
+ await command('buyer',request);
+ await command('supplier',{...pickup,stage:'dropoff'},409);
+ const drop:DirectCommand={...pickup,stage:'dropoff',inspection:{...inspection,km:25,pixels:Buffer.alloc(230400,2).toString('base64')}};
+ await command('supplier',drop);
+ await command('supplier',{id,action:'complete'},409);
+ await command('buyer',{...request,stage:'dropoff',photoHash:(await order(id)).dropoff!.photoHash});
+ await command('supplier',deposit);
+ await command('supplier',{id,action:'complete'});
+ await command('buyer',{id,action:'approve'});
+ assert.equal((await db.doc('bookings/'+id).get()).get('inspectionSigned'),true);
+});
+it('86 yacht crew assignments prevent conflicts across vessels and release on cancellation', async()=>{
+ const id=await rental86('yacht'), other=await rental86('yacht');
+ const crew={codes:['CAP1','DECK1'],date,version:0};
+ const assign:DirectCommand={id,action:'crew',crew};
+ await command('buyer',assign,403);
+ await command('supplier',{...assign,crew:{...crew,codes:['CAP1','CAP1']}},400);
+ await command('supplier',assign);
+ await command('supplier',{...assign,crew:{...crew,codes:[]}},409);
+ await command('supplier',{...assign,id:other},409);
+ await command('buyer',{id,action:'cancel',reason:'Cannot sail'});
+ await command('supplier',{...assign,id:other});
+ assert.equal((await db.doc('bookings/'+other).get()).get('crewCount'),2);
+});

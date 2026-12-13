@@ -366,3 +366,59 @@ it('reference integrity: corrupted disbursement cannot pass as an idempotent ret
   assert.equal((await report()).find(row => row.id === payment.invoiceId)?.state, 'review');
   await call(2, 'ledger/record-payout', payment, 409);
 });
+
+it('86 buyer dispute atomically freezes a queued item, adjusts once and resumes only after staff review', async () => {
+  const payout = await queuedPayout(),
+    invoiceId = payout.invoiceId;
+  const change = 'ledger/adjust-payout',
+    send = 'ledger/record-payout';
+  const hold = { invoiceId, version: 0, action: 'hold', reason: 'Item damaged' };
+  await call(0, change, hold);
+  await call(2, send, payout, 409);
+  const partial = {
+    invoiceId,
+    version: 1,
+    action: 'partial',
+    currency: 'USD',
+    amountUsd: 20,
+    feeReductionUsd: 2.4,
+    reference: 'Credit-' + invoiceId,
+    reason: 'Agreed reduction',
+  };
+  await call(1, change, partial, 403);
+  await call(2, change, { ...partial, feeReductionUsd: 21 }, 409);
+  await call(2, change, { ...partial, amountUsd: 100 }, 409);
+  await call(2, change, { ...partial, amountUsd: 20.001 }, 400);
+  const attempts = await Promise.all([call(2, change, partial), call(2, change, partial)]);
+  assert.deepEqual(attempts.map((x) => x.duplicate).sort(), [false, true]);
+  await call(2, change, { ...partial, reference: 'Other-' + invoiceId }, 409);
+  await call(2, change, { ...partial, version: 2, reference: 'Other-' + invoiceId }, 409);
+  const resume = { invoiceId, version: 2, reason: 'Approved correction', action: 'resume' };
+  await call(1, change, resume, 403);
+  await call(2, change, { ...resume, version: 1 }, 409);
+  const row = async () => (await report()).find((x) => x.id === invoiceId)!;
+  assert.equal((await row()).payoutBlocked, true);
+  await call(2, change, resume);
+  await call(2, send, payout, 409);
+  await call(2, send, { ...payout, amountUsd: 70.4, version: 3, reference: partial.reference }, 409);
+  await call(2, send, { ...payout, amountUsd: 70.4, version: 3 });
+  await call(0, change, { ...hold, version: 3 }, 409);
+  const r = await row();
+  assert.equal(r.state, 'sent');
+  assert.deepEqual(offlineSummary([r]), {
+    cash: 10000,
+    bank: 0,
+    refunds: 2000,
+    gmv: 8000,
+    earned: 960,
+    sent: 7040,
+    held: 0,
+    due: 0,
+    review: 0,
+  });
+  const later = { ...r, returned: '2026-03-01', released: '2026-02-01' };
+  assert.equal(offlineSummary([later], '2026-02').earned, 1200);
+  assert.equal(offlineSummary([later], '2026-03').earned, -240);
+  await db.doc('auditLog/partial_' + invoiceId).update({ amountUsd: 5 });
+  assert.equal((await row()).state, 'review');
+});

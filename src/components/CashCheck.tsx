@@ -4,6 +4,8 @@ import { parseStatement, type StatementLine } from '../domain/statement84';
 import { authHeaders } from '../services/ledgerClient';
 
 type Summary = Awaited<ReturnType<typeof cashCheck>>;
+import { balanceInput } from '../domain/monthBooks86';
+import { Period86 } from './Period86';
 const money = (v: number) =>
   (v / 100).toLocaleString('ru-RU', { style: 'currency', currency: 'USD' });
 const names: Record<string, string> = {
@@ -31,19 +33,32 @@ export function CashCheck({
     [error, say] = useState(''),
     [report, set] = useState<Summary>(),
     [statement, save] = useState<StatementLine[]>([]);
-  async function check(file?: File) {
+  const [opening, start] = useState(''),
+    [closing, end] = useState(''),
+    [reason, explain] = useState('');
+  function clear() {
+    set(undefined);
+    say('');
+    save([]);
+    explain('');
+  }
+  async function check(file?: File, preview = false) {
     if (busy) return;
     setBusy(true);
     say('');
     try {
       let lines = statement;
+      if (preview) {
+        clear();
+        lines = [];
+      }
       if (file) {
         set(undefined);
         save([]);
         if (file.size > 1000000) throw Error('Файл больше 1 МБ.');
         lines = await parseStatement(await file.text(), month);
         save(lines);
-      } else if (!report?.ready) return;
+      } else if (!preview && !report?.ready) return;
       const res = await fetch('/api/owner/cash-check', {
         method: 'POST',
         headers: {
@@ -54,7 +69,17 @@ export function CashCheck({
           destination,
           month,
           statement: lines,
-          ...(!file ? { confirm: report?.digest } : {}),
+          ...(opening || closing
+            ? {
+                balances: {
+                  opening: balanceInput(opening),
+                  closing: balanceInput(closing),
+                },
+              }
+            : {}),
+          ...(!file && !preview
+            ? { confirm: report?.digest, revision: report?.version, reason }
+            : {}),
         }),
       });
       if (!res.ok)
@@ -102,12 +127,52 @@ export function CashCheck({
             value={month}
             onChange={(e) => {
               setMonth(e.target.value);
+              start('');
+              end('');
+              explain('');
               set(undefined);
               save([]);
               say('');
             }}
           />
         </label>
+        <p className="w-full">
+          Для сверки остатков укажите обе суммы из выписки до загрузки файла.
+          После сохранения исправления возможны только новой версией с
+          объяснением.
+        </p>
+        <label>
+          На начало, USD{' '}
+          <input
+            className="border p-2 rounded-xl w-32"
+            inputMode="decimal"
+            value={opening}
+            onChange={(e) => {
+              clear();
+              start(e.target.value);
+            }}
+          />
+        </label>
+        <label>
+          На конец, USD{' '}
+          <input
+            className="border p-2 rounded-xl w-32"
+            inputMode="decimal"
+            value={closing}
+            onChange={(e) => {
+              clear();
+              end(e.target.value);
+            }}
+          />
+        </label>
+        <button
+          type="button"
+          disabled={!month}
+          className="border rounded-xl p-2"
+          onClick={() => void check(undefined, true)}
+        >
+          Отчёт без выписки
+        </button>
         <label className="min-w-0">
           Выписка{' '}
           <input
@@ -126,61 +191,83 @@ export function CashCheck({
       <p role="status">{busy ? 'Проверяем операции…' : error}</p>
       {report && !busy && (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {Object.entries(report.categories).map(([k, v]) => (
-              <div key={k} className="p-3 bg-stone-50 rounded-xl">
-                {names[k]} · {money(Number(v))}
-              </div>
-            ))}
-          </div>
-          <p>
-            Изменение остатка по документам · {money(report.net)}. По выписке ·{' '}
-            {money(report.statementNet)}.
-          </p>
-          <p>
-            Совпало · {report.matched}. Расхождений ·{' '}
-            {report.differences.length}.
-          </p>
-          {report.differences.map((d) => (
-            <div className="p-3 bg-amber-50 rounded-xl" key={d.ref}>
-              {names[d.issue]} · {d.ref}
-              <p>
-                Строки CSV · {d.lines.join(', ') || '—'} · {money(d.actual)}
-              </p>
-              <p>
-                Документы · {d.documents.join(', ') || '—'} ·{' '}
-                {money(d.expected)}
-              </p>
-            </div>
-          ))}
           {(report.unassigned > 0 || report.review.length > 0) && (
             <p>
               Сначала проверьте документы всех периодов. Без региона ·{' '}
               {report.unassigned}. Ошибки · {report.review.join(', ') || '—'}
             </p>
           )}
-          {report.recorded ? (
-            <b>Сверка сохранена · версия {report.version}</b>
-          ) : (
+          <Period86 report={report} month={month} />
+          {statement.length > 0 && (
             <>
-              {report.version > 0 && (
-                <p>
-                  Есть предыдущая сверка. Текущая проверка её не подтверждает.
-                </p>
-              )}
-              {report.ready ? (
-                <button
-                  type="button"
-                  className="rounded-xl bg-teal-900 text-white p-3"
-                  onClick={() => void check()}
-                >
-                  Зафиксировать сверку за {month}
-                </button>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {Object.entries(report.categories).map(([k, v]) => (
+                  <div key={k} className="p-3 bg-stone-50 rounded-xl">
+                    {names[k]} · {money(Number(v))}
+                  </div>
+                ))}
+              </div>
+              <p>
+                Изменение остатка по документам · {money(report.net)}. По
+                выписке · {money(report.statementNet)}.
+              </p>
+              <p>
+                Совпало · {report.matched}. Расхождений ·{' '}
+                {report.differences.length}.
+              </p>
+              {report.differences.map((d) => (
+                <div className="p-3 bg-amber-50 rounded-xl" key={d.ref}>
+                  {names[d.issue]} · {d.ref}
+                  <p>
+                    Строки CSV · {d.lines.join(', ') || '—'} · {money(d.actual)}
+                  </p>
+                  <p>
+                    Документы · {d.documents.join(', ') || '—'} ·{' '}
+                    {money(d.expected)}
+                  </p>
+                </div>
+              ))}
+              {report.recorded ? (
+                <b>Сверка сохранена · версия {report.version}</b>
               ) : (
-                <p>
-                  Для фиксации нужен завершённый месяц с операциями и без
-                  расхождений.
-                </p>
+                <>
+                  {report.version > 0 && (
+                    <p>
+                      Есть предыдущая сверка. Текущая проверка её не
+                      подтверждает.
+                    </p>
+                  )}
+                  {report.ready ? (
+                    <>
+                      {report.version > 0 && (
+                        <label>
+                          Причина корректировки{' '}
+                          <input
+                            className="border p-2 rounded-xl max-w-full"
+                            maxLength={250}
+                            value={reason}
+                            onChange={(e) => explain(e.target.value)}
+                          />
+                        </label>
+                      )}
+                      <button
+                        disabled={
+                          report.version > 0 && reason.trim().length < 5
+                        }
+                        type="button"
+                        className="rounded-xl bg-teal-900 text-white p-3"
+                        onClick={() => void check()}
+                      >
+                        Зафиксировать сверку за {month}
+                      </button>
+                    </>
+                  ) : (
+                    <p>
+                      Для фиксации нужен завершённый месяц с операциями и без
+                      расхождений.
+                    </p>
+                  )}
+                </>
               )}
             </>
           )}

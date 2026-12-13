@@ -10,10 +10,16 @@ export function offlineSummary(rows: OfflineRow[], month = '') {
       continue;
     }
     if (inPeriod(r.received)) out[r.rail === 'bank_wire' ? 'bank' : 'cash'] += r.amount;
-    if (inPeriod(r.returned)) out.refunds += r.amount;
+    if (inPeriod(r.returned)) {
+      out.refunds += r.refundAmount ?? r.amount;
+      if (r.refundAmount !== undefined && r.originalFee !== undefined) {
+        out.gmv -= r.refundAmount;
+        out.earned -= r.originalFee - r.fee;
+      }
+    }
     if (inPeriod(r.released)) {
       out.gmv += r.amount;
-      out.earned += r.fee;
+      out.earned += r.originalFee ?? r.fee;
     }
     if (inPeriod(r.sent)) out.sent += r.net;
     if (r.state === 'held' || r.state === 'disputed') out.held += r.amount;
@@ -31,6 +37,8 @@ export function offlineCsv(rows: OfflineRow[]) {
     'rail',
     'state',
     'amount',
+    'refundAmount',
+    'payoutBlocked',
     'fee',
     'net',
     'received',
@@ -42,14 +50,20 @@ export function offlineCsv(rows: OfflineRow[]) {
     'disbursementId',
   ] as const;
   const quote = (v: string) => '"' + v.replace(/^[\s]*[=+@-]/, (m) => "'" + m).replaceAll('"', '""') + '"';
-  const header = fields.map((k) => (['amount', 'fee', 'net'].includes(k) ? k + '_usd' : k)).join(',');
+  const header = fields
+    .map((k) => (['amount', 'fee', 'net', 'refundAmount'].includes(k) ? k + '_usd' : k))
+    .join(',');
   return [
     header,
     ...rows.map((r) =>
       fields
         .map((k) =>
           quote(
-            ['amount', 'fee', 'net'].includes(k) ? (r[k] >= 0 ? (r[k] / 100).toFixed(2) : '') : String(r[k] ?? ''),
+            ['amount', 'fee', 'net', 'refundAmount'].includes(k)
+              ? typeof r[k] === 'number' && (r[k] as number) >= 0
+                ? ((r[k] as number) / 100).toFixed(2)
+                : ''
+              : String(r[k] ?? ''),
           ),
         )
         .join(','),

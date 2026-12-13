@@ -1,0 +1,63 @@
+l863
+PASS
+fbuild86
+OneStopShop source c73ff930e94e4b4f18d4bf8ea405d5df5d820751534663df6847216ba8455ef4
+PASS template
+PASS Firebase manifest
+PASS text PDF tools
+PASS current API build
+PASS current client build
+d86
+ℹ tests 229
+ℹ pass 229
+ℹ fail 0
+ℹ skipped 0
+s862
+ℹ tests 66
+ℹ pass 66
+ℹ fail 0
+ℹ skipped 0
+search86
+ℹ tests 143
+ℹ pass 143
+ℹ fail 0
+ℹ skipped 0
+book86
+ℹ tests 23
+ℹ pass 23
+ℹ fail 0
+ℹ skipped 0
+property862
+ℹ tests 16
+ℹ pass 16
+ℹ fail 0
+ℹ skipped 0
+axe863
+PASS layout 48
+end86
+PASS campaign click, CRM lead replay, customer, provider and unpaid order
+PASS customer cannot collect, wrong amounts refused, receipt and payout retries, supplier fulfilment, guest release, USD 100 - 88 = 12
+PASS owner UI links lead and order, 12.5% agent share, USD 10.50 remaining, 360/1440 px
+PASS synthetic USD statement matched, one cent discrepancy detected, current period closure refused
+ℹ tests 2
+ℹ pass 2
+ℹ fail 0
+ℹ skipped 0
+market86log
+PASS services
+PASS experiences
+PASS stays
+PASS investments
+mobile86/log2
+Session PASS []
+release862
+﹣ Firestore publication, escaped JSON-LD, draft isolation, changes and retraction (0.322853ms) # SKIP
+ℹ tests 11
+ℹ pass 10
+ℹ fail 0
+ℹ skipped 1
+Lighthouse 13.8.0 [ [ 'performance', 0.82 ], [ 'accessibility', 1 ], [ 'seo', 0.92 ] ] [
+  [ 'largest-contentful-paint', 2565.2747 ],
+  [ 'cumulative-layout-shift', 0 ],
+  [ 'total-blocking-time', 534.181325 ]
+]

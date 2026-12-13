@@ -6,6 +6,7 @@ import {
   validMonth,
   type StatementLine,
 } from '../src/domain/statement84';
+import { monthBooks, statementBalance } from '../src/domain/monthBooks86';
 import { readBooks, type Movement } from './businessReport';
 import { checkedCosts } from './businessCosts';
 import {
@@ -23,6 +24,9 @@ export async function cashCheck(
   month: string,
   statement: StatementLine[],
   confirm?: string,
+  balances?: unknown,
+  revision?: number,
+  reason?: string,
 ) {
   if (
     typeof destination !== 'string' ||
@@ -53,6 +57,26 @@ export async function cashCheck(
         });
     const result = compareCash(entries, statement, month);
     const previous = (await tx.get(ref)).data();
+    const period = monthBooks(month, books, entries, costs);
+    const adjacent = (delta: number) => {
+      const d = new Date(month + '-01T00:00:00Z');
+      d.setUTCMonth(d.getUTCMonth() + delta);
+      return ref.parent.doc(d.toISOString().slice(0, 7));
+    };
+    const [before, after, expenses] = await tx.getAll(
+      adjacent(-1),
+      adjacent(1),
+      db.doc('businessOperations/' + destination + '/expenseMonths/' + month),
+    );
+    const prior = before.data()?.balance?.closing,
+      next = after.data()?.balance?.opening;
+    const balance =
+      balances === undefined
+        ? null
+        : statementBalance(result.net, balances, prior, next);
+    const expenseOpen =
+      costs.some((c) => c.date.startsWith(month)) && !expenses.exists;
+    const needsBalance = !!previous?.balance && !balance;
     const audit = entries
       .filter((x) => x.day.startsWith(month))
       .map((x) => JSON.stringify(x))
@@ -62,6 +86,8 @@ export async function cashCheck(
         destination,
         month,
         audit,
+        period.rows,
+        balance,
         statement.map((x) => [x.hash, x.day, x.amount]).sort(),
       ]),
     );
@@ -70,6 +96,9 @@ export async function cashCheck(
       .map((x) => x.source + '/' + x.id);
     const ready =
       !!result.matched &&
+      !period.holds.length &&
+      !needsBalance &&
+      (!balance || (balance.valid && !expenseOpen)) &&
       !result.differences.length &&
       !review.length &&
       !books.unassignedCount &&
@@ -78,9 +107,22 @@ export async function cashCheck(
     if (confirm !== undefined) {
       if (!ready || digest !== confirm) throw Error('stale');
       if (previous?.digest !== digest) {
+        if (
+          (revision ?? 0) !== version ||
+          (version &&
+            (typeof reason !== 'string' ||
+              reason.trim().length < 5 ||
+              reason.length > 250))
+        )
+          throw Error('stale');
         version++;
         const record = {
           digest,
+          summary: period.summary,
+          balance,
+          ...(previous
+            ? { priorDigest: previous.digest, reason: reason!.trim() }
+            : {}),
           by: actor.uid,
           version,
           at: FieldValue.serverTimestamp(),
@@ -95,6 +137,18 @@ export async function cashCheck(
     }
     return {
       ...result,
+      period,
+      balance,
+      prior,
+      next,
+      expenseOpen,
+      needsBalance,
+      previous: previous
+        ? {
+            balance: previous.balance ?? null,
+            summary: previous.summary ?? null,
+          }
+        : null,
       review,
       unassigned: books.unassignedCount,
       digest,
@@ -115,7 +169,15 @@ export function registerCashCheck(app: Express) {
         if (!db) return res.sendStatus(503);
         const user = await requireUser(req);
         if (!user) return res.sendStatus(401);
-        const { destination, month, statement, confirm } = req.body || {};
+        const {
+          destination,
+          month,
+          statement,
+          confirm,
+          balances,
+          revision,
+          reason,
+        } = req.body || {};
         const result = await cashCheck(
           db,
           user,
@@ -123,6 +185,9 @@ export function registerCashCheck(app: Express) {
           month,
           statement,
           confirm,
+          balances,
+          revision,
+          reason,
         );
         if (!(await isLedgerAdmin(user))) return res.sendStatus(403);
         return res.json(result);

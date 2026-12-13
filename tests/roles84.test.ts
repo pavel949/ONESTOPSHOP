@@ -134,3 +134,78 @@ test('Sales claims, private messages, stale revisions, takeover and owner releas
     4,
   );
 });
+test('Supervisor reassigns a lead, combined dispatcher handles both queues, stale staff and overdue work surfaced across pages', async () => {
+  const expiresAt = Timestamp.fromMillis(Date.now() + 3600000);
+  await db.doc('businessStaff/manager').update({ expiresAt });
+  await db
+    .doc('businessStaff/manager2')
+    .update({ expiresAt, role: 'sales_dispatcher' });
+  const sellers = await call('admin', 'salesTeam');
+  assert.deepEqual(
+    sellers.rows.map((r: any) => r.id),
+    ['manager', 'manager2'],
+  );
+  assert.ok(
+    (await call('manager2', 'employees')).rows.some(
+      (r: any) => r.id === 'alice',
+    ),
+  );
+  await assert.rejects(call('manager2', 'salesTeam'));
+  const batch = db.batch();
+  for (let i = 0; i < 205; i++)
+    batch.set(db.doc('enquiries/a' + i), {
+      status: 'closed',
+      destinationId: 'phuket',
+    });
+  await batch.commit();
+  const page = await call('admin', 'attention', { kind: 'sales' });
+  assert.equal(page.open, 0);
+  assert.ok(page.cursor);
+  const read = async () =>
+    call('admin', 'attention', { kind: 'sales', cursor: page.cursor });
+  assert.deepEqual((await read()).rows[0].reasons, ['unassigned']);
+  const id = 'lead',
+    due = info.due,
+    manager = 'manager';
+  const row = async () =>
+    (await call('admin', 'salesList', { focus: id })).rows[0];
+  const assign = { id, manager, due, revision: (await row()).revision };
+  await assert.rejects(call('manager2', 'salesAssign', assign));
+  await assert.rejects(
+    call('admin', 'salesAssign', { ...assign, manager: 'alice' }),
+  );
+  await call('admin', 'salesAssign', assign);
+  await assert.rejects(call('admin', 'salesAssign', assign));
+  assert.equal((await read()).rows.length, 0);
+  await db
+    .doc('businessOperations/phuket/sales/lead')
+    .update({ due: '2022-01-01T00:00:00.000Z' });
+  await db.doc('businessStaff/manager').update({ active: false });
+  assert.deepEqual((await read()).rows[0].reasons, ['expired', 'late']);
+  await call('admin', 'salesAssign', {
+    ...assign,
+    manager: 'manager2',
+    revision: (await row()).revision,
+  });
+  assert.equal((await row()).manager, 'manager2');
+  await assert.rejects(call('manager2', 'attention', { kind: 'sales' }));
+  await assert.rejects(call('manager2', 'salesList', { focus: id }));
+  const task = await call('manager2', 'create', { ...info, requestId: 'new' });
+  await call('alice', 'transition', {
+    id: task.id,
+    revision: 1,
+    status: 'blocked',
+    note: 'Не хватает данных',
+  });
+  assert.deepEqual(
+    (await call('admin', 'attention', { kind: 'tasks' })).rows[0].reasons,
+    ['blocked'],
+  );
+  assert.equal(
+    (await call('admin', 'list', { focus: task.id })).rows.length,
+    1,
+  );
+  await db.doc('businessStaff/manager2').update({ active: false });
+  await assert.rejects(call('manager2', 'salesList'));
+  await assert.rejects(call('manager2', 'list'));
+});

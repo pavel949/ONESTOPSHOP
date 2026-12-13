@@ -1,3 +1,4 @@
+import {RentalRecords} from './RentalRecords86';
 import { incidentKinds } from '../domain/direct';
 import {DeliveryPointLink} from './DeliveryPointLink';
 import { paymentReference } from "../domain/paymentReference";
@@ -38,6 +39,7 @@ function actions(role: DirectRole, row: DirectOrder): DirectAction[] {
   if (role === 'supplier') {
     if (status === 'requested') return ['accept', 'cancel'];
     if (status === 'accepted') return needsConsent ? ['cancel'] : ['receive', 'cancel'];
+    if (status === 'received' && row.pickup && !row.dropoff?.signedAt) return [];
     if (status === 'received') return outstanding ? ['complete', 'returnDeposit'] : ['complete'];
     if (status === 'completed' && outstanding) return ['returnDeposit'];
     if (status === 'approved' && balance(row) > 0 && !claim) return ['claim'];
@@ -193,6 +195,9 @@ function OrderCard({
     guest: t('Проблема с заселением или проживанием', 'Check-in or stay issue'),
   };
   const labels: Record<DirectAction, string> = {
+    inspect: t('Осмотр', 'Inspection'),
+    signInspection: t('Подтвердить осмотр','Confirm inspection'),
+    crew: t('Экипаж','Crew'),
     message: t('Сообщение', 'Message'),
     accept: t('Принять заказ', 'Accept order'),
     agreeDeposit: t('Согласовать залог', 'Agree to deposit'),
@@ -360,6 +365,7 @@ function OrderCard({
           {t('дн. на перечисление', 'days to remit')}
         </p>
       )}
+      <RentalRecords row={row} role={role} run={run} />
       <OrderMessages row={row} run={run} />
       {row.deliveryAddress && <p className="break-words">{t('Адрес', 'Address')} · {row.deliveryAddress}</p>}
       <DeliveryPointLink point={row.deliveryPoint} />

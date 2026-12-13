@@ -32,6 +32,7 @@ export async function checkSaleEntries(
       .limit(501),
   );
   if (rows.size > 500) throw new SaleConflict('review');
+  const settled: string[] = [];
   let paid = 0,
     scheduled = 0;
   for (const row of rows.docs) {
@@ -49,8 +50,16 @@ export async function checkSaleEntries(
     )
       throw new SaleConflict('review');
     scheduled += cents(e.amountUsd);
-    if (e.status === 'paid') paid += cents(e.amountUsd);
-    else if (['handover', 'closed'].includes(to) && e.date < today)
+    if (e.status === 'paid') {
+      paid += cents(e.amountUsd);
+      settled.push(row.id);
+    }
+    if (!Number.isSafeInteger(scheduled)) throw new SaleConflict('balance');
+    if (
+      e.status !== 'paid' &&
+      ['handover', 'closed'].includes(to) &&
+      e.date < today
+    )
       throw new SaleConflict('overdue');
   }
   if (to === 'lost' && paid) throw new SaleConflict('refund');
@@ -61,6 +70,7 @@ export async function checkSaleEntries(
   )
     throw new SaleConflict('balance');
   if (price && scheduled > cents(price)) throw new SaleConflict('balance');
+  return { paid, scheduled, settled };
 }
 export async function transitionSale(
   db: Firestore,
@@ -106,6 +116,11 @@ export async function transitionSale(
     throw new SaleConflict('choose');
   const ownerRef = project.collection('owners').doc(d.userId);
   const owner = (await tx.get(ownerRef)).data();
+  if (
+    to === 'lost' &&
+    (await tx.get(db.doc('saleCommissions/' + dealId))).exists
+  )
+    throw new SaleConflict('commission');
   if (to === 'lost' && owner?.dealId === dealId)
     throw new SaleConflict('ownership');
   const stamp = FieldValue.serverTimestamp();

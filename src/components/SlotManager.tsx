@@ -1,3 +1,4 @@
+import {VisitBill,BouquetStock,type BillRow,type BouquetInventory} from './SlotCommerce86';
 import {BouquetChange,SlotIssue,incidentState,type IncidentRow} from './SlotIncidents';
 import {DeliveryPointLink} from './DeliveryPointLink';
 import type {DeliveryPoint} from '../domain/deliveryPoint';
@@ -12,7 +13,7 @@ interface Resource {
   capacity: number;
   hours: number[];
 }
-interface Booking extends IncidentRow {
+interface Booking extends IncidentRow, BillRow {
   id: string;
   resourceId: string;
   hour: number;
@@ -24,6 +25,7 @@ interface Booking extends IncidentRow {
   notes?: string;
 }
 interface Config {
+  stock?: BouquetInventory;
   version: number;
   resources: Resource[];
 }
@@ -203,6 +205,7 @@ export function SlotManager({
             <p role="status">{t('Загрузка…', 'Loading…')}</p>
           ) : (
             <>
+              {config?.stock && <BouquetStock stock={config.stock} base={base} disabled={busy||dirty} saved={()=>reload(x=>x+1)}/>}
               {!rows.length && (
                 <p>
                   {t(
@@ -227,6 +230,7 @@ export function SlotManager({
                   <DeliveryPointLink point={b.deliveryPoint} />
                   <p>{b.notes}</p>
                   <BouquetChange row={b} supplier disabled={busy||dirty} saved={()=>reload(x=>x+1)} ended={date<today||(date===today&&b.hour<currentHour)}/>
+                  <VisitBill row={b} disabled={busy||dirty} saved={()=>reload(x=>x+1)}/>
                   <SlotIssue row={b} supplier disabled={busy||dirty} saved={()=>reload(x=>x+1)} started={date<today||(date===today&&b.hour<=currentHour)} ended={date<today||(date===today&&b.hour<currentHour)}/>
                   {incidentState(b.status)?null:b.status === 'completed' ? t('Клиент подтвердил получение', 'Confirmed by customer') :
                    b.status === 'fulfilled' ? t('Ожидаем подтверждения клиента', 'Awaiting customer confirmation') :

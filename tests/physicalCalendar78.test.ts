@@ -148,6 +148,7 @@ test('slot groups share old reservations by hour, count once and reopen on cance
   });
   await assert.rejects(reserve(1));
   const result = await slotCommand(db, buyer, 'read', { ...members[1], date });
+  assert.ok("slots" in result && Array.isArray(result.slots), "Expected a slot calendar response");
   assert.deepEqual(
     result.slots?.map((s) => s.hour),
     [11],

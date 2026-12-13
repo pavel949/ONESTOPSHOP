@@ -40,7 +40,13 @@ export function registerBusinessStaff(app: Express) {
         } = req.body ?? {};
         if (
           !valid(destination) ||
-          !['operator', 'accountant', 'sales', 'dispatcher'].includes(role)
+          ![
+            'operator',
+            'accountant',
+            'sales',
+            'dispatcher',
+            'sales_dispatcher',
+          ].includes(role)
         )
           return res.sendStatus(400);
         if (action === 'list') {
