@@ -118,3 +118,15 @@ export function airportDistance(lat: number, lng: number) {
       ),
   );
 }
+
+// Keep the static guide page and the reader connected to the same catalogue routes.
+const guideDestinations = new Map([
+  ['Транспорт', ['/phuket/services/car-rental', 'Автомобили и байки']],
+  ['Отдых', ['/phuket/experiences/tours', 'Экскурсии']],
+  ['Яхты', ['/phuket/experiences/yachts', 'Яхты и катамараны']],
+  ['Рестораны', ['/phuket/experiences/restaurants', 'Рестораны']],
+  ['Доставка', ['/phuket/services/flowers', 'Цветы с доставкой']],
+]);
+export const guideDestination = (topic: string) => guideDestinations.get(topic);
+const resources = new Set(['health','move','school','buy','lease','owner','event','flower-delivery','table-request','beach-day','rental-check','charter-check']);
+export const guideLinkLabel = (id: string) => resources.has(id) ? 'Полезная ссылка' : 'Источник';

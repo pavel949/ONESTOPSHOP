@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { authHeaders } from '../services/ledgerClient';
 import { phuketDay } from '../domain/guides';
 type Staff = {
+  role: string;
   email: string;
   uid: string;
   active: boolean;
@@ -13,6 +14,7 @@ export default function OperatorAccess({
 }: {
   destination: string;
 }) {
+  const [role, setRole] = useState('operator');
   const [rows, load] = useState<Staff[]>([]);
   const [busy, wait] = useState(false),
     [status, say] = useState('');
@@ -54,9 +56,10 @@ export default function OperatorAccess({
     <section className="border rounded-2xl p-4 text-sm space-y-3">
       <h3 className="text-lg font-semibold">Операционная команда</h3>
       <p>
-        Оператор видит назначенные ему задания в личном кабинете. Доступ
-        действует в одном регионе. Чтобы сменить регион или продлить срок,
-        отзовите действующее назначение.
+        Бухгалтер видит расходы региона, регистрирует счета и фиксирует оплату
+        после согласования администратором. Оператор видит назначенные ему
+        задания в личном кабинете. Доступ действует в одном регионе. Чтобы
+        сменить регион или продлить срок, отзовите действующее назначение.
       </p>
       <form
         className="flex flex-wrap gap-2"
@@ -66,11 +69,27 @@ export default function OperatorAccess({
             email = String(form.get('email')).trim(),
             days = Number(form.get('days'));
           if (
-            confirm('Назначить оператором ' + email + ' на ' + days + ' дн.?')
+            confirm(
+              (role === 'operator'
+                ? 'Назначить оператором '
+                : 'Предоставить доступ к расходам региона ') +
+                email +
+                ' на ' +
+                days +
+                ' дн.?',
+            )
           )
-            void send('grant', { email, days });
+            void send('grant', { email, days, role });
         }}
       >
+        <select
+          aria-label="Роль сотрудника"
+          value={role}
+          onChange={(e) => setRole(e.target.value)}
+        >
+          <option value="operator">Оператор</option>
+          <option value="accountant">Бухгалтер</option>
+        </select>
         <input
           name="email"
           className="border rounded-xl p-3 max-w-full"
@@ -94,7 +113,7 @@ export default function OperatorAccess({
           disabled={busy}
           className="rounded-xl px-3 py-3 bg-teal-900 text-white"
         >
-          Назначить оператора
+          {role === 'operator' ? 'Назначить оператора' : 'Назначить бухгалтера'}
         </button>
       </form>
       <button
@@ -107,7 +126,7 @@ export default function OperatorAccess({
       <p role="status">{status}</p>
       {rows.map((s) => (
         <div key={s.uid} className="border-t py-2 break-all">
-          {s.email} ·{' '}
+          {s.email} · {s.role === 'accountant' ? 'Бухгалтер' : 'Оператор'} ·{' '}
           {!s.active
             ? 'Доступ отозван'
             : s.expires <= Date.now()

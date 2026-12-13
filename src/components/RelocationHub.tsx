@@ -1,3 +1,5 @@
+import {useTripBundle} from '../tripBundle';
+import {tripQuestion} from '../domain/bundle83';
 import React, { useState, useRef, useEffect } from 'react';
 import { authHeaders } from '../services/ledgerClient';
 import {
@@ -64,6 +66,8 @@ export default function RelocationHub({
   onOpenLegalServices,
 }: RelocationHubProps) {
   const { lang, t } = useLanguage();
+  const {items,setDrawerOpen}=useTripBundle();
+  const question=tripQuestion(items,destinationId,lang==='ru');
   const [chatInput, setChatInput] = useState('');
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>(() => [
     {
@@ -537,6 +541,10 @@ export default function RelocationHub({
           </div>
 
           <div className="bg-[#FAF8F4] px-5 py-3 border-t border-[#14171A]/[0.08] flex gap-2 overflow-x-auto shrink-0">
+            {question && <>
+              <button type="button" className="rounded-lg shrink-0 bg-teal-900 text-white px-3 text-xs" disabled={chatLoading||!!chatInput} onClick={()=>setChatInput(question)}>{t('Подготовить вопрос по маршруту','Draft trip question')}</button>
+              <button type="button" className="shrink-0 text-xs underline" onClick={()=>setDrawerOpen(true)}>{t('Проверить маршрут','Review trip')}</button>
+            </>}
             {quickQuestions.map((qq, idx) => (
               <button
                 key={idx}

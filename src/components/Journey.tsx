@@ -1,3 +1,4 @@
+import { funnel, campaigns, phaseNames } from '../domain/funnel83';
 import React, { useEffect, useState } from 'react';
 import { authHeaders } from '../services/ledgerClient';
 import type { Journey } from '../../server/journey';
@@ -5,6 +6,7 @@ import type { Results } from '../domain/businessResults';
 import { channelResult } from '../domain/channelResult';
 const labels: Record<string, string> = {
   bookings: 'Бронь',
+  slotReservations: 'Резерв времени',
   serviceTickets: 'Услуга',
   directOrders: 'Прямой заказ',
   deals: 'Продажа',
@@ -31,6 +33,8 @@ async function api(body: object) {
 }
 export function JourneyDesk({ data }: { data: Results; key?: string }) {
   const destination = data.report.destination;
+  const [phase, selectPhase] = useState('');
+  const [tariffs, registry] = useState<Journey[]>([]);
   const [rows, set] = useState<Journey[]>([]),
     [q, search] = useState(''),
     [channel, filter] = useState(''),
@@ -39,6 +43,13 @@ export function JourneyDesk({ data }: { data: Results; key?: string }) {
     [refresh, reload] = useState(0);
   useEffect(() => {
     let live = true;
+    api({ destination, action: 'tariffs' })
+      .then((t) => {
+        if (live) registry(t);
+      })
+      .catch(() => {
+        if (live) registry([]);
+      });
     api({ destination, action: 'list' })
       .then((list) => {
         if (live) {
@@ -53,14 +64,28 @@ export function JourneyDesk({ data }: { data: Results; key?: string }) {
       live = false;
     };
   }, [destination, refresh]);
-  const visible = rows.filter(
-    (r) =>
-      (!channel || (r.kind || 'unknown') === channel) &&
-      [r.client, r.name, r.title, r.id, r.partner, r.touch, r.supplier, r.lead]
-        .join(' ')
-        .toLowerCase()
-        .includes(q.trim().toLowerCase()),
-  );
+  const pipeline = React.useMemo(() => funnel(rows, data), [rows, data]);
+  const marketing = React.useMemo(() => campaigns(pipeline), [pipeline]);
+  const visible = pipeline
+    .filter((v) => !phase || v.phase === phase)
+    .map((v) => v.r)
+    .filter(
+      (r) =>
+        (!channel || (r.kind || 'unknown') === channel) &&
+        [
+          r.client,
+          r.name,
+          r.title,
+          r.id,
+          r.partner,
+          r.touch,
+          r.supplier,
+          r.lead,
+        ]
+          .join(' ')
+          .toLowerCase()
+          .includes(q.trim().toLowerCase()),
+    );
   const row = visible.find((x) => x.key === selected) || visible[0];
   return (
     <section
@@ -72,6 +97,56 @@ export function JourneyDesk({ data }: { data: Results; key?: string }) {
         Найдите клиента, заказ, кампанию или партнёра. Метка ссылки не
         подтверждает право на комиссию.
       </p>
+      <div className="flex flex-wrap gap-2">
+        {Object.entries({ '': 'Все', ...phaseNames }).map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            className="border p-2 rounded-xl aria-pressed:bg-teal-900 aria-pressed:text-white"
+            aria-pressed={phase === k}
+            onClick={() => selectPhase(k)}
+          >
+            {label} ·{' '}
+            {k ? pipeline.filter((v) => v.phase === k).length : rows.length}
+          </button>
+        ))}
+      </div>
+      <details>
+        <summary className="cursor-pointer font-semibold py-2">
+          Кампании за всё время
+        </summary>
+        <p>
+          По всему региону. Учитываем только привязанные к заказам расходы. Цена
+          клиента рассчитана по уникальным клиентам с поступлением, включая
+          повторных. Общие расходы на рекламу сюда не входят.
+        </p>
+        {marketing.map(([k, t]) => (
+          <article key={k} className="bg-white rounded-xl p-3 my-2">
+            <b>{k === '- / -' ? 'Без метки' : k}</b>
+            <p>
+              Заказов с начислением · {t.orders} · клиентов с поступлением ·{' '}
+              {t.clients.size}
+            </p>
+            <p>
+              Продвижение · {money(t.spend)} · на клиента ·{' '}
+              {t.clients.size && t.spend
+                ? money(t.spend / t.clients.size)
+                : '—'}
+            </p>
+            <p>
+              {t.missing
+                ? 'Требуют сверки · ' + t.missing
+                : 'Результат после расходов · ' +
+                  money(t.beforeAds - t.spend) +
+                  ' · ROMI ' +
+                  (t.spend
+                    ? (((t.beforeAds - t.spend) * 100) / t.spend).toFixed(1) +
+                      '%'
+                    : '—')}
+            </p>
+          </article>
+        ))}
+      </details>
       <div className="grid sm:grid-cols-2 gap-2">
         <input
           type="search"
@@ -118,7 +193,9 @@ export function JourneyDesk({ data }: { data: Results; key?: string }) {
             row={row}
             data={data}
             rows={rows}
+            tariffs={tariffs}
             pick={(k) => {
+              selectPhase('');
               filter('');
               search('');
               pick(k);
@@ -134,6 +211,7 @@ function Editor({
   row: r,
   data,
   rows,
+  tariffs,
   pick,
   saved,
 }: {
@@ -141,6 +219,7 @@ function Editor({
   row: Journey;
   data: Results;
   rows: Journey[];
+  tariffs: Journey[];
   pick: (k: string) => void;
   saved: () => void;
 }) {
@@ -174,6 +253,18 @@ function Editor({
         try {
           await api({
             action: 'save',
+            publishTariff: form.has('publish'),
+            expectedTariff:
+              tariffs.find((t) => t.partner === form.get('partner'))
+                ?.revision || 0,
+            ...(template.key?.startsWith('tariff:') &&
+            template.partner === form.get('partner') &&
+            template.basis === basis &&
+            template.kind === kind &&
+            template.days === Number(form.get('days')) &&
+            template.amount === Math.round(Number(form.get('amount')) * 100)
+              ? { tariffRevision: template.revision }
+              : {}),
             source: r.source,
             id: r.id,
             destination: data.report.destination,
@@ -272,6 +363,47 @@ function Editor({
         >
           Скопировать условия заявки · {types[leadRow.kind]} {leadRow.partner}
         </button>
+      )}
+      {r.scheduled && <p>Забронировано на {r.scheduled}</p>}
+      {r.slotOrder && (
+        <button
+          type="button"
+          className="underline"
+          onClick={() => pick(r.slotOrder)}
+        >
+          Открыть связанный заказ
+        </button>
+      )}
+      {tariffs.length > 0 && (
+        <label className="block">
+          Применить тариф партнёра
+          <select
+            style={{ maxWidth: '100%' }}
+            className={field}
+            value=""
+            onChange={(e) => {
+              const t = tariffs.find((v) => v.partner === e.target.value);
+              if (t) {
+                type(t.kind);
+                change(t.basis);
+                setTemplate({ ...t, key: 'tariff:' + t.partner });
+              }
+            }}
+          >
+            <option value="">Выберите при необходимости</option>
+            {tariffs.map((t) => (
+              <option key={t.partner} value={t.partner}>
+                {t.partner} · {types[t.kind]} · версия {t.revision}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {kind && kind !== 'direct' && (
+        <label className="block">
+          <input type="checkbox" name="publish" /> Сохранить как новый тариф
+          партнёра для следующих заказов
+        </label>
       )}
       <div key={template.key} className="grid sm:grid-cols-2 gap-3">
         <label>

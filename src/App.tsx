@@ -904,6 +904,7 @@ function AppContent() {
   };
 
   const handleBookStay = async (params: {
+    bundleLine?: import('./domain/bundle83').BundleLine;
     stay: StayListing;
     durationMonths: number;
     checkInDate: string;
@@ -930,12 +931,14 @@ function AppContent() {
         totalAmountOverride: params.totalAmountOverride,
         paymentMethod: params.paymentMethod,
         paymentReference: params.paymentReference,
+        bundleLine: params.bundleLine,
         receiptNumber: params.receiptNumber,
         promoCode: params.promoCode,
         discountAmount: params.discountAmount,
         profile,
         userId: firebaseUser.uid,
       });
+      if (params.bundleLine) return;
       track('order_submit',{kind:'stay',destination:activeDestinationId});
       await loadWorkspaceData(firebaseUser, activeDestinationId);
     } finally {
@@ -964,6 +967,7 @@ function AppContent() {
   };
 
   const handleBookCharter = async (params: {
+    bundleLine?: import('./domain/bundle83').BundleLine;
     charter: CharterListing;
     durationDays: number;
     startDate: string;
@@ -992,12 +996,14 @@ function AppContent() {
         relatedBookingId: params.relatedBookingId,
         paymentMethod: params.paymentMethod,
         paymentReference: params.paymentReference,
+        bundleLine: params.bundleLine,
         receiptNumber: params.receiptNumber,
         promoCode: params.promoCode,
         discountAmount: params.discountAmount,
         profile,
         userId: firebaseUser.uid,
       });
+      if (params.bundleLine) return;
       track('order_submit',{kind:'charter',destination:activeDestinationId});
       await loadWorkspaceData(firebaseUser, activeDestinationId);
     } finally {
@@ -1006,6 +1012,7 @@ function AppContent() {
   };
 
   const handleBookComplexUnit = async (params: {
+    bundleLine?: import('./domain/bundle83').BundleLine;
     complex: PropertyComplex;
     unitName: string;
     unitId?:string;
@@ -1039,6 +1046,7 @@ function AppContent() {
         partnerAccount: matchedPartner || null,
         commissionsRegistry: registries.commissions,
       });
+      if (params.bundleLine) return;
       await loadWorkspaceData(firebaseUser, activeDestinationId);
     } finally {
       setBookingLoading(null);
@@ -1107,6 +1115,7 @@ function AppContent() {
   };
 
   const handleBookOffering = async (params: {
+    bundleLine?: import('./domain/bundle83').BundleLine;
     offering: CatalogOffering;
     vertical?: CatalogVertical;
     quantity: number;
@@ -1140,6 +1149,7 @@ function AppContent() {
         partnerAccount: matchedPartner || null,
         commissionsRegistry: registries.commissions,
       });
+      if (params.bundleLine) return;
       await loadWorkspaceData(firebaseUser, activeDestinationId);
     } finally {
       setCharterBookingLoading(null);
@@ -1211,6 +1221,7 @@ function AppContent() {
   };
 
   const handleBookService = async (params: {
+    bundleLine?: import('./domain/bundle83').BundleLine;
     provider: ServiceProvider;
     dateScheduled: string;
     notes?: string;
@@ -1240,6 +1251,7 @@ function AppContent() {
         relatedBookingId: params.relatedBookingId,
         paymentMethod: params.paymentMethod,
         paymentReference: params.paymentReference,
+        bundleLine: params.bundleLine,
         receiptNumber: params.receiptNumber,
         promoCode: params.promoCode,
         discountAmount: params.discountAmount,
@@ -1248,6 +1260,7 @@ function AppContent() {
         partnerAccount: matchedPartner || null,
         commissionsRegistry: registries.commissions,
       });
+      if (params.bundleLine) return;
       track('order_submit',{kind:'service',destination:activeDestinationId});
       await loadWorkspaceData(firebaseUser, activeDestinationId);
     } finally {
@@ -3396,6 +3409,10 @@ function AppContent() {
         {(bundleDrawerOpen || bundleStarted) && (
           <Suspense fallback={<div role="status" className="fixed bottom-4 right-4 bg-white rounded-xl p-4 z-50">{t('Открываем корзину…', 'Opening basket…')}</div>}>
             <TripBundleDrawer
+              onCommitted={() => {
+                track('order_submit',{kind:'bundle',destination:activeDestinationId});
+                void loadWorkspaceData(firebaseUser, activeDestinationId).catch(()=>undefined);
+              }}
               verticals={catalogVerticals}
               isAuthenticated={isAuthenticated}
               customerEmail={profile?.email || firebaseUser?.email || undefined}

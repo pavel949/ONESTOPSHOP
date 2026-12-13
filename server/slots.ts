@@ -1,3 +1,4 @@
+import {touchPattern} from '../src/domain/attribution';
 import { slotGroup } from './physicalCalendar';
 import { isDeliveryPoint } from '../src/domain/deliveryPoint';
 import type { Express } from 'express';
@@ -92,6 +93,32 @@ export async function slotCommand(
   const days = db.collection('slotDays');
   const threads = db.collection('enquiries');
   return db.runTransaction(async (tx) => {
+    if (action === 'fulfill' || action === 'acknowledge') {
+      check(valid(body.id));
+      const ref = bookings.doc(body.id);
+      const row = (await tx.get(ref)).data();
+      check(row && row.buyerId !== row.ownerId, 409);
+      const supplier = action === 'fulfill';
+      check(supplier ? uid !== row.buyerId && (admin || row.ownerId === uid) : uid === row.buyerId, 403);
+      if (row.status === 'completed' || (supplier && row.status === 'fulfilled'))
+        return { id: ref.id, status: row.status };
+      if (supplier) {
+        const today = destinationDay(row.destinationId);
+        check(row.status === 'confirmed' && (row.date < today ||
+          (row.date === today && row.hour <= localHour(row.zone))), 409);
+        tx.update(ref, { status:'fulfilled', fulfilledAt:stamp(), fulfilledBy:uid });
+        return {id:ref.id, status:'fulfilled'};
+      }
+      check(row.status === 'fulfilled' && row.fulfilledBy && row.fulfilledBy !== uid && row.fulfilledAt, 409);
+      if (row.createdThread) {
+        const thread = await tx.get(threads.doc(row.enquiryId));
+        check(thread.exists && thread.id === ref.id && thread.get('userId') === uid &&
+          thread.get('targetOwnerId') === row.ownerId, 409);
+        tx.update(thread.ref,{ status:'closed', updatedAt:stamp() });
+      }
+      tx.update(ref, { status:'completed', activeKey:FieldValue.delete(), acknowledgedBy:uid, acknowledgedAt:stamp() });
+      return {id:ref.id,status:'completed'};
+    }
     if (action === 'cancel') {
       check(valid(body.id));
       const ref = bookings.doc(body.id);
@@ -421,6 +448,7 @@ export async function slotCommand(
     } else {
       check(text(user.email, 160, 3), 403);
       tx.create(thread, {
+        ...(typeof body.touch==='string'&&touchPattern.test(body.touch)?{touch:body.touch}:{}),
         id,
         userId: uid,
         destinationId,
@@ -469,6 +497,7 @@ export async function slotCommand(
       { merge: true },
     );
     tx.create(reservation, {
+      ...(typeof body.touch==='string'&&touchPattern.test(body.touch)?{touch:body.touch}:{}),
       id,
       activeKey: key,
       buyerKey: hash(key, uid),
@@ -516,7 +545,7 @@ export function registerSlots(app: Express) {
         const user = await requireUser(req);
         if (!user) return res.sendStatus(401);
         const admin =
-          ['list', 'configure', 'cancel'].includes(req.params.action) &&
+          ['list', 'configure', 'cancel','fulfill'].includes(req.params.action) &&
           (await isLedgerAdmin(user));
         return res.json(
           await slotCommand(

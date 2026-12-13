@@ -1,3 +1,4 @@
+import { catalogSheet, catalogFileLimit } from '../domain/catalogFile';
 import { useState } from 'react';
 import { useLanguage } from '../i18n';
 import { authHeaders } from '../services/ledgerClient';
@@ -29,6 +30,72 @@ export function CatalogIntake({
     change(text);
     show([]);
     report('');
+  }
+  async function readFile(file: File) {
+    if (busy) return;
+    if (
+      source &&
+      !window.confirm(
+        t(
+          'Заменить введённый текст данными из файла?',
+          'Replace current text with file contents?',
+        ),
+      )
+    )
+      return;
+    wait(true);
+    report('');
+    show([]);
+    try {
+      if (!file.size || file.size > catalogFileLimit) throw Error();
+      let text: string;
+      if (/\.pdf$/i.test(file.name)) {
+        if (!admin) throw Error();
+        const response = await fetch('/api/import/catalog-pdf', {
+          method: 'POST',
+          headers: {
+            ...(await authHeaders()),
+            'Content-Type': 'application/pdf',
+          },
+          body: file,
+          signal: AbortSignal.timeout(18000),
+        });
+        if (response.status === 503)
+          return report(
+            t(
+              'На сервере недоступен разбор PDF. Скопируйте текст вручную.',
+              'PDF extraction unavailable. Paste the text manually.',
+            ),
+          );
+        if (!response.ok) throw Error();
+        text = (await response.json()).text;
+      } else if (/\.(xlsx|csv|tsv)$/i.test(file.name)) {
+        text = await catalogSheet(await file.arrayBuffer(), service);
+      } else if (/\.txt$/i.test(file.name)) text = await file.text();
+      else throw Error();
+      if (!text?.trim() || text.length > maxCatalog) throw Error();
+      update(text);
+      report(
+        publicCatalog(text)
+          ? t(
+              'Проверьте текст и выберите способ разбора ниже.',
+              'Review the text and choose how to extract offers below.',
+            )
+          : t(
+              'Удалите контакты, ссылки и номера документов перед разбором.',
+              'Remove contacts, links and document numbers before parsing.',
+            ),
+      );
+    } catch {
+      report(
+        t(
+          'Не удалось прочитать файл. Проверьте размер, заголовки, повторы и количество строк. Для сканов вставьте распознанный текст.',
+          'Check file size, headers, duplicates and row count. For scans, paste OCR text.',
+        ),
+      );
+    } finally {
+      wait(false);
+    }
   }
   async function parse(ai: boolean) {
     wait(true);
@@ -92,6 +159,34 @@ export function CatalogIntake({
           {t(
             'Если выберете Gemini, текст будет передан в Google.',
             'Gemini sends this text to Google.',
+          )}
+        </p>
+      )}
+      <label className="block">
+        {t('Загрузить каталог до 2 МБ', 'Load catalogue up to 2 MB')}
+        <input
+          className="block max-w-full my-2"
+          type="file"
+          disabled={busy}
+          accept={admin ? '.pdf,.xlsx,.csv,.tsv,.txt' : '.xlsx,.csv,.tsv,.txt'}
+          onChange={(e) => {
+            const file = e.currentTarget.files?.[0];
+            e.currentTarget.value = '';
+            if (file) void readFile(file);
+          }}
+        />
+      </label>
+      <p>
+        {t(
+          'Excel, CSV, TSV или TXT. Из таблицы берём только первый лист и столбцы «Название», «Район», «Описание». Название обязательно. До 12 строк без заголовка. Цены не импортируются.',
+          'Excel, CSV, TSV or TXT. First sheet only. Up to 12 data rows. Columns: Title (required), Area, Description. Prices are excluded.',
+        )}
+      </p>
+      {admin && (
+        <p>
+          {t(
+            'Текстовый PDF передаётся на сервер платформы для извлечения текста. Загружайте только открытые каталоги без персональных данных.',
+            'Text PDF files are sent to the platform server for extraction. Only upload public catalogues without personal information.',
           )}
         </p>
       )}

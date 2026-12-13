@@ -1,3 +1,7 @@
+import {writeBatch} from 'firebase/firestore';
+import {db,auth} from '../firebase';
+import {stageBundle} from '../domain/bundle83';
+import {settleWithLedger} from '../services/ledgerClient';
 import { usePaymentPolicy } from '../services/paymentPolicy';
 import { servicePaymentOptions } from './servicePaymentOptions';
 import React, { useMemo, useState } from 'react';
@@ -25,6 +29,7 @@ import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
 
 interface TripBundleDrawerProps {
+  onCommitted: () => void;
   verticals: CatalogVertical[];
   isAuthenticated: boolean;
   customerEmail?: string;
@@ -35,7 +40,7 @@ interface TripBundleDrawerProps {
 }
 
 export default function TripBundleDrawer({
-  verticals,
+  verticals, onCommitted,
   isAuthenticated,
   customerEmail,
   promotions,
@@ -81,16 +86,17 @@ export default function TripBundleDrawer({
   const allowedRef = React.useRef(permitted);
   React.useLayoutEffect(() => { allowedRef.current = permitted; }, [permitted]);
 
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>('card');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>('manager_invoice');
   const [promoCode, setPromoCode] = useState('');
   const [promoPct, setPromoPct] = useState(0);
+  const [ready,setReady]=useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [receiptInfo, setReceiptInfo] = useState<{
     receiptNumber: string;
     itemCount: number;
     netUsd: number;
-    invoiceStatus: 'unpaid' | 'escrow';
+    invoiceStatus: 'unpaid' | 'escrow' | 'review';
   } | null>(null);
 
   const combinedDiscountPct = useMemo(() => {
@@ -107,14 +113,21 @@ export default function TripBundleDrawer({
       : 0;
   const netPayableUsd = Math.max(items.length > 0 ? 1 : 0, grossTotalUsd - effectiveDiscountUsd);
 
+  const busy = React.useRef(false);
+  const current = React.useRef(items);
+  React.useLayoutEffect(()=>{current.current=items},[items]);
   const handleCheckoutBundle = async () => {
+    if(busy.current)return;
+    const uid=auth.currentUser?.uid;
+
     setErrorMsg(null);
-    if (!permitted || submitting || items.length === 0) return;
-    if (!isAuthenticated) {
+    if (!ready || !permitted || submitting || items.length === 0) return;
+    if (!uid || !isAuthenticated) {
       onRequireAuth();
       return;
     }
 
+    busy.current=true;
     setSubmitting(true);
     try {
       const effectiveCode =
@@ -136,10 +149,9 @@ export default function TripBundleDrawer({
         setErrorMsg(t('Условия оплаты изменились. Перед повторным оформлением проверьте заказы в профиле.', 'Payment terms changed. Check your orders in your profile.'));
         return;
       }
-      const discountRatio = grossTotalUsd > 0 ? payment.discountUsd / grossTotalUsd : 0;
-
-      for (const item of items) {
-        const itemDiscount = Math.round(item.grossUsd * discountRatio);
+      const batch = writeBatch(db);
+      await stageBundle(batch,uid,items,payment.discountUsd,async (index,bundleLine,itemDiscount)=>{
+        const item=items[index];
         const p = item.payload;
         if (p.kind === 'stay') {
           await handlers.onBookStay({
@@ -150,6 +162,7 @@ export default function TripBundleDrawer({
             totalAmountOverride: item.grossUsd,
             ...(payment.promoCode ? { promoCode: payment.promoCode } : {}),
             ...(itemDiscount > 0 ? { discountAmount: itemDiscount } : {}),
+            bundleLine,
             paymentMethod: payment.paymentMethod,
             paymentReference: payment.paymentReference,
             receiptNumber: payment.receiptNumber,
@@ -166,6 +179,7 @@ export default function TripBundleDrawer({
             notes: [p.notes, `Trip Bundle (${payment.receiptNumber})`].filter(Boolean).join(' · '),
             ...(payment.promoCode ? { promoCode: payment.promoCode } : {}),
             ...(itemDiscount > 0 ? { promoDiscountAmount: itemDiscount } : {}),
+            bundleLine,
             paymentMethod: payment.paymentMethod,
             paymentReference: payment.paymentReference,
             receiptNumber: payment.receiptNumber,
@@ -183,6 +197,7 @@ export default function TripBundleDrawer({
               .join(' · '),
             ...(payment.promoCode ? { promoCode: payment.promoCode } : {}),
             ...(itemDiscount > 0 ? { discountAmount: itemDiscount } : {}),
+            bundleLine,
             paymentMethod: payment.paymentMethod,
             paymentReference: payment.paymentReference,
             receiptNumber: payment.receiptNumber,
@@ -195,6 +210,7 @@ export default function TripBundleDrawer({
             notes: [p.notes, `Trip Bundle (${payment.receiptNumber})`].filter(Boolean).join(' · '),
             ...(payment.promoCode ? { promoCode: payment.promoCode } : {}),
             ...(itemDiscount > 0 ? { discountAmount: itemDiscount } : {}),
+            bundleLine,
             paymentMethod: payment.paymentMethod,
             paymentReference: payment.paymentReference,
             receiptNumber: payment.receiptNumber,
@@ -211,28 +227,33 @@ export default function TripBundleDrawer({
             notes: [p.notes, `Trip Bundle (${payment.receiptNumber})`].filter(Boolean).join(' · '),
             ...(payment.promoCode ? { promoCode: payment.promoCode } : {}),
             ...(itemDiscount > 0 ? { discountAmount: itemDiscount } : {}),
+            bundleLine,
             paymentMethod: payment.paymentMethod,
             paymentReference: payment.paymentReference,
             receiptNumber: payment.receiptNumber,
           });
         }
+      });
+      if(!allowedRef.current || current.current!==items || auth.currentUser?.uid!==uid){
+        setErrorMsg(t('Корзина или условия изменились. Проверьте маршрут.', 'Basket or terms changed. Review your trip.'));
+        return;
       }
-
+      await batch.commit();
       const bookedCount = items.length;
-      clearBundle();
+      items.forEach(item=>removeItem(item.id));
+      onCommitted();
+      const status=await settleWithLedger(payment.paymentReference).catch(()=>({state:'review'}));
+
       setReceiptInfo({
         receiptNumber: payment.receiptNumber,
         itemCount: bookedCount,
         netUsd: payment.netAmountUsd,
-        invoiceStatus: payment.invoiceStatus,
+        invoiceStatus: status.state==='escrow'?'escrow':['awaiting_transfer','awaiting_payment'].includes(status.state)?'unpaid':'review',
       });
-    } catch (err: unknown) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : t('Не удалось оформить маршрут. Проверьте заказы в профиле, прежде чем повторить попытку.', 'Bundle checkout failed.')
-      );
+    } catch {
+      setErrorMsg(t('Не удалось подтвердить маршрут. Корзина сохранена. Сначала проверьте счета в личном кабинете. Если заказ уже есть, не оформляйте его заново.', 'Unable to confirm trip. Your basket is saved. Check invoices before retrying. Do not rebook an existing order.'));
     } finally {
+      busy.current=false;
       setSubmitting(false);
     }
   };
@@ -304,9 +325,11 @@ export default function TripBundleDrawer({
                   <CheckCircle2 className="w-10 h-10 text-[#157F56] mx-auto" />
                   <div className="space-y-1">
                     <h3 className="text-card text-[#14171A]">
-                      {receiptInfo.invoiceStatus === 'unpaid'
+                      {receiptInfo.invoiceStatus === 'review'
+                        ? t('Заказы сохранены. Проверяем счёт. Не оплачивайте повторно.', 'Orders saved. Invoice under review. Do not pay again.')
+                        : receiptInfo.invoiceStatus === 'unpaid'
                         ? t('Счёт готов', 'Unified Bundle Invoice Ready')
-                        : t('Маршрут подтверждён, оплата получена', 'Trip bundle confirmed')}
+                        : t('Оплата получена', 'Payment received')}
                     </h3>
                     <p className="text-[#5E666E]">
                       {t(
@@ -423,7 +446,7 @@ export default function TripBundleDrawer({
                             </div>
                             <button
                               type="button"
-                              onClick={() => removeItem(item.id)}
+                              disabled={submitting} onClick={() => removeItem(item.id)}
                               className="inline-flex items-center gap-1 text-[11px] text-rose-600 hover:underline cursor-pointer"
                             >
                               <Trash2 className="w-3 h-3" />
@@ -471,9 +494,12 @@ export default function TripBundleDrawer({
                     {' — '}{blocked.map(i => i.title).join(', ')}
                   </p> : <>
                   {items.length > 0 && <p className="text-sm">{t('Оплату за весь маршрут принимает платформа', 'Bundle payments go to the platform')}</p>}
+                  <fieldset disabled={submitting}>
                   <CheckoutSettlementPanel
+                    bundleNetUsd={netPayableUsd}
                     grossAmountUsd={grossTotalUsd}
                     paymentMethod={paymentMethod}
+                    onReadyChange={setReady}
                     onChangePaymentMethod={setPaymentMethod}
                     promoCode={promoCode}
                     onPromoChange={(code, pct) => {
@@ -483,11 +509,13 @@ export default function TripBundleDrawer({
                     promotions={promotions}
                     tone="light"
                   />
+                  </fieldset>
 
                   </>}
                   {errorMsg && (
-                    <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+                    <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
                       {errorMsg}
+                      <button type="button" className="underline block min-h-11" onClick={()=>{setDrawerOpen(false);onGoToMyHub()}}>{t('Проверить заказы','Check orders')}</button>
                     </div>
                   )}
                 </>
@@ -499,14 +527,14 @@ export default function TripBundleDrawer({
               <div className="px-6 py-4 bg-white border-t border-[#14171A]/[0.08] flex items-center justify-between gap-3">
                 <button
                   type="button"
-                  onClick={clearBundle}
+                  disabled={submitting} onClick={clearBundle}
                   className="text-xs text-[#5E666E] hover:text-[#14171A] cursor-pointer"
                 >
                   {t('Очистить', 'Clear all')}
                 </button>
                 <button
                   type="button"
-                  disabled={submitting || !permitted}
+                  disabled={submitting || !permitted || !ready}
                   onClick={() => void handleCheckoutBundle()}
                   className="px-5 py-3 rounded-xl bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs inline-flex items-center gap-2 cursor-pointer disabled:opacity-60 shadow-sm"
                 >
@@ -516,7 +544,7 @@ export default function TripBundleDrawer({
                     <ShieldCheck className="w-4 h-4" />
                   )}
                   <span>
-                    {!permitted ? t('Оформление недоступно', 'Checkout unavailable') : submitting
+                    {!permitted || !ready ? t('Оформление недоступно', 'Checkout unavailable') : submitting
                       ? t('Оформляем…', 'Confirming Bundle...')
                       : paymentMethod === 'manager_invoice'
                         ? t(`Выставить счёт (${formatPrice(netPayableUsd)})`, `Create Unified Invoice (${formatPrice(netPayableUsd)})`)

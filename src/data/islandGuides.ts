@@ -1,3 +1,4 @@
+import { routeAdvice } from './areaRoutes83';
 import { phuketPlaces } from './areas80';
 import { extraGuides } from './topics80';
 import { areas, type Guide } from '../domain/guides';
@@ -61,7 +62,7 @@ function guide(
     id,
     title,
     topic,
-    body,
+    body: topic === 'Районы' ? body + routeAdvice(id) : body,
     source,
     services,
     published: stamp,
@@ -163,6 +164,8 @@ export const starterGuides = [
 
 После приёма
 Попросите выписку, назначения и подробный счёт. Сохраните чеки и уточните срок подачи заявления на возмещение.`,
+    '',
+    'https://thailand.go.th/issue-focus-detail/003_003',
   ),
   guide(
     'move',
@@ -173,6 +176,7 @@ export const starterGuides = [
 В первую неделю
 Снимите жильё на короткий срок и проверьте дорогу до школы или работы в нужное время. Осмотрите квартиру до внесения залога. Получите подписанный договор и подтверждение оплаты.`,
     'visa,transfer',
+    'https://www.thaievisa.go.th/',
   ),
   guide(
     'school',
@@ -183,6 +187,7 @@ export const starterGuides = [
 Что запросить у школы
 Попросите список документов, календарь, условия поступления и полный расчёт расходов на год. Включите форму, питание, автобус и разовые взносы. Проедьте утренний маршрут от дома до школы.`,
     'tutor',
+    'https://www.uwcthailand.ac.th/admissions/contact-admissions',
   ),
   guide(
     'buy',
@@ -193,6 +198,7 @@ export const starterGuides = [
 До перевода денег
 Попросите независимого юриста проверить право собственности, ограничения для иностранного покупателя, обременения и условия возврата задатка. Уточните, кто оплачивает регистрацию. Сверьте получателя платежа с договором.`,
     'contract,legal',
+    'https://www.dol.go.th/',
   ),
   guide(
     'lease',
@@ -203,6 +209,7 @@ export const starterGuides = [
 При заселении
 Сфотографируйте повреждения и счётчики. Проверьте кондиционеры и замки. Подпишите с владельцем акт с перечнем мебели и сохраните копию.`,
     'clean,contract',
+    'https://www.ocpb.go.th/',
   ),
   guide(
     'owner',
@@ -213,6 +220,7 @@ export const starterGuides = [
 Если квартиру предлагают несколько агентов
 Используйте один календарь. Согласуйте, кто подтверждает даты и снимает блокировку после отмены. Ежемесячно сверяйте бронирования с поступлениями и расходами.`,
     'contract,accounts',
+    'https://tm30.immigration.go.th/Foreigner/en/HomeEN.html',
   ),
   guide(
     'business',
@@ -234,6 +242,7 @@ export const starterGuides = [
 За день до встречи
 Отправьте гостям точку входа на карте. Подтвердите время доставки цветов и приезда водителя. Передайте подрядчикам контакт координатора с его согласия.`,
     'bouquet,chef,transfer',
+    'https://www.businesseventsthailand.com/',
   ),
   ...phuketPlaces.map(({ id, name, body, source, point }) => ({
     ...guide(id, 'Районы', name, body, 'transfer', source),

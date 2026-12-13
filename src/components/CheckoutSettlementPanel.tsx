@@ -160,6 +160,7 @@ export function takePendingQuote(sessionId: string) {
 }
 
 interface CheckoutSettlementPanelProps {
+  bundleNetUsd?: number;
   grossAmountUsd: number;
   paymentMethod: PaymentMethodId;
   onChangePaymentMethod: (method: PaymentMethodId) => void;
@@ -180,6 +181,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
   onPromoChange,
   promotions = [],
   tone = 'light',
+  bundleNetUsd,
   allowDeferredInvoice = true,
   hidePromoInput = false,
   onReadyChange,
@@ -198,7 +200,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
 
   const gross = Math.round(grossAmountUsd);
   const discountUsd = Math.min(Math.round(gross * appliedPct / 100), Math.max(0, gross - 1));
-  const netUsd = gross - discountUsd;
+  const netUsd = bundleNetUsd ?? (gross - discountUsd);
   const allRails: Array<{
     id: PaymentMethodId;
     label: string;
@@ -380,7 +382,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
               </button>
             )}
           </div>
-          {appliedPct > 0 && (
+          {bundleNetUsd == null && appliedPct > 0 && (
             <div className="flex justify-between text-[11px] font-medium text-[#157F56]">
               <span>
                 {t(`Промокод ${promoCode} (-${appliedPct}%)`, `Promo ${promoCode} (-${appliedPct}%)`)}

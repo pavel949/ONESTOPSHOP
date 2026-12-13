@@ -95,6 +95,7 @@ export async function fetchFullyBookedNights(base: string, capacity = 1): Promis
  */
 export async function stageInventoryLocks(params: {
   batch: WriteBatch;
+  reserved?: Set<string>;
   base: string;
   capacity?: number;
   nights: string[];
@@ -108,12 +109,13 @@ export async function stageInventoryLocks(params: {
   const taken = await Promise.all(series.map((r) => lockedNights(r, sorted[0], sorted[sorted.length - 1])));
   const unavailable: string[] = [];
   for (const night of nights) {
-    const idx = taken.findIndex((set) => !set.has(night));
+    const idx = taken.findIndex((set,i) => !set.has(night) && !params.reserved?.has(series[i]+'__'+night));
     if (idx === -1) {
       unavailable.push(night);
       continue;
     }
     const resourceId = series[idx];
+    params.reserved?.add(resourceId+'__'+night);
     batch.set(doc(db, 'inventoryLocks', `${resourceId}__${night}`), {
       resourceId,
       slot: night,

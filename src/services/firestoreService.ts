@@ -660,6 +660,7 @@ export async function fetchOperationalRecords(uid: string, isAdmin: boolean, liv
 
 // 6. Real Stay Booking & Escrow Flow
 export async function createStayBooking(params: {
+  bundleLine?: import('../domain/bundle83').BundleLine;
   stay: StayListing;
   durationMonths: number;
   checkInDate: string;
@@ -688,8 +689,8 @@ export async function createStayBooking(params: {
     discountAmount = 0,
   } = params;
   const uid = sanitizeId(userId);
-  const bookingId = sanitizeId(`bk_${Date.now()}`);
-  const invoiceId = sanitizeId(`inv_${Date.now()}`);
+  const bookingId = sanitizeId(`bk_${params.bundleLine?.key ?? Date.now()}`);
+  const invoiceId = sanitizeId(`inv_${params.bundleLine?.key ?? Date.now()}`);
   const grossAmount =
     typeof totalAmountOverride === 'number' && totalAmountOverride > 0
       ? Math.round(totalAmountOverride)
@@ -706,7 +707,7 @@ export async function createStayBooking(params: {
   const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
 
   try {
-    const batch = writeBatch(db);
+    const batch = params.bundleLine?.batch ?? writeBatch(db);
 
     batch.set(doc(db, 'bookings', bookingId), { ...attribution(),
       id: bookingId,
@@ -799,12 +800,14 @@ export async function createStayBooking(params: {
     });
 
     await stageInventoryLocks({
+      reserved:params.bundleLine?.locks,
       batch,
       base: inventoryResourceId(stay.id),
       nights: nightsFor(checkInDate || today, durationMonths, 'months'),
       bookingId,
       userId: uid,
     });
+    if (params.bundleLine) return params.bundleLine.stage(totalAmount);
     await batch.commit();
     await settleWithLedger(paymentReference);
   } catch (err) {
@@ -821,6 +824,7 @@ function deliveryFields(point?: DeliveryPoint) {
 }
 
 export async function createCharterBooking(params: {
+  bundleLine?: import('../domain/bundle83').BundleLine;
   charter: CharterListing;
   durationDays: number;
   startDate: string;
@@ -851,8 +855,8 @@ export async function createCharterBooking(params: {
   } = params;
   const delivery = deliveryFields(params.deliveryPoint);
   const uid = sanitizeId(userId);
-  const bookingId = sanitizeId(`chbk_${Date.now()}`);
-  const invoiceId = sanitizeId(`inv_${Date.now()}`);
+  const bookingId = sanitizeId(`chbk_${params.bundleLine?.key ?? Date.now()}`);
+  const invoiceId = sanitizeId(`inv_${params.bundleLine?.key ?? Date.now()}`);
   const days = Math.max(1, Math.min(60, Math.round(durationDays)));
   const grossAmount =
     days >= 7
@@ -869,7 +873,7 @@ export async function createCharterBooking(params: {
   const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
 
   try {
-    const batch = writeBatch(db);
+    const batch = params.bundleLine?.batch ?? writeBatch(db);
 
     batch.set(doc(db, 'bookings', bookingId), { ...attribution(),
       id: bookingId,
@@ -943,12 +947,14 @@ export async function createCharterBooking(params: {
     });
 
     await stageInventoryLocks({
+      reserved:params.bundleLine?.locks,
       batch,
       base: inventoryResourceId(charter.id),
       nights: nightsFor(startDate, days, 'days'),
       bookingId,
       userId: uid,
     });
+    if (params.bundleLine) return params.bundleLine.stage(totalAmount);
     await batch.commit();
     await settleWithLedger(paymentReference);
   } catch (err) {
@@ -972,6 +978,7 @@ async function serviceLineKey(uid: string, kind: string, listing: string, owner:
 }
 
 export async function createServiceOrder(params: {
+  bundleLine?: import('../domain/bundle83').BundleLine;
   provider: ServiceProvider;
   dateScheduled: string;
   notes?: string;
@@ -1005,7 +1012,7 @@ export async function createServiceOrder(params: {
   const delivery = deliveryFields(params.deliveryPoint);
   const uid = sanitizeId(userId);
   await checkSupplierAvailability(provider.id, dateScheduled || new Date().toISOString().slice(0, 10));
-  const key = await serviceLineKey(uid, 'provider', provider.id, provider.ownerId, paymentMethod, paymentReference);
+  const key = params.bundleLine?.key ?? await serviceLineKey(uid, 'provider', provider.id, provider.ownerId, paymentMethod, paymentReference);
   const ticketId = `tix_${key}`;
   const invoiceId = `inv_${key}`;
   // Match the whole-USD checkout quote and the server's price verification.
@@ -1028,7 +1035,7 @@ export async function createServiceOrder(params: {
   const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
 
   try {
-    const batch = writeBatch(db);
+    const batch = params.bundleLine?.batch ?? writeBatch(db);
 
     batch.set(doc(db, 'serviceTickets', ticketId), { ...attribution(),
       id: ticketId,
@@ -1089,6 +1096,7 @@ export async function createServiceOrder(params: {
       });
     }
 
+    if (params.bundleLine) return params.bundleLine.stage(amount);
     await batch.commit();
     await settleWithLedger(paymentReference);
   } catch (err) {
@@ -2634,6 +2642,7 @@ function isValidIdFormat(id: string): boolean {
 }
 
 export async function bookPropertyUnitRental(params: {
+  bundleLine?: import('../domain/bundle83').BundleLine;
   complex: PropertyComplex;
   unitName: string;
   unitId?:string;
@@ -2677,8 +2686,8 @@ export async function bookPropertyUnitRental(params: {
     receiptNumber,
   } = params;
   const uid = sanitizeId(userId);
-  const bookingId = sanitizeId(`prbk_${Date.now()}`);
-  const invoiceId = sanitizeId(`inv_${Date.now()}`);
+  const bookingId = sanitizeId(`prbk_${params.bundleLine?.key ?? Date.now()}`);
+  const invoiceId = sanitizeId(`inv_${params.bundleLine?.key ?? Date.now()}`);
   const safeCount=durationCount;
   const safeRate=Number(unitRate);
   if(!Number.isFinite(safeRate)||safeRate<=0)throw Error('Invalid rental rate');
@@ -2723,7 +2732,7 @@ export async function bookPropertyUnitRental(params: {
   if (!Number.isSafeInteger(capacity) || capacity < 1) throw new Error('Unit unavailable');
 
   try {
-    const batch = writeBatch(db);
+    const batch = params.bundleLine?.batch ?? writeBatch(db);
     batch.set(doc(db, 'bookings', bookingId), { ...attribution(),
       id: bookingId,
       userId: uid,
@@ -2805,6 +2814,7 @@ export async function bookPropertyUnitRental(params: {
     });
 
     await stageInventoryLocks({
+      reserved:params.bundleLine?.locks,
       batch,
       // Keyed by the stable unit id, so renaming a room category never splits its calendar.
       base: inventoryResourceId(complex.id, bookedUnit?.unitId ?? unitName),
@@ -2813,6 +2823,7 @@ export async function bookPropertyUnitRental(params: {
       bookingId,
       userId: uid,
     });
+    if (params.bundleLine) return params.bundleLine.stage(totalAmount);
     await batch.commit();
     await settleWithLedger(paymentReference);
   } catch (err) {
@@ -3028,6 +3039,7 @@ export async function createCatalogOffering(
 }
 
 export async function bookCatalogOffering(params: {
+  bundleLine?: import('../domain/bundle83').BundleLine;
   offering: CatalogOffering;
   vertical?: CatalogVertical;
   quantity: number;
@@ -3092,16 +3104,16 @@ export async function bookCatalogOffering(params: {
     4;
   const today = new Date().toISOString().split('T')[0];
   await checkSupplierAvailability(offering.id, scheduledDate || today);
-  const key = isServiceTrack
+  const key = params.bundleLine?.key ?? (isServiceTrack
     ? await serviceLineKey(uid, 'offering', offering.id, offering.ownerId, paymentMethod, paymentReference)
-    : crypto.randomUUID();
+    : crypto.randomUUID());
   const invoiceId = `inv_${key}`;
   // With the server ledger enforced, the browser only reserves; the server settles escrow.
   const isDeferred = offlinePayment(paymentMethod) || paymentReference?.startsWith('chk_') || ledgerEnforced();
   const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
 
   try {
-    const batch = writeBatch(db);
+    const batch = params.bundleLine?.batch ?? writeBatch(db);
     let referenceId = '';
 
     if (isServiceTrack) {
@@ -3142,6 +3154,7 @@ export async function bookCatalogOffering(params: {
       if (privateTrip && !scheduledDate) throw new Error('Select a trip date');
       if (vertical?.group === 'mobility' || privateTrip) {
         await stageInventoryLocks({
+      reserved:params.bundleLine?.locks,
           batch, base: inventoryResourceId(offering.id),
           nights: nightsFor(scheduledDate || today,
             ['per_day','monthly'].includes(offering.pricingUnit) ? qty : 1,
@@ -3225,6 +3238,7 @@ export async function bookCatalogOffering(params: {
       updatedAt: serverTimestamp(),
     });
 
+    if (params.bundleLine) return params.bundleLine.stage(totalAmount);
     await batch.commit();
     await settleWithLedger(paymentReference);
   } catch (err) {

@@ -87,3 +87,41 @@ test('cannot follow a ruleset pointer into another project',async()=>{
   assert.equal((await run()).checks.publishedFirestore,'FAIL');
   assert.ok(calls.every(([url])=>!url.includes('projects/other')));
 });
+
+test('single-field overrides are checked locally and compared without relying on index order',async()=>{
+  const {run,files,calls,responses}=fixture();
+  const name=db+'/collectionGroups/destinations/fields/following';
+  const indexes=[
+    {queryScope:'COLLECTION_GROUP',arrayConfig:'CONTAINS'},
+    {queryScope:'COLLECTION',order:'DESCENDING'},
+  ];
+  files['index.json'].fieldOverrides=[{collectionGroup:'destinations',fieldPath:'following',indexes}];
+  assert.equal((await run(base)).checks.fieldOverrides,'PASS');
+  assert.equal(calls.length,0);
+  const config={indexes:indexes.map(({queryScope,...field})=>({
+    queryScope,state:'READY',fields:[{fieldPath:'following',...field},
+      {fieldPath:'__name__',order:field.order??'ASCENDING'}]
+  })).reverse()};
+  responses[name]={name,indexConfig:config};
+  assert.equal((await run()).checks.declaredFieldParity,'PASS');
+  config.usesAncestorConfig=true;
+  assert.equal((await run()).checks.declaredFieldParity,'FAIL');
+  config.usesAncestorConfig=false;
+  config.indexes[0].state='CREATING';
+  assert.equal((await run()).checks.declaredFieldParity,'FAIL');
+  config.indexes.shift();
+  assert.equal((await run()).checks.declaredFieldParity,'FAIL');
+  delete responses[name];
+  assert.equal((await run()).checks.declaredFieldParity,'BLOCKED');
+});
+test('duplicate, unsupported or unsafe field declarations fail before any API call',async()=>{
+  const {run,files,calls}=fixture();
+  const index={queryScope:'COLLECTION',order:'ASCENDING'};
+  const row={collectionGroup:'destinations',fieldPath:'following',indexes:[index]};
+  for (const bad of [[row,row],[{...row,indexes:[index,index]}],[{...row,ttl:true}],
+      [{...row,fieldPath:'../secret'}],[{...row,indexes:[{...index,arrayConfig:'CONTAINS'}]}]]) {
+    files['index.json'].fieldOverrides=bad;
+    assert.equal((await run()).checks.fieldOverrides,'FAIL');
+  }
+  assert.equal(calls.length,0);
+});

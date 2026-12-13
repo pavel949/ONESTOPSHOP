@@ -14,6 +14,7 @@ const sources = [
   'serviceTickets',
   'directOrders',
   'deals',
+  'slotReservations',
   'enquiries',
   'investmentInquiries',
 ];
@@ -49,6 +50,10 @@ export async function journeyRows(db: Firestore, destination: string) {
                 'stage',
                 'directOrderId',
                 'inquiryId',
+                'enquiryId',
+                'orderId',
+                'hour',
+                'date',
                 'createdAt',
                 'clientName',
                 'subjectTitle',
@@ -113,11 +118,21 @@ export async function journeyRows(db: Firestore, destination: string) {
                   typeof r.touch === 'string' && touchPattern.test(r.touch)
                     ? r.touch
                     : '',
+                slotOrder:
+                  source === 'slotReservations' && r.orderId
+                    ? 'directOrders_' + r.orderId
+                    : '',
+                scheduled:
+                  source === 'slotReservations'
+                    ? r.date + ' · ' + String(r.hour).padStart(2, '0') + ':00'
+                    : '',
                 lead:
-                  t?.lead ??
-                  (source === 'deals' && r.inquiryId
-                    ? 'investmentInquiries_' + r.inquiryId
-                    : ''),
+                  source === 'slotReservations' && r.enquiryId
+                    ? 'enquiries_' + r.enquiryId
+                    : (t?.lead ??
+                      (source === 'deals' && r.inquiryId
+                        ? 'investmentInquiries_' + r.inquiryId
+                        : '')),
                 kind: t?.kind || '',
                 partner: t?.partner || '',
                 basis: t?.basis || 'none',
@@ -178,11 +193,11 @@ export async function recordChannel(
     check(r && r.destinationId === destination && !r.directOrderId);
     if ((prior.data()?.revision ?? 0) !== revision) throw Error('stale');
     if (lead !== '') {
-      check(typeof lead === 'string' && sources.indexOf(source) < 4);
+      check(typeof lead === 'string' && sources.indexOf(source) < 5);
       const [collection, ...parts] = lead.split('_'),
         lid = parts.join('_');
       check(
-        sources.slice(4).includes(collection) &&
+        sources.slice(5).includes(collection) &&
           id(lid) &&
           !isDemoDocument(collection, lid),
       );
@@ -196,7 +211,39 @@ export async function recordChannel(
     }
     if (source === 'deals' && r!.inquiryId)
       check(lead === 'investmentInquiries_' + r!.inquiryId);
+    if (source === 'slotReservations' && r!.enquiryId)
+      check(lead === 'enquiries_' + r!.enquiryId);
+    const tariffs = ref.parent.parent!.collection('tariffs');
+    if (b.tariffRevision !== undefined) {
+      check(kind !== 'direct' && Number.isSafeInteger(b.tariffRevision));
+      const t = await tx.get(tariffs.doc(partner));
+      if (t.get('revision') !== b.tariffRevision) throw Error('stale');
+      check(
+        ['kind', 'basis', 'amount', 'days'].every((k) => t.get(k) === b[k]),
+      );
+    }
+    if (b.publishTariff === true) {
+      check(kind !== 'direct');
+      const tar = tariffs.doc(partner);
+      const version = (await tx.get(tar)).data()?.revision ?? 0;
+      if (version !== b.expectedTariff) throw Error('stale');
+      const snapshot = {
+        kind,
+        partner,
+        basis,
+        amount,
+        days,
+        revision: version + 1,
+        by: uid,
+        at: FieldValue.serverTimestamp(),
+      };
+      tx.set(tar, snapshot);
+      tx.create(tar.collection('history').doc(String(version + 1)), snapshot);
+    }
     const change = {
+      tariffRevision: b.publishTariff
+        ? b.expectedTariff + 1
+        : (b.tariffRevision ?? null),
       kind,
       partner,
       basis,
@@ -230,6 +277,22 @@ export function registerJourney(app: Express) {
         if (req.body?.action === 'save') {
           await recordChannel(db, u.uid, req.body);
           return res.json({ ok: true });
+        }
+        if (req.body?.action === 'tariffs') {
+          check(id(req.body.destination));
+          const snapshot = await db
+            .collection(
+              'businessOperations/' + req.body.destination + '/tariffs',
+            )
+            .limit(5001)
+            .get();
+          if (snapshot.size > 5000) return res.sendStatus(413);
+          return res.json(
+            snapshot.docs.map((d) => {
+              const { partner, kind, amount, basis, days, revision } = d.data();
+              return { partner, kind, amount, basis, days, revision };
+            }),
+          );
         }
         if (req.body?.action !== 'list') return res.sendStatus(400);
         const rows = await journeyRows(db, req.body.destination);

@@ -1,3 +1,4 @@
+import { registerCatalogPdf } from './server/catalogPdf';
 import {registerJourney} from './server/journey';
 import {registerMarketSignals} from './server/marketSignals';
 import {registerBusinessOverview} from './server/businessOverview';
@@ -82,6 +83,7 @@ app.use(['/api/payments', '/api/ledger'], async (req, res, next) => {
   next();
 });
 registerLedgerRoutes(app);
+registerCatalogPdf(app);
 app.get('/api/admin/readiness',async(req,res)=>{
   res.set('Cache-Control','no-store')
   const user=await requireUser(req)
@@ -209,7 +211,7 @@ async function resolvePromoDiscountPct(normalized: string): Promise<number> {
   const tokens = normalized.split('+').filter(Boolean).slice(0, 2);
   let total = 0;
   for (const token of tokens) {
-    // TODO(stage-2): BUNDLE5 is still asserted by the client; move bundle pricing server-side.
+    // Quote only. The ledger validates distinct listing categories before settlement.
     total += token === BUNDLE_TOKEN ? BUNDLE_PCT : await resolveSinglePromoPct(token);
   }
   return Math.min(MAX_TOTAL_DISCOUNT_PCT, Math.round(total));

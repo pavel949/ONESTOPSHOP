@@ -29,9 +29,17 @@ export function registerBusinessStaff(app: Express) {
           !(await isLedgerAdmin(user))
         )
           return res.sendStatus(403);
-        const { action, destination, email, days, uid, version } =
-          req.body ?? {};
-        if (!valid(destination)) return res.sendStatus(400);
+        const {
+          action,
+          destination,
+          email,
+          days,
+          uid,
+          version,
+          role = 'operator',
+        } = req.body ?? {};
+        if (!valid(destination) || !['operator', 'accountant'].includes(role))
+          return res.sendStatus(400);
         if (action === 'list') {
           const rows = await db
             .collection('businessStaff')
@@ -42,6 +50,7 @@ export function registerBusinessStaff(app: Express) {
           return res.json({
             rows: rows.docs.map((d) => ({
               uid: d.id,
+              role: d.get('role'),
               email: d.get('email'),
               version: d.get('version'),
               expires: d.get('expiresAt').toMillis(),
@@ -97,7 +106,7 @@ export function registerBusinessStaff(app: Express) {
           )
             return false;
           const updated = {
-            role: 'operator',
+            role: grant ? role : old.get('role'),
             uid: target,
             email: employee?.email ?? old.get('email'),
             destinationId: destination,

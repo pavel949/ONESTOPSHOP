@@ -225,6 +225,19 @@ test('Auth + Firestore: table exclusivity, pooled delivery, closures and CRM con
   assert.ok(thread);
   assert.equal(JSON.stringify(thread).includes('98.333'), false);
   assert.equal(JSON.stringify(await call(b, 'read', { ...one, date })).includes('98.333'), false);
+  // The supplier's attestation does not close the case or certify payment.
+  await call(owner,'fulfill',{id:located.id},409);
+  await call(a,'fulfill',{id:located.id},403);
+  await call(a,'acknowledge',{id:located.id},409);
+  const proof = db.doc('slotReservations/'+located.id);
+  await proof.update({date:'2020-01-01'});
+  await call(b,'fulfill',{id:located.id},403);
+  for(let i=0;i<2;i++) assert.equal((await call(owner,'fulfill',{id:located.id})).status,'fulfilled');
+  assert.equal((await db.doc('enquiries/'+located.enquiryId).get()).get('status'),'scheduled');
+  await call(owner,'acknowledge',{id:located.id},403);
+  for(let i=0;i<2;i++) assert.equal((await call(a,'acknowledge',{id:located.id})).status,'completed');
+  assert.equal((await proof.get()).get('acknowledgedBy'),a.uid);
+  assert.equal((await db.doc('enquiries/'+located.enquiryId).get()).get('status'),'closed');
   await call(admin, 'configure', { ...service, ...config });
   const booking = await call(a, 'reserve', {
     ...service,

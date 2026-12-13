@@ -1,7 +1,12 @@
 import { createHash } from 'node:crypto';
 import type { Express } from 'express';
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
-import { ledgerDb, requireUser, isLedgerAdmin } from './ledger';
+import {
+  BOOTSTRAPPED_ADMIN_EMAIL,
+  ledgerDb,
+  requireUser,
+  isLedgerAdmin,
+} from './ledger';
 import { clientIp, createRateLimiter } from './security';
 import { paymentReference } from '../src/domain/paymentReference';
 import { isDemoDocument } from '../src/data/seedPaths';
@@ -99,54 +104,136 @@ export async function businessCosts(
   check(validId(destination));
   return db.runTransaction(
     async (tx) => {
-      const snap = await tx.get(
-        db
-          .collection('businessCosts')
-          .where('destinationId', '==', destination),
-      );
-      const rows = snap.docs.map((d) => {
-        const row = d.data() as Cost;
-        check(
-          row.id === d.id &&
-            row.currency === 'USD' &&
-            validDate(row.date) &&
-            row.amountCents > 0 &&
-            Number.isSafeInteger(row.amountCents) &&
-            paymentReference(row.receipt) === row.receipt &&
-            digest(row.receipt) === row.id &&
-            ['paid', 'approved', 'submitted', 'void'].includes(row.state),
-          409,
-          'Нужна сверка журнала затрат.',
-        );
-        return row;
-      });
-      const paid = rows.filter((r) => r.state === 'paid');
-      if (paid.length) {
-        const proofs = await tx.getAll(
-          ...paid.map((r) => db.doc(proofPath(r.paymentRef!))),
-        );
-        paid.forEach((r, i) => {
-          const p = proofs[i].data();
-          check(
-            validDate(r.paidDate) &&
-              r.paidDate >= r.date &&
-              p?.action === 'pay_business_cost' &&
-              p.costId === r.id &&
-              p.amountCents === r.amountCents &&
-              p.by === r.paidBy &&
-              p.paidDate === r.paidDate &&
-              p.currency === 'USD' &&
-              p.reference === r.paymentRef,
-            409,
-            'Подтверждение расхода требует сверки.',
-          );
-        });
-      }
-      return rows.sort(
-        (a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id),
-      );
+      return checkedCosts(db, tx, destination);
     },
     { readOnly: true },
+  );
+}
+async function checkedCosts(
+  db: Firestore,
+  tx: FirebaseFirestore.Transaction,
+  destination: string,
+) {
+  const snap = await tx.get(
+    db.collection('businessCosts').where('destinationId', '==', destination),
+  );
+  const rows = snap.docs.map((d) => {
+    const row = d.data() as Cost;
+    check(
+      row.id === d.id &&
+        row.currency === 'USD' &&
+        validDate(row.date) &&
+        row.amountCents > 0 &&
+        Number.isSafeInteger(row.amountCents) &&
+        paymentReference(row.receipt) === row.receipt &&
+        digest(row.receipt) === row.id &&
+        ['paid', 'approved', 'submitted', 'void'].includes(row.state),
+      409,
+      'Нужна сверка журнала затрат.',
+    );
+    return row;
+  });
+  const paid = rows.filter((r) => r.state === 'paid');
+  if (paid.length) {
+    const proofs = await tx.getAll(
+      ...paid.map((r) => db.doc(proofPath(r.paymentRef!))),
+    );
+    paid.forEach((r, i) => {
+      const p = proofs[i].data();
+      check(
+        validDate(r.paidDate) &&
+          r.paidDate >= r.date &&
+          p?.action === 'pay_business_cost' &&
+          p.costId === r.id &&
+          p.amountCents === r.amountCents &&
+          p.by === r.paidBy &&
+          p.paidDate === r.paidDate &&
+          p.currency === 'USD' &&
+          p.reference === r.paymentRef,
+        409,
+        'Подтверждение расхода требует сверки.',
+      );
+    });
+  }
+  return rows.sort(
+    (a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id),
+  );
+}
+const periods = (db: Firestore, region: string) =>
+  db.collection('businessOperations/' + region + '/expenseMonths');
+async function closeMonth(
+  db: Firestore,
+  actor: { uid: string; email?: string },
+  b: Record<string, unknown>,
+) {
+  const { month, destinationId } = b;
+  check(
+    actor.email === BOOTSTRAPPED_ADMIN_EMAIL,
+    403,
+    'Доступно владельцу платформы.',
+  );
+  check(
+    validId(destinationId) &&
+      typeof month === 'string' &&
+      /^20[0-9]{2}-(0[1-9]|1[0-2])$/.test(month) &&
+      month < new Date().toISOString().slice(0, 7),
+  );
+  return db.runTransaction(async (tx) => {
+    check(await isLedgerAdmin(actor, tx), 403, 'Доступ закрыт.');
+    const ref = periods(db, destinationId).doc(month);
+    check(!(await tx.get(ref)).exists, 409, 'Месяц уже закрыт.');
+    const rows = (await checkedCosts(db, tx, destinationId)).filter((c) =>
+      c.date.startsWith(month),
+    );
+    check(
+      rows.length &&
+        rows.every((c) => c.state === 'paid' || c.state === 'void'),
+      409,
+      'Нужны документы за месяц без открытых расходов.',
+    );
+    const amountCents = rows.reduce(
+      (s, c) => s + (c.state === 'paid' ? c.amountCents : 0),
+      0,
+    );
+    check(
+      Number.isSafeInteger(amountCents) &&
+        amountCents === b.amountCents &&
+        rows.length === b.count,
+      409,
+      'Состав или сумма расходов изменились. Обновите журнал.',
+    );
+    const snapshot = {
+      month,
+      count: rows.length,
+      amountCents,
+      currency: 'USD',
+      by: actor.uid,
+      digest: createHash('sha256')
+        .update(
+          JSON.stringify(
+            rows.map((c) => [c.id, c.version, c.state, c.amountCents]),
+          ),
+        )
+        .digest('hex'),
+      at: FieldValue.serverTimestamp(),
+    };
+    tx.create(ref, snapshot);
+    return { ok: true };
+  });
+}
+function accountant(
+  g: FirebaseFirestore.DocumentData | undefined,
+  actor: { uid: string; email?: string },
+  destination: string,
+) {
+  return (
+    !!actor.email &&
+    g?.active === true &&
+    g.uid === actor.uid &&
+    g.role === 'accountant' &&
+    g.email === actor.email &&
+    g.destinationId === destination &&
+    g.expiresAt?.toMillis?.() > Date.now()
   );
 }
 async function write(
@@ -163,10 +250,28 @@ async function write(
   const id = action === 'submit' ? digest(receipt) : b.id;
   check(typeof id === 'string' && /^[a-f0-9]{64}$/.test(id));
   return db.runTransaction(async (tx) => {
-    check(await isLedgerAdmin(actor, tx), 403, 'Доступ закрыт.');
+    check(
+      (await isLedgerAdmin(actor, tx)) ||
+        (['submit', 'pay'].includes(action) &&
+          accountant(
+            (await tx.get(db.doc('businessStaff/' + actor.uid))).data(),
+            actor,
+            destinationId,
+          )),
+      403,
+      'Доступ закрыт.',
+    );
     const ref = db.doc('businessCosts/' + id);
     const old = (await tx.get(ref)).data() as Cost | undefined;
     const uid = actor.uid;
+    const dateKey = action === 'submit' ? b.date : old?.date;
+    if (validDate(dateKey))
+      check(
+        !(await tx.get(periods(db, destinationId).doc(dateKey.slice(0, 7))))
+          .exists,
+        409,
+        'Месяц расходов закрыт.',
+      );
     let row: Cost;
     if (action === 'submit') {
       const { source, refId, category, date, memo } = b;
@@ -237,6 +342,7 @@ async function write(
       row = { ...old, version: old.version + 1 };
       if (action === 'approve') {
         check(old.state === 'submitted', 409, 'Документ уже согласован.');
+        check(old.submittedBy !== uid, 403, 'Свой расход согласовать нельзя.');
         Object.assign(row, { approvedBy: uid, state: 'approved' });
       } else if (action === 'void') {
         check(
@@ -254,6 +360,11 @@ async function write(
       } else {
         const paymentRef = paymentReference(b.paymentRef);
         check(old.state === 'approved', 409, 'Сначала согласуйте расход.');
+        check(
+          old.approvedBy !== uid,
+          403,
+          'Подтвердить оплату должен другой сотрудник.',
+        );
         check(
           paymentRef &&
             validDate(b.paidDate) &&
@@ -307,22 +418,51 @@ export function registerBusinessCosts(app: Express) {
         if (!db) return res.sendStatus(503);
         const user = await requireUser(req);
         if (!user) return res.sendStatus(401);
-        if (!(await isLedgerAdmin(user))) return res.sendStatus(403);
-        if (req.method === 'GET')
+        const region = String(req.query.destination || '');
+        const authorized = async () =>
+          (await isLedgerAdmin(user)) ||
+          accountant(
+            (await db.doc('businessStaff/' + user.uid).get()).data(),
+            user,
+            region,
+          );
+        if (!(await authorized())) return res.sendStatus(403);
+        if (req.method === 'GET') {
+          const rows = await businessCosts(db, region);
+          if (!(await authorized())) return res.sendStatus(403);
+          const closed = (await periods(db, region).get()).docs.map(
+            (d) => d.id,
+          );
           return res.json({
-            rows: await businessCosts(db, String(req.query.destination || '')),
+            rows,
+            closed,
+            canClose: user.email === BOOTSTRAPPED_ADMIN_EMAIL,
           });
+        }
         if (req.method !== 'POST') return res.sendStatus(405);
-        return res.json(await write(db, user, req.body ?? {}));
+        if (req.body?.action === 'close')
+          return res.json(await closeMonth(db, user, req.body));
+        try{return res.json(await write(db,user,req.body??{}))}
+        catch(err){
+          if(err instanceof Reject)throw err;
+          // After a contended or unacknowledged commit, check the authoritative
+          // document before reporting an outage. Never replay a payment here.
+          const b=req.body??{};
+          const key=b.action==='submit'&&typeof b.receipt==='string'?digest(paymentReference(b.receipt)||''):b.id;
+          if(typeof key==='string'&&/^[a-f0-9]{64}$/.test(key)){
+            const current=(await db.doc('businessCosts/'+key).get()).data();
+            if(current&&current.destinationId===region&&(b.action==='submit'||current.version!==b.version))
+              return res.status(409).json({error:'Операция уже изменила документ. Обновите журнал и проверьте статус.'})
+          }
+          throw err
+        }
       } catch (e) {
         if (e instanceof Reject)
           return res.status(e.status).json({ error: e.message });
-        return res
-          .status(503)
-          .json({
-            error:
-              'Журнал недоступен. Обновите список перед повторной отправкой.',
-          });
+        return res.status(503).json({
+          error:
+            'Журнал недоступен. Обновите список перед повторной отправкой.',
+        });
       }
     },
   );

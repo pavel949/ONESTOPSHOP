@@ -67,7 +67,7 @@ export function SlotManager({
     setError(false);
     const body = { source, listingId, date };
     Promise.all([
-      slotCall<Config>('read', body),
+      slotCall<Config>('read', {...body,date: date < destinationDay(destinationId) ? destinationDay(destinationId) : date}),
       slotCall<{ reservations: Booking[] }>('list', body),
     ])
       .then(([cfg, list]) => {
@@ -83,12 +83,12 @@ export function SlotManager({
       live = false;
     };
   }, [source, listingId, date, refresh, open]);
-  async function submit(id?: string) {
+  async function submit(id?: string, fulfill = false) {
     if (busy || !config || !rows) return;
     if (
       id &&
       !window.confirm(
-        t(
+        fulfill ? t('Подтвердить, что услуга оказана? Клиенту останется подтвердить получение. Оплата не изменится.', 'Confirm delivery? The customer will need to acknowledge it. Payment remains unchanged.') : t(
           'Отменить бронь и освободить время?',
           'Cancel this booking and free the time?',
         ),
@@ -98,7 +98,7 @@ export function SlotManager({
     setBusy(true);
     report('');
     try {
-      if (id) await slotCall('cancel', { id });
+      if (id) await slotCall(fulfill ? 'fulfill' : 'cancel', { id });
       else
         await slotCall('configure', {
           ...base,
@@ -107,7 +107,7 @@ export function SlotManager({
         });
       report(
         id
-          ? t('Бронь отменена', 'Booking cancelled')
+          ? fulfill ? t('Ожидаем подтверждения клиента', 'Awaiting customer confirmation') : t('Бронь отменена', 'Booking cancelled')
           : t('Расписание сохранено', 'Schedule saved'),
       );
       reload((n) => n + 1);
@@ -223,7 +223,14 @@ export function SlotManager({
                   <p>{b.address}</p>
                   <DeliveryPointLink point={b.deliveryPoint} />
                   <p>{b.notes}</p>
-                  {b.status === 'confirmed' ? (
+                  {b.status === 'completed' ? t('Клиент подтвердил получение', 'Confirmed by customer') :
+                   b.status === 'fulfilled' ? t('Ожидаем подтверждения клиента', 'Awaiting customer confirmation') :
+                   b.status === 'confirmed' && (date < destinationDay(destinationId) ||
+                     (date === destinationDay(destinationId) && b.hour <= Number(new Intl.DateTimeFormat('en-GB', {timeZone:destinationZone(destinationId),hour:'2-digit',hourCycle:'h23'}).format(new Date())))) ? (
+                     <button type="button" disabled={busy || dirty} className="py-3 underline text-teal-900" onClick={()=>submit(b.id,true)}>
+                       {flowers ? t('Букет доставлен','Flowers delivered') : table ? t('Гости обслужены','Guests served') : t('Услуга оказана','Service delivered')}
+                     </button>
+                   ) : b.status === 'confirmed' ? (
                     <button
                       type="button"
                       disabled={busy || dirty}

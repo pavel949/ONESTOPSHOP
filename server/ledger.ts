@@ -440,6 +440,7 @@ async function settle(sessionId: string, uid: string): Promise<{ state: SettleSt
   const session = sessionSnap.data() as {
     uid: string | null;
     grossAmountUsd?: number;
+    promoCode?:string;
     netAmountUsd: number;
     paymentMethod: PaymentMethod;
     status: string;
@@ -454,6 +455,27 @@ async function settle(sessionId: string, uid: string): Promise<{ state: SettleSt
   if (!invoices.length) return { state: 'incomplete', message: 'Waiting for invoices' };
   if (invoices.some(i => i.status !== 'unpaid' || !Number.isFinite(i.amount) || i.amount <= 0)) {
     return { state: 'review', message: 'Check invoice amounts and statuses before settlement' };
+  }
+  if (String(session.promoCode || '').split('+').includes('BUNDLE5')) {
+    const groups = new Set<string>();
+    for (const inv of invoices) {
+      const service = inv.billingType === 'service';
+      const order = (await db.collection(service ? 'serviceTickets' : 'bookings').doc(inv.referenceId).get()).data();
+      const listing = service ? order?.providerId : order?.stayId;
+      if (!listing || order?.userId !== uid || order.paymentReference !== sessionId)
+        return { state: 'review', message: 'Bundle order missing' };
+      const choices = service ? ['serviceProviders','catalogOfferings'] : ['properties','stays','charters','catalogOfferings'];
+      const found = (await db.getAll(...choices.map(c=>db.collection(c).doc(listing)))).filter(x=>x.exists);
+      if(found.length!==1) return {state:'review',message:'Bundle listing unresolved'};
+      const source=found[0].ref.parent.id;
+      if(source==='catalogOfferings'){
+        const category=await db.collection('catalogVerticals').doc(found[0].get('verticalId')).get();
+        if(!category.get('isActive')||(category.get('group')==='services')!==service)
+          return {state:'review',message:'Bundle category mismatch'};
+      }
+      groups.add(service?'services':['properties','stays'].includes(source)?'stays':'experiences');
+    }
+    if(groups.size<2)return {state:'review',message:'Bundle requires two distinct categories'};
   }
   const total = invoices.reduce((s, i) => s + (Number(i.amount) || 0), 0);
   // Bundles write one invoice per item; settle only once the whole quote is present.
@@ -663,6 +685,7 @@ async function confirmTransfer(req: Request, res: Response) {
       const registry = (await tx.get(db.doc('platformRegistries/commissions'))).data();
       const rates = { ...DEFAULT_COMMISSIONS_REGISTRY.verticalDefaults, ...registry?.verticalDefaults };
       const orders = new Set<string>();
+      const pillars = new Set<string>();
       const bookings: FirebaseFirestore.DocumentReference[] = [];
       let total = 0;
       let gross = 0;
@@ -721,6 +744,7 @@ async function confirmTransfer(req: Request, res: Response) {
         const partner = listing.partnerId ? (await tx.get(db.collection('partnerAccounts').doc(listing.partnerId))).data() : null;
         const rate = expectedCommissionPct({ registryDefaultPct: rates[vertical], listingOverridePct: override,
           partnerOverridePct: partner?.status === 'approved' ? partner.commissionOverridePct : undefined });
+        pillars.add(service?'services':vertical==='experience_charter'?'experiences':'stays');
         checkTransfer(i.verticalKey === vertical && i.platformCommission === Math.round(i.amount * (Number(rate.toFixed(2)) / 100)),
           'Commission mismatch');
         if (!service) {
@@ -730,6 +754,7 @@ async function confirmTransfer(req: Request, res: Response) {
         total += cents(i.amount);
         gross += base;
       }
+      if(String(session.promoCode||'').split('+').includes('BUNDLE5'))checkTransfer(pillars.size>=2,'Bundle requires two distinct categories');
       checkTransfer(total === amount && gross === cents(session.grossAmountUsd), 'Invoice totals do not match quote');
       const at = FieldValue.serverTimestamp();
       tx.create(audit, { action: 'confirm_transfer', sessionId, invoiceIds: invoices.docs.map(d => d.id),

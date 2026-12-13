@@ -1,3 +1,4 @@
+import {guideDestination,guideLinkLabel} from '../domain/guides';
 import React, { useEffect, useState, useRef } from 'react';
 import {
   arrayRemove,
@@ -448,7 +449,7 @@ function Article({ g }: { g: Guide }) {
           target="_blank"
           rel="noopener noreferrer"
         >
-          Источник · {new URL(g.source).hostname}
+          {guideLinkLabel(g.id)} · {new URL(g.source).hostname}
         </a>
       )}
       {safeLink(g.video) && (
@@ -473,6 +474,7 @@ function Article({ g }: { g: Guide }) {
   );
 }
 function Related({ g }: { g: Guide }) {
+  const target = guideDestination(g.topic);
   const services = phuketServices.filter((s) =>
     g.services.split(',').includes(s.leaf),
   );
@@ -487,6 +489,7 @@ function Related({ g }: { g: Guide }) {
     )[g.area];
   return (
     <>
+      {target && <a className="block py-3 text-teal-900 underline" href={target[0]}>Перейти в каталог · {target[1]}</a>}
       {services.length > 0 && (
         <section>
           <h3 className="font-bold text-lg">Услуги по теме</h3>

@@ -111,6 +111,11 @@ export async function saveUnitListing(body: ListingBody, expected?: UnitListing)
 }
 
 export async function moderateListing(propertyId: string, id: string, status: ApprovalStatus, expected: UnitListing): Promise<void> {
+  return commitModeration(propertyId,id,status,expected,true);
+}
+
+class MissingPhysicalRecord extends ListingIdentityConflict {}
+async function commitModeration(propertyId:string,id:string,status:ApprovalStatus,expected:UnitListing,retry:boolean):Promise<void>{
   const ref = doc(db, 'properties', propertyId, 'listings', id);
   try {
     if (expected?.approvalStatus !== 'pending' || !['approved', 'rejected'].includes(status)) throw new ListingVersionConflict();
@@ -153,7 +158,7 @@ export async function moderateListing(propertyId: string, id: string, status: Ap
             (existing.areaSqm != null && unit.areaSqm != null && Math.abs(existing.areaSqm - unit.areaSqm) > 0.5))
           throw new ListingIdentityConflict();
       } else {
-        if (pointer.get(key) || candidate || unit.physicalUnitId) throw new ListingIdentityConflict();
+        if (pointer.get(key) || candidate || unit.physicalUnitId) throw new MissingPhysicalRecord();
         // Physical metadata belongs to the project. Seller prices never become shared rates.
         const details = Object.fromEntries((['buildingId','phaseId','floor','bedrooms','bathrooms','areaSqm','viewType'] as const)
           .filter(k => unit[k] != null).map(k => [k,unit[k]]));
@@ -164,6 +169,9 @@ export async function moderateListing(propertyId: string, id: string, status: Ap
       tx.update(ref, { physicalUnitId, approvalStatus: status, updatedAt: serverTimestamp() });
     });
   } catch (err) {
+    // Re-read index and unit after a concurrent batch first registered this address.
+    // A persistent dangling pointer remains a conflict, never create a second unit.
+    if(retry&&err instanceof MissingPhysicalRecord)return commitModeration(propertyId,id,status,expected,false);
     if (err instanceof ListingIdentityConflict || err instanceof ListingVersionConflict) throw err;
     handleFirestoreError(err, OperationType.UPDATE, ref.path);
   }

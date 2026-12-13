@@ -1,3 +1,4 @@
+import BusinessCosts from './BusinessCosts';
 import React, { useEffect, useState, useRef } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { auth, db } from '../firebase';
@@ -49,6 +50,7 @@ export default function BusinessTasks(props: Props) {
   return <Access {...props} key={JSON.stringify(props)} />;
 }
 function Access({ uid, admin, destination }: Props & { key?: string }) {
+  const [role, setRole] = useState('');
   const [allowed, allow] = useState(false);
   useEffect(() => {
     if (admin || !uid) return;
@@ -68,10 +70,11 @@ function Access({ uid, admin, destination }: Props & { key?: string }) {
           me.uid === uid &&
           g?.active === true &&
           g.email === me.email &&
-          g.role === 'operator' &&
+          ['operator', 'accountant'].includes(g.role) &&
           g.destinationId === destination &&
           left > 0,
         );
+        setRole(ok ? g!.role : '');
         allow(ok);
         if (ok) {
           const end = () => {
@@ -89,6 +92,10 @@ function Access({ uid, admin, destination }: Props & { key?: string }) {
       clearTimeout(timer);
     };
   }, [uid, admin, destination]);
+  if (!admin && allowed && role === 'accountant')
+    return (
+      <BusinessCosts destination={destination} onChange={() => {}} accountant />
+    );
   return admin || allowed ? (
     <Board uid={uid} admin={admin} destination={destination} />
   ) : null;

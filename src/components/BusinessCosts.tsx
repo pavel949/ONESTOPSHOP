@@ -42,20 +42,29 @@ const options = (map: Record<string, string>) =>
 export default function BusinessCosts({
   destination,
   onChange,
+  accountant = false,
 }: {
   destination: string;
   onChange: () => void;
+  accountant?: boolean;
 }) {
   return (
-    <Journal key={destination} destination={destination} onChange={onChange} />
+    <Journal
+      accountant={accountant}
+      key={destination}
+      destination={destination}
+      onChange={onChange}
+    />
   );
 }
 function Journal({
   destination,
   onChange,
+  accountant = false,
 }: {
   destination: string;
   onChange: () => void;
+  accountant?: boolean;
   key?: string;
 }) {
   const [rows, setRows] = useState<Cost[]>([]),
@@ -67,6 +76,14 @@ function Journal({
     [message, say] = useState(''),
     [page, limit] = useState(25);
   const today = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+  const [closed, periods] = useState<string[]>([]),
+    [month, chooseMonth] = useState(''),
+    [canClose, permit] = useState(false);
+  const selected = month ? rows.filter((c) => c.date.startsWith(month)) : [];
+  const amountCents = selected.reduce(
+    (sum, c) => sum + (c.state === 'paid' ? c.amountCents : 0),
+    0,
+  );
   const shown = rows.filter(
     (c) =>
       (!state || state === c.state) &&
@@ -112,7 +129,10 @@ function Journal({
         throw Error(
           'Обновить журнал не удалось. Проверьте соединение и доступ.',
         );
-      setRows((await result.json()).rows);
+      const resultData = await result.json();
+      setRows(resultData.rows);
+      periods(resultData.closed || []);
+      permit(!!resultData.canClose);
       if (body) say('Изменения сохранены.');
     } catch (e) {
       say(
@@ -132,10 +152,59 @@ function Journal({
     <section className="min-w-0 space-y-3 text-sm">
       <h3 className="text-lg font-semibold">Расходы платформы</h3>
       <p>
-        Здесь учитываются расходы за счёт платформы в долларах США. Выплаты
-        собственникам, возвраты клиентам и транзитные платежи учитывайте в
-        соответствующих реестрах. Денежных переводов на этой странице нет.
+        Согласование выполняет другой сотрудник с правами администратора.
+        Согласовавший не может сам подтвердить оплату. Здесь учитываются расходы
+        за счёт платформы в долларах США. Выплаты собственникам, возвраты
+        клиентам и транзитные платежи учитывайте в соответствующих реестрах.
+        Денежных переводов на этой странице нет.
       </p>
+      {closed.length > 0 && (
+        <p>Закрытые месяцы расходов · {closed.join(', ')}</p>
+      )}
+      {canClose && (
+        <details className="p-3 border rounded-xl">
+          <summary>Закрыть месяц расходов</summary>
+          <p>
+            По дате документа в UTC. После закрытия нельзя добавить расходы за
+            этот месяц. Доходы и выплаты партнёрам учитываются отдельно.
+          </p>
+          <input
+            aria-label="Месяц расходов"
+            type="month"
+            value={month}
+            onChange={(e) => chooseMonth(e.target.value)}
+          />
+          <p>
+            Документов · {selected.length} · оплачено{' '}
+            {(amountCents / 100).toFixed(2)} USD
+          </p>
+          <button
+            className="p-3 underline"
+            disabled={
+              busy ||
+              !selected.length ||
+              closed.includes(month) ||
+              month >= new Date().toISOString().slice(0, 7) ||
+              selected.some((c) => !['paid', 'void'].includes(c.state))
+            }
+            onClick={() => {
+              if (
+                confirm(
+                  'Закрыть расходы за ' + month + ' без возможности изменения?',
+                )
+              )
+                void run({
+                  action: 'close',
+                  month,
+                  amountCents,
+                  count: selected.length,
+                });
+            }}
+          >
+            Закрыть расходы за месяц
+          </button>
+        </details>
+      )}
       <fieldset disabled={busy} className="space-y-3 min-w-0">
         <details className="p-3 border rounded-xl">
           <summary className="font-semibold cursor-pointer">
@@ -316,7 +385,7 @@ function Journal({
                 {c.paidBy && <p>Оплату подтвердил {c.paidBy}</p>}
                 {c.voidBy && <p>Отменил {c.voidBy}</p>}
               </details>
-              {c.state === 'submitted' && (
+              {!accountant && c.state === 'submitted' && (
                 <button
                   className={button}
                   onClick={() => {
@@ -386,42 +455,43 @@ function Journal({
                   </form>
                 </details>
               )}
-              {(c.state === 'submitted' || c.state === 'approved') && (
-                <details>
-                  <summary className="cursor-pointer py-2">
-                    Отменить расход
-                  </summary>
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (
-                        confirm(
-                          'Отменить расход? Номер документа останется в журнале.',
+              {!accountant &&
+                (c.state === 'submitted' || c.state === 'approved') && (
+                  <details>
+                    <summary className="cursor-pointer py-2">
+                      Отменить расход
+                    </summary>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (
+                          confirm(
+                            'Отменить расход? Номер документа останется в журнале.',
+                          )
                         )
-                      )
-                        void run({
-                          ...transition,
-                          action: 'void',
-                          reason: new FormData(e.currentTarget).get('reason'),
-                        });
-                    }}
-                  >
-                    <label>
-                      Причина отмены
-                      <input
-                        className={field}
-                        name="reason"
-                        minLength={3}
-                        maxLength={200}
-                        required
-                      />
-                    </label>
-                    <button className="p-3 text-red-800">
-                      Подтвердить отмену
-                    </button>
-                  </form>
-                </details>
-              )}
+                          void run({
+                            ...transition,
+                            action: 'void',
+                            reason: new FormData(e.currentTarget).get('reason'),
+                          });
+                      }}
+                    >
+                      <label>
+                        Причина отмены
+                        <input
+                          className={field}
+                          name="reason"
+                          minLength={3}
+                          maxLength={200}
+                          required
+                        />
+                      </label>
+                      <button className="p-3 text-red-800">
+                        Подтвердить отмену
+                      </button>
+                    </form>
+                  </details>
+                )}
             </article>
           );
         })}

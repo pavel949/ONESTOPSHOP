@@ -41,13 +41,11 @@ await db.doc('bookings/' + order).set({
   destinationId: 'phuket',
   clientEmail: 'private@example.test',
 });
-await db
-  .doc('enquiries/' + order)
-  .set({
-    userId: 'guest82',
-    destinationId: 'phuket',
-    touch: 'partner:winter:agency7:' + 'a'.repeat(32),
-  });
+await db.doc('enquiries/' + order).set({
+  userId: 'guest82',
+  destinationId: 'phuket',
+  touch: 'partner:winter:agency7:' + 'a'.repeat(32),
+});
 const synthetic = (code) =>
   code.replace(
     /const BOOTSTRAPPED_ADMIN_EMAIL = '[^']+';/,
@@ -56,7 +54,7 @@ const synthetic = (code) =>
 const bundle = await build({
   stdin: {
     contents:
-      "import {initLedger} from './server/ledger';import {registerBusinessTasks} from './server/businessTasks';import {registerBusinessStaff} from './server/businessStaff';import {registerBusinessOverview} from './server/businessOverview';import {registerMarketSignals} from './server/marketSignals';import {registerJourney} from './server/journey';initLedger();module.exports=(app)=>{registerJourney(app);registerBusinessOverview(app);registerMarketSignals(app);registerBusinessTasks(app);registerBusinessStaff(app)}",
+      "import {initLedger} from './server/ledger';import {registerBusinessTasks} from './server/businessTasks';import {registerBusinessStaff} from './server/businessStaff';import {registerBusinessOverview} from './server/businessOverview';import {registerMarketSignals} from './server/marketSignals';import {registerJourney} from './server/journey';import {registerBusinessCosts} from './server/businessCosts';initLedger();module.exports=(app)=>{registerBusinessCosts(app);registerJourney(app);registerBusinessOverview(app);registerMarketSignals(app);registerBusinessTasks(app);registerBusinessStaff(app)}",
     resolveDir: process.cwd(),
   },
   platform: 'node',
@@ -253,6 +251,77 @@ try {
     ).status;
   });
   assert.equal(denied, 403);
+  await owner.getByLabel('Роль сотрудника').selectOption('accountant');
+  await owner.getByLabel('Почта сотрудника').fill(employeeEmail);
+  await btn(owner, 'Назначить бухгалтера').click();
+  await staff.getByText('Расходы платформы', { exact: true }).waitFor();
+  const cost = (p, body) =>
+    p.evaluate(async (payload) => {
+      const sdk = await import('/src/firebase.ts');
+      const response = await fetch(
+        '/api/admin/business-costs?destination=phuket',
+        {
+          method: 'POST',
+          headers: {
+            Authorization:
+              'Bearer ' + (await sdk.auth.currentUser.getIdToken()),
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ destinationId: 'phuket', ...payload }),
+        },
+      );
+      return {
+        status: response.status,
+        id: (await response.json().catch(() => ({}))).id,
+      };
+    }, body);
+  const draft = {
+    action: 'submit',
+    date: '2025-10-01',
+    receipt: 'Test83' + order.slice(0, 8),
+    category: 'marketing',
+    amountUsd: '2.00',
+    memo: 'Synthetic campaign',
+    source: 'bookings',
+    refId: order,
+  };
+  const bill = await cost(staff, draft);
+  assert.equal(bill.status, 200);
+  const approve = { action: 'approve', version: 1, id: bill.id };
+  assert.equal((await cost(staff, approve)).status, 403);
+  const close = {
+    action: 'close',
+    month: '2025-10',
+    count: 1,
+    amountCents: 200,
+  };
+  assert.equal((await cost(owner, close)).status, 409);
+  assert.equal((await cost(owner, approve)).status, 200);
+  const pay = {
+    action: 'pay',
+    version: 2,
+    id: bill.id,
+    paidDate: draft.date,
+    amountUsd: '2.00',
+    paymentRef: 'Pay83' + order.slice(0, 8),
+  };
+  assert.equal((await cost(owner, pay)).status, 403);
+  assert.equal((await cost(staff, pay)).status, 200);
+  assert.equal((await cost(staff, close)).status, 403);
+  assert.equal((await cost(owner, close)).status, 200);
+  assert.equal(
+    (await cost(staff, { ...draft, receipt: draft.receipt + 'b' })).status,
+    409,
+  );
+  await btn(owner, 'Отозвать доступ').click();
+  await staff
+    .getByText('Расходы платформы', { exact: true })
+    .waitFor({ state: 'hidden' });
+  assert.equal((await cost(staff, draft)).status, 403);
+  console.log(
+    'PASS accountant scope, approval separation, month close, late write blocked, revocation',
+  );
+
   console.log(
     'PASS owner, verified employee, assignment, worker submission, acceptance, history and access revocation (HTTP + Chromium 360px)',
   );

@@ -1,3 +1,4 @@
+import {guideDestination, guideLinkLabel} from '../src/domain/guides';
 import type { Express } from 'express';
 import type { Firestore } from 'firebase-admin/firestore';
 import {
@@ -144,6 +145,7 @@ function illustration(g: Guide, image: string) {
 }
 
 function article(g: Guide, image: string) {
+  const target = guideDestination(g.topic);
   const body = g.body
     .split(/\n\n+/)
     .map((s) => {
@@ -161,7 +163,8 @@ function article(g: Guide, image: string) {
  ${g.review && g.review <= phuketDay(Date.now()) ? '<aside>Материал требует обновления. Уточните условия перед тем, как принять решение.</aside>' : ''}
  ${g.topic === 'Экстренная помощь' ? '<p><a href="tel:1669">Скорая помощь · 1669</a> · <a href="tel:191">Полиция · 191</a></p>' : ''}
  ${illustration(g, image)}${body}
- ${safeLink(g.source) ? `<p><a href="${esc(g.source)}">Источник · ${esc(new URL(g.source).hostname)}</a></p>` : ''}
+ ${target ? `<p><a href="${esc(target[0])}">Перейти в каталог · ${esc(target[1])}</a></p>` : ''}
+ ${safeLink(g.source) ? `<p><a href="${esc(g.source)}">${guideLinkLabel(g.id)} · ${esc(new URL(g.source).hostname)}</a></p>` : ''}
  ${safeLink(g.video) ? `<p><a href="${esc(g.video)}">Посмотреть видео</a></p>` : ''}
  </article>`;
 }

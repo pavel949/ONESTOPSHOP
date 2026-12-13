@@ -29,7 +29,7 @@ type Availability = {
 };
 type Reservation = {
   id: string;
-  status: 'confirmed' | 'cancelled';
+  status: 'confirmed' | 'cancelled' | 'fulfilled' | 'completed';
   date: string;
   resourceId: string;
   resourceName?: string;
@@ -168,13 +168,16 @@ function Picker({
       ignore = true;
     };
   }, [listingId, source, date, reload]);
-  const submit = async (id?: string) => {
+  const submit = async (id?: string, acknowledge = false) => {
     if (lock.current || !data || (!id && (!valid || !chosen))) return;
     lock.current = true;
     setBusy(true);
     setMessage('');
     try {
-      if (id) {
+      if (id && acknowledge) {
+        await slotCall('acknowledge',{id});
+        setMessage(t('Получение подтверждено. Оплата не изменена.', 'Delivery confirmed. Payment unchanged.'));
+      } else if (id) {
         const result = await slotCall<Reservation>('cancel', { id });
         if (result.status !== 'cancelled') throw Error('Unknown cancellation');
         setMessage(t('Бронь отменена.', 'Reservation cancelled.'));
@@ -328,7 +331,12 @@ function Picker({
                 {row.resourceName || resource(row.resourceId)} × {row.quantity}
                 {row.address && <p>{row.address}</p>}
                 <DeliveryPointLink point={row.deliveryPoint} />
-                {row.status === 'cancelled' ? (
+                {row.status === 'completed' ? t('Получение подтверждено','Delivery confirmed') :
+                 row.status === 'fulfilled' ? (
+                   <button type="button" disabled={busy} className="min-h-11 text-teal-900 underline" onClick={()=>{
+                     if(window.confirm(t('Подтвердить получение услуги и закрыть заявку? Оплата не изменится.', 'Confirm delivery and close the request? Payment remains unchanged.'))) void submit(row.id,true);
+                   }}>{t('Подтвердить получение','Confirm delivery')}</button>
+                 ) : row.status === 'cancelled' ? (
                   <p>{t('Отменено', 'Cancelled')}</p>
                 ) : (
                   <>

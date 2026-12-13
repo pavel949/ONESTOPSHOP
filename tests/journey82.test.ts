@@ -1,3 +1,4 @@
+import { funnel, campaigns } from '../src/domain/funnel83';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initializeApp, deleteApp } from 'firebase-admin/app';
@@ -19,14 +20,12 @@ test('Tour operator, cross-client rejection, rate snapshot, concurrent edit, par
     await db
       .doc('directOrders/x')
       .set({ destinationId: destination, buyerId: 'c', supplierId: 's' });
-    await db
-      .doc('businessOperations/phuket/tasks/t')
-      .set({
-        source: 'directOrders',
-        sourceId: 'x',
-        assignedTo: 'op',
-        status: 'accepted',
-      });
+    await db.doc('businessOperations/phuket/tasks/t').set({
+      source: 'directOrders',
+      sourceId: 'x',
+      assignedTo: 'op',
+      status: 'accepted',
+    });
     const b = {
       source: 'directOrders',
       destination,
@@ -38,6 +37,8 @@ test('Tour operator, cross-client rejection, rate snapshot, concurrent edit, par
       days: 7,
       lead: 'enquiries_e',
       revision: 0,
+      publishTariff: true,
+      expectedTariff: 0,
     };
     for (const bad of [
       { lead: 'enquiries_f' },
@@ -50,6 +51,34 @@ test('Tour operator, cross-client rejection, rate snapshot, concurrent edit, par
       [1, 2].map(() => recordChannel(db, 'owner', b)),
     );
     assert.equal(saved.filter((x) => x.status === 'fulfilled').length, 1);
+    await db
+      .doc('slotReservations/s1')
+      .set({
+        destinationId: destination,
+        buyerId: 'c',
+        enquiryId: 'e',
+        orderId: 'x',
+        status: 'confirmed',
+        date: '2026-12-15',
+        hour: 9,
+      });
+    await recordChannel(db, 'owner', {
+      ...b,
+      source: 'enquiries',
+      id: 'e',
+      lead: '',
+      amount: 1300,
+      expectedTariff: 1,
+    });
+    await assert.rejects(
+      recordChannel(db, 'owner', {
+        ...b,
+        revision: 1,
+        publishTariff: false,
+        tariffRevision: 1,
+      }),
+      /stale/,
+    );
     const rows = await journeyRows(db, destination);
     const item = rows.find((x) => x.id === 'x')!;
     assert.equal(item.jobs[0], 'op · accepted');
@@ -89,6 +118,14 @@ test('Tour operator, cross-client rejection, rate snapshot, concurrent edit, par
       999,
     );
     assert.equal(channelResult({ ...item, basis: 'gross' }, data)?.share, 2500);
+    data.costs[0].category = 'marketing';
+    const list = funnel(rows, data);
+    assert.equal(list.find((x) => x.r.id === 's1')?.phase, 'slot');
+    assert.equal(list.find((x) => x.r.id === 'x')?.phase, 'debt');
+    const [[campaign, result]] = campaigns(list);
+    assert.equal(campaign, 'partner / summer');
+    assert.equal(result.orders, 1);
+    assert.equal(result.beforeAds - result.spend, 1540);
     data.report.rows[0].review = true;
     assert.equal(channelResult(item, data), null);
   } finally {

@@ -53,7 +53,33 @@ it('authenticated journal, duplicate bills, approval, settlement, cancellation, 
       },
     )
   ).json();
-  const call = (b?: object) =>
+  const secondEmail = crypto.randomUUID() + '@example.test';
+  const second = await getAuth(getApp('ledger')).createUser({
+    email: secondEmail,
+    password,
+    emailVerified: true,
+  });
+  const auth2 = await (
+    await fetch(
+      'http://' +
+        host +
+        '/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: secondEmail,
+          password,
+          returnSecureToken: true,
+        }),
+      },
+    )
+  ).json();
+  await db.doc('admins/' + second.uid).set({ active: true });
+  const call = (
+    b?: { action?: string; [k: string]: unknown },
+    token = b?.action === 'approve' ? auth2.idToken : idToken,
+  ) =>
     fetch(
       'http://127.0.0.1:' +
         address.port +
@@ -61,7 +87,7 @@ it('authenticated journal, duplicate bills, approval, settlement, cancellation, 
       {
         method: b ? 'POST' : 'GET',
         headers: {
-          Authorization: 'Bearer ' + idToken,
+          Authorization: 'Bearer ' + token,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(b),
@@ -100,9 +126,11 @@ it('authenticated journal, duplicate bills, approval, settlement, cancellation, 
     paymentRef: 'Ref 00081',
   };
   assert.equal((await call(payment)).status, 409);
+  assert.equal((await call(a, idToken)).status, 403);
   assert.equal((await call(a)).status, 200);
   assert.equal((await call(a)).status, 409);
   payment.version = 2;
+  assert.equal((await call(payment, auth2.idToken)).status, 403);
   assert.equal((await call({ ...payment, amountUsd: '123.46' })).status, 400);
   assert.equal(
     (await call({ ...payment, paidDate: '2025-01-01' })).status,

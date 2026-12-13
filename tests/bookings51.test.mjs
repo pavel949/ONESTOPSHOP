@@ -31,6 +31,7 @@ before(async () => {
   const {outputFiles} = await build({
     stdin: { resolveDir:process.cwd(), contents:`
       export * from './src/services/inventory';
+      export {stageBundle} from './src/domain/bundle83';
       export {createStayBooking, createCharterBooking, createServiceOrder, completeServiceOrderAndReleaseEscrow,
         releaseBookingEscrow, settleUnpaidInvoice, cancelBookingAndProcessRefund, issueInvoiceRefundOrRelease,
         bookPropertyUnitRental, bookCatalogOffering, confirmPartnerCalendarBooking, ensureUserAccount}
@@ -360,4 +361,48 @@ test('Delivery coordinates persist only in the private order, without leaking to
       }),{code:'permission-denied'});
     }
   }
+});
+
+test('83 mixed offline trip commits together, rejects replay and settles once',async()=>{
+ const provider=listing('bundleService',{name:'Cleaning',category:'cleaning',priceAmount:100});
+ const charter=listing('bundleBoat',{pricePerDay:100,pricePerWeek:650});
+ await db.doc('serviceProviders/'+provider.id).set(provider);
+ await db.doc('charters/'+charter.id).set(charter);
+ const paymentMethod='manager_invoice',promoCode='BUNDLE5';
+ const {sessionId}=await call(buyer,'payments/session',{paymentMethod,amountUsd:200,promoCode});
+ async function book(invalid=false){
+   const batch=writeBatch(buyer.store);
+   await buyer.stageBundle(batch,buyer.uid,[provider,charter].map(x=>({id:x.id,grossUsd:100})),10,async(i,bundleLine,discountAmount)=>{
+     const args={bundleLine,discountAmount,paymentMethod,promoCode,paymentReference:sessionId,userId:buyer.uid,profile};
+     if(i===0)await buyer.createServiceOrder({...args,provider,dateScheduled:date});
+     else await buyer.createCharterBooking({...args,charter,startDate:date,durationDays:1});
+   });
+   if(invalid)batch.set(doc(buyer.store,'invalidBundleItems','test'),{invalid:true});
+   await batch.commit();
+ }
+ const invoices=()=>db.collection('invoices').where('paymentReference','==',sessionId).get();
+ await assert.rejects(book(true));
+ assert.equal((await invoices()).size,0);
+ await book();
+ assert.equal((await invoices()).size,2);
+ await assert.rejects(book());
+ const receipt={sessionId,amountUsd:190,currency:'USD',cashReceipt:'DEMO-'+sessionId};
+ await call(admin,'ledger/confirm-transfer',receipt);
+ await call(admin,'ledger/confirm-transfer',receipt);
+ assert.deepEqual((await invoices()).docs.map(x=>x.get('status')),['escrow','escrow']);
+});
+
+test('83 mixed discount is rejected at confirmation for a single service',async()=>{
+ const provider=listing('onlyService',{name:'Cleaning',category:'cleaning',priceAmount:100});
+ await db.doc('serviceProviders/'+provider.id).set(provider);
+ const paymentMethod='manager_invoice',promoCode='BUNDLE5';
+ const {sessionId}=await call(buyer,'payments/session',{paymentMethod,amountUsd:100,promoCode});
+ const batch=writeBatch(buyer.store);
+ await buyer.stageBundle(batch,buyer.uid,[{id:provider.id,grossUsd:100}],5,async(_,bundleLine,discountAmount)=>{
+   await buyer.createServiceOrder({bundleLine,discountAmount,paymentMethod,promoCode,paymentReference:sessionId,userId:buyer.uid,profile,provider,dateScheduled:date});
+ });
+ await batch.commit();
+ await call(admin,'ledger/confirm-transfer',{sessionId,amountUsd:95,currency:'USD',cashReceipt:'DEMO-'+sessionId},409);
+ const invoices=await db.collection('invoices').where('paymentReference','==',sessionId).get();
+ assert.equal(invoices.docs[0].get('status'),'unpaid');
 });

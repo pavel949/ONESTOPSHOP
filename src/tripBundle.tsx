@@ -81,6 +81,7 @@ export interface TripBundleDispatchHandlers {
     paymentMethod?: PaymentMethodId;
     paymentReference?: string;
     receiptNumber?: string;
+    bundleLine?: import('./domain/bundle83').BundleLine;
   }) => Promise<void>;
   onBookComplexUnit: (params: {
     complex: PropertyComplex;
@@ -96,6 +97,7 @@ export interface TripBundleDispatchHandlers {
     paymentMethod?: PaymentMethodId;
     paymentReference?: string;
     receiptNumber?: string;
+    bundleLine?: import('./domain/bundle83').BundleLine;
   }) => Promise<void>;
   onBookOffering: (params: {
     offering: CatalogOffering;
@@ -110,6 +112,7 @@ export interface TripBundleDispatchHandlers {
     paymentMethod?: PaymentMethodId;
     paymentReference?: string;
     receiptNumber?: string;
+    bundleLine?: import('./domain/bundle83').BundleLine;
   }) => Promise<void>;
   onBookCharter: (params: {
     charter: CharterListing;
@@ -121,6 +124,7 @@ export interface TripBundleDispatchHandlers {
     paymentMethod?: PaymentMethodId;
     paymentReference?: string;
     receiptNumber?: string;
+    bundleLine?: import('./domain/bundle83').BundleLine;
   }) => Promise<void>;
   onBookService: (params: {
     provider: ServiceProvider;
@@ -136,6 +140,7 @@ export interface TripBundleDispatchHandlers {
     paymentMethod?: PaymentMethodId;
     paymentReference?: string;
     receiptNumber?: string;
+    bundleLine?: import('./domain/bundle83').BundleLine;
   }) => Promise<void>;
 }
 

@@ -20,6 +20,44 @@ function signature(group, item) {
   return JSON.stringify([group, item.queryScope ?? 'COLLECTION', item.apiScope ?? 'ANY_API', fields]);
 }
 
+// Only explicit, single-field index configurations. TTL and vector settings
+// need separate checks and must never be reported as verified by this comparison.
+function fieldModes(indexes, path, remote = false) {
+  if (!Array.isArray(indexes)) throw Error();
+  const modes = indexes.map(index => {
+    if (!['COLLECTION','COLLECTION_GROUP'].includes(index.queryScope)) throw Error();
+    if (!remote && Object.keys(index).some(k => !['queryScope','order','arrayConfig'].includes(k))) throw Error();
+    if (remote && index.apiScope && index.apiScope !== 'ANY_API') throw Error();
+    const fields = remote ? index.fields : [index];
+    if (!Array.isArray(fields) || !fields.length || fields.length > 2) throw Error();
+    const field = fields[0];
+    if (remote && field.fieldPath !== path) throw Error();
+    if (fields[1] && (fields[1].fieldPath !== '__name__' ||
+        fields[1].order !== (field.order === 'DESCENDING' ? 'DESCENDING' : 'ASCENDING'))) throw Error();
+    const mode = field.order ?? field.arrayConfig;
+    if (field.order !== undefined ? !['ASCENDING','DESCENDING'].includes(field.order) ||
+        field.arrayConfig !== undefined : field.arrayConfig !== 'CONTAINS') throw Error();
+    return index.queryScope + ':' + mode;
+  });
+  if (new Set(modes).size !== modes.length) throw Error();
+  return modes.sort();
+}
+
+function manifestOverrides(rows) {
+  if (!Array.isArray(rows)) throw Error();
+  const overrides = new Map();
+  for (const row of rows) {
+    if (Object.keys(row).some(k => !['collectionGroup','fieldPath','indexes'].includes(k))) throw Error();
+    for (const key of [row.collectionGroup, row.fieldPath]) {
+      if (typeof key !== 'string' || !/^[a-zA-Z_][a-zA-Z0-9_-]*$/.test(key)) throw Error();
+    }
+    const suffix = row.collectionGroup + '/fields/' + row.fieldPath;
+    if (overrides.has(suffix)) throw Error();
+    overrides.set(suffix, fieldModes(row.indexes, row.fieldPath));
+  }
+  return overrides;
+}
+
 export async function inspect(args, env, request = fetch, file = read) {
   const flags = new Map();
   for (let i = 0; i < args.length; i++) {
@@ -48,12 +86,17 @@ export async function inspect(args, env, request = fetch, file = read) {
   const rules = target?.rules && file(target.rules);
   const storageRules = selected[0]?.rules && file(selected[0].rules);
   check('rulesFiles', rules?.trim() && storageRules?.trim());
-  let expected;
+  let expected, overrides;
   if (target?.indexes) {
     const manifest = JSON.parse(file(target.indexes));
     expected = manifest.indexes.map(i => signature(i.collectionGroup, i)).sort();
     check('compositeManifest', new Set(expected).size === expected.length);
-    if (manifest.fieldOverrides?.length) checks.fieldOverrides = 'BLOCKED';
+    if (manifest.fieldOverrides !== undefined) {
+      try {
+        overrides = manifestOverrides(manifest.fieldOverrides);
+        check('fieldOverrides', true);
+      } catch { check('fieldOverrides', false); }
+    }
   } else checks.compositeManifest = 'BLOCKED';
   const cloud = flags.has('--cloud');
   const result = { mode: cloud ? 'cloud' : 'local', checks };
@@ -107,6 +150,18 @@ export async function inspect(args, env, request = fetch, file = read) {
       return signature(parts[0], i);
     }).sort();
     return JSON.stringify(expected) === JSON.stringify(actual);
+  });
+  if (overrides?.size) await verify('declaredFieldParity', async () => {
+    for (const [suffix, modes] of overrides) {
+      const name = database + '/collectionGroups/' + suffix;
+      const field = await get('firestore', name);
+      const config = field.indexConfig;
+      if (field.name !== name || !config || config.usesAncestorConfig || config.reverting ||
+          field.ttlConfig || config.indexes?.some(i => i.state !== 'READY')) return false;
+      const actual = fieldModes(config.indexes ?? [], suffix.split('/').at(-1), true);
+      if (JSON.stringify(actual) !== JSON.stringify(modes)) return false;
+    }
+    return true;
   });
   let releases;
   try { releases = await list('firebaserules', parent + '/releases', 'releases'); } catch { /* blocked below */ }
