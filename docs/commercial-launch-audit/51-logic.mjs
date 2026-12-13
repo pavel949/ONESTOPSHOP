@@ -110,9 +110,11 @@ test('OSS-04 five draft payloads and history restoration for each routed marketp
     if(marketMode==='all') continue;
     const values={};
     extract('App',['onPop'],{
-      getInitialUrlParams:()=>({sit:'arrival_everyday'}),restoringHistoryRef:{},window:{history:{state:{search:draft}},scrollTo(){}},
+      destinationRef:{current:'phuket'},nextSearch:{},switchWorkspace:id=>values.dest=id,
+      getInitialUrlParams:()=>({dest:'bangkok',sit:'arrival_everyday'}),restoringHistoryRef:{},window:{history:{state:{search:draft}},scrollTo(){}},
       ...Object.fromEntries([...fields,...controls].map(k=>[k,v=>values[k]=v])),
     })();
+    assert.equal(values.dest,'bangkok');
     assert.equal(values.setSituationCategoryFilter,'arrival_everyday');
     assert.equal(values[fields[i]].query,'Test');
     assert.equal(values[fields[i]].guests,4);

@@ -1,5 +1,5 @@
 import {cuisines,tableRequest} from '../domain/localMarkets';
-import {destinationDay} from '../domain/destinationClock';
+import {destinationDay,destinationZone} from '../domain/destinationClock';
 import {useShelf} from './Shelf';
 import {activeFleet,catalogTourRoot,groupMinimum,matchesStorefront,sameFleetQuote,verticalBranch} from '../domain/storefrontSearch';
 import {useListingClosed} from '../services/useListingClosed';
@@ -296,6 +296,16 @@ export default function ExperiencesAndCatalog({
 
   // Charter booking modal
   const [bookingCharter, setBookingCharter] = useState<CharterListing | null>(null);
+  const [party,setParty] = useState(1);
+  const [departure,setDeparture] = useState('');
+  const [routeRequest,setRouteRequest] = useState('');
+  const partyLimit = Math.min(100,bookingCharter?.capacity ?? 0);
+  const partyValid = Number.isInteger(party) && party >= 1 && party <= partyLimit;
+  const charterNotes = [
+    'Guests: ' + party,
+    departure && 'Preferred departure: ' + departure + ' (' + destinationZone(destinationId) + ')',
+    routeRequest.trim() && 'Route request: ' + routeRequest.trim(),
+  ].filter(Boolean).join(' · ');
   const [charterDays, setCharterDays] = useState(1);
   const [charterSuccess, setCharterSuccess] = useState(false);
   const [charterError, setCharterError] = useState<string | null>(null);
@@ -459,7 +469,7 @@ export default function ExperiencesAndCatalog({
   const closed=useListingClosed(bookingCharter?.id || bookingOffering?.id,scheduledDate,
     bookingCharter?charterDays:mobility && bookingOffering?.pricingUnit==='per_day'?quantity:1);
   const invalidOffer=closed || !quoteValid || !Number.isInteger(quantity) || quantity<1 || quantity>limit || !scheduledDate || scheduledDate<today;
-  const invalidYacht=closed || !scheduledDate || scheduledDate<today || !bookingCharter || !sameFleetQuote(bookingCharter,localYachts) || !charterGrossUsd(bookingCharter,charterDays);
+  const invalidYacht=!partyValid || closed || !scheduledDate || scheduledDate<today || !bookingCharter || !sameFleetQuote(bookingCharter,localYachts) || !charterGrossUsd(bookingCharter,charterDays);
   const bookingHint=closed?t('Даты заняты. Выберите другие даты.','Dates unavailable. Choose different dates.'):
     t('Проверьте дату, тариф и количество. Если предложение изменилось, откройте его заново.','Check date, price and quantity. Reopen the listing if it changed.');
   const handleConfirmOfferingBooking = async () => {
@@ -583,7 +593,7 @@ export default function ExperiencesAndCatalog({
         charter: bookingCharter,
         durationDays: charterDays,
         startDate: scheduledDate,
-        notes: fullNotes,
+        notes: charterNotes,
         relatedBookingId: selectedBookingId || undefined,
         paymentMethod: payment.paymentMethod,
         paymentReference: payment.paymentReference,
@@ -949,6 +959,8 @@ export default function ExperiencesAndCatalog({
                         return;
                       }
                       setBookingOffering(off);
+                      setPickupAddress('');
+                      setPromoCode('');
                       setOfferingActionMode(off.verticalId==='restaurants'?'ask':'book');
                       setTableTime('');
                       setQuantity(off.verticalId==='restaurants'?Math.max(guests,Math.min(2,off.capacity)):off.pricingUnit === 'per_person' ? Math.max(1, guests) : 1);
@@ -1038,6 +1050,11 @@ export default function ExperiencesAndCatalog({
                       }
                       setScheduledDate(dateFilter||defaultDate);
                       setBookingCharter(ch);
+                      setParty(Math.max(1,guests));
+                      setDeparture('');
+                      setRouteRequest('');
+                      setCharterError(null);
+                      setPromoCode('');
                       setCharterDays(1);
                       setCharterSuccess(false);
                     }}
@@ -1065,7 +1082,7 @@ export default function ExperiencesAndCatalog({
               initial={{ scale: 0.97, y: 10 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
-              className="bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-md w-full overflow-hidden p-6 space-y-4 text-xs shadow-2xl"
+              className="bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain p-6 space-y-4 text-xs shadow-2xl"
             >
               <div className="flex items-center justify-between border-b border-[#14171A]/[0.08] pb-3">
                 <h3 className="text-card text-[#14171A]">
@@ -1073,6 +1090,8 @@ export default function ExperiencesAndCatalog({
                 </h3>
                 <button
                   type="button"
+                  aria-label={t('Закрыть предложение','Close offer')}
+                  disabled={submittingBook}
                   onClick={() => setBookingOffering(null)}
                   className="text-[#5E666E] hover:text-[#14171A] cursor-pointer"
                 >
@@ -1219,6 +1238,7 @@ export default function ExperiencesAndCatalog({
                       </div>
                       {dining&&<>
                         <p>{t('Без предоплаты. Это запрос, столик пока не подтверждён.','No prepayment. This request does not guarantee a table.')}</p>
+                        <p>{t('Часовой пояс','Time zone')} · {destinationZone(destinationId)} · {t('Гостей до','Max guests')} {Math.min(100,bookingOffering.capacity)}</p>
                         <label className="block">{t('Местное время','Local time')}<input required type="time" className="border rounded-xl p-3 block" value={tableTime} onChange={e=>setTableTime(e.target.value)}/></label>
                         <label className="block">{t('Число гостей','Party size')}<input required type="number" min="1" max={Math.min(100,bookingOffering.capacity)} className="border rounded-xl p-3 block" value={quantity||''} onChange={e=>setQuantity(Number(e.target.value))}/></label>
                       </>}
@@ -1387,7 +1407,7 @@ export default function ExperiencesAndCatalog({
               initial={{ scale: 0.97, y: 10 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
-              className="bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-md w-full overflow-hidden p-6 space-y-4 text-xs shadow-2xl"
+              className="bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain p-6 space-y-4 text-xs shadow-2xl"
             >
               <div className="flex items-center justify-between border-b border-[#14171A]/[0.08] pb-3">
                 <h3 className="text-card text-[#14171A]">
@@ -1395,6 +1415,8 @@ export default function ExperiencesAndCatalog({
                 </h3>
                 <button
                   type="button"
+                  aria-label={t('Закрыть чартер','Close charter')}
+                  disabled={submittingCharter}
                   onClick={() => setBookingCharter(null)}
                   className="text-[#5E666E] hover:text-[#14171A] cursor-pointer"
                 >
@@ -1465,12 +1487,29 @@ export default function ExperiencesAndCatalog({
                       />
                     </div>
                   </div>
-                  {invalidYacht&&<p role="status">{bookingHint}</p>}
+                  <fieldset disabled={submittingCharter} className="space-y-3 min-w-0">
+                    <label className="block">{t('Гостей на борту','Guests aboard')}
+                      <input type="number" min={1} max={partyLimit} value={party || ''}
+                        onChange={e=>setParty(Number(e.target.value))}
+                        className="block w-full rounded-xl border p-3" />
+                    </label>
+                    {!partyValid && <p role="alert">{t(`Допустимо от 1 до ${partyLimit} гостей.`,`Enter 1 to ${partyLimit} guests.`)}</p>}
+                    <label className="block">{t('Желаемое время выхода','Preferred departure')} ({destinationZone(destinationId)})
+                      <input type="time" value={departure} onChange={e=>setDeparture(e.target.value)}
+                        className="block w-full rounded-xl border p-3" />
+                    </label>
+                    <label className="block">{t('Пожелания по маршруту','Route preferences')}
+                      <textarea maxLength={600} rows={2} value={routeRequest} onChange={e=>setRouteRequest(e.target.value)}
+                        className="block w-full rounded-xl border p-3" />
+                    </label>
+                    <p>{t('Цена за всю яхту. Время и маршрут согласует экипаж.','Price for the entire yacht. The crew will confirm the time and route.')}</p>
+                  </fieldset>
+                  {invalidYacht&&partyValid&&<p role="status">{bookingHint}</p>}
                   <RentalCheckout
                     source="charters" item={bookingCharter}
                     buyerId={profile?.userId} signedIn={isAuthenticated} onSignIn={onRequireAuth}
                     busy={submittingCharter || bookingLoading === bookingCharter.id}
-                    date={scheduledDate} quantity={charterDays} notes={fullNotes}
+                    date={scheduledDate} quantity={charterDays} guestsCount={party} notes={charterNotes}
                     amountUsd={charterGrossUsd(bookingCharter, charterDays)}
                     invalid={invalidYacht || (!!scheduledDate && charterDays > 0 && findDateRangeOverlap({
                       bookings: userBookings, targetId: bookingCharter.id, startDate: scheduledDate, daysOrNights: charterDays

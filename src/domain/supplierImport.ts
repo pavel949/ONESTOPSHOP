@@ -8,6 +8,7 @@ export const supplierHeaders = {
   experience: 'title,verticalId,subcategory,area,usd,pricingUnit,duration,capacity,description',
   prices: 'kind,id,currentUsd,newUsd',
 };
+export const serviceAreaHeader = supplierHeaders.service + ',area';
 export type ImportMode = keyof typeof supplierHeaders;
 export const serviceCategories: ServiceProviderCategory[] = [
   'legal','tax','visa','cleaning','driver','tutor','fast_track','transfer','household','business','auto_rental',
@@ -45,7 +46,7 @@ const kind = (item: SupplierListing) => 'name' in item ? 'service' : 'experience
 const identity = (mode: ImportMode, title: string) => mode + ':' + title.normalize('NFKC').trim().toLowerCase().replace(/\s+/gu,' ');
 
 export function supplierTemplate(mode: ImportMode, scope: SupplierScope) {
-  if (mode !== 'prices') return supplierHeaders[mode] + '\n';
+  if (mode !== 'prices') return (mode === 'service' ? serviceAreaHeader : supplierHeaders[mode]) + '\n';
   const lines = eligiblePrices(scope).map(item => [kind(item), item.id, item.priceAmount, item.priceAmount].join(','));
   return [supplierHeaders.prices,...lines].join('\n');
 }
@@ -69,8 +70,9 @@ export async function planSupplierImport(mode: ImportMode, raw: string, scope: S
   let table: string[][];
   try { table = parseDelimited(raw); } catch { return fail(1,'format'); }
   const header = table.shift();
-  if (!header || !table.length || header.join(',') !== supplierHeaders[mode] ||
-      header.length !== supplierHeaders[mode].split(',').length) return fail(1,'format');
+  const expected = mode === 'service' && header?.length === 6 ? serviceAreaHeader : supplierHeaders[mode];
+  if (!header || !table.length || header.join(',') !== expected ||
+      header.length !== expected.split(',').length) return fail(1,'format');
   if (table.length > maxSupplierRows) return fail(1,'limits');
   const seen = new Set<string>();
   const own = scope.listings.filter(item => item.ownerId === uid && item.destinationId === destinationId);
@@ -103,15 +105,15 @@ export async function planSupplierImport(mode: ImportMode, raw: string, scope: S
     if (existing.has(key) || existing.has(id)) { fail(line,'duplicate'); continue; }
     const base = {id, destinationId, ownerId:uid, approvalStatus:'pending' as const};
     if (mode === 'service') {
-      const [name,category,usd,unit,description] = cells;
+      const [name,category,usd,unit,description,area=''] = cells;
       const priceAmount = amount(usd);
       const labels: Record<typeof serviceUnits[number],string> = {per_visit:'Visit', monthly:'Month', per_hour:'Hour'};
       if (!(priceAmount >= 1 && priceAmount <= 100000)) { fail(line,'price'); continue; }
-      if (name.length < 2 || name.length > 160 || !description || description.length > 1500 ||
+      if (area.length > 80 || name.length < 2 || name.length > 160 || !description || description.length > 1500 ||
           !serviceCategories.some(c=>c===category) || !serviceUnits.some(u=>u===unit)) {
         fail(line,'service'); continue;
       }
-      const listing: ServiceProvider = {...base,name,description,category:category as ServiceProviderCategory,
+      const listing: ServiceProvider = {...base,...(area ? {area} : {}),name,description,category:category as ServiceProviderCategory,
         priceAmount,priceRate:'$'+priceAmount+' / '+labels[unit as typeof serviceUnits[number]],rating:0,verifiedBadge:false};
       result.rows.push({line,listing});
     } else {

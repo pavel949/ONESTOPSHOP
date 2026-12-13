@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   marketParams,
+  marketPageKey,
   marketPath,
   marketRoute,
   niches,
@@ -31,4 +32,35 @@ test('preserve legacy filters and project routes', () => {
   assert.equal(marketPath(new URLSearchParams('tab=stays&project=QA')), '/');
   assert.equal(marketRoute('/phuket/services/yachts'), undefined);
   assert.equal(marketRoute('/phuket/experiences/yachts/extra'), undefined);
+});
+
+test('copied project queries cannot hijack any of the niche routes', () => {
+  for (const n of niches) {
+    const path = '/bali/' + parentHub(n[0])!.slug + '/' + n[1];
+    const p = marketParams(
+      path,
+      '?dest=phuket&tab=stays&project=other&view=projects&svc=visa&exp=restaurants&inv=resale&reMode=buy&lang=en',
+    );
+    assert.equal(marketPath(p), path);
+    assert.equal(p.get('lang'), 'en');
+    assert.equal(p.get('dest'), 'bali');
+    assert.equal(p.has('project'), false);
+    assert.equal(p.has('view'), false);
+    for (const key of ['svc', 'exp', 'inv', 'reMode'])
+      assert.equal(p.get(key), key === n[4] ? n[5] : null);
+  }
+});
+
+test('regional history entries and project identities cannot collide', () => {
+  const key = (path: string, query = '') =>
+    marketPageKey(marketParams(path, query));
+  const path = '/phuket/real-estate/rentals';
+  assert.notEqual(key(path), key('/bali/real-estate/rentals'));
+  assert.notEqual(key(path), key('/', '?tab=stays&project=rentals'));
+  assert.equal(key(path), key(path, '?lang=en&reMode=rent_long'));
+  assert.equal(key(path).startsWith('stays|'), true);
+  assert.equal(
+    marketPath(new URLSearchParams('tab=stays&reMode=rent_invalid')),
+    '/phuket/real-estate',
+  );
 });

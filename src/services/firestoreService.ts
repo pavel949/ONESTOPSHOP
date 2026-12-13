@@ -2822,71 +2822,88 @@ export async function createPropertyPurchaseInquiry(params: {
 }, store = db): Promise<void> {
   const { complex, unitName, salePrice, dealMode, notes, profile, userId } = params;
   const uid = sanitizeId(userId);
-  const inquiryId = sanitizeId(`pinq_${Date.now()}`);
+  const inquiryId = 'pinq_' + doc(collection(store, 'investmentInquiries')).id;
   const safeBudget = salePrice;
   if (!Number.isFinite(safeBudget) || safeBudget <= 0) throw new Error('Missing purchase quote');
 
   try {
-    const batch = writeBatch(store);
-    batch.set(doc(store, 'investmentInquiries', inquiryId), {
-      id: inquiryId,
-      userId: uid,
-      propertyId: complex.id,
-      propertyTitle: clampStr(`${complex.title} (${unitName})`, 160),
-      propertyOwnerId: complex.ownerId,
-      destinationId: complex.destinationId,
-      clientName: clampStr(profile.name, 120, 'Buyer'),
-      clientEmail: clampStr(profile.email, 160, 'buyer@example.com'),
-      customBudget: safeBudget,
-      occupancyProjection: complex.occupancyRate || 80,
-      adrProjection: complex.adr || 180,
-      projectedNetYield: complex.projectedYield || 8.5,
-      status: 'new',
-      notes: clampStr(
-        `[${dealMode === 'buy_new' ? 'Primary / Off-Plan' : dealMode === 'buy_assignment' ? 'Assignment' : 'Secondary / Resale'}] ${notes || ''}`,
-        1000
-      ),
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-
-    batch.update(doc(store, 'crmLeads', sanitizeId(`lead_${uid}`)), {
-      role: 'investor',
-      lifecycleStage: 'prospect_investor',
-      dealSize: increment(safeBudget),
-      updatedAt: serverTimestamp(),
-    });
-
-    // The deal carries the whole chain (developer → project → phase → building → unit → buyer).
-    const dealId = sanitizeId(`deal_${inquiryId}`);
-    const dealBody = buildDealBody(
-      dealId,
-      {
+    await runTransaction(store, async batch => {
+      const ref = doc(store, 'properties', complex.id);
+      const project = (await batch.get(ref)).data();
+      if (project?.approvalStatus !== 'approved' || project.ownerId !== complex.ownerId ||
+          project.destinationId !== complex.destinationId ||
+          (project.dealModes?.length && !project.dealModes.includes(dealMode))) {
+        throw new Error('Project changed');
+      }
+      // A simulator budget can vary. A specific unit quote must still match at commit.
+      if (params.unitId) {
+        const current = (await batch.get(doc(ref, 'unitTypes', params.unitId))).data();
+        const unit = current ?? (params.source === 'project_summary' ? project.unitSummaries?.find((u: import('../types').PropertyUnitSummary) => u.unitId === params.unitId) : undefined);
+        if (!unit || (current && (current.propertyId !== complex.id || current.id !== params.unitId ||
+            current.availabilityStatus !== 'available')) ||
+            unit.salePrice !== safeBudget || !(unit.availableCount > 0)) {
+          throw new Error('Unit or price changed');
+        }
+      }
+      batch.set(doc(store, 'investmentInquiries', inquiryId), {
+        id: inquiryId,
         userId: uid,
+        propertyId: complex.id,
+        propertyTitle: clampStr(`${complex.title} (${unitName})`, 160),
+        propertyOwnerId: complex.ownerId,
         destinationId: complex.destinationId,
-        dealMode,
-        projectId: complex.id,
-        projectCode: complex.propertyCode,
-        projectTitle: complex.title,
-        ownerId: complex.ownerId,
-        developerId: complex.newDevelopmentSpecs?.developerId,
-        phaseId: params.phaseId,
-        buildingId: params.buildingId,
-        unitId: params.unitId,
-        unitName,
-        clientName: profile.name,
-        clientEmail: profile.email,
-        clientPhone: profile.phone,
-        budgetUsd: safeBudget,
-        source: params.source || 'project_page',
-        notes,
-        inquiryId,
-      },
-      new Date().toISOString()
-    );
-    batch.set(doc(store, 'deals', dealId), { ...dealBody, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+        clientName: clampStr(profile.name, 120, 'Buyer'),
+        clientEmail: clampStr(profile.email, 160, 'buyer@example.com'),
+        customBudget: safeBudget,
+        occupancyProjection: complex.occupancyRate || 80,
+        adrProjection: complex.adr || 180,
+        projectedNetYield: complex.projectedYield || 8.5,
+        status: 'new',
+        notes: clampStr(
+          `[${dealMode === 'buy_new' ? 'Primary / Off-Plan' : dealMode === 'buy_assignment' ? 'Assignment' : 'Secondary / Resale'}] ${notes || ''}`,
+          1000
+        ),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
 
-    await batch.commit();
+      batch.update(doc(store, 'crmLeads', sanitizeId(`lead_${uid}`)), {
+        role: 'investor',
+        lifecycleStage: 'prospect_investor',
+        dealSize: increment(safeBudget),
+        updatedAt: serverTimestamp(),
+      });
+
+      // The deal carries the whole chain (developer → project → phase → building → unit → buyer).
+      const dealId = sanitizeId(`deal_${inquiryId}`);
+      const dealBody = buildDealBody(
+        dealId,
+        {
+          userId: uid,
+          destinationId: complex.destinationId,
+          dealMode,
+          projectId: complex.id,
+          projectCode: complex.propertyCode,
+          projectTitle: complex.title,
+          ownerId: complex.ownerId,
+          developerId: complex.newDevelopmentSpecs?.developerId,
+          phaseId: params.phaseId,
+          buildingId: params.buildingId,
+          unitId: params.unitId,
+          unitName,
+          clientName: profile.name,
+          clientEmail: profile.email,
+          clientPhone: profile.phone,
+          budgetUsd: safeBudget,
+          source: params.source || 'project_page',
+          notes,
+          inquiryId,
+        },
+        new Date().toISOString()
+      );
+      batch.set(doc(store, 'deals', dealId), { ...dealBody, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+
+    });
     track('enquiry_submit', { kind: 'purchase' });
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `investmentInquiries/${inquiryId}`);

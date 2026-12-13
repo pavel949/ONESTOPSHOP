@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useLanguage } from '../i18n';
 import { authHeaders } from '../services/ledgerClient';
 import {
-  catalogDrafts,
+  catalogHandoff,
   maxCatalog,
   publicCatalog,
   type Excerpt,
@@ -56,13 +56,8 @@ export function CatalogIntake({
         if (!res.ok) throw Error();
         entries = await res.json();
       }
-      const result = catalogDrafts(source, entries);
-      if (
-        !result.length ||
-        result.some(
-          (d) => (d.description?.length || 0) > (service ? 1500 : 2000),
-        )
-      )
+      const result = catalogHandoff(source, entries, service);
+      if (!result.length)
         return report(
           t(
             'Проверьте заголовки, длину, разделители и повторы.',
@@ -146,6 +141,12 @@ export function CatalogIntake({
               className="underline py-3"
               onClick={() => {
                 apply(d);
+                report(
+                  t(
+                    'Поля перенесены. Проверьте и сохраните предложение.',
+                    'Fields transferred. Review and save the listing.',
+                  ),
+                );
                 show([]);
               }}
             >
@@ -160,6 +161,12 @@ export function CatalogIntake({
           className="p-3 bg-teal-900 text-white rounded-xl"
           onClick={() => {
             batch(rows);
+            report(
+              t(
+                'Черновики перенесены. Заполните пустые столбцы и проверьте таблицу.',
+                'Drafts transferred. Complete empty columns and preview the table.',
+              ),
+            );
             show([]);
           }}
         >

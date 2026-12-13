@@ -228,7 +228,9 @@ export default function ProjectProfilePage({
 
   // Units catalog state
   const [fetchedUnits, setFetchedUnits] = useState<PropertyUnit[]>([]);
-  const [loadingUnits, setLoadingUnits] = useState(false);
+  const [loadingUnits, setLoadingUnits] = useState(true);
+  const [unitError, setUnitError] = useState(false);
+  const [reloadUnits, retryUnits] = useState(0);
 
   // Unit filters
   const [phases, setPhases] = useState<ProjectPhase[]>([]);
@@ -356,6 +358,11 @@ export default function ProjectProfilePage({
   useEffect(() => {
     let mounted = true;
     setLoadingUnits(true);
+    setUnitError(false);
+    setFetchedUnits([]);
+    setInspectingUnit(null);
+    setUnitTermView(project.dealModes.includes('rent_long') ? 'rent_long' :
+      project.dealModes.includes('rent_short') ? 'rent_short' : 'buy');
     setSelectedUnitId(null);
     setSubmitSuccess(null);
     setSubmitError(null);
@@ -368,7 +375,7 @@ export default function ProjectProfilePage({
         if (mounted) setFetchedUnits(list);
       })
       .catch(() => {
-        if (mounted) setFetchedUnits([]);
+        if (mounted) setUnitError(true);
       })
       .finally(() => {
         if (mounted) setLoadingUnits(false);
@@ -377,7 +384,7 @@ export default function ProjectProfilePage({
     return () => {
       mounted = false;
     };
-  }, [project.id]);
+  }, [project.id, reloadUnits]);
 
   // Keyboard shortcuts for Lightbox
   useEffect(() => {
@@ -399,6 +406,7 @@ export default function ProjectProfilePage({
 
   // Unified enriched units list (merges live Firestore subcollection with enriched project defaults)
   const units = useMemo<PropertyUnit[]>(() => {
+    if (loadingUnits || unitError) return [];
     const summaryById = new Map<string, PropertyUnitSummary>(
       project.unitSummaries.map((s) => [s.unitId, s])
     );
@@ -408,11 +416,11 @@ export default function ProjectProfilePage({
         const s = summaryById.get(u.id);
         return {
           ...u,
-          unitCode: u.unitCode || s?.unitCode || `U-${idx + 1}0${idx + 1}`,
-          building: u.building || s?.building || (project.propertyClass === 'villa' ? `Plot 0${idx + 1}` : 'Main Wing'),
-          floor: u.floor ?? s?.floor ?? (project.propertyClass === 'villa' ? 1 : idx + 2),
-          furnishing: u.furnishing || s?.furnishing || 'fully_furnished',
-          availableFrom: u.availableFrom || s?.availableFrom || 'Available Now',
+          unitCode: u.unitCode || s?.unitCode,
+          building: u.building || s?.building,
+          floor: u.floor ?? s?.floor,
+          furnishing: u.furnishing || s?.furnishing,
+          availableFrom: u.availableFrom || s?.availableFrom,
           minLeaseMonths: u.minLeaseMonths ?? s?.minLeaseMonths ?? 1,
           photos: u.photos && u.photos.length > 0 ? u.photos : s?.photos,
           floorplanImage: u.floorplanImage || s?.floorplanImage,
@@ -424,18 +432,18 @@ export default function ProjectProfilePage({
       id: s.unitId,
       propertyId: project.id,
       ownerId: project.ownerId,
-      unitCode: s.unitCode || `U-${idx + 1}0${idx + 1}`,
-      building: s.building || (project.propertyClass === 'villa' ? `Plot 0${idx + 1}` : 'Main Wing'),
-      floor: s.floor ?? (project.propertyClass === 'villa' ? 1 : idx + 2),
-      orientation: s.viewType || 'Tropical View',
-      furnishing: s.furnishing || 'fully_furnished',
-      availableFrom: s.availableFrom || 'Available Now',
+      unitCode: s.unitCode,
+      building: s.building,
+      floor: s.floor,
+      orientation: s.viewType,
+      furnishing: s.furnishing,
+      availableFrom: s.availableFrom,
       minLeaseMonths: s.minLeaseMonths ?? 1,
       name: s.name,
       bedrooms: s.bedrooms,
       bathrooms: s.bathrooms ?? Math.max(1, s.bedrooms),
       areaSqm: s.areaSqm,
-      viewType: s.viewType || 'Resort View',
+      viewType: s.viewType || '',
       pricePerNight: s.pricePerNight,
       pricePerMonth: s.pricePerMonth,
       salePrice: s.salePrice,
@@ -445,10 +453,13 @@ export default function ProjectProfilePage({
       floorplanImage: s.floorplanImage,
       videoUrl: s.videoUrl,
     }));
-  }, [fetchedUnits, project]);
+  }, [fetchedUnits, project, loadingUnits, unitError]);
 
   const filteredUnits = useMemo(() => {
     const list = units.filter((u) => {
+      if (u.propertyId !== project.id || u.availabilityStatus !== 'available' || !(u.availableCount > 0)) return false;
+      if (!(unitTermView === 'buy' ? u.salePrice > 0 : unitTermView === 'rent_short' ? u.pricePerNight > 0 : u.pricePerMonth > 0)) return false;
+      if (unitFloorTier !== 'all' && u.floor == null) return false;
       if (phaseFilter !== 'all' && u.phaseId !== phaseFilter) return false;
       if (buildingFilter !== 'all' && u.buildingId !== buildingFilter) return false;
       if (unitBedFilter !== 'all') {
@@ -472,14 +483,14 @@ export default function ProjectProfilePage({
             : x.pricePerMonth || x.pricePerNight * 30 || Number.MAX_SAFE_INTEGER;
       return priceOf(a) - priceOf(b);
     });
-  }, [units, phaseFilter, buildingFilter, unitBedFilter, unitFloorTier, unitSort, unitTermView]);
+  }, [units, project.id, phaseFilter, buildingFilter, unitBedFilter, unitFloorTier, unitSort, unitTermView]);
 
   const selectedUnit = useMemo(() => {
     if (selectedUnitId) {
-      const found = units.find((u) => u.id === selectedUnitId);
+      const found = filteredUnits.find((u) => u.id === selectedUnitId);
       if (found) return found;
     }
-    return filteredUnits[0] || units[0] || null;
+    return filteredUnits[0] || null;
   }, [selectedUnitId, units, filteredUnits]);
 
   // Synchronize term view if selected unit doesn't support current mode
@@ -620,11 +631,11 @@ export default function ProjectProfilePage({
           unitId: selectedUnit?.id,
           phaseId: selectedUnit?.phaseId,
           buildingId: selectedUnit?.buildingId,
-          source: 'project_page',
+          source: fetchedUnits.length ? 'project_page' : 'project_summary',
         });
         setSubmitSuccess(
           t(
-            `Заявка на просмотр квартиры ${unitLabel} отправлена. Наш специалист свяжется с вами в течение 15 минут.`,
+            `Заявка на просмотр квартиры ${unitLabel} отправлена. Ожидайте подтверждения от специалиста.`,
             `Acquisition & viewing inquiry for ${unitLabel} submitted! Our on-island advisor will follow up shortly.`
           )
         );
@@ -1506,7 +1517,14 @@ export default function ProjectProfilePage({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* LEFT: Unit Cards */}
           <div className="lg:col-span-7 space-y-3.5">
-            {filteredUnits.length === 0 ? (
+            {unitError ? (
+              <div role="alert" className="p-4">
+                {t('Не удалось проверить наличие.', 'Could not check availability.')}
+                <button type="button" className="ml-2 underline" onClick={() => retryUnits(n => n + 1)}>
+                  {t('Повторить', 'Retry')}
+                </button>
+              </div>
+            ) : loadingUnits ? null : filteredUnits.length === 0 ? (
               <div className="bg-white border border-dashed border-[#14171A]/[0.1] rounded-2xl p-8 text-center space-y-2">
                 <p className="text-sm text-[#14171A]">
                   {t(
@@ -1584,11 +1602,11 @@ export default function ProjectProfilePage({
                         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5E666E]">
                           <span className="font-mono">
                             {unit.building ? `${unit.building} · ` : ''}
-                            {t(`Этаж ${unit.floor ?? 1}`, `Floor ${unit.floor ?? 1}`)} ·{' '}
+                            {t(`Этаж ${unit.floor ?? '—'}`, `Floor ${unit.floor ?? '—'}`)} ·{' '}
                             {unit.viewType}
                           </span>
                           <span className="text-[#157F56] font-medium">
-                            {unit.availableFrom || t('Свободен сейчас', 'Available Now')} (
+                            {unit.availableFrom || t('Дата по запросу', 'Date on request')} (
                             {unit.availableCount} {t('шт.', 'avail.')})
                           </span>
                         </div>
@@ -1820,7 +1838,7 @@ export default function ProjectProfilePage({
                   </h3>
                   <p className="text-[11px] text-[#5E666E]">
                     {selectedUnit.building} ·{' '}
-                    {t(`Этаж ${selectedUnit.floor ?? 1}`, `Floor ${selectedUnit.floor ?? 1}`)} ·{' '}
+                    {t(`Этаж ${selectedUnit.floor ?? '—'}`, `Floor ${selectedUnit.floor ?? '—'}`)} ·{' '}
                     {selectedUnit.areaSqm} {t('м²', 'm²')} · {selectedUnit.viewType}
                   </p>
                   <div className="pt-2">
@@ -2330,7 +2348,7 @@ export default function ProjectProfilePage({
                 <div>
                   <span className="text-[11px] font-mono text-[#0F4C4C] block">
                     {inspectingUnit.unitCode} · {inspectingUnit.building} ·{' '}
-                    {t(`Этаж ${inspectingUnit.floor ?? 1}`, `Floor ${inspectingUnit.floor ?? 1}`)}
+                    {t(`Этаж ${inspectingUnit.floor ?? '—'}`, `Floor ${inspectingUnit.floor ?? '—'}`)}
                   </span>
                   <h3 className="text-card text-[#14171A]">
                     {inspectingUnit.name}

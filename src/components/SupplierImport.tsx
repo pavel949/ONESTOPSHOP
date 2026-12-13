@@ -7,7 +7,7 @@ import type { CatalogOffering, CatalogVertical, ServiceProvider } from '../types
 import { availableExperiences, experienceCategories } from '../domain/supplierExperience';
 import {
   eligiblePrices, maxSupplierBytes, maxSupplierRows, planSupplierImport, serviceCategories, serviceUnits,
-  supplierHeaders, supplierTemplate, supplierTitle, type ImportMode, type SupplierPlan,
+  serviceAreaHeader, supplierHeaders, supplierTemplate, supplierTitle, type ImportMode, type SupplierPlan,
 } from '../domain/supplierImport';
 import { commitSupplierImport } from '../services/supplierImport';
 
@@ -30,6 +30,7 @@ export default function SupplierImport(props: Props) {
 function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refresh}: Props & {key?:string}) {
   const {t} = useLanguage();
   const [mode,setMode] = useState<ImportMode>('service');
+  const header = mode === 'service' ? serviceAreaHeader : supplierHeaders[mode];
   const [raw,setRaw] = useState('');
   const [busy,setBusy] = useState(false);
   const [plan,setPlan] = useState<SupplierPlan>();
@@ -128,8 +129,8 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
             try {reset(await file.text());} catch {setMessage(errors.format);} finally {setBusy(false);}
           }}/>
       </div>
-      {mode!=='prices'&&!busy&&<CatalogIntake key={mode} admin={admin} service={mode==='service'} batch={rows=>reset(supplierHeaders[mode]+'\n'+catalogCsv(mode,rows))}/>}
-      <textarea aria-label={t('Таблица CSV','CSV data')} value={raw} placeholder={supplierHeaders[mode]}
+      {mode!=='prices'&&!busy&&<CatalogIntake key={mode} admin={admin} service={mode==='service'} batch={rows=>reset(header+'\n'+catalogCsv(mode,rows,true))}/>}
+      <textarea aria-label={t('Таблица CSV','CSV data')} value={raw} placeholder={header}
         onChange={e=>reset(e.target.value)} rows={5} className="block w-full rounded-xl border p-3 text-base font-mono"/>
       <button type="button" className={button} onClick={preview} disabled={!raw.trim()}>{t('Проверить таблицу','Preview changes')}</button>
       {plan && <>

@@ -614,13 +614,26 @@ describe('developers, progress feed and deals', () => {
       } as Parameters<typeof createPropertyPurchaseInquiry>[0];
       const store = client as unknown as import('firebase/firestore').Firestore;
       await assert.rejects(createPropertyPurchaseInquiry({...params,salePrice:0},store));
-      await createPropertyPurchaseInquiry(params,store);
+      const selected = {...params,unitId:'unit71'};
+      const seedUnit = (availabilityStatus:string,salePrice:number) =>
+        env.withSecurityRulesDisabled(async ctx => {
+          await setDoc(doc(ctx.firestore(),'properties','prop_d','unitTypes','unit71'),{
+            id:'unit71', propertyId:'prop_d',availableCount:1,availabilityStatus,salePrice
+          });
+        });
+      await seedUnit('sold',250000);
+      await assert.rejects(createPropertyPurchaseInquiry(selected,store));
+      await seedUnit('available',260000);
+      await assert.rejects(createPropertyPurchaseInquiry(selected,store));
+      await seedUnit('available',250000);
+      await createPropertyPurchaseInquiry(selected,store);
       const leads = await getDocs(query(collection(client,'investmentInquiries'),where('userId','==','guestA')));
       assert.equal(leads.size,1);
       assert.equal((await getDoc(doc(client,'crmLeads','lead_guestA'))).get('dealSize'),250000);
       const id = 'deal_' + leads.docs[0].id;
       const ref = doc(client,'deals',id);
       let record = (await getDoc(ref)).data() as import('../src/types').Deal;
+      assert.equal(record.unitId,'unit71');
       assert.equal(record.dealMode,dealMode);
       for (const stage of DEAL_STAGES.slice(1)) {
         record = advanceDeal(record,stage,'ownerA',new Date().toISOString());

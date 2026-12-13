@@ -1,3 +1,5 @@
+import SupplierPreferences from './SupplierPreferences';
+import {emptyPreferences, supplierNotes, fulfilmentKind} from '../domain/serviceFulfilment71';
 import {stayRange} from '../domain/realEstate';
 import {destinationDay} from '../domain/destinationClock';
 import {useShelf} from './Shelf';
@@ -298,9 +300,13 @@ export default function ServicesMarketplace({
   const [carRentalDays, setCarRentalDays] = useState<number>(3);
   const [orderNotes, setOrderNotes] = useState('');
   const [serviceAddress, setServiceAddress] = useState('');
-  const fullOrderNotes = [serviceAddress.trim() && `${t('Адрес', 'Address')}: ${serviceAddress.trim()}`, orderNotes.trim()]
-    .filter(Boolean)
-    .join(' · ');
+  const [preferences,setPreferences]=useState(emptyPreferences);
+  const resetInstructions=()=>{
+    setServiceAddress('');
+    setPreferences(emptyPreferences);
+    setOrderNotes('');
+    setSelectedBookingId(preselectedBookingId || '');
+  };
   const [selectedBookingId, setSelectedBookingId] = useState<string>(preselectedBookingId || '');
   const [bookingForProvider, setBookingForProvider] = useState<ServiceProvider | null>(null);
   const [bookingForOffering, setBookingForOffering] = useState<CatalogOffering | null>(null);
@@ -375,6 +381,13 @@ export default function ServicesMarketplace({
   const shelf=useShelf();
   const verticalById=new Map(catalogVerticals.map(v=>[v.id,v]));
   const offeringPath=(row:CatalogOffering)=>catalogServicePath(row,verticalById.get(row.verticalId));
+  const kindFor = (item?:CatalogOffering|ServiceProvider|null) => {
+    if (!item) return 'service';
+    if ('verticalId' in item) return fulfilmentKind(item.verticalId==='flowers'?'flowers':offeringPath(item)[0].id);
+    return fulfilmentKind(servicePath(item)[0].id);
+  };
+  const kind=bookingForCar?'vehicle':kindFor(bookingForOffering??bookingForProvider);
+  const {text:fullOrderNotes,tooLong}=supplierNotes(kind,destinationId,serviceAddress,preferences,orderNotes,t);
   const [sortBy,setSortBy]=useState<ServiceSort>('featured');
   const scopedOfferings = serviceOfferings(catalogOfferings, catalogVerticals, destinationId);
 
@@ -525,7 +538,7 @@ export default function ServicesMarketplace({
     setBookingForCar(null);
     setTargetDate(quickDate || new Date(Date.parse(today)+3*86400000).toISOString().slice(0,10));
     setBookingForProvider(provider);
-    setOrderNotes('');
+    resetInstructions();
     setPromoCode('');
     setCheckoutReady(false);
     setBookingError(null);
@@ -542,7 +555,7 @@ export default function ServicesMarketplace({
     setTargetDate(quickDate || new Date(Date.parse(today)+3*86400000).toISOString().slice(0,10));
     setUnits(1);
     setBookingForOffering(offering);
-    setOrderNotes('');
+    resetInstructions();
     setPromoCode('');
     setCheckoutReady(false);
     setBookingError(null);
@@ -559,7 +572,7 @@ export default function ServicesMarketplace({
     setTargetDate(quickDate || new Date(Date.parse(today)+3*86400000).toISOString().slice(0,10));
     setBookingForCar(car);
     setCarRentalDays(3);
-    setOrderNotes('');
+    resetInstructions();
     setPromoCode('');
     setCheckoutReady(false);
     setBookingError(null);
@@ -594,7 +607,7 @@ export default function ServicesMarketplace({
 
   const handleConfirmBooking = async () => {
     setBookingError(null);
-    if (invalidRental || (vehicle&&!options(vehicle).platform) || closed || !canSubmitPlatform || checkoutLock.current || submittingPayment || !checkoutReady || loading) return;
+    if (tooLong || invalidRental || (vehicle&&!options(vehicle).platform) || closed || !canSubmitPlatform || checkoutLock.current || submittingPayment || !checkoutReady || loading) return;
     if (bookingForCar && !sameFleetQuote(bookingForCar,localCars)){
       setBookingError(t('Автомобиль или тариф изменился. Выберите автомобиль заново.','Availability or pricing changed. Select the vehicle again.'));
       return;
@@ -1407,6 +1420,8 @@ export default function ServicesMarketplace({
       {direct && profile && canSubmitDirect && (
         <DirectServiceOrderForm
           selection={direct}
+          kind={kindFor(currentDirect)}
+          destinationId={destinationId}
           buyerId={profile.userId}
           demo={rails.demo}
           onClose={() => setDirect(null)}
@@ -1579,7 +1594,7 @@ export default function ServicesMarketplace({
 
                   <div>
                     <label className="text-xs font-medium text-[#5E666E] block mb-1">
-                      {t('Адрес оказания услуги', 'Service address')}
+                      {kind==='vehicle'?t('Место получения','Pickup location'):kind==='flowers'?t('Адрес доставки','Delivery address'):t('Адрес оказания услуги', 'Service address')}
                     </label>
                     <GooglePlacesSearchInput
                       destinationId={destinationId}
@@ -1591,6 +1606,8 @@ export default function ServicesMarketplace({
                       inputClassName="w-full p-2.5 pl-9 border border-[#14171A]/[0.14] bg-[#FAF8F4] text-[#14171A] rounded-xl text-xs focus:outline-none focus:border-[#0F4C4C]"
                     />
                   </div>
+                  <SupplierPreferences kind={kind} destinationId={destinationId} value={preferences} onChange={setPreferences}/>
+                  {tooLong && <p role="alert">{t('Сократите адрес и пожелания до 1000 символов.', 'Shorten the address and instructions to 1,000 characters.')}</p>}
                   <div>
                     <label className="text-xs font-medium text-[#5E666E] block mb-1">
                       {t('Комментарий (по желанию)', 'Details (optional)')}
@@ -1599,8 +1616,8 @@ export default function ServicesMarketplace({
                       type="text"
                       maxLength={500}
                       placeholder={t(
-                        'Код от ворот, номер рейса, пожелания',
-                        'Gate code, flight number, wishes...'
+                        'Без кодов доступа и платёжных данных',
+                        'Omit access codes and payment details'
                       )}
                       value={orderNotes}
                       onChange={(e) => setOrderNotes(e.target.value)}
@@ -1657,7 +1674,7 @@ export default function ServicesMarketplace({
                     <button
                       type="button"
                       onClick={() => void handleConfirmBooking()}
-                      disabled={invalidRental || closed || loading || submittingPayment || !checkoutReady || !canSubmitPlatform}
+                      disabled={tooLong || invalidRental || closed || loading || submittingPayment || !checkoutReady || !canSubmitPlatform}
                       className="px-4 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl cursor-pointer disabled:opacity-60"
                     >
                       {loading || submittingPayment

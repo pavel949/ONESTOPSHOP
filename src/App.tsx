@@ -209,7 +209,7 @@ import NotificationInbox from './components/NotificationInbox';
 import { subscribeUserOps, type AppNotification } from './services/realtime';
 import type { SearchSources } from './utils/federatedSearch';
 import MarketplaceGrid,{NicheLinks} from './components/MarketplaceGrid';
-import {hubs,marketParams,marketPath,marketRoute,parentHub,niches,type Hub,type Niche} from './domain/marketHubs';
+import {hubs,marketParams,marketPath,marketPageKey,marketRoute,parentHub,niches,type Hub,type Niche} from './domain/marketHubs';
 import SettlementBanner from './components/SettlementBanner';
 import { loadLedgerMode } from './services/ledgerClient';
 import { hideMigrated } from './domain/legacyMigration';
@@ -344,6 +344,7 @@ function AppContent() {
   const [profile, setProfile] = useState<UnifiedUserProfile | null>(null);
   const [destinations, setDestinations] = useState<DestinationConfig[]>(SEED_DESTINATIONS);
   const [activeDestinationId, setActiveDestinationId] = useState<string>(initialParams.dest);
+  const destinationRef = useRef(initialParams.dest);
   const [registries, setRegistries] = useState<PlatformRegistriesState>(() =>
     buildDefaultPlatformRegistries()
   );
@@ -391,28 +392,6 @@ function AppContent() {
   >(initialParams.inv);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(initialParams.project);
 
-  // Back/Forward: restore the page the URL describes.
-  useEffect(() => {
-    const onPop = () => {
-      const next = getInitialUrlParams();
-      restoringHistoryRef.current = true;
-      const search: HeroSearchPayload | undefined = window.history.state?.search;
-      setHeroSearchRequest(search?.marketMode === 'rent' ? search : null);
-      setHeroBuySearch(search?.marketMode === 'buy' ? { ...search, criteria: search.buy } : null);
-      setHeroExpSearch(search?.marketMode === 'experiences' ? { ...search, date: search.checkInDate } : null);
-      setHeroServiceSearch(search?.marketMode === 'services' ? search : null);
-      setServiceCategoryFilter(next.svc);
-      setExperienceVerticalFilter(next.exp);
-      setInvestmentSection(next.inv);
-      setRealEstateDealIntent(next.reMode??"all");setSituationCategoryFilter(next.sit);
-      setActiveTab(next.tab);
-      setActiveProjectId(next.project);
-      setRealEstateView(next.view);
-      window.scrollTo({ top: 0 });
-    };
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, []);
   const [serviceCategoryFilter, setServiceCategoryFilter] = useState<ServicesFilterKey>(
     initialParams.svc
   );
@@ -562,6 +541,8 @@ function AppContent() {
   const loadGeneration = useRef(0);
   const loadWorkspaceData = useCallback(
     async (user: User | null, destId: string) => {
+      // Late refreshes from an old booking form cannot replace another region.
+      if (destId !== destinationRef.current) return;
       const generation = ++loadGeneration.current;
       try {
         setCatalogError(false);
@@ -740,10 +721,10 @@ function AppContent() {
       setFirebaseUser(user);
       if (user) setAuthError(null);
       setAuthReady(true);
-      void loadWorkspaceData(user, activeDestinationId);
+      void loadWorkspaceData(user, destinationRef.current);
     });
     return () => unsubscribe();
-  }, [activeDestinationId, loadWorkspaceData]);
+  }, [loadWorkspaceData]);
 
   const handleSignIn = async () => {
     if (signingIn) return;
@@ -829,14 +810,45 @@ function AppContent() {
     }
   };
 
-  const handleDestinationSwitch = async (id: string) => {
+  const switchWorkspace = useCallback(async (id: string) => {
+    if (id === destinationRef.current) return;
+    destinationRef.current = id;
+    loadGeneration.current++;
+    setDbLoading(true);
     setActiveDestinationId(id);
+    if (authReady) await loadWorkspaceData(firebaseUser, id);
+  }, [authReady, firebaseUser, loadWorkspaceData]);
+
+  const handleDestinationSwitch = async (id: string) => {
+    if (id === destinationRef.current) return;
     setActiveProjectId(null);
-    if (authReady) {
-      await loadWorkspaceData(firebaseUser, id);
-    }
+    await switchWorkspace(id);
   };
 
+  // Back/Forward: restore the page the URL describes.
+  useEffect(() => {
+    const onPop = () => {
+      const next = getInitialUrlParams();
+      restoringHistoryRef.current = true;
+      if (next.dest !== destinationRef.current) void switchWorkspace(next.dest);
+      nextSearch.current = undefined;
+      const search: HeroSearchPayload | undefined = window.history.state?.search;
+      setHeroSearchRequest(search?.marketMode === 'rent' ? search : null);
+      setHeroBuySearch(search?.marketMode === 'buy' ? { ...search, criteria: search.buy } : null);
+      setHeroExpSearch(search?.marketMode === 'experiences' ? { ...search, date: search.checkInDate } : null);
+      setHeroServiceSearch(search?.marketMode === 'services' ? search : null);
+      setServiceCategoryFilter(next.svc);
+      setExperienceVerticalFilter(next.exp);
+      setInvestmentSection(next.inv);
+      setRealEstateDealIntent(next.reMode??"all");setSituationCategoryFilter(next.sit);
+      setActiveTab(next.tab);
+      setActiveProjectId(next.project);
+      setRealEstateView(next.view);
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [switchWorkspace]);
   const handleRoleSwitch = async (role: PlatformRole, keepCurrentTab = false) => {
     const safeRole: PlatformRole =
       !isAdmin && (role === 'admin' || role === 'finance' || role === 'crm') ? 'tourist' : role;
@@ -1587,7 +1599,7 @@ function AppContent() {
 
   const handleSaveDestination = async (config: DestinationConfig) => {
     await saveDestinationPreset(config);
-    await loadWorkspaceData(firebaseUser, config.id);
+    await loadWorkspaceData(firebaseUser, destinationRef.current);
   };
 
   const handleSaveCurrencies = async (items: CanonicalCurrencyEntry[]) => {
@@ -1864,17 +1876,22 @@ function AppContent() {
     const nextUrl=path+'?'+params.toString();
     // A new page (tab or project) gets its own history entry so Back works;
     // filter tweaks only replace the current one.
-    const pageKey = `${activeTab}|${activeTab === 'stays' && activeProjectId || route?.niche?.[1] || ''}`;
+    const pageKey = marketPageKey(params);
     if (lastPageKeyRef.current && lastPageKeyRef.current !== pageKey && !restoringHistoryRef.current) {
-      const search = searchForNewPage(window.history.state, pageKey, nextSearch.current);
-      window.history.pushState({ pageKey, search }, '', nextUrl);
+      const previous = window.history.state;
+      const search = searchForNewPage(
+        previous?.destination === activeDestinationId ? previous : null,
+        pageKey,
+        nextSearch.current
+      );
+      window.history.pushState({ pageKey, destination: activeDestinationId, search }, '', nextUrl);
       // A fresh navigation must agree with a reload of the same history entry.
       if (search?.marketMode !== 'rent') setHeroSearchRequest(null);
       if (search?.marketMode !== 'buy') setHeroBuySearch(null);
       if (search?.marketMode !== 'experiences') setHeroExpSearch(null);
       if (search?.marketMode !== 'services') setHeroServiceSearch(null);
     } else {
-      window.history.replaceState({ ...window.history.state, pageKey, search: nextSearch.current ?? window.history.state?.search }, '', nextUrl);
+      window.history.replaceState({ ...window.history.state, pageKey, destination: activeDestinationId, search: nextSearch.current ?? window.history.state?.search }, '', nextUrl);
     }
     nextSearch.current = undefined;
     if (lastPageKeyRef.current !== pageKey) {

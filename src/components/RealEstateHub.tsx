@@ -68,7 +68,7 @@ import {
   buildAdminWhatsAppUrl,
   getPropertyDisplayCode,
 } from '../utils/contactRouting';
-import { calculateAirbnbStayQuote, diffDaysIso } from '../utils/pricingCalendar';
+import { calculateAirbnbStayQuote } from '../utils/pricingCalendar';
 import {
   getBestPromoForTarget,
   getEffectiveCalendarOwnership,
@@ -327,8 +327,19 @@ function addDaysIso(dateStr: string, days: number): string {
   if (Number.isNaN(base.getTime())) {
     return new Date(Date.now() + days * 86400000).toISOString().split('T')[0];
   }
-  base.setDate(base.getDate() + days);
+  base.setUTCDate(base.getUTCDate() + days);
   return base.toISOString().split('T')[0];
+}
+
+function initialDeal(
+  mode: 'all' | 'rent_short' | 'rent_long' | 'buy',
+  property: Pick<PropertyComplex, 'dealModes' | 'minPricePerNight'>
+): 'rent_short' | 'rent_long' | 'buy' {
+  if (mode === 'buy' && isForSale(property.dealModes)) return 'buy';
+  const monthly = property.dealModes.includes('rent_long');
+  if (mode === 'rent_long' && monthly) return 'rent_long';
+  if (property.dealModes.includes('rent_short') && property.minPricePerNight > 0) return 'rent_short';
+  return monthly ? 'rent_long' : 'buy';
 }
 
 function diffDays(startIso: string, endIso: string): number {
@@ -336,7 +347,8 @@ function diffDays(startIso: string, endIso: string): number {
   const e = new Date(endIso);
   if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) return 5;
   const raw = Math.round((e.getTime() - s.getTime()) / 86400000);
-  return Math.max(1, Math.min(60, raw));
+  // Preserve the actual guest range. Over-limit requests are blocked at checkout.
+  return Math.max(1, raw);
 }
 
 export default function RealEstateHub({
@@ -680,23 +692,10 @@ export default function RealEstateHub({
     setQuestionPhone(profile?.phone || '');
     setQuestionText('');
 
-    const searchNights = diffDays(checkInDate, checkOutDate);
-    const minNights = complex.rateCard?.minNights ?? 2;
-
-    if (
-      marketMode === 'buy' &&
-      isForSale(complex.dealModes)
-    ) {
-      setModalActionMode('buy');
-    } else if (complex.dealModes.includes('rent_short') && complex.minPricePerNight > 0) {
-      setModalActionMode('rent_short');
-      setDurationCount(Math.max(minNights, searchNights));
-    } else if (complex.dealModes.includes('rent_long')) {
-      setModalActionMode('rent_long');
-      setDurationCount(3);
-    } else {
-      setModalActionMode('buy');
-    }
+    const deal = initialDeal(marketMode, complex);
+    setModalActionMode(deal);
+    // Let the guest explicitly accept a longer stay via the minimum-night prompt.
+    setDurationCount(deal === 'rent_long' ? 3 : diffDays(checkInDate, checkOutDate));
 
     setLoadingUnits(true);
     try {
@@ -721,8 +720,8 @@ export default function RealEstateHub({
     setActionNotes('');
     setStayDurationMonths(3);
     const searchNights = diffDays(checkInDate, checkOutDate);
-    setModalActionMode(stay.pricePerNight > 0 ? 'rent_short' : 'rent_long');
-    setDurationCount(Math.max(2, searchNights));
+    setModalActionMode(marketMode === 'rent_long' && stay.pricePerMonth > 0 ? 'rent_long' : stay.pricePerNight > 0 ? 'rent_short' : 'rent_long');
+    setDurationCount(searchNights);
   };
 
   const unitOptions = activeComplex
@@ -1417,7 +1416,7 @@ export default function RealEstateHub({
             <label>
               {t('Выезд', 'Check-out')}
               <input className="block w-full min-w-0 rounded-lg border p-2" type="date" value={checkOutDate}
-                min={addDaysIso(checkInDate, 1)}
+                min={addDaysIso(checkInDate, 1)} max={addDaysIso(checkInDate, 180)}
                 onChange={e => {
                   const end = e.target.value;
                   if (!end || !e.target.validity.valid) return;
@@ -1890,7 +1889,7 @@ export default function RealEstateHub({
                           </div>
                         )}
                       </div>
-                    ) : cardSeasonalNightly > 0 ? (
+                    ) : marketMode !== 'rent_long' && cardSeasonalNightly > 0 ? (
                       <InstantPriceConverter
                         usdAmount={cardSeasonalNightly}
                         suffix={t('/ ночь', '/ night')}
@@ -2273,7 +2272,7 @@ export default function RealEstateHub({
                             selectedCheckIn={checkInDate}
                             selectedCheckOut={addDaysIso(checkInDate, durationCount)}
                             onSelectGuestRange={(startIso, endIso) => {
-                              const n = Math.max(1, Math.min(60, diffDaysIso(startIso, endIso)));
+                              const n = diffDays(startIso, endIso);
                               setCheckInDate(startIso);
                               setCheckOutDate(endIso);
                               if (modalActionMode === 'rent_short') {
@@ -2658,12 +2657,7 @@ export default function RealEstateHub({
                                 onClick={() => {
                                   setModalActionMode('rent_short');
                                   setActionError(null);
-                                  setDurationCount(
-                                    Math.max(
-                                      activeComplex.rateCard?.minNights ?? 2,
-                                      diffDays(checkInDate, checkOutDate)
-                                    )
-                                  );
+                                  setDurationCount(diffDays(checkInDate, checkOutDate));
                                 }}
                                 className={`flex-1 py-2 px-2.5 rounded-lg font-semibold transition-colors cursor-pointer ${
                                   modalActionMode === 'rent_short'
@@ -2856,7 +2850,7 @@ export default function RealEstateHub({
                               <input
                                 type="date"
                                 value={checkInDate}
-                                onChange={(e) => handleCheckInChange(e.target.value)}
+                                onChange={(e) => { if (e.target.value && e.target.validity.valid) handleCheckInChange(e.target.value); }}
                                 className="w-full bg-transparent text-[#14171A] font-mono mt-1 outline-none [color-scheme:light]"
                               />
                             </div>
@@ -2870,14 +2864,15 @@ export default function RealEstateHub({
                                 <input
                                   type="number"
                                   min={1}
-                                  max={modalActionMode === 'rent_short' ? 60 : 24}
+                                  max={modalActionMode === 'rent_short' ? 180 : 12}
                                   value={
                                     activeStay && modalActionMode === 'rent_long'
                                       ? stayDurationMonths
                                       : durationCount
                                   }
                                   onChange={(e) => {
-                                    const val = Math.max(1, Number(e.target.value) || 1);
+                                    const val = Number(e.target.value) || 1;
+                                    if (!Number.isSafeInteger(val) || val < 1 || val > (modalActionMode === 'rent_short' ? 180 : 12)) return;
                                     if (activeStay && modalActionMode === 'rent_long') {
                                       setStayDurationMonths(val);
                                     } else {
@@ -2889,12 +2884,12 @@ export default function RealEstateHub({
                                   }}
                                   className="w-16 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded px-2 py-0.5 text-[#14171A] font-mono outline-none"
                                 />
-                                {modalActionMode === 'rent_short' && (
-                                  <span className="text-[11px] text-[#5E666E] font-mono truncate">
-                                    → {addDaysIso(checkInDate, durationCount).slice(5)}
-                                  </span>
-                                )}
                               </div>
+                              <p className="text-[11px] text-[#5E666E] font-mono mt-1">
+                                {t('Выезд', 'Check-out')} {modalActionMode === 'rent_short'
+                                  ? addDaysIso(checkInDate, durationCount)
+                                  : stayRange(checkInDate, activeStay ? stayDurationMonths : durationCount, 'months')?.end}
+                              </p>
                             </div>
                           </div>
 
@@ -2983,6 +2978,11 @@ export default function RealEstateHub({
                         </div>
                       )}
 
+                      {modalActionMode === 'rent_short' && durationCount > 180 && (
+                        <p role="alert" className="text-xs text-red-700">
+                          {t('Выберите до 180 ночей или помесячную аренду.', 'Choose up to 180 nights or a monthly rental.')}
+                        </p>
+                      )}
                       {exceedsGuests && (
                         <div className="p-2.5 rounded-lg bg-[#FAF3E3] border border-[#C89B3C]/40 text-[#8F6818]">
                           {t(
@@ -3056,7 +3056,7 @@ export default function RealEstateHub({
                             ? durationCount > 180 : (activeStay ? stayDurationMonths : durationCount) > 12)}
                       >
                       {/* Itemized Breakdown (synced with Canonical Calendar) */}
-                      {hasQuote && modalActionMode === 'rent_short' && (
+                      {hasQuote && modalActionMode === 'rent_short' && durationCount <= 180 && (
                         <div className="space-y-2 pt-2 border-t border-[#14171A]/[0.08] text-[#424950]">
                           <div className="flex justify-between">
                             <span>

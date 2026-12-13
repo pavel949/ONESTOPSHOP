@@ -131,7 +131,7 @@ export function marketPath(p: URLSearchParams) {
   if (!hub || !regions.includes(dest) || p.has('project')) return '/';
   const niche = niches.find((n) => n[0] === tab && p.get(n[4]) === n[5]);
   if (tab === 'investments' && !niche) return '/';
-  const rental = tab === 'stays' && p.get('reMode')?.startsWith('rent_');
+  const rental = tab === 'stays' && p.get('reMode') === 'rent_long';
   if (tab === 'stays' && (p.get('reMode') === 'buy' || p.has('view')))
     return '/';
   return (
@@ -148,6 +148,18 @@ export function marketParams(path: string, search: string) {
   if (route) {
     p.set('tab', route.tab);
     p.set('dest', route.dest);
+    // Legacy project links live at /. A copied query must not replace a
+    // destination's catalogue with an unrelated project or another hub.
+    p.delete('project');
+    p.delete('view');
+    for (const [tab, key] of [
+      ['services', 'svc'],
+      ['experiences', 'exp'],
+      ['investments', 'inv'],
+      ['stays', 'reMode'],
+    ]) {
+      if (route.tab !== tab) p.delete(key);
+    }
     if (route.niche) {
       const [, , , , key, value] = route.niche;
       if (
@@ -158,4 +170,14 @@ export function marketParams(path: string, search: string) {
     }
   }
   return p;
+}
+
+// Distinguish a project named "rentals" from the rental catalogue. Keep the
+// tab prefix used when carrying an existing search into a project detail.
+export function marketPageKey(params: URLSearchParams) {
+  const tab = params.get('tab') || 'home';
+  const destination = params.get('dest') || 'phuket';
+  const project = tab === 'stays' ? params.get('project') : null;
+  const niche = marketRoute(marketPath(params))?.niche?.[1];
+  return tab + '|' + JSON.stringify([destination, project, niche]);
 }

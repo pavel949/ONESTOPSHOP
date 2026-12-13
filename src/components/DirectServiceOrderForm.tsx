@@ -1,3 +1,6 @@
+import SupplierPreferences from './SupplierPreferences';
+import {emptyPreferences, supplierNotes, type Fulfilment} from '../domain/serviceFulfilment71';
+import {destinationDay} from '../domain/destinationClock';
 import { useListingClosed } from '../services/useListingClosed';
 import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
@@ -15,6 +18,8 @@ export interface DirectServiceSelection {
 }
 
 interface Props {
+  destinationId?: string;
+  kind?: Fulfilment;
   selection: DirectServiceSelection;
   buyerId: string;
   demo: boolean;
@@ -22,9 +27,9 @@ interface Props {
   onGoToMyHub?: () => void;
 }
 
-const todayUtc = () => new Date().toISOString().slice(0, 10);
 
-export function DirectServiceOrderForm({ selection, buyerId, demo, onClose, onGoToMyHub }: Props) {
+
+export function DirectServiceOrderForm({ destinationId, kind='service', selection, buyerId, demo, onClose, onGoToMyHub }: Props) {
   const { t } = useLanguage();
   const { source, listingId, title, unitPrice, unit } = selection;
   const dialog = useRef<HTMLDialogElement>(null);
@@ -33,13 +38,16 @@ export function DirectServiceOrderForm({ selection, buyerId, demo, onClose, onGo
   const [date, setDate] = useState('');
   const closed = useListingClosed(listingId, date);
   const [notes, setNotes] = useState('');
+  const [address,setAddress]=useState('');
+  const [preferences,setPreferences]=useState(emptyPreferences);
+  const {text,tooLong}=supplierNotes(kind,destinationId,address,preferences,notes,t);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [order, setOrder] = useState<{ id: string; duplicate: boolean } | null>(null);
   const [count, setCount] = useState('1');
   const quantity = Number(count);
   const amountUsd = Math.round(unitPrice * quantity);
-  const valid =
+  const valid = !tooLong &&
     Number.isSafeInteger(quantity) &&
     quantity >= 1 &&
     quantity <= selection.limit &&
@@ -55,7 +63,7 @@ export function DirectServiceOrderForm({ selection, buyerId, demo, onClose, onGo
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (closed || lock.current || order) return;
-    if (!date || date < todayUtc() || !valid) {
+    if (!date || date < destinationDay(destinationId) || !valid) {
       setError(t('Проверьте дату и стоимость.', 'Check the date and price.'));
       return;
     }
@@ -80,7 +88,7 @@ export function DirectServiceOrderForm({ selection, buyerId, demo, onClose, onGo
         date,
         quantity,
         amountUsd,
-        notes: notes.trim(),
+        notes: text,
       });
       if (!result?.id) throw new Error('Missing order ID');
       try {
@@ -170,7 +178,7 @@ export function DirectServiceOrderForm({ selection, buyerId, demo, onClose, onGo
               <input
                 required
                 type="date"
-                min={todayUtc()}
+                min={destinationDay(destinationId)}
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 className="mt-1 block w-full min-w-0 rounded-xl border border-gray-300 p-3"
@@ -189,6 +197,12 @@ export function DirectServiceOrderForm({ selection, buyerId, demo, onClose, onGo
                 className="mt-1 block w-full rounded-xl border border-gray-300 p-3"
               />
             </label>
+            {kind!=='service'&&<label className="block">
+              {kind==='flowers'?t('Адрес доставки','Delivery address'):t('Место получения','Pickup location')}
+              <input type="text" maxLength={250} value={address} onChange={e=>setAddress(e.target.value)} className="mt-1 block w-full rounded-xl border border-gray-300 p-3"/>
+            </label>}
+            <SupplierPreferences kind={kind} destinationId={destinationId} value={preferences} onChange={setPreferences}/>
+            {tooLong && <p role="alert">{t('Сократите адрес и пожелания до 1000 символов.', 'Shorten the address and instructions to 1,000 characters.')}</p>}
             <label className="block">
               {t('Примечание для поставщика (по желанию)', 'Note for supplier (optional)')}
               <textarea

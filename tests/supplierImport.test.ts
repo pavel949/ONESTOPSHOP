@@ -31,6 +31,13 @@ test('bulk creation, replay protection, pending edits and stale rejection',
     await env.withSecurityRulesDisabled(async c=>setDoc(doc(c.firestore(),'catalogVerticals',vertical.id),vertical));
     const {uid,destinationId} = scope;
     const db = env.authenticatedContext(uid,{email_verified:true,email:uid+'@example.test'}).firestore() as unknown as Firestore;
+    const areaPlan = await planSupplierImport('service',
+      supplierTemplate('service',scope) + 'Airport pickup,driver,25,per_hour,Transfer,Kata',scope);
+    assert.deepEqual(areaPlan.errors,[]);
+    await commitSupplierImport(db,areaPlan,uid,destinationId);
+    const areaListing = areaPlan.rows[0].listing;
+    const saved = await getDocFromServer(doc(db,supplierCollection(areaListing),areaListing.id));
+    assert.equal(saved.get('area'),'Kata');
     const listings:SupplierListing[]=[];
     for (const mode of ['service','experience'] as const) {
       const plan = await planSupplierImport(mode,mode==='service'?services:tours,scope);
