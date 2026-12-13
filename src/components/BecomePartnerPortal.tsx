@@ -282,12 +282,12 @@ export default function BecomePartnerPortal({
   const waDirectUrl = buildWhatsAppUrl(enquiry);
 
   return (
-    <div className="space-y-10 text-ink">
+    <div className="space-y-6 text-ink">
       {/* Editorial Hero */}
       <div className="border-b border-line pb-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
         <div className="lg:col-span-8 space-y-3">
-          <p className="text-xs font-semibold text-ochre uppercase tracking-[0.14em]">
-            {t('Партнёрам One-Stop Abroad', 'One-Stop Abroad Supply Ecosystem')}
+          <p className="text-sm font-semibold text-brand">
+            {t('Партнёрам OneStopShop', 'Partner with OneStopShop')}
           </p>
           <h1 className="text-page text-ink">
             {t(
@@ -437,17 +437,19 @@ export default function BecomePartnerPortal({
                 setSubmittedNotice(null);
                 document.getElementById('partner-form')?.scrollIntoView({block:'start'});
               }}
-              className={`text-left p-6 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-5 ${
+              className={`text-left overflow-hidden rounded-2xl border transition-colors cursor-pointer flex flex-col ${
                 isSelected
-                  ? 'bg-white border-brand ring-2 ring-brand/15 shadow-[0_6px_22px_rgba(15,76,76,0.08)]'
-                  : 'bg-white/90 border-line hover:border-brand/40 shadow-[0_2px_10px_rgba(20,23,26,0.03)]'
+                  ? 'bg-teal-50 border-brand'
+                  : 'bg-white border-line hover:border-brand'
               }`}
             >
-              <div className="space-y-3">
+              <img alt="" loading="lazy" className="w-full h-28 sm:h-40 object-cover"
+                src={{property_owner:'/demo/c16.webp',service_provider:'/demo/c03.webp',experience_operator:'/demo/p08.webp'}[track.id]} />
+              <div className="space-y-3 p-4 w-full">
                 <div className="flex items-center justify-between">
                   {track.icon}
                   <span
-                    className={`text-[11px] font-mono uppercase tracking-wider font-semibold ${
+                    className={`text-sm font-semibold ${
                       isSelected ? 'text-brand' : 'text-muted'
                     }`}
                   >
@@ -458,14 +460,14 @@ export default function BecomePartnerPortal({
                   <h3 className="text-card text-ink">
                     {track.title}
                   </h3>
-                  <p className="text-xs text-muted mt-1">{track.subtitle}</p>
+                  <p className="text-sm text-muted mt-1">{track.subtitle}</p>
                 </div>
-                <div className="text-xs font-mono font-semibold text-ochre tabular-nums pt-2 border-t border-line">
+                <div className="text-sm font-semibold text-brand tabular-nums pt-2 border-t border-line">
                   {track.rateSummary}
                 </div>
               </div>
 
-              <ul className="space-y-2 text-xs text-[#424950]">
+              <ul className="space-y-2 text-sm text-muted px-4 pb-4">
                 {track.benefits.map((b, i) => (
                   <li key={i} className="flex items-start gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 text-confirmed shrink-0 mt-0.5" />
@@ -483,7 +485,7 @@ export default function BecomePartnerPortal({
         <form
           id="partner-form" style={{scrollMarginTop:150}}
           onSubmit={handleSubmit}
-          className="lg:col-span-8 bg-white border border-line rounded-2xl p-6 space-y-6 shadow-[0_2px_14px_rgba(20,23,26,0.04)]"
+          className="lg:col-span-8 bg-white border border-line rounded-2xl p-4 sm:p-6 space-y-6 [&_input]:text-base [&_select]:text-base [&_textarea]:text-base [&_input]:min-h-11 [&_select]:min-h-11 [&_label]:text-sm [&_button[type=submit]]:min-h-12 [&_button[type=submit]]:text-base"
         >
           <div className="border-b border-line pb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -493,7 +495,7 @@ export default function BecomePartnerPortal({
               <p className="text-xs text-muted mt-0.5">
                 {t(
                   'Администратор проверит заявку. Если её одобрят, вы сможете согласовать условия.',
-                  'Applications route directly into the Admin Partner CRM for tier verification and commission terms.'
+                  'We’ll review your application. Once approved, you can add your first listing.'
                 )}
               </p>
             </div>

@@ -318,6 +318,7 @@ export default function Consoles({
 }: ConsolesProps) {
   const { t, lang } = useLanguage();
   const { formatPrice, currency } = useCurrency();
+  const [sectionQuery, setSectionQuery] = useState('');
   const [propertyBusy, setPropertyBusy] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
   const [editingComplex, setEditingComplex] = useState<PropertyComplex | null>(null);
@@ -651,12 +652,17 @@ Internal statement only. Not a tax receipt or proof of transfer.
   ];
 
   const allSidebarItems = sidebarGroups.flatMap((g) => g.items);
+  const query = sectionQuery.trim().toLocaleLowerCase();
+  const visibleGroups = sidebarGroups.map(group => ({
+    ...group,
+    items: group.items.filter(item => (group.title+' '+item.label).toLocaleLowerCase().includes(query))
+  })).filter(group => group.items.length);
 
   return (
-    <div className="bg-white text-ink rounded-3xl p-4 sm:p-6 border border-ink/[0.1] shadow-[0_12px_36px_rgba(20,23,26,0.08)]">
+    <div className="bg-white text-ink min-w-0 rounded-2xl sm:p-4 sm:border sm:border-line">
       <div className="flex flex-col lg:flex-row gap-6 items-start">
         {/* LEFT VERTICAL SIDEBAR (Desktop) */}
-        <aside className="hidden lg:flex lg:w-64 shrink-0 flex-col bg-[#F5F2EC] border border-line rounded-2xl p-4 space-y-5 sticky top-24">
+        <aside className="hidden lg:flex lg:w-64 shrink-0 flex-col bg-mist border border-line rounded-2xl p-4 space-y-4 sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto">
           <div className="pb-3.5 border-b border-line">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-brand">
               {t('Операционная панель', 'Operations Console')}
@@ -666,8 +672,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
             </p>
           </div>
 
+          <input type="search" className="min-h-11 w-full rounded-xl border border-line bg-white px-3 text-sm"
+            aria-label={t('Поиск раздела','Find a section')} placeholder={t('Поиск раздела','Find a section')}
+            value={sectionQuery} onChange={event=>setSectionQuery(event.target.value)} />
+          {!visibleGroups.length && <p role="status" className="text-sm text-muted">{t('Раздел не найден. Измените запрос.', 'No section found. Try another name.')}</p>}
           <nav className="space-y-5" aria-label={t('Навигация по операциям', 'Operations navigation')}>
-            {sidebarGroups.map((group) => (
+            {visibleGroups.map((group) => (
               <div key={group.title} className="space-y-1.5">
                 <p className="px-2.5 text-[10px] font-semibold uppercase tracking-wider text-muted">
                   {group.title}
@@ -680,10 +690,11 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       <button
                         key={item.id}
                         type="button"
-                        onClick={() => setConsoleView(item.id)}
-                        className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
+                        aria-current={active ? "page" : undefined}
+                        onClick={() => { setSectionQuery(''); setConsoleView(item.id) }}
+                        className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 min-h-11 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
                           active
-                            ? 'bg-ink/[0.09] text-ink font-semibold border border-line'
+                            ? 'bg-white text-brand font-semibold border border-line'
                             : 'text-muted hover:text-ink hover:bg-ink/[0.04] border border-transparent'
                         }`}
                       >
@@ -692,7 +703,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             className={`w-4 h-4 shrink-0 ${active ? 'text-brand' : 'text-muted'}`}
                             strokeWidth={1.7}
                           />
-                          <span className="truncate">{item.label}</span>
+                          <span className="text-left break-words">{item.label}</span>
                         </span>
                         {item.badge !== undefined && item.badge > 0 && (
                           <span
@@ -715,7 +726,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
         </aside>
 
         {/* MOBILE / TABLET COMPACT SECTION SELECTOR */}
-        <div className="lg:hidden w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F5F2EC] border border-line rounded-2xl p-3">
+        <div className="lg:hidden w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-mist border border-line rounded-2xl p-3">
           <div className="text-xs">
             <span className="text-brand font-semibold uppercase tracking-wider text-[10px] block">
               {t('Операционная панель', 'Operations Console')} · {destinationName}
@@ -725,14 +736,16 @@ Internal statement only. Not a tax receipt or proof of transfer.
             aria-label={t('Выберите раздел консоли', 'Select operations console section')}
             value={consoleView}
             onChange={(e) => setConsoleView(e.target.value as typeof consoleView)}
-            className="min-h-11 min-w-0 max-w-full bg-mist border border-line rounded-xl px-3 py-2 text-xs text-ink font-medium"
+            className="min-h-11 min-w-0 max-w-full bg-white border border-line rounded-xl px-3 py-2 text-base text-ink font-medium"
           >
-            {allSidebarItems.map((item) => (
+            {sidebarGroups.map(group => <optgroup key={group.title} label={group.title}>
+            {group.items.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.label}
                 {item.badge && item.badge > 0 ? ` (${item.badge})` : ''}
               </option>
             ))}
+            </optgroup>)}
           </select>
         </div>
 
@@ -1015,7 +1028,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   workOrders.map((wo) => (
                     <div
                       key={wo.id}
-                      className="p-3.5 border border-line rounded-lg flex items-center justify-between gap-3 bg-[#F5F2EC]"
+                      className="p-3.5 border border-line rounded-lg flex items-center justify-between gap-3 bg-mist"
                     >
                       <div>
                         <span className="font-medium text-sm text-ink block">{wo.task}</span>
@@ -1097,7 +1110,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         setCopiedIcal(true);
                         setTimeout(() => setCopiedIcal(false), 1800);
                       }}
-                      className="flex-1 py-1.5 px-2.5 bg-[#F5F2EC] hover:bg-[#E9E4DA] border border-line rounded-md text-brand font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
+                      className="flex-1 py-1.5 px-2.5 bg-mist hover:bg-[#E9E4DA] border border-line rounded-md text-brand font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <Copy className="w-3 h-3" />
                       <span>{copiedIcal ? t('Скопировано', 'Copied') : t('Копировать URL', 'Copy iCal URL')}</span>
@@ -1151,7 +1164,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     .map((prop) => (
                       <div
                         key={prop.id}
-                        className="p-4 bg-[#F5F2EC] border border-line rounded-xl flex flex-col justify-between gap-3"
+                        className="p-4 bg-mist border border-line rounded-xl flex flex-col justify-between gap-3"
                       >
                         <div>
                           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1266,7 +1279,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     return (
                       <div
                         key={bk.id}
-                        className="p-4 border border-line rounded-lg bg-[#F5F2EC] flex flex-col justify-between gap-3 text-xs"
+                        className="p-4 border border-line rounded-lg bg-mist flex flex-col justify-between gap-3 text-xs"
                       >
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1446,7 +1459,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       return (
                         <div
                           key={enq.id}
-                          className="min-w-0 [overflow-wrap:anywhere] p-4 border border-line rounded-xl bg-[#F5F2EC] space-y-2.5"
+                          className="min-w-0 [overflow-wrap:anywhere] p-4 border border-line rounded-xl bg-mist space-y-2.5"
                         >
                           {replyErrorId === enq.id && (
                             <p role="alert" className="text-red-700">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
@@ -1574,7 +1587,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   providerTickets.map((ticket) => (
                     <div
                       key={ticket.id}
-                      className="p-4 border border-line rounded-lg flex flex-col sm:flex-row justify-between sm:items-center gap-3 bg-[#F5F2EC]"
+                      className="p-4 border border-line rounded-lg flex flex-col sm:flex-row justify-between sm:items-center gap-3 bg-mist"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2 text-xs">
@@ -1670,7 +1683,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       return (
                         <div
                           key={enq.id}
-                          className="min-w-0 [overflow-wrap:anywhere] p-4 border border-line rounded-xl bg-[#F5F2EC] space-y-2.5"
+                          className="min-w-0 [overflow-wrap:anywhere] p-4 border border-line rounded-xl bg-mist space-y-2.5"
                         >
                           {replyErrorId === enq.id && (
                             <p role="alert" className="text-red-700">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
@@ -1828,7 +1841,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           setEditingComplex(null);
                           setStudioOpen(true);
                         }}
-                        className="p-4 bg-[#F5F2EC] hover:bg-[#E9E4DA] border border-ink/[0.1] hover:border-brand/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
+                        className="p-4 bg-mist hover:bg-[#E9E4DA] border border-ink/[0.1] hover:border-brand/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
                       >
                         <div className="w-9 h-9 rounded-lg bg-brand/15 text-brand flex items-center justify-center shrink-0">
                           <Building2 className="w-4 h-4" />
@@ -1851,7 +1864,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           setServiceError('');
                           setServiceModalOpen(true);
                         }}
-                        className="p-4 bg-[#F5F2EC] hover:bg-[#E9E4DA] border border-ink/[0.1] hover:border-brand/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
+                        className="p-4 bg-mist hover:bg-[#E9E4DA] border border-ink/[0.1] hover:border-brand/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
                       >
                         <div className="w-9 h-9 rounded-lg bg-emerald-500/15 text-confirmed flex items-center justify-center shrink-0">
                           <Briefcase className="w-4 h-4" />
@@ -1875,7 +1888,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           setExpError('');
                           setExpModalOpen(true);
                         }}
-                        className="p-4 bg-[#F5F2EC] hover:bg-[#E9E4DA] border border-ink/[0.1] hover:border-brand/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
+                        className="p-4 bg-mist hover:bg-[#E9E4DA] border border-ink/[0.1] hover:border-brand/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
                       >
                         <div className="w-9 h-9 rounded-lg bg-sky-500/15 text-[#1D5FA8] flex items-center justify-center shrink-0">
                           <Sparkles className="w-4 h-4" />
@@ -1912,7 +1925,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       {pendingStays.map((s) => (
                         <div
                           key={s.id}
-                          className="p-4 border border-line rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F5F2EC]"
+                          className="p-4 border border-line rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-mist"
                         >
                           <div>
                             <span className="font-medium text-sm text-ink block">{s.title}</span>
@@ -1944,7 +1957,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       {pendingProperties.map((prop) => (
                         <div
                           key={prop.id}
-                          className="p-4 border border-line rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F5F2EC]"
+                          className="p-4 border border-line rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-mist"
                         >
                           <div>
                             <span className="font-medium text-sm text-ink block">{prop.title}</span>
@@ -1974,7 +1987,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       {pendingCharters.map((ch) => (
                         <div
                           key={ch.id}
-                          className="p-4 border border-line rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F5F2EC]"
+                          className="p-4 border border-line rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-mist"
                         >
                           <div>
                             <span className="font-medium text-sm text-ink block">{ch.title}</span>
@@ -2004,7 +2017,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       {pendingComplexes.map((prop) => (
                         <div
                           key={prop.id}
-                          className="p-4 border border-line rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F5F2EC]"
+                          className="p-4 border border-line rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-mist"
                         >
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
@@ -2107,7 +2120,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       {inquiries.map((inq) => (
                         <div
                           key={inq.id}
-                          className="p-4 border border-line rounded-lg bg-[#F5F2EC] space-y-2.5 text-xs"
+                          className="p-4 border border-line rounded-lg bg-mist space-y-2.5 text-xs"
                         >
                           <div className="flex justify-between items-start gap-2">
                             <div>
@@ -2190,7 +2203,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       {pendingKycUsers.map((item) => (
                         <div
                           key={item.uid}
-                          className="p-4 border border-line rounded-xl bg-[#F5F2EC] space-y-3"
+                          className="p-4 border border-line rounded-xl bg-mist space-y-3"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div>
@@ -2381,7 +2394,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         return (
                           <div
                             key={enq.id}
-                            className="min-w-0 [overflow-wrap:anywhere] p-4 border border-line rounded-xl bg-[#F5F2EC] space-y-2.5"
+                            className="min-w-0 [overflow-wrap:anywhere] p-4 border border-line rounded-xl bg-mist space-y-2.5"
                           >
                             {replyErrorId === enq.id && (
                               <p role="alert" className="text-red-700">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
@@ -2607,7 +2620,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       {propertyComplexes.filter(p=>[p.title,p.area,p.id,p.propertyCode].join(' ').toLowerCase().includes(propertyQuery.trim().toLowerCase())).map((prop) => (
                         <div
                           key={prop.id}
-                          className="p-4 bg-[#F5F2EC] border border-line rounded-xl flex items-center justify-between gap-3"
+                          className="p-4 bg-mist border border-line rounded-xl flex items-center justify-between gap-3"
                         >
                           <div className="min-w-0">
                             <span className="font-mono text-[11px] text-brand block">
@@ -2673,7 +2686,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 return (
                   <div
                     key={col.stage}
-                    className="p-4 rounded-lg border border-line bg-[#F5F2EC] flex flex-col gap-3 min-h-[240px]"
+                    className="p-4 rounded-lg border border-line bg-mist flex flex-col gap-3 min-h-[240px]"
                   >
                     <div className="flex justify-between items-center border-b border-ink/[0.06] pb-2 text-xs">
                       <span className="font-medium text-ink">{col.title}</span>
@@ -3034,7 +3047,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     return (
                       <div
                         key={sos.id}
-                        className="p-4 border border-line rounded-lg bg-[#F5F2EC] space-y-3 text-xs"
+                        className="p-4 border border-line rounded-lg bg-mist space-y-3 text-xs"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
@@ -3185,7 +3198,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 {staffRoster.map((st) => (
                   <div
                     key={st.id}
-                    className="p-3.5 border border-line rounded-lg bg-[#F5F2EC] text-xs space-y-2"
+                    className="p-3.5 border border-line rounded-lg bg-mist text-xs space-y-2"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -3265,7 +3278,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   return (
                     <div
                       key={v.id}
-                      className="p-4 border border-line rounded-lg bg-[#F5F2EC] text-xs space-y-2"
+                      className="p-4 border border-line rounded-lg bg-mist text-xs space-y-2"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>

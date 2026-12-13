@@ -539,23 +539,44 @@ export default function CrmProfileHub({
 
   return (
     <div id="my-abroad-hub" className="space-y-6 text-ink">
-      {/* Page Header & One-Stop Quick Concierge Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-line pb-6">
+      <header className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold text-ochre">
-            {destinationName} · {t('Ваши поездки и услуги', 'Your trips and services')}
-          </p>
-          <h2 className="text-section text-ink mt-1">
-            {t('Личный кабинет', 'My Abroad Hub')}
-          </h2>
-          <p className="text-sm text-muted mt-1.5 max-w-2xl leading-relaxed">
-            {t(
-              'Проверяйте заказы и ответы команды, управляйте личными данными.',
-              'Check your orders and messages or update your profile.'
-            )}
-          </p>
+          <p className="text-sm font-medium text-brand">{destinationName}</p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t('Личный кабинет','My account')}</h1>
         </div>
+        {onOpenSos && <button type="button" onClick={onOpenSos}
+          className="inline-flex items-center gap-2 min-h-11 px-3 rounded-xl bg-[#FFEDEA] text-[#891D0F] font-semibold text-sm">
+          <AlertTriangle size={17} aria-hidden />
+          <span className="sm:hidden">SOS</span><span className="hidden sm:inline">{t('Срочная помощь','SOS Help')}</span>
+        </button>}
+      </header>
+      <nav aria-label={t('Разделы кабинета','Account sections')} className="grid grid-cols-2 gap-1 rounded-2xl bg-mist p-1 sm:flex sm:flex-wrap">
+        {[
+          {
+            id:'trips' as const,label:t('Заказы','Orders'),
+          },
+          {
+            id:'enquiries' as const,label:t('Сообщения','Messages')+' ('+myEnquiries.length+')',
+          },
+          ...(myInquiries.length > 0
+            ? [{ id: 'purchase' as const, label: t('Моя покупка', 'My purchase') }]
+            : []),
+          {
+            id:'saved' as const,label:t('Избранное','Saved')+' ('+(savedTotal+otherSaved.length)+')',
+          },
+          {id:'documents' as const,label:t('Профиль','Profile')},
+        ].map((tab) => {
+          const Icon = {trips:Calendar,enquiries:MessageSquare,purchase:Building2,saved:Heart,documents:User}[tab.id];
+          return <button key={tab.id} type="button" aria-pressed={hubTab===tab.id}
+            onClick={() => setHubTab(tab.id)}
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-transparent min-h-12 px-1 py-2 text-[13px] sm:text-sm font-medium text-muted hover:text-brand aria-pressed:bg-white aria-pressed:border-line aria-pressed:text-brand aria-pressed:font-bold">
+            <Icon aria-hidden size={17} className="shrink-0" />
+            {tab.label}
+          </button>
+        })}
+      </nav>
 
+      {hubTab==='trips' && <>
         {/* One-Stop Quick Shortcuts */}
         <div className="flex flex-wrap gap-2">
           <button
@@ -582,53 +603,7 @@ export default function CrmProfileHub({
             <Sparkles className="w-3.5 h-3.5 text-ochre" />
             <span>{t('Яхты и туры', 'Book Yacht / Tour')}</span>
           </button>
-          {onOpenSos && (
-            <button
-              type="button"
-              onClick={onOpenSos}
-              className="px-3.5 py-2 bg-[#C53030] hover:bg-[#A62424] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
-            >
-              <AlertTriangle className="w-3.5 h-3.5" />
-              <span>{t('Срочная помощь', 'SOS Help')}</span>
-            </button>
-          )}
         </div>
-      </div>
-
-      {/* Hub Tab Navigation (Clean Segmented Bar — Zero Pill Clutter) */}
-      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1 bg-wash border border-line p-1 rounded-xl w-fit max-w-full">
-        {[
-          {
-            id:'trips' as const,label:t('Заказы','Orders'),
-          },
-          {
-            id:'enquiries' as const,label:t('Сообщения','Messages')+' ('+myEnquiries.length+')',
-          },
-          ...(myInquiries.length > 0
-            ? [{ id: 'purchase' as const, label: t('Моя покупка', 'My purchase') }]
-            : []),
-          {
-            id:'saved' as const,label:t('Избранное','Saved')+' ('+(savedTotal+otherSaved.length)+')',
-          },
-          {id:'documents' as const,label:t('Профиль','Profile')},
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            aria-pressed={hubTab===tab.id}
-            onClick={() => setHubTab(tab.id)}
-            className={`min-h-11 px-2 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
-              hubTab === tab.id
-                ? 'bg-brand text-white font-semibold shadow-xs'
-                : 'text-muted hover:text-ink'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {hubTab==='trips' && <>
         {myEnquiries.some(e=>e.status==='replied') && <button type="button" className="min-h-11 text-teal-900 font-semibold underline" onClick={()=>setHubTab('enquiries')}>{t('Посмотреть ответы команды','View team replies')}</button>}
         {unpaidInvoicesCount>0 && <p className="text-sm">{t('Счета к оплате','Unpaid invoices')} · {unpaidInvoicesCount}</p>}
         <DirectDesk role="buyer" account={profile.userId} />
@@ -642,7 +617,7 @@ export default function CrmProfileHub({
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-card text-ink">
-                    {t(`Моё жильё и чартеры (${myBookings.length})`, `Your Stays & Charters (${myBookings.length})`)}
+                    {t(`Жильё и яхты (${myBookings.length})`, `Your Stays & Charters (${myBookings.length})`)}
                   </h3>
                   <p className="text-xs text-muted mt-0.5">
                     {t(
@@ -1592,7 +1567,7 @@ export default function CrmProfileHub({
 
                       {onAppendEnquiryMessage && enq.status !== 'closed' && (
                         <div className="pt-2 border-t border-line space-y-2">
-                          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+                          <div className="grid grid-cols-[minmax(0,1fr)_minmax(44px,auto)_auto] items-start gap-1.5 [&>span]:max-w-20 [&>span]:break-words [&>span>button]:min-h-11 [&>span>button]:justify-center">
                             <input
                               type="text"
                               maxLength={1000}
@@ -1631,10 +1606,10 @@ export default function CrmProfileHub({
                                   setSendingReplyEnqId(null);
                                 }
                               }}
-                              className="col-span-2 justify-center min-h-11 text-sm px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-lg inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                              className="min-w-11 justify-center min-h-11 text-sm px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-lg inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                             >
-                              <Send className="w-3 h-3" />
-                              <span>{t('Отправить', 'Send')}</span>
+                              <Send aria-hidden className="w-4 h-4" />
+                              <span className="sr-only sm:not-sr-only">{t('Отправить', 'Send')}</span>
                             </button>
                           </div>
                           <div className="flex justify-end">

@@ -3255,24 +3255,24 @@ function AppContent() {
                       onReleaseOrRefundInvoice={handleReleaseOrRefundInvoice}
                     />
                   ) : (
-                    <div className="bg-white border border-line shadow-[0_2px_14px_rgba(20,23,26,0.05)] rounded-2xl p-10 text-center space-y-4">
-                      <h1 className="text-section text-ink">
-                        {t('Войдите в личный кабинет', 'Sign in to open My Abroad Hub')}
-                      </h1>
-                      <p className="text-sm text-muted max-w-md mx-auto leading-relaxed">
-                        {t(
-                          'В личном кабинете можно проверить статус заявки, посмотреть бронирования и найти сохранённые предложения.',
-                          'Manage your active stays, airport transfers, saved homes, visa checklist, and support requests in one place.'
-                        )}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={handleSignIn}
-                        className="px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl cursor-pointer transition-colors"
-                      >
-                        {t('Войти через Google', 'Sign in with Google')}
-                      </button>
-                    </div>
+                    <section className="mx-auto my-4 grid max-w-4xl overflow-hidden rounded-3xl border border-line bg-white md:my-12 md:grid-cols-2">
+                      <div className="relative h-36 md:h-auto">
+                        <img src="/guides/bang.webp" alt="" className="absolute inset-0 h-full w-full object-cover" />
+                      </div>
+                      <div className="space-y-5 p-5 sm:p-9">
+                        <h1 className="text-2xl font-bold text-ink">{t('Войдите в личный кабинет','Sign in to your account')}</h1>
+                        <p className="text-base leading-relaxed text-muted">
+                          {t('Здесь вы найдёте свои бронирования, ответы команды и избранные предложения.',
+                             'Find your bookings, messages from our team and saved offers here.')}
+                        </p>
+                        <button type="button" onClick={handleSignIn}
+                          className="flex w-full min-h-12 items-center justify-center gap-3 rounded-xl bg-brand px-4 text-base font-semibold text-white hover:bg-brand-hover">
+                          <LogIn size={19} aria-hidden />
+                          {t('Войти через Google', 'Sign in with Google')}
+                        </button>
+                        <p className="text-sm text-muted">{t('Уже отправляли заявку? Выберите тот же аккаунт Google.', 'Already sent a request? Use the same Google account.')}</p>
+                      </div>
+                    </section>
                   )}
                 </motion.div>
               )}
