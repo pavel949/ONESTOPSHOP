@@ -1,3 +1,4 @@
+import type {useMarketResults} from './MarketResults';
 import { GuideContact } from './GuideContact';
 export { GuideContact };
 import React, { useState, useRef, useEffect } from 'react';
@@ -289,6 +290,7 @@ function Details({ item, close }: { item: BangCard; close: () => void }) {
 }
 
 export function BangGuide({
+  pager,
   compact=false,
   section,
   destinationId,
@@ -301,6 +303,7 @@ export function BangGuide({
   destinationId: string;
   query?: string;
   compact?: boolean;
+  pager?:ReturnType<typeof useMarketResults>;
   standalone?: boolean;
   district?: string;
   kind?: string;
@@ -375,7 +378,7 @@ export function BangGuide({
           (section === 'flowers' ? 'xl:grid-cols-2' : '')
         }
       >
-        {rows.map((row) => (
+        {(pager?.visible('guide',rows)??rows).map((row) => (
           <button
             key={row.id}
             type="button"
@@ -430,6 +433,7 @@ export function BangGuide({
           </button>
         ))}
       </div>
+      {pager?.more('guide',rows.length)}
       {item && <Details item={item} close={() => select(undefined)} />}
     </section>
   );

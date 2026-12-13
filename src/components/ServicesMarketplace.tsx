@@ -1,3 +1,5 @@
+import {publishedPrice} from '../domain/catalogPresentation';
+import {useMarketResults} from './MarketResults';
 import {Discover} from './Discover';
 import {AddToTrip} from '../tripBundle';
 import {customerStays} from '../domain/customerStay81';
@@ -32,7 +34,6 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   Calendar,
   Shield,
-  Clock,
   CheckCircle,
   FileCheck,
   X,
@@ -256,6 +257,7 @@ export default function ServicesMarketplace({
       Number.isFinite(item.priceAmount) && item.priceAmount > 0;
   };
   const paymentActions = (item: ServiceProvider | CatalogOffering, title: string, unit: string) => {
+    if(!publishedPrice(item.priceAmount))return null;
     const catalog = 'verticalId' in item;
     if('verticalId' in item && isVehicle(item))return <button type="button" className="min-h-11 rounded-xl bg-teal-900 text-white px-4 text-sm font-semibold" onClick={()=>handleOpenOfferingBooking(item)}>{t('Оформить аренду','Book rental')}</button>;
     const platform = options(item).platform && (!catalog || !!onBookOffering);
@@ -267,13 +269,14 @@ export default function ServicesMarketplace({
     );
     return (
       <>
+        <span className="text-sm font-medium">{t('Способ заказа','Order options')}</span>
         {platform && <button type="button"
           onClick={() => {
             setPolicyNotice(false);
             if (catalog) handleOpenOfferingBooking(item);
             else handleOpenBooking(item);
           }}
-          className="flex-1 px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer">
+          className="min-h-11 flex-1 px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer">
           {t('Оплата платформе', 'Pay the platform')}
         </button>}
         {supplier && <button type="button"
@@ -285,7 +288,7 @@ export default function ServicesMarketplace({
               source: catalog ? 'catalogOfferings' : 'serviceProviders',
             });
           }}
-          className="px-4 py-2.5 text-xs font-semibold rounded-xl border border-brand text-brand hover:bg-[#ECF7F2] cursor-pointer">
+          className="min-h-11 px-4 py-2.5 text-xs font-semibold rounded-xl border border-brand text-brand hover:bg-[#ECF7F2] cursor-pointer">
           {t('Оплата поставщику', 'Pay supplier directly')}
         </button>}
       </>
@@ -558,6 +561,16 @@ export default function ServicesMarketplace({
     selectedCategory === 'auto_rental';
 
   const supplierCount = filteredOfferings.length + filteredProviders.length + (showCarsSection ? scopedCars.length : 0);
+  const results=useMarketResults(JSON.stringify(['services',destinationId,selectedCategory,profile?.userId]),{
+    browse:browse.criteria,searchQuery,teamFilter,billingFilter,carCapacityFilter,sortBy,quickDate,
+  },v=>{
+    browse.restore(v.browse);setSearchQuery(v.searchQuery);setTeamFilter(v.teamFilter);
+    setBillingFilter(v.billingFilter);setCarCapacityFilter(v.carCapacityFilter);setSortBy(v.sortBy);
+    setQuickDate(v.quickDate>=today?v.quickDate:'');
+  });
+  const offers=results.visible('offers',filteredOfferings);
+  const people=results.visible('providers',filteredProviders);
+  const cars=results.visible('cars',scopedCars);
   const hasActiveFilters = browse.count>0 || sortBy!=='featured' ||
     Boolean(q) ||
     teamFilter !== 'all' ||
@@ -918,8 +931,8 @@ export default function ServicesMarketplace({
       </button>}
 
       {policyNotice && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{policyChanged}</p>}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div className="lg:col-span-8 space-y-4">
+      <div className="space-y-8">
+        <div className="space-y-4">
           <>
           <div className="market-search relative text-xs">
             <Search className="w-3.5 h-3.5 text-[#8A929A] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1032,7 +1045,7 @@ export default function ServicesMarketplace({
           <MarketTree compact={selectedCategory!=='All'} scope="services" paths={paths} roots={primaryServices.filter(r=>paths.some(p=>p[0].id===r.id))} trail={browse.trail} choose={trail=>{
             browse.choose(trail);setCarCapacityFilter('all');
           }}/>
-          {selectedCategory==='flowers'&&!browse.count&&teamFilter==='all'&&billingFilter==='all'&&<BangGuide destinationId={destinationId} section="flowers" query={searchQuery}/>}
+          {selectedCategory==='flowers'&&!browse.count&&teamFilter==='all'&&billingFilter==='all'&&<BangGuide pager={results} destinationId={destinationId} section="flowers" query={searchQuery}/>}
           </>
           {localRows.length > 0 && (
             <p className="text-sm text-stone-700" role="status">
@@ -1043,15 +1056,16 @@ export default function ServicesMarketplace({
                     'No supplier listings match yet. Ask our team about the options below.')}
             </p>
           )}
-          <Picks service rows={[...filteredOfferings,...filteredProviders,...(showCarsSection?scopedCars:[])]} ids={browse.ids} reviews={reviews}/>
+          <Picks service rows={[...offers,...people,...(showCarsSection?cars:[])]} ids={browse.ids} reviews={reviews}/>
           <div className="flex flex-wrap gap-2"><button
             type="button"
             onClick={() => handleOpenEnquiry(t(`Подбор услуги · ${destinationName}`,`Service request · ${destinationName}`))}
-            className="lg:hidden px-4 py-2.5 bg-brand hover:bg-brand-hover text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+            className="px-4 py-2.5 bg-brand hover:bg-brand-hover text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
           >
             <Send className="w-3.5 h-3.5" />
-            <span>{t('Оставить заявку', 'Send Service Enquiry')}</span>
+            <span>{t('Оставить заявку', 'Send request')}</span>
           </button>
+          {!tickets.length&&isAuthenticated&&onGoToMyHub&&<button type="button" onClick={onGoToMyHub} className="min-h-11 text-sm text-brand px-3 underline">{t('Мои заказы','My orders')}</button>}
           {canPublish && (
           <button
             type="button"
@@ -1064,7 +1078,7 @@ export default function ServicesMarketplace({
           )}</div>
           <div className="space-y-4">
             {/* In-House 40+ Team & Vertical Property Care Offerings */}
-            {filteredOfferings.map((off) => {
+            {offers.map((off) => {
               const matchedVert = catalogVerticals.find((v) => v.id === off.verticalId);
               const subLabel =
                 lang === 'ru' ? OFFERING_SUBCATEGORY_RU[off.subcategory] || off.subcategory : off.subcategory;
@@ -1085,13 +1099,13 @@ export default function ServicesMarketplace({
                   <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
                     <span className="text-ochre font-semibold">{subLabel}</span>
                     <span aria-hidden="true">·</span>
-                    <InstantPriceConverter
+                    {publishedPrice(off.priceAmount) ? <InstantPriceConverter
                       usdAmount={off.priceAmount}
                       suffix={unitSuffix}
                       compact
                       tone="light"
                       priceClassName="font-mono font-bold tabular-nums text-ink text-xs"
-                    />
+                    /> : t('Цена по запросу','Price on request')}
                     <span aria-hidden="true">·</span>
                     <span>{off.durationLabel}</span>
                     {matchedVert && (
@@ -1139,16 +1153,17 @@ export default function ServicesMarketplace({
                   {paymentActions(off, pickText(lang, off.title, off.titleRu), unitSuffix)}
                   <button
                     type="button"
-                    onClick={() => handleOpenEnquiry(off.title, off.id, off.ownerId, off.partnerId)}
+                    onClick={() => handleOpenEnquiry(pickText(lang,off.title,off.titleRu), off.id, off.ownerId, off.partnerId)}
                     className="flex-1 min-h-11 px-4 py-2 bg-mist border border-line hover:border-brand text-ink hover:text-brand font-medium text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
                   >
-                    {t('Уточнить', 'Enquire')}
+                    {t('Уточнить условия', 'Check terms')}
                   </button>
                 </div>
               </div>
               );
             })}
 
+            {results.more('offers',filteredOfferings.length)}
             {showCarsSection && scopedCars.length > 0 && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
@@ -1163,7 +1178,7 @@ export default function ServicesMarketplace({
                   </span>
                 </div>
                 <div className="grid grid-cols-1 gap-4">
-                  {scopedCars.map((car) => (
+                  {cars.map((car) => (
                     <div
                       key={car.id} data-layout="vehicle" data-offer-card="" id={'fleet-'+car.id} tabIndex={-1}
                       className="bg-white border border-line rounded-2xl overflow-hidden hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] flex flex-col justify-between group"
@@ -1182,25 +1197,26 @@ export default function ServicesMarketplace({
                         </h3>
                         <p className="text-xs text-muted line-clamp-2">{car.specs || car.description}</p>
                         <div className="flex items-center justify-between pt-2 border-t border-ink/[0.06]">
-                          <InstantPriceConverter
+                          {publishedPrice(car.pricePerDay) ? <InstantPriceConverter
                             usdAmount={car.pricePerDay}
                             suffix={t('/ сут', '/ day')}
                             compact
                             tone="light"
                             priceClassName="font-mono font-bold text-ink text-sm"
-                          />
+                          /> : t('Цена по запросу','Price on request')}
                           <button
                             type="button"
-                            onClick={() => handleOpenCarBooking(car)}
+                            onClick={() => publishedPrice(car.pricePerDay)?handleOpenCarBooking(car):handleOpenEnquiry(car.title,car.id,car.ownerId)}
                             className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl cursor-pointer transition-colors"
                           >
-                            {t('Забронировать автомобиль', 'Book Vehicle')}
+                            {publishedPrice(car.pricePerDay)?t('Оформить аренду', 'Book rental'):t('Уточнить условия','Check terms')}
                           </button>
                         </div>
                       </div>
                     </div>
                   ))}
                 </div>
+                {results.more('cars',scopedCars.length)}
               </div>
             )}
 
@@ -1240,7 +1256,7 @@ export default function ServicesMarketplace({
 
               </div>
             ) : (
-              filteredProviders.map((provider) => {
+              people.map((provider) => {
                 const unitSuffix = provider.priceRate?.match(/\/[^0-9$]+$/)?.[0] || t('/ услуга', '/ service');
                 const provReviews = reviews.filter((r) => r.targetType === 'service' && r.targetId === provider.id);
                 const avgReview =
@@ -1263,13 +1279,13 @@ export default function ServicesMarketplace({
                         {label(servicePath(provider)[2],lang)}
                       </span>
                       <span aria-hidden="true">·</span>
-                      <InstantPriceConverter
+                      {publishedPrice(provider.priceAmount) ? <InstantPriceConverter
                         usdAmount={provider.priceAmount}
                         suffix={unitSuffix}
                         compact
                         tone="light"
                         priceClassName="font-mono font-bold tabular-nums text-ink text-xs"
-                      />
+                      /> : t('Цена по запросу','Price on request')}
                       <span aria-hidden="true">·</span>
                       <span className="tabular-nums text-ink font-medium">
                         {avgReview === null ? t('Пока нет отзывов', 'No reviews yet') : (
@@ -1322,10 +1338,10 @@ export default function ServicesMarketplace({
                       unitSuffix)}
                     <button
                       type="button"
-                      onClick={() => handleOpenEnquiry(provider.name, provider.id, provider.ownerId, provider.partnerId)}
+                      onClick={() => handleOpenEnquiry(pickText(lang,provider.name,provider.nameRu), provider.id, provider.ownerId, provider.partnerId)}
                       className="flex-1 min-h-11 px-4 py-2 bg-mist border border-line hover:border-brand text-ink hover:text-brand font-medium text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
                     >
-                      {t('Уточнить', 'Enquire')}
+                      {t('Уточнить условия', 'Check terms')}
                     </button>
                   </div>
                 </div>
@@ -1333,13 +1349,15 @@ export default function ServicesMarketplace({
               })
             )}
           </div>
-          <PhuketServiceCards rows={localRows} ask={handleOpenEnquiry} ids={browse.ids} toggle={browse.toggle}/>
+          {results.more('providers',filteredProviders.length)}
+          <PhuketServiceCards rows={results.visible('local',localRows)} total={localRows.length} ask={handleOpenEnquiry} ids={browse.ids} toggle={browse.toggle}/>
+          {results.more('local',localRows.length)}
         </div>
 
-        {/* RIGHT: Direct Concierge Routing & Active Tickets */}
-        <div className="lg:col-span-4 space-y-5">
+        {/* Assistance and existing orders */}
+        <div className="grid gap-4 items-start">
           {/* Direct Concierge Desk Card */}
-          <div className="bg-white border border-[#C89B3C]/35 p-5 rounded-2xl space-y-3.5 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
+          <div className="grid gap-4 md:grid-cols-[1fr_auto_auto] items-center bg-mist border border-line p-5 rounded-2xl">
             <div>
               <span className="text-[11px] font-semibold text-ochre uppercase tracking-wider">
                 {t('Консьерж', 'Direct Concierge Desk')}
@@ -1360,7 +1378,7 @@ export default function ServicesMarketplace({
               className="w-full py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
               <Send className="w-3.5 h-3.5" />
-              <span>{t('Оставить заявку', 'Submit Service Enquiry')}</span>
+              <span>{t('Оставить заявку', 'Send request')}</span>
             </button>
             <div className="grid grid-cols-1 gap-2 pt-1 text-xs">
               <a
@@ -1384,7 +1402,7 @@ export default function ServicesMarketplace({
             </div>
           </div>
 
-          <div className="bg-white border border-line p-6 rounded-2xl space-y-5 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
+          {tickets.length>0 && <div className="bg-white border border-line p-6 rounded-2xl space-y-5">
             <div>
               <h3 className="text-card text-ink">
                 {t('Мои заказы', 'My service orders')}
@@ -1408,21 +1426,7 @@ export default function ServicesMarketplace({
             </div>
 
             <div className="space-y-3">
-              {tickets.length === 0 ? (
-                <div className="text-center p-8 border border-dashed border-ink/[0.14] bg-mist/70 rounded-xl text-muted">
-                  <Clock className="w-7 h-7 mx-auto text-[#8A929A] mb-2" />
-                  <p className="text-xs font-medium text-ink">
-                    {t('Активных заказов пока нет', 'No active service orders')}
-                  </p>
-                  <p className="text-xs text-muted mt-1">
-                    {t(
-                      'Выберите услугу и отправьте заявку на удобную дату.',
-                      'Select a service and request a preferred date.'
-                    )}
-                  </p>
-                </div>
-              ) : (
-                tickets.map((ticket) => {
+              {tickets.map((ticket) => {
                   const isCompleted = ticket.status === 'completed';
                   return (
                     <div
@@ -1485,10 +1489,9 @@ export default function ServicesMarketplace({
                       ))}
                     </div>
                   );
-                })
-              )}
+                })}
             </div>
-          </div>
+          </div>}
         </div>
       </div>
 

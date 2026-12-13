@@ -1,3 +1,4 @@
+import {publishedPrice} from '../domain/catalogPresentation';
 import './storefront.css';
 import {AccountShelf} from './AccountShelf';
 import {useContext} from 'react';
@@ -41,7 +42,7 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
   useEffect(()=>{if(near&&!areas.includes(near))setNear('')},[areas,near]);
   function matches(row:Listing,path:Path){
     return under(path,trail) && (!only||ids.includes(keyOf(row))) && (!near||near===row.area?.trim()) &&
-      (!limit||price(row)*rate<=Number(limit)+1e-8) && (!service||!date||(locks?.date===date && !!locks.busy && !locks.busy.has(inventoryResourceId(row.id))));
+      (!limit||(publishedPrice(price(row))&&price(row)*rate<=Number(limit)+1e-8)) && (!service||!date||(locks?.date===date && !!locks.busy && !locks.busy.has(inventoryResourceId(row.id))));
   }
   function reset(){choose([]);setNear('');setLimit('');filter(false);show('');setDate('')}
   const count=[near,limit,only,trail.length,service&&date].filter(Boolean).length;
@@ -77,7 +78,12 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
     return <button type="button" className="min-h-11 min-w-11 inline-grid place-items-center text-teal-900 self-end" aria-pressed={active}
       aria-label={t('В избранное','Save')+' · '+('name' in row?row.name:row.title)} onClick={()=>toggle(key)}><Heart size={19} fill={active?'currentColor':'none'}/></button>
   }
-  return {maxTHB:limit?Number(limit)*ratesPerUsd.THB/rate:undefined,toggle,near,setNear,matches,trail,choose,count,quick,options,header,heart,reset,ids,only};
+  const criteria={trail,near,only,limit,currency};
+  function restore(value:typeof criteria){
+    choose(value.trail);setNear(value.near);filter(value.only);
+    setLimit(currency===value.currency?value.limit:'');
+  }
+  return {criteria,restore,maxTHB:limit?Number(limit)*ratesPerUsd.THB/rate:undefined,toggle,near,setNear,matches,trail,choose,count,quick,options,header,heart,reset,ids,only};
 }
 
 export function Picks({rows,reviews,ids,service=false}:{rows:Listing[];reviews:ReviewRecord[];ids:string[];service?:boolean}){
@@ -100,7 +106,7 @@ export function Picks({rows,reviews,ids,service=false}:{rows:Listing[];reviews:R
     return <section><h2 className="font-semibold text-lg">{title}</h2><p className="text-xs text-slate-600">{reason}</p>
       <div className="mt-2 flex gap-2 overflow-x-auto">{list.map(r=><button key={keyOf(r)} type="button" className="min-w-40 max-w-56 shrink-0 rounded-xl border bg-white p-3 text-left text-sm" onClick={()=>{
         const card=document.getElementById(keyOf(r));card?.focus();card?.scrollIntoView({block:'center'});
-      }}>{'name' in r?(lang==='ru'&&r.nameRu||r.name):(lang==='ru'&&r.titleRu||r.title)}<strong className="block text-teal-900">{formatPrice(price(r))} →</strong></button>)}</div>
+      }}>{'name' in r?(lang==='ru'&&r.nameRu||r.name):(lang==='ru'&&r.titleRu||r.title)}<strong className="block text-teal-900">{publishedPrice(price(r))?formatPrice(price(r)):t('Цена по запросу','Price on request')} →</strong></button>)}</div>
     </section>
   }
   return <>{section(t('Популярные предложения','Popular listings'),t('По количеству заказов, за которые оставили отзыв','By reviewed orders'),popular)}
@@ -109,7 +115,7 @@ export function Picks({rows,reviews,ids,service=false}:{rows:Listing[];reviews:R
 import {useLanguage} from '../i18n';
 import {type Path,label,services,formats,under} from '../domain/marketTree';
 
-export function MarketTree({compact=false,paths,trail,choose,roots=primaryServices,scope='services'}:{compact?:boolean;scope?:'services'|'experiences';roots?:Branch[];paths:Path[];trail:string[];choose:(value:string[])=>void}){
+export function MarketTree({compact=false,paths,trail,choose,roots=primaryServices,scope='services'}:{compact?:boolean;scope?:'services'|'experiences';roots?:Branch[];paths:(Path|[Branch,Branch])[];trail:string[];choose:(value:string[])=>void}){
   const {lang,t}=useLanguage();
   const shelf=useShelf();
   const [expanded,expand]=useState(false);
@@ -117,18 +123,18 @@ export function MarketTree({compact=false,paths,trail,choose,roots=primaryServic
   return <nav aria-label={t('Каталог предложений','Browse listings')} className="space-y-3">
     {names.slice(0,trail.length+1).map((name,i)=>{
       const prefix=trail.slice(0,i);
-      const rows=paths.filter(p=>under(p,prefix));
+      const rows=paths.filter(p=>prefix.every((id,j)=>p[j]?.id===id));
       const nodes=new Map<string,Branch>();
       if(!i)for(const n of roots)if(rows.some(p=>p[0].id===n.id))nodes.set(n.id,n);
-      for(const p of rows)nodes.set(p[i].id,p[i]);
+      for(const p of rows){const node=p[i];if(node)nodes.set(node.id,node)}
       const limit=scope==="services"?9:6;
       const visible=[...nodes.values()].sort((a,b)=>(shelf.find(scope,i,a)?.rank??50)-(shelf.find(scope,i,b)?.rank??50)).filter((n,index)=>i||expanded||index<limit||n.id===trail[i]);
-      if(!nodes.size||(compact&&!i&&nodes.size===1&&!trail.length&&rows.every(p=>p[1].id===rows[0][1].id&&p[2].id===rows[0][2].id)))return null;
+      if(!nodes.size||(compact&&!i&&nodes.size===1&&!trail.length&&rows.every(p=>p[1].id===rows[0][1].id&&p[2]?.id===rows[0][2]?.id)))return null;
       return <div key={i} role="group" aria-label={name}>
-        <div className="flex items-center justify-between text-sm font-semibold mb-2">{i?name:scope==='services'?t('Категории услуг','Service categories'):t('Категории','Categories')}
+        <div className="flex items-center justify-between text-sm font-semibold mb-2">{i?name:scope==='services'?t('Категории услуг','Service categories'):t('Категории впечатлений','Experience categories')}
         {!i&&nodes.size>limit&&<button className="min-h-11 text-sm font-semibold text-teal-900" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?t('Свернуть','Show less'):t('Все категории','All categories')}</button>}
           {trail[i]&&<button className="min-h-11 text-teal-900 underline" onClick={()=>choose(prefix)}>{t('Все','All')}</button>}</div>
-        <div className={i||compact?'flex flex-wrap gap-2':'market-photos grid grid-cols-3 gap-2 '+(scope==='services'?'md:grid-cols-5':'sm:grid-cols-6')}>
+        <div className={i||compact?'flex flex-wrap gap-2':'market-photos grid grid-cols-3 gap-2 '+(visible.length===5?'market-five':'')}>
           {visible.map(n=>{
             const active=trail[i]===n.id;
             const caption=shelf.find(scope,i,n);
@@ -136,7 +142,7 @@ export function MarketTree({compact=false,paths,trail,choose,roots=primaryServic
               onClick={()=>choose(active?prefix:[...prefix,n.id])}
               className={'min-h-11 min-w-0 break-words rounded-2xl border p-1.5 pb-2 text-xs font-semibold transition-colors sm:text-sm focus-visible:outline-offset-2 '+(active?'border-teal-900 bg-teal-900 text-white':'bg-white border-stone-200 text-slate-800 hover:border-teal-700')}>
               <CategoryArt small={!!i||compact} id={caption?.art||(i?photoFor(n.id,trail[0]):n.id)}/>
-              <span className="px-1">{caption?(lang==='ru'?caption.ru:caption.en):!i&&lang==='ru'?(({home:'Уборка',cars:'Авто',law:'Юристы'} as Record<string,string>)[n.id]||n.ru):label(n,lang)}</span>
+              <span className="px-1">{caption?(lang==='ru'?caption.ru:caption.en):!i&&lang==='ru'?(({home:'Уборка и быт',cars:'Авто',law:'Юристы'} as Record<string,string>)[n.id]||n.ru):label(n,lang)}</span>
             </button>
           })}
         </div>

@@ -46,6 +46,7 @@ try {
     await login(email);
     await open('services');
     const cards = p.locator('[data-service-reference]');
+    await p.getByRole('button',{name:/Показать ещё.*Осталось/}).last().tap();
     for (let n = 0; n < 4; n++)
       await cards.nth(n).locator('button[aria-pressed]').first().tap();
     await p.getByLabel('Открыть план поездки', { exact: true }).first().tap();

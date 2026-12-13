@@ -1,3 +1,4 @@
+import {withPreviewMedia} from './assets/media';
 import { savedCancellation } from './domain/savedCancellation';
 import {CatalogState} from './domain/catalogState';
 import {TripRequest} from './components/TripRequest';
@@ -420,6 +421,13 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const [showQuiz, setShowQuiz] = useState(false);
   const [showSosModal, setShowSosModal] = useState(false);
   const [retryingCatalog, setRetryingCatalog] = useState(false);
+  const [online,setOnline]=useState(()=>navigator.onLine);
+  useEffect(()=>{
+    const update=()=>setOnline(navigator.onLine);
+    window.addEventListener('online',update);
+    window.addEventListener('offline',update);
+    return ()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update)};
+  },[]);
   const [catalogError, setCatalogError] = useState(false);
   const [dbLoading, setDbLoading] = useState(true);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
@@ -592,13 +600,13 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           // An empty live collection is a valid result, including after unpublishing.
           const demo = preview && !seeded;
           const fill = <T,>(rows: T[], sample: () => T[]) => demo && !rows.length ? sample() : rows;
-          setStays(hideMigrated(fill(homes, () => buildSeedStays('catalog_preview')), projects, 'stay'));
+          setStays(hideMigrated(fill(homes, () => buildSeedStays('catalog_preview').map(withPreviewMedia)), projects, 'stay'));
           setServiceProviders(fill(providers, () => buildSeedProviders('catalog_preview')));
-          setInvestmentProperties(hideMigrated(fill(investments, () => buildSeedInvestments('catalog_preview')), projects, 'investment'));
-          setCharters(fill(fleet, () => buildSeedCharters('catalog_preview')));
-          setPropertyComplexes(fill(projects, () => buildSeedProperties('catalog_preview')));
+          setInvestmentProperties(hideMigrated(fill(investments, () => buildSeedInvestments('catalog_preview').map(withPreviewMedia)), projects, 'investment'));
+          setCharters(fill(fleet, () => buildSeedCharters('catalog_preview').map(withPreviewMedia)));
+          setPropertyComplexes(fill(projects, () => buildSeedProperties('catalog_preview').map(withPreviewMedia)));
           setCatalogVerticals(fill(verticals, buildSeedCatalogVerticals));
-          setCatalogOfferings(fill(offerings, () => buildSeedCatalogOfferings('catalog_preview')));
+          setCatalogOfferings(fill(offerings, () => buildSeedCatalogOfferings('catalog_preview').map(withPreviewMedia)));
           setStaffRoster(fill(staff, buildSeedStaffRoster));
           setPromotions(fill(promos, buildSeedPromotions));
           setFleetNeedsSync(preview && seeded && (!fleet.length || !projects.length || !verticals.length || !staff.length));
@@ -719,13 +727,13 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
         setDestinations(SEED_DESTINATIONS);
         setRegistries(registries);
         syncCanonicalCurrencies(registries.currencies);
-        setStays(buildSeedStays('catalog_preview'));
+        setStays(buildSeedStays('catalog_preview').map(withPreviewMedia));
         setServiceProviders(buildSeedProviders('catalog_preview'));
-        setInvestmentProperties(buildSeedInvestments('catalog_preview'));
-        setCharters(buildSeedCharters('catalog_preview'));
-        setPropertyComplexes(buildSeedProperties('catalog_preview'));
+        setInvestmentProperties(buildSeedInvestments('catalog_preview').map(withPreviewMedia));
+        setCharters(buildSeedCharters('catalog_preview').map(withPreviewMedia));
+        setPropertyComplexes(buildSeedProperties('catalog_preview').map(withPreviewMedia));
         setCatalogVerticals(buildSeedCatalogVerticals());
-        setCatalogOfferings(buildSeedCatalogOfferings('catalog_preview'));
+        setCatalogOfferings(buildSeedCatalogOfferings('catalog_preview').map(withPreviewMedia));
         setStaffRoster(buildSeedStaffRoster());
         setPromotions(buildSeedPromotions());
         setReviews([]);
@@ -2088,13 +2096,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const emptyMarket = !hasDirectory && (activeTab === 'services' || activeTab === 'experiences' ||
     activeTab === 'investments' || activeTab === 'stays') && marketplaceStats[activeTab].count === 0;
   const catalogNotice = preview ? (
-    <p role="status" className="py-1 text-xs text-center">{t('Демонстрационный каталог', 'Demo catalog')}</p>
+    <p role="status" className="py-1 text-xs text-center">{t('Демокаталог · Фото для примера', 'Demo catalog · Illustrative photos')}</p>
   ) : retryingCatalog ? (
     <p role="status" className="p-3 text-center">{t('Восстанавливаем соединение…', 'Reconnecting…')}</p>
   ) : catalogError ? (
-    <div role="alert" className="p-3 text-center">
-      {t('Каталог временно недоступен.', 'Catalog temporarily unavailable.')}
-      <button className="ml-3 underline" onClick={() => void loadWorkspaceData(firebaseUser, activeDestinationId, true)}>
+    <div role="alert" className="mb-4 rounded-2xl bg-red-50 p-4 text-sm text-red-900">
+      <strong>{t('Каталог временно недоступен.', 'Catalog temporarily unavailable.')}</strong>
+      <p>{t('Проверьте подключение или повторите запрос через несколько секунд.', 'Check your connection or retry in a few seconds.')}</p>
+      <button className="min-h-11 font-semibold underline" onClick={() => void loadWorkspaceData(firebaseUser, activeDestinationId, true)}>
         {t('Повторить', 'Retry')}
       </button>
     </div>
@@ -2137,8 +2146,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-white text-[#172321] font-sans flex flex-col overflow-x-clip">
         {/* SINGLE UNIFIED STICKY HEADER (3-Zone Contract with Structured Submenus) */}
-        <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xl border-b border-line">
-          <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 sm:h-[72px] flex items-center justify-between gap-1 sm:gap-6">
+        <header className="sticky top-0 z-40 bg-white border-b border-line">
+          <div className="max-w-[1360px] mx-auto px-4 sm:px-8 h-14 sm:h-[72px] flex items-center justify-between gap-1 sm:gap-6">
             {/* Zone 1: Clean single-line brand wordmark */}
             <button
               type="button"
@@ -2676,7 +2685,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
           {/* Mobile compact nav row */}
           <nav
-            className={(activeTab==="home"||activeTab==="stays")?"hidden":"grid lg:hidden grid-cols-3 gap-1 px-2 pb-1 border-t border-ink/[0.06]"}
+            className={(activeTab==="home"||activeHub)?"hidden":"grid lg:hidden grid-cols-3 gap-1 px-2 pb-1 border-t border-ink/[0.06]"}
             aria-label={t('Мобильная навигация', 'Mobile navigation')}
           >
             {primaryNavItems.map((item) => {
@@ -2803,7 +2812,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             const link = guideLinks[id];
             return link && market.projects.some(p=>p.id===link.propertyId) ? link : undefined;
           },
-          openProject: pid => {setActiveTab('stays');setRealEstateView('projects');setActiveProjectId(pid);window.scrollTo(0,0);}}}><ShelfProvider><BrowseContext.Provider value={{region:activeDestinationId,open:openMarket}}><main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 py-3 md:py-9 w-full">
+          openProject: pid => {setActiveTab('stays');setRealEstateView('projects');setActiveProjectId(pid);window.scrollTo(0,0);}}}><ShelfProvider><BrowseContext.Provider value={{region:activeDestinationId,open:openMarket}}><main className="flex-1 max-w-[1360px] mx-auto px-4 sm:px-8 pb-6 w-full" style={{paddingTop:activeHub||activeTab==="home"?0:24}}>
+          {!online && (activeHub||activeTab==='home') && <div role="status" className="my-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-950">
+            <strong>{t('Нет подключения к интернету','No internet connection')}</strong>
+            <p>{t('Цены и доступность могут измениться. Перед заказом восстановите соединение.', 'Prices and availability may change. Reconnect before placing an order.')}</p>
+          </div>}
           {shelf.warning && (activeTab==="crm-profile" || activeTab==="stays") && <p role="alert">{t("Не удалось сохранить избранное. Проверьте подключение и обновите страницу.","Could not save favorites. Check your connection and reload.")}</p>}
           {activeDestinationId==='phuket' && reading &&
             <Suspense fallback={<p>Загружаем гиды…</p>}>
@@ -2816,14 +2829,21 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             </Suspense>}
           {(activeTab==='services'||activeTab==='experiences')&&demo&&<a className="block w-fit mb-3 text-sm text-teal-900 underline py-2" href={'?tab='+activeTab+'&lang='+lang+(demo?'':'&demo=1')}>{t('Вернуться к предложениям поставщиков','Return to supplier offers')}</a>}
            {['stays','services','experiences','investments','situations','transport','mobility','home'].includes(activeTab)&&(
-            <aside aria-label={t('Связь с командой','Contact the team')} className="mb-3 flex flex-wrap items-center justify-between gap-x-1 sm:gap-x-3 rounded-xl bg-[#EAF5F2] px-2 sm:px-4 text-xs sm:text-sm text-[#075E59]">
+            <aside aria-label={t('Связь с командой','Contact the team')} className="flex flex-wrap items-center justify-between sm:justify-end gap-x-1 sm:gap-x-4 text-xs sm:text-sm text-[#075E59] mb-1">
+              {activeHub&&!demo&&<details key={activeTab} className="relative mr-auto">
+                <summary className="cursor-pointer min-h-11 content-center font-semibold">{t('Разделы','Categories')}</summary>
+                <div className="absolute z-30 top-full left-0 bg-white p-2 shadow-xl rounded-2xl border border-line w-64 max-h-[55vh] overflow-y-auto"
+                  onClick={event=>{if ((event.target as HTMLElement).closest('button')) event.currentTarget.closest('details')?.removeAttribute('open')}}>
+                  <NicheLinks menu hub={activeHub.id} active={currentNiche?.[1]} open={openMarket}/>
+                </div>
+              </details>}
               {activeDestinationId==='phuket'&&<button type="button" className="min-h-11 font-semibold px-2" onClick={()=>openGuide('all')}>{t('Гиды по Пхукету','Phuket guides · RU')}</button>}
               <button type="button" className="font-bold min-h-11 px-2 text-[#AA3524]"  onClick={()=>setShowSosModal(true)}>SOS</button>
-              <a className="inline-flex items-center gap-2 min-h-11 font-medium" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)} target="_blank" rel="noopener noreferrer"><MessageCircle size={17}/>{t('Написать нам','Contact us')}</a>
+              <a className="inline-flex items-center justify-center gap-2 min-w-11 min-h-11 font-medium" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18}/><span className="sr-only sm:not-sr-only">{t('Написать нам','Contact us')}</span></a>
               <button type="button" className="hidden sm:block min-h-11 underline underline-offset-4" onClick={()=>{setActiveTab('situations');setSituationCategoryFilter('emergency_24_7');window.scrollTo(0,0)}}>{t('Особые ситуации','Special assistance')} →</button>
             </aside>
           )}
-          {activeHub&&!demo&&<NicheLinks hub={activeHub.id} active={currentNiche?.[1]} open={openMarket}/>}
+
           {/* Onboarding Wizard Modal */}
           <AnimatePresence>
             {showQuiz && (
@@ -2884,14 +2904,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               <button className="ml-3 underline" onClick={() => setQueueRetry(n => n + 1)}>
                 {t('Обновить', 'Refresh')}
               </button>
-            </div>
-          )}
-          {!canPublish && activeTab==='investments' && (
-            <div className="flex justify-end mb-2">
-              <a className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-900 underline underline-offset-4"
-                href={`/?tab=become-partner&lang=${lang}&dest=${encodeURIComponent(activeDestinationId)}&track=${'property_owner'}`}>
-                {t('Разместить предложение','List your offer')}
-              </a>
             </div>
           )}
           {!['home','services','experiences'].includes(activeTab) && catalogNotice}
@@ -2971,10 +2983,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         }}
                       />
 
-                      <MarketplaceGrid open={openMarket} concierge={()=>openSituation('all')}/>
+                      <MarketplaceGrid open={openMarket} concierge={()=>openSituation('all')}>
                       <Suggestions items={shelf.items} services={market.services} tours={market.tours}
                         search={(marketMode,query)=>routeHeroSearch({marketMode,query,checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()})}/>
                       {activeDestinationId==='phuket'&&<Discover home initial={shelf.items.experiences.length?'dining':shelf.items.services.length?'flowers':'homes'}/>}
+                      </MarketplaceGrid>
                       {catalogNotice}
                       {activeDestinationId==='phuket' && <DestinationDiscovery
                         projects={market.projects}
@@ -3233,6 +3246,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     }}
                     externalSearchQuery={heroBuySearch}
                   />
+          {!canPublish && activeTab==='investments' && (
+            <div className="flex justify-center mt-5">
+              <a className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-900 underline underline-offset-4"
+                href={`/?tab=become-partner&lang=${lang}&dest=${encodeURIComponent(activeDestinationId)}&track=${'property_owner'}`}>
+                {t('Разместить предложение','List your offer')}
+              </a>
+            </div>
+          )}
                 </motion.div>
               )}
 
@@ -3452,7 +3473,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               activeTab === 'services' ||
               activeTab === 'situations' ||
               activeTab === 'investments') && (
-              <GeoKnowledgeSection destination={activeDestination} />
+              <details className="my-6 border-y border-line">
+                <summary className="cursor-pointer py-4 font-semibold">{t('Жильё, визы и местные правила','Housing, visas and local rules')} · {activeDestinationName}</summary>
+                <GeoKnowledgeSection destination={activeDestination} />
+              </details>
             )}
           </div>
           {!demo&&(activeTab==='services'||activeTab==='experiences')&&<a className="block w-fit my-4 text-sm text-teal-900 underline py-3" href={'?tab='+activeTab+'&lang='+lang+'&demo=1'}>{t('Посмотреть демокаталог','Explore demo catalog')}</a>}

@@ -36,3 +36,14 @@
   [data-guide=dining] h3 { font-size:24px }
   [data-guide=dining] button.group p { -webkit-line-clamp:6 }
 }
+/* Five equal tiles, with the final pair centered on the same grid. */
+.market-photos.market-five { grid-template-columns:repeat(6,minmax(0,1fr)) }
+.market-five > button { grid-column:span 2 }
+.market-five > button:nth-child(4) { grid-column:2/span 2 }
+.market-photos > button > span:last-child { padding:3px 8px; overflow-wrap:anywhere }
+@media(min-width:640px) {
+  .market-photos { gap:14px }
+  .market-photos > button { font-size:15px; font-weight:600 }
+  .market-photos > button > span:first-child { aspect-ratio: 2.6 }
+  .market-photos > button > span:last-child { padding:6px 14px }
+}

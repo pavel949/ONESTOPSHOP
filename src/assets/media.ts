@@ -74,10 +74,10 @@ const LISTING_MEDIA_MAP: Record<string, string> = {
   ch_car_cm_1: charterCarSuv,
   off_sea_catamaran_phuket: experienceSeaCatamaran,
   off_sea_yacht_phuket: charterYachtPhuket,
-  off_show_carnival_phuket: resortHotelPhuket,
+  off_show_carnival_phuket: '/demo/c09.webp',
   off_food_chef_phuket: experienceWellnessCulinary,
   off_wellness_villa_phuket: experienceWellnessCulinary,
-  off_nature_golf_phuket: heroPhuketVilla,
+  off_nature_golf_phuket: '/demo/c13.webp',
   off_sea_bali_penida: experienceSeaCatamaran,
   off_wellness_ubud: experienceWellnessCulinary,
 };
@@ -181,4 +181,13 @@ export function resolvePropertyGallery(
     unique.push(pool[unique.length % pool.length]);
   }
   return unique;
+}
+
+// Resolve only explicit bundled references on sample rows. Never substitute a generic photo for live inventory.
+export function withPreviewMedia<T extends {id: string; image?: string}>(row: T): T {
+  if (!row.image?.startsWith('local://')) return row;
+  if (row.id === 'off_care_clean_phuket') return {...row, image: '/demo/c03.webp'};
+  if (row.id === 'off_care_repair_phuket') return {...row, image: '/demo/c05.webp'};
+  const id = row.image.slice(8);
+  return Object.hasOwn(LISTING_MEDIA_MAP, id) ? {...row, image: LISTING_MEDIA_MAP[id]} : row;
 }

@@ -19,6 +19,30 @@ try {
       await p.locator('main').waitFor();
       await p.locator('main header h1').first().waitFor();
 
+      if(state==='empty'&&['services','experiences'].includes(tab)){
+        const cards=p.locator(tab==='services'?'[data-service-reference]':'[data-trip]');
+        await cards.first().waitFor();
+        assert.equal(await cards.count(),3);
+        const order=await p.locator('.market-search,.market-quick,.market-photos').evaluateAll(nodes=>nodes.map(n=>[...n.classList].find(c=>c.startsWith('market-'))));
+        assert.deepEqual(order,['market-search','market-quick','market-photos']);
+        const total=tab==='services'?28:11;
+        const more=p.getByRole('button',{name:/Показать ещё.*Осталось/}).last();
+        for(let count=3;count<total;count+=6){
+          await more.tap();
+          await cards.nth(count).waitFor();
+          assert.equal(await cards.count(),Math.min(total,count+6));
+        }
+        assert.equal(await more.count(),0);
+        await cards.nth(8).scrollIntoViewIfNeeded();
+        const position=await p.evaluate(()=>window.scrollY);
+        await p.getByRole('button',{name:'OneStopShop',exact:true}).first().tap();
+        await cards.first().waitFor({state:'hidden'});
+        await p.goBack();
+        await cards.nth(8).waitFor();
+        await p.waitForFunction(y=>Math.abs(window.scrollY-y)<35,position);
+        assert.equal(await cards.count(),total);
+        console.log('PASS progressive results and return',tab);
+      }
       if(state==='empty'){
         // Phuket has a public enquiry directory even when there are no suppliers.
         if(tab==='services'){
@@ -39,7 +63,7 @@ try {
           if(tab==='experiences'){
             const trip=p.locator('[data-trip-directory]');
             await trip.getByRole('heading',{name:/Впечатления на Пхукете/}).waitFor();
-            assert.equal(await trip.locator('[data-trip]').count(),8);
+            assert.ok(await trip.locator('[data-trip]').count()>8);
             assert.equal(await trip.getByRole('button',{name:/Оплатить|Забронировать/}).count(),0);
           }
         }
@@ -75,7 +99,7 @@ try {
           await tap(/Юридическая помощь/);
           await tap(/Консультация юриста/);
         }else{
-          assert.equal(await tree.getByRole('button',{name:/Все категории/}).count(),0);
+          await tree.getByRole('button',{name:/Все категории/}).waitFor();
           await tap(/QA Tours/);
           await tap(/Kayak/);
           await tap(/Программа/);

@@ -7,7 +7,7 @@ import ResidenceLanding,{useResidence} from './ResidenceLanding';
 import {ArrivalTerms} from './ArrivalTerms';
 import {Discover} from './Discover';
 import {SearchAssistance} from './SearchAssistance';
-import ProjectInteractiveMap from './ProjectInteractiveMap';
+import RentalResultsMap from './RentalResultsMap';
 import {useRentalInventory} from './useRentalInventory';
 import {rentalProblem} from '../domain/rentalGuard';
 import RentalCheckout from './RentalCheckout';
@@ -1228,7 +1228,7 @@ export default function RealEstateHub({
 
   return (
     <section
-      className="space-y-3 text-[#172321]"
+      className="space-y-2 sm:space-y-3 text-[#172321]"
       aria-label={t('Каталог недвижимости', 'Real Estate Marketplace')}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1237,7 +1237,7 @@ export default function RealEstateHub({
         </h1>
         <button type="button" className="min-h-11 px-3 rounded-xl text-[#075E59] bg-[#EAF5F2] text-sm font-semibold"
           onClick={()=>{setCurrentProjectId(null);setCurrentHubView(currentHubView==='projects'?'listings':'projects')}}>
-          {currentHubView==='projects'?t('Объявления','Listings'):t('Комплексы и карта','Projects & map')}
+          {currentHubView==='projects'?t('Объявления','Listings'):t('Комплексы','Projects')}
         </button>
         {canPublish && (
           <button
@@ -1262,7 +1262,7 @@ export default function RealEstateHub({
         {(['all','rent_short','rent_long','buy'] as const).map((id,i)=>(
           <button type="button" key={id} aria-pressed={marketMode===id}
             onClick={()=>{setMarketMode(id);onModeChange?.(id);setCategoryTab('all');setMaxMonthlyBudget(0);setOwnershipFilter('all');setInstantBookOnly(false)}}
-            className="flex-1 min-h-11 rounded-lg text-[#596966] aria-pressed:bg-white aria-pressed:shadow-sm aria-pressed:text-[#075E59]">
+            className="flex-1 min-h-10 rounded-lg text-[#596966] aria-pressed:bg-white aria-pressed:shadow-sm aria-pressed:text-[#075E59]">
             {t(['Все','Посуточно','Помесячно','Купить'][i],['All','Nightly','Monthly','Buy'][i])}
           </button>))}
       </div>}
@@ -1347,21 +1347,21 @@ export default function RealEstateHub({
         })}
       </div></div>}
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           {/* Inline District / Keyword Filter */}
-          <div className="flex-1 min-w-[220px] flex items-center gap-2 px-3 py-2 rounded-xl bg-[#F7F8F6] border border-line focus-within:border-[#075E59] transition-colors">
+          <div className="flex-1 min-w-0 min-h-11 flex items-center gap-2 px-3 py-2 rounded-xl bg-[#F7F8F6] border border-line focus-within:border-[#075E59] transition-colors">
             <Search className="w-3.5 h-3.5 text-[#075E59] shrink-0" strokeWidth={1.75} />
             <input
               id="re-search-where"
               type="text"
               aria-label={t('Поиск по району или номеру объекта', 'Filter by district or property ID')}
               placeholder={t(
-                'Район, название или номер объекта',
-                'Filter by district, villa, pool or ID (Bangtao, OSA-PKT)...'
+                'Район или код',
+                'Area or ID'
               )}
               value={searchArea}
               onChange={(e) => setSearchArea(e.target.value)}
-              className="w-full bg-transparent text-xs text-ink placeholder-[#8A929A] outline-none"
+              className="min-w-0 w-full bg-transparent text-base sm:text-sm text-ink placeholder-[#8A929A] outline-none"
             />
             {searchArea && (
               <button
@@ -1374,25 +1374,6 @@ export default function RealEstateHub({
               </button>
             )}
           </div>
-
-          {/* Keep the active criteria visible even when the home search is unmounted. */}
-          <button
-            type="button"
-            onClick={() => setEditingStay(open => !open)}
-            aria-expanded={editingStay}
-            aria-controls="stay-criteria"
-            className="min-h-11 inline-flex items-center gap-1.5 px-2 py-2 rounded-xl bg-[#F7F8F6] border border-line hover:border-[#075E59]/40 text-xs text-ink cursor-pointer transition-colors"
-            title={t('Изменить даты и число гостей', 'Edit dates and guests')}
-          >
-            <Calendar className="w-3.5 h-3.5 text-[#075E59]" strokeWidth={1.75} />
-            <span className="font-mono tabular-nums">
-              {checkInDate.slice(5).split('-').reverse().join('.')} → {checkOutDate.slice(5).split('-').reverse().join('.')}
-            </span>
-            <span className="text-muted">·</span>
-            <span className="tabular-nums">
-              {guestsCount} {t('гост.', guestsCount === 1 ? 'guest' : 'guests')}
-            </span>
-          </button>
 
           {/* Expandable Filters Drawer Toggle */}
           <button
@@ -1414,13 +1395,30 @@ export default function RealEstateHub({
           </button>
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-semibold">
+        <div className="flex items-center gap-2 overflow-x-auto sm:flex-wrap text-xs font-semibold [&>button]:shrink-0">
+          {/* Keep the active criteria visible even when the home search is unmounted. */}
+          <button
+            type="button"
+            onClick={() => setEditingStay(open => !open)}
+            aria-expanded={editingStay}
+            aria-controls="stay-criteria"
+            className="min-w-max flex-1 justify-center sm:flex-none min-h-11 inline-flex items-center gap-1.5 px-2 py-2 rounded-xl bg-[#F7F8F6] border border-line hover:border-[#075E59]/40 text-xs text-ink cursor-pointer transition-colors"
+            title={t('Изменить даты и число гостей', 'Edit dates and guests')}
+          >
+            <Calendar className="w-3.5 h-3.5 text-[#075E59]" strokeWidth={1.75} />
+            <span className="tabular-nums">
+              {checkInDate.slice(5).split('-').reverse().join('.')} → {checkOutDate.slice(5).split('-').reverse().join('.')}
+            </span>
+            <span className="text-muted">·</span>
+            <span className="tabular-nums">
+              {guestsCount} {t('гост.', guestsCount === 1 ? 'guest' : 'guests')}
+            </span>
+          </button>
+
           <button type="button" aria-pressed={poolOnly} onClick={()=>setPoolOnly(!poolOnly)}
             className="min-h-11 rounded-full px-3 border border-[#E2E8E5] aria-pressed:bg-[#075E59] aria-pressed:text-white">{t('Бассейн','Pool')}</button>
           <button type="button" aria-pressed={minBedrooms>=2} onClick={()=>setMinBedrooms(minBedrooms>=2?0:2)}
             className="min-h-11 rounded-full px-3 border border-[#E2E8E5] aria-pressed:bg-[#075E59] aria-pressed:text-white">{t('2+ спальни','2+ beds')}</button>
-          {mapped.length>0 && <button type="button" aria-label={split?t("Скрыть карту","Hide map"):t("На карте","Map")} aria-pressed={split} onClick={()=>setMapVisible(!split)}
-            className="ml-auto inline-flex gap-1 items-center min-h-11 text-[#075E59]"><MapPin size={16}/>{split?t('Скрыть карту','Hide map'):t('На карте','Map')+' · '+mapped.length}</button>}
         </div>
         <div id="stay-criteria" hidden={!editingStay}>
           <div className="grid gap-2 p-2 text-xs sm:grid-cols-3">
@@ -1612,8 +1610,11 @@ export default function RealEstateHub({
           )}
         </div>
 
+          {mapped.length>0 && <button type="button" aria-label={split?t("Скрыть карту","Hide map"):t("На карте","Map")} aria-pressed={split} onClick={()=>setMapVisible(!split)}
+            className="order-last ml-auto inline-flex gap-1 items-center min-h-11 text-[#075E59]"><MapPin size={16}/>{split?t('Скрыть карту','Hide map'):t('На карте','Map')}</button>}
+
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2">
+          <div className="relative min-h-11 min-w-11 flex items-center justify-center gap-2">
             <ArrowUpDown className="w-3.5 h-3.5 text-[#075E59]" strokeWidth={1.75} />
             <label htmlFor="re-sort-select" className="sr-only">
               {t('Сортировка', 'Sort by')}
@@ -1622,9 +1623,9 @@ export default function RealEstateHub({
               id="re-sort-select"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="bg-white border border-line rounded-lg px-2.5 py-1.5 text-xs text-ink font-medium cursor-pointer"
+              className="max-sm:absolute max-sm:inset-0 max-sm:w-full max-sm:opacity-0 bg-white border border-line rounded-lg px-2.5 py-1.5 text-xs text-ink font-medium cursor-pointer"
             >
-              <option value="recommended">{t('Сначала рекомендуемые', 'Recommended')}</option>
+              <option value="recommended">{t('Рекомендуем', 'Recommended')}</option>
               <option value="price_asc">{t('Сначала дешевле', 'Price: Low to High')}</option>
               <option value="price_desc">{t('Сначала дороже', 'Price: High to Low')}</option>
             </select>
@@ -1634,7 +1635,7 @@ export default function RealEstateHub({
 
       {/* Unified Warm Resort Listing Grid */}
       {filteredItems.length === 0 ? (
-        <div className="bg-white border border-dashed border-ink/[0.16] rounded-2xl p-3 sm:p-8 text-center space-y-3">
+        <div className="bg-mist border border-line rounded-[20px] p-5 sm:p-8 text-center space-y-3">
           <Building2 className="w-8 h-8 text-[#8A929A] mx-auto" strokeWidth={1.5} />
           <p className="text-sm font-semibold text-ink">
             {!unifiedItems.length?t(`${destinationName} — здесь пока нет опубликованных объектов. Вы можете оставить заявку на подбор жилья.`,`No homes published in ${destinationName} yet. You can request a home search.`):t(
@@ -1658,13 +1659,13 @@ export default function RealEstateHub({
       ) : (
         <div className={split?'grid lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] items-start gap-5':''}>
           {split && <aside aria-label={t('Карта результатов','Results map')} className="lg:col-start-2 lg:row-start-1 lg:sticky lg:top-24 min-w-0">
-            <ProjectInteractiveMap mode="directory" destinationId={destinationId} projects={mapped}
+            <RentalResultsMap mode="directory" destinationId={destinationId} projects={mapped}
               markerLabel={p=>{
                 const quote=stayMatches.get(p.id);
                 if(quote)return (stayDisplayPrice(quote,currency,usd=>formatPrice(usd,undefined,{exact:true})))+t(' за период',' total');
                 if(marketMode==='buy' || categoryTab==='buy_new' || categoryTab==='buy_resale' || (!p.minPricePerMonth && !p.minPricePerNight))
                   return publishedPrice(p.minSalePrice)?formatPrice(p.minSalePrice):p.title;
-                if(marketMode!=='rent_long' && publishedPrice(p.minPricePerNight) && !p.rateCard)return formatPrice(p.minPricePerNight)+t('/ночь','/night');
+                if(marketMode!=='rent_long' && publishedPrice(p.minPricePerNight))return formatPrice(p.minPricePerNight)+t('/ночь','/night');
                 if((marketMode==='rent_long'||!p.minPricePerNight) && publishedPrice(p.minPricePerMonth))return formatPrice(p.minPricePerMonth)+t('/мес','/mo');
                 return p.title;
               }}
@@ -1673,7 +1674,7 @@ export default function RealEstateHub({
               onOpenProject={id=>{const project=mapped.find(p=>p.id===id);if(project)void openComplexPdp(project)}}/>
             <p className="text-xs text-[#596966] py-2">{t('С координатами','With coordinates')} · {mapped.length} / {filteredItems.length}</p>
           </aside>}
-          <div className={'grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0 '+(split?'lg:col-start-1 lg:row-start-1':'lg:grid-cols-3')}>
+          <div className={'grid items-start grid-cols-1 sm:grid-cols-2 gap-4 min-w-0 '+(split?'lg:col-start-1 lg:row-start-1':'lg:grid-cols-3')}>
           {filteredItems.map((original) => {
             const selection=stayMatches.get(original.id);
             const item=selection?{...original,bedrooms:selection.bedrooms,areaSqm:selection.areaSqm,maxGuests:selection.maxGuests}:original;
@@ -1716,7 +1717,7 @@ export default function RealEstateHub({
               : offerLabel;
 
             return (
-              <article data-offer-card=""
+              <article data-offer-card="" data-selected={split && pin===item.id}
                 key={item.id}
                 onMouseEnter={()=>{if(split)setPin(item.id)}}
                 onFocus={()=>{if(split)setPin(item.id)}}
@@ -1727,14 +1728,14 @@ export default function RealEstateHub({
                     openStayPdp(item.stay);
                   }
                 }}
-                className="group cursor-pointer flex flex-col justify-between rounded-2xl bg-white border border-line shadow-[0_2px_12px_rgba(20,23,26,0.04)] hover:shadow-[0_12px_28px_rgba(20,23,26,0.09)] hover:border-ink/[0.15] overflow-visible transition-all duration-200"
+                className="group min-w-0 data-[selected=true]:ring-2 data-[selected=true]:ring-[#075E59] cursor-pointer flex flex-col justify-between rounded-2xl bg-white border border-line shadow-[0_2px_12px_rgba(20,23,26,0.04)] hover:shadow-[0_12px_28px_rgba(20,23,26,0.09)] hover:border-ink/[0.15] overflow-visible transition-all duration-200"
               >
                 <div>
                   {/* Carousel Media Container */}
-                  <div className="aspect-[4/3] w-full bg-wash relative overflow-hidden rounded-t-2xl">
+                  <div className="w-full bg-wash relative overflow-hidden rounded-t-2xl [&:has(>img)]:aspect-video sm:[&:has(>img)]:aspect-[4/3] [&>div:first-child]:h-24 [&>div:first-child]:pt-10 [&>div:first-child]:flex-row [&:not(:has(>img))>.pointer-events-none]:hidden">
                     <PropertyMedia
                       id={item.id}
-                      photos={currentPhoto?[currentPhoto]:[]}
+                      photos={currentPhoto ? [currentPhoto, ...item.gallery.filter(url => url !== currentPhoto)] : []}
                       title={item.title}
                       area={item.area}
                       destinationId={destinationId}
@@ -1816,7 +1817,7 @@ export default function RealEstateHub({
                                 item.gallery.length,
                             }));
                           }}
-                          className="opacity-0 group-hover:opacity-100 transition-opacity absolute left-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/90 text-ink flex items-center justify-center hover:bg-white shadow-sm cursor-pointer"
+                          className="sm:opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity absolute left-2.5 top-1/2 -translate-y-1/2 size-10 rounded-full bg-white/90 text-ink flex items-center justify-center hover:bg-white shadow-sm cursor-pointer"
                         >
                           <ChevronLeft className="w-4 h-4" />
                         </button>
@@ -1830,7 +1831,7 @@ export default function RealEstateHub({
                               [item.id]: ((prev[item.id] ?? 0) + 1) % item.gallery.length,
                             }));
                           }}
-                          className="opacity-0 group-hover:opacity-100 transition-opacity absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/90 text-ink flex items-center justify-center hover:bg-white shadow-sm cursor-pointer"
+                          className="sm:opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity absolute right-2.5 top-1/2 -translate-y-1/2 size-10 rounded-full bg-white/90 text-ink flex items-center justify-center hover:bg-white shadow-sm cursor-pointer"
                         >
                           <ChevronRight className="w-4 h-4" />
                         </button>
@@ -1865,12 +1866,42 @@ export default function RealEstateHub({
                     </div>
 
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-card text-[#172321] group-hover:text-[#075E59] transition-colors">
-                        <button type="button" className="text-left line-clamp-2">{item.title}</button>
+                      <h3 className="text-card min-w-0 text-[#172321] group-hover:text-[#075E59] transition-colors">
+                        <button type="button" className="text-left line-clamp-2 break-words">{item.title}</button>
                       </h3>
-                      <span className="text-[10px] font-mono text-[#8A929A] shrink-0">
-                        {item.propertyCode}
-                      </span>
+                    </div>
+
+                    <div>
+                      {match ? <div className="space-y-1">
+                        <strong>{stayDisplayPrice(match,currency,usd=>formatPrice(usd,undefined,{exact:true}))}</strong>
+                        <p className="text-xs text-muted">{t('За весь период','Entire stay')} · {match.nights} {t('ноч.','nights')}</p>
+                      </div> : selling && !showSalePrice ? <span>{offerLabel}</span> : !showSalePrice && !(item.minPricePerMonth > 0 || (marketMode !== 'rent_long' && item.minPricePerNight > 0)) ? (
+                        <span>{t('О комплексе', 'Project details')}</span>
+                      ) : showSalePrice ? (
+                        <div className="space-y-0.5">
+                          <InstantPriceConverter
+                            usdAmount={item.minSalePrice}
+                            compact
+                            priceClassName="font-display font-bold text-base text-ink font-mono tabular-nums"
+                          />
+                        </div>
+                      ) : marketMode !== 'rent_long' && cardSeasonalNightly > 0 ? (
+                        <InstantPriceConverter
+                          usdAmount={cardSeasonalNightly}
+                          suffix={t('/ ночь', '/ night')}
+                          secondaryUsdAmount={item.minPricePerMonth > 0 ? item.minPricePerMonth : undefined}
+                          secondarySuffix={t(' / мес', ' / mo')}
+                          compact
+                          priceClassName="font-display font-bold text-base text-ink font-mono tabular-nums"
+                        />
+                      ) : (
+                        <InstantPriceConverter
+                          usdAmount={item.minPricePerMonth}
+                          suffix={t('/ мес', '/ month')}
+                          compact
+                          priceClassName="font-display font-bold text-base text-ink font-mono tabular-nums"
+                        />
+                      )}
                     </div>
 
                     <p className="text-sm text-[#596966] tabular-nums">
@@ -1896,41 +1927,10 @@ export default function RealEstateHub({
                   </div>
                 </div>
 
-                {/* Price Footer with Instant Currency Converter */}
                 <div className="px-4 pb-4 pt-3 border-t border-ink/[0.06] flex flex-wrap items-end justify-between gap-2">
-                  <div>
-                    {match ? <div className="space-y-1">
-                      <strong>{stayDisplayPrice(match,currency,usd=>formatPrice(usd,undefined,{exact:true}))}</strong>
-                      <p className="text-xs text-muted">{t('За весь период','Entire stay')} · {match.nights} {t('ноч.','nights')}</p>
-                    </div> : selling && !showSalePrice ? <span>{offerLabel}</span> : !showSalePrice && !(item.minPricePerMonth > 0 || (marketMode !== 'rent_long' && item.minPricePerNight > 0)) ? (
-                      <span>{t('О комплексе', 'Project details')}</span>
-                    ) : showSalePrice ? (
-                      <div className="space-y-0.5">
-                        <InstantPriceConverter
-                          usdAmount={item.minSalePrice}
-                          compact
-                          priceClassName="font-display font-bold text-base text-ink font-mono tabular-nums"
-                        />
-                      </div>
-                    ) : marketMode !== 'rent_long' && cardSeasonalNightly > 0 ? (
-                      <InstantPriceConverter
-                        usdAmount={cardSeasonalNightly}
-                        suffix={t('/ ночь', '/ night')}
-                        secondaryUsdAmount={item.minPricePerMonth > 0 ? item.minPricePerMonth : undefined}
-                        secondarySuffix={t(' / мес', ' / mo')}
-                        compact
-                        priceClassName="font-display font-bold text-base text-ink font-mono tabular-nums"
-                      />
-                    ) : (
-                      <InstantPriceConverter
-                        usdAmount={item.minPricePerMonth}
-                        suffix={t('/ мес', '/ month')}
-                        compact
-                        priceClassName="font-display font-bold text-base text-ink font-mono tabular-nums"
-                      />
-                    )}
-                  </div>
-
+                      <span className="text-[10px] font-mono text-[#8A929A] break-all">
+                        {item.propertyCode}
+                      </span>
                   <div className="flex items-center gap-2 shrink-0">
                     {item.kind === 'complex' && (
                       <button
@@ -1974,12 +1974,12 @@ export default function RealEstateHub({
               initial={{ scale: 0.98, y: 12 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.98, y: 12 }}
-              className="bg-white border border-line rounded-3xl max-w-5xl w-full overflow-hidden my-4 shadow-[0_24px_64px_rgba(20,23,26,0.22)] text-ink"
+              className="bg-white border border-line rounded-[20px] max-w-[1360px] w-full overflow-clip my-4 shadow-lg text-ink"
             >
               {/* Modal Top Bar */}
-              <div className="px-4 py-4 bg-[#F7F8F6] border-b border-line flex flex-wrap items-center justify-between gap-3 [&>div]:min-w-0 [&>div]:flex-wrap">
+              <div className="px-4 md:px-8 pt-6 bg-white flex flex-wrap items-center justify-between gap-3 [&>div]:min-w-0 [&>div]:flex-wrap">
                 <div>
-                  <h2 className="text-panel text-ink">
+                  <h2 className="text-panel md:text-[32px] md:leading-10 md:tracking-[-0.4px] text-ink">
                     {pdpTitle}
                   </h2>
                   <p className="text-xs text-muted mt-0.5 flex flex-wrap items-center gap-2">
@@ -2110,10 +2110,10 @@ export default function RealEstateHub({
                   </div>
                 </div>
               ) : (
-                <div className="p-6 space-y-8">
+                <div className="p-4 md:p-8 space-y-8">
                   {/* 5-Photo Bento Gallery Mosaic */}
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5 rounded-2xl overflow-hidden">
-                    <div className={'md:row-span-2 aspect-[4/3] md:aspect-auto md:h-[420px] bg-[#F7F8F6] relative '+(pdpGallery.length<2?'md:col-span-4':'md:col-span-2')}>
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-2 rounded-[20px] overflow-hidden">
+                    <div className={'md:row-span-2 aspect-[4/3] md:aspect-auto md:h-[440px] bg-[#F7F8F6] relative '+(pdpGallery.length<2?'md:col-span-4':'md:col-span-2')}>
                       <PropertyMedia
                         id={activeComplex?.id || activeStay?.id || 'prop'}
                         photos={pdpGallery.slice(activeHeroIdx,activeHeroIdx+1)}
@@ -2130,10 +2130,10 @@ export default function RealEstateHub({
                     </div>}
                     {pdpGallery.map((imgSrc, idx) => idx!==activeHeroIdx && idx<(activeHeroIdx<5?5:4) && (
                       <button
-                        key={`${imgSrc}_${idx}`}
+                        key={`${imgSrc}_${idx}`} aria-label={t('Открыть фото ','View photo ')+(idx+1)}
                         type="button"
                         onClick={() => setActiveHeroIdx(idx)}
-                        className={'hidden md:block overflow-hidden relative group cursor-pointer '+(pdpGallery.length===2?'md:col-span-2 md:row-span-2 h-[420px]':pdpGallery.length===3?'md:col-span-2 h-[205px]':'h-[205px]')}
+                        className={'hidden md:block overflow-hidden relative group cursor-pointer '+(pdpGallery.length===2?'md:col-span-2 md:row-span-2 h-[440px]':pdpGallery.length===3 || (pdpGallery.length===4 && idx===pdpGallery.findIndex((_,i)=>i!==activeHeroIdx))?'md:col-span-2 h-[216px]':'h-[216px]')}
                       >
                         <PropertyMedia
                           id={activeComplex?.id || activeStay?.id || 'prop'}
@@ -2150,9 +2150,9 @@ export default function RealEstateHub({
                   {/* Main 2-Column Content: Left Details + Right Sticky Booking Widget */}
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                     {/* LEFT COLUMN */}
-                    <div className="lg:col-span-7 space-y-6 text-xs">
+                    <div className="lg:col-span-7 xl:col-span-8 space-y-6 text-sm">
                       {/* Quick Specs Row */}
-                      <div className="flex flex-wrap items-center gap-5 pb-5 border-b border-line text-sm text-ink">
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 rounded-2xl p-4 bg-mist border border-line text-sm text-ink">
                         {Boolean(selectedUnit.bedrooms) && <span className="inline-flex items-center gap-1.5">
                           <BedDouble className="w-4 h-4 text-[#075E59]" />
                           {selectedUnit.bedrooms} {t('спальн.', 'Bedrooms')}
@@ -2484,7 +2484,7 @@ export default function RealEstateHub({
                     </div>
 
                     {/* RIGHT COLUMN: STICKY BOOKING / ASK A QUESTION CARD */}
-                    <div className="lg:col-span-5 lg:sticky lg:top-6 bg-white border border-ink/[0.1] rounded-2xl p-5 space-y-5 text-xs shadow-[0_8px_28px_rgba(20,23,26,0.06)]">
+                    <div className="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-6 bg-white border border-ink/[0.1] rounded-2xl p-5 space-y-5 text-xs shadow-[0_8px_28px_rgba(20,23,26,0.06)]">
                       {/* Primary Intent Switch: Request Booking vs Ask a Question */}
                       {activeComplex && onCreateEnquiry && (
                         <div className="grid grid-cols-2 gap-1.5 p-1 bg-wash border border-line rounded-xl">

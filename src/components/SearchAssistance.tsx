@@ -56,12 +56,12 @@ export function SearchAssistance({
   return (
     <details
       data-assistance
-      className="rounded-xl border bg-teal-50 p-3 mx-auto max-w-lg text-sm text-left text-teal-950"
+      className={specific?'w-full space-y-2 text-sm text-left text-teal-950':'rounded-xl border bg-teal-50 p-3 mx-auto max-w-lg text-sm text-left text-teal-950'}
     >
-      <summary className="cursor-pointer font-semibold py-3">
-        {specific?t('Уточнить цену и даты','Check price and dates'):t('Помогите мне с подбором', 'Help me find a match')}
+      <summary className={specific?'min-h-11 py-3 cursor-pointer font-semibold bg-teal-900 hover:bg-teal-800 text-white rounded-xl text-center':'cursor-pointer font-semibold py-3'}>
+        {specific?t('Уточнить условия','Check terms'):t('Помогите мне с подбором', 'Help me find a match')}
       </summary>
-      <p>{topic}</p>
+      {!specific && <p>{topic}</p>}
       {context && <p className="break-words text-xs my-2">{context}</p>}
       <p className="my-2">
         {t(

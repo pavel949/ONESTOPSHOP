@@ -39,11 +39,12 @@ try {
     const hubs=p.getByRole('navigation',{name:'Маркетплейсы',exact:true});
     await hubs.waitFor();
     const hero=p.locator("form").filter({has:p.locator("#hero-search-query")});
-    await hero.getByRole("button",{name:"Недвижимость",exact:true}).tap();
+    const scope=hero.getByLabel("Область поиска");
+    await scope.selectOption("rent");
     await hero.getByRole("button",{name:"Купить",exact:true}).tap();
     await hero.getByRole("button",{name:"Купить",pressed:true,exact:true}).waitFor();
     await hero.getByRole("button",{name:"Арендовать",exact:true}).tap();
-    await hero.getByRole("button",{name:"Везде",exact:true}).tap();
+    await scope.selectOption("all");
     assert.equal(await hubs.getByRole('button').count(),3);
     await hubs.locator('img').evaluateAll(images=>Promise.all(images.map(i=>i.decode())));
     await hubs.locator('..').screenshot({path:'/tmp/hub70.png'});
@@ -63,11 +64,13 @@ try {
     const categories=p.getByRole('navigation',{name:'Разделы каталога'});
     for(const [hub,name,param,value] of [['Недвижимость','Аренда жилья','reMode','rent_short'],['Недвижимость','Новостройки','inv','new_builds'],['Недвижимость','Вторичное жильё','inv','resale'],['Впечатления','Экскурсии','exp','hub:tours'],['Услуги','Юристы','svc','legal']]){
       await hubs.getByRole('button',{name:hub,exact:true}).tap();
+      await p.locator('main aside summary').first().tap();
       await categories.getByRole('button',{name,exact:true}).tap();
       await p.waitForURL(url=>url.searchParams.get(param)===value);
       const path=new URL(p.url()).pathname;
       assert.ok(path.startsWith('/phuket/'));
       await p.goto(base+path+'?lang=ru');
+      await p.locator('main aside summary').first().tap();
       await categories.getByRole('button',{name,exact:true,pressed:true}).waitFor();
       console.log('PASS deep link',path);
       await open('home');

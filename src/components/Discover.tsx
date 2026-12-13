@@ -48,7 +48,7 @@ export function Discover({
     <section data-discover="" className="my-5 text-left min-w-0 text-ink">
       <h2 className="font-semibold text-lg tracking-tight">
         {home
-          ? t('Что посмотреть на Пхукете', 'Discover Phuket')
+          ? section==='homes'?t('Жилые комплексы Пхукета','Residences in Phuket'):section==='dining'?t('Рестораны Пхукета','Dining in Phuket'):t('Цветы на Пхукете','Flowers in Phuket')
           : t('Посмотрите также', 'Explore other options')}
       </h2>
       {!home && (
@@ -176,15 +176,15 @@ export function Suggestions({
       <h2 className="text-lg font-semibold mb-3">
         {interests.has(picks[0].verticalId)
           ? t('По вашим интересам', 'Based on your interests')
-          : t('Услуги и впечатления', 'Services and experiences')}
+          : t('Рекомендуем', 'Recommended for you')}
       </h2>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-flow-col auto-cols-[88%] overflow-x-auto snap-x gap-3 sm:grid-flow-row sm:grid-cols-3">
         {picks.map((o) => (
           <button
             type="button"
             key={o.id}
             data-offer-card=""
-            className="border text-left overflow-hidden"
+            className="snap-start relative flex flex-col border rounded-2xl border-line text-left overflow-hidden hover:border-teal-700"
             onClick={() =>
               search(services.includes(o) ? 'services' : 'experiences', o.title)
             }
@@ -197,14 +197,14 @@ export function Suggestions({
               onError={(e) => {
                 e.currentTarget.hidden = true;
               }}
-              className="w-full aspect-[3/2] object-cover"
+              className="w-full aspect-[2.35/1] sm:aspect-[1.8/1] object-cover"
             />
             <span className="block p-3">
               <strong>{(lang === 'ru' && o.titleRu) || o.title}</strong>
-              <span className="mt-1 block text-sm text-teal-800">
-                {o.area} · {t('от ', 'from ')}
-                {formatPrice(o.priceAmount)} →
+              <span className="absolute top-3 left-3 rounded-lg bg-white px-3 py-1.5 text-sm font-bold tabular-nums text-brand">
+                {t('от ', 'from ')}{formatPrice(o.priceAmount)}
               </span>
+              <span className="mt-1 block text-sm text-muted">{o.area}</span>
             </span>
           </button>
         ))}

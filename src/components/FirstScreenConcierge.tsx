@@ -240,42 +240,49 @@ export default function FirstScreenConcierge({
 
 
   const [expanded, setExpanded] = useState(false);
+  const searchModes = [
+                  { id: 'all' as const, label: t('Везде', 'Everything') },
+                  { id: 'rent' as const, label: t('Недвижимость', 'Real estate') },
+
+                  { id: 'experiences' as const, label: t('Впечатления', 'Experiences') },
+                  { id: 'services' as const, label: t('Услуги', 'Services') },
+                ];
   const compact = marketMode === 'all' && !expanded && checkInDate >= getDefaultIsoOffset(0) && checkOutDate > checkInDate;
   return (
     <section aria-label={t('Главный экран и поиск', 'Hero & Search')} className="destination-intro">
       <div className="relative sm:bg-[#172321] sm:rounded-[20px]">
-        <div className="hidden sm:block absolute inset-0 rounded-[20px] overflow-hidden">
+        <div className="absolute inset-x-0 top-0 h-44 sm:h-full rounded-[20px] overflow-hidden">
           <img src={heroPhoto} fetchPriority="high" alt="" referrerPolicy="no-referrer"
             className="w-full h-full object-cover object-center" />
           <div className="absolute inset-0 bg-linear-to-r from-[#081e1c]/85 via-[#081e1c]/55 to-transparent" />
         </div>
-        <div className="relative z-20 sm:p-7 lg:p-11 space-y-4 sm:space-y-6">
-          <div className="sm:text-white">
-            <h1 className="text-[27px] leading-[1.12] font-extrabold tracking-tight text-balance sm:text-4xl lg:text-[44px] max-w-[620px]">
+        <div className="relative z-20 sm:p-7 lg:p-9 space-y-0 sm:space-y-6">
+          <div className="text-white px-5 sm:px-0 min-h-36 sm:min-h-0 flex flex-col justify-center pb-2 sm:pb-0">
+            <h1 className="text-[28px] leading-[1.2] font-bold tracking-tight text-balance sm:text-4xl lg:text-[44px] max-w-[620px]">
               {destId==='phuket'
                 ? t('Всё для отдыха и жизни на Пхукете','Everything for your stay in Phuket')
                 : t('Отдых и жизнь · ','Explore ')+destName}
             </h1>
-            <p className="mt-2 text-sm text-[#596966] sm:text-white sm:text-base">
+            <p className="hidden sm:block mt-2 text-white sm:text-base">
               {t('Жильё, услуги и впечатления в одном месте','Homes, local services and experiences in one place')}
             </p>
           </div>
           <form
             ref={searchForm}
             onSubmit={handleSubmitSearch}
-            className="intro-search bg-white rounded-2xl sm:p-2.5 sm:shadow-lg border border-[#d7e3df] space-y-1"
+            className="intro-search relative mx-2 sm:mx-0 shadow-sm bg-white rounded-2xl sm:p-2.5 sm:shadow-lg border border-[#d7e3df] space-y-1"
             data-compact={compact}
           >
             {/* Top Mini Intent Switcher inside Capsule */}
-            <div className="flex flex-wrap items-center justify-between gap-2 px-2 pt-0.5">
-              <div className="intro-modes flex max-w-full items-center gap-1 overflow-x-auto">
-                {[
-                  { id: 'all' as const, label: t('Везде', 'Everything') },
-                  { id: 'rent' as const, label: t('Недвижимость', 'Real estate') },
-
-                  { id: 'experiences' as const, label: t('Впечатления', 'Experiences') },
-                  { id: 'services' as const, label: t('Услуги', 'Services') },
-                ].map((tab) => {
+            <div className={compact?"max-sm:absolute max-sm:bottom-0 max-sm:left-1 sm:flex sm:justify-between sm:items-center sm:px-2":"flex flex-wrap items-center justify-between gap-2 px-1 sm:px-2 pt-0.5"}>
+              <select aria-label={t('Область поиска','Search category')}
+                value={marketMode==='buy'?'rent':marketMode}
+                onChange={e=>setMarketMode(e.target.value as MarketMode)}
+                className={(compact?"w-[88px] ":"")+"sm:hidden rounded-lg bg-wash font-semibold text-xs text-brand min-h-11 px-2"}>
+                {searchModes.map(tab=><option key={tab.id} value={tab.id}>{tab.label}</option>)}
+              </select>
+              <div className="intro-modes hidden sm:flex max-w-full items-center sm:gap-1 overflow-x-auto">
+                {searchModes.map((tab) => {
                   const selected=marketMode===tab.id||(tab.id==='rent'&&marketMode==='buy');
                   return (
                     <button
@@ -283,7 +290,7 @@ export default function FirstScreenConcierge({
                       type="button"
                       aria-pressed={selected}
                       onClick={() => setMarketMode(selected?marketMode:tab.id)}
-                      className={`min-h-11 px-2 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+                      className={`min-h-11 px-1.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                         selected
                           ? 'bg-[#075E59] text-white'
                           : 'text-muted hover:text-ink hover:bg-mist'
@@ -359,7 +366,7 @@ export default function FirstScreenConcierge({
 
               {marketMode==='all' && <button type="button" aria-expanded={expanded}
                 onClick={()=>{if(!expanded || searchForm.current?.reportValidity())setExpanded(!expanded)}}
-                className="intro-dates sm:hidden min-h-11 px-2 text-xs font-semibold text-[#075E59]">
+                className={`intro-dates sm:hidden min-h-11 px-2 text-xs font-semibold text-[#075E59] ${compact?"ml-24":""}`}>
                 {expanded?t('Свернуть даты и гостей','Hide dates and guests'):
                   t('Даты','Dates')+' · '+checkInDate.slice(5).split('-').reverse().join('.')+' – '+checkOutDate.slice(5).split('-').reverse().join('.')+' · '+t('Гостей','Guests')+' '+guests}
               </button>}

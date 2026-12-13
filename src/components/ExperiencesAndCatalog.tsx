@@ -1,3 +1,5 @@
+import {publishedPrice} from '../domain/catalogPresentation';
+import {useMarketResults} from './MarketResults';
 import {Discover} from './Discover';
 import {AddToTrip} from '../tripBundle';
 import { findTrips } from '../data/phuketTrips';
@@ -14,7 +16,7 @@ import {useShelf} from './Shelf';
 import {activeFleet,catalogTourRoot,groupMinimum,matchesVesselType,matchesStorefront,sameFleetQuote,verticalBranch} from '../domain/storefrontSearch';
 import {useListingClosed} from '../services/useListingClosed';
 import {MarketTree, OfferType, Picks, useBrowse} from './MarketTree';
-import {branch, experienceFormat, pathText, privateYacht, yachtPath, type Path} from '../domain/marketTree';
+import {branch, tourRoots, type Branch, experienceFormat, pathText, privateYacht, yachtPath, type Path} from '../domain/marketTree';
 import { MobileFilters } from './MobileFilters';
 import { charterGrossUsd } from '../domain/checkoutPrice';
 import RentalCheckout from './RentalCheckout';
@@ -161,6 +163,8 @@ const VERTICAL_RU_TITLES: Record<string, string> = {
 const SUBCATEGORY_RU_TITLES: Record<string, string> = {
   All: 'Все',
   'Private Yachts': 'Частные яхты',
+  'Cabaret':'Кабаре',
+  'Spa':'Спа',
   'Sailing Catamarans': 'Парусные катамараны',
   'Island Excursions': 'Экскурсии на острова',
   'Diving & Snorkeling': 'Дайвинг и снорклинг',
@@ -388,9 +392,13 @@ export default function ExperiencesAndCatalog({
     privateYacht(o.subcategory)?yachtPath[1]:branch(o.subcategory,getSubcategoryLabel(o.subcategory),o.subcategory),
     experienceFormat(o)];
 
-  const paths=[...nicheOfferings.map(tourPath),...localYachts.map(()=>fleetPath)];
+  const directoryPaths=findTrips({destination:destinationId,niche:selectedVerticalId,query:'',sub:'All',
+    trail:[],duration:'all',pricing:'all',order:'featured',transfer:false,blocked:false})
+    .map((r):[Branch,Branch]=>[tourRoots.find(n=>n.id===r.root)??branch(r.root,r.root,r.root),
+      branch(r.sub,getSubcategoryLabel(r.sub),r.sub)]);
+  const paths=[...nicheOfferings.map(tourPath),...localYachts.map(()=>fleetPath),...directoryPaths];
   const roots=configured.filter(r=>paths.some(p=>p[0].id===r.id));
-  const filteredOfferings = useMemo(() => {
+  const filteredOfferings: CatalogOffering[] = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = nicheOfferings.filter((o) => {
       if(!browse.matches(o,tourPath(o)))return false;
@@ -437,7 +445,7 @@ export default function ExperiencesAndCatalog({
   ]);
 
   // Keep Experiences fleet strictly marine (yachts); everyday & chauffeur cars live exclusively in Services -> Аренда авто.
-  const scopedCharters = useMemo(() => {
+  const scopedCharters: CharterListing[] = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     // Fleet records lack guided-tour subcategories, operator and inclusion flags.
     if ((selectedSubcategory !== 'All' && !privateYacht(selectedSubcategory)) || inHouseOnly || transferOnly ||
@@ -482,7 +490,18 @@ export default function ExperiencesAndCatalog({
   const tripCards=findTrips({destination:destinationId,niche:selectedVerticalId,query:searchQuery,sub:selectedSubcategory,
     trail:browse.trail,duration:durationFilter,pricing:pricingScopeFilter,limit:browse.maxTHB,order:sortBy,transfer:transferOnly,
     blocked:!!dateFilter || minGuests>0 || capacityFilter!=='all' || inHouseOnly || browse.only || !!browse.near});
-  const emptyNiche = nicheOfferings.length===0 && localYachts.length===0;
+  const results=useMarketResults(JSON.stringify(['experiences',destinationId,selectedVerticalId,profile?.userId]),{
+    browse:browse.criteria,searchQuery,selectedSubcategory,includeFleet,dateFilter,minGuests,
+    capacityFilter,pricingScopeFilter,durationFilter,transferOnly,inHouseOnly,sortBy,
+  },v=>{
+    browse.restore(v.browse);setSearchQuery(v.searchQuery);setSelectedSubcategory(v.selectedSubcategory);
+    setIncludeFleet(v.includeFleet);setDateFilter(v.dateFilter>=today?v.dateFilter:'');setMinGuests(v.minGuests);
+    setCapacityFilter(v.capacityFilter);setPricingScopeFilter(v.pricingScopeFilter);setDurationFilter(v.durationFilter);
+    setTransferOnly(v.transferOnly);setInHouseOnly(v.inHouseOnly);setSortBy(v.sortBy);
+  });
+  const offers=results.visible('offers',filteredOfferings);
+  const boats=results.visible('boats',scopedCharters);
+  const emptyNiche = paths.length===0;
 
   const resetAllFilters = (leaveNiche = true) => {
     browse.reset();
@@ -727,7 +746,7 @@ export default function ExperiencesAndCatalog({
   }
   return (
     <section className="space-y-4 text-ink" aria-label={t('Экскурсии, развлечения и аренда яхт', 'Curated Experiences and Charters')}>
-      {browse.header(destinationName,restaurantNiche?t('Рестораны','Restaurants'):selectedVerticalId==='hub:yachts'?t('Яхты и катамараны','Yachts and catamarans'):undefined)}
+      {browse.header(destinationName,restaurantNiche?t('Рестораны','Restaurants'):selectedVerticalId==='hub:yachts'?t('Яхты и катамараны','Yachts and catamarans'):selectedVerticalId==='hub:tours'?t('Экскурсии','Tours'):t('Чем хотите заняться?', 'What would you like to do?'))}
       {selectedVerticalId==='restaurants'&&<div className="text-sm text-slate-600"><p>{t('Выберите кухню, район и число гостей. Средний чек указан для ориентира. Дождитесь, пока ресторан подтвердит бронирование.','Choose cuisine, area and party size. Spend is indicative. The restaurant must confirm your table.')}</p></div>}
       {selectedVerticalId!=='all'&&<button className="min-h-11 underline" onClick={()=>resetAllFilters()}>
         {t('Все впечатления','All experiences')} · {activeVertical?getVerticalTitle(activeVertical):selectedVerticalId==='hub:yachts'?t('Яхты и катамараны','Yachts & catamarans'):selectedVerticalId==='hub:tours'?t('Экскурсии','Tours'):selectedVerticalId==='restaurants'?t('Рестораны','Restaurants'):selectedVerticalId} ×
@@ -744,16 +763,6 @@ export default function ExperiencesAndCatalog({
           className="w-full min-h-11 pl-8 pr-3 py-2 bg-mist border border-line rounded-xl text-ink placeholder-[#8A929A] focus:outline-none focus:border-brand"
         />
       </div>
-      {restaurantNiche ? (nicheOfferings.length>0 && <div role="group" aria-label={t('Кухня','Cuisine')} className="flex flex-wrap gap-2">
-        {['All',...new Set(nicheOfferings.map(o=>o.subcategory))].map(sub=><button key={sub} type="button"
-          className="min-h-11 rounded-xl border px-3 text-sm aria-pressed:bg-teal-900 aria-pressed:text-white"
-          aria-pressed={selectedSubcategory===sub} onClick={()=>setSelectedSubcategory(sub)}>
-          {sub==='All'?t('Все кухни','All cuisines'):getSubcategoryLabel(sub)}
-        </button>)}
-      </div>) : <MarketTree scope="experiences" paths={paths} roots={roots} trail={browse.trail} choose={trail=>{
-        setSelectedSubcategory('All');browse.choose(trail);
-        if(trail[0]==='sea_programs')setIncludeFleet(true);
-      }}/>}
       {(dateFilter||minGuests>0)&&<p className="md:hidden text-sm font-semibold text-teal-900">{[dateFilter,minGuests>0?t('Гости','Guests')+' · '+minGuests:''].filter(Boolean).join(' · ')}</p>}
       <MobileFilters quick={browse.quick} inventoryLabel={destinationId==='phuket'&&restaurantNiche}
         activeCount={activeCriteria}
@@ -895,8 +904,18 @@ export default function ExperiencesAndCatalog({
 
       </MobileFilters>
       {browse.options}
-          {restaurantNiche&&activeCriteria===Number(!!searchQuery.trim())&&<BangGuide destinationId={destinationId} section="dining" query={searchQuery}/>}
-      <Picks rows={[...filteredOfferings,...(showChartersSection?scopedCharters:[])]} ids={browse.ids} reviews={reviews}/>
+      {restaurantNiche ? (nicheOfferings.length>0 && <div role="group" aria-label={t('Кухня','Cuisine')} className="flex flex-wrap gap-2">
+        {['All',...new Set(nicheOfferings.map(o=>o.subcategory))].map(sub=><button key={sub} type="button"
+          className="min-h-11 rounded-xl border px-3 text-sm aria-pressed:bg-teal-900 aria-pressed:text-white"
+          aria-pressed={selectedSubcategory===sub} onClick={()=>setSelectedSubcategory(sub)}>
+          {sub==='All'?t('Все кухни','All cuisines'):getSubcategoryLabel(sub)}
+        </button>)}
+      </div>) : <MarketTree scope="experiences" paths={paths} roots={roots} trail={browse.trail} choose={trail=>{
+        setSelectedSubcategory('All');browse.choose(trail);
+        if(trail[0]==='sea_programs')setIncludeFleet(true);
+      }}/>}
+          {restaurantNiche&&activeCriteria===Number(!!searchQuery.trim())&&<BangGuide pager={results} destinationId={destinationId} section="dining" query={searchQuery}/>}
+      <Picks rows={[...offers,...(showChartersSection?boats:[])]} ids={browse.ids} reviews={reviews}/>
       {canPublish && (
           <button
             type="button"
@@ -952,7 +971,7 @@ export default function ExperiencesAndCatalog({
       {/* Unified Experiences Grid */}
       {filteredOfferings.length > 0 && (
         <div className={restaurantNiche?"grid grid-cols-1 gap-6":"grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"}>
-          {filteredOfferings.map((off) => {
+          {offers.map((off) => {
             const vert = verticals.find((v) => v.id === off.verticalId);
             const isPerGuest = off.pricingUnit === 'per_person';
             return (
@@ -1031,27 +1050,30 @@ export default function ExperiencesAndCatalog({
                   ownerId={off.ownerId} listingId={off.id} source="catalogOfferings" kind="restaurant" title={pickText(lang,off.title,off.titleRu)}
                   destinationId={destinationId} guests={guests} initialDate={dateFilter}
                   buyer={isAuthenticated?profile:null} onSignIn={onRequireAuth}/>}
-                <div className="px-5 py-4 bg-mist border-t border-line rounded-b-2xl flex items-center justify-between gap-3">
+                <div className="px-5 py-4 bg-mist border-t border-line rounded-b-2xl flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <span className="text-[11px] text-muted block mb-0.5">
                       {off.verticalId==='restaurants'?t('Средний чек на гостя','Average per guest'):isPerGuest
                         ? t('За гостя · от', 'Per guest · from')
                         : t('За услугу · от', 'Per unit · from')}
                     </span>
-                    <InstantPriceConverter
+                    {publishedPrice(off.priceAmount) ? <InstantPriceConverter
                       usdAmount={off.priceAmount}
                       suffix={`/ ${PRICING_LABELS[off.pricingUnit]}`}
                       compact
                       priceClassName="font-display font-bold text-base text-ink font-mono tabular-nums"
-                    />
+                    /> : t('Цена по запросу','Price on request')}
                   </div>
-                  <button
+                  {publishedPrice(off.priceAmount) ? <button
                     type="button"
                     onClick={()=>chooseExperience(off)}
-                    className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer shrink-0"
+                    className="min-h-11 px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer shrink-0"
                   >
-                    {off.verticalId==='restaurants'?t('Запросить столик','Request table'):t('Забронировать', 'Book Experience')}
-                  </button>
+                    {off.verticalId==='restaurants'?t('Запросить столик','Request table'):t('Забронировать', 'Book')}
+                  </button> : <SearchAssistance specific destinationId={destinationId}
+                    type="experience_enquiry" topic={pickText(lang,off.title,off.titleRu)+' · '+off.id}
+                    criteria={[destinationName,dateFilter]} authenticated={isAuthenticated}
+                    login={onRequireAuth} send={onCreateEnquiry}/>}
                 </div>
               </article>
             );
@@ -1059,6 +1081,7 @@ export default function ExperiencesAndCatalog({
         </div>
       )}
 
+      {results.more('offers',filteredOfferings.length)}
       {/* Integrated Marine Yacht Fleet (Cars live strictly in Services -> Auto Rental) */}
       {showChartersSection && scopedCharters.length > 0 && (
         <div className="space-y-4 pt-4">
@@ -1080,7 +1103,7 @@ export default function ExperiencesAndCatalog({
           </div>
 
           <div className={selectedVerticalId==='hub:yachts'?"grid grid-cols-1 gap-6":"grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"}>
-            {scopedCharters.map((ch) => (
+            {boats.map((ch) => (
               <article
                 data-offer-card="" data-layout={selectedVerticalId==='hub:yachts'?"marine":undefined} key={ch.id} id={'fleet-'+ch.id} tabIndex={-1}
                 className="bg-white border border-line hover:border-brand/35 rounded-2xl overflow-visible flex flex-col justify-between transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_28px_rgba(20,23,26,0.07)] group"
@@ -1107,25 +1130,28 @@ export default function ExperiencesAndCatalog({
                     <p className="text-xs text-muted line-clamp-2">{pickText(lang, ch.specs, ch.specsRu)}</p>
                   </div>
                 </div>
-                <div className="px-5 py-4 bg-mist border-t border-line rounded-b-2xl flex items-center justify-between gap-3">
+                <div className="px-5 py-4 bg-mist border-t border-line rounded-b-2xl flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <span className="text-[11px] text-muted block mb-0.5">
                       {t('Аренда яхты на день', 'Private Day Charter')}
                     </span>
-                    <InstantPriceConverter
+                    {publishedPrice(ch.pricePerDay) ? <InstantPriceConverter
                       usdAmount={ch.pricePerDay}
                       suffix={t('/ день', '/ day')}
                       compact
                       priceClassName="font-display font-bold text-base text-ink font-mono tabular-nums"
-                    />
+                    /> : t('Цена по запросу','Price on request')}
                   </div>
-                  <button
+                  {publishedPrice(ch.pricePerDay) ? <button
                     type="button"
                     onClick={()=>chooseCharter(ch)}
-                    className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer shrink-0"
+                    className="min-h-11 px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer shrink-0"
                   >
-                    {t('Забронировать', 'Reserve Yacht')}
-                  </button>
+                    {t('Забронировать', 'Book')}
+                  </button> : <SearchAssistance specific destinationId={destinationId}
+                    type="experience_enquiry" topic={pickText(lang,ch.title,ch.titleRu)+' · '+ch.id}
+                    criteria={[destinationName,dateFilter]} authenticated={isAuthenticated}
+                    login={onRequireAuth} send={onCreateEnquiry}/>}
                 </div>
               </article>
             ))}
@@ -1133,23 +1159,25 @@ export default function ExperiencesAndCatalog({
         </div>
       )}
 
+      {showChartersSection&&results.more('boats',scopedCharters.length)}
       {tripCards.length>0 && <section data-trip-directory className="space-y-3">
         <h2 className="font-semibold text-xl">{t('Впечатления на Пхукете по запросу','Phuket experiences by request')}</h2>
         <p className="text-sm text-stone-600">{t('Цены для ориентира на 13 декабря 2026 года. Перед поездкой уточним стоимость и свободные даты. Фото иллюстративные.',
           'Indicative prices on 13 December 2026. We will check rates and availability. Illustrative photos.')}</p>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {tripCards.map(r=><article key={r.id} data-offer-card="" data-trip={r.id} className="flex flex-col rounded-2xl bg-white border border-stone-200 overflow-hidden">
+          {results.visible('trips',tripCards).map(r=><article key={r.id} data-offer-card="" data-trip={r.id} className="flex flex-col rounded-2xl bg-white border border-stone-200 overflow-hidden">
             <img src={'/demo/'+r.photo+'.webp'} loading="lazy" alt="" className="aspect-[2/1] w-full object-cover"/>
             <div className="flex flex-col gap-3 p-4 grow">
               <h3 className="text-lg font-semibold">{t(r.ru,r.en)}</h3>
               <p className="text-sm text-stone-600 grow">{t(r.detailRu,r.detailEn)}</p>
-              <strong>{r.price?t('От ','From ')+r.price.toLocaleString('ru-RU')+' ฿':t('Цена по запросу','Price on request')}</strong>
+              <strong>{r.price?t('От ','From ')+r.price.toLocaleString(lang==='ru'?'ru-RU':'en-US')+' ฿':t('Цена по запросу','Price on request')}</strong>
               <SearchAssistance destinationId={destinationId} key={JSON.stringify([profile?.userId,r.id])}
                 type="experience_enquiry" topic={t(r.ru,r.en)+' · '+r.id} criteria={[destinationName]}
                 specific authenticated={isAuthenticated} login={onRequireAuth} send={onCreateEnquiry}/>
             </div>
           </article>)}
         </div>
+        {results.more('trips',tripCards.length)}
       </section>}
 
       {/* Offering Escrow Booking Modal */}

@@ -233,7 +233,14 @@ export default function InvestmentRealEstate({
   ]);
 
   const linkedIds = new Set(directoryRows.map(h=>contact?.linkedProject?.(h.id)?.propertyId));
-  const displayedProperties = filteredProperties.filter(p=>!linkedIds.has(p.id)||p.minSalePrice>0);
+  // A linked project may publish a price only on its units. Keep those offers
+  // and suppress only duplicate, unpriced directory entries.
+  const pricedOffers = filteredProperties.filter((p) => getEffectiveSalePrice(p) > 0);
+  const unpricedProjects = filteredProperties.filter((p) =>
+    !linkedIds.has(p.id) && !getEffectiveSalePrice(p)
+  );
+  const projectCount = unpricedProjects.length + directoryCount;
+  const displayedProperties = [...pricedOffers, ...unpricedProjects];
   const advised = useMemo(
     () => (criteria.advise ? adviseRank(filteredProperties.filter(p => getEffectiveSalePrice(p) > 0)) : []),
     [criteria.advise, filteredProperties]
@@ -423,26 +430,10 @@ export default function InvestmentRealEstate({
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-3">
       <MarketplacePageHeader
         eyebrow={destinationName}
         title={t('Покупка недвижимости','Property for sale')}
-        description={t('Сравните цены, планировки и условия покупки в новостройках и на вторичном рынке.','Compare prices, floor plans and purchase terms for new builds and resale homes.')}
-        actions={<>
-          {canPublish && (
-          <button
-            type="button"
-            onClick={() => handleOpenStudio(null)}
-            className="px-4 py-2.5 bg-white border border-ink/[0.14] hover:border-brand text-ink hover:text-brand rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>
-              {isAdmin
-                ? t('Добавить объект', 'Add Property')
-                : t('Разместить объект', 'Apply to List Property')}
-            </span>
-          </button>
-          )}</>}
       />
 
       {/* Structured Investments Section Switcher: New Builds / Resale / Developers */}
@@ -628,9 +619,9 @@ export default function InvestmentRealEstate({
             );
           })}
         </div>
-      ) : !saleComplexes.length && !showDirectory ? null : (
+      ) : (
         /* Filters & Portfolio List (New Builds / Resale) */
-        <div className="space-y-6">
+        <div className="space-y-3">
           {criteriaActive && (
             <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-brand/[0.06] border border-brand/20 px-4 py-3">
               <span className="text-xs font-semibold text-brand">
@@ -668,59 +659,37 @@ export default function InvestmentRealEstate({
               ))}
             </div>
           )}
-          <div className="flex flex-col lg:flex-row justify-between lg:items-center gap-3 bg-white border border-line p-3.5 rounded-2xl shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
-            <div className="flex flex-wrap items-center gap-3 pl-1">
-              <span className="text-xs font-medium text-muted tabular-nums">
-                {activeSection === 'all' ? t(`Объектов: ${(displayedProperties.length + directoryCount)}`, `Properties: ${(displayedProperties.length + directoryCount)}`)
-                  : activeSection === 'new_builds'
-                  ? t(
-                      `Проектов и предложений: ${(displayedProperties.length + directoryCount)}`,
-                      `${(displayedProperties.length + directoryCount)} ${(displayedProperties.length + directoryCount) === 1 ? 'project' : 'projects'}`
-                    )
-                  : t(
-                      `Объектов на вторичном рынке — ${(displayedProperties.length + directoryCount)}`,
-                      `${(displayedProperties.length + directoryCount)} resale ${(displayedProperties.length + directoryCount) === 1 ? 'property' : 'properties'}`
-                    )}
-              </span>
-              <input
-                type="text"
-                aria-label={t('Поиск недвижимости', 'Search properties')}
-                value={searchIdOrTitle}
-                onChange={(e) => setSearchIdOrTitle(e.target.value)}
-                placeholder={t(
-                  'Номер, название или застройщик',
-                  'Search by Property ID, name, developer...'
-                )}
-                className="px-3 py-1.5 bg-mist border border-line rounded-xl text-xs text-ink placeholder-[#8A929A] focus:outline-none focus:border-brand min-h-11 min-w-[220px]"
-              />
-            </div>
-            <select className="md:hidden min-h-11 rounded-xl border px-3 text-sm w-full"
-              aria-label={t('Район', 'District')} value={effectiveSelectedArea}
-              onChange={event => setSelectedArea(event.target.value)}>
-              {areaOptions.map(area => (
-                <option key={area} value={area}>{area === 'All' ? t('Все районы', 'All districts') : area}</option>
-              ))}
-            </select>
-            <div className="hidden md:flex flex-wrap gap-1 bg-wash p-1 rounded-xl border border-line">
-              {areaOptions.map((area) => (
-                <button
-                  key={area}
-                  aria-pressed={effectiveSelectedArea === area}
-                  type="button"
-                  onClick={() => setSelectedArea(area)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    effectiveSelectedArea === area
-                      ? 'bg-brand text-white font-semibold shadow-xs'
-                      : 'text-muted hover:text-ink'
-                  }`}
-                >
-                  {area === 'All' ? t('Все районы', 'All') : area}
-                </button>
-              ))}
-            </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="search"
+              aria-label={t('Поиск недвижимости', 'Search properties')}
+              title={t('Поиск по номеру, названию, району или застройщику', 'Search by ID, name, area or developer')}
+              value={searchIdOrTitle}
+              onChange={(e) => setSearchIdOrTitle(e.target.value)}
+              placeholder={t('Название или ID', 'Name or ID')}
+              className="min-w-0 flex-1 px-3 bg-white border border-line rounded-xl text-sm text-ink focus:border-brand min-h-11"
+            />
+            {areaOptions.length > 1 && (
+              <select
+                className="min-w-0 w-2/5 max-w-56 min-h-11 rounded-xl border border-line bg-white px-2 text-sm"
+                aria-label={t('Район', 'District')}
+                value={effectiveSelectedArea}
+                onChange={(event) => setSelectedArea(event.target.value)}
+              >
+                {areaOptions.map((area) => (
+                  <option key={area} value={area}>{area === 'All' ? t('Все районы', 'All districts') : area}</option>
+                ))}
+              </select>
+            )}
           </div>
-
-          {showDirectory&&<BangGuide destinationId={destinationId} section="homes" query={searchIdOrTitle}/>}
+          <div role="status" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm tabular-nums">
+            <span className="font-semibold text-ink">
+              {t('Объекты с ценой', 'Priced listings')} · {pricedOffers.length}
+            </span>
+            <span className="text-muted">
+              {t('Комплексы', 'Projects')} · {projectCount}
+            </span>
+          </div>
           {displayedProperties.length === 0 ? directoryCount ? null : (
             <div className="bg-white border border-line rounded-2xl p-3 sm:p-8 text-center space-y-3">
               <p className="text-sm font-semibold text-ink">
@@ -753,7 +722,7 @@ export default function InvestmentRealEstate({
                 authenticated={isAuthenticated} login={onRequireAuth} send={onCreateEnquiry}/>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
               {displayedProperties.map((p) => {
                 const propCode = getPropertyDisplayCode(p);
                 const salePrice = getEffectiveSalePrice(p);
@@ -767,7 +736,7 @@ export default function InvestmentRealEstate({
                     key={p.id}
                     className="bg-white border border-line rounded-2xl overflow-visible flex flex-col sm:flex-row items-stretch hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_12px_28px_rgba(20,23,26,0.08)] transition-all duration-200 group"
                   >
-                    <div className="sm:w-48 aspect-[4/3] sm:aspect-auto shrink-0 overflow-hidden bg-wash rounded-t-2xl sm:rounded-l-2xl sm:rounded-tr-none">
+                    <div className="sm:w-48 aspect-[16/9] sm:aspect-auto shrink-0 overflow-hidden bg-wash rounded-t-2xl sm:rounded-l-2xl sm:rounded-tr-none">
                       <PropertyMedia
                         id={p.id}
                         imageSrc={p.galleryImages?.[0]}
@@ -778,8 +747,35 @@ export default function InvestmentRealEstate({
                       />
                     </div>
 
-                    <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                    <div className="min-w-0 p-3 sm:p-4 flex-1 flex flex-col justify-between gap-3 break-words">
                       <div className="space-y-1.5">
+                        <h3 className="text-card text-ink group-hover:text-brand transition-colors">
+                          {p.title}
+                        </h3>
+
+                        <div className="grid grid-cols-12 gap-3 bg-mist p-3 rounded-xl border border-line text-xs items-center">
+                          <div className="col-span-6">
+                            <span className="text-muted text-[11px] block mb-0.5">
+                              {salePrice ? t('Цена от', 'From') : t('Продажа', 'Sale')}
+                            </span>
+                            {salePrice ? <InstantPriceConverter
+                              usdAmount={salePrice}
+                              compact
+                              tone="light"
+                              priceClassName="font-mono font-bold text-ink tabular-nums"
+                            /> : t('Уточнить наличие', 'Check availability')}
+                          </div>
+                          <div className="col-span-6">
+                            <span className="text-muted text-[11px] block mb-0.5">
+                              {devSpecs?.offPlanUnitsLeft != null
+                                ? t('Осталось', 'Left')
+                                : t('Объектов', 'Units')}
+                            </span>
+                            <span className="font-mono font-bold text-ink tabular-nums">
+                              {devSpecs?.offPlanUnitsLeft ?? inventoryCount(p.unitSummaries.filter(u => u.salePrice > 0))}
+                            </span>
+                          </div>
+                        </div>
                         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
                           <span className="font-mono text-[11px] font-semibold text-ochre inline-flex items-center gap-0.5">
                             <Hash className="w-3 h-3" />
@@ -804,10 +800,6 @@ export default function InvestmentRealEstate({
                             </>
                           )}
                         </div>
-
-                        <h3 className="text-card text-ink group-hover:text-brand transition-colors">
-                          {p.title}
-                        </h3>
 
                         {(p.developerOrBrand || p.completionQuarter) && (
                           <div className="text-[11px] text-muted font-medium flex flex-wrap items-center gap-1.5">
@@ -888,30 +880,6 @@ export default function InvestmentRealEstate({
                         )}
                       </div>
 
-                      <div className="grid grid-cols-12 gap-3 bg-mist p-3 rounded-xl border border-line text-xs items-center">
-                        <div className="col-span-6">
-                          <span className="text-muted text-[11px] block mb-0.5">
-                            {salePrice ? t('Квартиры от', 'Units from') : t('Продажа', 'Sale')}
-                          </span>
-                          {salePrice ? <InstantPriceConverter
-                            usdAmount={salePrice}
-                            compact
-                            tone="light"
-                            priceClassName="font-mono font-bold text-ink tabular-nums"
-                          /> : t('Уточнить наличие', 'Check availability')}
-                        </div>
-                        <div className="col-span-6">
-                          <span className="text-muted text-[11px] block mb-0.5">
-                            {devSpecs?.offPlanUnitsLeft != null
-                              ? t('Осталось', 'Left')
-                              : t('Квартир', 'Units')}
-                          </span>
-                          <span className="font-mono font-bold text-ink tabular-nums">
-                            {devSpecs?.offPlanUnitsLeft ?? inventoryCount(p.unitSummaries.filter(u => u.salePrice > 0))}
-                          </span>
-                        </div>
-                      </div>
-
                       <div className="flex flex-wrap items-center justify-end gap-2">
                         {isAdmin && onUpdateComplex && (
                           <button
@@ -948,6 +916,26 @@ export default function InvestmentRealEstate({
               })}
             </div>
           )}
+          {directoryCount > 0 && (
+            <BangGuide destinationId={destinationId} section="homes" query={searchIdOrTitle} />
+          )}
+        </div>
+      )}
+
+      {canPublish && (
+        <div className="text-center">
+          <button
+            type="button"
+            onClick={() => handleOpenStudio(null)}
+            className="min-h-11 inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>
+              {isAdmin
+                ? t('Добавить объект', 'Add Property')
+                : t('Разместить объект', 'Apply to List Property')}
+            </span>
+          </button>
         </div>
       )}
 

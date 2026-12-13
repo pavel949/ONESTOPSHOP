@@ -1,5 +1,5 @@
 import { Heart } from 'lucide-react';
-import { useState } from 'react';
+
 import type { LocalService } from '../domain/phuketReferences';
 import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
@@ -7,12 +7,13 @@ import { CategoryArt } from './CategoryArt';
 import { photoFor } from '../data/photos';
 import { useShelf } from './Shelf';
 export function PhuketServiceCards({
-  rows,
+  rows,total,
   ask,
   ids,
   toggle,
 }: {
   rows: LocalService[];
+  total:number;
   ask: (title: string, id: string) => void;
   ids: string[];
   toggle: (id: string) => void;
@@ -20,13 +21,13 @@ export function PhuketServiceCards({
   const { lang, t } = useLanguage(),
     shelf = useShelf();
   const { formatPrice, currency, ratesPerUsd } = useCurrency();
-  const [all, setAll] = useState(false);
+
   if (!rows.length) return null;
   return (
     <section className="space-y-3" data-phuket-directory>
       <h2 className="text-lg font-semibold">
         {t('Услуги на Пхукете по заявке', 'Phuket services by request')} ·{' '}
-        {rows.length}
+        {total}
       </h2>
       <p className="text-sm text-stone-600">
         {t(
@@ -34,8 +35,8 @@ export function PhuketServiceCards({
           'Reference prices as of 13 Dec 2026. Our team checks availability and terms before you order. Illustrative photos.',
         )}
       </p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {(all ? rows : rows.slice(0, 4)).map((row) => {
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {rows.map((row) => {
           const title = t(row.ru, row.en);
           const saved = ids.includes(row.id);
           const leaf = row.path[2];
@@ -102,18 +103,6 @@ export function PhuketServiceCards({
           );
         })}
       </div>
-      {rows.length > 4 && (
-        <button
-          type="button"
-          className="w-full min-h-11 underline"
-          aria-expanded={all}
-          onClick={() => setAll(!all)}
-        >
-          {all
-            ? t('Свернуть', 'Show less')
-            : t('Все предложения', 'Show all') + ' · ' + rows.length}
-        </button>
-      )}
     </section>
   );
 }
