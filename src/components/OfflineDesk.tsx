@@ -1,3 +1,4 @@
+import { workQueue, matchesEntry } from '../domain/manualDesk';
 import React, { useEffect, useState } from 'react';
 import type { OfflineRow } from '../../server/offline';
 import { offlineSummary, offlineCsv } from '../domain/offlineReport';
@@ -12,6 +13,7 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
   const [active, setActive] = useState<OfflineRow>();
   const [busy, setBusy] = useState(false);
   const [month, setMonth] = useState('');
+  const [queue, setQueue] = useState('all');
   const [query, setQuery] = useState('');
   const [notice, setNotice] = useState('');
   const [failure, setFailure] = useState(false);
@@ -216,6 +218,16 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
       setBusy(false);
     }
   }
+  const queues = {
+    all: t('Все счета', 'All invoices'),
+    collect: t('Ждём оплату', 'Awaiting payment'),
+    held: t('На удержании', 'Held'),
+    pay: t('К выплате', 'Ready for payout'),
+    review: t('Проверить', 'Needs review'),
+    archive: t('Завершённые', 'Finished'),
+  };
+  const found = (rows ?? []).filter(r => matchesEntry(r, states[r.state], query));
+  const visible = queue === 'all' ? found : found.filter(r => workQueue(r) === queue);
   return (
     <section className="rounded-xl border bg-white p-4 space-y-3 text-sm text-slate-800">
       <div className="flex gap-2 flex-wrap items-center">
@@ -282,9 +294,25 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
               'Счёт, заказ, поставщик, статус или код платежа',
               'Invoice, order, supplier, state or payment code',
             )}
+            disabled={busy || !!active || !!rows?.some(r => editing?.id === r.id && editing?.version === r.payoutVersion)}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
+          <div className="flex flex-wrap gap-2">
+            {Object.entries(queues).map(([key, label]) => (
+              <button key={key} type="button" aria-pressed={queue === key}
+                disabled={busy || !!active || !!rows?.some(r => editing?.id === r.id && editing?.version === r.payoutVersion)}
+                className={queue === key ? button : 'rounded-lg border px-3 py-2'}
+                onClick={() => setQueue(key)}>
+                {label} · {key === 'all' ? found.length : found.filter(r => workQueue(r) === key).length}
+              </button>
+            ))}
+          </div>
+          <p className="text-slate-600">
+            {t('Фильтры меняют только список счетов. В CSV попадут все счета. Подтверждайте операции по квитанции или выписке. Деньги через эту форму не переводятся.',
+               'Filters affect the list only. CSV includes all invoices. Verify against a receipt or statement. This form does not transfer money.')}
+          </p>
+          {!visible.length && <p role="status">{t('По этим условиям счетов нет.', 'No matching invoices.')}</p>}
           {notice && (
             <p role="status" className="font-semibold">
               {notice}
@@ -336,14 +364,7 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
             </form>
           )}
           <div className="max-h-80 overflow-auto divide-y">
-            {rows
-              .filter((r) =>
-                [r.id, r.order, r.session, r.payee, states[r.state]]
-                  .join(' ')
-                  .toLowerCase()
-                  .includes(query.trim().toLowerCase()),
-              )
-              .map((r) => (
+            {visible.map((r) => (
                 <div key={r.id} className="flex flex-wrap items-center gap-2 py-3 break-all">
                   <div className="mr-auto">
                     <strong>

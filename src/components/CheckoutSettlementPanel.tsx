@@ -1,3 +1,4 @@
+import { buildAdminWhatsAppUrl } from '../utils/contactRouting';
 import { authHeaders } from '../services/ledgerClient';
 import { usePaymentRails, type BankWireDetails } from '../services/paymentRails';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -327,7 +328,18 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
       </div>
 
       {paymentRails.demo && <p role="alert">{t('Тестовый режим. Не переводите деньги.', 'Test mode. Do not send money.')}</p>}
-      {!first && <p role="status">{t('Нет доступных способов оплаты.', 'No payment methods available.')}</p>}
+      {!first && (
+        <div className="rounded-xl bg-teal-50 p-3 text-sm text-teal-950">
+          <p role="status">{t(
+            'Сейчас оплатить здесь нельзя. Напишите нам, чтобы уточнить наличие и условия. Сообщение не подтверждает бронь.',
+            'Payment is unavailable here. Contact us to check availability and terms. A message does not confirm a booking.'
+          )}</p>
+          <a className="inline-flex min-h-11 items-center font-semibold underline" target="_blank" rel="noopener noreferrer"
+            href={buildAdminWhatsAppUrl(t('Здравствуйте! Помогите, пожалуйста, оформить заказ.', 'Hello, could you help me place an order?'))}>
+            {t('Написать менеджеру в WhatsApp', 'Contact a manager on WhatsApp')}
+          </a>
+        </div>
+      )}
 
       {/* Promo Code Input */}
       {!hidePromoInput && onPromoChange && (
