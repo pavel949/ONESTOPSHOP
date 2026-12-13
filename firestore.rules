@@ -504,7 +504,8 @@ service cloud.firestore {
     }
     function isValidBooking(data) {
       // Every mandatory key is accessed below. Keep this check compact for atomic writes.
-      return data.keys().hasOnly([
+      return (data.get('touch', '-:-:-:00000000000000000000000000000000').matches('^[a-z0-9_-]{1,32}:[a-z0-9_-]{1,48}:[a-z0-9_-]{1,40}:[a-f0-9]{32}$'))
+        && data.keys().hasOnly(['touch',
           'id', 'userId', 'stayId', 'stayTitle', 'stayOwnerId', 'destinationId',
           'clientName', 'clientEmail', 'durationMonths', 'durationUnit', 'monthlyRate',
           'totalAmount', 'status', 'checkInDate', 'notes', 'relatedBookingId', 'deliveryPoint',
@@ -559,7 +560,8 @@ service cloud.firestore {
           'destinationId', 'category', 'clientName', 'status', 'dateScheduled',
           'price', 'createdAt', 'updatedAt'
         ])
-        && data.keys().hasOnly([
+        && (data.get('touch', '-:-:-:00000000000000000000000000000000').matches('^[a-z0-9_-]{1,32}:[a-z0-9_-]{1,48}:[a-z0-9_-]{1,40}:[a-f0-9]{32}$'))
+        && data.keys().hasOnly(['touch',
           'id', 'userId', 'providerId', 'providerOwnerId', 'providerName',
           'destinationId', 'category', 'clientName', 'status', 'dateScheduled',
           'price', 'quantity', 'notes', 'relatedBookingId', 'deliveryPoint',
@@ -597,7 +599,8 @@ service cloud.firestore {
           'occupancyProjection', 'adrProjection',
           'status', 'createdAt', 'updatedAt'
         ])
-        && data.keys().hasOnly([
+        && (data.get('touch', '-:-:-:00000000000000000000000000000000').matches('^[a-z0-9_-]{1,32}:[a-z0-9_-]{1,48}:[a-z0-9_-]{1,40}:[a-f0-9]{32}$'))
+        && data.keys().hasOnly(['touch',
           'id', 'userId', 'propertyId', 'propertyTitle', 'propertyOwnerId',
           'destinationId', 'clientName', 'clientEmail', 'customBudget',
           'occupancyProjection', 'adrProjection', 'projectedNetYield',
@@ -763,7 +766,8 @@ service cloud.firestore {
           'id', 'userId', 'destinationId', 'dealMode', 'projectId', 'projectTitle', 'ownerId',
           'clientName', 'clientEmail', 'budgetUsd', 'stage', 'stageHistory', 'createdAt', 'updatedAt'
         ])
-        && data.keys().hasOnly([
+        && (data.get('touch', '-:-:-:00000000000000000000000000000000').matches('^[a-z0-9_-]{1,32}:[a-z0-9_-]{1,48}:[a-z0-9_-]{1,40}:[a-f0-9]{32}$'))
+        && data.keys().hasOnly(['touch',
           'id', 'userId', 'destinationId', 'dealMode', 'projectId', 'projectCode', 'projectTitle', 'ownerId',
           'developerId', 'phaseId', 'buildingId', 'unitId', 'unitName', 'clientName', 'clientEmail', 'clientPhone',
           'budgetUsd', 'agreedPriceUsd', 'source', 'stage', 'stageHistory', 'notes', 'inquiryId', 'createdAt', 'updatedAt'
@@ -1266,7 +1270,8 @@ service cloud.firestore {
           'clientName', 'clientEmail', 'clientPhone', 'message',
           'recipientEmail', 'recipientWhatsApp', 'status', 'createdAt', 'updatedAt'
         ])
-        && data.keys().hasOnly([
+        && (data.get('touch', '-:-:-:00000000000000000000000000000000').matches('^[a-z0-9_-]{1,32}:[a-z0-9_-]{1,48}:[a-z0-9_-]{1,40}:[a-f0-9]{32}$'))
+        && data.keys().hasOnly(['touch',
           'id', 'userId', 'destinationId', 'enquiryType', 'subjectTitle',
           'propertyId', 'propertyCode', 'unitName', 'serviceId',
           'situationCategory', 'urgency', 'relatedBookingId', 'targetOwnerId', 'partnerId',

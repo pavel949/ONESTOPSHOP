@@ -206,11 +206,18 @@ test('75,128 service publication and translation', async () => {
 
 test('77 charter awaiting moderation', async () => {
   const id = await user.createCharterListing(
-    { ...listing, category: 'car', pricePerDay: 35, pricePerWeek: 170, specs: 'EV' },
+    { ...listing, category: 'car', capacity: 4, pricePerDay: 35, pricePerWeek: 170, specs: 'EV' },
     userId,
     false,
   );
-  assert.equal((await read('charters', id)).approvalStatus, 'pending');
+  const row = await read('charters', id);
+  assert.equal(row.approvalStatus, 'pending');
+  assert.equal(row.capacity, 4);
+  await denied(user.createCharterListing(
+    { ...listing, category: 'car', capacity: 0, pricePerDay: 35, pricePerWeek: 170, specs: 'EV' },
+    userId,
+    false,
+  ));
 });
 
 test('92 destination admin write only', async () => {
@@ -271,7 +278,10 @@ test('101,103 create vertical and pending offering', async () => {
   const row = await read('catalogOfferings', id);
   assert.equal(row.verticalId, tag);
   assert.equal(row.approvalStatus, 'pending');
-  await admin.upsertCatalogVertical({ ...v, commissionRate: 0, sortOrder: 0 });
+  const current = await read('catalogVerticals', tag);
+  await assert.rejects(admin.upsertCatalogVertical({ ...v, commissionRate: 0 }), /Catalog changed/);
+  await admin.upsertCatalogVertical({ ...current, commissionRate: 0, sortOrder: 0 });
+  await assert.rejects(admin.upsertCatalogVertical({ ...current, commissionRate: 0.2 }), /Catalog changed/);
   const saved = await read('catalogVerticals', tag);
   assert.equal(saved.commissionRate, 0);
   assert.equal(saved.sortOrder, 0);

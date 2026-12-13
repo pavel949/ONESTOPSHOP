@@ -36,10 +36,18 @@ await db.doc('admins/' + uid).set({ active: true });
 const order = crypto.randomUUID();
 await db.doc('bookings/' + order).set({
   status: 'active',
+  userId: 'guest82',
   stayTitle: 'Дом у моря',
   destinationId: 'phuket',
   clientEmail: 'private@example.test',
 });
+await db
+  .doc('enquiries/' + order)
+  .set({
+    userId: 'guest82',
+    destinationId: 'phuket',
+    touch: 'partner:winter:agency7:' + 'a'.repeat(32),
+  });
 const synthetic = (code) =>
   code.replace(
     /const BOOTSTRAPPED_ADMIN_EMAIL = '[^']+';/,
@@ -48,7 +56,7 @@ const synthetic = (code) =>
 const bundle = await build({
   stdin: {
     contents:
-      "import {initLedger} from './server/ledger';import {registerBusinessTasks} from './server/businessTasks';import {registerBusinessStaff} from './server/businessStaff';import {registerBusinessOverview} from './server/businessOverview';import {registerMarketSignals} from './server/marketSignals';initLedger();module.exports=(app)=>{registerBusinessOverview(app);registerMarketSignals(app);registerBusinessTasks(app);registerBusinessStaff(app)}",
+      "import {initLedger} from './server/ledger';import {registerBusinessTasks} from './server/businessTasks';import {registerBusinessStaff} from './server/businessStaff';import {registerBusinessOverview} from './server/businessOverview';import {registerMarketSignals} from './server/marketSignals';import {registerJourney} from './server/journey';initLedger();module.exports=(app)=>{registerJourney(app);registerBusinessOverview(app);registerMarketSignals(app);registerBusinessTasks(app);registerBusinessStaff(app)}",
     resolveDir: process.cwd(),
   },
   platform: 'node',
@@ -168,6 +176,23 @@ try {
   const owner = await page(email, true);
   await owner.getByText('Что делают посетители').waitFor();
   await owner.getByText('Начисления и расходы').waitFor();
+  const record = owner.getByLabel('Выберите запись');
+  await record.selectOption('bookings_' + order);
+  await owner
+    .getByLabel('Заявка этого клиента')
+    .selectOption('enquiries_' + order);
+  await owner.getByLabel('Кто привёл клиента').selectOption('agent');
+  await owner.getByLabel('Код партнёра по договору').fill('agency7');
+  await owner.getByLabel('Вознаграждение', { exact: true }).selectOption('fee');
+  await owner.getByLabel('Ставка, %').fill('12.50');
+  await owner.getByRole('button', { name: 'Сохранить условия' }).click();
+  await owner.getByText('Сохранена версия 1').waitFor();
+  assert.equal(
+    (
+      await db.doc('businessOperations/phuket/channels/bookings_' + order).get()
+    ).data().amount,
+    1250,
+  );
   for (const width of [360, 1440]) {
     await owner.setViewportSize({ width, height: 810 });
     assert.ok(

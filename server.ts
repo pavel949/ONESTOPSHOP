@@ -1,3 +1,4 @@
+import {registerJourney} from './server/journey';
 import {registerMarketSignals} from './server/marketSignals';
 import {registerBusinessOverview} from './server/businessOverview';
 import {registerBusinessCosts} from './server/businessCosts';
@@ -97,6 +98,7 @@ app.get('/api/admin/readiness',async(req,res)=>{
 })
 registerOwnerCrm(app);
 registerMarketSignals(app);
+registerJourney(app);
 registerBusinessOverview(app);
 registerBusinessCosts(app);
 registerBusinessContracts(app);

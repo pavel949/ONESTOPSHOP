@@ -1,3 +1,4 @@
+import {captureTouch} from '../domain/attribution';
 /**
  * Funnel events (docs/PRODUCT_AUDIT.md, section 8). Fire-and-forget: a failed or blocked request
  * never affects the page. Only short, non-personal values are sent; the server drops the rest.
@@ -27,10 +28,10 @@ export function track(name: AnalyticsName, props: AnalyticsProps = {}): void {
     const lang = document.documentElement.lang === 'en' ? 'en' : 'ru';
     const params=new URLSearchParams(location.search)
     if(params.get('demo')==='1'||params.get('role')==='admin'||params.get('tab')==='consoles')return
-    const source=params.get('utm_source')?.toLowerCase()
+    const touch=captureTouch(); const source=touch.split(':')[0].replace(/^-$/,'')
     const origin=source?(['google','instagram','facebook','line','telegram','partner'].includes(source)?source:'other'):'organic'
     const {query,filter,...allowed}=props
-    const body = JSON.stringify({ name, sessionId: sessionId(), lang, props:{...allowed,origin,destination:props.destination||params.get('dest')||'phuket'} });
+    const body = JSON.stringify({ name, sessionId: sessionId(), lang, props:{...allowed,click:touch.split(':')[3],origin,destination:props.destination||params.get('dest')||'phuket'} });
     const blob = new Blob([body], { type: 'application/json' });
     if (navigator.sendBeacon && navigator.sendBeacon('/api/events', blob)) return;
     void fetch('/api/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});

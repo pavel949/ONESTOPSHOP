@@ -1,3 +1,4 @@
+import {attribution} from '../domain/attribution';
 import { isDeliveryPoint, type DeliveryPoint } from '../domain/deliveryPoint';
 import {rentalProblem} from '../domain/rentalGuard';
 import {resolveCalendarUnits} from '../domain/calendarUnits';
@@ -707,7 +708,7 @@ export async function createStayBooking(params: {
   try {
     const batch = writeBatch(db);
 
-    batch.set(doc(db, 'bookings', bookingId), {
+    batch.set(doc(db, 'bookings', bookingId), { ...attribution(),
       id: bookingId,
       userId: uid,
       stayId: stay.id,
@@ -870,7 +871,7 @@ export async function createCharterBooking(params: {
   try {
     const batch = writeBatch(db);
 
-    batch.set(doc(db, 'bookings', bookingId), {
+    batch.set(doc(db, 'bookings', bookingId), { ...attribution(),
       id: bookingId,
       userId: uid,
       stayId: charter.id,
@@ -1029,7 +1030,7 @@ export async function createServiceOrder(params: {
   try {
     const batch = writeBatch(db);
 
-    batch.set(doc(db, 'serviceTickets', ticketId), {
+    batch.set(doc(db, 'serviceTickets', ticketId), { ...attribution(),
       id: ticketId,
       userId: uid,
       providerId: provider.id,
@@ -1336,7 +1337,7 @@ export async function createInvestmentInquiry(params: {
 
   try {
     const batch = writeBatch(db);
-    batch.set(doc(db, 'investmentInquiries', inquiryId), {
+    batch.set(doc(db, 'investmentInquiries', inquiryId), { ...attribution(),
       id: inquiryId,
       userId: uid,
       propertyId: property.id,
@@ -2723,7 +2724,7 @@ export async function bookPropertyUnitRental(params: {
 
   try {
     const batch = writeBatch(db);
-    batch.set(doc(db, 'bookings', bookingId), {
+    batch.set(doc(db, 'bookings', bookingId), { ...attribution(),
       id: bookingId,
       userId: uid,
       stayId: complex.id,
@@ -2858,7 +2859,7 @@ export async function createPropertyPurchaseInquiry(params: {
           throw new Error('Unit or price changed');
         }
       }
-      batch.set(doc(store, 'investmentInquiries', inquiryId), {
+      batch.set(doc(store, 'investmentInquiries', inquiryId), { ...attribution(),
         id: inquiryId,
         userId: uid,
         propertyId: complex.id,
@@ -2913,7 +2914,7 @@ export async function createPropertyPurchaseInquiry(params: {
         },
         new Date().toISOString()
       );
-      batch.set(doc(store, 'deals', dealId), { ...dealBody, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+      batch.set(doc(store, 'deals', dealId), { ...attribution(), ...dealBody, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
 
     });
     track('enquiry_submit', { kind: 'purchase' });
@@ -3105,7 +3106,7 @@ export async function bookCatalogOffering(params: {
 
     if (isServiceTrack) {
       referenceId = `tix_${key}`;
-      batch.set(doc(db, 'serviceTickets', referenceId), {
+      batch.set(doc(db, 'serviceTickets', referenceId), { ...attribution(),
         id: referenceId,
         userId: uid,
         providerId: offering.id,
@@ -3148,7 +3149,7 @@ export async function bookCatalogOffering(params: {
           bookingId: referenceId, userId: uid,
         });
       }
-      batch.set(doc(db, 'bookings', referenceId), {
+      batch.set(doc(db, 'bookings', referenceId), { ...attribution(),
         id: referenceId,
         userId: uid,
         stayId: offering.id,
@@ -3423,6 +3424,7 @@ export async function createCustomerEnquiry(params: {
   try {
     await setDoc(ref, {
       id: enquiryId,
+      ...attribution(),
       userId: uid,
       destinationId: sanitizeId(params.destinationId),
       enquiryType: params.enquiryType,

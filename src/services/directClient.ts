@@ -1,3 +1,4 @@
+import {attribution} from '../domain/attribution';
 import { authHeaders } from './ledgerClient';
 import type { DirectCommand, DirectInput, DirectOrder, DirectRole } from '../domain/direct';
 
@@ -11,7 +12,7 @@ async function request<T>(suffix: string, body?: unknown): Promise<T> {
   if (!r.ok) throw new Error(String(r.status));
   return await r.json();
 }
-export const createDirect = (input: DirectInput) => request<{ id: string; duplicate: boolean }>('/create', input);
+export const createDirect = (input: DirectInput) => request<{ id: string; duplicate: boolean }>('/create', {...input,...attribution()});
 export const directRows = (role: DirectRole) => request<DirectOrder[]>('?role=' + role);
 export const directAction = (command: DirectCommand) =>
   request<{ ok: true; duplicate: boolean }>('/action', command);

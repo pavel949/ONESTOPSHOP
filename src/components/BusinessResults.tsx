@@ -1,3 +1,4 @@
+import {JourneyDesk} from './Journey';
 import React, { useState, useEffect } from 'react';
 import { authHeaders } from '../services/ledgerClient';
 import {
@@ -74,7 +75,7 @@ export default function BusinessResults({
         </button>
       </div>
       {data && data.report.destination === destination && (
-        <Summary data={data} go={go} />
+        <><JourneyDesk key={data.report.asOf} data={data}/><Summary data={data} go={go} /></>
       )}
     </section>
   );

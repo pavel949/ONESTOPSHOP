@@ -17,6 +17,7 @@ export type DirectAction =
   | 'remind'
   | 'message';
 export interface DirectInput {
+  touch?: string;
   requestId: string;
   source: 'serviceProviders' | 'catalogOfferings' | 'stays' | 'properties' | 'charters' | 'mobility';
   durationUnit?: 'days' | 'months';

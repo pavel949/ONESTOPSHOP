@@ -13,7 +13,7 @@ export interface AnalyticsEvent {
   props: Record<string, string | number | boolean>;
 }
 
-const ALLOWED_PROPS = new Set(['tab', 'query', 'results', 'filter', 'value', 'project', 'channel', 'kind', 'destination','origin']);
+const ALLOWED_PROPS = new Set(['tab', 'query', 'results', 'filter', 'value', 'project', 'channel', 'kind', 'destination','origin','click']);
 const SESSION = /^[A-Za-z0-9_-]{8,64}$/;
 
 function cleanString(value: string): string {
@@ -42,6 +42,8 @@ export function sanitizeEvent(body: unknown): AnalyticsEvent | null {
   if (raw.props && typeof raw.props === 'object') {
     for (const [key, value] of Object.entries(raw.props as Record<string, unknown>)) {
       if (!ALLOWED_PROPS.has(key)) continue;
+      if(key==="click"&&typeof value==="string"&&/^[a-f0-9]{32}$/.test(value)){props.click=value;continue}
+      if(key==='click')continue;
       if(key==='origin'&&!['google','instagram','facebook','line','telegram','partner','organic','other'].includes(String(value))) continue;
       if (typeof value === 'number' && Number.isFinite(value)) props[key] = value;
       else if (typeof value === 'boolean') props[key] = value;

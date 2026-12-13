@@ -1,3 +1,4 @@
+import {touchPattern} from '../src/domain/attribution';
 import { isDeliveryPoint } from '../src/domain/deliveryPoint';
 import { isDemoDocument } from '../src/data/seedPaths';
 import { rentalQuote } from './rentalQuote';
@@ -18,7 +19,7 @@ function validRate(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 50;
 }
 
-const allowed = new Set(['requestId', 'source', 'listingId', 'quantity', 'date', 'amountUsd', 'notes', 'deliveryAddress', 'deliveryPoint', 'guestsCount', 'unitId', 'durationUnit']);
+const allowed = new Set(['touch','requestId', 'source', 'listingId', 'quantity', 'date', 'amountUsd', 'notes', 'deliveryAddress', 'deliveryPoint', 'guestsCount', 'unitId', 'durationUnit']);
 
 /** Direct orders record the supplier's obligation only. No invoice or custody of buyer funds. */
 export async function createDirectOrder(db: Firestore, uid: string, body: DirectInput, termDays: number) {
@@ -244,7 +245,7 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
         });
       }
     }
-    tx.create(ref, { ...order, ...pricing });
+    tx.create(ref, { ...order, ...pricing, ...(typeof body.touch==="string" && touchPattern.test(body.touch)?{touch:body.touch}:{}) });
     tx.create(db.collection('auditLog').doc('create_' + id), {
       action: 'direct_order_created',
       ...(holdExpiresAt ? {holdExpiresAt} : {}),
