@@ -33,11 +33,18 @@ async function waitFor(url: string) {
 }
 
 async function post(path: string, body: unknown) {
-  const res = await fetch(`${BASE}${path}`, {
+  const send = () => fetch(`${BASE}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
     body: JSON.stringify(body),
   });
+  let res = await send();
+  // The shared emulator IP can exhaust the 30/min quota in any suite.
+  if (path === '/api/payments/session' && res.status === 429) {
+    await res.body?.cancel();
+    await new Promise(resolve => setTimeout(resolve, 61_000));
+    res = await send();
+  }
   return { status: res.status, json: (await res.json()) as Record<string, any> };
 }
 
@@ -596,12 +603,7 @@ describe('platform bank and cash receipts', () => {
   async function open(service = true) {
     const paymentMethod = service ? 'manager_invoice' : 'bank_wire';
     const create = () => post('/api/payments/session', { paymentMethod, amountUsd: 100, itemTitle: 'Demo' });
-    let session = await create();
-    // A full test run can legitimately exceed the 30 sessions/minute IP quota.
-    if (session.status === 429) {
-      await new Promise(resolve => setTimeout(resolve, 61_000));
-      session = await create();
-    }
+    const session = await create();
     assert.equal(session.status, 200, JSON.stringify(session.json));
     const sessionId = session.json.sessionId as string;
     const invoiceId = 'i_' + sessionId;
@@ -964,11 +966,7 @@ describe('R16 mixed basket receipts', () => {
       promoCode = 'BUNDLE5';
     const create = () =>
       post('/api/payments/session', { amountUsd: 200, paymentMethod, promoCode, itemTitle: 'Test bundle' });
-    let session = await create();
-    if (session.status === 429) {
-      await new Promise((resolve) => setTimeout(resolve, 61000));
-      session = await create();
-    }
+    const session = await create();
     assert.equal(session.status, 200, JSON.stringify(session.json));
     const { sessionId, discountUsd, netAmountUsd, appliedPromoCode } = session.json;
     assert.deepEqual([discountUsd, netAmountUsd, appliedPromoCode], [10, 190, promoCode]);
