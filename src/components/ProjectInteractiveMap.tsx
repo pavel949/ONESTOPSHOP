@@ -22,7 +22,7 @@ import {
 import { DistanceCategory, PropertyComplex, ProjectDistanceItem } from '../types';
 import { resolvePropertyGallery } from '../assets/media';
 import { useLanguage } from '../i18n';
-import { useCurrency } from '../currency';
+import { inventoryCount } from '../domain/projectInventory';
 
 import { useMapsApiKey } from '../services/mapsKey';
 
@@ -172,7 +172,6 @@ export default function ProjectInteractiveMap({
 }: ProjectInteractiveMapProps) {
   const MAPS_API_KEY = useMapsApiKey();
   const { lang, t } = useLanguage();
-  const { formatPrice } = useCurrency();
   const [mapsError, setMapsError] = useState(false);
   const isLight = tone === 'light';
 
@@ -240,8 +239,6 @@ export default function ProjectInteractiveMap({
             label: p.title,
             sub: p.area,
             coords: p.coordinates || projectCoords,
-            price: p.minPricePerMonth || p.minPricePerNight,
-            isMonth: p.minPricePerMonth > 0,
             isSelected: p.id === selectedProjectId || p.id === hoveredProjectId,
           }))
         : [
@@ -327,9 +324,7 @@ export default function ProjectInteractiveMap({
                     isPrimary || item.isSelected ? 'text-white/80' : 'text-[#5E666E]'
                   }`}
                 >
-                  {mode === 'directory' && item.price > 0
-                    ? `${formatPrice(item.price)}${item.isMonth ? t('/мес', '/mo') : t('/н', '/nt')}`
-                    : item.sub}
+                  {item.sub}
                 </div>
               </button>
             );
@@ -343,10 +338,7 @@ export default function ProjectInteractiveMap({
                 {activeDirectoryProject.title}
               </div>
               <div className="text-[11px] text-[#5E666E] truncate">
-                {activeDirectoryProject.area} ·{' '}
-                {activeDirectoryProject.minPricePerMonth > 0
-                  ? `${formatPrice(activeDirectoryProject.minPricePerMonth)}${t('/мес', '/mo')}`
-                  : formatPrice(activeDirectoryProject.minSalePrice)}
+                {activeDirectoryProject.area}
               </div>
             </div>
             {onOpenProject && (
@@ -403,10 +395,7 @@ export default function ProjectInteractiveMap({
               if (!proj.coordinates) return null;
               const isHighlighted =
                 proj.id === selectedProjectId || proj.id === hoveredProjectId;
-              const availableUnitsTotal = proj.unitSummaries.reduce(
-                (acc, u) => acc + (u.availableCount || 0),
-                0
-              );
+              const availableUnitsTotal = inventoryCount(proj.unitSummaries);
 
               return (
                 <AdvancedMarker
@@ -428,11 +417,7 @@ export default function ProjectInteractiveMap({
                   >
                     <Building2 className="w-3.5 h-3.5 shrink-0" />
                     <span className="text-[11px] font-mono font-bold tabular-nums whitespace-nowrap">
-                      {proj.minPricePerMonth > 0
-                        ? `${formatPrice(proj.minPricePerMonth)}${t('/м', '/mo')}`
-                        : proj.minPricePerNight > 0
-                          ? `${formatPrice(proj.minPricePerNight)}${t('/н', '/nt')}`
-                          : formatPrice(proj.minSalePrice)}
+                      <span className="block max-w-32 truncate">{proj.title}</span>
                     </span>
                     {availableUnitsTotal > 0 && (
                       <span
@@ -504,9 +489,7 @@ export default function ProjectInteractiveMap({
                         isLight ? 'text-[#0F4C4C]' : 'text-[#0F4C4C]'
                       }`}
                     >
-                      {activeDirectoryProject.minPricePerMonth > 0
-                        ? `${t('от', 'from')} ${formatPrice(activeDirectoryProject.minPricePerMonth)}${t('/мес', '/mo')}`
-                        : `${t('от', 'from')} ${formatPrice(activeDirectoryProject.minSalePrice)}`}
+                      {activeDirectoryProject.area}
                     </span>
                     {onOpenProject && (
                       <button

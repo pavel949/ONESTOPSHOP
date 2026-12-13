@@ -64,7 +64,7 @@ function checkVersion(current: UnitListing | undefined, expected: UnitListing | 
 }
 
 function checkIdentity(previous: UnitListing, body: ListingBody) {
-  // IDs normalize punctuation and omit the building.
+  // Legacy IDs normalize punctuation and omit the building.
   if (previous.ownerId !== body.ownerId || previous.unitCode !== body.unitCode ||
       (previous.buildingId ?? '') !== (body.buildingId ?? '')) throw new ListingIdentityConflict();
 }
@@ -73,7 +73,7 @@ export async function saveUnitListing(body: ListingBody, expected?: UnitListing)
   // Older projects have IDs such as u99. The form generates a canonical ID for
   // new listings, but editing must retain the selected document's identity.
   if (expected && (expected.propertyId !== body.propertyId ||
-      (expected.id !== body.id && body.id !== listingId(body.ownerId, body.unitCode)))) {
+      (expected.id !== body.id && body.id !== listingId(body.ownerId, body.unitCode, body.propertyId, body.buildingId)))) {
     throw new ListingIdentityConflict();
   }
   const id = expected?.id ?? body.id;

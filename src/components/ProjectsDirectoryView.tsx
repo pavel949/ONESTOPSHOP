@@ -25,12 +25,11 @@ import {
   PropertyComplex,
   UnifiedUserProfile,
 } from '../types';
-import { enrichProjectWithDefaults } from '../data/seedCatalog';
+import { inventoryCount, matchingInventory } from '../domain/projectInventory';
 import { resolvePropertyGallery } from '../assets/media';
 import PropertyMedia from './PropertyMedia';
 import ProjectInteractiveMap from './ProjectInteractiveMap';
 import GooglePlacesSearchInput from './GooglePlacesSearchInput';
-import { InstantPriceConverter } from './CurrencyConverterWidget';
 import { AppLang, matchesBilingualQuery, useLanguage } from '../i18n';
 import { handoverLabel } from '../utils/enumLabels';
 import { useCurrency } from '../currency';
@@ -92,8 +91,7 @@ export default function ProjectsDirectoryView({
   const enrichedProjects = useMemo(
     () =>
       complexes
-        .filter((c) => c.destinationId === destinationId)
-        .map((c) => enrichProjectWithDefaults(c)),
+        .filter((c) => c.destinationId === destinationId),
     [complexes, destinationId]
   );
 
@@ -117,22 +115,8 @@ export default function ProjectsDirectoryView({
       if (classFilter !== 'all' && proj.propertyClass !== classFilter) return false;
       if (dealFilter !== 'all' && !proj.dealModes.includes(dealFilter)) return false;
 
-      if (minBeds !== 'any') {
-        const hasMatchingUnit = proj.unitSummaries.some((u) =>
-          minBeds === 3 ? u.bedrooms >= 3 : u.bedrooms === minBeds
-        );
-        if (!hasMatchingUnit) return false;
-      }
-
-      if (maxMonthlyUsd > 0) {
-        const monthlyPrices = proj.unitSummaries
-          .map((u) => u.pricePerMonth)
-          .filter((p) => p > 0);
-        const lowestMonthly =
-          monthlyPrices.length > 0 ? Math.min(...monthlyPrices) : proj.minPricePerMonth;
-        if (lowestMonthly <= 0 || lowestMonthly > maxMonthlyUsd) return false;
-      }
-
+      if ((dealFilter !== 'all' || minBeds !== 'any' || maxMonthlyUsd > 0) &&
+          !matchingInventory(proj.unitSummaries, dealFilter, minBeds, maxMonthlyUsd).length) return false;
       if (petFriendlyOnly) {
         const policy = (proj.projectSpecs?.petPolicy || '').toLowerCase();
         const amenitiesText = proj.amenities.join(' ').toLowerCase();
@@ -170,10 +154,10 @@ export default function ProjectsDirectoryView({
     () =>
       filteredProjects.reduce(
         (sum, p) =>
-          sum + p.unitSummaries.reduce((uSum, u) => uSum + Math.max(1, u.availableCount || 0), 0),
+          sum + inventoryCount(matchingInventory(p.unitSummaries, dealFilter, minBeds, maxMonthlyUsd)),
         0
       ),
-    [filteredProjects]
+    [filteredProjects, dealFilter, minBeds, maxMonthlyUsd]
   );
 
   const hasActiveFilters =
@@ -211,10 +195,7 @@ export default function ProjectsDirectoryView({
       isAdmin || Boolean(profile?.userId && proj.ownerId === profile.userId);
     const beachDist = proj.distances?.find((d) => d.category === 'beach');
     const airportDist = proj.distances?.find((d) => d.category === 'airport');
-    const availableCount = proj.unitSummaries.reduce(
-      (sum, u) => sum + Math.max(0, u.availableCount || 0),
-      0
-    );
+    const availableCount = inventoryCount(matchingInventory(proj.unitSummaries, dealFilter, minBeds, maxMonthlyUsd));
     const isHighlighted =
       proj.id === selectedMapProjectId || proj.id === hoveredProjectId;
 
@@ -354,7 +335,7 @@ export default function ProjectsDirectoryView({
                 <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-[#424950] min-w-0">
                   <Building2 className="w-3.5 h-3.5 text-[#A57A22] shrink-0" />
                   <span className="font-mono tabular-nums truncate">
-                    {proj.projectSpecs?.totalUnits || 40} {t('квартир', 'units')}
+                    {proj.projectSpecs?.totalUnits ? t(`${proj.projectSpecs.totalUnits} квартир`, `${proj.projectSpecs.totalUnits} units`) : t('Комплекс', 'Project')}
                   </span>
                 </div>
               )}
@@ -376,30 +357,7 @@ export default function ProjectsDirectoryView({
           </div>
         </div>
 
-        {/* Footer: Pricing in 4 Currencies + Open Project CTA */}
-        <div className="px-4 pb-4 pt-3 border-t border-[#14171A]/[0.06] flex items-end justify-between gap-2">
-          <div>
-            {proj.minPricePerMonth > 0 ? (
-              <InstantPriceConverter
-                usdAmount={proj.minPricePerMonth}
-                prefix={t('от ', 'from ')}
-                suffix={t('/ мес', '/ mo')}
-                secondaryUsdAmount={proj.minPricePerNight > 0 ? proj.minPricePerNight : undefined}
-                secondarySuffix={t(' / ночь', ' / night')}
-                compact
-                tone="light"
-                priceClassName="font-display font-bold text-base text-[#14171A] font-mono tabular-nums"
-              />
-            ) : (
-              <InstantPriceConverter
-                usdAmount={proj.minSalePrice}
-                prefix={t('от ', 'from ')}
-                compact
-                tone="light"
-                priceClassName="font-display font-bold text-base text-[#14171A] font-mono tabular-nums"
-              />
-            )}
-          </div>
+        <div className="px-4 pb-4 pt-3 border-t border-[#14171A]/[0.06] flex items-end justify-end gap-2">
 
           <button
             type="button"
@@ -626,8 +584,8 @@ export default function ProjectsDirectoryView({
           <span>·</span>
           <span className="font-mono tabular-nums">
             {t(
-              `Свободных квартир для аренды и покупки: ${totalUnitsAcrossFiltered}`,
-              `${totalUnitsAcrossFiltered} available units ready to inspect & book`
+              `Доступно по данным каталога: ${totalUnitsAcrossFiltered}`,
+              `${totalUnitsAcrossFiltered} available units in the catalog`
             )}
           </span>
         </div>

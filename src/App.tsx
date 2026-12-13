@@ -1,3 +1,4 @@
+import { projectForMarket } from './domain/projectInventory';
 import type { DeliveryPoint } from './domain/deliveryPoint';
 import {DemoMarket} from './components/Showcase';
 import {GuideContact} from './components/BangGuide';
@@ -1664,7 +1665,7 @@ function AppContent() {
     }
     const projects = propertyComplexes.filter(published).map(project => {
       const totals = ratings.get(project.id);
-      return {...project, rating: totals ? totals.sum / totals.count : 0};
+      return {...projectForMarket(project), rating: totals ? totals.sum / totals.count : 0};
     });
     const sales = projects.filter(saleProject);
     const offerings = catalogOfferings.filter(published);
@@ -2910,6 +2911,7 @@ function AppContent() {
                   <div id="marketplace-catalog">
                     <RealEstateHub
                       complexes={market.projects}
+                      sourceProjects={propertyComplexes}
                       stays={stays}
                       bookings={bookings}
                       reviews={reviews}
@@ -3104,6 +3106,7 @@ function AppContent() {
                   <InvestmentRealEstate
                     storedDevelopers={storedDevelopers}
                     complexes={market.projects}
+                    sourceProjects={propertyComplexes}
                     destinationId={activeDestinationId}
                     destinationName={activeDestinationName}
                     initialSection={investmentSection} onSectionChange={setInvestmentSection}

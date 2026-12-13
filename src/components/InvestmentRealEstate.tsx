@@ -1,3 +1,4 @@
+import { inventoryCount } from '../domain/projectInventory';
 import {findCards,homes} from '../data/bangGuide';
 import {BangGuide} from './BangGuide';
 import {PropertyMenu} from './Shelf';
@@ -57,6 +58,7 @@ import {
 
 interface InvestmentRealEstateProps {
   complexes: PropertyComplex[];
+  sourceProjects?: PropertyComplex[];
   destinationId: string;
   destinationName: string;
   /** Developers stored in Firestore (published ones); merged into the directory over the seed. */
@@ -101,6 +103,7 @@ interface InvestmentRealEstateProps {
 
 export default function InvestmentRealEstate({
   complexes,
+  sourceProjects = complexes,
   destinationId,
   destinationName,
   onSectionChange,
@@ -563,14 +566,6 @@ export default function InvestmentRealEstate({
                                     ? t('Новостройка', 'New Build')
                                     : t('Вторичное', 'Resale')}
                                 </span>
-                                {proj.minSalePrice > 0 && (
-                                  <>
-                                    <span aria-hidden="true">·</span>
-                                    <span className="font-mono font-semibold text-[#14171A]">
-                                      {formatPrice(proj.minSalePrice)}
-                                    </span>
-                                  </>
-                                )}
                               </div>
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0">
@@ -747,7 +742,7 @@ export default function InvestmentRealEstate({
                 const salePrice = getEffectiveSalePrice(p);
                 const supportsRental =
                   p.dealModes.includes('rent_short') || p.dealModes.includes('rent_long');
-                const displayAreaSqm = p.areaSqm || p.unitSummaries[0]?.areaSqm || 65;
+                const displayAreaSqm = p.areaSqm || p.unitSummaries[0]?.areaSqm;
                 const devSpecs = p.newDevelopmentSpecs;
 
                 return (
@@ -814,10 +809,10 @@ export default function InvestmentRealEstate({
                                 <span>{handoverLabel(p.completionQuarter, t)}</span>
                               </>
                             )}
-                            <span aria-hidden="true">·</span>
+                            {displayAreaSqm ? <><span aria-hidden="true">·</span>
                             <span>
                               {displayAreaSqm} {t('м²', 'm²')}
-                            </span>
+                            </span></> : null}
                           </div>
                         )}
 
@@ -879,23 +874,23 @@ export default function InvestmentRealEstate({
                       <div className="grid grid-cols-12 gap-3 bg-[#FAF8F4] p-3 rounded-xl border border-[#14171A]/[0.08] text-xs items-center">
                         <div className="col-span-6">
                           <span className="text-[#5E666E] text-[11px] block mb-0.5">
-                            {t('Стоимость от', 'Price from')}
+                            {salePrice ? t('Квартиры от', 'Units from') : t('Продажа', 'Sale')}
                           </span>
                           {salePrice ? <InstantPriceConverter
                             usdAmount={salePrice}
                             compact
                             tone="light"
                             priceClassName="font-mono font-bold text-[#14171A] tabular-nums"
-                          /> : t('Цена не указана', 'Price unavailable')}
+                          /> : t('Уточнить наличие', 'Check availability')}
                         </div>
                         <div className="col-span-6">
                           <span className="text-[#5E666E] text-[11px] block mb-0.5">
-                            {devSpecs?.offPlanUnitsLeft
+                            {devSpecs?.offPlanUnitsLeft != null
                               ? t('Осталось', 'Left')
                               : t('Квартир', 'Units')}
                           </span>
                           <span className="font-mono font-bold text-[#14171A] tabular-nums">
-                            {devSpecs?.offPlanUnitsLeft ?? Math.max(1, p.unitSummaries.length)}
+                            {devSpecs?.offPlanUnitsLeft ?? inventoryCount(p.unitSummaries.filter(u => u.salePrice > 0))}
                           </span>
                         </div>
                       </div>
@@ -1265,7 +1260,7 @@ export default function InvestmentRealEstate({
             destinationName={destinationName}
             isAdmin={isAdmin}
             taxonomies={taxonomies}
-            initialComplex={editingComplex}
+            initialComplex={editingComplex ? sourceProjects.find(p => p.id === editingComplex.id) ?? editingComplex : null}
             onCreateComplex={async ({ complex, units, structure }) => {
               await onCreateComplex({
                 complex,

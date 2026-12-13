@@ -4,7 +4,6 @@ import { deriveProjectStatus, unitsLeft } from '../domain/deals';
 import { dataAsOf, daysSince } from '../domain/unitImport';
 import { DOC_TYPE_LABEL, POST_KIND_LABEL, activeOffers, feedWithoutOffers, localizedPost } from '../domain/projectContent';
 import { useLanguage } from '../i18n';
-import { useCurrency } from '../currency';
 import type {
   ConstructionStage,
   DeveloperProfile,
@@ -55,7 +54,6 @@ export default function ProjectStatusPanel({
   developer: DeveloperProfile | null;
 }) {
   const { lang, t } = useLanguage();
-  const { formatPrice } = useCurrency();
   const [showAllUpdates, setShowAllUpdates] = useState(false);
   const L = lang === 'ru' ? 'ru' : 'en';
 
@@ -73,7 +71,6 @@ export default function ProjectStatusPanel({
   const asOf = dataAsOf(units);
   const asOfDays = daysSince(asOf);
   const steps = specs?.paymentPlanSteps ?? [];
-  const entryPrice = project.minSalePrice > 0 ? project.minSalePrice : 0;
   const viewer = { seesOwnersContent };
   const offers = useMemo(() => activeOffers(updates, viewer), [updates, seesOwnersContent]); // eslint-disable-line react-hooks/exhaustive-deps
   const feed = useMemo(() => feedWithoutOffers(updates, viewer), [updates, seesOwnersContent]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -124,7 +121,6 @@ export default function ProjectStatusPanel({
         {typeof left === 'number' && forSale && (
           <Fact label={t('Свободно к продаже', 'Units left')} value={String(left)} />
         )}
-        {entryPrice > 0 && forSale && <Fact label={t('Цена от', 'From')} value={formatPrice(entryPrice)} />}
         {specs && <Fact label={t('Первый взнос', 'Down payment')} value={`${specs.downPaymentPct}%`} />}
         {specs?.eiaStatus && <Fact label="EIA" value={EIA[specs.eiaStatus]?.[L] ?? specs.eiaStatus} />}
         {specs && specs.foreignFreeholdQuotaPct > 0 && (
@@ -150,16 +146,10 @@ export default function ProjectStatusPanel({
                 </span>
                 <span className="tabular-nums font-semibold">
                   {s.pct}%
-                  {entryPrice > 0 && <span className="ml-2 font-normal text-[#5E666E]">≈ {formatPrice((entryPrice * s.pct) / 100)}</span>}
                 </span>
               </li>
             ))}
           </ol>
-          {entryPrice > 0 && (
-            <p className="mt-1 text-[11px] text-[#5E666E]">
-              {t('Суммы показаны для самой доступной квартиры; точный график — в карточке юнита.', 'Amounts shown for the lowest-priced unit; the exact schedule is on the unit.')}
-            </p>
-          )}
         </div>
       )}
 

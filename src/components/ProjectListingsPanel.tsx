@@ -1,3 +1,4 @@
+import { hasPublicOffer } from '../domain/projectInventory';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Home } from 'lucide-react';
 import type { PhysicalUnit, ProjectBuilding, ProjectPhase, PropertyComplex, SaleOffer, RentOffer, Tenure } from '../types';
@@ -174,10 +175,9 @@ export default function ProjectListingsPanel({
     return list.filter(({ unit }) => {
       if (phaseFilter !== 'all' && unit.phaseId !== phaseFilter) return false;
       if (buildingFilter !== 'all' && unit.buildingId !== buildingFilter) return false;
-      return unit.offers.length > 0;
+      return hasPublicOffer(project.id, unit);
     });
-  }, [physicalUnits, approved, phaseFilter, buildingFilter, t]);
-
+  }, [physicalUnits, approved, phaseFilter, buildingFilter, t, project.id]);
   const building = buildings.find((b) => b.id === f.buildingId);
   const tenureOptions = foreignTenureOptions(project.propertyClass, building?.foreignQuota, Number(f.areaSqm) || 0);
 

@@ -949,3 +949,35 @@ test('OSS-07: cancelled unpaid invoices remain in history without inflating the 
   });
   assert.equal(cancelled.status, 'unpaid');
 });
+
+import { listingId as ownerListingId } from '../src/domain/unitListing';
+import { matchingInventory, inventoryCount, projectForMarket, hasPublicOffer } from '../src/domain/projectInventory';
+
+test('listing identity keeps owner, project, building and punctuation distinct', () => {
+  const id = (suffix='a', code='101/A', project='p1', building='A') =>
+    ownerListingId('123456789012'+suffix, code, project, building);
+  assert.equal(new Set([id(), id('b'), id('a','101_A'), id('a','101/A','p2'), id('a','101/A','p1','B')]).size, 5);
+});
+
+test('directory matches one available unit and never invents inventory or a price', () => {
+  const studio = {unitId:'a', bedrooms:0, pricePerMonth:500, availableCount:1};
+  const large = {unitId:'b', bedrooms:3, pricePerMonth:2000, availableCount:1};
+  const units = [studio, large, {...large, unitId:'c', pricePerMonth:300, availableCount:0}] as import('../src/types').PropertyUnitSummary[];
+  assert.equal(matchingInventory(units, 'rent_long', 3, 700).length, 0);
+  assert.equal(matchingInventory(units, 'rent_long', 3, 2000).length, 1);
+  assert.equal(inventoryCount([...units,units[0]]), 2);
+  const source = {unitSummaries:units, minSalePrice:99} as import('../src/types').PropertyComplex;
+  const view = projectForMarket(source);
+  assert.equal(view.minPricePerMonth,500);
+  assert.equal(view.minSalePrice,0);
+  assert.equal(source.unitSummaries.length,3);
+  assert.equal(projectForMarket({...source, unitSummaries:[]}).minSalePrice,0);
+  assert.equal(projectForMarket({...source, listingScope:'standalone'}).minSalePrice,99);
+});
+
+test('only available offers belonging to the current complex appear', () => {
+  const unit = {propertyId:'p',status:'available',offers:[{mode:'sale',price:100}]} as import('../src/types').PhysicalUnit;
+  assert.equal(hasPublicOffer('p',unit), true);
+  assert.equal(hasPublicOffer('q',unit), false);
+  for(const status of ['sold','rented','reserved'] as const) assert.equal(hasPublicOffer('p',{...unit,status}),false);
+});

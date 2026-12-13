@@ -99,6 +99,7 @@ import type { HeroSearchPayload } from './FirstScreenConcierge';
 
 interface RealEstateHubProps {
   complexes: PropertyComplex[];
+  sourceProjects?: PropertyComplex[];
   stays: StayListing[];
   bookings?: BookingRecord[];
   reviews?: ReviewRecord[];
@@ -351,6 +352,7 @@ function diffDays(startIso: string, endIso: string): number {
 
 export default function RealEstateHub({
   complexes,
+  sourceProjects = complexes,
   stays,
   bookings = [],
   reviews = [],
@@ -1165,7 +1167,7 @@ export default function RealEstateHub({
               destinationId={destinationId}
               destinationName={destinationName}
               isAdmin={isAdmin}
-              initialComplex={editingComplex}
+              initialComplex={editingComplex ? sourceProjects.find(p => p.id === editingComplex.id) ?? editingComplex : null}
               bookings={bookings}
               taxonomies={taxonomies}
               onCreateComplex={async ({ complex, units, structure }) => {
@@ -1871,7 +1873,9 @@ export default function RealEstateHub({
                 {/* Price Footer with Instant Currency Converter */}
                 <div className="px-4 pb-4 pt-3 border-t border-[#14171A]/[0.06] flex items-end justify-between gap-2">
                   <div>
-                    {showSalePrice ? (
+                    {!showSalePrice && !(item.minPricePerMonth > 0 || (marketMode !== 'rent_long' && item.minPricePerNight > 0)) ? (
+                      <span>{t('О комплексе', 'Project details')}</span>
+                    ) : showSalePrice ? (
                       <div className="space-y-0.5">
                         <InstantPriceConverter
                           usdAmount={item.minSalePrice}
@@ -3236,7 +3240,7 @@ export default function RealEstateHub({
             destinationId={destinationId}
             destinationName={destinationName}
             isAdmin={isAdmin}
-            initialComplex={editingComplex}
+            initialComplex={editingComplex ? sourceProjects.find(p => p.id === editingComplex.id) ?? editingComplex : null}
             bookings={bookings}
             taxonomies={taxonomies}
             onCreateComplex={async ({ complex, units, structure }) => {

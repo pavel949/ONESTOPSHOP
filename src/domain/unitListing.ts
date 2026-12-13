@@ -1,3 +1,4 @@
+import { Sha1 } from '@firebase/util';
 import type { LegalProfile, PropertyClass, ForeignQuota, Tenure, UnitOffer } from '../types';
 import { checkRentOffer, foreignTenureOptions, minRentStayDays } from './realEstate';
 
@@ -37,11 +38,14 @@ export type ListingError =
   | 'tenure_not_allowed'
   | 'floor';
 
-const cleanId = (raw: string): string => raw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
+const cleanId = (raw: string): string => raw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
 
-export function listingId(uid: string, unitCode: string): string {
-  // Stable per owner and unit, so a second submit edits the same listing instead of duplicating it.
-  return cleanId(`l_${uid.slice(0, 12)}_${unitCode}`);
+// Deterministic document fingerprint only. Authorization still uses Firebase Auth and rules.
+export function listingId(uid: string, unitCode: string, propertyId: string, buildingId = ''): string {
+  const tuple = JSON.stringify([propertyId, buildingId, uid, unitCode.trim()]);
+  const hash = new Sha1();
+  hash.update(new TextEncoder().encode(tuple));
+  return 'l2_' + hash.digest().map(byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
 export interface ListingBody {
@@ -118,7 +122,7 @@ export function buildListingBody(params: {
   return {
     errors,
     body: {
-      id: listingId(params.uid, code),
+      id: listingId(params.uid, code, params.propertyId, cleanId(input.buildingId || '')),
       propertyId: params.propertyId,
       ownerId: params.uid,
       ...(input.buildingId ? { buildingId: cleanId(input.buildingId) } : {}),

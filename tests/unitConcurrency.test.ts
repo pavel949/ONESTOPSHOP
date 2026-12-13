@@ -93,13 +93,13 @@ after(async () => {
   await env?.cleanup();
 });
 
-function listing(code: string, price = 200000): ListingBody {
+function listing(code: string, price = 200000, buildingId?: string): ListingBody {
   const result = buildListingBody({
     propertyId,
     uid: sellerId,
     propertyClass: 'condo',
     input: {
-      unitCode: code,
+      unitCode: code, buildingId,
       bedrooms: 1,
       bathrooms: 1,
       areaSqm: 42,
@@ -232,4 +232,14 @@ it('a rejection invalidates a simultaneous approval and the public listing stays
   );
   assert.equal((await mine(seller, first.id)).approvalStatus, 'rejected');
   assert.equal(await published(first.id), undefined);
+});
+
+it('the same apartment number can be listed in two buildings independently', async () => {
+  const a = listing('101', 200000, 'A');
+  const b = listing('101', 250000, 'B');
+  assert.notEqual(a.id, b.id);
+  await seller.saveUnitListing(a);
+  await seller.saveUnitListing(b);
+  assert.equal((await forReview(a.id)).buildingId, 'A');
+  assert.equal((await forReview(b.id)).buildingId, 'B');
 });
