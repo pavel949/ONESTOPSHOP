@@ -25,7 +25,7 @@ export default function SupplierPreferences({
       <label className="block">
         {vehicle
           ? t('Желаемое время получения', 'Preferred pickup time')
-          : t('Желаемое время доставки', 'Preferred delivery time')}{' '}
+          : kind==='delivery'?t('Желаемое время','Preferred time'): t('Желаемое время доставки', 'Preferred delivery time')}{' '}
         · {destinationZone(destinationId)}
         <input
           type="time"
@@ -34,7 +34,7 @@ export default function SupplierPreferences({
           className="mt-1 block min-h-11 w-full min-w-0 rounded-xl border bg-white px-3"
         />
       </label>
-      <label className="block">
+      {kind!=='delivery' && <label className="block">
         {vehicle
           ? t('Место возврата', 'Return location')
           : t('Текст открытки', 'Gift card message')}
@@ -45,7 +45,7 @@ export default function SupplierPreferences({
           onChange={(e) => onChange({ ...value, detail: e.target.value })}
           className="mt-1 block min-h-11 w-full rounded-xl border bg-white px-3"
         />
-      </label>
+      </label>}
       <p>
         {t(
           'Поля необязательны. Возможность и стоимость уточнит поставщик.',

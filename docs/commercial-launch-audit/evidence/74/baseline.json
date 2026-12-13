@@ -1,0 +1,397 @@
+[
+  {
+    "width": 360,
+    "requested": "/phuket/real-estate/rentals",
+    "path": "/phuket/real-estate/rentals",
+    "overflow": 0,
+    "active": "Аренда жилья",
+    "h1": "Аренда жилья",
+    "fields": [
+      "Район, название или номер объекта (Бангтао, вилла, OSA-PKT)",
+      "select-one"
+    ],
+    "errors": []
+  },
+  {
+    "width": 360,
+    "requested": "/phuket/real-estate/new-developments",
+    "path": "/phuket/real-estate/new-developments",
+    "overflow": 0,
+    "active": "Новостройки",
+    "h1": "Покупка недвижимости",
+    "fields": [
+      "Номер, название или застройщик",
+      "Район"
+    ],
+    "errors": []
+  },
+  {
+    "width": 360,
+    "requested": "/phuket/real-estate/resale",
+    "path": "/phuket/real-estate/resale",
+    "overflow": 0,
+    "active": "Вторичное жильё",
+    "h1": "Покупка недвижимости",
+    "fields": [
+      "Номер, название или застройщик",
+      "Район"
+    ],
+    "errors": []
+  },
+  {
+    "width": 360,
+    "requested": "/phuket/real-estate/developers",
+    "path": "/phuket/real-estate/developers",
+    "overflow": 0,
+    "active": "Застройщики",
+    "h1": "Покупка недвижимости",
+    "fields": [],
+    "errors": []
+  },
+  {
+    "width": 360,
+    "requested": "/phuket/experiences/yachts",
+    "path": "/phuket/experiences/yachts",
+    "overflow": 0,
+    "active": "Яхты и катамараны",
+    "h1": "Что вы ищете?",
+    "fields": [
+      "Катамаран, гольф, шеф-повар, Пхи-Пхи…"
+    ],
+    "errors": []
+  },
+  {
+    "width": 360,
+    "requested": "/phuket/experiences/tours",
+    "path": "/phuket/experiences/tours",
+    "overflow": 0,
+    "active": "Экскурсии",
+    "h1": "Что вы ищете?",
+    "fields": [
+      "Катамаран, гольф, шеф-повар, Пхи-Пхи…"
+    ],
+    "errors": []
+  },
+  {
+    "width": 360,
+    "requested": "/phuket/experiences/restaurants",
+    "path": "/phuket/experiences/restaurants",
+    "overflow": 0,
+    "active": "Рестораны",
+    "h1": "Что вы ищете?",
+    "fields": [
+      "Катамаран, гольф, шеф-повар, Пхи-Пхи…"
+    ],
+    "errors": []
+  },
+  {
+    "width": 360,
+    "requested": "/phuket/experiences/shows",
+    "path": "/phuket/experiences/shows",
+    "overflow": 0,
+    "active": "Шоу и билеты",
+    "h1": "Что вы ищете?",
+    "fields": [
+      "Катамаран, гольф, шеф-повар, Пхи-Пхи…"
+    ],
+    "errors": []
+  },
+  {
+    "width": 360,
+    "requested": "/phuket/services/car-rental",
+    "path": "/phuket/services/car-rental",
+    "overflow": 0,
+    "active": "Авто и байки",
+    "h1": "Что вы ищете?",
+    "fields": [
+      "Найти услугу или предложение"
+    ],
+    "errors": []
+  },
+  {
+    "width": 360,
+    "requested": "/phuket/services/fast-track",
+    "path": "/phuket/services/fast-track",
+    "overflow": 0,
+    "active": "Fast Track",
+    "h1": "Что вы ищете?",
+    "fields": [
+      "Найти услугу или предложение"
+    ],
+    "errors": []
+  },
+  {
+    "width": 360,
+    "requested": "/phuket/services/flowers",
+    "path": "/phuket/services/flowers",
+    "overflow": 0,
+    "active": "Цветы",
+    "h1": "Что вы ищете?",
+    "fields": [
+      "Найти услугу или предложение"
+    ],
+    "errors": []
+  },
+  {
+    "width": 360,
+    "requested": "/phuket/services/legal",
+    "path": "/phuket/services/legal",
+    "overflow": 0,
+    "active": "Юристы",
+    "h1": "Что вы ищете?",
+    "fields": [
+      "Найти услугу или предложение"
+    ],
+    "errors": []
+  },
+  {
+    "width": 360,
+    "requested": "/phuket/services/visas",
+    "path": "/phuket/services/visas",
+    "overflow": 0,
+    "active": "Визы",
+    "h1": "Что вы ищете?",
+    "fields": [
+      "Найти услугу или предложение"
+    ],
+    "errors": []
+  },
+  {
+    "width": 360,
+    "requested": "/phuket/services/transfers",
+    "path": "/phuket/services/transfers",
+    "overflow": 0,
+    "active": "Трансферы",
+    "h1": "Что вы ищете?",
+    "fields": [
+      "Найти услугу или предложение"
+    ],
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "requested": "/phuket/real-estate/rentals",
+    "path": "/phuket/real-estate/rentals",
+    "overflow": 0,
+    "active": "Аренда жилья",
+    "h1": "Аренда жилья",
+    "fields": [
+      "Район, название или номер объекта (Бангтао, вилла, OSA-PKT)",
+      "select-one"
+    ],
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "requested": "/phuket/real-estate/new-developments",
+    "path": "/phuket/real-estate/new-developments",
+    "overflow": 0,
+    "active": "Новостройки",
+    "h1": "Покупка недвижимости",
+    "fields": [
+      "Номер, название или застройщик"
+    ],
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "requested": "/phuket/real-estate/resale",
+    "path": "/phuket/real-estate/resale",
+    "overflow": 0,
+    "active": "Вторичное жильё",
+    "h1": "Покупка недвижимости",
+    "fields": [
+      "Номер, название или застройщик"
+    ],
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "requested": "/phuket/real-estate/developers",
+    "path": "/phuket/real-estate/developers",
+    "overflow": 0,
+    "active": "Застройщики",
+    "h1": "Покупка недвижимости",
+    "fields": [],
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "requested": "/phuket/experiences/yachts",
+    "path": "/phuket/experiences/yachts",
+    "overflow": 0,
+    "active": "Яхты и катамараны",
+    "h1": "Что вы ищете?",
+    "fields": [
+      "Катамаран, гольф, шеф-повар, Пхи-Пхи…",
+      "checkbox",
+      "Свободно в дату",
+      "Размер группы",
+      "Формат оплаты",
+      "Сортировка",
+      "checkbox",
+      "checkbox"
+    ],
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "requested": "/phuket/experiences/tours",
+    "path": "/phuket/experiences/tours",
+    "overflow": 0,
+    "active": "Экскурсии",
+    "h1": "Что вы ищете?",
+    "fields": [
+      "Катамаран, гольф, шеф-повар, Пхи-Пхи…",
+      "checkbox",
+      "Свободно в дату",
+      "Размер группы",
+      "Формат оплаты",
+      "Сортировка",
+      "checkbox",
+      "checkbox"
+    ],
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "requested": "/phuket/experiences/restaurants",
+    "path": "/phuket/experiences/restaurants",
+    "overflow": 0,
+    "active": "Рестораны",
+    "h1": "Что вы ищете?",
+    "fields": [
+      "Катамаран, гольф, шеф-повар, Пхи-Пхи…",
+      "checkbox",
+      "Свободно в дату",
+      "Размер группы",
+      "Формат оплаты",
+      "Сортировка",
+      "checkbox",
+      "checkbox"
+    ],
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "requested": "/phuket/experiences/shows",
+    "path": "/phuket/experiences/shows",
+    "overflow": 0,
+    "active": "Шоу и билеты",
+    "h1": "Что вы ищете?",
+    "fields": [
+      "Катамаран, гольф, шеф-повар, Пхи-Пхи…",
+      "checkbox",
+      "Свободно в дату",
+      "Размер группы",
+      "Формат оплаты",
+      "Сортировка",
+      "checkbox",
+      "checkbox"
+    ],
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "requested": "/phuket/services/car-rental",
+    "path": "/phuket/services/car-rental",
+    "overflow": 0,
+    "active": "Авто и байки",
+    "h1": "Что вы ищете?",
+    "fields": [
+      "Найти услугу или предложение",
+      "Сортировка",
+      "date",
+      "Исполнитель",
+      "Формат оплаты",
+      "Район",
+      "Вместимость авто"
+    ],
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "requested": "/phuket/services/fast-track",
+    "path": "/phuket/services/fast-track",
+    "overflow": 0,
+    "active": "Fast Track",
+    "h1": "Что вы ищете?",
+    "fields": [
+      "Найти услугу или предложение",
+      "Сортировка",
+      "date",
+      "Исполнитель",
+      "Формат оплаты",
+      "Район"
+    ],
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "requested": "/phuket/services/flowers",
+    "path": "/phuket/services/flowers",
+    "overflow": 0,
+    "active": "Цветы",
+    "h1": "Что вы ищете?",
+    "fields": [
+      "Найти услугу или предложение",
+      "Сортировка",
+      "date",
+      "Исполнитель",
+      "Формат оплаты",
+      "Район"
+    ],
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "requested": "/phuket/services/legal",
+    "path": "/phuket/services/legal",
+    "overflow": 0,
+    "active": "Юристы",
+    "h1": "Что вы ищете?",
+    "fields": [
+      "Найти услугу или предложение",
+      "Сортировка",
+      "date",
+      "Исполнитель",
+      "Формат оплаты",
+      "Район"
+    ],
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "requested": "/phuket/services/visas",
+    "path": "/phuket/services/visas",
+    "overflow": 0,
+    "active": "Визы",
+    "h1": "Что вы ищете?",
+    "fields": [
+      "Найти услугу или предложение",
+      "Сортировка",
+      "date",
+      "Исполнитель",
+      "Формат оплаты",
+      "Район"
+    ],
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "requested": "/phuket/services/transfers",
+    "path": "/phuket/services/transfers",
+    "overflow": 0,
+    "active": "Трансферы",
+    "h1": "Что вы ищете?",
+    "fields": [
+      "Найти услугу или предложение",
+      "Сортировка",
+      "date",
+      "Исполнитель",
+      "Формат оплаты",
+      "Район"
+    ],
+    "errors": []
+  }
+]

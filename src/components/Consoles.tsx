@@ -1,3 +1,4 @@
+import { DeliveryPointLink } from './DeliveryPointLink';
 import {LocalMarkets,TableDecision} from './LocalMarkets';
 import {CatalogIntake} from './CatalogIntake';
 import {ShowcaseEditor} from './Showcase';
@@ -439,6 +440,11 @@ export default function Consoles({
   };
 
   const commitments = bookingCommitments(ownerBookings);
+  // Transport is a booking, not a service ticket or an accommodation arrival.
+  const deliveryBookings = bookings.filter(b => b.deliveryPoint && !b.directOrderId &&
+    b.verticalKey === 'experience_charter' && b.destinationId === activeDestinationId &&
+    (isAdmin || Boolean(currentUid && b.stayOwnerId === currentUid)))
+    .sort((a,b) => a.checkInDate.localeCompare(b.checkInDate));
   const providerTickets = isAdmin
     ? tickets
     : tickets.filter((t) => Boolean(currentUid && t.providerOwnerId === currentUid));
@@ -839,6 +845,19 @@ Internal statement only. Not a tax receipt or proof of transfer.
             <SupplierMetrics uid={currentUid} destinationId={activeDestinationId} {...{propertyComplexes,providers,catalogOfferings,charters,bookings,tickets,invoices}}/>
           </section>
         )}
+            {(consoleView === 'provider' || consoleView === 'owner') && deliveryBookings.length > 0 && (
+              <section className="rounded-xl bg-white p-4 space-y-3 mb-4">
+                <h3 className="text-card">{t('Бронирования с доставкой', 'Bookings with delivery')}</h3>
+                {deliveryBookings.map(b => (
+                  <article key={b.id} className="rounded-lg border p-3 text-sm space-y-1 break-words">
+                    <strong>{b.stayTitle} · {b.checkInDate}</strong>
+                    <p>{b.clientName} · {enumLabel(b.status, t)} · {b.id}</p>
+                    {b.notes && <p className="whitespace-pre-wrap">{b.notes}</p>}
+                    {b.status !== 'cancelled' && <DeliveryPointLink point={b.deliveryPoint} />}
+                  </article>
+                ))}
+              </section>
+            )}
           <AnimatePresence mode="wait">
         {/* 1. OWNER CONSOLE */}
         {consoleView === 'owner' && (
@@ -1513,6 +1532,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           {t('Клиент', 'Client')}: {ticket.clientName} · {t('Дата', 'Scheduled')} {ticket.dateScheduled} ·{' '}
                           <strong className="text-[#14171A]">{formatPrice(ticket.price)}</strong> ({currency})
                         </p>
+                        {ticket.notes && <p className="text-xs whitespace-pre-wrap break-words">{ticket.notes}</p>}
+                        {ticket.status !== 'cancelled' && <DeliveryPointLink point={ticket.deliveryPoint} />}
                       </div>
 
                       <ServiceFulfillment

@@ -1,3 +1,4 @@
+import {DeliveryPointLink} from './DeliveryPointLink';
 import { paymentReference } from "../domain/paymentReference";
 import React, { useState } from 'react';
 import type { DirectAction, DirectCommand, DirectOrder, DirectRole } from '../domain/direct';
@@ -331,6 +332,8 @@ function OrderCard({
         </p>
       )}
       <OrderMessages row={row} run={run} />
+      {row.deliveryAddress && <p className="break-words">{t('Адрес', 'Address')} · {row.deliveryAddress}</p>}
+      <DeliveryPointLink point={row.deliveryPoint} />
       {row.notes && <p className="whitespace-pre-wrap">{row.notes}</p>}
       {row.status === 'cancelled' && row.cancelReason && (
         <p>

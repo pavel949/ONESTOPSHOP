@@ -1,5 +1,5 @@
 import type {CatalogVertical} from '../types';
-import {catalogServicePath,catalogTourRoot,matchesStorefront} from '../domain/storefrontSearch';
+import {catalogServicePath,catalogTourRoot,matchesStorefront,matchesVesselType} from '../domain/storefrontSearch';
 import {servicePath,carPath,yachtPath,pathText,branch,experienceFormat,type Path} from '../domain/marketTree';
 import type {
   CatalogOffering,
@@ -126,6 +126,7 @@ export function federatedSearch(
     const service = v?.group==='mobility'||(src.serviceIds?.has(o.id)??v?.group==='services');
     const caption=service?labels('services',catalogServicePath(o,v)):v?
       labels('experiences',[catalogTourRoot(o,v),branch(o.subcategory,o.subcategory,o.subcategory),experienceFormat(o)]):'';
+    if (!service && !matchesVesselType(q, o)) continue;
     if (!service && opts.guests && o.capacity < opts.guests) continue;
     push(
       { group: service ? 'services' : 'experiences', id: o.id, title: opts.isRu && o.titleRu || o.title, subtitle: String(o.area), image: o.image, priceUsd: o.priceAmount || undefined, priceUnit: 'item' },
@@ -135,6 +136,7 @@ export function federatedSearch(
   }
   for (const ch of src.charters) {
     if (!inDest(ch.destinationId)) continue;
+    if (ch.category === 'yacht' && !matchesVesselType(q, ch)) continue;
     if (ch.category === 'yacht' && opts.guests && ch.capacity < opts.guests) continue;
     push(
       { group: ch.category === 'car' ? 'services' : 'experiences', id: ch.id, title: opts.isRu && ch.titleRu || ch.title, subtitle: `${ch.area} · ${ch.category}`, image: ch.image, priceUsd: ch.pricePerDay || undefined, priceUnit: 'day' },

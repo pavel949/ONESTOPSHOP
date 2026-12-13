@@ -175,6 +175,9 @@ try {
   await dialog.locator('input[type=date]').fill(new Date(Date.now() + 86400000 * 7).toISOString().slice(0, 10));
   await dialog.locator('input[type=number]').fill('2');
   await dialog.locator('textarea').fill('Synthetic test');
+  const pinLabel = 'Координаты или ссылка Google Maps';
+  await dialog.getByLabel('Адрес оказания услуги').fill('Synthetic villa');
+  await dialog.getByLabel(pinLabel).fill('https://www.google.com/maps/search/?api=1&query=7.888,98.333');
   await dialog.locator('button[type=submit]').click();
   await dialog.getByRole('button', { name: 'Мои заказы в профиле' }).click();
   await buyer.locator('article').filter({ hasText: requestTitle }).waitFor();
@@ -185,8 +188,18 @@ try {
     ['status', 'supplierId', 'amountUsd', 'commissionUsd'].map((f) => doc.get(f)),
     ['requested', users.supplier, 200, 20],
   );
+  assert.deepEqual(doc.get('deliveryPoint'),{lat:7.888,lng:98.333});
+  assert.equal(doc.get('deliveryAddress'),'Synthetic villa');
+  assert.equal(doc.get('notes'),'Synthetic test');
+  assert.equal(await buyer.evaluate(()=>JSON.stringify(sessionStorage).includes('98.333')),false);
   console.log('PASS buyer creation');
   await Promise.all([login('supplier'), login('admin')]);
+  const supplierOrder = await show('supplier');
+  await supplierOrder.getByText(/Synthetic villa/).waitFor();
+  const pinLink = supplierOrder.getByRole('link',{name:/Открыть точку в Google Maps/});
+  assert.equal(await pinLink.getAttribute('href'),'https://www.google.com/maps/search/?api=1&query=7.888%2C98.333');
+  assert.equal(await pinLink.getAttribute('referrerpolicy'),'no-referrer');
+  console.log('PASS mobile direct delivery address and supplier pin after reload');
   if (process.env.SLOT_ACCEPTANCE === '1') {
     const provider = pages.get('supplier')!;
     const day = new Date(Date.now()+7*86400000).toISOString().slice(0,10);
@@ -210,10 +223,13 @@ try {
     await openSlots();
     await picker.getByRole('button',{name:/14:00/}).first().click();
     await picker.getByLabel(/Телефон или email/).fill('slot@example.test');
+    await picker.getByLabel(pinLabel).fill('7.889,98.334');
     await picker.getByRole('button',{name:/Забронировать время/}).click();
     await picker.getByText('Подтверждено',{exact:true}).waitFor();
     await openCalendar();
     await provider.getByText('slot@example.test',{exact:true}).waitFor();
+    await provider.locator('a[href*="7.889%2C98.334"]').waitFor();
+    console.log('PASS mobile service time pin on supplier calendar');
     await openSlots();
     await picker.getByRole('button',{name:'Отменить бронь',exact:true}).click();
     await picker.getByRole('button',{name:'Да, отменить бронь'}).click();
@@ -250,6 +266,8 @@ try {
       if(table) await modal.locator('input[type=number]').fill('2');
       else {
         assert.equal(await submit.isDisabled(),true);
+        await modal.getByLabel(pinLabel).fill('7.891,98.334');
+        assert.equal(await submit.isDisabled(),false);
         await modal.getByLabel('Адрес доставки').fill('Synthetic delivery destination');
       }
       await submit.click();
@@ -257,6 +275,7 @@ try {
       const saved=await db.collection('slotReservations').where('listingId','==',id).get();
       assert.equal(saved.size,1);
       assert.equal(saved.docs[0].get('quantity'),table?2:1);
+      assert.deepEqual(saved.docs[0].get('deliveryPoint'),table?undefined:{lat:7.891,lng:98.334});
       if(!table)assert.equal(saved.docs[0].get('address'),'Synthetic delivery destination');
       console.log('PASS mobile slot setup and confirmed reservation',market.id);
     }

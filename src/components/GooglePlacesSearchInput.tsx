@@ -295,7 +295,7 @@ function GooglePlacesSearchInputInner({
 
       skipNextAutocompleteRef.current = true;
       onChange(displayLabel);
-      onCoordinatesChange?.(nextCoords);
+      if (loc && Number.isFinite(lat) && Number.isFinite(lng)) onCoordinatesChange?.(nextCoords);
       onSelectPlace?.({
         name: nameText,
         formattedAddress,

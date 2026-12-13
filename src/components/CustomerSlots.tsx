@@ -1,3 +1,6 @@
+import DeliveryPointPicker from './DeliveryPointPicker';
+import {DeliveryPointLink} from './DeliveryPointLink';
+import type {DeliveryPoint} from '../domain/deliveryPoint';
 import { isDemoDocument } from '../data/seedPaths';
 import React, { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../i18n';
@@ -29,6 +32,8 @@ type Reservation = {
   date: string;
   resourceId: string;
   resourceName?: string;
+  deliveryPoint?: DeliveryPoint;
+  address?: string;
   hour: number;
   quantity: number;
 };
@@ -102,6 +107,7 @@ function Picker({
   const [quantity, setQuantity] = useState(
     String(dining ? Math.max(1, guests || 1) : 1),
   );
+  const [point,setPoint] = useState<DeliveryPoint>();
   const [address, setAddress] = useState('');
   const [notes, setNotes] = useState('');
   const [message, setMessage] = useState('');
@@ -117,7 +123,8 @@ function Picker({
     Number(quantity) <= chosen.remaining &&
     contact.trim().length >= 3 &&
     contact.trim().length <= 150 &&
-    (!flowers || address.trim().length >= 3);
+    (!address.trim() || address.trim().length >= 3) &&
+    (!flowers || !!point || !!address.trim());
   const resource = (id: string) =>
     data?.resources.find((x) => x.id === id)?.name || id;
   const refresh = () => {
@@ -180,7 +187,8 @@ function Picker({
           quantity: Number(quantity),
           version: data.version,
           contact: contact.trim(),
-          ...(flowers ? { address: address.trim() } : {}),
+          ...(!dining && address.trim() ? { address: address.trim() } : {}),
+          ...(!dining && point ? { deliveryPoint: point } : {}),
           ...(notes.trim() ? { notes: notes.trim() } : {}),
         };
         const key = JSON.stringify(payload);
@@ -200,6 +208,7 @@ function Picker({
           ),
         );
         setAddress('');
+        setPoint(undefined);
         setNotes('');
       }
     } catch (err) {
@@ -316,6 +325,8 @@ function Picker({
               >
                 {row.date} · {clock(row.hour)} ·{' '}
                 {row.resourceName || resource(row.resourceId)} × {row.quantity}
+                {row.address && <p>{row.address}</p>}
+                <DeliveryPointLink point={row.deliveryPoint} />
                 {row.status === 'cancelled' ? (
                   <p>{t('Отменено', 'Cancelled')}</p>
                 ) : (
@@ -423,9 +434,9 @@ function Picker({
                         onChange={(e) => setContact(e.target.value)}
                       />
                     </label>
-                    {flowers && (
+                    {!dining && <>
                       <label className="block">
-                        {t('Адрес доставки', 'Delivery address')}
+                        {flowers ? t('Адрес доставки', 'Delivery address') : t('Адрес оказания услуги','Service address')}
                         <input
                           className={field}
                           maxLength={300}
@@ -433,7 +444,10 @@ function Picker({
                           onChange={(e) => setAddress(e.target.value)}
                         />
                       </label>
-                    )}
+                      {flowers && <p>{t('Укажите адрес или точку на карте.', 'Enter an address or choose a map pin.')}</p>}
+                      {address.trim() && address.trim().length < 3 && <p role="alert">{t('Уточните адрес (минимум 3 символа).','Enter at least 3 characters for the address.')}</p>}
+                      <DeliveryPointPicker value={point} onChange={setPoint} destinationId={destinationId} />
+                    </>}
                     <label className="block">
                       {flowers
                         ? t(

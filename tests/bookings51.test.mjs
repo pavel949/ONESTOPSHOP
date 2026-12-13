@@ -7,7 +7,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { initializeApp as initializeClient, deleteApp as close } from 'firebase/app';
 import { getAuth as clientAuth, signInWithEmailAndPassword, connectAuthEmulator } from 'firebase/auth';
-import { getFirestore as clientDb, connectFirestoreEmulator, writeBatch } from 'firebase/firestore';
+import { getFirestore as clientDb, connectFirestoreEmulator, writeBatch, getDocFromServer, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 
 const host = process.env.FIRESTORE_EMULATOR_HOST, authHost = process.env.FIREBASE_AUTH_EMULATOR_HOST;
 for (const target of [host, authHost]) assert.match(target ?? '', /^127\.0\.0\.1:\d+$/);
@@ -324,4 +324,40 @@ test('closure after reservation prevents offline settlement',async()=>{
   const sessionId=params.paymentReference;
   await call(admin,'ledger/confirm-transfer',{sessionId,amountUsd:invoice.amount,currency:'USD',cashReceipt:'DEMO-'+sessionId},409);
   assert.equal((await lookup('invoices/'+invoice.id)).status,'unpaid');
+});
+
+test('Delivery coordinates persist only in the private order, without leaking to invoice or calendar locks',async()=>{
+  const deliveryPoint={lat:7.88,lng:98.39};
+  const car=listing('car',{pricePerDay:100,pricePerWeek:630,type:'car'});
+  const provider=listing('bouquet',{name:'Flowers',category:'household',priceAmount:100});
+  const orders=[
+    await reserve('charters',car,100,p=>buyer.createCharterBooking({...p,charter:car,startDate:date,durationDays:1,deliveryPoint})),
+    await reserve('serviceProviders',provider,100,p=>buyer.createServiceOrder({...p,provider,dateScheduled:date,deliveryPoint})),
+  ];
+  for(const group of ['mobility','services']){
+    const vertical={id:'drop_'+group+suffix,group,isActive:true,commissionRate:0.15};
+    await db.doc('catalogVerticals/'+vertical.id).set(vertical);
+    const offering=listing('drop_'+group,{verticalId:vertical.id,subcategory:'delivery',
+      priceAmount:100,pricingUnit:group==='mobility'?'per_day':'per_visit',capacity:1});
+    orders.push(await reserve('catalogOfferings',offering,100,p=>buyer.bookCatalogOffering({
+      ...p,offering,vertical,quantity:1,scheduledDate:date,deliveryPoint,
+    })));
+  }
+  for(const {invoice,booking,orderPath} of orders){
+    assert.deepEqual(booking.deliveryPoint,deliveryPoint);
+    assert.ok(!('deliveryPoint' in invoice));
+    for(const actor of [owner,buyer]){
+      assert.deepEqual((await getDocFromServer(doc(actor.store,orderPath))).data().deliveryPoint,deliveryPoint);
+    }
+    const locks=await db.collection('inventoryLocks').where('bookingId','==',booking.id).get();
+    assert.ok(locks.docs.every(d=>!('deliveryPoint' in d.data())));
+    const [collection]=orderPath.split('/');
+    const id='invalid_'+booking.id;
+    const ownerKey=collection==='bookings'?'stayOwnerId':'providerOwnerId';
+    for (const patch of [{deliveryPoint:{lat:91,lng:0}},{deliveryPoint:{...deliveryPoint,extra:true}},{[ownerKey]:buyer.uid}]) {
+      await assert.rejects(setDoc(doc(buyer.store,collection,id),{
+        ...booking,id,...patch,createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+      }),{code:'permission-denied'});
+    }
+  }
 });

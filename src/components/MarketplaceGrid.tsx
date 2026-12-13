@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useLanguage } from '../i18n';
 import {
   hubs,
@@ -15,6 +16,14 @@ export function NicheLinks({
   menu = false,
 }: Props & { hub?: Hub; active?: string; menu?: boolean }) {
   const { t } = useLanguage();
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const rail = nav.current;
+    const el = rail?.querySelector<HTMLElement>('[aria-pressed=true]');
+    if (rail && el && !menu) {
+      rail.scrollLeft += el.getBoundingClientRect().left - rail.getBoundingClientRect().left - (rail.clientWidth - el.offsetWidth) / 2;
+    }
+  }, [active, menu]);
   const rows = hub
     ? niches.filter((n) => parentHub(n[0])?.id === hub)
     : niches.filter((n) =>
@@ -28,7 +37,7 @@ export function NicheLinks({
         ].includes(n[1]),
       );
   return (
-    <nav
+    <nav ref={nav}
       aria-label={
         hub
           ? t('Разделы каталога', 'Categories')
@@ -38,7 +47,7 @@ export function NicheLinks({
         menu
           ? 'grid gap-1'
           : hub
-            ? 'flex flex-wrap gap-2 mb-4'
+            ? 'flex gap-2 mb-3 overflow-x-auto py-1 sm:flex-wrap'
             : 'grid grid-cols-3 md:grid-cols-6 gap-2'
       }
     >
@@ -50,7 +59,7 @@ export function NicheLinks({
           onClick={() => open(n)}
           className={
             'min-h-11 text-xs sm:text-sm font-semibold rounded-xl overflow-hidden ' +
-            (hub ? 'px-3 border ' : 'pb-2 ') +
+            (hub ? 'px-3 border shrink-0 ' : 'pb-2 ') +
             (active === n[1]
               ? 'bg-teal-900 text-white'
               : 'bg-white text-teal-950 border-stone-200 hover:bg-teal-50')

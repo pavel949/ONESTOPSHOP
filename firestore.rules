@@ -332,30 +332,37 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function validDeliveryPoint(point) {
+      return point is map && point.keys().hasOnly(['lat', 'lng'])
+        && point.lat is number && point.lat >= -90 && point.lat <= 90
+        && point.lng is number && point.lng >= -180 && point.lng <= 180;
+    }
+    // Bind precise coordinates to the approved supplier, even if the checkout data is stale.
+    function deliveryOwner(source, id, owner, destination) {
+      let item = get(/databases/$(database)/documents/$(source)/$(id)).data;
+      return item.ownerId == owner && item.destinationId == destination && item.approvalStatus == 'approved';
+    }
     function isValidBooking(data) {
-      return data.keys().hasAll([
-          'id', 'userId', 'stayId', 'stayTitle', 'stayOwnerId', 'destinationId',
-          'clientName', 'clientEmail', 'durationMonths', 'monthlyRate',
-          'totalAmount', 'status', 'checkInDate', 'createdAt', 'updatedAt'
-        ])
-        && data.keys().hasOnly([
+      // Every mandatory key is accessed below. Keep this check compact for atomic writes.
+      return data.keys().hasOnly([
           'id', 'userId', 'stayId', 'stayTitle', 'stayOwnerId', 'destinationId',
           'clientName', 'clientEmail', 'durationMonths', 'durationUnit', 'monthlyRate',
-          'totalAmount', 'status', 'checkInDate', 'notes', 'relatedBookingId',
+          'totalAmount', 'status', 'checkInDate', 'notes', 'relatedBookingId', 'deliveryPoint',
           'calendarOwnership', 'calendarDecision', 'calendarReviewedAt', 'calendarReviewedBy', 'protectionGuaranteeActive', 'partnerConfirmationSlaHours',
           'appliedCommissionPct', 'commissionSource', 'verticalKey', 'platformCommission', 'providerPayout', 'currencyCode',
           'promoId', 'promoDiscountAmount',
           'promoCode', 'paymentMethod', 'paymentReference', 'receiptNumber', 'cancellationReason',
           'unitId', 'createdAt', 'updatedAt'
         ])
-        && (!('unitId' in data) || isValidId(data.unitId))
+        && (!('unitId' in data) || data.unitId.matches('^[a-zA-Z0-9_-]{1,128}$'))
         && (!('durationUnit' in data) || data.durationUnit in ['months', 'days'])
-        && isValidId(data.id)
-        && isValidId(data.userId)
-        && isValidId(data.stayId)
+        && (!('deliveryPoint' in data) || validDeliveryPoint(data.deliveryPoint))
+        && data.id.matches('^[a-zA-Z0-9_-]{1,128}$')
+        && data.userId.matches('^[a-zA-Z0-9_-]{1,128}$')
+        && data.stayId.matches('^[a-zA-Z0-9_-]{1,128}$')
         && data.stayTitle is string && data.stayTitle.size() >= 1 && data.stayTitle.size() <= 160
-        && isValidId(data.stayOwnerId)
-        && isValidId(data.destinationId)
+        && data.stayOwnerId.matches('^[a-zA-Z0-9_-]{1,128}$')
+        && data.destinationId.matches('^[a-zA-Z0-9_-]{1,128}$')
         && data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 120
         && data.clientEmail is string && data.clientEmail.size() >= 3 && data.clientEmail.size() <= 160
         && data.durationMonths is number && data.durationMonths >= 1 && data.durationMonths <= 180
@@ -364,7 +371,7 @@ service cloud.firestore {
         && data.status in ['pending', 'escrow', 'active', 'completed', 'cancelled']
         && data.checkInDate is string && data.checkInDate.size() <= 32
         && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
-        && (!('relatedBookingId' in data) || isValidId(data.relatedBookingId))
+        && (!('relatedBookingId' in data) || data.relatedBookingId.matches('^[a-zA-Z0-9_-]{1,128}$'))
         && (!('calendarOwnership' in data) || data.calendarOwnership in ['platform_owned', 'partner_external'])
         && (!('protectionGuaranteeActive' in data) || data.protectionGuaranteeActive is bool)
         && (!('partnerConfirmationSlaHours' in data) || (data.partnerConfirmationSlaHours is number && data.partnerConfirmationSlaHours >= 1 && data.partnerConfirmationSlaHours <= 72))
@@ -375,7 +382,7 @@ service cloud.firestore {
         && (!('platformCommission' in data) || (data.platformCommission is number && data.platformCommission >= 0 && data.platformCommission <= data.totalAmount))
         && (!('providerPayout' in data) || (data.providerPayout is number && data.providerPayout >= 0 && data.providerPayout <= data.totalAmount))
         && (!('platformCommission' in data && 'providerPayout' in data) || (data.platformCommission + data.providerPayout <= data.totalAmount + 0.01 && data.platformCommission + data.providerPayout >= data.totalAmount - 0.01))
-        && (!('promoId' in data) || isValidId(data.promoId))
+        && (!('promoId' in data) || data.promoId.matches('^[a-zA-Z0-9_-]{1,128}$'))
         && (!('promoDiscountAmount' in data) || (data.promoDiscountAmount is number && data.promoDiscountAmount >= 0))
         && (!('promoCode' in data) || (data.promoCode is string && data.promoCode.size() <= 32))
         && (!('paymentMethod' in data) || data.paymentMethod in ['card', 'promptpay_qr', 'apple_pay', 'bank_wire', 'manager_invoice'])
@@ -395,10 +402,11 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id', 'userId', 'providerId', 'providerOwnerId', 'providerName',
           'destinationId', 'category', 'clientName', 'status', 'dateScheduled',
-          'price', 'quantity', 'notes', 'relatedBookingId',
+          'price', 'quantity', 'notes', 'relatedBookingId', 'deliveryPoint',
           'paymentMethod', 'paymentReference', 'receiptNumber', 'promoCode', 'discountAmount',
           'createdAt', 'updatedAt'
         ])
+        && (!('deliveryPoint' in data) || validDeliveryPoint(data.deliveryPoint))
         && isValidId(data.id)
         && isValidId(data.userId)
         && isValidId(data.providerId)
@@ -1977,16 +1985,23 @@ service cloud.firestore {
         && (existing().userId == request.auth.uid || existing().stayOwnerId == request.auth.uid || isAdmin());
       allow list: if isVerifiedUser()
         && (resource.data.userId == request.auth.uid || resource.data.stayOwnerId == request.auth.uid || isAdmin());
-      allow create: if isVerifiedUser() && isValidId(bookingId) && isValidBooking(incoming())
-        && !incoming().keys().hasAny(['calendarDecision', 'calendarReviewedAt', 'calendarReviewedBy'])
-        && incoming().id == bookingId
-        && incoming().userId == request.auth.uid
-        && (incoming().status == 'pending' || (incoming().status == 'escrow' && !ledgerEnforced() && !serverPayment(incoming())))
-        && notSupplierBlocked(incoming().stayId, incoming().checkInDate)
-        && bookingPlatformAllowed(incoming().stayId)
-        && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time;
+      function bookingCreate(data) {
+        return isValidBooking(data)
+        && !data.keys().hasAny(['calendarDecision', 'calendarReviewedAt', 'calendarReviewedBy'])
+        && data.id == bookingId
+        && data.userId == request.auth.uid
+        && (data.status == 'pending' || (data.status == 'escrow' && !ledgerEnforced() && !serverPayment(data)))
+        && notSupplierBlocked(data.stayId, data.checkInDate)
+        && bookingPlatformAllowed(data.stayId)
+        && (!('deliveryPoint' in data) || (data.verticalKey == 'experience_charter'
+          && deliveryOwner(exists(/databases/$(database)/documents/charters/$(data.stayId)) ? 'charters' : 'catalogOfferings',
+            data.stayId, data.stayOwnerId, data.destinationId)))
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+      }
+      allow create: if isVerifiedUser() && bookingCreate(incoming());
       allow update: if isVerifiedUser() && !('directOrderId' in existing()) && isValidId(bookingId)
+        && !incoming().diff(existing()).affectedKeys().hasAny(['deliveryPoint'])
         // Ledger bookings must be cancelled with their invoice, journal and locks by the server.
         && !ledgerEnforced() && !serverPayment(existing()) && !serverPayment(incoming())
         && !incoming().diff(existing()).affectedKeys().hasAny(['calendarDecision', 'calendarReviewedAt', 'calendarReviewedBy'])
@@ -2100,6 +2115,9 @@ service cloud.firestore {
       allow create: if isVerifiedUser() && isValidId(ticketId) && isValidServiceTicket(incoming())
         && incoming().id == ticketId
         && notSupplierBlocked(incoming().providerId, incoming().dateScheduled)
+        && (!('deliveryPoint' in incoming()) ||
+          deliveryOwner(exists(/databases/$(database)/documents/serviceProviders/$(incoming().providerId)) ? 'serviceProviders' : 'catalogOfferings',
+            incoming().providerId, incoming().providerOwnerId, incoming().destinationId))
         && incoming().userId == request.auth.uid
         && incoming().status == 'pending'
         && (
@@ -2110,6 +2128,7 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser() && !ledgerEnforced() && isValidId(ticketId) && isValidServiceTicket(incoming())
+        && !incoming().diff(existing()).affectedKeys().hasAny(['deliveryPoint'])
         && !serverPayment(existing()) && !serverPayment(incoming())
         && !existing().keys().hasAny(['acceptedBy', 'acceptedAt', 'acceptedInvoiceId', 'fulfilledBy', 'fulfilledAt'])
         && incoming().id == existing().id

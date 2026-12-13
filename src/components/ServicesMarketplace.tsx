@@ -1,3 +1,6 @@
+import { DeliveryPointLink } from './DeliveryPointLink';
+import DeliveryPointPicker from './DeliveryPointPicker';
+import type { DeliveryPoint } from '../domain/deliveryPoint';
 import CustomerSlots from './CustomerSlots';
 import SupplierPreferences from './SupplierPreferences';
 import {emptyPreferences, supplierNotes, fulfilmentKind} from '../domain/serviceFulfilment71';
@@ -108,6 +111,7 @@ interface ServicesMarketplaceProps {
     provider: ServiceProvider;
     dateScheduled: string;
     notes?: string;
+    deliveryPoint?: DeliveryPoint;
     relatedBookingId?: string;
     paymentMethod?: PaymentMethodId;
     paymentReference?: string;
@@ -121,6 +125,7 @@ interface ServicesMarketplaceProps {
     quantity: number;
     scheduledDate: string;
     notes?: string;
+    deliveryPoint?: DeliveryPoint;
     relatedBookingId?: string;
     paymentMethod?: PaymentMethodId;
     paymentReference?: string;
@@ -133,6 +138,7 @@ interface ServicesMarketplaceProps {
     durationDays: number;
     startDate: string;
     notes?: string;
+    deliveryPoint?: DeliveryPoint;
     relatedBookingId?: string;
     paymentMethod?: PaymentMethodId;
     paymentReference?: string;
@@ -300,10 +306,11 @@ export default function ServicesMarketplace({
   );
   const [carRentalDays, setCarRentalDays] = useState<number>(3);
   const [orderNotes, setOrderNotes] = useState('');
+  const [deliveryPoint,setDeliveryPoint]=useState<DeliveryPoint>();
   const [serviceAddress, setServiceAddress] = useState('');
   const [preferences,setPreferences]=useState(emptyPreferences);
   const resetInstructions=()=>{
-    setServiceAddress('');
+    setDeliveryPoint(undefined); setServiceAddress('');
     setPreferences(emptyPreferences);
     setOrderNotes('');
     setSelectedBookingId(preselectedBookingId || '');
@@ -387,7 +394,9 @@ export default function ServicesMarketplace({
     if ('verticalId' in item) return fulfilmentKind(item.verticalId==='flowers'?'flowers':offeringPath(item)[0].id);
     return fulfilmentKind(servicePath(item)[0].id);
   };
-  const kind=bookingForCar?'vehicle':kindFor(bookingForOffering??bookingForProvider);
+  const baseKind=bookingForCar||vehicle?'vehicle':kindFor(bookingForOffering??bookingForProvider);
+  const kind=baseKind==='service'?'delivery':baseKind;
+  const missingDelivery=kind==='flowers'&&!deliveryPoint&&serviceAddress.trim().length<3;
   const {text:fullOrderNotes,tooLong}=supplierNotes(kind,destinationId,serviceAddress,preferences,orderNotes,t);
   const [sortBy,setSortBy]=useState<ServiceSort>('featured');
   const scopedOfferings = serviceOfferings(catalogOfferings, catalogVerticals, destinationId);
@@ -407,14 +416,29 @@ export default function ServicesMarketplace({
   const scopedProviders = uniqueProviders(providers, scopedOfferings, destinationId);
   const [quickDate,setQuickDate]=useState('');
   const localCars=activeFleet(carCharters,destinationId,'car');
-  const browse=useBrowse(JSON.stringify(['services',destinationId,profile?.userId]),[...scopedProviders,...scopedOfferings,...localCars],quickDate,setQuickDate,today,true);
+  const matchesProviderFilter=(prov:ServiceProvider)=>{
+    if (selectedCategory !== 'All') {
+      if(selectedCategory==='flowers'){if(servicePath(prov)[0].id!=='flowers')return false;}else if (selectedCategory.startsWith('group:')) {
+        const grp = SERVICE_GROUPS_META.find((g) => `group:${g.id}` === selectedCategory);
+        if (grp && !grp.categories.includes(prov.category)) return false;
+      } else if (prov.category !== selectedCategory || (selectedCategory==='cleaning'&&servicePath(prov)[1].id!=='cleaning')) {
+        return false;
+      }
+    }
+
+    return true;
+  };
+  const nicheProviders=scopedProviders.filter(matchesProviderFilter);
+  const nicheOffers=scopedOfferings.filter(matchesOfferingFilter);
+  const nicheCars=['All','auto_rental','group:auto_rental'].includes(selectedCategory)?localCars:[];
+  const browse=useBrowse(JSON.stringify(['services',destinationId,profile?.userId]),[...nicheProviders,...nicheOffers,...nicheCars],quickDate,setQuickDate,today,true);
   const areaFilter=browse.near||'All';
-  const paths=[...scopedProviders.map(servicePath),...scopedOfferings.map(offeringPath),...localCars.map(()=>carPath)];
+  const paths=[...nicheProviders.map(servicePath),...nicheOffers.map(offeringPath),...nicheCars.map(()=>carPath)];
   const areaOptions = Array.from(
     new Set([
-      ...scopedProviders.map(p => p.area?.trim() || '').filter(Boolean),
-      ...scopedOfferings.map(o=>o.area?.trim()).filter(Boolean),
-      ...localCars.map(c=>c.area?.trim()).filter(Boolean),
+      ...nicheProviders.map(p => p.area?.trim() || '').filter(Boolean),
+      ...nicheOffers.map(o=>o.area?.trim()).filter(Boolean),
+      ...nicheCars.map(c=>c.area?.trim()).filter(Boolean),
     ])
   );
   const effectiveAreaFilter = areaOptions.includes(areaFilter) ? areaFilter : 'All';
@@ -475,14 +499,7 @@ export default function ServicesMarketplace({
     if (billingFilter === 'monthly' && !isMonthlyProvider) return false;
     if (billingFilter === 'one_off' && isMonthlyProvider) return false;
 
-    if (selectedCategory !== 'All') {
-      if(selectedCategory==='flowers'){if(servicePath(prov)[0].id!=='flowers')return false;}else if (selectedCategory.startsWith('group:')) {
-        const grp = SERVICE_GROUPS_META.find((g) => `group:${g.id}` === selectedCategory);
-        if (grp && !grp.categories.includes(prov.category)) return false;
-      } else if (prov.category !== selectedCategory || (selectedCategory==='cleaning'&&servicePath(prov)[1].id!=='cleaning')) {
-        return false;
-      }
-    }
+    if (!matchesProviderFilter(prov)) return false;
 
     if (q) {
       const catMeta = canonicalServiceCategories.find((c) => c.id === prov.category);
@@ -513,7 +530,6 @@ export default function ServicesMarketplace({
     selectedCategory === 'auto_rental';
 
   const hasActiveFilters = browse.count>0 || sortBy!=='featured' ||
-    selectedCategory !== 'All' ||
     Boolean(q) ||
     teamFilter !== 'all' ||
     billingFilter !== 'all' ||
@@ -522,7 +538,6 @@ export default function ServicesMarketplace({
 
   const resetFilters = () => {
     browse.reset();setSortBy('featured');
-    resetCategory?.();setSelectedCategory('All');
     setSearchQuery('');
     setTeamFilter('all');
     setBillingFilter('all');
@@ -608,7 +623,7 @@ export default function ServicesMarketplace({
 
   const handleConfirmBooking = async () => {
     setBookingError(null);
-    if (tooLong || invalidRental || (vehicle&&!options(vehicle).platform) || closed || !canSubmitPlatform || checkoutLock.current || submittingPayment || !checkoutReady || loading) return;
+    if (missingDelivery || tooLong || invalidRental || (vehicle&&!options(vehicle).platform) || closed || !canSubmitPlatform || checkoutLock.current || submittingPayment || !checkoutReady || loading) return;
     if (bookingForCar && !sameFleetQuote(bookingForCar,localCars)){
       setBookingError(t('Автомобиль или тариф изменился. Выберите автомобиль заново.','Availability or pricing changed. Select the vehicle again.'));
       return;
@@ -664,6 +679,7 @@ export default function ServicesMarketplace({
           durationDays: days,
           startDate: targetDate,
           notes: fullOrderNotes,
+          ...(deliveryPoint ? {deliveryPoint} : {}),
           relatedBookingId: linkedBooking,
           paymentMethod: payment.paymentMethod,
           paymentReference: payment.paymentReference,
@@ -704,6 +720,7 @@ export default function ServicesMarketplace({
           quantity: qty,
           scheduledDate: targetDate,
           notes: fullOrderNotes,
+          ...(deliveryPoint ? {deliveryPoint} : {}),
           relatedBookingId: linkedBooking,
           paymentMethod: payment.paymentMethod,
           paymentReference: payment.paymentReference,
@@ -742,6 +759,7 @@ export default function ServicesMarketplace({
         provider: bookingForProvider,
         dateScheduled: targetDate,
         notes: fullOrderNotes,
+          ...(deliveryPoint ? {deliveryPoint} : {}),
         relatedBookingId: linkedBooking,
         paymentMethod: payment.paymentMethod,
         paymentReference: payment.paymentReference,
@@ -866,7 +884,7 @@ export default function ServicesMarketplace({
   return (
     <div className="space-y-4">
       {browse.header(destinationName)}
-      {selectedCategory!=='All'&&<button className="min-h-11 underline" onClick={()=>{resetCategory?.();setSelectedCategory('All')}}>
+      {selectedCategory!=='All'&&<button className="min-h-11 underline" onClick={()=>{resetCategory?.();setSelectedCategory('All');resetFilters()}}>
         {t('Все услуги','All services')} · {selectedCategory==='flowers'?t('Цветы','Flowers'):canonicalServiceCategories.find(c=>c.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']||SERVICE_GROUPS_META.find(g=>'group:'+g.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']} ×
       </button>}
 
@@ -880,7 +898,7 @@ export default function ServicesMarketplace({
               type="text" aria-label={t('Поиск услуг', 'Search services')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t(
+              placeholder={selectedCategory==='flowers'?t('Букет, цветы, район…','Bouquet, flowers, district…'):selectedCategory==='auto_rental'||selectedCategory==='group:auto_rental'?t('Марка, модель или район…','Make, model or district…'):t(
                 'Найти услугу или предложение',
                 'Find a service or offer'
               )}
@@ -888,10 +906,10 @@ export default function ServicesMarketplace({
             />
           </div>
           <MarketTree scope="services" paths={paths} roots={primaryServices.filter(r=>paths.some(p=>p[0].id===r.id))} trail={browse.trail} choose={trail=>{
-            resetCategory?.();setSelectedCategory('All');browse.choose(trail);setCarCapacityFilter('all');
+            browse.choose(trail);setCarCapacityFilter('all');
           }}/>
           <MobileFilters quick={browse.quick}
-            activeCount={browse.count+[sortBy!=='featured',selectedCategory !== 'All', teamFilter !== 'all', billingFilter !== 'all',
+            activeCount={browse.count+[sortBy!=='featured', teamFilter !== 'all', billingFilter !== 'all',
               carCapacityFilter !== 'all'].filter(Boolean).length}
             resultCount={filteredOfferings.length + filteredProviders.length + (showCarsSection ? scopedCars.length : 0)}
             onClear={resetFilters}
@@ -954,7 +972,7 @@ export default function ServicesMarketplace({
                   ))}
                 </select>
 
-                {effectiveAreaFilter !== 'All' && scopedProviders.some(p => !p.area?.trim()) && (
+                {effectiveAreaFilter !== 'All' && nicheProviders.some(p => !p.area?.trim()) && (
                   <span>{t('Услуги без указанного района скрыты.', 'Services without a district are hidden.')}</span>
                 )}
                 {showCarsSection && (!browse.trail.length||browse.trail[0]==="cars") && localCars.length>0 && (
@@ -1391,6 +1409,7 @@ export default function ServicesMarketplace({
                         </span>
                       </div>
 
+                      <DeliveryPointLink point={ticket.deliveryPoint}/>
                       {ticket.notes && (
                         <p className="text-xs text-[#5E666E] leading-snug">{ticket.notes}</p>
                       )}
@@ -1608,14 +1627,16 @@ export default function ServicesMarketplace({
                     <GooglePlacesSearchInput
                       destinationId={destinationId}
                       value={serviceAddress}
-                      onChange={setServiceAddress}
+                      onChange={(text)=>{setServiceAddress(text);setDeliveryPoint(undefined)}}
                       onSelectPlace={(place) => setServiceAddress(place.formattedAddress || place.name)}
-                      enableGps
+                      onCoordinatesChange={setDeliveryPoint}
                       placeholder={t('Вилла, кондо или адрес — подскажем по Google Maps', 'Villa, condo or address — Google Maps suggestions')}
                       inputClassName="w-full p-2.5 pl-9 border border-[#14171A]/[0.14] bg-[#FAF8F4] text-[#14171A] rounded-xl text-xs focus:outline-none focus:border-[#0F4C4C]"
                     />
                   </div>
+                  <DeliveryPointPicker value={deliveryPoint} onChange={setDeliveryPoint} destinationId={destinationId}/>
                   <SupplierPreferences kind={kind} destinationId={destinationId} value={preferences} onChange={setPreferences}/>
+                  {missingDelivery && <p role="status">{t('Добавьте адрес доставки или отметьте точку.', 'Enter a delivery address or select a pin.')}</p>}
                   {tooLong && <p role="alert">{t('Сократите адрес и пожелания до 1000 символов.', 'Shorten the address and instructions to 1,000 characters.')}</p>}
                   <div>
                     <label className="text-xs font-medium text-[#5E666E] block mb-1">
@@ -1645,7 +1666,7 @@ export default function ServicesMarketplace({
                     source={bookingForCar?'charters':vehicle?'mobility':undefined} item={bookingForCar??vehicle} durationUnit={unit==='monthly'?'months':'days'}
                     buyerId={profile?.userId} signedIn={isAuthenticated} onSignIn={onRequireAuth}
                     busy={submittingPayment || !!loading}
-                    date={targetDate} quantity={vehicle?qty:carRentalDays} notes={fullOrderNotes}
+                    date={targetDate} quantity={vehicle?qty:carRentalDays} notes={fullOrderNotes} deliveryPoint={deliveryPoint}
                     amountUsd={vehicle?vehicle.priceAmount*qty:bookingForCar ? charterGrossUsd(bookingForCar, carRentalDays) : 0}
                     invalid={invalidRental||!canSubmitPlatform||closed || !!bookingForCar && carRentalDays > 0 && carRentalDays <= 60 && findDateRangeOverlap({
                       bookings: userBookings, targetId: bookingForCar.id, startDate: targetDate, daysOrNights: carRentalDays
@@ -1683,7 +1704,7 @@ export default function ServicesMarketplace({
                     <button
                       type="button"
                       onClick={() => void handleConfirmBooking()}
-                      disabled={tooLong || invalidRental || closed || loading || submittingPayment || !checkoutReady || !canSubmitPlatform}
+                      disabled={missingDelivery || tooLong || invalidRental || closed || loading || submittingPayment || !checkoutReady || !canSubmitPlatform}
                       className="px-4 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl cursor-pointer disabled:opacity-60"
                     >
                       {loading || submittingPayment

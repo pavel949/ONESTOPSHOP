@@ -17,6 +17,7 @@ type Props = {
   durationUnit?: 'days' | 'months';
   amountUsd: number;
   notes?: string;
+  deliveryPoint?: import('../domain/deliveryPoint').DeliveryPoint;
   invalid?: boolean;
   busy: boolean;
   children?: React.ReactNode;
@@ -72,6 +73,7 @@ function RecipientChoice(props: Props & Required<Pick<Props, 'source'>> & {item:
       const result = await createDirect({
         source, listingId: item.id, requestId, unitId, guestsCount, quantity, durationUnit, date, amountUsd,
         notes: props.notes?.trim(),
+        ...(props.deliveryPoint ? {deliveryPoint:props.deliveryPoint} : {}),
       });
       if (!result.id) throw Error();
       setReceipt({id: result.id, date, amount: amountUsd});

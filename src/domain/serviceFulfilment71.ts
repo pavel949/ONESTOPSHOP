@@ -1,6 +1,6 @@
 import { destinationZone } from './destinationClock';
 
-export type Fulfilment = 'vehicle' | 'flowers' | 'service';
+export type Fulfilment = 'vehicle' | 'flowers' | 'service' | 'delivery';
 export const fulfilmentKind = (root?: string): Fulfilment =>
   root === 'cars' || root === 'bikes'
     ? 'vehicle'
@@ -34,7 +34,7 @@ export function supplierNotes(
     kind !== 'service' &&
       time &&
       `${t('Желаемое время', 'Preferred time')}: ${time} (${destinationZone(destinationId)})`,
-    kind !== 'service' && detail.trim() && `${extra}: ${detail.trim()}`,
+    kind !== 'service' && kind !== 'delivery' && detail.trim() && `${extra}: ${detail.trim()}`,
     note.trim(),
   ]
     .filter(Boolean)

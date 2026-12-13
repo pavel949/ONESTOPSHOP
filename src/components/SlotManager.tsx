@@ -1,3 +1,5 @@
+import {DeliveryPointLink} from './DeliveryPointLink';
+import type {DeliveryPoint} from '../domain/deliveryPoint';
 import { useEffect, useState } from 'react';
 import { useLanguage } from '../i18n';
 import { destinationDay, destinationZone } from '../domain/destinationClock';
@@ -17,6 +19,7 @@ interface Booking {
   status: string;
   contact: string;
   address?: string;
+  deliveryPoint?: DeliveryPoint;
   notes?: string;
 }
 interface Config {
@@ -218,6 +221,7 @@ export function SlotManager({
                   </strong>
                   <p>{b.contact}</p>
                   <p>{b.address}</p>
+                  <DeliveryPointLink point={b.deliveryPoint} />
                   <p>{b.notes}</p>
                   {b.status === 'confirmed' ? (
                     <button

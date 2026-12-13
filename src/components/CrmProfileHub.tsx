@@ -1,3 +1,4 @@
+import { DeliveryPointLink } from './DeliveryPointLink';
 import {stayRange} from '../domain/realEstate';
 import { canDownloadBookingReceipt, invoiceReportingStatus, invoiceUsd } from '../domain/financialSummary';
 import { activeAssistanceRequests } from '../domain/crmRequests';
@@ -820,6 +821,7 @@ export default function CrmProfileHub({
                                 {bk.promoCode ? ` · ${bk.promoCode}` : ''}
                               </span>
                             )}
+                            <DeliveryPointLink point={bk.deliveryPoint} />
                             {bk.relatedBookingId && (
                               <span className="text-[11px] text-[#0F4C4C] inline-flex items-center gap-1 mt-1 font-medium">
                                 <Link2 className="w-3 h-3" />
@@ -1339,6 +1341,7 @@ export default function CrmProfileHub({
                               {enumLabel(tk.category, t)} ·{' '}
                               <span className="font-mono tabular-nums">{tk.dateScheduled}</span>
                             </span>
+                            <DeliveryPointLink point={tk.deliveryPoint} />
                             {tk.relatedBookingId && (
                               <span className="text-[11px] text-[#0F4C4C] inline-flex items-center gap-1 mt-1 font-medium">
                                 <Link2 className="w-3 h-3" />

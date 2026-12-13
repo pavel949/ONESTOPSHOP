@@ -569,7 +569,9 @@ for (const [source, kind, quantity, durationUnit, amountUsd, expectedFee] of [
       batch.set(policy, { recipient: 'supplier' });
       await batch.commit();
       try {
+        const pickup = source === 'mobility' || source === 'charters' ? {lat:7.85,lng:98.32} : undefined;
         const request = (): DirectInput => ({
+          ...(pickup ? {deliveryPoint:pickup} : {}),
           source,
           listingId: listing.id,
           ...(source === 'properties' ? { unitId: unit.id } : {}),
@@ -587,6 +589,7 @@ for (const [source, kind, quantity, durationUnit, amountUsd, expectedFee] of [
         await call('buyer', '/create', { ...request(), amountUsd: amountUsd - 1 }, 409);
         const original = request();
         const first = await create(original);
+        assert.deepEqual((await row(first)).deliveryPoint, pickup);
         assert.deepEqual(await call('buyer', '/create', original), {id: first, duplicate: true});
         const blocked = await locks(first);
         if (durationUnit === 'months') assert.ok(blocked >= 28 && blocked <= 31);
@@ -904,4 +907,31 @@ it('linked supplier terms price a new service order and preserve the original sn
   await contract.update({commissionOverridePct:10});
   assert.equal((await order(id,'admin')).commissionUsd,17);
   await command('buyer',{id,action:'cancel',reason:'End test'});
+});
+
+it('delivery point is private, validated and bound to direct order retries', async () => {
+  const listing = db.collection('serviceProviders').doc();
+  await listing.set({
+    id: listing.id, ownerId: users.supplier.uid, approvalStatus: 'approved', destinationId: 'phuket',
+    name: 'QA bouquet', category: 'household', offerType: 'bouquet', priceAmount: 100,
+  });
+  const base = { ...input(), listingId: listing.id };
+  const deliveryPoint = { lat: 7.888, lng: 98.333 };
+  await call('buyer', '/create', base, 409);
+  await call('buyer', '/create', { ...base, deliveryAddress: '   ' }, 409);
+  await call('buyer', '/create', { ...base, deliveryPoint: { lat: 92, lng: 0 } }, 409);
+  const id = await create({ ...base, deliveryPoint });
+  const retry = await call('buyer', '/create', { ...base, deliveryPoint: { lng: 98.333, lat: 7.888 } });
+  assert.deepEqual(retry, { id, duplicate: true });
+  await call('buyer', '/create', { ...base, deliveryPoint: { ...deliveryPoint, lng: 98.32 } }, 409);
+  await call('buyer', '/create', { ...base, deliveryPoint, deliveryAddress: 'Another hotel' }, 409);
+  for (const role of ['buyer', 'supplier', 'admin'] as const) {
+    const row = await order(id, role);
+    assert.deepEqual(row.deliveryPoint, deliveryPoint);
+    assert.equal(row.notes, base.notes);
+  }
+  assert.equal((await list('other','buyer')).some(r => r.id === id), false);
+  assert.equal((await list('other','supplier')).some(r => r.id === id), false);
+  const addressOnly = await create({ ...input(), listingId: listing.id, deliveryAddress: ' QA hotel ' });
+  assert.equal((await order(addressOnly, 'supplier')).deliveryAddress, 'QA hotel');
 });

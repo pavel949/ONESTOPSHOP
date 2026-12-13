@@ -1,3 +1,4 @@
+import type { DeliveryPoint } from './deliveryPoint';
 export type DirectRole = 'buyer' | 'supplier' | 'admin';
 export type DirectAction =
   | 'accept'
@@ -26,6 +27,8 @@ export interface DirectInput {
   date: string;
   amountUsd: number;
   notes?: string;
+  deliveryAddress?: string;
+  deliveryPoint?: DeliveryPoint;
 }
 export interface DirectOrder {
   rental?: boolean;
@@ -50,6 +53,8 @@ export interface DirectOrder {
   title: string;
   date: string;
   notes: string;
+  deliveryAddress?: string;
+  deliveryPoint?: DeliveryPoint;
   amountUsd: number;
   commissionUsd: number;
   collectedUsd: number;

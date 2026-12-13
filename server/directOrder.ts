@@ -1,3 +1,4 @@
+import { isDeliveryPoint } from '../src/domain/deliveryPoint';
 import { isDemoDocument } from '../src/data/seedPaths';
 import { rentalQuote } from './rentalQuote';
 import { FieldValue } from 'firebase-admin/firestore';
@@ -17,7 +18,7 @@ function validRate(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 50;
 }
 
-const allowed = new Set(['requestId', 'source', 'listingId', 'quantity', 'date', 'amountUsd', 'notes', 'guestsCount', 'unitId', 'durationUnit']);
+const allowed = new Set(['requestId', 'source', 'listingId', 'quantity', 'date', 'amountUsd', 'notes', 'deliveryAddress', 'deliveryPoint', 'guestsCount', 'unitId', 'durationUnit']);
 
 /** Direct orders record the supplier's obligation only. No invoice or custody of buyer funds. */
 export async function createDirectOrder(db: Firestore, uid: string, body: DirectInput, termDays: number) {
@@ -59,6 +60,11 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
     'Invalid notes',
   );
   const notes = body.notes?.trim() ?? '';
+  check(body.deliveryPoint === undefined || isDeliveryPoint(body.deliveryPoint), 'Invalid delivery point');
+  check(body.deliveryAddress === undefined || (typeof body.deliveryAddress === 'string' &&
+    body.deliveryAddress.length <= 300 && body.deliveryAddress.trim().length >= 3), 'Invalid delivery address');
+  const deliveryAddress = body.deliveryAddress?.trim();
+  const deliveryPoint = body.deliveryPoint && { lat: body.deliveryPoint.lat, lng: body.deliveryPoint.lng };
   const id =
     'direct_' +
     createHash('sha256')
@@ -79,6 +85,9 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
           existing.guestsCount === body.guestsCount &&
           existing.date === date &&
           existing.amountUsd === amountUsd &&
+          existing.deliveryAddress === deliveryAddress &&
+          existing.deliveryPoint?.lat === deliveryPoint?.lat &&
+          existing.deliveryPoint?.lng === deliveryPoint?.lng &&
           existing.notes === notes,
         'Order reference already used with different details',
       );
@@ -106,6 +115,11 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
         listing.ownerId !== uid,
       'Service unavailable',
     );
+    const flower = source === 'catalogOfferings' ? listing.verticalId === 'flowers'
+      : source === 'serviceProviders' && listing.category === 'household' && ['bouquet', 'basket'].includes(listing.offerType);
+    check(!flower || deliveryAddress || deliveryPoint, 'Delivery destination required');
+    check(!(deliveryPoint || deliveryAddress) || !rental || source === 'mobility' ||
+      (source === 'charters' && ['car','yacht'].includes(listing.category)), 'Delivery unavailable for this rental');
     const quote = rental ? await rentalQuote(db,tx,body,uid) : null;
     const {supplierId, title, commission} = quote ? {
       supplierId: quote.supplierId, title: quote.title,
@@ -191,6 +205,8 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
       title: title.trim(),
       date,
       notes,
+      ...(deliveryPoint ? { deliveryPoint } : {}),
+      ...(deliveryAddress ? { deliveryAddress } : {}),
       amountUsd,
       createdAt,
       commissionUsd: commission.platformCommissionAmount,

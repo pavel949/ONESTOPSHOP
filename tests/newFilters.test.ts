@@ -1,6 +1,6 @@
 import { matchesSituation } from '../src/domain/arrivalSituations';
 import { LIFE_SITUATION_CATEGORIES } from '../src/components/LifeSituationsHub';
-import {activeFleet,groupMinimum,matchesStorefront,sortPrices,catalogServicePath} from '../src/domain/storefrontSearch';
+import {activeFleet,groupMinimum,matchesVesselType,matchesStorefront,sortPrices,catalogServicePath} from '../src/domain/storefrontSearch';
 import {serviceNode,servicePath,carPath,privateYacht,yachtPath,pathText} from '../src/domain/marketTree';
 import { getBestPromoForTarget, SERVICE_GROUPS_META } from '../src/utils/platformRegistries';
 import { test } from 'node:test';
@@ -42,7 +42,7 @@ function catalog(component: string, names: string[], defaults: Inputs, extra = '
   return (criteria: Inputs, target = names[names.length-1]) => {
     assert.ok(names.includes(target));
     const result = runInNewContext(code + '\n' + target, {
-      activeFleet,groupMinimum,matchesStorefront,sortPrices,catalogServicePath,verticalById:new Map(),shelf:{text:()=>""},fleetPath:yachtPath,sortBy:"featured",
+      activeFleet,groupMinimum,matchesVesselType,matchesStorefront,sortPrices,catalogServicePath,verticalById:new Map(),shelf:{text:()=>""},fleetPath:yachtPath,sortBy:"featured",
       SERVICE_GROUPS_META,serviceNode,servicePath,carPath,privateYacht,yachtPath,pathText,
       browse:{matches:()=>true,count:0},tourPath:(o:any)=>[ {ru:o.subcategory,en:o.subcategory} ], promotions: [], destinationId:'phuket', useMemo: (compute: () => unknown) => compute(), matchesBilingualQuery,
       isForSale, matchesSaleSearch, getPropertyDisplayCode, adviseRank, getEffectiveSalePrice: publishedSalePrice, getBestPromoForTarget, ...defaults, ...criteria,
@@ -98,7 +98,7 @@ cases('rentals', rentals, [
 const base = {approvalStatus:'approved',title:'Beach trip',destinationId:'phuket',area:'Kata',description:'',verticalId:'sea',subcategory:'boat',pricingUnit:'per_person'};
 const inventory = declarations('services/inventory.ts', ['safeKey','inventoryResourceId']);
 const tours = catalog('ExperiencesAndCatalog',
-  ['parseDurationHours','hasIncludedTransfer','guests','localYachts','scopedCharters','showChartersSection','hasActiveFilters','filteredOfferings'], {
+  ['parseDurationHours','hasIncludedTransfer','guests','nicheOfferings','fleetNiche','localYachts','scopedCharters','showChartersSection','hasActiveFilters','filteredOfferings'], {
     scopedOfferings:[
       {...base,id:'x',capacity:3,durationLabel:'3 h',priceAmount:40,managedByInHouseTeam:true,customAttributes:{transferIncluded:true}},
       {...base,id:'y',capacity:7,durationLabel:'5.5 h',priceAmount:25,description:'No transfer',customAttributes:{transferIncluded:false}},
@@ -131,7 +131,7 @@ cases('experiences', tours, [
 ]);
 
 const services = catalog('ServicesMarketplace',
-  ['matchesOfferingFilter','q','offeringPath','localCars','areaOptions','effectiveAreaFilter','scopedCars','filteredProviders','filteredOfferings'], {
+  ['matchesOfferingFilter','matchesProviderFilter','q','offeringPath','localCars','nicheProviders','nicheOffers','nicheCars','areaOptions','effectiveAreaFilter','scopedCars','filteredProviders','filteredOfferings'], {
     scopedOfferings:[{...base,id:'care',subcategory:'Cleaning',verticalId:'property_care',pricingUnit:'monthly',titleRu:'Уборка'},
       {...base,id:'visa',area:'Rawai',subcategory:'Visa',managedByInHouseTeam:true,pricingUnit:'per_visit'}],
     scopedProviders:[{id:'move',area:' Chalong ',priceRate:'$40 per move'},{id:'month',priceRate:'$90 / mo'},{id:'ru',priceRate:'$120 / мес'}],
@@ -271,6 +271,15 @@ const tracks=[
 ];
 const marine=[{...tracks[0],id:'cat',subcategory:'Sailing Catamarans'},{...tracks[0],id:'island',subcategory:'Island Excursions'}];
 cases('202-211 tracks',tours,[
+  ['Restaurant tree excludes sea and show labels',{scopedOfferings:[...marine,{...base,id:'meal',verticalId:'restaurants'}],selectedVerticalId:'restaurants'},['meal'],'nicheOfferings'],
+  ['Restaurant area choices exclude fleet',{selectedVerticalId:'restaurants'},[],'localYachts'],
+  ['Shows exclude fleet',{selectedVerticalId:'shows_events'},[],'localYachts'],
+  ['Tours include nature but never a yacht tour, restaurant or stage show',{selectedVerticalId:'hub:tours',scopedOfferings:[
+    {...base,id:'r',verticalId:'restaurants',subcategory:'Tour menu'},
+    {...base,id:'s',verticalId:'shows_events',subcategory:'Tour show'},
+    {...base,id:'y',verticalId:'sea_programs',subcategory:'Private yacht tour'},
+    {...base,id:'n',verticalId:'wellness_nature',subcategory:'Ethical Sanctuaries'},
+  ]},['n']],
   ['Yachts only',{scopedOfferings:marine,selectedVerticalId:'hub:yachts'},['cat']],
   ['Tours only',{scopedOfferings:marine,selectedVerticalId:'hub:tours'},['island']],
   ['202 single vertical',{scopedOfferings:tracks,selectedVerticalId:'sports'},['sail','dive']],

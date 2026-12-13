@@ -131,6 +131,8 @@ test('Auth + Firestore: table exclusivity, pooled delivery, closures and CRM con
   assert.equal(read.zone, 'Asia/Bangkok');
   assert.equal(read.slots.length, 2);
   const reserve = { ...base, ...slot };
+  const deliveryPoint = { lat: 7.888, lng: 98.333 };
+  await call(a, 'reserve', { ...reserve, deliveryPoint }, 400);
   await call(a, 'reserve', { ...reserve, date: '2026-02-31' }, 400);
   await call(a, 'reserve', { ...reserve, quantity: 7 }, 409);
   await call(a, 'reserve', { ...reserve, hour: 10 }, 409);
@@ -209,11 +211,26 @@ test('Auth + Firestore: table exclusivity, pooled delivery, closures and CRM con
     409,
   );
   await call(admin, 'cancel', { id: flower.id });
+  const pin = { ...delivery, requestId:'pin', deliveryPoint };
+  await call(a, 'reserve', { ...pin, deliveryPoint:{lat:0,lng:181} }, 400);
+  const located = await call(a, 'reserve', pin);
+  assert.equal((await call(a, 'reserve', pin)).id, located.id);
+  await call(a, 'reserve', { ...pin, deliveryPoint: { ...deliveryPoint, lat: 7.84 } }, 409);
+  for (const actor of [owner, admin, a]) {
+    const list = await call(actor, 'list', { ...one, date });
+    assert.deepEqual(list.reservations.find((r:{id:string})=>r.id===located.id).deliveryPoint, deliveryPoint);
+  }
+  assert.equal((await call(b, 'list', { ...one, date })).reservations.length, 0);
+  const thread = (await db.doc('enquiries/' + located.enquiryId).get()).data();
+  assert.ok(thread);
+  assert.equal(JSON.stringify(thread).includes('98.333'), false);
+  assert.equal(JSON.stringify(await call(b, 'read', { ...one, date })).includes('98.333'), false);
   await call(admin, 'configure', { ...service, ...config });
   const booking = await call(a, 'reserve', {
     ...service,
     ...slot,
     requestId: 'clean',
+    deliveryPoint,
   });
   await db
     .doc(service.source + '/' + service.listingId)

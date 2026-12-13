@@ -1,3 +1,4 @@
+import type { DeliveryPoint } from './domain/deliveryPoint';
 import {DemoMarket} from './components/Showcase';
 import {ShelfProvider} from './components/Shelf';
 import { searchForNewPage } from './domain/heroNavigation';
@@ -952,6 +953,7 @@ function AppContent() {
     durationDays: number;
     startDate: string;
     notes?: string;
+    deliveryPoint?: DeliveryPoint;
     relatedBookingId?: string;
     paymentMethod?: PaymentMethodId;
     paymentReference?: string;
@@ -971,6 +973,7 @@ function AppContent() {
         durationDays: params.durationDays,
         startDate: params.startDate,
         notes: params.notes,
+        deliveryPoint: params.deliveryPoint,
         relatedBookingId: params.relatedBookingId,
         paymentMethod: params.paymentMethod,
         paymentReference: params.paymentReference,
@@ -1093,6 +1096,7 @@ function AppContent() {
     quantity: number;
     scheduledDate: string;
     notes?: string;
+    deliveryPoint?: DeliveryPoint;
     relatedBookingId?: string;
     paymentMethod?: PaymentMethodId;
     paymentReference?: string;
@@ -1194,6 +1198,7 @@ function AppContent() {
     provider: ServiceProvider;
     dateScheduled: string;
     notes?: string;
+    deliveryPoint?: DeliveryPoint;
     relatedBookingId?: string;
     paymentMethod?: PaymentMethodId;
     paymentReference?: string;
@@ -1215,6 +1220,7 @@ function AppContent() {
         provider: params.provider,
         dateScheduled: params.dateScheduled,
         notes: params.notes,
+        deliveryPoint: params.deliveryPoint,
         relatedBookingId: params.relatedBookingId,
         paymentMethod: params.paymentMethod,
         paymentReference: params.paymentReference,
@@ -2018,7 +2024,7 @@ function AppContent() {
   const emptyMarket = (activeTab === 'services' || activeTab === 'experiences' ||
     activeTab === 'investments' || activeTab === 'stays') && marketplaceStats[activeTab].count === 0;
   const catalogNotice = preview ? (
-    <p role="status" className="p-3 text-center">{t('Демонстрационный каталог', 'Demo catalog')}</p>
+    <p role="status" className="py-1 text-xs text-center">{t('Демонстрационный каталог', 'Demo catalog')}</p>
   ) : catalogError ? (
     <div role="alert" className="p-3 text-center">
       {t('Каталог временно недоступен.', 'Catalog temporarily unavailable.')}
@@ -2711,10 +2717,10 @@ function AppContent() {
         )}
 
         {/* MAIN VIEWPORT */}
-        <ShelfProvider><main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 py-6 md:py-9 w-full">
+        <ShelfProvider><main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 py-3 md:py-9 w-full">
           {(activeTab==='services'||activeTab==='experiences')&&<a className="block w-fit mb-3 text-sm text-teal-900 underline py-2" href={'?tab='+activeTab+'&lang='+lang+(demo?'':'&demo=1')}>{demo?t('Вернуться к предложениям поставщиков','Return to supplier offers'):t('Посмотреть демокаталог','Explore demo catalog')}</a>}
            {['stays','services','experiences','investments','situations','transport','mobility','home'].includes(activeTab)&&(
-            <aside aria-label={t('Связь с командой','Contact the team')} className="mb-4 flex flex-wrap items-center justify-between gap-x-3 rounded-2xl bg-teal-950 px-4 text-sm text-white">
+            <aside aria-label={t('Связь с командой','Contact the team')} className="mb-2 sm:mb-4 flex flex-wrap items-center justify-between gap-x-1 sm:gap-x-3 rounded-2xl bg-teal-950 px-2 sm:px-4 text-xs sm:text-sm text-white">
               <button type="button" className="font-bold min-h-11 px-2 text-red-100" onClick={()=>setShowSosModal(true)}>SOS</button>
               <a className="inline-flex items-center gap-2 min-h-11 font-medium" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)} target="_blank" rel="noopener noreferrer"><MessageCircle size={17}/>{t('Написать нам','Contact us')}</a>
               <button type="button" className="min-h-11 underline underline-offset-4" onClick={()=>{setActiveTab('situations');setSituationCategoryFilter('emergency_24_7');window.scrollTo(0,0)}}>{t('Особые ситуации','Special assistance')} →</button>

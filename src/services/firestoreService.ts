@@ -1,3 +1,4 @@
+import { isDeliveryPoint, type DeliveryPoint } from '../domain/deliveryPoint';
 import {rentalProblem} from '../domain/rentalGuard';
 import {resolveCalendarUnits} from '../domain/calendarUnits';
 import { validateDestination } from '../domain/destinationPolicy';
@@ -812,11 +813,19 @@ export async function createStayBooking(params: {
 }
 
 // 6b. High-Ticket Yacht & Automotive Charter Booking (Atomic Escrow)
+// Snapshot only on the private operational record, never on invoices or public inventory locks.
+function deliveryFields(point?: DeliveryPoint) {
+  if (point === undefined) return {};
+  if (!isDeliveryPoint(point)) throw new Error('Invalid delivery coordinates');
+  return { deliveryPoint: { lat: point.lat, lng: point.lng } };
+}
+
 export async function createCharterBooking(params: {
   charter: CharterListing;
   durationDays: number;
   startDate: string;
   notes?: string;
+  deliveryPoint?: DeliveryPoint;
   relatedBookingId?: string;
   profile: UnifiedUserProfile;
   userId: string;
@@ -840,6 +849,7 @@ export async function createCharterBooking(params: {
     promoCode,
     discountAmount = 0,
   } = params;
+  const delivery = deliveryFields(params.deliveryPoint);
   const uid = sanitizeId(userId);
   const bookingId = sanitizeId(`chbk_${Date.now()}`);
   const invoiceId = sanitizeId(`inv_${Date.now()}`);
@@ -876,6 +886,7 @@ export async function createCharterBooking(params: {
       totalAmount,
       status: isDeferred ? 'pending' : 'escrow',
       checkInDate: clampStr(startDate || today, 32),
+      ...delivery,
       notes: clampStr(notes, 1000),
       appliedCommissionPct: resolved.ratePct,
       commissionSource: resolved.source,
@@ -964,6 +975,7 @@ export async function createServiceOrder(params: {
   provider: ServiceProvider;
   dateScheduled: string;
   notes?: string;
+  deliveryPoint?: DeliveryPoint;
   relatedBookingId?: string;
   profile: UnifiedUserProfile;
   userId: string;
@@ -990,6 +1002,7 @@ export async function createServiceOrder(params: {
     promoCode,
     discountAmount = 0,
   } = params;
+  const delivery = deliveryFields(params.deliveryPoint);
   const uid = sanitizeId(userId);
   await checkSupplierAvailability(provider.id, dateScheduled || new Date().toISOString().slice(0, 10));
   const key = await serviceLineKey(uid, 'provider', provider.id, provider.ownerId, paymentMethod, paymentReference);
@@ -1030,6 +1043,7 @@ export async function createServiceOrder(params: {
       status: 'pending',
       dateScheduled: clampStr(dateScheduled || today, 32),
       price: amount,
+      ...delivery,
       notes: clampStr(notes, 1000),
       ...(relatedBookingId ? { relatedBookingId: sanitizeId(relatedBookingId) } : {}),
       paymentMethod,
@@ -3020,6 +3034,7 @@ export async function bookCatalogOffering(params: {
   quantity: number;
   scheduledDate: string;
   notes?: string;
+  deliveryPoint?: DeliveryPoint;
   relatedBookingId?: string;
   profile: UnifiedUserProfile;
   userId: string;
@@ -3048,6 +3063,7 @@ export async function bookCatalogOffering(params: {
     promoCode,
     discountAmount = 0,
   } = params;
+  const delivery = deliveryFields(params.deliveryPoint);
   const uid = sanitizeId(userId);
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 60 ||
       !Number.isFinite(offering.priceAmount) || offering.priceAmount <= 0) throw new Error('Invalid quantity or price');
@@ -3104,6 +3120,7 @@ export async function bookCatalogOffering(params: {
         status: 'pending',
         dateScheduled: clampStr(scheduledDate || today, 32),
         price: totalAmount,
+        ...delivery,
         notes: clampStr(notes, 1000),
         ...(relatedBookingId ? { relatedBookingId: sanitizeId(relatedBookingId) } : {}),
         paymentMethod,
@@ -3148,6 +3165,7 @@ export async function bookCatalogOffering(params: {
         totalAmount,
         status: !isDeferred && calendarOwnership === 'platform_owned' ? 'escrow' : 'pending',
         checkInDate: clampStr(scheduledDate || today, 32),
+        ...delivery,
         notes: clampStr(notes, 1000),
         ...(relatedBookingId ? { relatedBookingId: sanitizeId(relatedBookingId) } : {}),
         calendarOwnership,

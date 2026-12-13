@@ -59,3 +59,19 @@ export function sortPrices<T extends {pricePerDay:number}|{priceAmount:number}>(
   const price=(row:T)=>'pricePerDay' in row?row.pricePerDay:row.priceAmount;
   return [...rows].sort((a,b)=>(order==='price_asc'?1:-1)*(price(a)-price(b)));
 }
+
+// A parent category can advertise several kinds of vessel. A specific hull type
+// must come from the offer itself, including for custom or translated categories.
+export function matchesVesselType(
+  query: string,
+  row: CatalogOffering | CharterListing,
+) {
+  const catamaran = /catamaran|катамаран/iu;
+  if (!catamaran.test(query)) return true;
+  const details = 'subcategory' in row
+    ? [row.subcategory, row.highlights?.join(' '), row.highlightsRu?.join(' ')]
+    : [row.specs, row.specsRu];
+  return catamaran.test([
+    row.title, row.titleRu, row.description, row.descriptionRu, ...details,
+  ].join(' '));
+}

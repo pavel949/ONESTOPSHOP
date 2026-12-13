@@ -1,3 +1,5 @@
+import DeliveryPointPicker from './DeliveryPointPicker';
+import type { DeliveryPoint } from '../domain/deliveryPoint';
 import SupplierPreferences from './SupplierPreferences';
 import {emptyPreferences, supplierNotes, type Fulfilment} from '../domain/serviceFulfilment71';
 import {destinationDay} from '../domain/destinationClock';
@@ -38,21 +40,24 @@ export function DirectServiceOrderForm({ destinationId, kind='service', selectio
   const [date, setDate] = useState('');
   const closed = useListingClosed(listingId, date);
   const [notes, setNotes] = useState('');
+  const [point,setPoint]=useState<DeliveryPoint>();
   const [address,setAddress]=useState('');
   const [preferences,setPreferences]=useState(emptyPreferences);
-  const {text,tooLong}=supplierNotes(kind,destinationId,address,preferences,notes,t);
+  const {text,tooLong}=supplierNotes(kind==='service'?'delivery':kind,destinationId,'',preferences,notes,t);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [order, setOrder] = useState<{ id: string; duplicate: boolean } | null>(null);
   const [count, setCount] = useState('1');
   const quantity = Number(count);
   const amountUsd = Math.round(unitPrice * quantity);
-  const valid = !tooLong &&
-    Number.isSafeInteger(quantity) &&
+  const priced = Number.isSafeInteger(quantity) &&
     quantity >= 1 &&
     quantity <= selection.limit &&
     Number.isSafeInteger(amountUsd) &&
     amountUsd > 0;
+  const valid = priced && !tooLong &&
+    (!address.trim() || address.trim().length >= 3) &&
+    (kind !== 'flowers' || !!point || !!address.trim());
 
   useEffect(() => {
     const modal = dialog.current!;
@@ -89,6 +94,8 @@ export function DirectServiceOrderForm({ destinationId, kind='service', selectio
         quantity,
         amountUsd,
         notes: text,
+        ...(address.trim() ? {deliveryAddress: address.trim()} : {}),
+        ...(point ? {deliveryPoint: point} : {}),
       });
       if (!result?.id) throw new Error('Missing order ID');
       try {
@@ -140,7 +147,7 @@ export function DirectServiceOrderForm({ destinationId, kind='service', selectio
           {unitPrice.toFixed(2)} USD {unit}
         </p>
         <strong aria-live="polite">
-          {t('Итого', 'Total')} {valid ? amountUsd + ' USD' : '—'}
+          {t('Итого', 'Total')} {priced ? amountUsd + ' USD' : '—'}
         </strong>
       </div>
       {demo && (
@@ -197,12 +204,15 @@ export function DirectServiceOrderForm({ destinationId, kind='service', selectio
                 className="mt-1 block w-full rounded-xl border border-gray-300 p-3"
               />
             </label>
-            {kind!=='service'&&<label className="block">
-              {kind==='flowers'?t('Адрес доставки','Delivery address'):t('Место получения','Pickup location')}
+            <label className="block">
+              {kind==='flowers'?t('Адрес доставки','Delivery address'):kind==='vehicle'?t('Место получения','Pickup location'):t('Адрес оказания услуги','Service address')}
               <input type="text" maxLength={250} value={address} onChange={e=>setAddress(e.target.value)} className="mt-1 block w-full rounded-xl border border-gray-300 p-3"/>
-            </label>}
-            <SupplierPreferences kind={kind} destinationId={destinationId} value={preferences} onChange={setPreferences}/>
-            {tooLong && <p role="alert">{t('Сократите адрес и пожелания до 1000 символов.', 'Shorten the address and instructions to 1,000 characters.')}</p>}
+            </label>
+            {kind==='flowers'&&<p>{t('Укажите адрес или точку на карте.', 'Enter an address or choose a map pin.')}</p>}
+            {address.trim() && address.trim().length < 3 && <p role="alert">{t('Уточните адрес (минимум 3 символа).','Enter at least 3 characters for the address.')}</p>}
+            <DeliveryPointPicker value={point} onChange={setPoint} destinationId={destinationId}/>
+            <SupplierPreferences kind={kind==='service'?'delivery':kind} destinationId={destinationId} value={preferences} onChange={setPreferences}/>
+            {tooLong && <p role="alert">{t('Сократите пожелания до 1000 символов.', 'Shorten the instructions to 1,000 characters.')}</p>}
             <label className="block">
               {t('Примечание для поставщика (по желанию)', 'Note for supplier (optional)')}
               <textarea

@@ -1,3 +1,4 @@
+import type { DeliveryPoint } from './domain/deliveryPoint';
 export type DestinationArea = string;
 
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
@@ -97,6 +98,7 @@ export type PaymentMethodId =
   | 'manager_invoice';
 
 export interface ServiceTicket {
+  deliveryPoint?: DeliveryPoint;
   id: string;
   userId: string;
   providerId: string;
@@ -118,6 +120,7 @@ export interface ServiceTicket {
 }
 
 export interface BookingRecord {
+  deliveryPoint?: DeliveryPoint;
   arrivedAt?: {toMillis():number};
   departedAt?: {toMillis():number};
   directOrderId?: string;

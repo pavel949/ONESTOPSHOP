@@ -1,3 +1,4 @@
+import { isDeliveryPoint } from '../src/domain/deliveryPoint';
 import type { Express } from 'express';
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 import { createHash } from 'node:crypto';
@@ -171,6 +172,7 @@ export async function slotCommand(
             quantity,
             contact,
             address,
+            deliveryPoint,
             notes,
             enquiryId,
             orderId,
@@ -185,6 +187,7 @@ export async function slotCommand(
             quantity,
             contact,
             address,
+            deliveryPoint,
             notes,
             enquiryId,
             orderId,
@@ -320,10 +323,12 @@ export async function slotCommand(
         quantity > 0 &&
         quantity <= 100 &&
         text(body.contact, 150, 3) &&
-        text(body.address ?? '', 300, flower ? 3 : 0) &&
+        (body.deliveryPoint === undefined || (!table && isDeliveryPoint(body.deliveryPoint))) &&
+        text(body.address ?? '', 300, (body.address || (flower && !body.deliveryPoint)) ? 3 : 0) &&
         text(body.notes ?? '', 500),
     );
     check(ownerId !== uid, 403);
+    const deliveryPoint = body.deliveryPoint && { lat: body.deliveryPoint.lat, lng: body.deliveryPoint.lng };
     const contact = body.contact.trim(),
       address = (body.address ?? '').trim(),
       notes = (body.notes ?? '').trim();
@@ -341,6 +346,8 @@ export async function slotCommand(
       notes,
       body.enquiryId,
       body.orderId,
+      // Preserve the original fingerprint for retries without a map pin.
+      ...(deliveryPoint ? [deliveryPoint.lat, deliveryPoint.lng] : []),
     );
     const prev = (await tx.get(reservation)).data();
     if (prev) {
@@ -472,6 +479,7 @@ export async function slotCommand(
       resourceName: r.name,
       contact,
       address,
+      ...(deliveryPoint ? { deliveryPoint } : {}),
       notes,
       enquiryId,
       createdThread: body.enquiryId === undefined,
