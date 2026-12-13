@@ -447,7 +447,7 @@ export default function InvestmentRealEstate({
       {/* Structured Investments Section Switcher: New Builds / Resale / Developers */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <PropertyMenu scope="investments" active={activeSection}
-          counts={{new_builds:newBuildCount,resale:resaleCount,developers:developerDirectory.length+companies.length}}
+          counts={{...(destinationId==='phuket'?{}:{new_builds:newBuildCount}),resale:resaleCount,developers:developerDirectory.length+companies.length}}
           select={id=>{setActiveSection(id as typeof activeSection);setSelectedDeveloperFilter('All')}}/>
 
         {selectedDeveloperFilter !== 'All' && activeSection !== 'developers' && (

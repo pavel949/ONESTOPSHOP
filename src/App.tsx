@@ -31,7 +31,7 @@ import {
   Sparkles,
   ChevronDown,
   LifeBuoy,
-  Layers,
+  ShoppingBag,
   MessageCircle,
   Mail,
 } from 'lucide-react';
@@ -2070,7 +2070,7 @@ function AppContent() {
         {t('Повторить', 'Retry')}
       </button>
     </div>
-  ) : emptyMarket ? (
+  ) : emptyMarket && (isAdmin || (activeTab !== 'stays' && activeTab !== 'investments')) ? (
     <div role="status" className="mb-5 rounded-2xl border border-teal-900/15 bg-teal-50 p-4 text-sm text-teal-950">
       <p className="font-semibold">{t(
         `${activeDestinationName} · Пока нет предложений поставщиков в этом разделе. По справочным карточкам можно отправить запрос.`,
@@ -2288,16 +2288,16 @@ function AppContent() {
               <button
                 type="button"
                 onClick={() => setBundleDrawerOpen(true)}
-                aria-label={t('Открыть план поездки', 'Open Trip Bundle Bag')}
+                aria-label={bundleItems.length ? t('Корзина, позиций — ', 'Basket items — ') + bundleItems.length : t('Открыть план поездки', 'Open Trip Bundle Bag')}
                 className={`relative inline-flex items-center justify-center min-h-11 min-w-11 gap-2 px-3 py-2 rounded-full border text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
                   bundleItems.length > 0
                     ? 'bg-brand text-white border-brand shadow-xs hover:bg-brand-hover'
                     : 'bg-white text-ink border-line hover:border-brand/40'
                 }`}
               >
-                <Layers className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+                <ShoppingBag className="size-5 shrink-0" strokeWidth={1.75} />
                 <span className="hidden md:inline">
-                  {t('Маршрут', 'Trip Bag')}
+                  {bundleItems.length ? t('Корзина', 'Basket') : t('Маршрут', 'Trip Bag')}
                 </span>
                 {bundleItems.length > 0 && (
                   <span className="px-1.5 py-0.5 rounded-full bg-white text-brand text-[10px] font-mono font-bold tabular-nums leading-none">
@@ -3468,6 +3468,8 @@ function AppContent() {
         {(bundleDrawerOpen || bundleStarted) && (
           <Suspense fallback={<div role="status" className="fixed bottom-4 right-4 bg-white rounded-xl p-4 z-50">{t('Открываем корзину…', 'Opening basket…')}</div>}>
             <TripBundleDrawer
+              key={liveUid}
+              destinationId={activeDestinationId}
               request={<TripRequest key={JSON.stringify([liveUid,activeDestinationId])} offers={savedTripOffers}
                 destination={activeDestinationName} destinationId={activeDestinationId}
                 authenticated={isAuthenticated} login={handleSignIn} send={handleCreateEnquiry} />}

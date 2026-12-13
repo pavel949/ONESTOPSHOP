@@ -1,4 +1,5 @@
-import {writeBatch} from 'firebase/firestore';
+import {destinationDay} from '../domain/destinationClock';
+import {doc,getDocFromServer,writeBatch} from 'firebase/firestore';
 import {db,auth} from '../firebase';
 import {savedBundleItems} from '../services/bundleRecovery85';
 import {stageBundle} from '../domain/bundle83';
@@ -30,6 +31,7 @@ import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
 
 interface TripBundleDrawerProps {
+  destinationId: string;
   request: React.ReactNode;
   onCommitted: () => void;
   verticals: CatalogVertical[];
@@ -42,7 +44,7 @@ interface TripBundleDrawerProps {
 }
 
 export default function TripBundleDrawer({
-  verticals, onCommitted, request,
+  destinationId, verticals, onCommitted, request,
   isAuthenticated,
   customerEmail,
   promotions,
@@ -101,6 +103,7 @@ export default function TripBundleDrawer({
     invoiceStatus: 'unpaid' | 'escrow' | 'review';
   } | null>(null);
 
+  React.useEffect(() => { if (items.length) setReceiptInfo(null); }, [items]);
   const combinedDiscountPct = useMemo(() => {
     const manual = promoPct || resolvePromoDiscountPct(promoCode, promotions);
     return Math.min(40, bundleDiscountPct + manual);
@@ -145,6 +148,22 @@ export default function TripBundleDrawer({
               'Invoices already exist. Check their status in your account. Do not book again.')
           : t('Убрали позиции, по которым уже есть счета. Проверьте заказы в профиле и новую сумму перед оформлением остатка.',
               'Previously invoiced items removed. Check your orders and the revised total before booking the remaining items.'));
+        return;
+      }
+      const valid = await Promise.all(items.map(async item=>{
+        const p=item.payload;
+        if(p.kind!=='offering') return true;
+        const offer=p.offering;
+        const live=(await getDocFromServer(doc(db,'catalogOfferings',offer.id))).data();
+        return live?.approvalStatus==='approved' && live.destinationId===destinationId &&
+          live.ownerId===offer.ownerId && live.verticalId===offer.verticalId &&
+          live.managedByInHouseTeam===offer.managedByInHouseTeam &&
+          live.priceAmount===offer.priceAmount && live.pricingUnit===offer.pricingUnit &&
+          live.capacity===offer.capacity && p.bookingDate>=destinationDay(destinationId) &&
+          Math.round(live.priceAmount*p.participants)===item.grossUsd;
+      }));
+      if(valid.includes(false) || !allowedRef.current || current.current!==items || auth.currentUser?.uid!==uid){
+        setErrorMsg(t('Изменились условия заказа. Удалите устаревшие позиции и выберите их заново.', 'Order details changed. Remove outdated items and select them again.'));
         return;
       }
       const effectiveCode =
@@ -204,6 +223,7 @@ export default function TripBundleDrawer({
         } else if (p.kind === 'offering') {
           await handlers.onBookOffering({
             offering: p.offering,
+            deliveryPoint:p.deliveryPoint,
             bookingDate: p.bookingDate,
             participants: p.participants,
             optionLabel: p.optionLabel,
@@ -268,7 +288,7 @@ export default function TripBundleDrawer({
         invoiceStatus: status.state==='escrow'?'escrow':['awaiting_transfer','awaiting_payment'].includes(status.state)?'unpaid':'review',
       });
     } catch {
-      setErrorMsg(t('Не удалось подтвердить маршрут. Корзина сохранена. Сначала проверьте счета в личном кабинете. Если заказ уже есть, не оформляйте его заново.', 'Unable to confirm trip. Your basket is saved. Check invoices before retrying. Do not rebook an existing order.'));
+      setErrorMsg(t('Не удалось подтвердить маршрут. Перед повтором проверьте счета в личном кабинете. Если заказ уже есть, не оформляйте его заново.', 'Unable to confirm trip. Check invoices before retrying. Do not rebook an existing order.'));
     } finally {
       busy.current=false;
       setSubmitting(false);
@@ -315,7 +335,7 @@ export default function TripBundleDrawer({
                 </div>
                 <div>
                   <h2 className="text-panel text-ink">
-                    {t('Маршрут поездки', 'One-Stop Trip Bundle')}
+                    {items.length ? t('Корзина', 'Basket') : t('Маршрут поездки', 'One-Stop Trip Bundle')}
                   </h2>
                   <p className="text-[11px] text-muted">
                     {!items.length ? t('Подбор услуг и впечатлений','Services and experiences') : t(

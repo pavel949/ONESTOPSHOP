@@ -110,7 +110,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
 
       {tab === 'developers' && (
         <div className="space-y-4">
-          <div className="flex justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
             <p className="text-sm text-slate-600">
               {t(
                 'Опубликованные профили видны всем. К ним можно привязать комплексы. Черновики видны только администраторам.',
@@ -119,7 +119,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
             </p>
             <button
               type="button"
-              className={`${btn} bg-emerald-600 text-white`}
+              className={`${btn} shrink-0 min-h-11 bg-teal-800 text-white`}
               onClick={() => {
                 setDraft(emptyDev(activeDestinationId));
                 setDraftIsNew(true);

@@ -1,3 +1,4 @@
+import {AddToTrip} from '../tripBundle';
 import { findTrips } from '../data/phuketTrips';
 import {SearchAssistance} from './SearchAssistance';
 import {customerStays} from '../domain/customerStay81';
@@ -723,7 +724,7 @@ export default function ExperiencesAndCatalog({
       {(dateFilter||minGuests>0)&&<p className="md:hidden text-sm font-semibold text-teal-900">{[dateFilter,minGuests>0?t('Гости','Guests')+' · '+minGuests:''].filter(Boolean).join(' · ')}</p>}
       <MobileFilters quick={browse.quick} inventoryLabel={destinationId==='phuket'&&restaurantNiche}
         activeCount={activeCriteria}
-        resultCount={filteredOfferings.length + (showChartersSection ? scopedCharters.length : 0)}
+        resultCount={tripCards.length + filteredOfferings.length + (showChartersSection ? scopedCharters.length : 0)}
         onClear={()=>resetAllFilters(false)}
       >
       <div className="space-y-3">{localYachts.length>0 && <div>
@@ -1430,6 +1431,7 @@ export default function ExperiencesAndCatalog({
                         amountUsd={Math.round(bookingOffering.priceAmount * quantity)}
                         invalid={invalidOffer}
                       >
+                      {!mobility && <AddToTrip pillar="experiences" close={()=>setBookingOffering(null)} disabled={invalidOffer||submittingBook} payload={{kind:"offering",offering:bookingOffering,bookingDate:scheduledDate,participants:quantity,notes:fullNotes,linkedBookingId:activeLink,deliveryPoint}}/>}
                       <CheckoutSettlementPanel
                         tone="light"
                         grossAmountUsd={bookingOffering.priceAmount * quantity}

@@ -1,3 +1,5 @@
+import {auth} from './firebase';
+import {useLanguage} from './i18n';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   CatalogOffering,
@@ -31,6 +33,7 @@ export type TripBundlePayload =
   | {
       kind: 'offering';
       offering: CatalogOffering;
+    deliveryPoint?: import('./domain/deliveryPoint').DeliveryPoint;
       bookingDate: string;
       participants: number;
       optionLabel?: string;
@@ -101,6 +104,7 @@ export interface TripBundleDispatchHandlers {
   }) => Promise<void>;
   onBookOffering: (params: {
     offering: CatalogOffering;
+    deliveryPoint?: import('./domain/deliveryPoint').DeliveryPoint;
     bookingDate: string;
     participants: number;
     optionLabel?: string;
@@ -162,31 +166,27 @@ const STORAGE_KEY = 'osa_trip_bundle_v1';
 const TripBundleContext = createContext<TripBundleContextValue | null>(null);
 
 export const TripBundleProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [items, setItems] = useState<TripBundleItem[]>(() => {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? (parsed as TripBundleItem[]) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [items, setItems] = useState<TripBundleItem[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [justAddedTitle, setJustAddedTitle] = useState<string | null>(null);
 
+  // Never restore addresses or order notes from a shared browser profile.
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [items]);
+    try { localStorage.removeItem(STORAGE_KEY); } catch {}
+    let uid = auth.currentUser?.uid;
+    return auth.onAuthStateChanged(user => {
+      if (user?.uid === uid) return;
+      uid = user?.uid;
+      setItems([]);
+      setDrawerOpen(false);
+      setJustAddedTitle(null);
+    });
+  }, []);
 
   const addItem = useCallback(
     (item: Omit<TripBundleItem, 'id'>, openDrawerAfterAdd = false) => {
       const id = `tb_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-      setItems((prev) => [...prev, { ...item, id }]);
+      setItems(prev => prev.length >= 10 || prev.some(row=>sameOffer(row,item.payload)) ? prev : [...prev, { ...item, id }]);
       setJustAddedTitle(item.title);
       window.setTimeout(() => {
         setJustAddedTitle((curr) => (curr === item.title ? null : curr));
@@ -255,4 +255,33 @@ export function useTripBundle(): TripBundleContextValue {
     throw new Error('useTripBundle must be used inside TripBundleProvider');
   }
   return ctx;
+}
+
+function sameOffer(item:TripBundleItem, next:TripBundlePayload) {
+  const p=item.payload;
+  return p.kind==='offering' && next.kind==='offering' &&
+    p.offering.id===next.offering.id && p.bookingDate===next.bookingDate;
+}
+
+export function AddToTrip({pillar,payload,disabled,close}:{
+  pillar:'services'|'experiences';
+  payload:Extract<TripBundlePayload,{kind:'offering'}>;
+  disabled:boolean;
+  close:()=>void;
+}) {
+  const cart=useContext(TripBundleContext);
+  const {lang,t}=useLanguage();
+  const {offering:o,bookingDate,participants}=payload;
+  const grossUsd=Math.round(o.priceAmount*participants);
+  if(!cart || !auth.currentUser || !Number.isSafeInteger(grossUsd) || grossUsd<1) return null;
+  const exists=cart.items.some(row=>sameOffer(row,payload));
+  const review=exists || cart.items.length>=10 || cart.items.some(i=>i.destinationId!==o.destinationId);
+  return <button type="button" className="w-full min-h-12 rounded-xl border border-teal-800 text-teal-900 font-semibold disabled:opacity-50"
+    disabled={disabled}
+    onClick={()=>{
+      if(review) cart.setDrawerOpen(true);
+      else cart.addItem({pillar,payload,grossUsd,dateLabel:bookingDate,destinationId:o.destinationId,
+        title:lang==='ru'&&o.titleRu||o.title,imageUrl:o.image,area:o.area,subtitle:t('Количество','Quantity')+' · '+participants},true);
+      close();
+    }}>{review?t('Проверить корзину','Review basket'):t('Добавить в корзину','Add to basket')}</button>;
 }

@@ -1,3 +1,4 @@
+import {AddToTrip} from '../tripBundle';
 import {customerStays} from '../domain/customerStay81';
 import {PhuketServiceCards} from './PhuketServiceCards';
 import {localMatches,phuketScope} from '../domain/phuketReferences';
@@ -1713,6 +1714,7 @@ export default function ServicesMarketplace({
                       bookings: userBookings, targetId: bookingForCar.id, startDate: targetDate, daysOrNights: carRentalDays
                     }).hasConflict}
                   >
+                  {bookingForOffering && !vehicle && <AddToTrip pillar="services" close={()=>setBookingForOffering(null)} disabled={!!(!targetDate||targetDate<today||missingDelivery||tooLong||invalidRental||closed||loading||submittingPayment||!canSubmitPlatform)} payload={{kind:"offering",offering:bookingForOffering,bookingDate:targetDate,participants:qty,notes:fullOrderNotes,linkedBookingId:activeLink,deliveryPoint}}/>}
                   <CheckoutSettlementPanel
                     tone="light"
                     grossAmountUsd={

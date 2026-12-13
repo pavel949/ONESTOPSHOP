@@ -427,6 +427,13 @@ try {
   console.log(
     'PASS customer cannot collect, wrong amounts refused, receipt and payout retries, supplier fulfilment, guest release, USD 100 - 88 = 12',
   );
+  const retryReport = owner.getByRole('button', { name: 'Обновить отчёт' });
+  for(const status of [403,503]){
+    await owner.route('**/api/owner/results?*', route=>route.fulfill({status,body:'{}'}),{times:1});
+    await retryReport.click();
+    await owner.getByText(/Не удалось подтвердить данные всех реестров/).waitFor();
+    assert.equal(await owner.getByText('Начисления и расходы').count(),0);
+  }
   await owner.getByRole('button', { name: 'Обновить отчёт' }).click();
   await owner.getByText('Начисления и расходы').waitFor();
   const record = owner.getByLabel('Выберите запись');
