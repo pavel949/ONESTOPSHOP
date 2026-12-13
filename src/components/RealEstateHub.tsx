@@ -1,3 +1,4 @@
+import {formatThb} from '../domain/seasonRules';
 import ResidenceLanding,{useResidence} from './ResidenceLanding';
 import {ArrivalTerms} from './ArrivalTerms';
 import {Discover} from './Discover';
@@ -126,6 +127,7 @@ interface RealEstateHubProps {
     durationUnit: 'months' | 'days';
     unitRate: number;
     totalAmountOverride?: number;
+    quotedThb?: number;
     checkInDate: string;
     notes?: string;
     promoId?: string;
@@ -805,6 +807,7 @@ export default function RealEstateHub({
       guestsCount,
       baseNightlyRate: nightlyUsd,
       rateCard: activeComplex?.rateCard,
+      destinationId:activeComplex?.destinationId??activeStay?.destinationId,
       unitId: selectedUnit.id !== 'default' ? selectedUnit.id : undefined,
       propertyId: activeComplex?.id || activeStay?.id,
       unitName: selectedUnit.name,
@@ -824,7 +827,7 @@ export default function RealEstateHub({
   const aboveMaxNights =
     modalActionMode === 'rent_short' && canonicalQuote.aboveMaxNights;
   const violatesAdvanceNotice =
-    modalActionMode === 'rent_short' && canonicalQuote.violatesAdvanceNotice;
+    (modalActionMode === 'rent_short'||(modalActionMode==='rent_long'&&!!activeComplex)) && canonicalQuote.violatesAdvanceNotice;
   const inventory=useRentalInventory(!loadingUnits&&modalActionMode!=='buy'?activeComplex?.id:undefined,selectedUnit.id==='default'?selectedUnit.name:selectedUnit.id,selectedUnit.availableCount);
   const issue=activeComplex&&modalActionMode!=='buy' ?
     loadingUnits||!inventory?'loading':unitReadFailed||inventory.error?'read':rentalProblem(checkInDate,durationCount,modalActionMode==='rent_long'?'months':'days',
@@ -894,8 +897,8 @@ export default function RealEstateHub({
     if (violatesAdvanceNotice) {
       setActionError(
         t(
-          `До заезда должно оставаться не менее ${canonicalQuote.advanceNoticeDays} дн.`,
-          `This host requires at least ${canonicalQuote.advanceNoticeDays} day(s) advance notice.`
+          !canonicalQuote.advanceNoticeDays ? 'Приём заявок на выбранную дату завершён.' : `До заезда должно оставаться не менее ${canonicalQuote.advanceNoticeDays} дн.`,
+          !canonicalQuote.advanceNoticeDays ? 'Booking is closed for this date.' : `This host requires at least ${canonicalQuote.advanceNoticeDays} day(s) advance notice.`
         )
       );
       return;
@@ -960,6 +963,7 @@ export default function RealEstateHub({
           durationCount,
           durationUnit: isShort ? 'days' : 'months',
           unitRate: effectiveRatePerUnit,
+          quotedThb:isShort?canonicalQuote.totalThb:undefined,
           ...(isShort || promoDiscountAmount > 0 ? { totalAmountOverride: grossAmount } : {}),
           checkInDate,
           notes: `${actionNotes}${guestsCount ? ` (${guestsCount} guests)` : ''}`.trim(),
@@ -3028,8 +3032,8 @@ export default function RealEstateHub({
                       {violatesAdvanceNotice && (
                         <div className="p-2.5 rounded-lg bg-[#FAF3E3] border border-[#C89B3C]/40 text-[#8F6818]">
                           {t(
-                            `До заезда должно оставаться не менее ${canonicalQuote.advanceNoticeDays} дн.`,
-                            `Host requires at least ${canonicalQuote.advanceNoticeDays} day(s) advance notice.`
+                            !canonicalQuote.advanceNoticeDays ? 'Приём заявок на выбранную дату завершён.' : `До заезда должно оставаться не менее ${canonicalQuote.advanceNoticeDays} дн.`,
+                            !canonicalQuote.advanceNoticeDays ? 'Booking is closed for this date.' : `Host requires at least ${canonicalQuote.advanceNoticeDays} day(s) advance notice.`
                           )}
                         </div>
                       )}
@@ -3056,7 +3060,7 @@ export default function RealEstateHub({
                         />
                       </div>
 
-                      {activeComplex&&modalActionMode!=='buy'&&<ArrivalTerms property={activeComplex} date={checkInDate} unitId={selectedUnit.id} nightly={modalActionMode==='rent_short'}/>}
+                      {activeComplex&&modalActionMode!=='buy'&&<ArrivalTerms nights={monthlyRange?.days??durationCount} property={activeComplex} date={checkInDate} unitId={selectedUnit.id} nightly={modalActionMode==='rent_short'}/>}
                       <RentalCheckout
                         source={modalActionMode === 'buy' ? undefined : activeComplex ? 'properties' : 'stays'}
                         item={activeComplex ?? activeStay}
@@ -3083,7 +3087,7 @@ export default function RealEstateHub({
                               {t('ноч.', 'nights')} ({activeSeason.shortLabel})
                             </span>
                             <span className="font-mono tabular-nums text-ink">
-                              {formatPrice(nightlySubtotal)}
+                              {formatPrice(nightlySubtotal,undefined,{exact:true})}
                             </span>
                           </div>
                           {appliedDiscountPct > 0 && (
@@ -3152,7 +3156,7 @@ export default function RealEstateHub({
                           <div className="flex justify-between pt-2 border-t border-line font-bold text-sm text-ink">
                             <span>{t('Итого', 'Total (Payment Protected)')}</span>
                             <span className="font-mono tabular-nums">
-                              {formatPrice(nightlyFinalTotal)} {currency}
+                              {currency==='THB'&&canonicalQuote.totalThb!=null?formatThb(canonicalQuote.totalThb):formatPrice(nightlyFinalTotal,undefined,{exact:true})} {currency}
                             </span>
                           </div>
                         </div>

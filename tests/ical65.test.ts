@@ -31,7 +31,8 @@ test('replacement scoped to source and unit, preserves manual rates and refuses 
   assert.deepEqual(replaceSnapshot(other,'a','Airbnb',dates,1).next,[...other.slice(1),...old]);
   assert.deepEqual(replaceSnapshot(other,'a','Airbnb',[],1).next,other.slice(1));
   assert.throws(()=>replaceSnapshot(old,'a','Airbnb',dates,2));
-  assert.throws(()=>replaceSnapshot(Array(30).fill(old[0]),'b','Booking',dates,1));
+  assert.equal(replaceSnapshot(Array(364).fill(old[0]),'b','Booking',dates,1).next.length,365);
+  assert.throws(()=>replaceSnapshot(Array(365).fill(old[0]),'b','Booking',dates,1));
 });
 test('calendar, exported dates and booking validation agree even after repricing',()=>{
   const blocks=replaceSnapshot([],'a','Airbnb',dates,1).next;
@@ -41,4 +42,9 @@ test('calendar, exported dates and booking validation agree even after repricing
   assert.deepEqual(unavailableDates(locks,today,rules,'b'),['2028-03-02']);
   assert.equal(rentalProblem(today,1,'days','a',undefined,rules),'closed');
   assert.equal(rentalProblem('2028-03-01',1,'days','a',undefined,rules),null);
+});
+test('export accepts 365 calendar rules and rejects the 366th',()=>{
+  const price={id:'rate',nightlyRate:50,startDate:today,endDate:today};
+  assert.deepEqual(unavailableDates([new Set<string>()],today,Array(365).fill(price)),[]);
+  assert.throws(()=>unavailableDates([new Set<string>()],today,Array(366).fill(price)),/Invalid calendar/);
 });

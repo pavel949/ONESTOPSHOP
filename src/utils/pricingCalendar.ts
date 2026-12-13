@@ -1,3 +1,6 @@
+import {THB_PER_USD,applies,satang,validThb} from '../domain/seasonRules';
+import {destinationDay} from '../domain/destinationClock';
+import {bookingNotice} from '../domain/residenceTerms';
 import {arrivalTerms} from '../domain/residenceTerms';
 import {stayRange} from '../domain/realEstate';
 import { BookingRecord, CalendarDateOverride, PropertyRateCard } from '../types';
@@ -7,6 +10,7 @@ export type SeasonKey = 'peak' | 'high' | 'green' | 'shoulder';
 export interface CanonicalDayInfo {
   iso: string;
   status: 'available' | 'booked' | 'blocked';
+  priceThb?: number;
   priceUsd: number;
   source: 'override' | 'weekend' | 'season' | 'base';
   season: SeasonKey;
@@ -19,7 +23,8 @@ export interface AirbnbStayQuote {
   nights: number;
   nightlyBreakdown: Array<{
     iso: string;
-    priceUsd: number;
+    priceThb?: number;
+  priceUsd: number;
     source: CanonicalDayInfo['source'];
     season: SeasonKey;
   }>;
@@ -35,6 +40,7 @@ export interface AirbnbStayQuote {
   extraGuestFeeTotal: number;
   cleaningFee: number;
   securityDeposit: number;
+  totalThb?: number;
   totalUsd: number;
   unavailableDates: string[];
   bookedDates: string[];
@@ -161,6 +167,9 @@ export function buildBookedDatesMap(params: {
 // Reset only the selected nights. Keep both tails and imported reservations.
 export function clearCalendarRange(entries: CalendarDateOverride[], start:string,end:string,unitId?:string) {
   return entries.flatMap(ov=>{
+    if(ov.annual&&!ov.blocked&&ov.unitId===unitId&&ov.startDate<=end){
+      return [{...ov,exclusions:[...(ov.exclusions??[]),{start,end}]}];
+    }
     if(ov.id.startsWith('ical_') || ov.unitId!==unitId || ov.endDate<start || ov.startDate>end)return [ov];
     const tails:CalendarDateOverride[]=[];
     if(ov.startDate<start)tails.push({...ov,endDate:addDaysToIso(start,-1)});
@@ -186,7 +195,7 @@ export function findOverrideForDate(
   for (let i = overrides.length - 1; i >= 0; i--) {
     const ov = overrides[i];
     if (!ov.startDate || !ov.endDate) continue;
-    if (iso < ov.startDate || iso > ov.endDate) continue;
+    if (!applies(ov,iso)) continue;
     if (unitId && ov.unitId === unitId) {
       return ov;
     }
@@ -279,18 +288,34 @@ export function getCanonicalDayInfo(
     }
   }
 
+  const native=rateCard?.bahtRates?.find(r=>r.unitId===unitId)??rateCard?.bahtRates?.find(r=>!r.unitId);
+  let priceThb:number|undefined;
+  if(native&&validThb(native.nightly)){
+    const weekend=isWeekendIso(iso)&&validThb(native.weekend);
+    priceThb=weekend?native.weekend!:native.nightly;
+    priceUsd=priceThb/THB_PER_USD;
+    source=weekend?'weekend':'base';
+  }
   // 3. Canonical Calendar custom date override (price or manual host block)
   const override = findOverrideForDate(rateCard?.dateOverrides, iso, unitId);
   let status: CanonicalDayInfo['status'] = 'available';
   let label = override?.label;
 
   if (override) {
-    if (typeof override.nightlyRate === 'number' && override.nightlyRate > 0) {
+    if(validThb(override.nightlyThb)){
+      priceThb=override.nightlyThb;
+      priceUsd=override.nightlyThb/THB_PER_USD;
+      source='override';
+    } else if (typeof override.nightlyRate === 'number' && override.nightlyRate > 0) {
+      priceThb=undefined;
       priceUsd = Math.round(override.nightlyRate);
       source = 'override';
     }
     else if (typeof override.adjustmentPct==='number' && override.adjustmentPct>=-95 && override.adjustmentPct<=500) {
-      priceUsd=Math.max(1,Math.round(priceUsd*(100+override.adjustmentPct)/100));
+      if(priceThb!==undefined){
+        priceThb=Math.max(1,Math.round(satang(priceThb)*(100+override.adjustmentPct)/100))/100;
+        priceUsd=priceThb/THB_PER_USD;
+      }else priceUsd=Math.max(1,Math.round(priceUsd*(100+override.adjustmentPct)/100));
       source='override';
     }
     if (override.blocked) {
@@ -316,6 +341,7 @@ export function getCanonicalDayInfo(
     iso,
     status,
     priceUsd,
+    ...(priceThb!=null?{priceThb}:{}),
     source,
     season:override?.seasonKey??season,
     label,
@@ -325,6 +351,7 @@ export function getCanonicalDayInfo(
 }
 
 export function calculateAirbnbStayQuote(params: {
+  destinationId?:string;
   checkInDate: string;
   nights: number;
   guestsCount: number;
@@ -377,6 +404,7 @@ export function calculateAirbnbStayQuote(params: {
     nightlyBreakdown.push({
       iso,
       priceUsd: info.priceUsd,
+      ...(info.priceThb?{priceThb:info.priceThb}:{}),
       source: info.source,
       season: info.season,
     });
@@ -407,12 +435,18 @@ export function calculateAirbnbStayQuote(params: {
   // The length of the entire stay qualifies each night. A local zero disables the tier.
   const tier=safeNights>=28?'monthlyPct':safeNights>=7?'weeklyPct':null;
   let customTier=false;
-  const losDiscountUsd = Math.round(nightlyBreakdown.reduce((sum,night)=>{
+  const thai=nightlyBreakdown.some(n=>n.priceThb!==undefined);
+  const money=(n:AirbnbStayQuote['nightlyBreakdown'][number])=>thai?satang(n.priceThb??n.priceUsd*THB_PER_USD):n.priceUsd;
+  const scale=thai?100*THB_PER_USD:1;
+  const gross=nightlyBreakdown.reduce((sum,n)=>sum+money(n),0);
+  subtotalUsd=gross/scale;
+  const losUnits = Math.round(nightlyBreakdown.reduce((sum,night)=>{
     const local=tier?findOverrideForDate(rateCard?.dateOverrides,night.iso,unitId)?.[tier]:undefined;
     const useLocal=typeof local==='number'&&local>=0&&local<=95;
     if(useLocal)customTier=true;
-    return sum+night.priceUsd*(useLocal?local:losDiscountPct);
+    return sum+money(night)*(useLocal?local:losDiscountPct);
   },0)/100);
+  const losDiscountUsd=losUnits/scale;
   if(customTier){
     losDiscountPct=subtotalUsd?Math.round(losDiscountUsd*10000/subtotalUsd)/100:0;
     losDiscountType=!losDiscountUsd?null:safeNights>=28?'monthly':'weekly';
@@ -420,7 +454,7 @@ export function calculateAirbnbStayQuote(params: {
   const afterLosSubtotal = Math.max(1, subtotalUsd - losDiscountUsd);
 
   // Early-bird or Last-minute promotional discount
-  const todayIso = toIsoDate(new Date());
+  const todayIso = destinationDay(params.destinationId);
   const daysUntilCheckIn = diffDaysIso(todayIso, checkInDate);
   let promoDiscountType: AirbnbStayQuote['promoDiscountType'] = null;
   let promoDiscountPct = 0;
@@ -443,7 +477,8 @@ export function calculateAirbnbStayQuote(params: {
     promoDiscountPct = rateCard?.lastMinuteDiscountPct ?? 0;
   }
 
-  const promoDiscountUsd = Math.round(afterLosSubtotal * (promoDiscountPct / 100));
+  const promoUnits=Math.round((thai?gross-losUnits:afterLosSubtotal)*promoDiscountPct/100);
+  const promoDiscountUsd=promoUnits/scale;
 
   // Extra guest fee
   const includedGuests = Math.max(1, rateCard?.includedGuests ?? 2);
@@ -454,20 +489,22 @@ export function calculateAirbnbStayQuote(params: {
   const cleaningFee = Math.max(0, rateCard?.cleaningFee ?? 0);
   const securityDeposit = Math.max(0, rateCard?.securityDeposit ?? 0);
 
-  const totalUsd = Math.max(
+  const totalThb=thai?Math.max(1,gross-losUnits-promoUnits+Math.round((extraGuestFeeTotal+cleaningFee)*scale))/100:undefined;
+  const totalUsd = totalThb!==undefined?Math.round(totalThb*100/THB_PER_USD)/100:Math.max(
     1,
     Math.round(subtotalUsd - losDiscountUsd - promoDiscountUsd + extraGuestFeeTotal + cleaningFee)
   );
 
   const minNightsRequired = arrivalTerms(rateCard,checkInDate,unitId).minNights;
   const maxNightsAllowed = Math.max(1, rateCard?.minNights ?? 1, rateCard?.maxNights ?? 365);
-  const advanceNoticeDays = Math.max(0, rateCard?.advanceNoticeDays ?? 0);
+  const notice = bookingNotice(rateCard,checkInDate,unitId,params.destinationId);
+  const advanceNoticeDays = notice.days;
 
   return {
     nights: safeNights,
     nightlyBreakdown,
     subtotalUsd,
-    avgNightlyUsd: Math.round(subtotalUsd / safeNights),
+    avgNightlyUsd: thai?subtotalUsd/safeNights:Math.round(subtotalUsd / safeNights),
     losDiscountType,
     losDiscountPct,
     losDiscountUsd,
@@ -478,6 +515,7 @@ export function calculateAirbnbStayQuote(params: {
     extraGuestFeeTotal,
     cleaningFee,
     securityDeposit,
+    ...(totalThb!==undefined?{totalThb}:{}),
     totalUsd,
     unavailableDates,
     bookedDates,
@@ -486,7 +524,7 @@ export function calculateAirbnbStayQuote(params: {
     maxNightsAllowed,
     belowMinNights: safeNights < minNightsRequired,
     aboveMaxNights: safeNights > maxNightsAllowed,
-    violatesAdvanceNotice: daysUntilCheckIn < advanceNoticeDays,
+    violatesAdvanceNotice: notice.closed,
     advanceNoticeDays,
     seasonSummary: nightlyBreakdown[0]?.season??getSeasonForIso(checkInDate),
   };

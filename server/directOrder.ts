@@ -46,7 +46,7 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
     Number.isSafeInteger(quantity) &&
       quantity >= 1 &&
       quantity <= (rental ? 180 : 60) &&
-      Number.isSafeInteger(amountUsd) &&
+      (Number.isSafeInteger(amountUsd) || (source==='properties' && Number.isSafeInteger(Math.round(amountUsd*100)) && Math.round(amountUsd*100)/100===amountUsd)) &&
       amountUsd > 0,
     'Invalid price or quantity',
   );
@@ -196,7 +196,7 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
       holdExpiresAt = new Date(Date.parse(createdAt) + Number(minutes) * 60000).toISOString();
     }
     const order: DirectOrder = {
-      ...(source==='properties'?{rentalTerms:rentalSnapshot({rateCard:listing.rateCard,houseRules:listing.houseRules,unitSummaries:listing.unitSummaries??[]},date,body.unitId)}:{}),
+      ...(source==='properties'?{rentalTerms:{...rentalSnapshot({rateCard:listing.rateCard,houseRules:listing.houseRules,unitSummaries:listing.unitSummaries??[]},date,body.unitId,quote?.durationDays),...(quote?.quotedThb?{quotedThb:quote.quotedThb}:{})}}:{}),
       ...(holdExpiresAt ? {holdExpiresAt} : {}),
       ...(quote ? {rental:true,
         rentalKind: source === 'charters' && listing.category === 'yacht' ? 'yacht'
@@ -237,6 +237,7 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
         destinationId:listing.destinationId, clientName:'', clientEmail:'',
         checkInDate:date, checkOutDate:quote.endDate, durationUnit:body.durationUnit,
         durationMonths: body.durationUnit === 'months' ? quantity : quote.durationDays,
+        ...(order.rentalTerms?{rentalTerms:order.rentalTerms}:{}),
         monthlyRate:amountUsd / quantity, totalAmount:amountUsd, currencyCode:'USD',
         ...(body.unitId ? {unitId:body.unitId} : {}),
         status:'pending', paymentMethod:'direct_supplier', directStatus:'requested',

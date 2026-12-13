@@ -1,3 +1,4 @@
+import PortfolioRates from "./PortfolioRates";
 import {destinationDay} from '../domain/destinationClock';
 import {ListingSteps} from './ListingSteps87';
 import {listingSteps} from '../domain/listingSteps87';
@@ -1147,6 +1148,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             {/* Property Listings & Seasonal Rate Manager */}
             {onCreateComplex && (
               <div id="host-listings" className="min-w-0 bg-white border border-line p-4 rounded-xl space-y-4 lg:col-span-3">
+                <div key={activeDestinationId}><PortfolioRates properties={portfolio} refresh={onRefresh}/></div>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <h3 className="text-card text-ink">

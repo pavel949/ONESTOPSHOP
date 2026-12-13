@@ -53,7 +53,7 @@ function RecipientChoice(props: Props & Required<Pick<Props, 'source'>> & {item:
   const direct = supplier && (chooseSupplier || !platform);
   const notesTooLong = (props.notes?.trim().length ?? 0) > 1000;
   const invalid = props.invalid || notesTooLong || !Number.isSafeInteger(quantity) || quantity < 1 ||
-    !Number.isSafeInteger(amountUsd) || amountUsd < 1 || !date || date < new Date().toISOString().slice(0, 10);
+    !(Number.isSafeInteger(amountUsd) || (source==='properties' && Number.isFinite(amountUsd)&& Math.round(amountUsd*100)/100===amountUsd)) || (source==="properties"?amountUsd<=0:amountUsd<1) || !date || date < new Date().toISOString().slice(0, 10);
   const busy = props.busy || sending;
 
   async function submit() {

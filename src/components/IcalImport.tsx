@@ -33,7 +33,7 @@ function Importer({overrides,unitId,capacity,onChange}: Props) {
       setSnapshot(blocks);
     } catch(err) {
       setMessage(err instanceof Error && err.message==='limit'
-        ? t('Превышен лимит 30 исключений. Даты не изменены.','Over 30 exceptions. No dates changed.')
+        ? t('Превышен лимит 365 исключений. Даты не изменены.','Over 365 exceptions. No dates changed.')
         : t('Проверьте файл .ics до 512 КБ. Только целые дни без повторов на 3 года. Собственный экспорт не принимается.','Use an external .ics file up to 512 KB, all-day events without recurrence within three years.'));
     } finally {setBusy(false)}
   }
@@ -60,7 +60,7 @@ function Importer({overrides,unitId,capacity,onChange}: Props) {
           onChange(replaceSnapshot(overrides,unitId,source,snapshot,capacity).next);
           setMessage(t('Даты перенесены в черновик. Сохраните объект.','Draft updated. Save the listing.'));
           setSnapshot(undefined);
-        }catch{setMessage(t('Проверьте лимит 30 исключений.','Check the 30 exception limit.'))}
+        }catch{setMessage(t('Проверьте лимит 365 исключений.','Check the 365 exception limit.'))}
       }}>{t('Применить в черновике','Apply to draft')}</button>
     </div>}
     <p role="status">{busy?'…':message}</p>

@@ -1,3 +1,5 @@
+import {validThb,formatThb} from '../domain/seasonRules';
+import WeekBookingBars from './WeekBookingBars';
 import React, { useEffect, useMemo, useState } from 'react';
 
 import {
@@ -37,6 +39,7 @@ interface CanonicalCalendarProps {
   selectedCheckOut?: string;
   onSelectGuestRange?: (checkIn: string, checkOut: string) => void;
   // Host override editing props
+  onBahtRates?: (rates:NonNullable<PropertyRateCard["bahtRates"]>)=>void;
   onChangeOverrides?: (nextOverrides: CalendarDateOverride[]) => void | false;
   unitOptions?: Array<{ id: string; label: string }>;
   activeScopeUnitId?: string;
@@ -69,6 +72,7 @@ export default function CanonicalCalendar({
   selectedCheckIn,
   selectedCheckOut,
   onSelectGuestRange,
+  onBahtRates,
   onChangeOverrides,
   unitOptions,
   activeScopeUnitId = 'all',
@@ -76,8 +80,9 @@ export default function CanonicalCalendar({
 }: CanonicalCalendarProps) {
   const { lang, t } = useLanguage();
   const { formatPrice, currency, convertFromUsd } = useCurrency();
-  const shortRate=(price:number)=>{
-    const value=convertFromUsd(price);
+  const shortRate=(price:number,baht?:number)=>{
+    const value=displayCurrency==="THB"&&baht?baht:convertFromUsd(price,displayCurrency);
+    if(displayCurrency==='THB'&&value<1000)return formatThb(value);
     if(value<1000)return formatPrice(price);
     const divisor=value>=1000000?1000000:1000;
     return (value/divisor).toLocaleString(lang==='ru'?'ru':'en',{maximumFractionDigits:1})+(divisor===1000?'k':'M');
@@ -104,12 +109,14 @@ export default function CanonicalCalendar({
 
   // Host override editor fields
   const [customRateInput, setCustomRateInput] = useState<string>(String(baseNightlyRate || 200));
+  const [baht,setBaht]=useState(currency==='THB');
+  const [annual,setAnnual]=useState(false);
   const [adjust,setAdjust]=useState(false);
   const [season,setSeason]=useState<CalendarDateOverride['seasonKey']>();
   const [weekly,setWeekly]=useState('');
   const [monthly,setMonthly]=useState('');
   const seasons={green:t('Низкий','Low'),shoulder:t('Переходный','Shoulder'),high:t('Высокий','High'),peak:t('Пиковый','Peak')};
-  const invalidPrice=!customRateInput.trim()||!Number.isFinite(+customRateInput)||(adjust?(+customRateInput < -95||+customRateInput>500):+customRateInput<10)||[weekly,monthly].some(x=>!(+x>=0&&+x<=95));
+  const invalidPrice=!customRateInput.trim()||!Number.isFinite(+customRateInput)||(adjust?(+customRateInput < -95||+customRateInput>500):baht?!validThb(+customRateInput):+customRateInput<10)||[weekly,monthly].some(x=>!(+x>=0&&+x<=95));
   const [overrideLabel, setOverrideLabel] = useState<string>('');
 
   const effectiveUnitId =
@@ -119,6 +126,10 @@ export default function CanonicalCalendar({
         : undefined
       : unitId;
 
+  const nativeRates=rateCard?.bahtRates??[];
+  const native=nativeRates.find(r=>r.unitId===effectiveUnitId);
+  const displayCurrency=mode==='host'&&(native||nativeRates.some(r=>!r.unitId))?'THB':currency;
+  const otherRates=nativeRates.filter(r=>r.unitId!==effectiveUnitId);
   const bookedMap = useMemo(
     () =>
       buildBookedDatesMap({
@@ -202,7 +213,9 @@ export default function CanonicalCalendar({
     if (!rangeStart || (rangeStart && rangeEnd)) {
       const current=getCanonicalDayInfo(iso,{baseNightlyRate,rateCard,unitId:effectiveUnitId});
       setAdjust(false);
-      setCustomRateInput(String(current.priceUsd));
+      setAnnual(false);
+      setBaht(current.priceThb!=null||currency==='THB');
+      setCustomRateInput(String(current.priceThb??(currency==='THB'?convertFromUsd(current.priceUsd,'THB',true):current.priceUsd)));
       setWeekly('');setMonthly('');setSeason(undefined);setOverrideLabel('');
       setRangeStart(iso);
       setRangeEnd(null);
@@ -243,7 +256,8 @@ export default function CanonicalCalendar({
         ? { blocked: true, label: overrideLabel.trim() || 'Host Blocked' }
         : {
             blocked: false,
-            ...(adjust?{adjustmentPct:+customRateInput}:{nightlyRate:Math.round(+customRateInput)}),
+            ...(annual?{annual:true}:{}),
+            ...(adjust?{adjustmentPct:+customRateInput}:baht?{nightlyThb:+customRateInput}:{nightlyRate:Math.round(+customRateInput)}),
             ...(weekly!==''?{weeklyPct:+weekly}:{}),
             ...(monthly!==''?{monthlyPct:+monthly}:{}),
             ...(season?{seasonKey:season}:{}),
@@ -338,7 +352,7 @@ export default function CanonicalCalendar({
                 isLight ? 'text-ink' : 'text-ink'
               }`}
             >
-              {monthLabel} · {currency}
+              {monthLabel} · {displayCurrency}
             </span>
             <button type="button" className="text-brand px-1 py-2 text-xs" onClick={()=>{
               setViewMonth(Number(todayIso.slice(5,7))-1);
@@ -421,12 +435,15 @@ export default function CanonicalCalendar({
       <div className="min-h-10 rounded-xl bg-white px-3 py-2 text-sm text-ink" aria-live="polite">
         {inspected && cells.includes(inspected) ? (() => {
           const day = getCanonicalDayInfo(inspected, { baseNightlyRate, rateCard, unitId: effectiveUnitId, bookedMap, lockedNights, unitInventoryCount });
-          return <><time dateTime={inspected}>{inspected.split('-').reverse().join('.')}</time> · <strong>{day.status==='booked'?t('Забронировано','Booked'):day.status==='blocked'?t('Закрыто','Blocked'):formatPrice(day.priceUsd)+t(' за ночь',' per night')}</strong>{day.status==="available"&&day.label&&mode==="host"&&" · "+day.label}</>;
+          return <><time dateTime={inspected}>{inspected.split('-').reverse().join('.')}</time> · <strong>{day.status==='booked'?t('Забронировано','Booked'):day.status==='blocked'?t('Закрыто','Blocked'):(day.priceThb&&(currency==='THB'||mode==='host')?formatThb(day.priceThb):formatPrice(day.priceUsd))+t(' за ночь',' per night')}</strong>{day.status==="available"&&day.label&&mode==="host"&&" · "+day.label}</>;
         })() : t('Выберите дату, чтобы увидеть тариф','Select a date to see the rate')}
       </div>
-      {/* Day Grid */}
-      <div className="grid grid-cols-7 gap-1">
-        {cells.map((iso, idx) => {
+      {/* Day grid. The booking lane belongs to the week, not to a single day. */}
+      <div className="grid gap-1">
+        {Array.from({length:cells.length/7},(_,index)=>{
+          const week=cells.slice(index*7,index*7+7);
+          return <div key={week.join(',')+effectiveUnitId} className="grid grid-cols-7 min-w-0 gap-1">
+          {week.map((iso, idx) => {
           if (!iso) {
             return <div key={`empty_${idx}`} className="h-12 rounded-lg bg-transparent" />;
           }
@@ -492,10 +509,10 @@ export default function CanonicalCalendar({
               onClick={() => { inspect(iso); handleDayClick(iso, info.status); }}
               title={
                 info.status === 'booked'
-                  ? `Booked${info.guestName ? ` (${info.guestName})` : ''}`
+                  ? `Booked${mode==='host' && info.guestName ? ` (${info.guestName})` : ''}`
                   : info.status === 'blocked'
                     ? info.label || 'Blocked by host'
-                    : `${formatPrice(info.priceUsd)} / night (${info.source})`
+                    : `${displayCurrency==="THB"&&info.priceThb?formatThb(info.priceThb):formatPrice(info.priceUsd,displayCurrency)} / night (${info.source})`
               }
               className={`min-w-0 h-14 rounded-xl border px-0.5 py-2 flex flex-col items-center justify-between transition-all ${cellStyle} ${
                 isPast && mode === 'guest'
@@ -533,13 +550,30 @@ export default function CanonicalCalendar({
                   ? t('Бронь', 'Booked')
                   : info.status === 'blocked'
                     ? t('Закр.', 'Off')
-                    : shortRate(info.priceUsd)}
+                    : shortRate(info.priceUsd,info.priceThb)}
               </span>
             </button>
           );
+          })}
+          {mode==='host' && <WeekBookingBars cells={week} occupied={bookedMap} units={unitOptions}/>}
+          </div>;
         })}
       </div>
 
+      {mode==='host'&&onBahtRates&&<details key={effectiveUnitId??'all'} className="p-3 border rounded-xl text-sm">
+        <summary className="cursor-pointer">{t('Базовая цена в батах','Base rate in baht')} · {native?formatThb(native.nightly):t('Не задана','Not set')}</summary>
+        <p className="my-2">{t('Для выбранной строки заменяет стандартные цены и сезонные ставки в USD. Цены на конкретные даты сохраняют приоритет.','Replaces USD defaults and seasons for this scope. Date rules still take priority.')}</p>
+        <div key={JSON.stringify(native)} className="grid grid-cols-2 gap-2">
+          <label>{t('За ночь, ฿','Night, ฿')}<input className="w-full border p-2 rounded-lg" type="number" step="0.01" min="1" defaultValue={native?.nightly}/></label>
+          <label>{t('Выходные, ฿','Weekend, ฿')}<input className="w-full border p-2 rounded-lg" type="number" step="0.01" min="1" defaultValue={native?.weekend}/></label>
+          <button type="button" className="bg-brand text-white p-2 rounded-lg" onClick={e=>{
+            const [n,w]=Array.from(e.currentTarget.parentElement!.querySelectorAll('input')) as HTMLInputElement[];
+            if(!validThb(+n.value)||(w.value&&!validThb(+w.value)))return alert(t('Укажите цену от 1 до 8 000 000 ฿ с точностью до сатанга.','Enter 1–8,000,000 THB with up to two decimals.'));
+            onBahtRates([...otherRates,{...(effectiveUnitId?{unitId:effectiveUnitId}:{}),nightly:+n.value,...(w.value?{weekend:+w.value}:{})}])
+          }}>{t('Применить','Apply')}</button>
+          {native&&<button type="button" onClick={()=>onBahtRates(otherRates)}>{t('Снять тариф','Remove rate')}</button>}
+        </div>
+      </details>}
       {/* HOST RANGE ACTION BAR */}
       {mode === 'host' && rangeStart && onChangeOverrides && (
         <div
@@ -579,12 +613,14 @@ export default function CanonicalCalendar({
               <select className="min-w-0" aria-label={t('Расчёт цены','Pricing')} value={adjust?'pct':'fixed'} onChange={e=>{setAdjust(e.target.value==='pct');setCustomRateInput('')}}>
                 <option value="fixed">{t('Цена за ночь','Nightly rate')}</option><option value="pct">{t('Изменение, %','Adjustment, %')}</option>
               </select>
-              <label className="col-span-2">{adjust?t('К сезонной цене с учётом выходных, от −95 до +500 %','Season/weekend adjustment, −95 to +500 %'):t('За ночь, USD (от 10)','Per night, USD (min 10)')}
+              {!adjust&&<select className="col-span-2 p-2 border rounded-lg" aria-label={t('Валюта тарифа','Rate currency')} value={baht?'THB':'USD'} onChange={e=>{setBaht(e.target.value==='THB');setCustomRateInput('')}}><option>THB</option><option>USD</option></select>}
+              <label className="col-span-2 flex items-center gap-2"><input style={{width:18,height:18}} type="checkbox" checked={annual} onChange={e=>setAnnual(e.target.checked)}/>{t('Повторять тариф ежегодно','Repeat rate annually')}</label>
+              <label className="col-span-2">{adjust?t('К сезонной цене с учётом выходных, от −95 до +500 %','Season/weekend adjustment, −95 to +500 %'):baht?t('За ночь, THB','Per night, THB'):t('За ночь, USD (от 10)','Per night, USD (min 10)')}
                 <input type="number" step="any" value={customRateInput} onChange={e=>setCustomRateInput(e.target.value)}/>
               </label>
               <label>{t('От 7 ночей, %','7+ nights, %')}<input type="number" step="any" placeholder={t('По умолчанию','Default')} value={weekly} onChange={e=>setWeekly(e.target.value)}/></label>
               <label>{t('От 28 ночей, %','28+ nights, %')}<input type="number" step="any" placeholder={t('По умолчанию','Default')} value={monthly} onChange={e=>setMonthly(e.target.value)}/></label>
-              {!invalidPrice&&!adjust&&<p className="col-span-2">{t('После округления за ночь','Rounded nightly rate')} · {formatPrice(Math.round(+customRateInput))}</p>}
+              {!invalidPrice&&!adjust&&!baht&&<p className="col-span-2">{t('После округления за ночь','Rounded nightly rate')} · {formatPrice(Math.round(+customRateInput))}</p>}
               <p className="col-span-2">{t('Скидка 0–95 % только на выбранные ночи. Новое правило заменяет предыдущее на этих датах. Закрытые даты остаются закрытыми. Сохраните объект после изменений.','Discount 0–95% on selected nights only. Latest rule replaces previous pricing. Closed nights stay closed. Save the listing after editing.')}</p>
             </div>
             <input
@@ -602,7 +638,7 @@ export default function CanonicalCalendar({
             <div className="sm:col-span-4 flex items-center gap-1.5">
               <button
                 type="button"
-                disabled={invalidPrice} onClick={() => applyHostOverride('price')}
+                disabled={invalidPrice||(annual&&!!rangeEnd&&diffDaysIso(rangeStart,rangeEnd)>=365)} onClick={() => applyHostOverride('price')}
                 className={
                   isLight
                     ? 'flex-1 px-2.5 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-lg inline-flex items-center justify-center gap-1 cursor-pointer'
@@ -659,7 +695,7 @@ export default function CanonicalCalendar({
               >
                 <div className="flex flex-wrap items-center gap-2 min-w-0">
                   <span className={`font-mono ${isLight ? 'text-ink' : 'text-ink'}`}>
-                    {ov.startDate} → {ov.endDate}
+                    {ov.startDate} → {ov.endDate} {ov.annual&&t('ежегодно','yearly')}
                   </span>
                   {ov.blocked ? (
                     <span className={`font-semibold ${isLight ? 'text-[#C53030]' : 'text-[#C53030]'}`}>
@@ -667,7 +703,7 @@ export default function CanonicalCalendar({
                     </span>
                   ) : (
                     <span className={`font-mono font-semibold ${isLight ? 'text-ochre' : 'text-brand'}`}>
-                      {ov.adjustmentPct!=null?ov.adjustmentPct+'%':formatPrice(ov.nightlyRate??0)}
+                      {ov.nightlyThb!=null?ov.nightlyThb+' ฿':ov.adjustmentPct!=null?ov.adjustmentPct+'%':formatPrice(ov.nightlyRate??0)}
                       {ov.weeklyPct!=null&&' · 7+ −'+ov.weeklyPct+'%'}
                       {ov.monthlyPct!=null&&' · 28+ −'+ov.monthlyPct+'%'}
                     </span>

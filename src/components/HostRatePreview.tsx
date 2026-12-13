@@ -23,6 +23,7 @@ export default function HostRatePreview({units,propertyId,bookings,card,nightly,
   const [guests,setGuests]=useState(1);
   const [months,setMonths]=useState(1);
   const [perMonth,setPerMonth]=useState(!nightly);
+  const [rateCurrency,setRateCurrency]=useState<'THB'|'USD'>('USD');
   const [price,setPrice]=useState('');
   const [selection,setSelection]=useState<string[]>([]);
   const [notice,setNotice]=useState('');
@@ -38,11 +39,11 @@ export default function HostRatePreview({units,propertyId,bookings,card,nightly,
     strict:t('Строгая · 14 дней','Strict · 14 days'),non_refundable:t('Невозвратный тариф','Non-refundable')
   };
   function apply(){
-    const result=batchNightRates(card.dateOverrides??[],selected.map(o=>o.id),start,end,Number(price),crypto.randomUUID());
+    const result=batchNightRates(card.dateOverrides??[],selected.map(o=>o.id),start,end,Number(price.replace(',','.')),crypto.randomUUID(),rateCurrency);
     if(typeof result==='string'){
-      setNotice(result==='limit'?t('Вместе с новыми датами получится больше 30 исключений.','This exceeds 30 exceptions.'):
+      setNotice(result==='limit'?t('Вместе с новыми датами получится больше 365 исключений.','This exceeds 365 exceptions.'):
         result==='overlap'?t('Есть пересечение с закрытыми датами или тарифом. Выберите другой период.','Existing closure or rate overlaps the selection.'):
-        t('Выберите варианты, даты и целую цену в USD.','Select units, dates and a whole USD rate.'));
+        t('Выберите варианты, даты и цену в выбранной валюте.','Select units, dates and a valid rate.'));
       return;
     }
     onChange(result);
@@ -72,7 +73,8 @@ export default function HostRatePreview({units,propertyId,bookings,card,nightly,
         </label>)}</div>
       </fieldset>
       {!perMonth&&<div className="flex flex-wrap items-end gap-2">
-        <label>{t('Цена за ночь в USD','Nightly rate in USD')}<input className={input} inputMode="numeric" value={price} onChange={e=>setPrice(e.target.value)}/></label>
+        <label>{t('Валюта тарифа','Rate currency')}<select className={input} value={rateCurrency} onChange={e=>{setPrice('');setRateCurrency(e.target.value as 'USD'|'THB')}}><option>USD</option><option>THB</option></select></label>
+        <label>{t('Цена за ночь в ','Nightly rate in ')}{rateCurrency}<input className={input} inputMode="decimal" value={price} onChange={e=>setPrice(e.target.value)}/></label>
         <button type="button" className="rounded-lg bg-teal-900 p-3 text-white disabled:opacity-50" disabled={!valid||!selected.length||!price}
           onClick={apply}>{t('Применить в черновике','Apply to draft')} ({selected.length})</button>
       </div>}

@@ -1,4 +1,7 @@
-import {ArrivalEditor} from './ArrivalTerms';
+import {THB_PER_USD,validThb} from '../domain/seasonRules';
+import RateLibrary from './RateLibrary';
+import GuestMessageSettingsEditor from './GuestMessageSettingsEditor';
+import {ArrivalEditor,StayPolicyEditor} from './ArrivalTerms';
 import HostRatePreview from './HostRatePreview';
 import IcalImport from './IcalImport';
 import {RentalIntake} from './RentalIntake';
@@ -375,6 +378,9 @@ export default function AdminPropertyStudioModal({
   const [partnerConfirmationSlaHours, setPartnerConfirmationSlaHours] = useState<number>(4);
   const [commissionOverridePct, setCommissionOverridePct] = useState<string>('');
   const [featuredPriority, setFeaturedPriority] = useState<number>(0);
+  const [guestMessages,setGuestMessages]=useState<PropertyRateCard['guestMessages']>();
+  const [bahtRates,setBahtRates]=useState<NonNullable<PropertyRateCard['bahtRates']>>([]);
+  const [bookingPolicies,setBookingPolicies]=useState<NonNullable<PropertyRateCard['bookingPolicies']>>([]);
   const [bookingWindows,setWindows]=useState<CalendarDateOverride[]>([]);
   const [dateOverrides, setDateOverrides] = useState<CalendarDateOverride[]>([]);
   const [calendarScopeUnitId, setCalendarScopeUnitId] = useState<string>('all');
@@ -581,6 +587,9 @@ export default function AdminPropertyStudioModal({
           : ''
       );
       setFeaturedPriority(initialComplex.featuredPriority ?? 0);
+      setGuestMessages(rc?.guestMessages);
+      setBahtRates(rc?.bahtRates??[]);
+      setBookingPolicies(rc?.bookingPolicies??[]);
       setWindows(rc?.bookingWindows??[]);
       setDateOverrides(rc?.dateOverrides || []);
       setOccupancyRate(initialComplex.occupancyRate ?? 0);
@@ -761,6 +770,9 @@ export default function AdminPropertyStudioModal({
       setPartnerConfirmationSlaHours(4);
       setCommissionOverridePct('');
       setFeaturedPriority(0);
+      setGuestMessages(undefined);
+      setBahtRates([]);
+      setBookingPolicies([]);
       setWindows([]);
       setDateOverrides([]);
       setOccupancyRate(0);
@@ -815,6 +827,9 @@ export default function AdminPropertyStudioModal({
       prepBufferDays: Math.min(3, Math.max(0, Number(prepBufferDays) || 0)),
       cancellationPolicy,
       instantBook,
+      ...(guestMessages?{guestMessages}:{}),
+      bahtRates,
+      bookingPolicies,
       bookingWindows,
       dateOverrides,
     }),
@@ -842,7 +857,10 @@ export default function AdminPropertyStudioModal({
       prepBufferDays,
       cancellationPolicy,
       instantBook,
+      bahtRates,
+      bookingPolicies,
       bookingWindows,
+      guestMessages,
       dateOverrides,
     ]
   );
@@ -934,6 +952,9 @@ export default function AdminPropertyStudioModal({
     instantBook: [instantBook, setInstantBook],
     calendarOwnership: [calendarOwnership, setCalendarOwnership],
     partnerConfirmationSlaHours: [partnerConfirmationSlaHours, setPartnerConfirmationSlaHours],
+    guestMessages: [guestMessages,setGuestMessages],
+    bahtRates: [bahtRates,setBahtRates],
+    bookingPolicies: [bookingPolicies,setBookingPolicies],
     bookingWindows: [bookingWindows,setWindows],
     dateOverrides: [dateOverrides, setDateOverrides],
     calendarScopeUnitId: [calendarScopeUnitId, setCalendarScopeUnitId],
@@ -1110,6 +1131,8 @@ export default function AdminPropertyStudioModal({
 
   const removeUnitRow = (index: number) => {
     if (units.length <= 1) return;
+    setBahtRates(prev=>removeCalendarUnit(units,index,prev));
+    setBookingPolicies(prev=>removeCalendarUnit(units,index,prev));
     setWindows(prev=>removeCalendarUnit(units,index,prev));
     setDateOverrides(prev => removeCalendarUnit(units, index, prev));
     setCalendarScopeUnitId('all');
@@ -1230,14 +1253,20 @@ export default function AdminPropertyStudioModal({
     if(units.some(u=>(u.unitHouseRules?.length??0)>12||u.unitHouseRules?.some(r=>r.length>120))){
       setStep('units');setFormError(t('До 12 правил на вариант, до 120 знаков в каждом.','Use up to 12 rules of 120 characters each.'));return;
     }
-    const badUnit = invalidStudioUnit(units, supportsNightly, supportsMonthly, supportsSale);
+    // The listing index still expects USD. Keep the exact THB source on the card.
+    const pricedUnits=units.map((u,index)=>{
+      const id=u.id||'unit_'+index;
+      const native=bahtRates.find(r=>r.unitId===id)??bahtRates.find(r=>!r.unitId);
+      return supportsNightly&&validThb(native?.nightly)?{...u,pricePerNight:native.nightly/THB_PER_USD}:u;
+    });
+    const badUnit = invalidStudioUnit(pricedUnits, supportsNightly, supportsMonthly, supportsSale);
     if (badUnit !== -1) {
       setExpandedUnitIdx(badUnit);
       setStep("units");
       setFormError(t(`Вариант № ${badUnit + 1}. Проверьте название, площадь и номер. Номер не должен повторяться в одном корпусе. Количество должно быть целым, от нуля. Для каждой выбранной сделки укажите цену больше нуля.`, `Unit ${badUnit + 1}. Check the name, area, unique code within the building, non-negative integer inventory and positive prices for selected deals.`));
       return;
     }
-    const normalizedUnits: StudioUnitDraft[] = units.map((u) => ({
+    const normalizedUnits: StudioUnitDraft[] = pricedUnits.map((u) => ({
       ...u,
       bedrooms: Math.max(0, Number(u.bedrooms) || 0),
       bathrooms: Math.max(1, Number(u.bathrooms) || 1),
@@ -3070,6 +3099,10 @@ export default function AdminPropertyStudioModal({
             {/* ================================================================= */}
             {step === 'rates_calendar' && (
               <div className="space-y-5">
+                {(supportsNightly||supportsMonthly)&&<>
+                  <StayPolicyEditor units={units} rows={bookingPolicies} change={setBookingPolicies}/>
+                  <GuestMessageSettingsEditor value={guestMessages} onChange={setGuestMessages}/>
+                </>}
                 {(supportsNightly||supportsMonthly)&&<ArrivalEditor units={units} rows={bookingWindows} change={setWindows}/>}
                 {(supportsNightly || supportsMonthly) && <HostRatePreview
                   units={units} bookings={bookings} propertyId={initialComplex?.id}
@@ -3539,6 +3572,7 @@ export default function AdminPropertyStudioModal({
                 )}
 
                 {/* LIVE CANONICAL PLATFORM CALENDAR */}
+                {supportsNightly&&<RateLibrary rules={dateOverrides} unitId={calendarScopeUnitId==='all'?undefined:calendarScopeUnitId} scope={activeCalendarUnit?.name||t('Весь объект','Whole property')} change={setDateOverrides}/>}
                 <CanonicalCalendar
                   mode="host"
                   propertyId={initialComplex?.id}
@@ -3548,11 +3582,12 @@ export default function AdminPropertyStudioModal({
                   unitName={activeCalendarUnit?.name}
                   unitInventoryCount={activeCalendarUnit?.availableCount ?? 1}
                   unitOptions={calendarUnitOptions}
+                  onBahtRates={supportsNightly?setBahtRates:undefined}
                   activeScopeUnitId={calendarScopeUnitId}
                   onChangeScopeUnitId={setCalendarScopeUnitId}
                   onChangeOverrides={next => {
-                    if (next.length > 30 && next.length > dateOverrides.length) {
-                      setFormError(t('В календаре уже 30 исключений. Чтобы добавить новое, удалите устаревшие.', '30 calendar exceptions reached. Remove expired entries first.'));
+                    if (next.length > 365 && next.length > dateOverrides.length) {
+                      setFormError(t('В календаре лимит 365 исключений. Чтобы добавить новое, удалите устаревшие.', '365 calendar exceptions reached. Remove expired entries first.'));
                       return false;
                     }
                     setDateOverrides(next);

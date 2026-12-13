@@ -161,7 +161,7 @@ export interface BookingRecord {
   paymentMethod?: PaymentMethodId;
   paymentReference?: string;
   receiptNumber?: string;
-  rentalTerms?: ReturnType<typeof import('./domain/residenceTerms').rentalSnapshot>;
+  rentalTerms?: ReturnType<typeof import('./domain/residenceTerms').rentalSnapshot> & {quotedThb?:number};
   cancellationReason?: string;
   /** Booked unit type (property bookings); the server checks capacity and stay length against it. */
   unitId?: string;
@@ -531,6 +531,9 @@ export interface ProjectFacilityGroup {
 }
 
 export interface CalendarDateOverride {
+  nightlyThb?: number;
+  annual?: boolean;
+  exclusions?: {start:string;end:string}[];
   seasonKey?: 'green'|'shoulder'|'high'|'peak';
   adjustmentPct?: number;
   weeklyPct?: number;
@@ -581,6 +584,17 @@ export interface PropertyUnitSummary {
 }
 
 export interface PropertyRateCard {
+  bahtRates?: Array<{unitId?:string;nightly:number;weekend?:number}>;
+  guestMessages?: import('./domain/guestMessages').GuestMessageSettings;
+  bookingPolicies?: Array<{
+    unitId?: string;
+    shortCancellation?: PropertyRateCard['cancellationPolicy'];
+    longCancellation?: PropertyRateCard['cancellationPolicy'];
+    shortTerms?: string;
+    longTerms?: string;
+    noticeDays?: number;
+    cutoff?: string;
+  }>;
   baseNightlyRate?: number;
   weekendNightlyRate?: number;
   peakNightlyRate?: number;

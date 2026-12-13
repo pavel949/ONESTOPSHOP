@@ -61,7 +61,9 @@ export async function verifyAndConfirmPayment(params: {
   if (!Number.isFinite(params.grossAmountUsd) || params.grossAmountUsd < 1) {
     throw new Error('Price unavailable');
   }
-  const gross = Math.round(params.grossAmountUsd);
+  const gross = params.referenceType==='booking_short_stay'
+    ? Math.round(params.grossAmountUsd*100)/100
+    : Math.round(params.grossAmountUsd);
   const expectedDiscount = Math.min(Math.round(gross * (params.promoDiscountPct || 0) / 100), gross - 1);
   const sessionRes = await fetch('/api/payments/session', {
     method: 'POST',
@@ -101,7 +103,7 @@ export async function verifyAndConfirmPayment(params: {
 
   if (sessionData.settlement !== 'server' || !sessionData.sessionId?.startsWith('chk_') ||
       sessionData.paymentMethod !== params.paymentMethod || !sessionData.intentToken ||
-      sessionData.netAmountUsd !== gross - expectedDiscount || sessionData.discountUsd !== expectedDiscount ||
+      sessionData.netAmountUsd !== Math.round((gross - expectedDiscount)*100)/100 || sessionData.discountUsd !== expectedDiscount ||
       (params.paymentMethod === 'bank_wire' && sessionData.bankWireDetails?.referenceCode !== sessionData.sessionId)) {
     throw new Error('Cannot verify the price or payment method. Please review the order.');
   }
@@ -199,7 +201,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
     [promoCode, promotions]
   );
 
-  const gross = Math.round(grossAmountUsd);
+  const gross = Math.round(grossAmountUsd*100)/100;
   const discountUsd = Math.min(Math.round(gross * appliedPct / 100), Math.max(0, gross - 1));
   const netUsd = bundleNetUsd ?? (gross - discountUsd);
   const allRails: Array<{

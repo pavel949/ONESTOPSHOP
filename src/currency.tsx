@@ -1,3 +1,4 @@
+import {THB_PER_USD} from './domain/seasonRules';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { CanonicalCurrencyEntry } from './types';
 
@@ -50,9 +51,9 @@ export const DEFAULT_CANONICAL_CURRENCIES: CanonicalCurrencyEntry[] = [
     symbol: '฿',
     labelRu: 'Тайский бат',
     labelEn: 'Thai Baht',
-    ratePerUsd: 34.5,
+    ratePerUsd: THB_PER_USD,
     locale: 'en-US',
-    roundStep: 10,
+    roundStep: 1,
     active: true,
   },
 ];
@@ -93,6 +94,7 @@ const STORAGE_KEY = 'osa_currency';
 
 function roundConverted(value: number, meta: CurrencyMeta, exact?: boolean): number {
   if (!Number.isFinite(value)) return 0;
+  if(meta.code==='THB'||(exact&&meta.code==='USD'))return Math.round(value*100)/100;
   if (exact || meta.code === 'USD' || meta.code === 'EUR' || meta.roundStep <= 1) {
     return Math.round(value);
   }

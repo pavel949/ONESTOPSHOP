@@ -73,7 +73,7 @@ export function replaceSnapshot(previous:CalendarDateOverride[], unitId:string, 
   const prefix = 'ical_'+channel+'_';
   const removed = previous.filter(o=>o.unitId===unitId && o.id.startsWith(prefix));
   const kept = previous.filter(o=>!removed.includes(o));
-  if (kept.length + dates.length > 30) throw Error('limit');
+  if (kept.length + dates.length > 365) throw Error('limit');
   const imported = dates.map(({startDate,endDate})=>({
     id:prefix+unitId+'_'+startDate, unitId, startDate, endDate, blocked:true, label:'iCal · '+channel,
   }));

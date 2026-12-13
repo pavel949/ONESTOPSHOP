@@ -21,5 +21,6 @@ test('batch updates do not reopen dates or partially save',()=>{
   assert.equal(change(0,'2032-03-01'),'invalid');
   assert.equal(change(25,'2032-02-28'),'invalid');
   assert.equal(change(25,'2032-02-30'),'invalid');
-  assert.equal(batchNightRates(Array(29).fill(row),['A','B'],'2032-03-01','2032-03-04',25,'test'),'limit');
+  assert.ok(Array.isArray(batchNightRates(Array(363).fill(row),['A','B'],'2032-03-01','2032-03-04',25,'test')));
+  assert.equal(batchNightRates(Array(364).fill(row),['A','B'],'2032-03-01','2032-03-04',25,'test'),'limit');
 });

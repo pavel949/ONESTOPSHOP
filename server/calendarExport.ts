@@ -11,7 +11,7 @@ const next = (date:string) => new Date(Date.parse(date)+86400000).toISOString().
 export function unavailableDates(occupied: Set<string>[], today: string, overrides: CalendarDateOverride[] = [], unitId?: string) {
   const dates = new Set([...occupied[0]].filter(date => occupied.every(days=>days.has(date))));
   const horizon = new Date(Date.parse(today) + 366 * 3 * 86400000).toISOString().slice(0,10);
-  if (!Array.isArray(overrides) || overrides.length > 30) throw Error('Invalid calendar');
+  if (!Array.isArray(overrides) || overrides.length > 365) throw Error('Invalid calendar');
   for (const row of overrides) {
     if (!row.blocked || (row.unitId && row.unitId !== unitId) || row.endDate < today) continue;
     if ([row.startDate,row.endDate].some(day=>!/^\d{4}-\d{2}-\d{2}$/.test(day)||new Date(day).toISOString().slice(0,10)!==day) ||

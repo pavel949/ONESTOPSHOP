@@ -55,7 +55,7 @@ export interface DirectInput {
   deliveryPoint?: DeliveryPoint;
 }
 export interface DirectOrder {
-  rentalTerms?: ReturnType<typeof import('./residenceTerms').rentalSnapshot>;
+  rentalTerms?: ReturnType<typeof import('./residenceTerms').rentalSnapshot> & {quotedThb?:number};
   pickup?: Inspection;
   dropoff?: Inspection;
   crew?: { codes: string[]; version: number; date: string };

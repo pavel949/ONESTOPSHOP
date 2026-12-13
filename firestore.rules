@@ -555,7 +555,8 @@ service cloud.firestore {
         && (!('paymentMethod' in data) || data.paymentMethod in ['card', 'promptpay_qr', 'apple_pay', 'bank_wire', 'manager_invoice'])
         && (!('paymentReference' in data) || (data.paymentReference is string && data.paymentReference.size() <= 128))
         && (!('receiptNumber' in data) || (data.receiptNumber is string && data.receiptNumber.size() <= 64))
-        && (!('rentalTerms' in data) || (data.rentalTerms is map && data.rentalTerms.size() <= 10 && data.rentalTerms.date == data.checkInDate))
+        && (!('rentalTerms' in data) || (data.rentalTerms is map && data.rentalTerms.size() <= 11
+          && (!('quotedThb' in data.rentalTerms) || (data.rentalTerms.quotedThb is number && data.rentalTerms.quotedThb > 0)) && data.rentalTerms.date == data.checkInDate))
         && (!('cancellationReason' in data) || (data.cancellationReason is string && data.cancellationReason.size() <= 300))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -932,7 +933,8 @@ service cloud.firestore {
         && (!('bathrooms' in data) || (data.bathrooms >= 0 && data.bathrooms <= 100))
         && (!('maxGuests' in data) || (data.maxGuests >= 1 && data.maxGuests <= 200))
         && (!('areaSqm' in data) || (data.areaSqm >= 1 && data.areaSqm <= 500000))
-        && (!('rateCard' in data) || (data.rateCard is map && data.rateCard.size() <= 30))
+        && (!('rateCard' in data) || (data.rateCard is map && data.rateCard.size() <= 40
+          && (!('dateOverrides' in data.rateCard) || (data.rateCard.dateOverrides is list && data.rateCard.dateOverrides.size() <= 365))))
         && (!('galleryImages' in data) || (data.galleryImages is list && data.galleryImages.size() <= 16))
         && (!('highlights' in data) || (data.highlights is list && data.highlights.size() <= 10))
         && (!('houseRules' in data) || (data.houseRules is list && data.houseRules.size() <= 14))
@@ -2057,6 +2059,14 @@ service cloud.firestore {
 
     // 5. Users & Split Private PII Collections
     // Private draft only. Orders and invoices are validated independently.
+    match /users/{userId}/rateSets/{setId} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && incoming().keys().hasOnly(['name','rules','updatedAt'])
+        && incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 64
+        && incoming().rules is list && incoming().rules.size() > 0 && incoming().rules.size() <= 365
+        && incoming().updatedAt == request.time;
+    }
     match /users/{userId}/cart/current {
       allow get, delete: if isOwner(userId);
       allow create, update: if isOwner(userId)

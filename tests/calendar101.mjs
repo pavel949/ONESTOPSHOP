@@ -28,6 +28,27 @@ await mobileRun(async (p, base) => {
   await days.nth(2).tap();
   await p.getByTitle('Сбросить на базовый тариф').tap();
   assert.equal(await count(), 3);
+  await days.nth(9).tap();
+  await p.getByLabel('Валюта тарифа').selectOption('THB');
+  await p.getByLabel('За ночь, THB').fill('5500.25');
+  await p.getByLabel('Повторять тариф ежегодно').check();
+  await p.getByRole('button', { name: 'Цена', exact: true }).tap();
+  await p.getByText(/5500.25 ฿/).waitFor();
+  for (let i = 0; i < 12; i++)
+    await p.getByRole('button', { name: 'Следующий месяц' }).tap();
+  assert.equal(await count(), 1);
+  assert.equal(
+    await p.evaluate(() => document.documentElement.scrollWidth),
+    360,
+  );
+  await p.getByText(/Базовая цена в батах/).tap();
+  await p.getByLabel('За ночь, ฿').fill('4111.25');
+  await p.getByLabel('Выходные, ฿').fill('5030');
+  await p.getByRole('button',{name:'Применить',exact:true}).tap();
+  await p.getByText(/Базовая цена в батах.*4,111.25/).waitFor();
+  await p.locator('button[title*="(override)"]').first().focus();
+  await p.getByText(/5,500.25 ฿/).first().waitFor();
+  await p.screenshot({ path: '/tmp/rates102.png', fullPage: true });
   await p.getByRole('button', { name: 'Сегодня', exact: true }).tap();
   console.log('PASS mobile calendar range, room, reset, today');
 });

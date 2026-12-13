@@ -7,6 +7,7 @@ import {registerBusinessContracts} from './server/businessContracts';
 import {registerBusinessTasks} from './server/businessTasks';
 import {registerBusinessStaff} from './server/businessStaff';
 import {startGuideDelivery} from './server/guideDelivery';
+import {startGuestMessages} from './server/guestMessages';
 import {registerOwnerCrm} from './server/ownerCrm';
 import { registerSlots } from './server/slots';
 import { registerSaleFinance } from './server/saleFinance';
@@ -333,7 +334,9 @@ app.post('/api/payments/session', async (req, res) => {
     referenceType,
   } = req.body || {};
 
-  const grossUsd = Math.round(Number(amountUsd) || 0);
+  const grossUsd = referenceType==='booking_short_stay'
+    ? Math.round(Number(amountUsd)*100)/100
+    : Math.round(Number(amountUsd) || 0);
   if (!Number.isFinite(grossUsd) || grossUsd <= 0 || grossUsd > 50_000_000) {
     return res.status(400).json({ error: 'Invalid checkout amountUsd' });
   }
@@ -370,7 +373,7 @@ app.post('/api/payments/session', async (req, res) => {
     appliedDiscountPct > 0
       ? Math.min(Math.round((grossUsd * appliedDiscountPct) / 100), Math.max(0, grossUsd - 1))
       : 0;
-  const netAmountUsd = Math.max(1, grossUsd - discountUsd);
+  const netAmountUsd = Math.max(1, Math.round((grossUsd - discountUsd)*100)/100);
   const thbAmount = Math.round(netAmountUsd * thbPerUsd());
   const issuedAt = Date.now();
   const sessionId = `chk_${issuedAt}_${crypto.randomBytes(4).toString('hex')}`;
@@ -427,7 +430,7 @@ app.post('/api/payments/confirm', async (req, res) => {
   const { sessionId, netAmountUsd, paymentMethod, issuedAt, intentToken } = req.body || {};
 
   const cleanSessionId = String(sessionId || '').trim();
-  const amount = Math.round(Number(netAmountUsd) || 0);
+  const amount = Math.round(Number(netAmountUsd)*100)/100;
   const method = String(paymentMethod || '');
   const ts = Number(issuedAt);
   const token = String(intentToken || '');
@@ -435,7 +438,7 @@ app.post('/api/payments/confirm', async (req, res) => {
   if (
     !/^[a-zA-Z0-9_-]{6,80}$/.test(cleanSessionId) ||
     !ALLOWED_PAYMENT_METHODS.has(method) ||
-    typeof netAmountUsd !== "number" || amount !== netAmountUsd || !Number.isSafeInteger(amount) ||
+    typeof netAmountUsd !== "number" || amount !== netAmountUsd || !Number.isSafeInteger(Math.round(amount*100)) ||
     amount <= 0 ||
     !Number.isSafeInteger(ts) ||
     !/^[a-f0-9]{64}$/.test(token)
@@ -732,6 +735,7 @@ async function startServer() {
   await startLedger();
   startDirectExpiry();
   startGuideDelivery(ledgerDb());
+  startGuestMessages(ledgerDb());
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server is running at http://localhost:${PORT}`);
   });

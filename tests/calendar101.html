@@ -11,12 +11,13 @@
       import Calendar from '/src/components/CanonicalCalendar';
       import '/src/index.css';
       function Host() {
+        const [bahtRates,onBahtRates]=React.useState([]);
         const [rules, setRules] = React.useState([]),
           [scope, setScope] = React.useState('all');
         return React.createElement(Calendar, {
           mode: 'host',
           baseNightlyRate: 100,
-          rateCard: { dateOverrides: rules },
+          rateCard: { dateOverrides: rules, bahtRates }, onBahtRates,
           activeScopeUnitId: scope,
           onChangeScopeUnitId: setScope,
           unitOptions: [{ id: 'room', label: 'Deluxe' }],

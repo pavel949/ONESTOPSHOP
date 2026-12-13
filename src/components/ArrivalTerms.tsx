@@ -2,22 +2,34 @@ import { useState } from 'react';
 import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
 import type { PropertyComplex, CalendarDateOverride } from '../types';
-import { rentalSnapshot } from '../domain/residenceTerms';
+import {
+  rentalSnapshot,
+  bookingNotice,
+  type StayPolicy,
+} from '../domain/residenceTerms';
 
 export function ArrivalTerms({
   property,
   date,
   unitId,
   nightly,
+  nights,
 }: {
   property: PropertyComplex;
   date: string;
   unitId?: string;
   nightly: boolean;
+  nights: number;
 }) {
   const { t } = useLanguage();
   const { formatPrice } = useCurrency();
-  const terms = rentalSnapshot(property, date, unitId);
+  const terms = rentalSnapshot(property, date, unitId, nights);
+  const notice = bookingNotice(
+    property.rateCard,
+    date,
+    unitId,
+    property.destinationId,
+  );
   const cancellation = {
     flexible: t('Гибкая', 'Flexible'),
     moderate: t('Умеренная', 'Moderate'),
@@ -44,6 +56,28 @@ export function ArrivalTerms({
       <p>
         {t('Отмена', 'Cancellation')} · {cancellation[terms.cancellation]}
       </p>
+      {terms.cancellationDetails && <p>{terms.cancellationDetails}</p>}
+      {notice.days > 0 ? (
+        <p>
+          {t('Минимальный срок до заезда в днях', 'Minimum notice in days')} ·{' '}
+          {notice.days}
+        </p>
+      ) : (
+        notice.cutoff && (
+          <p>
+            {t('Бронирование на сегодня до', 'Same-day booking before')}{' '}
+            {notice.cutoff} {t('по местному времени', 'local time')}
+          </p>
+        )
+      )}
+      {date && notice.closed && (
+        <p role="alert" className="text-rose-800">
+          {t(
+            'Приём заявок на эту дату завершён. Выберите более поздний заезд.',
+            'Booking has closed for this date. Choose a later arrival.',
+          )}
+        </p>
+      )}
       <p>
         {t('Коммунальные услуги', 'Utilities')} · {services[terms.utilities]}
       </p>
@@ -221,6 +255,161 @@ export function ArrivalEditor({
           </button>
         </div>
       ))}
+    </details>
+  );
+}
+
+export function StayPolicyEditor({
+  units,
+  rows,
+  change,
+}: {
+  units: { id?: string; name: string }[];
+  rows: StayPolicy[];
+  change: (next: StayPolicy[]) => void;
+}) {
+  const { t } = useLanguage();
+  const [scope, setScope] = useState('');
+  const options = units.map((unit, i) => ({
+    id: unit.id || 'unit_' + i,
+    name: unit.name || '#' + (i + 1),
+  }));
+  const unitId = options.find((o) => o.id === scope)?.id;
+  const row = rows.find((r) => r.unitId === unitId) ?? {};
+  const rest = rows.filter((r) => r.unitId !== unitId);
+  const update = (patch: StayPolicy) => {
+    const next = { ...row, ...patch, ...(unitId ? { unitId } : {}) };
+    const clean = Object.fromEntries(
+      Object.entries(next).filter(([, v]) => v !== undefined && v !== ''),
+    );
+    change(
+      Object.keys(clean).some((key) => key !== 'unitId')
+        ? [...rest, clean]
+        : rest,
+    );
+  };
+  const input = 'block w-full min-w-0 mt-1 rounded-xl bg-white border p-3';
+  return (
+    <details className="bg-stone-50 border rounded-xl p-4 text-sm">
+      <summary className="cursor-pointer font-semibold">
+        {t('Сроки бронирования и отмена', 'Booking deadlines and cancellation')}
+      </summary>
+      <div className="mt-3 space-y-3">
+        <label className="block">
+          {t('К чему применить', 'Apply to')}
+          <select
+            className={input}
+            value={unitId ?? ''}
+            onChange={(e) => setScope(e.target.value)}
+          >
+            <option value="">{t('Весь объект', 'Whole property')}</option>
+            {options.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p>
+          {t(
+            'Пустые поля наследуют общие настройки. Сроки считаются по местному времени объекта.',
+            'Blank fields inherit defaults. Deadlines use local property time.',
+          )}
+        </p>
+        <label className="block">
+          {t(
+            'За сколько дней до заезда принимать заявки',
+            'Minimum days before arrival',
+          )}
+          <select
+            className={input}
+            value={row.noticeDays ?? ''}
+            onChange={(e) =>
+              update({
+                noticeDays: e.target.value === '' ? undefined : +e.target.value,
+                cutoff: undefined,
+              })
+            }
+          >
+            <option value="">{t('По умолчанию', 'Default')}</option>
+            {Array.from({ length: 31 }, (_, i) => (
+              <option key={i} value={i}>
+                {i || t('В день заезда', 'Same day')}
+              </option>
+            ))}
+          </select>
+        </label>
+        {row.noticeDays === 0 && (
+          <label className="block">
+            {t(
+              'Заявки на сегодня принимаем до',
+              'Same-day requests accepted before',
+            )}
+            <input
+              type="time"
+              className={input}
+              value={row.cutoff ?? ''}
+              onChange={(e) => update({ cutoff: e.target.value })}
+            />
+          </label>
+        )}
+        {(['short', 'long'] as const).map((period) => {
+          const key =
+            period === 'short' ? 'shortCancellation' : 'longCancellation';
+          const text = period === 'short' ? 'shortTerms' : 'longTerms';
+          return (
+            <div className="border-t pt-3" key={key}>
+              <label>
+                {period === 'short'
+                  ? t('Отмена до 28 ночей', 'Cancellation under 28 nights')
+                  : t('Отмена от 28 ночей', 'Cancellation from 28 nights')}
+                <select
+                  className={input}
+                  value={row[key] ?? ''}
+                  onChange={(e) =>
+                    update({ [key]: e.target.value, [text]: '' })
+                  }
+                >
+                  <option value="">{t('По умолчанию', 'Default')}</option>
+                  <option value="flexible">{t('Гибкая', 'Flexible')}</option>
+                  <option value="moderate">{t('Умеренная', 'Moderate')}</option>
+                  <option value="strict">{t('Строгая', 'Strict')}</option>
+                  <option value="non_refundable">
+                    {t('Без возврата', 'Non-refundable')}
+                  </option>
+                </select>
+              </label>
+              {row[key] && (
+                <label>
+                  {t(
+                    'Срок отмены и сумма возврата для гостя',
+                    'Cancellation deadline and refund for guest',
+                  )}
+                  <textarea
+                    className={input}
+                    maxLength={400}
+                    value={row[text] ?? ''}
+                    onChange={(e) => update({ [text]: e.target.value })}
+                  />
+                </label>
+              )}
+            </div>
+          );
+        })}
+        <p>
+          {t(
+            'Условия увидит гость. Возвраты оформляются вручную.',
+            'Guests see these terms. Refunds are handled manually.',
+          )}
+        </p>
+        <button
+          type="button"
+          className="underline text-brand min-h-11"
+          onClick={() => change(rest)}
+        >
+          {t('Восстановить общие настройки', 'Restore defaults')}
+        </button>
+      </div>
     </details>
   );
 }

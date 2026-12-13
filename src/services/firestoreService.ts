@@ -1,4 +1,5 @@
-import {rentalSnapshot} from '../domain/residenceTerms';
+import {stayRange} from '../domain/realEstate';
+import {bookingNotice,rentalSnapshot} from '../domain/residenceTerms';
 import { profilePhone } from '../domain/profilePhone';
 import {attribution} from '../domain/attribution';
 import { isDeliveryPoint, type DeliveryPoint } from '../domain/deliveryPoint';
@@ -2655,6 +2656,7 @@ export async function bookPropertyUnitRental(params: {
   durationUnit: 'months' | 'days';
   unitRate: number;
   totalAmountOverride?: number;
+    quotedThb?: number;
   checkInDate: string;
   notes?: string;
   relatedBookingId?: string;
@@ -2699,19 +2701,21 @@ export async function bookPropertyUnitRental(params: {
   const matches=(complex.unitSummaries||[]).filter(u=>params.unitId?u.unitId===params.unitId:u.name===unitName);
   if((complex.unitSummaries?.length||params.unitId)&&matches.length!==1)throw Error('Select a unique unit');
   const bookedUnit=matches[0];
-  const rentalTerms=rentalSnapshot(complex,checkInDate,bookedUnit?.unitId);
+  if(bookingNotice(complex.rateCard,checkInDate,bookedUnit?.unitId,complex.destinationId).closed)throw Error('Booking deadline passed');
+  const rentalTerms=rentalSnapshot(complex,checkInDate,bookedUnit?.unitId,stayRange(checkInDate,safeCount,durationUnit)?.days);
   if(durationUnit==='days'&&safeCount<rentalTerms.minNights)throw Error('Below arrival minimum');
   if(rentalProblem(checkInDate,safeCount,durationUnit,bookedUnit?.unitId,bookedUnit,complex.rateCard?.dateOverrides))
     throw Error('Unit unavailable for this interval');
+  const precision=durationUnit==='days'&&(complex.rateCard?.bahtRates?.length||complex.rateCard?.dateOverrides?.some(rule=>rule.nightlyThb!=null))?100:1;
   const baseTotal =
     typeof totalAmountOverride === 'number' && totalAmountOverride > 0
-      ? Math.round(totalAmountOverride)
+      ? Math.round(totalAmountOverride*precision)/precision
       : Math.round(safeRate * safeCount);
   const safeDiscount =
     typeof promoDiscountAmount === 'number' && promoDiscountAmount > 0
-      ? Math.min(Math.round(promoDiscountAmount), Math.max(0, baseTotal - 1))
+      ? Math.min(Math.round(promoDiscountAmount*precision)/precision, Math.max(0, baseTotal - 1))
       : 0;
-  const totalAmount = Math.max(1, baseTotal - safeDiscount);
+  const totalAmount = Math.max(1, Math.round((baseTotal-safeDiscount)*precision)/precision);
   const verticalKey =
     durationUnit === 'months' || safeCount >= 28 ? 'long_term_rental' : 'short_term_rental';
   const resolved = resolveCommission({
@@ -2756,7 +2760,8 @@ export async function bookPropertyUnitRental(params: {
       status: initialStatus,
       checkInDate: clampStr(checkInDate || today, 32),
       notes: clampStr(notes, 1000),
-      rentalTerms,
+      rentalTerms: params.quotedThb && Number.isFinite(params.quotedThb) && params.quotedThb>0
+        ? {...rentalTerms,quotedThb:params.quotedThb}:rentalTerms,
       ...(bookedUnit?.unitId && isValidIdFormat(bookedUnit.unitId) ? { unitId: bookedUnit.unitId } : {}),
       ...(relatedBookingId ? { relatedBookingId: sanitizeId(relatedBookingId) } : {}),
       calendarOwnership,

@@ -1,3 +1,4 @@
+import {bookingNotice} from '../src/domain/residenceTerms';
 import { dayGroup } from './physicalCalendar';
 import { isDemoDocument } from '../src/data/seedPaths';
 import { FieldPath, type DocumentData, type Firestore, type Transaction } from 'firebase-admin/firestore';
@@ -121,7 +122,7 @@ export async function rentalQuote(db: Firestore, tx: Transaction, body: DirectIn
     'Invalid rental duration',
   );
   check(
-    Number.isSafeInteger(guests) && guests > 0 && Number.isSafeInteger(amountUsd) && amountUsd > 0,
+    Number.isSafeInteger(guests) && guests > 0 && (Number.isSafeInteger(amountUsd) || (source==='properties' && Number.isSafeInteger(Math.round(amountUsd*100)) && Math.round(amountUsd*100)/100===amountUsd)) && amountUsd > 0,
     'Invalid rental amount or guests',
   );
   check(
@@ -154,6 +155,7 @@ export async function rentalQuote(db: Firestore, tx: Transaction, body: DirectIn
   let capacity = 1;
   let unit: DocumentData | undefined;
   let key = inventoryBase(listingId);
+  let quotedThb:number|undefined;
   let expected: number;
   if (source === 'charters') {
     check(!monthly && (listing.capacity == null || guests <= listing.capacity), 'Charter unavailable');
@@ -235,6 +237,7 @@ export async function rentalQuote(db: Firestore, tx: Transaction, body: DirectIn
         guestsCount: guests,
         baseNightlyRate: rate,
         rateCard: listing.rateCard,
+        destinationId:listing.destinationId,
         unitId,
       });
       check(
@@ -244,6 +247,7 @@ export async function rentalQuote(db: Firestore, tx: Transaction, body: DirectIn
           !quote.unavailableDates.length,
         'Stay unavailable',
       );
+      quotedThb=quote.totalThb;
       expected = quote.totalUsd;
     }
   }
@@ -252,6 +256,7 @@ export async function rentalQuote(db: Firestore, tx: Transaction, body: DirectIn
   check(range && range.days <= 480 && range.end > date, 'Invalid inventory interval');
   const dates = Array.from({ length: range.days }, (_, i) => addDaysToIso(date, i));
   if (source === 'properties') {
+    check(!bookingNotice(listing.rateCard,date,unitId,listing.destinationId).closed,'Booking deadline passed');
     check(
       range.days >= minAllowedStayDays(listing.legal) && range.days >= (unit?.minRentStayDays ?? 1),
       'Stay too short',
@@ -319,6 +324,7 @@ export async function rentalQuote(db: Firestore, tx: Transaction, body: DirectIn
     calendar: group?.ref,
     lockIds,
     endDate: range.end,
+    ...(quotedThb?{quotedThb}:{}),
     durationDays: range.days,
   };
 }

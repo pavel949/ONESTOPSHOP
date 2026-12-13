@@ -1,5 +1,7 @@
+import {formatThb} from '../domain/seasonRules';
 import {useResidence} from './ResidenceLanding';
 import {ProfileFields} from './BangGuide';
+import {bookingNotice} from '../domain/residenceTerms';
 import {ArrivalTerms} from './ArrivalTerms';
 import {UnitBoard} from './UnitBoard';
 import {rentalProblem} from '../domain/rentalGuard';
@@ -115,6 +117,7 @@ interface ProjectProfilePageProps {
     durationUnit: 'months' | 'days';
     unitRate: number;
     totalAmountOverride?: number;
+    quotedThb?: number;
     checkInDate: string;
     notes?: string;
     promoDiscountAmount?: number;
@@ -532,7 +535,7 @@ export default function ProjectProfilePage({
         unavailableDates: [] as string[],
         belowMinNights: !rentalRange || rentalRange.days < legalMinimum,
         minNightsRequired: legalMinimum,
-        violatesAdvanceNotice: false,
+        violatesAdvanceNotice: bookingNotice(project.rateCard,checkInDate,selectedUnit.id,project.destinationId).closed,
         advanceNoticeDays: 0,
       };
     }
@@ -542,6 +545,7 @@ export default function ProjectProfilePage({
       guestsCount,
       baseNightlyRate: selectedUnit.pricePerNight || 0,
       rateCard: project.rateCard,
+      destinationId: project.destinationId,
       unitId: selectedUnit.id,
       propertyId: project.id,
       unitName: selectedUnit.name,
@@ -550,6 +554,7 @@ export default function ProjectProfilePage({
     });
     return {
       totalUsd: q.totalUsd,
+      totalThb:q.totalThb,
       perUnitUsd: q.avgNightlyUsd,
       subtotalUsd: q.subtotalUsd,
       discountUsd: q.losDiscountUsd,
@@ -598,11 +603,11 @@ export default function ProjectProfilePage({
       );
       return;
     }
-    if (effectiveBookingMode === 'rent_short' && bookingCalculation.violatesAdvanceNotice) {
+    if (effectiveBookingMode !== 'buy' && bookingCalculation.violatesAdvanceNotice) {
       setSubmitError(
         t(
-          `До заезда должно оставаться не менее ${bookingCalculation.advanceNoticeDays} дн.`,
-          `Requires at least ${bookingCalculation.advanceNoticeDays} day(s) advance notice.`
+          !bookingCalculation.advanceNoticeDays ? 'Приём заявок на выбранную дату завершён.' : `До заезда должно оставаться не менее ${bookingCalculation.advanceNoticeDays} дн.`,
+          !bookingCalculation.advanceNoticeDays ? 'Booking is closed for this date.' : `Requires at least ${bookingCalculation.advanceNoticeDays} day(s) advance notice.`
         )
       );
       return;
@@ -662,6 +667,7 @@ export default function ProjectProfilePage({
           durationUnit: 'days',
           unitRate: effPerNight,
           totalAmountOverride: bookingCalculation.totalUsd,
+          quotedThb: bookingCalculation.totalThb,
           checkInDate,
           notes: extraNotes,
           ...(payment.promoCode ? { promoCode: payment.promoCode } : {}),
@@ -2112,7 +2118,7 @@ export default function ProjectProfilePage({
                           {t('ноч.', 'nights')}
                         </span>
                         <span>
-                          {formatPrice(bookingCalculation.subtotalUsd)}
+                          {formatPrice(bookingCalculation.subtotalUsd,undefined,{exact:true})}
                         </span>
                       </div>
                       {bookingCalculation.discountUsd > 0 && (
@@ -2152,12 +2158,12 @@ export default function ProjectProfilePage({
                         {formatPrice(bookingCalculation.perUnitUsd)} × {durationMonths}{' '}
                         {t('мес.', 'mo')}
                       </span>
-                      <span>{formatPrice(bookingCalculation.totalUsd)}</span>
+                      <span>{currency==='THB'&&bookingCalculation.totalThb!=null?formatThb(bookingCalculation.totalThb):formatPrice(bookingCalculation.totalUsd,undefined,{exact:true})}</span>
                     </div>
                   ) : (
                     <div className="flex justify-between text-[#424950] font-mono tabular-nums">
                       <span>{t('Стоимость объекта', 'Acquisition Price')}</span>
-                      <span>{formatPrice(bookingCalculation.totalUsd)}</span>
+                      <span>{currency==='THB'&&bookingCalculation.totalThb!=null?formatThb(bookingCalculation.totalThb):formatPrice(bookingCalculation.totalUsd,undefined,{exact:true})}</span>
                     </div>
                   )}
 
@@ -2166,7 +2172,7 @@ export default function ProjectProfilePage({
                       {t('Итого', 'Estimated Total')}
                     </span>
                     <span className="font-display font-bold text-base font-mono text-brand tabular-nums">
-                      {formatPrice(bookingCalculation.totalUsd)}
+                      {currency==='THB'&&bookingCalculation.totalThb!=null?formatThb(bookingCalculation.totalThb):formatPrice(bookingCalculation.totalUsd,undefined,{exact:true})}
                     </span>
                   </div>
                 </div>
@@ -2219,7 +2225,7 @@ export default function ProjectProfilePage({
                   />
                 </div>
 
-                {effectiveBookingMode!=='buy'&&selectedUnit&&<ArrivalTerms property={project} date={checkInDate} unitId={selectedUnit.id} nightly={effectiveBookingMode==='rent_short'}/>}
+                {effectiveBookingMode!=='buy'&&selectedUnit&&<ArrivalTerms nights={rentalRange?.days??durationNights} property={project} date={checkInDate} unitId={selectedUnit.id} nightly={effectiveBookingMode==='rent_short'}/>}
                 {effectiveBookingMode !== 'buy' && (
                   <CheckoutSettlementPanel
                     tone="light"
@@ -2243,7 +2249,7 @@ export default function ProjectProfilePage({
                   disabled={
                     submitting ||
                     (effectiveBookingMode !== 'buy' && bookingCalculation.belowMinNights) ||
-                    (effectiveBookingMode === 'rent_short' &&
+                    (effectiveBookingMode !== 'buy' &&
                       (bookingCalculation.unavailableDates.length > 0 ||
                         bookingCalculation.violatesAdvanceNotice))
                   }

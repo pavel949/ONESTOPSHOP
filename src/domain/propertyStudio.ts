@@ -33,9 +33,9 @@ export function invalidStudioUnit(units: StudioUnitDraft[], nightly: boolean, mo
 }
 
 /** New units use positional identifiers until Firestore assigns permanent ones. */
-export function removeCalendarUnit(
+export function removeCalendarUnit<T extends object>(
   units: Pick<StudioUnitDraft, 'id'>[], index: number,
-  overrides: import('../types').CalendarDateOverride[],
+  overrides: (T & {unitId?:string})[],
 ) {
   const removed = units[index].id || `unit_${index}`;
   const shifted = new Map<string,string>();

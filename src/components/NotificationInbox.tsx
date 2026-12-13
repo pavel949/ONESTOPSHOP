@@ -88,7 +88,7 @@ export default function NotificationInbox({ uid, notifications, onOpen }: Props)
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold text-ink">{isRu ? n.titleRu : n.titleEn}</span>
                     {(isRu ? n.bodyRu : n.bodyEn) && (
-                      <span className="block text-xs text-ink/65 line-clamp-2">{isRu ? n.bodyRu : n.bodyEn}</span>
+                      <span className={n.kind?.startsWith("stay_")?"block text-xs text-ink/65":"block text-xs text-ink/65 line-clamp-2"}>{isRu ? n.bodyRu : n.bodyEn}</span>
                     )}
                     <span className="block text-[11px] text-ink/45 mt-0.5">{timeLabel(n.createdAt, isRu)}</span>
                   </span>
