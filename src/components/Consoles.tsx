@@ -2728,7 +2728,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             transition={{ duration: 0.16 }}
             className="bg-white border border-line p-6 rounded-xl space-y-5"
           >
-            {isAdmin && currentUid && <CommercialCRM entry={crmEntry} key={activeDestinationId+':'+currentUid} actor={currentUid}
+            {isAdmin && currentUid && <CommercialCRM entry={crmEntry} key={activeDestinationId+':'+currentUid+':'+(crmEntry ?? 'default')} actor={currentUid}
               region={activeDestinationId} ready={queueReady} ops={synced}
               rows={enquiries} bookings={journal} invoices={invoices} leads={leads} tickets={tickets}
               profile={platformOwner?uid=>{focusClient(uid);setConsoleView('customers')}:undefined}
