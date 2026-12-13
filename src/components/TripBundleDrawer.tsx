@@ -1,3 +1,4 @@
+import {charterGrossUsd} from '../domain/checkoutPrice';
 import {destinationDay} from '../domain/destinationClock';
 import {doc,getDocFromServer,writeBatch} from 'firebase/firestore';
 import {db,auth} from '../firebase';
@@ -55,7 +56,7 @@ export default function TripBundleDrawer({
   const { t } = useLanguage();
   const { formatPrice, currency } = useCurrency();
   const {
-    items,
+    items,storage,
     drawerOpen,
     setDrawerOpen,
     removeItem,
@@ -126,7 +127,7 @@ export default function TripBundleDrawer({
     const uid=auth.currentUser?.uid;
 
     setErrorMsg(null);
-    if (!ready || !permitted || submitting || items.length === 0) return;
+    if (storage==='loading'||storage==='saving'||!ready || !permitted || submitting || items.length === 0) return;
     if (!uid || !isAuthenticated) {
       onRequireAuth();
       return;
@@ -150,12 +151,27 @@ export default function TripBundleDrawer({
               'Previously invoiced items removed. Check your orders and the revised total before booking the remaining items.'));
         return;
       }
-      const valid = await Promise.all(items.map(async item=>{
+      const verified = items.map(item=>({...item}));
+      const valid = await Promise.all(items.map(async (item,index)=>{
         const p=item.payload;
+        if(p.kind==='charter'){
+          const c=p.charter;
+          const live=(await getDocFromServer(doc(db,'charters',c.id))).data();
+          if(!live)return false;
+          verified[index].payload={...p,charter:{...live,id:c.id} as typeof c};
+          return live.approvalStatus==='approved' && live.destinationId===destinationId &&
+            live.ownerId===c.ownerId && live.category===c.category && live.capacity===c.capacity &&
+            live.pricePerDay===c.pricePerDay && live.pricePerWeek===c.pricePerWeek &&
+            item.pillar===(c.category==='car'?'services':'experiences') &&
+            p.bookingDate>=destinationDay(destinationId) && charterGrossUsd(c,p.durationDays)===item.grossUsd;
+        }
         if(p.kind!=='offering') return true;
         const offer=p.offering;
         const live=(await getDocFromServer(doc(db,'catalogOfferings',offer.id))).data();
-        return live?.approvalStatus==='approved' && live.destinationId===destinationId &&
+        const group=verticals.find(v=>v.id===offer.verticalId&&v.isActive)?.group;
+        if(!live||!group||item.pillar!==(['services','mobility'].includes(group)?'services':'experiences'))return false;
+        verified[index].payload={...p,offering:{...live,id:offer.id} as typeof offer};
+        return live.approvalStatus==='approved' && live.destinationId===destinationId &&
           live.ownerId===offer.ownerId && live.verticalId===offer.verticalId &&
           live.managedByInHouseTeam===offer.managedByInHouseTeam &&
           live.priceAmount===offer.priceAmount && live.pricingUnit===offer.pricingUnit &&
@@ -181,13 +197,13 @@ export default function TripBundleDrawer({
         referenceType: 'trip_bundle_checkout',
       });
 
-      if (!allowedRef.current) {
+      if (!allowedRef.current || current.current!==items || auth.currentUser?.uid!==uid) {
         setErrorMsg(t('Условия оплаты изменились. Перед повторным оформлением проверьте заказы в профиле.', 'Payment terms changed. Check your orders in your profile.'));
         return;
       }
       const batch = writeBatch(db);
       await stageBundle(batch,uid,items,payment.discountUsd,async (index,bundleLine,itemDiscount)=>{
-        const item=items[index];
+        const item=verified[index];
         const p = item.payload;
         if (p.kind === 'stay') {
           await handlers.onBookStay({
@@ -241,7 +257,7 @@ export default function TripBundleDrawer({
           });
         } else if (p.kind === 'charter') {
           await handlers.onBookCharter({
-            charter: p.charter,
+            charter: p.charter,deliveryPoint:p.deliveryPoint,relatedBookingId:p.relatedBookingId,
             bookingDate: p.bookingDate,
             durationDays: p.durationDays,
             notes: [p.notes, `Trip Bundle (${payment.receiptNumber})`].filter(Boolean).join(' · '),
@@ -363,6 +379,8 @@ export default function TripBundleDrawer({
                       <button type="button" className="underline block min-h-11" onClick={()=>{setDrawerOpen(false);onGoToMyHub()}}>{t('Проверить заказы','Check orders')}</button>
                     </div>
                   )}
+              {storage==='error'&&<p role="alert">{t('Не удалось синхронизировать корзину. Проверьте заказы в профиле перед оформлением.','Basket sync failed. Check existing orders before checkout.')}</p>}
+              {storage==='saving'&&<p role="status">{t('Сохраняем корзину…','Saving basket…')}</p>}
               {receiptInfo ? (
                 <div className="bg-white border border-confirmed/30 rounded-2xl p-6 text-center space-y-4">
                   <CheckCircle2 className="w-10 h-10 text-confirmed mx-auto" />
@@ -560,7 +578,7 @@ export default function TripBundleDrawer({
                 </button>
                 <button
                   type="button"
-                  disabled={submitting || !permitted || !ready}
+                  disabled={submitting || storage==="loading" || storage==="saving" || !permitted || !ready}
                   onClick={() => void handleCheckoutBundle()}
                   className="px-5 py-3 rounded-xl bg-brand hover:bg-brand-hover text-white font-semibold text-xs inline-flex items-center gap-2 cursor-pointer disabled:opacity-60 shadow-sm"
                 >

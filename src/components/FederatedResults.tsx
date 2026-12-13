@@ -1,3 +1,4 @@
+import {Discover} from './Discover';
 import React from 'react';
 import { ArrowRight, BedDouble, Briefcase, LifeBuoy, Sailboat, TrendingUp } from 'lucide-react';
 import { useLanguage } from '../i18n';
@@ -45,7 +46,9 @@ export default function FederatedResults({ query, groups, totals, onOpenHit, onS
           `По запросу «${query}» ничего не нашли. Укажите другой район или название услуги. Если нужна помощь, напишите нам.`,
           `Nothing matches “${query}”. Try a district, a home type or a service — or ask the concierge.`
         )}
-      </div>
+
+          <Discover initial="homes"/>
+          </div>
     );
   }
 

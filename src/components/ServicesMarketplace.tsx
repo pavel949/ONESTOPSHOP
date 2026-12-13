@@ -1,3 +1,4 @@
+import {Discover} from './Discover';
 import {AddToTrip} from '../tripBundle';
 import {customerStays} from '../domain/customerStay81';
 import {PhuketServiceCards} from './PhuketServiceCards';
@@ -1206,7 +1207,7 @@ export default function ServicesMarketplace({
             {!localRows.length && !(destinationId==='phuket'&&selectedCategory==='flowers'&&!browse.count&&teamFilter==='all'&&billingFilter==='all'&&findCards('flowers',searchQuery).length>0) && filteredProviders.length === 0 &&
             filteredOfferings.length === 0 &&
             !(showCarsSection && scopedCars.length > 0) ? (
-              <div className="bg-white border border-dashed border-ink/[0.15] rounded-2xl p-10 text-center space-y-3">
+              <div className="bg-white border border-dashed border-ink/[0.15] rounded-2xl p-3 sm:p-8 text-center space-y-3">
                 <p className="text-sm text-ink font-medium">
                   {t(
                     `В регионе «${destinationName}» нет услуг по вашему запросу. Измените фильтры или оставьте заявку.`,
@@ -1232,6 +1233,11 @@ export default function ServicesMarketplace({
                     {t('Оставить заявку на подбор', 'Send Custom Enquiry')}
                   </button>
                 </div>
+          <Discover initial="flowers" related={[
+            ...nicheCars.filter(()=>!browse.trail.length||browse.trail[0]===carPath[0].id).map(listing=>({listing,open:()=>handleOpenCarBooking(listing)})),
+            ...nicheOffers.filter(o=>!browse.trail.length||browse.trail[0]===offeringPath(o)[0].id).map(listing=>({listing,open:()=>handleOpenOfferingBooking(listing)}))
+          ]}/>
+
               </div>
             ) : (
               filteredProviders.map((provider) => {
@@ -1705,6 +1711,7 @@ export default function ServicesMarketplace({
                       'Pay the platform. Do not pay the supplier separately.')}
                   </p>}
                   <RentalCheckout
+                    draftAction={bookingForCar && <AddToTrip pillar="services" close={()=>setBookingForCar(null)} disabled={!!(!targetDate||targetDate<today||invalidRental||closed||loading||submittingPayment||!canSubmitPlatform||tooLong||findDateRangeOverlap({bookings:userBookings,targetId:bookingForCar.id,startDate:targetDate,daysOrNights:carRentalDays}).hasConflict)} payload={{kind:"charter",charter:bookingForCar,bookingDate:targetDate,durationDays:carRentalDays,notes:fullOrderNotes,relatedBookingId:activeLink,deliveryPoint}}/>}
                     source={bookingForCar?'charters':vehicle?'mobility':undefined} item={bookingForCar??vehicle} durationUnit={unit==='monthly'?'months':'days'}
                     buyerId={profile?.userId} signedIn={isAuthenticated} onSignIn={onRequireAuth}
                     busy={submittingPayment || !!loading}

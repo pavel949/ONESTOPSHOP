@@ -100,7 +100,7 @@ export default function MarketplaceGrid({
             className="group flex sm:flex-col text-left min-w-0 rounded-2xl bg-white border border-stone-200 overflow-hidden hover:border-teal-700 focus-visible:outline-teal-700"
           >
             <img
-              className="w-[28%] min-h-20 self-stretch sm:h-auto sm:self-center shrink-0 object-cover sm:w-full sm:aspect-[2.35/1]"
+              className="w-[32%] min-h-20 self-stretch sm:h-auto sm:self-center shrink-0 object-cover sm:w-full sm:aspect-[2/1]"
               src={'/demo/' + h.photo + '.webp'}
               alt=""
             />

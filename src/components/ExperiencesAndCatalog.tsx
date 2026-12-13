@@ -1,3 +1,4 @@
+import {Discover} from './Discover';
 import {AddToTrip} from '../tripBundle';
 import { findTrips } from '../data/phuketTrips';
 import {SearchAssistance} from './SearchAssistance';
@@ -692,6 +693,38 @@ export default function ExperiencesAndCatalog({
     }
   };
 
+  function chooseCharter(ch:CharterListing){
+                      if (!isAuthenticated) {
+                        onRequireAuth();
+                        return;
+                      }
+                      setScheduledDate(dateFilter||defaultDate);
+                      setDeliveryPoint(undefined); setBookingCharter(ch);
+                      setParty(Math.max(1,guests));
+                      setDeparture('');
+                      setRouteRequest('');
+                      setCharterError(null);
+                      setPromoCode('');
+                      setCharterDays(1);
+                      setCharterSuccess(false);
+  }
+  function chooseExperience(off:CatalogOffering){
+                      if (!isAuthenticated) {
+                        onRequireAuth();
+                        return;
+                      }
+                      setBookingOffering(off);
+                      setDeliveryPoint(undefined); setPickupAddress('');
+                      setPromoCode('');
+                      setOfferingActionMode(off.verticalId==='restaurants'?'ask':'book');
+                      setTableTime('');
+                      setQuantity(off.verticalId==='restaurants'?Math.max(guests,Math.min(2,off.capacity)):off.pricingUnit === 'per_person' ? Math.max(1, guests) : 1);
+                      setScheduledDate(dateFilter||defaultDate);
+                      setNotes('');
+                      setQuestionText('');
+                      setBookError(null);
+                      setBookSuccess(false);
+  }
   return (
     <section className="space-y-4 text-ink" aria-label={t('Экскурсии, развлечения и аренда яхт', 'Curated Experiences and Charters')}>
       {browse.header(destinationName,restaurantNiche?t('Рестораны','Restaurants'):selectedVerticalId==='hub:yachts'?t('Яхты и катамараны','Yachts and catamarans'):undefined)}
@@ -890,7 +923,7 @@ export default function ExperiencesAndCatalog({
           ? t('Не удалось проверить доступность. Выберите дату заново.', 'Availability unavailable. Select the date again.')
           : t('Проверяем доступность…', 'Checking availability…')}</p>
       ) : tripCards.length===0 && !(restaurantNiche&&destinationId==='phuket'&&activeCriteria===Number(!!searchQuery.trim())&&findCards('dining',searchQuery).length>0) && filteredOfferings.length === 0 && !(showChartersSection && scopedCharters.length > 0) && (
-        <div className="bg-white border border-dashed border-ink/[0.15] rounded-2xl p-10 text-center space-y-3">
+        <div className="bg-white border border-dashed border-ink/[0.15] rounded-2xl p-3 sm:p-8 text-center space-y-3">
           <p className="text-sm font-semibold text-ink">
             {restaurantNiche&&destinationId==='phuket'?t('Бронирование через платформу пока недоступно.','On-platform booking is not available yet.'):emptyNiche?t('В этом разделе пока нет опубликованных предложений.','There are no published listings in this section yet.'):t(
               `В регионе «${destinationName}» нет предложений по вашему запросу. Попробуйте изменить фильтры.`,
@@ -904,6 +937,11 @@ export default function ExperiencesAndCatalog({
           >
             {emptyNiche?t('Все впечатления','All experiences'):t('Сбросить все фильтры', 'Clear all filters')}
           </button>
+
+          <Discover initial="dining" related={[
+            ...localYachts.filter(()=>!browse.trail.length||browse.trail[0]===fleetPath[0].id).map(listing=>({listing,open:()=>chooseCharter(listing)})),
+            ...nicheOfferings.filter(o=>!browse.trail.length||browse.trail[0]===tourPath(o)[0].id).map(listing=>({listing,open:()=>chooseExperience(listing)}))
+          ]}/>
           <SearchAssistance destinationId={destinationId} key={JSON.stringify([profile?.userId, destinationId, selectedVerticalId])} type="experience_enquiry" topic={t('Подбор впечатлений','Experience request')+' · '+destinationName}
             criteria={[activeVertical?getVerticalTitle(activeVertical):restaurantNiche?t('Рестораны','Restaurants'):selectedVerticalId==='hub:yachts'?t('Яхты','Yachts'):'',searchQuery.trim(),dateFilter,guests>0?t('Гостей','Guests')+' · '+guests:'']}
             authenticated={isAuthenticated} login={onRequireAuth} send={onCreateEnquiry}/>
@@ -1009,23 +1047,7 @@ export default function ExperiencesAndCatalog({
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      if (!isAuthenticated) {
-                        onRequireAuth();
-                        return;
-                      }
-                      setBookingOffering(off);
-                      setDeliveryPoint(undefined); setPickupAddress('');
-                      setPromoCode('');
-                      setOfferingActionMode(off.verticalId==='restaurants'?'ask':'book');
-                      setTableTime('');
-                      setQuantity(off.verticalId==='restaurants'?Math.max(guests,Math.min(2,off.capacity)):off.pricingUnit === 'per_person' ? Math.max(1, guests) : 1);
-                      setScheduledDate(dateFilter||defaultDate);
-                      setNotes('');
-                      setQuestionText('');
-                      setBookError(null);
-                      setBookSuccess(false);
-                    }}
+                    onClick={()=>chooseExperience(off)}
                     className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer shrink-0"
                   >
                     {off.verticalId==='restaurants'?t('Запросить столик','Request table'):t('Забронировать', 'Book Experience')}
@@ -1099,21 +1121,7 @@ export default function ExperiencesAndCatalog({
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      if (!isAuthenticated) {
-                        onRequireAuth();
-                        return;
-                      }
-                      setScheduledDate(dateFilter||defaultDate);
-                      setDeliveryPoint(undefined); setBookingCharter(ch);
-                      setParty(Math.max(1,guests));
-                      setDeparture('');
-                      setRouteRequest('');
-                      setCharterError(null);
-                      setPromoCode('');
-                      setCharterDays(1);
-                      setCharterSuccess(false);
-                    }}
+                    onClick={()=>chooseCharter(ch)}
                     className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer shrink-0"
                   >
                     {t('Забронировать', 'Reserve Yacht')}
@@ -1587,6 +1595,7 @@ export default function ExperiencesAndCatalog({
                   {invalidYacht&&partyValid&&<p role="status">{bookingHint}</p>}
                   <DeliveryPointPicker value={deliveryPoint} onChange={setDeliveryPoint} destinationId={destinationId}/>
                   <RentalCheckout
+                    draftAction={<AddToTrip pillar="experiences" close={()=>setBookingCharter(null)} disabled={invalidYacht||submittingCharter||bookingLoading===bookingCharter.id||findDateRangeOverlap({bookings:userBookings,targetId:bookingCharter.id,startDate:scheduledDate,daysOrNights:charterDays}).hasConflict} payload={{kind:"charter",charter:bookingCharter,bookingDate:scheduledDate,durationDays:charterDays,notes:charterNotes,relatedBookingId:activeLink,deliveryPoint}}/>}
                     source="charters" item={bookingCharter}
                     buyerId={profile?.userId} signedIn={isAuthenticated} onSignIn={onRequireAuth}
                     busy={submittingCharter || bookingLoading === bookingCharter.id}

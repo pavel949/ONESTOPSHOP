@@ -35,8 +35,8 @@ const emptyDev = (destinationId: string): Partial<DeveloperProfile> & { name: st
   foundedYear: new Date().getFullYear(),
 });
 
-const field = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900';
-const btn = 'rounded-lg px-3 py-2 text-sm font-semibold';
+const field = 'min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900';
+const btn = 'min-h-11 rounded-lg px-3 py-2 text-sm font-semibold';
 
 /** Admin workspace for the chain developer → project → deal: developers, the deal pipeline, project progress feed. */
 export default function AdminDevelopersDeals({ propertyComplexes, activeDestinationId, currentUid }: Props) {
@@ -47,6 +47,9 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
 
   const [developers, setDevelopers] = useState<DeveloperProfile[]>([]);
   const [draft, setDraft] = useState<(Partial<DeveloperProfile> & { name: string }) | null>(null);
+  const [developerQuery,queryDevelopers]=useState('');
+  const [saving,setSaving]=useState(false);
+  const visibleDevelopers=developers.filter(d=>[d.name,d.specialtyArea,d.website].join(' ').toLowerCase().includes(developerQuery.trim().toLowerCase()));
   const [draftIsNew, setDraftIsNew] = useState(true);
 
   const [deals, setDeals] = useState<Deal[]>([]);
@@ -129,13 +132,66 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
             </button>
           </div>
 
+          {draft && (
+            <div className="space-y-3 rounded-2xl border border-stone-200 bg-stone-50 p-4">
+              <h3 className="text-lg font-semibold">{draftIsNew?t('Новый застройщик','New developer'):draft.name}</h3>
+              <div className="grid gap-3 md:grid-cols-2">
+                <label className="block text-sm text-stone-700">{t('Название', 'Name')}<input className={field} autoFocus value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
+                <label className="text-sm">{t('Статус публикации','Publication status')}<select className={field} value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value as DeveloperProfile['status'] })}>
+                  <option value="draft">{t('Черновик', 'Draft')}</option>
+                  <option value="published">{t('Опубликован', 'Published')}</option>
+                </select></label>
+                <label className="block text-sm text-stone-700">{t('Специализация / район', 'Specialty area')}<input className={field} value={draft.specialtyArea || ''} onChange={(e) => setDraft({ ...draft, specialtyArea: e.target.value })} /></label>
+                <label className="block text-sm text-stone-700">{t('Форма владения', 'Ownership focus')}<input className={field} value={draft.ownershipFocus || ''} onChange={(e) => setDraft({ ...draft, ownershipFocus: e.target.value })} /></label>
+                <label className="block text-sm text-stone-700">{t('Год основания', 'Founded')}<input className={field} type="number" value={draft.foundedYear ?? ''} onChange={(e) => setDraft({ ...draft, foundedYear: Number(e.target.value) })} /></label>
+                <label className="block text-sm text-stone-700">{t('Гарантия, лет', 'Warranty, years')}<input className={field} type="number" value={draft.warrantyYears ?? ''} onChange={(e) => setDraft({ ...draft, warrantyYears: Number(e.target.value) })} /></label>
+                <label className="block text-sm text-stone-700">{t('Сдано проектов', 'Completed projects')}<input className={field} type="number" value={draft.completedProjectsCount ?? ''} onChange={(e) => setDraft({ ...draft, completedProjectsCount: Number(e.target.value) })} /></label>
+                <label className="block text-sm text-stone-700">{t('Строится сейчас', 'Active projects')}<input className={field} type="number" value={draft.activeProjectsCount ?? ''} onChange={(e) => setDraft({ ...draft, activeProjectsCount: Number(e.target.value) })} /></label>
+                <label className="block text-sm text-stone-700">WhatsApp<input className={field} value={draft.whatsapp || ''} onChange={(e) => setDraft({ ...draft, whatsapp: e.target.value })} /></label>
+                <label className="block text-sm text-stone-700">{t('Сайт', 'Website')}<input className={field} value={draft.website || ''} onChange={(e) => setDraft({ ...draft, website: e.target.value })} /></label>
+              </div>
+                <label className="block text-sm text-stone-700">{t('Опыт и репутация (RU)', 'Track record (RU)')}<textarea className={field} rows={2} value={draft.trackRecordSummaryRu || ''} onChange={(e) => setDraft({ ...draft, trackRecordSummaryRu: e.target.value })} /></label>
+                <label className="block text-sm text-stone-700">{t('Опыт и репутация (EN)', 'Track record (EN)')}<textarea className={field} rows={2} value={draft.trackRecordSummary || ''} onChange={(e) => setDraft({ ...draft, trackRecordSummary: e.target.value })} /></label>
+              <div className="flex gap-2 bg-stone-50 py-2">
+                <button
+                  type="button"
+                  className={`${btn} bg-teal-800 text-white`}
+                  disabled={saving||!draft.name.trim()}
+                  onClick={() =>
+                    guard(async () => {
+                      setSaving(true);
+                      try{
+                      const id = draft.id || 'dev_'+crypto.randomUUID();
+                      await saveDeveloper({ ...draft, id, destinationId: draft.destinationId || activeDestinationId }, draftIsNew);
+                      setDraft(null);
+                      queryDevelopers('');
+                      await loadDevelopers();
+                      }finally{setSaving(false)}
+                    })
+                  }
+                >
+                  {t('Сохранить', 'Save')}
+                </button>
+                <button type="button" className={`${btn} bg-slate-100`} disabled={saving} onClick={() => setDraft(null)}>
+                  {t('Отмена', 'Cancel')}
+                </button>
+              </div>
+              <p className="text-xs text-slate-500">
+                {t(
+                  'Чтобы привязать проект к застройщику, укажите его в студии проекта (поле «Застройщик»).',
+                  'To link a project to a developer, pick the developer in the project studio.'
+                )}
+          {developers.length>1&&<label className="block text-sm">{t('Поиск по названию, району или сайту','Search name, area or website')}
+            <input type="search" className={field} value={developerQuery} onChange={e=>queryDevelopers(e.target.value)}/>
+            <span role="status">{t('Найдено','Found')} · {visibleDevelopers.length}</span>
+          </label>}
           {developers.length === 0 && <p className="text-sm text-slate-500">{t('Пока нет профилей застройщиков.', 'No developers stored yet.')}</p>}
           <div className="grid gap-3 md:grid-cols-2">
-            {developers.map((d) => {
+            {visibleDevelopers.map((d) => {
               const linked = projects.filter((p) => (p.newDevelopmentSpecs?.developerId || p.developerId) === d.id).length;
               return (
                 <div key={d.id} className="rounded-xl border border-slate-200 bg-white p-4">
-                  <div className="flex items-start justify-between gap-2">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <p className="font-semibold">{d.name}</p>
                       <p className="text-xs text-slate-500">
@@ -159,7 +215,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
                         className={`${btn} bg-red-50 text-red-700`}
                         disabled={linked > 0}
                         title={linked > 0 ? t('Сначала удалите связи с проектами', 'Unlink projects first') : ''}
-                        onClick={() => guard(async () => { await deleteDeveloper(d.id); await loadDevelopers(); })}
+                        onClick={() => {if(window.confirm(t('Удалить профиль «'+d.name+'»?', 'Delete '+d.name+'?')))void guard(async () => { await deleteDeveloper(d.id); await loadDevelopers(); });}}
                       >
                         ×
                       </button>
@@ -170,50 +226,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
             })}
           </div>
 
-          {draft && (
-            <div className="space-y-3 rounded-xl border border-slate-300 bg-slate-50 p-4">
-              <div className="grid gap-3 md:grid-cols-2">
-                <input className={field} placeholder={t('Название', 'Name')} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-                <select className={field} value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value as DeveloperProfile['status'] })}>
-                  <option value="draft">{t('Черновик', 'Draft')}</option>
-                  <option value="published">{t('Опубликован', 'Published')}</option>
-                </select>
-                <input className={field} placeholder={t('Специализация / район', 'Specialty area')} value={draft.specialtyArea || ''} onChange={(e) => setDraft({ ...draft, specialtyArea: e.target.value })} />
-                <input className={field} placeholder={t('Форма владения', 'Ownership focus')} value={draft.ownershipFocus || ''} onChange={(e) => setDraft({ ...draft, ownershipFocus: e.target.value })} />
-                <input className={field} type="number" placeholder={t('Год основания', 'Founded')} value={draft.foundedYear ?? ''} onChange={(e) => setDraft({ ...draft, foundedYear: Number(e.target.value) })} />
-                <input className={field} type="number" placeholder={t('Гарантия, лет', 'Warranty, years')} value={draft.warrantyYears ?? ''} onChange={(e) => setDraft({ ...draft, warrantyYears: Number(e.target.value) })} />
-                <input className={field} type="number" placeholder={t('Сдано проектов', 'Completed projects')} value={draft.completedProjectsCount ?? ''} onChange={(e) => setDraft({ ...draft, completedProjectsCount: Number(e.target.value) })} />
-                <input className={field} type="number" placeholder={t('Строится сейчас', 'Active projects')} value={draft.activeProjectsCount ?? ''} onChange={(e) => setDraft({ ...draft, activeProjectsCount: Number(e.target.value) })} />
-                <input className={field} placeholder="WhatsApp" value={draft.whatsapp || ''} onChange={(e) => setDraft({ ...draft, whatsapp: e.target.value })} />
-                <input className={field} placeholder={t('Сайт', 'Website')} value={draft.website || ''} onChange={(e) => setDraft({ ...draft, website: e.target.value })} />
-              </div>
-              <textarea className={field} rows={2} placeholder={t('Опыт и репутация (RU)', 'Track record (RU)')} value={draft.trackRecordSummaryRu || ''} onChange={(e) => setDraft({ ...draft, trackRecordSummaryRu: e.target.value })} />
-              <textarea className={field} rows={2} placeholder={t('Опыт и репутация (EN)', 'Track record (EN)')} value={draft.trackRecordSummary || ''} onChange={(e) => setDraft({ ...draft, trackRecordSummary: e.target.value })} />
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  className={`${btn} bg-emerald-600 text-white`}
-                  disabled={!draft.name.trim()}
-                  onClick={() =>
-                    guard(async () => {
-                      const id = draft.id || `dev_${draft.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 40) || Date.now()}`;
-                      await saveDeveloper({ ...draft, id, destinationId: draft.destinationId || activeDestinationId }, draftIsNew);
-                      setDraft(null);
-                      await loadDevelopers();
-                    })
-                  }
-                >
-                  {t('Сохранить', 'Save')}
-                </button>
-                <button type="button" className={`${btn} bg-slate-100`} onClick={() => setDraft(null)}>
-                  {t('Отмена', 'Cancel')}
-                </button>
-              </div>
-              <p className="text-xs text-slate-500">
-                {t(
-                  'Чтобы привязать проект к застройщику, укажите его в студии проекта (поле «Застройщик»).',
-                  'To link a project to a developer, pick the developer in the project studio.'
-                )}
+
               </p>
             </div>
           )}

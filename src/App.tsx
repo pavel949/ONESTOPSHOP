@@ -222,6 +222,7 @@ import { useCurrency } from './currency';
 import NotificationInbox from './components/NotificationInbox';
 import { subscribeUserOps, type AppNotification } from './services/realtime';
 import type { SearchSources } from './utils/federatedSearch';
+import {Discover,BrowseContext,Suggestions} from './components/Discover';
 import MarketplaceGrid,{NicheLinks} from './components/MarketplaceGrid';
 import {hubs,marketParams,marketPath,marketPageKey,marketRoute,parentHub,niches,type Hub,type Niche} from './domain/marketHubs';
 import SettlementBanner from './components/SettlementBanner';
@@ -2774,7 +2775,7 @@ function AppContent() {
             const link = guideLinks[id];
             return link && market.projects.some(p=>p.id===link.propertyId) ? link : undefined;
           },
-          openProject: pid => {setActiveTab('stays');setRealEstateView('projects');setActiveProjectId(pid);window.scrollTo(0,0);}}}><ShelfProvider><main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 py-3 md:py-9 w-full">
+          openProject: pid => {setActiveTab('stays');setRealEstateView('projects');setActiveProjectId(pid);window.scrollTo(0,0);}}}><ShelfProvider><BrowseContext.Provider value={{region:activeDestinationId,open:openMarket}}><main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 py-3 md:py-9 w-full">
           {shelf.warning && (activeTab==="crm-profile" || activeTab==="stays") && <p role="alert">{t("Не удалось сохранить избранное. Проверьте подключение и обновите страницу.","Could not save favorites. Check your connection and reload.")}</p>}
           {activeDestinationId==='phuket' && reading &&
             <Suspense fallback={<p>Загружаем гиды…</p>}>
@@ -2943,6 +2944,9 @@ function AppContent() {
                       />
 
                       <MarketplaceGrid open={openMarket} concierge={()=>openSituation('all')}/>
+                      <Suggestions items={shelf.items} services={market.services} tours={market.tours}
+                        search={(marketMode,query)=>routeHeroSearch({marketMode,query,checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()})}/>
+                      {activeDestinationId==='phuket'&&<Discover home initial={shelf.items.experiences.length?'dining':shelf.items.services.length?'flowers':'homes'}/>}
                       {catalogNotice}
                       {activeDestinationId==='phuket' && <DestinationDiscovery
                         projects={market.projects}
@@ -3425,7 +3429,7 @@ function AppContent() {
             )}
           </div>
           {!demo&&(activeTab==='services'||activeTab==='experiences')&&<a className="block w-fit my-4 text-sm text-teal-900 underline py-3" href={'?tab='+activeTab+'&lang='+lang+'&demo=1'}>{t('Посмотреть демокаталог','Explore demo catalog')}</a>}
-        </main></ShelfProvider></GuideContact.Provider></AccountShelf.Provider>
+        </main></BrowseContext.Provider></ShelfProvider></GuideContact.Provider></AccountShelf.Provider>
 
         {activeTab==='home' && !reading && !bundleDrawerOpen && !bundleStarted && (
           <div className="sm:hidden h-[calc(68px+env(safe-area-inset-bottom))]">

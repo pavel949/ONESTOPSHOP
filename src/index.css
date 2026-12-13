@@ -293,3 +293,11 @@
   .listing-studio > div.px-6 { padding-inline:14px }
   .trip-drawer > div:first-child { padding-inline:16px }
 }
+
+@media (hover: hover) {
+  [data-offer-card]:hover {
+    border-color: #8ebdb6;
+    box-shadow: 0 6px 22px rgb(7 70 63 / 9%);
+  }
+}
+[data-discover] button:focus-visible { outline: 3px solid #08776f; outline-offset: 2px; }

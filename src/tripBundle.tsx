@@ -1,4 +1,6 @@
-import {auth} from './firebase';
+import {charterGrossUsd} from './domain/checkoutPrice';
+import {doc,getDocFromServer,setDoc,serverTimestamp,deleteDoc} from 'firebase/firestore';
+import {db,auth} from './firebase';
 import {useLanguage} from './i18n';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
@@ -44,6 +46,8 @@ export type TripBundlePayload =
   | {
       kind: 'charter';
       charter: CharterListing;
+    deliveryPoint?: import('./domain/deliveryPoint').DeliveryPoint;
+    relatedBookingId?: string;
       bookingDate: string;
       durationDays: number;
       notes?: string;
@@ -120,6 +124,8 @@ export interface TripBundleDispatchHandlers {
   }) => Promise<void>;
   onBookCharter: (params: {
     charter: CharterListing;
+    deliveryPoint?: import('./domain/deliveryPoint').DeliveryPoint;
+    relatedBookingId?: string;
     bookingDate: string;
     durationDays: number;
     notes?: string;
@@ -149,6 +155,7 @@ export interface TripBundleDispatchHandlers {
 }
 
 interface TripBundleContextValue {
+  storage:'loading'|'ready'|'error'|'saving';
   items: TripBundleItem[];
   drawerOpen: boolean;
   setDrawerOpen: React.Dispatch<React.SetStateAction<boolean>>;
@@ -170,18 +177,44 @@ export const TripBundleProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [justAddedTitle, setJustAddedTitle] = useState<string | null>(null);
 
-  // Never restore addresses or order notes from a shared browser profile.
-  useEffect(() => {
+  const [storage,status]=useState<TripBundleContextValue['storage']>('loading');
+  const [scope,setScope]=useState('');
+  const restored=React.useRef<TripBundleItem[]>([]);
+  useEffect(()=>{
     try { localStorage.removeItem(STORAGE_KEY); } catch {}
-    let uid = auth.currentUser?.uid;
-    return auth.onAuthStateChanged(user => {
-      if (user?.uid === uid) return;
-      uid = user?.uid;
+    let current=true;
+    const stop=auth.onAuthStateChanged(async user=>{
+      setScope('');
       setItems([]);
       setDrawerOpen(false);
       setJustAddedTitle(null);
+      status('loading');
+      if(!user?.emailVerified){status('ready');return;}
+      const uid=user.uid;
+      try {
+        const snapshot=await getDocFromServer(doc(db,'users',uid,'cart','current'));
+        if(!current || auth.currentUser?.uid!==uid)return;
+        const lines=snapshot.data()?.lines ?? [];
+        if(!Array.isArray(lines)||lines.length>10||!lines.every(validDraft))throw Error('Invalid draft');
+        restored.current=lines;
+        setItems(lines);
+        setScope(uid);
+        status('ready');
+      }catch{
+        if(current && auth.currentUser?.uid===uid)status('error');
+      }
     });
-  }, []);
+    return ()=>{current=false;stop()};
+  },[]);
+  useEffect(()=>{
+    if(!scope || scope!==auth.currentUser?.uid || restored.current===items)return;
+    const ref=doc(db,'users',scope,'cart','current');
+    let current=true;
+    status('saving');
+    const write=items.length?setDoc(ref,{lines:JSON.parse(JSON.stringify(items)),updatedAt:serverTimestamp()}):deleteDoc(ref);
+    write.then(()=>{if(current)status('ready')},()=>{if(current)status('error')});
+    return ()=>{current=false};
+  },[items,scope]);
 
   const addItem = useCallback(
     (item: Omit<TripBundleItem, 'id'>, openDrawerAfterAdd = false) => {
@@ -222,6 +255,7 @@ export const TripBundleProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const value = useMemo<TripBundleContextValue>(
     () => ({
+      storage,
       items,
       drawerOpen,
       setDrawerOpen,
@@ -234,6 +268,7 @@ export const TripBundleProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       justAddedTitle,
     }),
     [
+      storage,
       items,
       drawerOpen,
       addItem,
@@ -257,27 +292,42 @@ export function useTripBundle(): TripBundleContextValue {
   return ctx;
 }
 
+function validDraft(row:TripBundleItem){
+  const p=row?.payload;
+  if(!p || !/^tb_\d+_[a-z0-9]+$/.test(row.id) || typeof row.title!=='string' ||
+    typeof row.dateLabel!=='string' || !Number.isSafeInteger(row.grossUsd) || row.grossUsd<1)return false;
+  if(p.kind!=='offering'&&p.kind!=='charter')return false;
+  const source=p.kind==='offering'?p.offering:p.charter;
+  const qty=p.kind==='offering'?p.participants:p.durationDays;
+  return typeof source?.id==='string' && !source.id.includes('/') && source.destinationId===row.destinationId &&
+    typeof p.bookingDate==='string' && /^\d{4}-\d{2}-\d{2}$/.test(p.bookingDate) &&
+    Number.isInteger(qty) && qty>0 && qty<=60;
+}
+
 function sameOffer(item:TripBundleItem, next:TripBundlePayload) {
   const p=item.payload;
+  if(p.kind==='charter'&&next.kind==='charter')return p.charter.id===next.charter.id && p.bookingDate===next.bookingDate;
   return p.kind==='offering' && next.kind==='offering' &&
     p.offering.id===next.offering.id && p.bookingDate===next.bookingDate;
 }
 
 export function AddToTrip({pillar,payload,disabled,close}:{
   pillar:'services'|'experiences';
-  payload:Extract<TripBundlePayload,{kind:'offering'}>;
+  payload:Extract<TripBundlePayload,{kind:'offering'|'charter'}>;
   disabled:boolean;
   close:()=>void;
 }) {
   const cart=useContext(TripBundleContext);
   const {lang,t}=useLanguage();
-  const {offering:o,bookingDate,participants}=payload;
-  const grossUsd=Math.round(o.priceAmount*participants);
-  if(!cart || !auth.currentUser || !Number.isSafeInteger(grossUsd) || grossUsd<1) return null;
+  const {bookingDate}=payload;
+  const o=payload.kind==='offering'?payload.offering:payload.charter;
+  const participants=payload.kind==='offering'?payload.participants:payload.durationDays;
+  const grossUsd=payload.kind==='charter'?charterGrossUsd(payload.charter,participants):Math.round(payload.offering.priceAmount*participants);
+  if(!cart || !auth.currentUser?.emailVerified || !Number.isSafeInteger(grossUsd) || grossUsd<1) return null;
   const exists=cart.items.some(row=>sameOffer(row,payload));
   const review=exists || cart.items.length>=10 || cart.items.some(i=>i.destinationId!==o.destinationId);
   return <button type="button" className="w-full min-h-12 rounded-xl border border-teal-800 text-teal-900 font-semibold disabled:opacity-50"
-    disabled={disabled}
+    disabled={disabled||cart.storage==='loading'}
     onClick={()=>{
       if(review) cart.setDrawerOpen(true);
       else cart.addItem({pillar,payload,grossUsd,dateLabel:bookingDate,destinationId:o.destinationId,

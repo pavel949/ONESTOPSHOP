@@ -20,6 +20,7 @@ type Props = {
   deliveryPoint?: import('../domain/deliveryPoint').DeliveryPoint;
   invalid?: boolean;
   busy: boolean;
+  draftAction?: React.ReactNode;
   children?: React.ReactNode;
 };
 
@@ -91,7 +92,12 @@ function RecipientChoice(props: Props & Required<Pick<Props, 'source'>> & {item:
   if (receipt) return <p role="status" className="break-all rounded-xl bg-teal-50 p-4 text-teal-950">
     {t('Заявка отправлена поставщику. Следить за её статусом можно в профиле. Номер заявки', 'Request registered. Check your profile for acceptance. Order')} {receipt.id}<br />{receipt.date} · {receipt.amount} USD
   </p>;
-  if (!platform && !supplier) return <p role="status">{t('Оплата пока недоступна.', 'Payment unavailable right now.')}</p>;
+  // Saving a selection does not reserve inventory or authorize a payment.
+  const draft = mode && (mode !== 'supplier' || internal) && !direct && props.draftAction;
+  if (!platform && !supplier) return <>
+    {draft}
+    <p role="status">{t('Оплата пока недоступна.','Payment unavailable right now.')} {draft && t('Корзина не резервирует даты.', 'Dates are not reserved by adding to the basket.')}</p>
+  </>;
   return <>
     <div className="flex flex-wrap gap-1 rounded-2xl bg-mist p-1 text-sm font-medium">
       {platform && <button type="button" aria-pressed={!direct} disabled={busy || !supplier}
@@ -101,6 +107,7 @@ function RecipientChoice(props: Props & Required<Pick<Props, 'source'>> & {item:
         className="flex-1 rounded-xl border border-transparent p-3 text-muted aria-pressed:border-line aria-pressed:bg-white aria-pressed:text-brand aria-pressed:font-bold"
         onClick={() => setChooseSupplier(true)}>{t('Оплата поставщику', 'Pay the supplier')}</button>}
     </div>
+    {draft}
     {direct ? <div className="space-y-3 rounded-xl bg-teal-50 p-4 text-sm text-teal-950">
       <strong>{t('Промокоды не действуют', 'No promo codes')} · {invalid ? '—' : amountUsd} USD</strong>
       {rails.demo && <p>{t('Тестовый режим. Не переводите деньги.', 'Demo mode. Do not send money.')}</p>}

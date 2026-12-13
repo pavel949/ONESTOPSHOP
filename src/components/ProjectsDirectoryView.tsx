@@ -1,3 +1,4 @@
+import {Discover} from './Discover';
 import {findCards, homes} from '../data/bangGuide';
 import {BangGuide, GuideContact} from './BangGuide';
 import React, { useMemo, useState } from 'react';
@@ -607,7 +608,7 @@ export default function ProjectsDirectoryView({
         <BangGuide destinationId={destinationId} section="homes" query={query} district={districtFilter} kind={classFilter}/>}
       {/* Empty State */}
       {filteredProjects.length === 0 ? directoryRows.length ? null : (
-        <div className="bg-white border border-dashed border-ink/[0.15] rounded-2xl p-12 text-center space-y-3">
+        <div className="bg-white border border-dashed border-ink/[0.15] rounded-2xl p-3 sm:p-8 text-center space-y-3">
           <Building2 className="w-8 h-8 text-[#8A929A] mx-auto" />
           <p className="text-sm font-medium text-ink">
             {t(
@@ -622,6 +623,8 @@ export default function ProjectsDirectoryView({
           >
             {t('Показать все проекты', 'Show All Projects')}
           </button>
+          <Discover initial="homes"/>
+
         </div>
       ) : layoutMode === 'split' ? (
         /* Split Map + List View */

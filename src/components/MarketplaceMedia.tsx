@@ -22,8 +22,8 @@ export default function MarketplaceMedia({ kind, listing }: Props) {
         referrerPolicy="no-referrer"
         onError={() => setFailed(src)}
         className={kind === 'service'
-          ? 'w-full aspect-[16/9] max-h-56 rounded-xl object-cover'
-          : 'w-full aspect-[4/3] rounded-t-2xl object-cover'}
+          ? 'w-full aspect-[3/2] max-h-72 rounded-xl object-cover'
+          : 'w-full aspect-[3/2] rounded-t-2xl object-cover'}
       />
     );
   }

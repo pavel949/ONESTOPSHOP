@@ -2055,6 +2055,15 @@ service cloud.firestore {
     }
 
     // 5. Users & Split Private PII Collections
+    // Private draft only. Orders and invoices are validated independently.
+    match /users/{userId}/cart/current {
+      allow get, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && incoming().keys().hasOnly(['lines','updatedAt'])
+        && incoming().updatedAt == request.time
+        && incoming().lines is list && incoming().lines.size() <= 10;
+    }
+
     match /users/{userId}/favorites/{region} {
       allow get: if isOwner(userId);
       allow create, update: if isOwner(userId) && isValidId(region)

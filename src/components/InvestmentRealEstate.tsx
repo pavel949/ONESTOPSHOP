@@ -1,3 +1,4 @@
+import {Discover} from './Discover';
 import { SearchAssistance } from './SearchAssistance';
 import { inventoryCount } from '../domain/projectInventory';
 import {findCards,homes} from '../data/bangGuide';
@@ -721,7 +722,7 @@ export default function InvestmentRealEstate({
 
           {showDirectory&&<BangGuide destinationId={destinationId} section="homes" query={searchIdOrTitle}/>}
           {displayedProperties.length === 0 ? directoryCount ? null : (
-            <div className="bg-white border border-line rounded-2xl p-10 text-center space-y-3">
+            <div className="bg-white border border-line rounded-2xl p-3 sm:p-8 text-center space-y-3">
               <p className="text-sm font-semibold text-ink">
                 {t(
                   'Ничего не найдено. Попробуйте снять часть фильтров.',
@@ -741,7 +742,9 @@ export default function InvestmentRealEstate({
               >
                 {t('Сбросить фильтры', 'Reset Filters')}
               </button>
-              <SearchAssistance destinationId={destinationId} key={JSON.stringify([destinationId,activeSection,isAuthenticated])}
+
+          <Discover initial="homes"/>
+          <SearchAssistance destinationId={destinationId} key={JSON.stringify([destinationId,activeSection,isAuthenticated])}
                 type="purchase_inquiry" topic={t('Подбор недвижимости для покупки','Home purchase')+' · '+destinationName}
                 criteria={[activeSection === 'new_builds' ? t('Новостройки','New developments') :
                   activeSection === 'resale' ? t('Вторичное жильё','Resale') : '',

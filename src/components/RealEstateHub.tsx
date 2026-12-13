@@ -1,3 +1,4 @@
+import {Discover} from './Discover';
 import {SearchAssistance} from './SearchAssistance';
 import ProjectInteractiveMap from './ProjectInteractiveMap';
 import {useRentalInventory} from './useRentalInventory';
@@ -1412,10 +1413,10 @@ export default function RealEstateHub({
           <button type="button" aria-pressed={minBedrooms>=2} onClick={()=>setMinBedrooms(minBedrooms>=2?0:2)}
             className="min-h-11 rounded-full px-3 border border-[#E2E8E5] aria-pressed:bg-[#075E59] aria-pressed:text-white">{t('2+ спальни','2+ beds')}</button>
           {mapped.length>0 && <button type="button" aria-pressed={split} onClick={()=>setMapVisible(!split)}
-            className="ml-auto inline-flex gap-1 items-center min-h-11 text-[#075E59]"><MapPin size={16}/>{split?t('Скрыть карту','Hide map'):t('На карте','Map')}</button>}
+            className="ml-auto inline-flex gap-1 items-center min-h-11 text-[#075E59]"><MapPin size={16}/>{split?t('Скрыть карту','Hide map'):t('На карте','Map')+' · '+mapped.length}</button>}
         </div>
         <div id="stay-criteria" hidden={!editingStay}>
-          <div className="grid gap-3 p-3 text-xs sm:grid-cols-3">
+          <div className="grid gap-2 p-2 text-xs sm:grid-cols-3">
             <label>
               {t('Заезд', 'Check-in')}
               <input className="block w-full min-w-0 rounded-lg border p-2" type="date" value={checkInDate}
@@ -1634,7 +1635,7 @@ export default function RealEstateHub({
 
       {/* Unified Warm Resort Listing Grid */}
       {filteredItems.length === 0 ? (
-        <div className="bg-white border border-dashed border-ink/[0.16] rounded-2xl p-12 text-center space-y-3">
+        <div className="bg-white border border-dashed border-ink/[0.16] rounded-2xl p-3 sm:p-8 text-center space-y-3">
           <Building2 className="w-8 h-8 text-[#8A929A] mx-auto" strokeWidth={1.5} />
           <p className="text-sm font-semibold text-ink">
             {t(
@@ -1649,6 +1650,8 @@ export default function RealEstateHub({
           >
             {t('Показать все объекты', 'Show All Listings')}
           </button>
+
+          <Discover initial="homes"/>
           <SearchAssistance destinationId={destinationId} key={JSON.stringify([profile?.userId, destinationId, marketMode])} type={marketMode==='buy'?'purchase_inquiry':'booking_inquiry'} topic={t('Подбор жилья','Home search')+' · '+destinationName}
             criteria={[marketMode==='buy'?t('Покупка','Buy'):marketMode==='rent_short'?t('Краткосрочная аренда','Short stay'):marketMode==='rent_long'?t('Долгосрочная аренда','Long stay'):'',searchArea.trim(),minBedrooms?t('Спален от','Min bedrooms')+' '+minBedrooms:'',marketMode==='buy'?'':checkInDate+' — '+checkOutDate,marketMode==='buy'?'':t('Гостей','Guests')+' · '+guestsCount]}
             authenticated={isAuthenticated} login={onRequireAuth} send={onCreateEnquiry}/>
@@ -1665,7 +1668,7 @@ export default function RealEstateHub({
                 return p.title;
               }}
               selectedProjectId={pin} onSelectProject={setPin}
-              heightClassName="h-[350px] lg:h-[min(640px,68vh)]"
+              heightClassName="h-[min(440px,60vh)] lg:h-[min(720px,72vh)]"
               onOpenProject={id=>{const project=mapped.find(p=>p.id===id);if(project)void openComplexPdp(project)}}/>
             <p className="text-xs text-[#596966] py-2">{t('С координатами','With coordinates')} · {mapped.length} / {filteredItems.length}</p>
           </aside>}
@@ -2109,7 +2112,7 @@ export default function RealEstateHub({
                 <div className="p-6 space-y-8">
                   {/* 5-Photo Bento Gallery Mosaic */}
                   <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5 rounded-2xl overflow-hidden">
-                    <div className={'md:row-span-2 aspect-[4/3] md:aspect-auto md:h-[340px] bg-[#F7F8F6] relative '+(pdpGallery.length<2?'md:col-span-4':'md:col-span-2')}>
+                    <div className={'md:row-span-2 aspect-[4/3] md:aspect-auto md:h-[420px] bg-[#F7F8F6] relative '+(pdpGallery.length<2?'md:col-span-4':'md:col-span-2')}>
                       <PropertyMedia
                         id={activeComplex?.id || activeStay?.id || 'prop'}
                         photos={pdpGallery.slice(activeHeroIdx,activeHeroIdx+1)}
@@ -2129,7 +2132,7 @@ export default function RealEstateHub({
                         key={`${imgSrc}_${idx}`}
                         type="button"
                         onClick={() => setActiveHeroIdx(idx)}
-                        className={'hidden md:block overflow-hidden relative group cursor-pointer '+(pdpGallery.length===2?'md:col-span-2 md:row-span-2 h-[340px]':pdpGallery.length===3?'md:col-span-2 h-[165px]':'h-[165px]')}
+                        className={'hidden md:block overflow-hidden relative group cursor-pointer '+(pdpGallery.length===2?'md:col-span-2 md:row-span-2 h-[420px]':pdpGallery.length===3?'md:col-span-2 h-[205px]':'h-[205px]')}
                       >
                         <PropertyMedia
                           id={activeComplex?.id || activeStay?.id || 'prop'}
