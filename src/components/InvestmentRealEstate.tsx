@@ -800,19 +800,28 @@ export default function InvestmentRealEstate({
               </span>
               <input
                 type="text"
+                aria-label={t('Поиск недвижимости', 'Search properties')}
                 value={searchIdOrTitle}
                 onChange={(e) => setSearchIdOrTitle(e.target.value)}
                 placeholder={t(
                   'Номер, название или застройщик',
                   'Search by Property ID, name, developer...'
                 )}
-                className="px-3 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-xs text-[#14171A] placeholder-[#8A929A] focus:outline-none focus:border-[#0F4C4C] min-w-[220px]"
+                className="px-3 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-xs text-[#14171A] placeholder-[#8A929A] focus:outline-none focus:border-[#0F4C4C] min-h-11 min-w-[220px]"
               />
             </div>
-            <div className="flex flex-wrap gap-1 bg-[#F2EFE9] p-1 rounded-xl border border-[#14171A]/[0.08]">
+            <select className="md:hidden min-h-11 rounded-xl border px-3 text-sm w-full"
+              aria-label={t('Район', 'District')} value={effectiveSelectedArea}
+              onChange={event => setSelectedArea(event.target.value)}>
+              {areaOptions.map(area => (
+                <option key={area} value={area}>{area === 'All' ? t('Все районы', 'All districts') : area}</option>
+              ))}
+            </select>
+            <div className="hidden md:flex flex-wrap gap-1 bg-[#F2EFE9] p-1 rounded-xl border border-[#14171A]/[0.08]">
               {areaOptions.map((area) => (
                 <button
                   key={area}
+                  aria-pressed={effectiveSelectedArea === area}
                   type="button"
                   onClick={() => setSelectedArea(area)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${

@@ -1,3 +1,4 @@
+import { useListingClosed } from '../services/useListingClosed';
 import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import type { DirectInput } from '../domain/direct';
@@ -30,6 +31,7 @@ export function DirectServiceOrderForm({ selection, buyerId, demo, onClose, onGo
   const lock = useRef(false);
   const retry = useRef<{ key: string; id: string } | null>(null);
   const [date, setDate] = useState('');
+  const closed = useListingClosed(listingId, date);
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -52,7 +54,7 @@ export function DirectServiceOrderForm({ selection, buyerId, demo, onClose, onGo
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (lock.current || order) return;
+    if (closed || lock.current || order) return;
     if (!date || date < todayUtc() || !valid) {
       setError(t('Проверьте дату и стоимость.', 'Check the date and price.'));
       return;
@@ -163,6 +165,7 @@ export function DirectServiceOrderForm({ selection, buyerId, demo, onClose, onGo
               )}
             </p>
             <label className="block">
+              {closed && <span role="alert" className="block text-red-700">{t('Дата недоступна. Выберите другую.', 'Date unavailable. Choose another date.')}</span>}
               {t('Дата услуги', 'Service date')}
               <input
                 required
@@ -204,7 +207,7 @@ export function DirectServiceOrderForm({ selection, buyerId, demo, onClose, onGo
             )}
             <button
               type="submit"
-              disabled={busy || !date || !valid}
+              disabled={closed || busy || !date || !valid}
               className="w-full rounded-xl bg-[#0F4C4C] p-3 font-semibold text-white disabled:opacity-60"
             >
               {busy ? t('Отправляем…', 'Submitting…') : t('Отправить заявку', 'Submit request')}

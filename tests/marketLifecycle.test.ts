@@ -10,7 +10,7 @@ import {
 } from 'firebase/firestore';
 import { experienceVertical, saleProject } from '../src/domain/market';
 import { hideMigrated, investmentToProject, stayToProject } from '../src/domain/legacyMigration';
-import { changePublication } from '../src/services/supplierPublication';
+import { changePropertyPublication, changePublication } from '../src/services/supplierPublication';
 import { federatedSearch, type MarketGroup, type SearchHit, type SearchSources } from '../src/utils/federatedSearch';
 import type { CatalogOffering, CatalogVertical, CharterListing, InvestmentProperty, PropertyComplex, StayListing } from '../src/types';
 
@@ -142,6 +142,16 @@ describe('publication, guest discovery and withdrawal', () => {
       };
       await moderate('approve');
       await search(col, id, title, expected);
+      if(col==='properties') {
+        const row=(await getDocFromServer(ref)).data() as PropertyComplex;
+        await assertFails(updateDoc(doc(stranger,col,id),patch('rejected')));
+        await changePropertyPublication(owner,row,ownerId);
+        await search(col,id,title);
+        await assert.rejects(changePropertyPublication(owner,row,ownerId),/stale/);
+        await changePropertyPublication(owner,(await getDocFromServer(ref)).data() as PropertyComplex,ownerId);
+        assert.equal((await getDocFromServer(ref)).get('approvalStatus'),'pending');
+        await moderate('approve');
+      }
       await moderate('withdraw');
       await search(col, id, title);
       assert.equal((await getDocFromServer(doc(owner, col, id))).get('approvalStatus'), 'rejected');
@@ -177,4 +187,21 @@ describe('publication, guest discovery and withdrawal', () => {
       await assertFails(getDocFromServer(doc(guest, 'properties', project.id, 'unitTypes', unitType.id)));
     });
   }
+});
+
+it('assigned property manager can maintain only the delegated inventory', async () => {
+  const assigned = 'managed_' + suffix;
+  const other = 'retained_' + suffix;
+  const managerId = 'unrelated_' + suffix;
+  const data = {...property,title:'Managed condo',dealModes:['rent_long'],minPricePerMonth:800};
+  for (const id of [assigned,other]) await submit('properties',id,data);
+  await updateDoc(doc(admin,'properties',assigned),{ownerId:managerId,updatedAt:serverTimestamp()});
+  const managed = doc(stranger,'properties',assigned);
+  const price = {minPricePerMonth:950,updatedAt:serverTimestamp()};
+  await updateDoc(managed,price);
+  assert.equal((await getDocFromServer(managed)).get('minPricePerMonth'),950);
+  await assertFails(updateDoc(managed,patch('approved')));
+  await assertFails(getDocFromServer(doc(stranger,'properties',other)));
+  await assertFails(updateDoc(doc(stranger,'properties',other),price));
+  await assertFails(updateDoc(doc(owner,'properties',assigned),price));
 });

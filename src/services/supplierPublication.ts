@@ -54,3 +54,14 @@ export async function changePublication(db: Firestore, row: SupplierListing, act
     tx.update(ref, { approvalStatus, updatedAt, ...(provider ? { verifiedBadge: approvalStatus === 'approved' } : {}) });
   });
 }
+
+export async function changePropertyPublication(db:Firestore, row:import('../types').PropertyComplex & {updatedAt?:Timestamp}, uid:string) {
+  const ref=doc(db,'properties',row.id);
+  await runTransaction(db,async tx=>{
+    const current=(await tx.get(ref)).data();
+    if(!current || current.ownerId!==uid || current.destinationId!==row.destinationId ||
+       current.approvalStatus!==row.approvalStatus || !row.updatedAt || !current.updatedAt?.isEqual(row.updatedAt))
+      throw Error('stale');
+    tx.update(ref,{approvalStatus:current.approvalStatus==='rejected'?'pending':'rejected',updatedAt:serverTimestamp()});
+  });
+}

@@ -1075,7 +1075,8 @@ export default function RealEstateHub({
     Boolean(searchArea.trim()) ||
     marketMode !== 'all' ||
     categoryTab !== 'all' ||
-    guestsCount > 2 ||
+    guestsCount !== 2 ||
+    sortBy !== 'recommended' ||
     minBedrooms > 0 ||
     maxMonthlyBudget > 0 ||
     ownershipFilter !== 'all' ||
@@ -1382,7 +1383,7 @@ export default function RealEstateHub({
             onClick={() => setEditingStay(open => !open)}
             aria-expanded={editingStay}
             aria-controls="stay-criteria"
-            className="inline-flex items-center gap-1.5 px-2 py-2 rounded-xl bg-[#FAF8F4] border border-[#14171A]/[0.08] hover:border-[#0F4C4C]/40 text-xs text-[#14171A] cursor-pointer transition-colors"
+            className="min-h-11 inline-flex items-center gap-1.5 px-2 py-2 rounded-xl bg-[#FAF8F4] border border-[#14171A]/[0.08] hover:border-[#0F4C4C]/40 text-xs text-[#14171A] cursor-pointer transition-colors"
             title={t('Изменить даты и гостей', 'Edit dates and guests')}
           >
             <Calendar className="w-3.5 h-3.5 text-[#0F4C4C]" strokeWidth={1.75} />
@@ -1399,7 +1400,9 @@ export default function RealEstateHub({
           <button
             type="button"
             onClick={() => setShowFiltersPanel((v) => !v)}
-            className={`px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+            aria-expanded={showFiltersPanel}
+            aria-controls="stay-more-filters"
+            className={`min-h-11 px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
               showFiltersPanel || activeFiltersCount > 0
                 ? 'border-[#0F4C4C] bg-[#0F4C4C]/10 text-[#0F4C4C]'
                 : 'border-[#14171A]/[0.12] bg-[#FAF8F4] text-[#14171A] hover:border-[#0F4C4C]/40'
@@ -1442,6 +1445,7 @@ export default function RealEstateHub({
           </div>
         </div>
 
+        <div id="stay-more-filters" className="contents">
         {/* Neighborhood quick-chips */}
         {showFiltersPanel && neighborhoodSuggestions.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#5E666E]">
@@ -1562,6 +1566,7 @@ export default function RealEstateHub({
             </motion.div>
           )}
         </AnimatePresence>
+        </div>
       </div>
 
       {/* Results Toolbar: Count, Season Tag & Sort */}

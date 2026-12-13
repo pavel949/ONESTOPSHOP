@@ -1,3 +1,4 @@
+import {resolveCalendarUnits} from '../domain/calendarUnits';
 import { validateDestination } from '../domain/destinationPolicy';
 import { isDemoDocument } from '../data/seedPaths';
 import { commitCrmReply } from './crmThread';
@@ -989,6 +990,7 @@ export async function createServiceOrder(params: {
     discountAmount = 0,
   } = params;
   const uid = sanitizeId(userId);
+  await checkSupplierAvailability(provider.id, dateScheduled || new Date().toISOString().slice(0, 10));
   const key = await serviceLineKey(uid, 'provider', provider.id, provider.ownerId, paymentMethod, paymentReference);
   const ticketId = `tix_${key}`;
   const invoiceId = `inv_${key}`;
@@ -1425,6 +1427,12 @@ export async function updateStayOtaSync(
   }
 }
 
+function listingImage(value?: string) {
+  if (!value) return '';
+  if (value.length > 500 || new URL(value).protocol !== 'https:') throw Error('invalid-listing-image');
+  return value;
+}
+
 export async function createServiceProviderListing(
   input: Omit<ServiceProvider, 'id' | 'ownerId' | 'approvalStatus' | 'verifiedBadge' | 'rating'>,
   userId: string,
@@ -1432,9 +1440,12 @@ export async function createServiceProviderListing(
 ): Promise<string> {
   const providerId = sanitizeId(`prov_${Date.now()}`);
   const uid = sanitizeId(userId);
-  const priceAmount = Math.max(1, Number(input.priceAmount) || 100);
+  const priceAmount = Number(input.priceAmount);
+  if (!(priceAmount > 0 && priceAmount <= 100000)) throw Error('invalid-price');
   try {
     await setDoc(doc(db, 'serviceProviders', providerId), {
+      ...(input.area?.trim() ? {area: clampStr(input.area,80)} : {}),
+      ...(input.image ? {image: listingImage(input.image)} : {}),
       id: providerId,
       destinationId: sanitizeId(input.destinationId),
       name: clampStr(input.name, 160),
@@ -1489,7 +1500,7 @@ export async function createInvestmentPropertyListing(
 }
 
 export async function createCharterListing(
-  input: Omit<CharterListing, 'id' | 'ownerId' | 'approvalStatus' | 'image'>,
+  input: Omit<CharterListing, 'id' | 'ownerId' | 'approvalStatus' | 'image'> & { image?: string },
   userId: string,
   isAdmin: boolean
 ): Promise<string> {
@@ -1503,11 +1514,11 @@ export async function createCharterListing(
       title: clampStr(input.title, 160),
       category: input.category,
       area: clampStr(input.area, 80),
-      pricePerDay: Math.max(1, Number(input.pricePerDay) || 200),
-      pricePerWeek: Math.max(1, Number(input.pricePerWeek) || 1200),
-      capacity: Math.min(200, Math.max(1, Number(input.capacity) || 4)),
+      pricePerDay: input.pricePerDay,
+      pricePerWeek: input.pricePerWeek,
+      capacity: input.capacity,
       specs: clampStr(input.specs, 200),
-      image: `local://${charterId}`,
+      image: listingImage(input.image) || `local://${charterId}`,
       description: clampStr(input.description, 2000),
       ownerId: uid,
       approvalStatus: isAdmin ? 'approved' : 'pending',
@@ -2100,7 +2111,7 @@ export async function createPropertyComplex(params: {
 
   const unitSummaries =
     complex.unitSummaries && complex.unitSummaries.length > 0
-      ? complex.unitSummaries.slice(0, 24)
+      ? complex.unitSummaries.slice(0, 24).map((u,i)=>({...u,unitId:createdUnits[i]?.unitId ?? u.unitId}))
       : createdUnits.map((cu) => ({
           unitId: cu.unitId,
           ...(cu.data.unitCode ? { unitCode: cu.data.unitCode } : {}),
@@ -2191,7 +2202,7 @@ export async function createPropertyComplex(params: {
       bathrooms: Math.max(0, Number(complex.bathrooms ?? createdUnits[0]?.data.bathrooms ?? 1)),
       maxGuests: Math.max(1, Number(complex.maxGuests ?? 2)),
       areaSqm: Math.max(1, Number(complex.areaSqm ?? createdUnits[0]?.data.areaSqm ?? 55)),
-      ...(complex.rateCard ? { rateCard: complex.rateCard } : {}),
+      ...(complex.rateCard ? { rateCard: resolveCalendarUnits(complex.rateCard,createdUnits) } : {}),
       ...(complex.galleryImages && complex.galleryImages.length > 0
         ? { galleryImages: complex.galleryImages.slice(0, 16).map((g) => clampStr(g, 350)) }
         : {}),
@@ -2267,7 +2278,7 @@ export async function createPropertyComplex(params: {
       });
     }
 
-    await stageStructure(batch, propertyId, uid, structure);
+    await stageStructure(batch, propertyId, uid, structure, true);
     await stageResaleUnits(
       batch,
       propertyId,
@@ -2282,7 +2293,7 @@ export async function createPropertyComplex(params: {
         floor: cu.data.floor,
         viewType: cu.data.viewType,
         extras: cu.data as unknown as ReturnType<typeof unitExtrasFor>,
-      }))
+      })), true
     );
 
     await batch.commit();
@@ -2587,6 +2598,7 @@ export async function updatePropertyComplex(params: {
         }
       }
       updateBody.unitSummaries = summaries;
+      if (patch.rateCard) updateBody.rateCard = resolveCalendarUnits(patch.rateCard,summaries);
     } else if (patch.unitSummaries !== undefined) {
       updateBody.unitSummaries = patch.unitSummaries.slice(0, 24);
     }
@@ -2936,7 +2948,7 @@ export async function fetchCatalogOfferings(
 }
 
 export async function createCatalogOffering(
-  input: Omit<CatalogOffering, 'id' | 'ownerId' | 'approvalStatus' | 'image'>,
+  input: Omit<CatalogOffering, 'id' | 'ownerId' | 'approvalStatus' | 'image'> & { image?: string },
   userId: string,
   isAdmin: boolean
 ): Promise<string> {
@@ -2957,7 +2969,7 @@ export async function createCatalogOffering(
       highlights: (input.highlights || []).slice(0, 10).map((h) => clampStr(h, 80)),
       customAttributes: input.customAttributes || {},
       managedByInHouseTeam: isAdmin ? Boolean(input.managedByInHouseTeam) : false,
-      image: `local://${offeringId}`,
+      image: listingImage(input.image) || `local://${offeringId}`,
       description: clampStr(input.description, 2000, 'Curated offering'),
       ownerId: uid,
       approvalStatus: isAdmin ? 'approved' : 'pending',
@@ -3032,6 +3044,7 @@ export async function bookCatalogOffering(params: {
     commissionsRegistry?.defaultPartnerSlaHours ||
     4;
   const today = new Date().toISOString().split('T')[0];
+  await checkSupplierAvailability(offering.id, scheduledDate || today);
   const key = isServiceTrack
     ? await serviceLineKey(uid, 'offering', offering.id, offering.ownerId, paymentMethod, paymentReference)
     : crypto.randomUUID();
@@ -3894,4 +3907,9 @@ export async function saveCatalogTranslation(
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `${collectionName}/${docId}`);
   }
+}
+
+async function checkSupplierAvailability(id: string, date: string) {
+  const lock = await getDocFromServer(doc(db, 'inventoryLocks', id + '__' + date));
+  if (lock.data()?.supplierBlock === true) throw new Error('Supplier unavailable on this date');
 }

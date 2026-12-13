@@ -56,9 +56,12 @@ export async function stageStructure(
   batch: WriteBatch,
   propertyId: string,
   ownerId: string,
-  input: PropertyStructureInput
+  input: PropertyStructureInput,
+  creating = false
 ): Promise<void> {
-  const [phaseSnap, buildingSnap] = await Promise.all([
+  // A new project's children cannot be read before the parent exists. Stage them
+  // with the parent in the same batch. Edits still require a full server read.
+  const [phaseSnap, buildingSnap] = creating ? [[], []] : await Promise.all([
     structureRows(propertyId, 'phases'),
     structureRows(propertyId, 'buildings'),
   ]);
@@ -109,9 +112,10 @@ export async function stageResaleUnits(
   batch: WriteBatch,
   propertyId: string,
   ownerId: string,
-  rows: ResaleRow[]
+  rows: ResaleRow[],
+  creating = false
 ): Promise<void> {
-  const snap = await structureRows(propertyId, 'units');
+  const snap = creating ? [] : await structureRows(propertyId, 'units');
   // Only the studio's own one-unit-per-layout rows are managed here. Bulk-created units
   // (ids starting with "u_") must survive an edit of the project in the studio.
   const existing = new Set(snap.filter(d => d.data().typeId && d.id === cleanId(d.data().typeId + '_unit')).map(d => d.id));

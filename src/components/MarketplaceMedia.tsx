@@ -3,7 +3,7 @@ import { Anchor, Car, Compass } from 'lucide-react';
 import { useLanguage } from '../i18n';
 
 type Props = {
-  kind: 'experience' | 'yacht' | 'car';
+  kind: 'experience' | 'yacht' | 'car' | 'service';
   listing: { title: string; image?: string; area: string };
 };
 
@@ -21,10 +21,13 @@ export default function MarketplaceMedia({ kind, listing }: Props) {
         loading="lazy"
         referrerPolicy="no-referrer"
         onError={() => setFailed(src)}
-        className="w-full aspect-[4/3] rounded-t-2xl object-cover"
+        className={kind === 'service'
+          ? 'w-full aspect-[16/9] max-h-56 rounded-xl object-cover'
+          : 'w-full aspect-[4/3] rounded-t-2xl object-cover'}
       />
     );
   }
+  if (kind === 'service') return null;
   return (
     <div className="flex items-center gap-3 px-5 py-4 rounded-t-2xl bg-teal-50 text-teal-950">
       <Icon aria-hidden="true" className="w-6 h-6 shrink-0" />

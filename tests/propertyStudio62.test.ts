@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { invalidStudioUnit, isListingPhoto, propertyDraftKey, removeCalendarUnit } from '../src/domain/propertyStudio';
+
+const unit = {
+  name: 'Room A', unitCode: 'A1', bedrooms: 1, bathrooms: 1, viewType: 'Sea', areaSqm: 35, pricePerNight: 0,
+  pricePerMonth: 600, salePrice: 0, availableCount: 1,
+};
+
+test('property drafts require identity and are isolated by user, destination and role', () => {
+  assert.equal(propertyDraftKey(undefined, 'phuket', false), '');
+  const key = propertyDraftKey('alice', 'phuket', false);
+  assert.notEqual(key, propertyDraftKey('bob', 'phuket', false));
+  assert.notEqual(key, propertyDraftKey('alice', 'bali', false));
+  assert.notEqual(key, propertyDraftKey('alice', 'phuket', true));
+});
+
+test('monthly quote cannot become a free sale or a nightly listing', () => {
+  assert.equal(invalidStudioUnit([unit], false, true, false), -1);
+  assert.equal(invalidStudioUnit([unit], false, true, true), 0);
+  assert.equal(invalidStudioUnit([unit], true, true, false), 0);
+  for (const pricePerMonth of [0, -1, Infinity, NaN, 2000001]) {
+    assert.equal(invalidStudioUnit([{...unit, pricePerMonth}], false, true, false), 0);
+  }
+});
+
+test('inventory respects building codes and zero availability', () => {
+  assert.equal(invalidStudioUnit([unit, {...unit, unitCode: ' a1 '}], false, true, false), 1);
+  assert.equal(invalidStudioUnit([unit, {...unit, availableCount: 0, building:'B'}], false, true, false), -1);
+  for (const availableCount of [0.1, -1, 5001]) {
+    assert.equal(invalidStudioUnit([{...unit, availableCount}], false, true, false), 0);
+  }
+});
+
+test('removing a draft unit keeps overrides on intended remaining unit and preserves permanent IDs', () => {
+  const date = {startDate:'2030-01-01',endDate:'2030-01-02',blocked:true};
+  const result = removeCalendarUnit([{}, {id:'existing'}, {}], 0, [
+    {...date,id:'a'}, {...date,id:'b',unitId:'unit_0'}, {...date,id:'c',unitId:'existing'}, {...date,id:'d',unitId:'unit_2'}
+  ]);
+  assert.deepEqual(result.map(x => [x.id,x.unitId]), [['a',undefined],['c','existing'],['d','unit_1']]);
+});
+
+test('property media requires HTTPS links without credentials', () => {
+  assert.equal(isListingPhoto('https://example.test/image.jpg'), true);
+  for (const value of ['http://example.test', 'https://', 'https://owner:x@example.test', 'local://placeholder']) {
+    assert.equal(isListingPhoto(value), false);
+  }
+});

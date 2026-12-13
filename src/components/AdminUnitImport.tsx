@@ -127,12 +127,17 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
   useEffect(() => {
     setTable(null);
     setBatchIndex(0);
+    setAllowNew(false);
+    setSkipJumps(true);
+    setUpdateDetails(false);
+    setHeldIds(new Set());
+    setJournal([]);
     setSheetPerUsd('1');
     setStructure(null);
     setUrl('');
     setBuildingId('');
     if (projectId) void guard(() => load(projectId));
-  }, [projectId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [projectId, currentUid]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const acceptTable = (rows: string[][], label: string) => {
     if (!rows.length) throw new Error(t('Файл пустой', 'The file is empty'));
@@ -191,7 +196,9 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
   const apply = () =>
     guard(async () => {
       if (!diff || !project || !structure || !parsed || parsed.errors.length || busy) return;
-      const confirmedUnitIds = diff.changes.map((c) => c.unitId).filter(Boolean) as string[];
+      const confirmedUnitIds = diff.changes
+        .filter(c => c.kind !== 'blocked' && !(skipJumps && c.note === "price_jump"))
+        .map(c => c.unitId).filter(Boolean) as string[];
       const phaseId = buildingId ? structure.buildings.find((b) => b.id === buildingId)?.phaseId : undefined;
       const res = await applyUnitImport({
         propertyId: project.id,
@@ -267,6 +274,10 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
               </button>
             </div>
             <div className="space-y-2">
+              <a className="block underline py-2 text-teal-800" download="property-inventory.csv"
+                href={`data:text/csv;charset=utf-8,${encodeURIComponent(IMPORT_FIELDS.join(',') + '\r\n')}`}>
+                {t('Скачать шаблон CSV', 'Download CSV template')}
+              </a>
               <label className="text-xs font-medium text-slate-600">{t('Или файл Excel / CSV (то, что прислали в Telegram)', 'Or an Excel / CSV file (what was sent in Telegram)')}</label>
               <input
                 className={field}

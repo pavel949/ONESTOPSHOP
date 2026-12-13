@@ -66,6 +66,8 @@ export type ServiceProviderCategory =
   | 'auto_rental';
 
 export interface ServiceProvider {
+  area?: string;
+  image?: string;
   id: string;
   destinationId: string;
   name: string;

@@ -114,6 +114,8 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
     } : await serviceQuote();
 
     async function serviceQuote() {
+      const lock = await tx.get(db.collection('inventoryLocks').doc(listingId + '__' + date));
+      check(lock.data()?.supplierBlock !== true, 'Service unavailable on this date');
       const supplierId = listing!.ownerId;
       const title = source === 'serviceProviders' ? listing!.name : listing!.title;
       check(typeof title === 'string' && title.trim() && title.length <= 160, 'Invalid listing title');

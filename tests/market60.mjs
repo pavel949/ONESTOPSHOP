@@ -9,6 +9,7 @@ assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:9595');
 const app=initializeApp({projectId:'demo-onestop'});
 try {
   const db=getFirestore(app);
+  await db.doc("appMeta/seedState").get(); // Wait for the emulator before starting the browser.
   await mkdir('/tmp/market60',{recursive:true});
   await mobileRun(async(p,base)=>{
     p.setDefaultTimeout(30000);
@@ -18,7 +19,7 @@ try {
       await p.locator('main').waitFor();
       await p.locator('main header h1').first().waitFor();
 
-      if(state==="empty")await p.getByText(/пока нет опубликованных/).waitFor();
+      if(state==="empty")await p.getByText(/пока нет опубликованных/).waitFor().catch(async err=>{console.log(tab,await p.locator("main").innerText().then(t=>t.slice(0,500)));throw err});
       else await p.getByText(({services:"Legal QA",stays:"Rental QA",experiences:"Kayak QA",investments:"Assignment QA"})[tab],{exact:true}).first().waitFor();
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       console.log('PASS',tab,state);
@@ -41,6 +42,9 @@ try {
       if(tab==='experiences'){
         await p.getByText('Фото пока нет',{exact:true}).first().waitFor();
         const size=p.getByLabel('Размер группы',{exact:true});
+        const filters=p.getByRole('button',{name:/^Фильтры/});
+        assert.equal(await size.isVisible(),false);
+        await filters.tap();
         await size.selectOption('12+');
         await card.waitFor({state:'hidden'});
         await size.selectOption('7-12');
@@ -49,6 +53,11 @@ try {
         await pricing.selectOption('private_group');
         await card.waitFor({state:'hidden'});
         await pricing.selectOption('per_guest');
+        await filters.tap();
+        assert.equal(await size.isVisible(),false);
+        await filters.tap();
+        assert.equal(await size.inputValue(),'7-12');
+        await filters.tap();
         await card.waitFor();
       }
       for(const width of [360,390,430,768,1024,1280,1440,1920]){

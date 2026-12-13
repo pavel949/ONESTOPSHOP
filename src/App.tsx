@@ -1110,7 +1110,7 @@ function AppContent() {
   };
 
   const handleCreateOffering = async (
-    input: Omit<CatalogOffering, 'id' | 'ownerId' | 'approvalStatus' | 'image'>
+    input: Omit<CatalogOffering, 'id' | 'ownerId' | 'approvalStatus' | 'image'> & { image?: string }
   ) => {
     if (!firebaseUser || !firebaseUser.emailVerified) {
       await handleSignIn();
@@ -1219,6 +1219,8 @@ function AppContent() {
     destinationId: string;
     name: string;
     category: ServiceProvider['category'];
+    area?: string;
+    image?: string;
     priceRate: string;
     priceAmount: number;
     description: string;
@@ -3417,7 +3419,7 @@ function AppContent() {
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16 }}
                 >
-                  <Consoles
+                  <Consoles key={JSON.stringify([firebaseUser?.uid, activeDestinationId])}
                     onRefresh={() => loadWorkspaceData(firebaseUser, activeDestinationId)}
                     stays={stays}
                     providers={serviceProviders}

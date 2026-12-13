@@ -4,6 +4,7 @@ import type { Express, Request, Response } from 'express';
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 import type { DirectAction, DirectCommand, DirectOrder } from '../src/domain/direct';
 import { ledgerDb, requireUser, isLedgerAdmin, settlementReady } from './ledger';
+import { setSupplierAvailability } from './supplierAvailability';
 import { createDirectOrder } from './directOrder';
 import { clientIp, createRateLimiter } from './security';
 
@@ -341,13 +342,17 @@ export function startDirectExpiry() {
 export function registerDirect(app: Express) {
   const base = '/api/ledger/direct';
   app.use(base, createRateLimiter({ windowMs: 60000, max: () => 180, key: clientIp }));
-  async function handle(req: Request, res: Response, op: 'list' | 'action' | 'create') {
+  async function handle(req: Request, res: Response, op: 'list' | 'action' | 'create' | 'availability') {
     res.set('Cache-Control', 'private, no-store');
     try {
       const db = ledgerDb();
-      check(db && settlementReady(), 503);
+      check(db && (op === 'availability' || settlementReady()), 503);
       const user = await requireUser(req);
       check(user, 401);
+      if (op === 'availability') {
+        const status = await setSupplierAvailability(db, user.uid, req.body);
+        return res.status(status).json({ updated: status === 200 });
+      }
       if (op === 'create') {
         check(commissionDays(), 503);
         return res.json(await createDirectOrder(db, user.uid, req.body, commissionDays()));
@@ -386,6 +391,7 @@ export function registerDirect(app: Express) {
     }
   }
   app.get(base, (req, res) => handle(req, res, 'list'));
+  app.post(base + '/availability', (req, res) => handle(req, res, 'availability'));
   app.post(base + '/create', (req, res) => handle(req, res, 'create'));
   app.post(base + '/action', (req, res) => handle(req, res, 'action'));
 }

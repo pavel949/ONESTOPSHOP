@@ -1,3 +1,10 @@
+import {changePropertyPublication} from '../services/supplierPublication';
+import {db} from '../firebase';
+import {SupplierAvailability} from './SupplierAvailability';
+import {PublisherTools,usePublisherDraft} from './PublisherDraft';
+import FleetStudio from './FleetStudio';
+import SupplierImport from './SupplierImport';
+import SupplierMetrics from './SupplierMetrics';
 import { isPromoActiveNow } from '../utils/platformRegistries';
 import SupplierPublications from './SupplierPublications';
 import { availableExperiences, buildExperience, emptyExperience, experienceCategories } from '../domain/supplierExperience';
@@ -122,12 +129,14 @@ interface ConsolesProps {
     destinationId: string;
     name: string;
     category: ServiceProvider['category'];
+    area?: string;
+    image?: string;
     priceRate: string;
     priceAmount: number;
     description: string;
   }) => Promise<void>;
   onCreateOffering?: (
-    input: Omit<CatalogOffering, 'id' | 'ownerId' | 'approvalStatus' | 'image'>
+    input: Omit<CatalogOffering, 'id' | 'ownerId' | 'approvalStatus' | 'image'> & { image?: string }
   ) => Promise<void>;
   onReplyEnquiry?: (params: {
     enquiryId: string;
@@ -279,6 +288,7 @@ export default function Consoles({
 }: ConsolesProps) {
   const { t, lang } = useLanguage();
   const { formatPrice, currency } = useCurrency();
+  const [propertyBusy, setPropertyBusy] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
   const [editingComplex, setEditingComplex] = useState<PropertyComplex | null>(null);
   const [newWoText, setNewWoText] = useState('');
@@ -294,18 +304,21 @@ export default function Consoles({
   const [serviceError, setServiceError] = useState('');
   const [savingService, setSavingService] = useState(false);
   const [serviceFormMsg, setServiceFormMsg] = useState<string | null>(null);
-  const [serviceForm, setServiceForm] = useState({
+  const serviceDraft = usePublisherDraft([currentUid,activeDestinationId,'service'],{
+    image:'',area:'',
     name: '',
     category: 'fast_track' as ServiceProvider['category'],
     priceAmount: 120,
-    priceRate: '$120 / Package',
+    priceUnit: 'Package',
     description: '',
   });
 
   const [expModalOpen, setExpModalOpen] = useState(false);
   const [savingExp, setSavingExp] = useState(false);
   const [expFormMsg, setExpFormMsg] = useState<string | null>(null);
-  const [expForm, setExpForm] = useState(emptyExperience);
+  const expDraft = usePublisherDraft([currentUid,activeDestinationId,'tour'],{...emptyExperience,image:''});
+  const {value:serviceForm,update:setServiceForm}=serviceDraft;
+  const {value:expForm,update:setExpForm}=expDraft;
   const [expError, setExpError] = useState('');
   const experienceOptions = availableExperiences(catalogVerticals);
   const selectedExperience = experienceOptions.find(v => v.id === expForm.verticalId);
@@ -718,6 +731,72 @@ Internal statement only. Not a tax receipt or proof of transfer.
             </p>
           </div>
 
+        {currentUid && (consoleView==='owner'||consoleView==='provider') && (
+          <section className="min-w-0 space-y-3 bg-white rounded-xl p-4 mb-4 text-sm">
+              <div>
+                <h3 className="text-card text-[#14171A]">
+                  {t('Публикация новых предложений', 'Partner Listing Applications')}
+                </h3>
+                <p className="text-[#5E666E] mt-1 leading-relaxed">
+                  {t(
+                    'Добавьте объект недвижимости, локальный сервис или программу впечатлений. Заявки проходят модерацию перед публикацией на витрине.',
+                    'Apply to list your property, island service, or tour experience. Submissions enter the Admin approval queue before public launch.'
+                  )}
+                </p>
+                <div className="grid sm:grid-cols-3 gap-2 mt-3">
+                  {onCreateComplex && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingComplex(null);
+                        setStudioOpen(true);
+                      }}
+                      className="w-full py-2 px-3 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Building2 className="w-3.5 h-3.5" />
+                      <span>{t('Добавить объект недвижимости', 'Apply to List Property')}</span>
+                    </button>
+                  )}
+                  {onCreateProvider && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setServiceFormMsg(null);
+                        setServiceError('');
+                        setServiceModalOpen(true);
+                      }}
+                      className="min-h-11 w-full py-2 px-3 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#14171A] font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Briefcase className="w-3.5 h-3.5 text-[#0F4C4C]" />
+                      <span>{t('Добавить сервис / услугу', 'Apply to List Service')}</span>
+                    </button>
+                  )}
+                  {onCreateOffering && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setExpFormMsg(null);
+                        setExpError('');
+                        setExpModalOpen(true);
+                      }}
+                      className="min-h-11 w-full py-2 px-3 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#14171A] font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-[#0F4C4C]" />
+                      <span>{t('Добавить впечатление / тур', 'Apply to List Experience')}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+
+            {consoleView==='owner' && [...providers,...catalogOfferings].some(r=>r.ownerId===currentUid) &&
+              <SupplierPublications uid={currentUid} providers={providers} offerings={catalogOfferings} refresh={onRefresh}/>}
+            <FleetStudio uid={currentUid} destinationId={activeDestinationId} isAdmin={isAdmin} charters={charters} refresh={onRefresh}/>
+            <SupplierAvailability uid={currentUid} destinationId={activeDestinationId} providers={providers} offerings={catalogOfferings} charters={charters}/>
+            <SupplierImport uid={currentUid} destinationId={activeDestinationId} providers={providers} offerings={catalogOfferings} verticals={catalogVerticals} refresh={onRefresh}/>
+            <SupplierMetrics uid={currentUid} destinationId={activeDestinationId} {...{propertyComplexes,providers,catalogOfferings,charters,bookings,tickets,invoices}}/>
+          </section>
+        )}
           <AnimatePresence mode="wait">
         {/* 1. OWNER CONSOLE */}
         {consoleView === 'owner' && (
@@ -1004,6 +1083,18 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           <Edit3 className="w-3.5 h-3.5 text-[#0F4C4C]" />
                           <span>{t('Редактировать объект и тарифы', 'Edit Listing & Rates')}</span>
                         </button>
+                        {currentUid && prop.ownerId===currentUid && (
+                          <button type="button" className="min-h-11 underline" disabled={propertyBusy} onClick={async()=>{
+                            if (propertyBusy || (prop.approvalStatus!=='rejected' && !confirm(t('Снять объект? Существующие бронирования сохранятся.', 'Withdraw property? Existing reservations remain.')))) return;
+                            setPropertyBusy(true);
+                            try {
+                              await changePropertyPublication(db,prop,currentUid);
+                              await onRefresh();
+                            } catch {
+                              alert(t('Обновите страницу и проверьте статус объекта.', 'Reload and check the property status.'));
+                            } finally {setPropertyBusy(false)}
+                          }}>{prop.approvalStatus==='rejected'?t('На повторную проверку','Resubmit property'):t('Снять объект','Withdraw property')}</button>
+                        )}
                       </div>
                     ))}
                 </div>
@@ -1360,61 +1451,6 @@ Internal statement only. Not a tax receipt or proof of transfer.
             </div>
 
             <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-5 text-xs">
-              <div>
-                <h3 className="text-card text-[#14171A]">
-                  {t('Публикация новых предложений', 'Partner Listing Applications')}
-                </h3>
-                <p className="text-[#5E666E] mt-1 leading-relaxed">
-                  {t(
-                    'Добавьте объект недвижимости, локальный сервис или программу впечатлений. Заявки проходят модерацию перед публикацией на витрине.',
-                    'Apply to list your property, island service, or tour experience. Submissions enter the Admin approval queue before public launch.'
-                  )}
-                </p>
-                <div className="space-y-2 mt-3">
-                  {onCreateComplex && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingComplex(null);
-                        setStudioOpen(true);
-                      }}
-                      className="w-full py-2 px-3 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Building2 className="w-3.5 h-3.5" />
-                      <span>{t('Добавить объект недвижимости', 'Apply to List Property')}</span>
-                    </button>
-                  )}
-                  {onCreateProvider && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setServiceFormMsg(null);
-                        setServiceError('');
-                        setServiceModalOpen(true);
-                      }}
-                      className="min-h-11 w-full py-2 px-3 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#14171A] font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Briefcase className="w-3.5 h-3.5 text-[#0F4C4C]" />
-                      <span>{t('Добавить сервис / услугу', 'Apply to List Service')}</span>
-                    </button>
-                  )}
-                  {onCreateOffering && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setExpFormMsg(null);
-                        setExpError('');
-                        setExpModalOpen(true);
-                      }}
-                      className="min-h-11 w-full py-2 px-3 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#14171A] font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Sparkles className="w-3.5 h-3.5 text-[#0F4C4C]" />
-                      <span>{t('Добавить впечатление / тур', 'Apply to List Experience')}</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-
               <div className="space-y-3 pt-3 border-t border-[#14171A]/[0.08]">
                 <h4 className="text-subhead text-[#14171A]">
                   {t('Заказы услуг без прямых расчётов', 'Service tickets excluding direct orders')}
@@ -3348,32 +3384,27 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 <form
                   onSubmit={async (e) => {
                     e.preventDefault();
-                    if (savingService) return;
-                    if (!serviceForm.name.trim() || !serviceForm.description.trim()) {
+                    if (savingService || serviceDraft.busy) return;
+                    if (serviceForm.name.trim().length<2 || !serviceForm.description.trim()) {
                       setServiceError(t('Заполните название и описание.', 'Enter a name and description.'));
                       return;
                     }
                     setServiceError('');
+                    if (!serviceDraft.review) {serviceDraft.preview(true);return}
                     setSavingService(true);
                     try {
                       await onCreateProvider({
                         destinationId: activeDestinationId,
-                        name: serviceForm.name.trim(),
+                        name: serviceForm.name.trim(), area: serviceForm.area.trim(), image:serviceForm.image,
                         category: serviceForm.category,
-                        priceAmount: Number(serviceForm.priceAmount) || 100,
-                        priceRate: serviceForm.priceRate.trim() || `$${serviceForm.priceAmount} / Package`,
+                        priceAmount: Number(serviceForm.priceAmount),
+                        priceRate: `$${serviceForm.priceAmount} / ${serviceForm.priceUnit}`,
                         description: serviceForm.description.trim(),
                       });
                       setServiceFormMsg(
                         isAdmin ? t('Услуга опубликована.', 'Service published live to public catalog.') : t('Заявка отправлена на модерацию.', 'Application submitted for Admin review.')
                       );
-                      setServiceForm({
-                        name: '',
-                        category: 'fast_track',
-                        priceAmount: 120,
-                        priceRate: '$120 / Package',
-                        description: '',
-                      });
+                      serviceDraft.clear();
                       setTimeout(() => {
                         setServiceModalOpen(false);
                         setServiceFormMsg(null);
@@ -3387,10 +3418,15 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   }}
                   className="p-6 space-y-3.5"
                 >
+                  {serviceError && <p role="alert" className="text-red-700">{serviceError}</p>}
+                  <fieldset disabled={savingService || serviceDraft.busy}>
+                    <PublisherTools scope="service" draft={serviceDraft} summary={[serviceForm.name,destinationName,serviceForm.area,serviceForm.category,`USD ${serviceForm.priceAmount} / ${serviceForm.priceUnit}`,serviceForm.description].filter(Boolean).join('\n')}/>
+                  </fieldset>
+                  <fieldset hidden={serviceDraft.review} disabled={serviceDraft.busy||savingService} className="space-y-3 min-w-0">
                   <div>
-                    {serviceError && <p role="alert" className="text-red-700">{serviceError}</p>}
-                    <label htmlFor="service-name" className="text-[#5E666E] block mb-1">{t('Название услуги / исполнителя *', 'Service / Provider Name *')}</label>
-                    <input id="service-name"
+                    <label>{t('Район','Area')}<input id="service-area" maxLength={80} className="w-full border rounded p-2" value={serviceForm.area} onChange={e=>setServiceForm({...serviceForm,area:e.target.value})}/></label>
+                    <label htmlFor="service-name"  className="text-[#5E666E] block mb-1">{t('Название услуги / исполнителя *', 'Service / Provider Name *')}</label>
+                    <input id="service-name" minLength={2} maxLength={160}
                       type="text"
                       required
                       value={serviceForm.name}
@@ -3438,7 +3474,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     </div>
                     <div>
                       <label htmlFor="service-price" className="text-[#5E666E] block mb-1">{t('Цена ($ USD)', 'Price ($ USD)')}</label>
-                      <input id="service-price"
+                      <input id="service-price" max={100000}
                         type="number"
                         min={10}
                         required
@@ -3448,7 +3484,6 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           setServiceForm({
                             ...serviceForm,
                             priceAmount: amt,
-                            priceRate: `$${amt} / Package`,
                           });
                         }}
                         className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
@@ -3456,8 +3491,17 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     </div>
                   </div>
                   <div>
-                    <label htmlFor="service-description" className="text-[#5E666E] block mb-1">{t('Состав и результат услуги *', 'Scope & Deliverables *')}</label>
-                    <textarea id="service-description"
+                    <label className="block mb-3">{t('Единица тарифа','Price per')}
+                      <select className="block w-full border p-2 rounded" value={serviceForm.priceUnit}
+                        onChange={e=>setServiceForm({...serviceForm,priceUnit:e.target.value})}>
+                        <option value="Package">{t('Пакет','Package')}</option>
+                        <option value="Visit">{t('Визит','Visit')}</option>
+                        <option value="Hour">{t('Час','Hour')}</option>
+                        <option value="Month">{t('Месяц','Month')}</option>
+                      </select>
+                    </label>
+                    <label htmlFor="service-description"  className="text-[#5E666E] block mb-1">{t('Состав и результат услуги *', 'Scope & Deliverables *')}</label>
+                    <textarea id="service-description" maxLength={1500}
                       rows={3}
                       required
                       value={serviceForm.description}
@@ -3466,20 +3510,21 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                     />
                   </div>
+                  </fieldset>
                   <div className="flex justify-end gap-2 pt-1">
                     <button
                       type="button"
                       onClick={() => setServiceModalOpen(false)}
                       className="px-4 py-2 border border-[#14171A]/[0.12] rounded-md text-[#14171A] cursor-pointer"
                     >
-                      Cancel
+                      {t('Отмена','Cancel')}
                     </button>
                     <button
                       type="submit"
-                      disabled={savingService}
+                      disabled={savingService || serviceDraft.busy}
                       className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md cursor-pointer"
                     >
-                      {savingService ? t('Сохранение…','Saving…') : isAdmin ? t('Опубликовать','Publish Live') : t('Отправить на модерацию','Submit for review')}
+                      {!serviceDraft.review ? t('Предпросмотр','Preview') : savingService ? t('Сохранение…','Saving…') : isAdmin ? t('Опубликовать','Publish Live') : t('Отправить на модерацию','Submit for review')}
                     </button>
                   </div>
                 </form>
@@ -3511,7 +3556,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 </span>
                 <button
                   type="button"
-                  disabled={savingExp} onClick={() => setExpModalOpen(false)}
+                  disabled={savingExp || expDraft.busy} onClick={() => setExpModalOpen(false)}
                   aria-label={t('Закрыть форму', 'Close form')}
                   className="grid place-items-center w-11 shrink-0 text-[#5E666E] hover:text-[#14171A] cursor-pointer"
                 >
@@ -3535,12 +3580,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       return;
                     }
                     setExpError('');
+                    if(expDraft.busy)return;
+                    if(!expDraft.review){expDraft.preview(true);return}
                     setSavingExp(true);
                     try {
-                      await onCreateOffering(input);
+                      await onCreateOffering({...input,image:expForm.image});
                       setExpFormMsg(isAdmin ? t('Предложение опубликовано.', 'Offering published.')
                         : t('Заявка отправлена на модерацию.', 'Application submitted for review.'));
-                      setExpForm(emptyExperience);
+                      expDraft.clear();
                       setTimeout(() => {
                         setExpModalOpen(false);
                         setExpFormMsg(null);
@@ -3554,7 +3601,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   }}
                   className="p-6 space-y-3.5"
                 >
-                  <fieldset disabled={savingExp || !experienceOptions.length} className="min-w-0 space-y-3.5">
+                  <fieldset disabled={savingExp || !experienceOptions.length}>
+                    <PublisherTools scope="tour" draft={expDraft} summary={[expForm.title,destinationName,expForm.area,expForm.subcategory,expForm.durationLabel,expForm.capacity+' '+t('мест','places'),'USD '+expForm.priceAmount+' / '+expForm.pricingUnit,expForm.description].join('\n')}/>
+                  </fieldset>
+                  <fieldset hidden={expDraft.review} disabled={savingExp || expDraft.busy || !experienceOptions.length} className="min-w-0 space-y-3.5">
                     <div>
                       <label htmlFor="quick-title" className="text-[#5E666E] block mb-1">{t('Название впечатления *', 'Experience Title *')}</label>
                       <input
@@ -3673,17 +3723,17 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   <div className="flex justify-end gap-2 pt-1">
                     <button
                       type="button"
-                      disabled={savingExp} onClick={() => setExpModalOpen(false)}
+                      disabled={savingExp || expDraft.busy} onClick={() => setExpModalOpen(false)}
                       className="px-4 py-2 border border-[#14171A]/[0.12] rounded-md text-[#14171A] cursor-pointer"
                     >
                       {t('Отмена', 'Cancel')}
                     </button>
                     <button
                       type="submit"
-                      disabled={savingExp || !experienceOptions.length}
+                      disabled={savingExp || expDraft.busy || !experienceOptions.length}
                       className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md cursor-pointer"
                     >
-                      {savingExp ? t('Сохранение…', 'Saving…') : isAdmin ? t('Опубликовать', 'Publish Live') : t('Отправить заявку', 'Submit Application')}
+                      {!expDraft.review ? t('Предпросмотр','Preview') : savingExp ? t('Сохранение…', 'Saving…') : isAdmin ? t('Опубликовать', 'Publish Live') : t('Отправить заявку', 'Submit Application')}
                     </button>
                   </div>
                 </form>

@@ -1,0 +1,148 @@
+import React, { useState } from 'react';
+import { db } from '../firebase';
+import { useLanguage } from '../i18n';
+import type { CatalogOffering, CatalogVertical, ServiceProvider } from '../types';
+import { availableExperiences, experienceCategories } from '../domain/supplierExperience';
+import {
+  eligiblePrices, maxSupplierBytes, maxSupplierRows, planSupplierImport, serviceCategories, serviceUnits,
+  supplierHeaders, supplierTemplate, supplierTitle, type ImportMode, type SupplierPlan,
+} from '../domain/supplierImport';
+import { commitSupplierImport } from '../services/supplierImport';
+
+interface Props {
+  uid: string;
+  destinationId: string;
+  providers: ServiceProvider[];
+  offerings: CatalogOffering[];
+  verticals: CatalogVertical[];
+  refresh: () => Promise<void>;
+}
+
+const button = 'min-h-11 rounded-xl border border-stone-300 px-4 py-2 font-medium disabled:opacity-50';
+
+export default function SupplierImport(props: Props) {
+  return <ImportForm key={JSON.stringify([props.uid,props.destinationId])} {...props}/>;
+}
+
+function ImportForm({uid,destinationId,providers,offerings,verticals,refresh}: Props & {key?:string}) {
+  const {t} = useLanguage();
+  const [mode,setMode] = useState<ImportMode>('service');
+  const [raw,setRaw] = useState('');
+  const [busy,setBusy] = useState(false);
+  const [plan,setPlan] = useState<SupplierPlan>();
+  const [message,setMessage] = useState('');
+  const scope = {uid,destinationId,verticals,listings:[...providers,...offerings]};
+  const modes = {
+    service:t('Новые услуги','New services'),
+    experience:t('Новые впечатления','New experiences'),
+    prices:t('Обновить цены','Update prices'),
+  };
+  const errors = {
+    format:t('Проверьте шапку, разделители и количество столбцов.','Check header, separators and column count.'),
+    limits:t('До 100 строк и 512 КБ.','Up to 100 rows and 512 KB.'),
+    duplicate:t('Название или идентификатор уже используется.','Duplicate title or ID.'),
+    price:t('Укажите положительную целую цену в USD в допустимом диапазоне.','Enter a positive whole USD price within range.'),
+    service:t('Проверьте название, категорию, единицу цены и описание.','Check name, category, pricing unit and description.'),
+    experience:t('Проверьте программу, категорию, район, цену и вместимость.','Check experience, category, district, price and capacity.'),
+    missing:t('Позиция недоступна или изменилась. Получите свежий шаблон.','Listing unavailable or changed. Get a fresh template.'),
+    rate:t('Формат тарифа требует ручного редактирования.','This rate must be edited manually.'),
+  };
+  function reset(text: string) {
+    setRaw(text);
+    setMessage('');
+    setPlan(undefined);
+  }
+  async function preview() {
+    setBusy(true);
+    setMessage('');
+    try { setPlan(await planSupplierImport(mode,raw,scope)); }
+    catch { setMessage(errors.format); }
+    finally { setBusy(false); }
+  }
+  async function apply() {
+    if (busy || !plan?.rows.length || plan.errors.length) return;
+    setBusy(true);
+    try {
+      await commitSupplierImport(db,plan,uid,destinationId);
+      reset('');
+      const done = mode === 'prices'
+        ? t('Цены обновлены. Статусы не изменены.','Prices updated. Statuses unchanged.')
+        : t('Предложения отправлены на модерацию.','Listings submitted for review.');
+      setMessage(done);
+      try { await refresh(); }
+      catch { setMessage(done+' '+t('Обновите страницу.','Reload this page.')); }
+    } catch {
+      setPlan(undefined);
+      setMessage(t('Импорт не подтверждён. Обновите страницу и проверьте данные перед повтором.',
+        'Import not confirmed. Refresh and check the data before retrying.'));
+    } finally { setBusy(false); }
+  }
+  return <details className="lg:col-span-3 min-w-0 rounded-2xl bg-white border border-stone-200 px-4 py-2 text-sm">
+    <summary className="cursor-pointer py-3 font-semibold text-teal-900">
+      {t('Загрузка услуг и впечатлений из таблицы','Import services and experiences from a spreadsheet')}
+    </summary>
+    <fieldset disabled={busy} className="space-y-3 min-w-0 pb-3">
+      <p>{destinationId} · {t('CSV или вставка из таблицы.','CSV or paste from spreadsheet.')} {errors.limits}</p>
+      <label className="block">{t('Операция','Action')}
+        <select value={mode} className="block w-full mt-1 rounded-lg border bg-white px-3 min-h-11"
+          onChange={e=>{setMode(e.target.value as ImportMode);reset('');}}>
+          {Object.entries(modes).map(([id,label])=><option key={id} value={id}>{label}</option>)}
+        </select>
+      </label>
+      {mode === 'prices' ? <>
+        <p>{t('Только свои неопубликованные позиции. В шаблоне меняйте только newUsd.',
+          'Only your unpublished listings. Change only newUsd in the template.')}</p>
+        <ul className="max-h-36 overflow-auto text-xs break-all">
+          {eligiblePrices(scope).map(row=><li key={row.id}>{supplierTitle(row)} · {row.id} · {row.priceAmount} USD</li>)}
+        </ul>
+      </> : <>
+        <p>{t('Новые названия должны быть уникальны. После сохранения нужна модерация.',
+          'Use unique titles. New records require review.')}</p>
+        {mode === 'service' ? <>
+          <p>category · {serviceCategories.join(', ')}</p>
+          <p>pricingUnit · {serviceUnits.join(', ')}</p>
+        </> : <>
+          <p>pricingUnit · per_trip, per_day, per_person, per_hour, per_visit, monthly</p>
+          <p>{t('Вместимость от 1 до 500. Доступные направления и подкатегории','Capacity from 1 to 500. Available vertical IDs and subcategories')}</p>
+          <ul className="break-words max-h-36 overflow-auto">
+            {availableExperiences(verticals).map(v=><li key={v.id}>{v.id} · {experienceCategories(v).join(', ')}</li>)}
+          </ul>
+          {!availableExperiences(verticals).length && <p>{t('Нет активных категорий. Обратитесь к администратору.','No active categories. Contact an administrator.')}</p>}
+        </>}
+      </>}
+      <div className="flex gap-2 flex-wrap items-center">
+        <button type="button" className={button} onClick={()=>reset(supplierTemplate(mode,scope))}>
+          {t('Вставить шаблон','Insert template')}
+        </button>
+        <input type="file" accept=".csv,.tsv,.txt" aria-label={t('Выбрать файл CSV','Choose CSV file')}
+          className="max-w-full min-h-11 py-2" onChange={async e=>{
+            const file=e.currentTarget.files?.[0];
+            e.currentTarget.value='';
+            if (!file) return;
+            reset('');
+            if (file.size > maxSupplierBytes) {setMessage(errors.limits);return;}
+            setBusy(true);
+            try {reset(await file.text());} catch {setMessage(errors.format);} finally {setBusy(false);}
+          }}/>
+      </div>
+      <textarea aria-label={t('Таблица CSV','CSV data')} value={raw} placeholder={supplierHeaders[mode]}
+        onChange={e=>reset(e.target.value)} rows={5} className="block w-full rounded-xl border p-3 text-base font-mono"/>
+      <button type="button" className={button} onClick={preview} disabled={!raw.trim()}>{t('Проверить таблицу','Preview changes')}</button>
+      {plan && <>
+        {plan.errors.length > 0 && <ul role="alert" className="text-red-800 max-h-40 overflow-auto">
+          {plan.errors.map(e=><li key={e.line}>#{e.line} · {errors[e.reason]}</li>)}
+        </ul>}
+        {!plan.errors.length && !plan.rows.length && <p>{t('Нет изменений','No changes')}</p>}
+        <ul className="max-h-56 overflow-auto divide-y break-words">
+          {plan.rows.slice(0,maxSupplierRows).map(({line,listing,previous})=><li key={line} className="py-2">
+            #{line} · {supplierTitle(listing)} · {previous && previous.priceAmount+' → '}{listing.priceAmount} USD
+            {' · '}{'name' in listing ? listing.category : listing.area+' · '+listing.subcategory+' · '+listing.capacity}
+          </li>)}
+        </ul>
+        <button type="button" className={button+' bg-teal-900 text-white'} disabled={!!plan.errors.length || !plan.rows.length}
+          onClick={apply}>{mode==='prices'?t('Сохранить цены','Save prices'):t('На модерацию','Submit for review')} ({plan.rows.length})</button>
+      </>}
+    </fieldset>
+    <p role="status">{busy?t('Подождите…','Working…'):message}</p>
+  </details>;
+}

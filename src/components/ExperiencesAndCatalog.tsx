@@ -1,3 +1,4 @@
+import { MobileFilters } from './MobileFilters';
 import { charterGrossUsd } from '../domain/checkoutPrice';
 import RentalCheckout from './RentalCheckout';
 import { buildExperience, emptyExperience, experienceCategories } from '../domain/supplierExperience';
@@ -629,6 +630,25 @@ export default function ExperiencesAndCatalog({
       />
 
       {(scopedOfferings.length > 0 || charters.some(c=>c.destinationId === destinationId && c.category === 'yacht')) && <>
+      <div className="relative text-xs">
+        <Search className="w-3.5 h-3.5 text-[#8A929A] absolute left-3 top-1/2 -translate-y-1/2" />
+        <input
+          type="text" aria-label={t('Поиск впечатлений', 'Search experiences')}
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder={t(
+            'Катамаран, гольф, шеф-повар, Пхи-Пхи…',
+            'Search: catamaran, golf, chef, Phi Phi, marina...'
+          )}
+          className="w-full min-h-11 pl-8 pr-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A] placeholder-[#8A929A] focus:outline-none focus:border-[#0F4C4C]"
+        />
+      </div>
+      <MobileFilters
+        activeCount={[selectedVerticalId !== 'all', !includeFleet, Boolean(dateFilter), minGuests > 0 || capacityFilter !== 'all',
+          pricingScopeFilter !== 'all', durationFilter !== 'all', transferOnly, inHouseOnly, sortBy !== 'featured', selectedSubcategory !== 'All'].filter(Boolean).length}
+        resultCount={filteredOfferings.length + (showChartersSection ? scopedCharters.length : 0)}
+        onClear={resetAllFilters}
+      >
       {/* Dynamic Vertical Track Switcher & Rich Filter Bar */}
       <div className="space-y-3">
         <div className="bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1.5 rounded-2xl flex flex-wrap items-center justify-between gap-2">
@@ -703,20 +723,7 @@ export default function ExperiencesAndCatalog({
 
         {/* Experience Catalog Filters & Sort Bar */}
         <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-3.5 shadow-[0_2px_12px_rgba(20,23,26,0.03)] space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs">
-            <div className="relative lg:col-span-2">
-              <Search className="w-3.5 h-3.5 text-[#8A929A] absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t(
-                  'Катамаран, гольф, шеф-повар, Пхи-Пхи…',
-                  'Search: catamaran, golf, chef, Phi Phi, marina...'
-                )}
-                className="w-full pl-8 pr-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A] placeholder-[#8A929A] focus:outline-none focus:border-[#0F4C4C]"
-              />
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
 
             <label className="flex items-center gap-2 px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A]">
               <span className="text-[#5E666E] whitespace-nowrap">{t('Свободно в дату', 'Free on')}</span>
@@ -833,6 +840,7 @@ export default function ExperiencesAndCatalog({
         </div>
       </div>
 
+      </MobileFilters>
       {/* Empty State when filters return 0 results */}
       {dateFilter && !busyOnDate ? (
         <p role="status">{busyOnDate === null

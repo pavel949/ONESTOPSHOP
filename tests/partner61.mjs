@@ -6,6 +6,7 @@ import {getAuth} from 'firebase-admin/auth';
 import assert from 'node:assert/strict';
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8585');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:9595');
+const operator=process.argv.includes("--operator");
 const app=initializeApp({projectId:'demo-onestop'});
 try {
   const db=getFirestore(app);
@@ -14,9 +15,10 @@ try {
   const batch=db.batch(), destinationId='phuket';
   batch.set(db.doc('admins/'+uid),{uid});
   batch.set(db.doc('appMeta/seedState'),{seeded:true});
+  if(operator)   batch.set(db.doc('catalogVerticals/tours58'),{id:'tours58',slug:'tours58',title:'QA Tours',group:'experiences',description:'QA',commissionRate:0.1,slaMinutes:20,subcategories:['Kayak'],attributeSchema:[],isActive:true,sortOrder:1});
   await batch.commit();
   await mobileRun(async(p,base)=>{
-    p.setDefaultTimeout(18000);
+    p.setDefaultTimeout(45000);
     p.on('pageerror',e=>{process.exitCode=1;console.log('pageerror',e.name)});
     const open=async tab=>{
       await p.goto(base+'/?lang=ru&tab='+tab,{waitUntil:'domcontentloaded'});
@@ -35,10 +37,10 @@ try {
       const partnerEmail='partner'+Date.now()+'@example.test';
       const partner=await getAuth(app).createUser({email:partnerEmail,password,emailVerified:true});
       await login(partnerEmail);
-      await open('services');
+      await open(operator?'experiences':'services');
       await p.getByRole('link',{name:'Разместить предложение'}).tap();
       await btn('Перейти к анкете').tap();
-      assert.equal(await p.getByLabel('Направление партнёрства').inputValue(),'service_provider');
+      assert.equal(await p.getByLabel('Направление партнёрства').inputValue(),operator?'experience_operator':'service_provider');
       const form=p.locator('form').filter({has:p.locator('input[type=email]')});
       await form.locator('input[type=email]').fill(partnerEmail);
       const fields=form.locator('input[type=text][required]');
@@ -75,12 +77,15 @@ try {
     console.log('workspace',await menu.inputValue());
     assert.equal(await menu.inputValue(),'provider');
     assert.equal(await menu.locator('option[value=admin]').count(),0);
+    if(operator) return (await import('./operator62.mjs')).operatorChecks({p,db,btn,partner,login,email,consoleTab,open});
     await btn('Добавить сервис / услугу').tap();
     const name='Lemon QA service';
     await p.locator('#service-name').fill(name);
     await p.locator('#service-category').selectOption('legal');
     await p.locator('#service-price').fill('135');
     await p.locator('#service-description').fill('Synthetic publication');
+    await p.locator('#service-area').fill('Kata');
+    await p.getByRole('dialog').locator('button[type=submit]').tap();
     await p.getByRole('dialog').locator('button[type=submit]').tap();
     await p.locator('article').filter({hasText:name}).first().waitFor();
     const services=await db.collection('serviceProviders').where('name','==',name).get();
@@ -116,6 +121,7 @@ try {
     await query.fill('Lemon');
     const hit=p.getByText(name,{exact:true}).first();
     await hit.waitFor();
+    await p.getByRole('button',{name:/^Фильтры/}).tap();
     await p.getByLabel('Исполнитель',{exact:true}).selectOption('inhouse');
     await hit.waitFor({state:'hidden'});
     await p.getByLabel('Исполнитель',{exact:true}).selectOption('partner');

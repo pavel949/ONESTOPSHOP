@@ -1,0 +1,92 @@
+import { useEffect, useState } from 'react';
+import { collection, documentId, endAt, onSnapshot, orderBy, query, startAt } from 'firebase/firestore';
+import { auth, db } from '../firebase';
+import { useLanguage } from '../i18n';
+import type { CatalogOffering, CharterListing, ServiceProvider } from '../types';
+
+interface Props {
+  uid: string;
+  destinationId: string;
+  providers: ServiceProvider[];
+  offerings: CatalogOffering[];
+  charters: CharterListing[];
+}
+
+export function SupplierAvailability({ uid, destinationId, providers, offerings, charters }: Props) {
+  const { t, lang } = useLanguage();
+  const items = [
+    ...providers.map(row => ({ row, source: 'serviceProviders', title: lang === 'ru' && row.nameRu || row.name })),
+    ...offerings.filter(row => !row.managedByInHouseTeam).map(row => ({
+      row, source: 'catalogOfferings', title: lang === 'ru' && row.titleRu || row.title,
+    })),
+    ...charters.map(row => ({ row, source: 'charters', title: lang === 'ru' && row.titleRu || row.title })),
+  ].filter(({row}) => row.ownerId === uid && row.destinationId === destinationId && row.approvalStatus === 'approved');
+  const [key, select] = useState('');
+  const selected = items.find(({source,row}) => source + '/' + row.id === key);
+  if (!items.length) return null;
+  return <section className="space-y-3 rounded-xl border p-4 bg-white text-slate-900">
+    <h3 className="font-semibold">{t('Доступность предложений', 'Listing availability')}</h3>
+    <p className="text-sm">{t('Закрытие дат останавливает новые заявки. Действующие заказы сохраняются.',
+      'Closing dates stops new requests. Existing orders stay in place.')}</p>
+    <select className="w-full min-w-0 rounded-lg border p-3" value={selected ? key : ''}
+      aria-label={t('Предложение', 'Listing')} onChange={event => select(event.target.value)}>
+      <option value="">{t('Выберите предложение', 'Choose a listing')}</option>
+      {items.map(({source,row,title}) => <option key={source + '/' + row.id} value={source + '/' + row.id}>
+        {title} · {row.id.slice(-6)}
+      </option>)}
+    </select>
+    {selected && <div key={key}><Schedule uid={uid} source={selected.source} resourceId={selected.row.id}/></div>}
+  </section>;
+}
+
+function Schedule({uid,source,resourceId}: {uid:string;source:string;resourceId:string}) {
+  const { t } = useLanguage();
+  const today = new Date().toISOString().slice(0,10);
+  const max = new Date(Date.now()+730*86400000).toISOString().slice(0,10);
+  const [from,start] = useState(today);
+  const [through,end] = useState(today);
+  const [days,setDays] = useState<string[] | null>(null);
+  const [failed,setFailed] = useState(false);
+  const [busy,setBusy] = useState(false);
+  const [message,setMessage] = useState('');
+  useEffect(() => onSnapshot(query(collection(db,'inventoryLocks'), orderBy(documentId()),
+    startAt(resourceId + '__' + today),endAt(resourceId + '__' + max)), snap => {
+    setDays(snap.docs.filter(d => d.data().supplierBlock && d.data().source === source).map(d => d.data().slot));
+  }, () => setFailed(true)),[source,resourceId,today,max]);
+  const valid = from >= today && through >= from && through <= max && Date.parse(through)-Date.parse(from)<90*86400000;
+  async function save(blocked:boolean) {
+    setMessage('');
+    setBusy(true);
+    try {
+      const user = auth.currentUser;
+      if (!user || user.uid !== uid) throw new Error();
+      const response = await fetch('/api/ledger/direct/availability', {
+        method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer ' + await user.getIdToken()},
+        body:JSON.stringify({source,resourceId,from,through,blocked}),
+      });
+      if (response.status === 409) return setMessage(t('Есть занятые даты. Выберите другой период.',
+        'Dates already reserved. Choose a different period.'));
+      if (!response.ok || !(await response.json()).updated) throw new Error();
+      setMessage(t('Доступность обновлена.', 'Availability updated.'));
+    } catch {
+      setMessage(t('Изменение не подтверждено. Проверьте доступ и обновите страницу.',
+        'Update unconfirmed. Check your access and refresh.'));
+    } finally { setBusy(false); }
+  }
+  return <div className="space-y-3 text-sm">
+    <p>{t('Закрытые вами даты', 'Your closed dates')} · {failed ? t('Ошибка загрузки','Load failed') :
+      days === null ? '…' : days.join(', ') || t('нет','none')}</p>
+    <fieldset disabled={busy} className="flex flex-wrap gap-3">
+      <legend>{t('До 90 дней включительно', 'Up to 90 days inclusive')}</legend>
+      <label>{t('С','From')} <input type="date" value={from} min={today} max={max}
+        onChange={e=>{start(e.target.value);end(e.target.value);setMessage('');}}/></label>
+      <label>{t('По','Through')} <input type="date" value={through} min={from} max={max}
+        onChange={e=>{end(e.target.value);setMessage('');}}/></label>
+      {[true,false].map(blocked => <button type="button" key={String(blocked)} disabled={!valid || failed || !days}
+        className="rounded-lg border p-3 disabled:opacity-50" onClick={()=>save(blocked)}>
+        {blocked ? t('Закрыть даты','Close dates') : t('Открыть даты','Reopen dates')}
+      </button>)}
+    </fieldset>
+    <p role="status">{valid ? message : t('Проверьте даты и длительность.', 'Check the dates and duration.')}</p>
+  </div>;
+}

@@ -1,0 +1,132 @@
+import type { CatalogVertical, OfferingPricingUnit, ServiceProvider, ServiceProviderCategory } from '../types';
+import { availableExperiences, buildExperience, experienceCategories } from './supplierExperience';
+import type { SupplierListing } from '../services/supplierPublication';
+import { parseDelimited } from './unitImport';
+
+export const supplierHeaders = {
+  service: 'title,category,usd,pricingUnit,description',
+  experience: 'title,verticalId,subcategory,area,usd,pricingUnit,duration,capacity,description',
+  prices: 'kind,id,currentUsd,newUsd',
+};
+export type ImportMode = keyof typeof supplierHeaders;
+export const serviceCategories: ServiceProviderCategory[] = [
+  'legal','tax','visa','cleaning','driver','tutor','fast_track','transfer','household','business','auto_rental',
+];
+export const serviceUnits = ['per_visit','monthly','per_hour'] as const;
+export const maxSupplierRows = 100;
+export const maxSupplierBytes = 512 * 1024;
+export type SupplierScope = {
+  uid: string;
+  destinationId: string;
+  listings: SupplierListing[];
+  verticals: CatalogVertical[];
+};
+type Failure = 'format' | 'limits' | 'duplicate' | 'price' | 'service' | 'experience' | 'missing' | 'rate';
+type PlannedRow = {
+  line: number;
+  listing: SupplierListing;
+  previous?: SupplierListing;
+};
+export type SupplierPlan = {
+  uid: string;
+  destinationId: string;
+  rows: PlannedRow[];
+  errors: { line: number; reason: Failure }[];
+};
+
+export function eligiblePrices(scope: SupplierScope) {
+  return scope.listings.filter(item => item.ownerId === scope.uid && item.destinationId === scope.destinationId &&
+    (item.approvalStatus === 'pending' || item.approvalStatus === 'rejected') && item.updatedAt &&
+    /^[A-Za-z0-9_][A-Za-z0-9_-]{0,127}$/.test(item.id));
+}
+
+export const supplierTitle = (item: SupplierListing) => 'name' in item ? item.name : item.title;
+const kind = (item: SupplierListing) => 'name' in item ? 'service' : 'experience';
+const identity = (mode: ImportMode, title: string) => mode + ':' + title.normalize('NFKC').trim().toLowerCase().replace(/\s+/gu,' ');
+
+export function supplierTemplate(mode: ImportMode, scope: SupplierScope) {
+  if (mode !== 'prices') return supplierHeaders[mode] + '\n';
+  const lines = eligiblePrices(scope).map(item => [kind(item), item.id, item.priceAmount, item.priceAmount].join(','));
+  return [supplierHeaders.prices,...lines].join('\n');
+}
+
+async function uniqueId(scope: SupplierScope, key: string) {
+  const bytes = new TextEncoder().encode(JSON.stringify([scope.uid, scope.destinationId, key]));
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return 'bulk_' + Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+const amount = (text: string) => /^\d{1,7}$/.test(text) ? Number(text) : NaN;
+
+export async function planSupplierImport(mode: ImportMode, raw: string, scope: SupplierScope): Promise<SupplierPlan> {
+  const { uid, destinationId } = scope;
+  const result: SupplierPlan = { uid, destinationId, rows: [], errors: [] };
+  const fail = (line: number, reason: Failure) => {
+    result.errors.push({line,reason});
+    return result;
+  };
+  if (!uid || !destinationId || new TextEncoder().encode(raw).length > maxSupplierBytes) return fail(1,'limits');
+  let table: string[][];
+  try { table = parseDelimited(raw); } catch { return fail(1,'format'); }
+  const header = table.shift();
+  if (!header || !table.length || header.join(',') !== supplierHeaders[mode] ||
+      header.length !== supplierHeaders[mode].split(',').length) return fail(1,'format');
+  if (table.length > maxSupplierRows) return fail(1,'limits');
+  const seen = new Set<string>();
+  const own = scope.listings.filter(item => item.ownerId === uid && item.destinationId === destinationId);
+  const existing = new Set(own.flatMap(item => [identity(kind(item), supplierTitle(item)), item.id]));
+  const byId = new Map(eligiblePrices(scope).map(item => [kind(item) + ':' + item.id, item]));
+  for (const [index, cells] of table.entries()) {
+    const line = index + 2;
+    if (cells.length !== header.length) { fail(line,'format'); continue; }
+    const key = mode === 'prices' ? cells[0]+':'+cells[1] : identity(mode,cells[0]);
+    if (seen.has(key)) { fail(line,'duplicate'); continue; }
+    seen.add(key);
+    if (mode === 'prices') {
+      const previous = byId.get(key);
+      if (!previous || String(previous.priceAmount) !== cells[2]) { fail(line,'missing'); continue; }
+      const priceAmount = amount(cells[3]);
+      if (!(priceAmount >= 1 && priceAmount <= ('name' in previous ? 100000 : 1000000))) {
+        fail(line,'price'); continue;
+      }
+      if (priceAmount === previous.priceAmount) continue;
+      const listing = {...previous, priceAmount};
+      if ('name' in listing) {
+        const priceRate = listing.priceRate.replace(/^\$\s*\d[\d,]*(?:\.\d+)?(?=\s*(?:\/|$))/, () => '$' + priceAmount);
+        if (priceRate === listing.priceRate || priceRate.length > 64) { fail(line,'rate'); continue; }
+        listing.priceRate = priceRate;
+      }
+      result.rows.push({line,previous,listing});
+      continue;
+    }
+    const id = await uniqueId(scope, key);
+    if (existing.has(key) || existing.has(id)) { fail(line,'duplicate'); continue; }
+    const base = {id, destinationId, ownerId:uid, approvalStatus:'pending' as const};
+    if (mode === 'service') {
+      const [name,category,usd,unit,description] = cells;
+      const priceAmount = amount(usd);
+      const labels: Record<typeof serviceUnits[number],string> = {per_visit:'Visit', monthly:'Month', per_hour:'Hour'};
+      if (!(priceAmount >= 1 && priceAmount <= 100000)) { fail(line,'price'); continue; }
+      if (name.length < 2 || name.length > 160 || !description || description.length > 1500 ||
+          !serviceCategories.some(c=>c===category) || !serviceUnits.some(u=>u===unit)) {
+        fail(line,'service'); continue;
+      }
+      const listing: ServiceProvider = {...base,name,description,category:category as ServiceProviderCategory,
+        priceAmount,priceRate:'$'+priceAmount+' / '+labels[unit as typeof serviceUnits[number]],rating:0,verifiedBadge:false};
+      result.rows.push({line,listing});
+    } else {
+      const [title,verticalId,subcategory,area,usd,unit,durationLabel,capacity,description] = cells;
+      const input = buildExperience({title,verticalId,subcategory,area,priceAmount:amount(usd),
+        pricingUnit:unit as OfferingPricingUnit,durationLabel,capacity:amount(capacity),description},
+        scope.verticals,destinationId,false,'catalog');
+      if (!input) { fail(line,'experience'); continue; }
+      result.rows.push({line,listing:{...base,...input,image:'local://'+id}});
+    }
+  }
+  return result;
+}
+
+export function validExperiencePath(listing: SupplierListing, vertical: CatalogVertical | undefined) {
+  return 'verticalId' in listing && !!vertical && vertical.id === listing.verticalId &&
+    availableExperiences([vertical]).length === 1 && experienceCategories(vertical).includes(listing.subcategory);
+}

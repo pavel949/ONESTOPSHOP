@@ -202,6 +202,7 @@ try {
     await modal.getByRole('alert').waitFor();
     await modal.locator('#service-name').fill(name);
     await modal.locator('button[type=submit]').tap();
+    await modal.locator('button[type=submit]').tap();
     await publisher.locator('article').filter({hasText:name}).first().waitFor();
     const rows = await db.collection('serviceProviders').where('name','==',name).get();
     assert.equal(rows.size,1);

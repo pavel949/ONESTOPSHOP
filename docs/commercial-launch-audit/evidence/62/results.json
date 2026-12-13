@@ -1,0 +1,71 @@
+{
+  "domain": {
+    "pass": 175,
+    "fail": 0,
+    "skipped": 0
+  },
+  "search": {
+    "pass": 125,
+    "fail": 0,
+    "skipped": 0
+  },
+  "server": {
+    "pass": 58,
+    "fail": 0,
+    "skipped": 0
+  },
+  "firestore": {
+    "pass": 165,
+    "fail": 0,
+    "skipped": 0
+  },
+  "direct_and_lifecycle": {
+    "pass": 54,
+    "fail": 0,
+    "skipped": 0
+  },
+  "lifecycle_including_manager": {
+    "pass": 13,
+    "fail": 0,
+    "skipped": 0
+  },
+  "service": [
+    "PASS application, review, service role []",
+    "PASS pending",
+    "PASS explicit agreement link",
+    "PASS publication, visibility",
+    "PASS search, team, billing and reset"
+  ],
+  "operator": [
+    "PASS application, review, service role []",
+    "PASS operator draft, preview, pending, photo URL",
+    "PASS submit, withdraw, resubmit car",
+    "PASS submit, withdraw, resubmit yacht",
+    "PASS operator moderation and visibility"
+  ],
+  "property": [
+    "PASS application, review, owner role []",
+    "PASS restore, photo requirement and preview",
+    "PASS pending owner submission, monthly rental, gallery and second unit block",
+    "PASS partner contract and publication",
+    "PASS guest finds owner listing"
+  ],
+  "markets": [
+    "PASS services empty",
+    "PASS experiences empty",
+    "PASS stays empty",
+    "PASS investments empty",
+    "PASS services published",
+    "PASS search and eight widths services",
+    "PASS partner navigation services",
+    "PASS experiences published",
+    "PASS search and eight widths experiences",
+    "PASS partner navigation experiences",
+    "PASS stays published",
+    "PASS search and eight widths stays",
+    "PASS partner navigation stays",
+    "PASS investments published",
+    "PASS search and eight widths investments",
+    "PASS partner navigation investments"
+  ]
+}

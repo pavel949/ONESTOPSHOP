@@ -1,3 +1,5 @@
+import { useListingClosed } from '../services/useListingClosed';
+import { MobileFilters } from './MobileFilters';
 import RentalCheckout from './RentalCheckout';
 import { charterGrossUsd } from '../domain/checkoutPrice';
 import { usePaymentPolicy } from '../services/paymentPolicy';
@@ -293,6 +295,8 @@ export default function ServicesMarketplace({
   const [bookingForProvider, setBookingForProvider] = useState<ServiceProvider | null>(null);
   const [bookingForOffering, setBookingForOffering] = useState<CatalogOffering | null>(null);
   const [bookingForCar, setBookingForCar] = useState<CharterListing | null>(null);
+  const closed = useListingClosed(bookingForCar?.id || bookingForProvider?.id || bookingForOffering?.id,
+    targetDate, bookingForCar ? carRentalDays : 1);
   const [submittedReference, setSubmittedReference] = useState<string | null>(null);
   const [bookingError, setBookingError] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>('bank_wire');
@@ -414,8 +418,10 @@ export default function ServicesMarketplace({
 
   const q = searchQuery.trim().toLowerCase();
 
+  const scopedProviders = uniqueProviders(providers, scopedOfferings, destinationId);
   const areaOptions = Array.from(
     new Set([
+      ...scopedProviders.map(p => p.area?.trim() || '').filter(Boolean),
       ...scopedOfferings.map((o) => o.area).filter(Boolean),
       ...carCharters.filter((c) => c.destinationId === destinationId && c.category === 'car').map((c) => c.area).filter(Boolean),
     ])
@@ -437,7 +443,6 @@ export default function ServicesMarketplace({
     return true;
   });
 
-  const scopedProviders = uniqueProviders(providers, scopedOfferings, destinationId);
 
   // Recheck the open order against current data, not just the card that opened it.
   const currentDirect = direct && (direct.source === 'catalogOfferings' ? scopedOfferings : scopedProviders)
@@ -465,8 +470,8 @@ export default function ServicesMarketplace({
   }, [direct, canSubmitDirect, canSubmitPlatform, submittedReference, submittingPayment]);
 
   const filteredProviders = scopedProviders.filter((prov) => {
-    // Provider records have no district. Only offers with confirmed coverage match a specific district.
-    if (effectiveAreaFilter !== 'All' || teamFilter === 'inhouse') return false;
+    if (teamFilter === 'inhouse') return false;
+    if (effectiveAreaFilter !== 'All' && prov.area?.trim() !== effectiveAreaFilter) return false;
     const isMonthlyProvider =
       /(?:^|[^\p{L}])(?:mo|months?|monthly|мес|месяц|ежемесячно)(?!\p{L})/iu.test(prov.priceRate || '');
     if (billingFilter === 'monthly' && !isMonthlyProvider) return false;
@@ -483,7 +488,7 @@ export default function ServicesMarketplace({
 
     if (q) {
       const catMeta = canonicalServiceCategories.find((c) => c.id === prov.category);
-      const hay = `${prov.name} ${prov.nameRu || ''} ${prov.descriptionRu || ''} ${prov.description} ${enumLabel(prov.category, t)} ${catMeta?.labelRu || ''} ${catMeta?.labelEn || ''}`.toLowerCase();
+      const hay = `${prov.name} ${prov.area || ''} ${prov.nameRu || ''} ${prov.descriptionRu || ''} ${prov.description} ${enumLabel(prov.category, t)} ${catMeta?.labelRu || ''} ${catMeta?.labelEn || ''}`.toLowerCase();
       if (!matchesBilingualQuery(hay, q)) return false;
     }
     return true;
@@ -512,6 +517,7 @@ export default function ServicesMarketplace({
     selectedCategory === 'driver';
 
   const hasActiveFilters =
+    selectedCategory !== 'All' ||
     Boolean(q) ||
     teamFilter !== 'all' ||
     billingFilter !== 'all' ||
@@ -519,6 +525,7 @@ export default function ServicesMarketplace({
     carCapacityFilter !== 'all';
 
   const resetFilters = () => {
+    setSelectedCategory('All');
     setSearchQuery('');
     setTeamFilter('all');
     setBillingFilter('all');
@@ -600,7 +607,7 @@ export default function ServicesMarketplace({
 
   const handleConfirmBooking = async () => {
     setBookingError(null);
-    if (!canSubmitPlatform || checkoutLock.current || submittingPayment || !checkoutReady || loading) return;
+    if (closed || !canSubmitPlatform || checkoutLock.current || submittingPayment || !checkoutReady || loading) return;
     if (bookingForCar && (!Number.isInteger(carRentalDays) || carRentalDays < 1 || carRentalDays > 60)) {
       setBookingError(t('Укажите от 1 до 60 полных дней.', 'Enter 1 to 60 whole days.'));
       return;
@@ -903,6 +910,25 @@ export default function ServicesMarketplace({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-8 space-y-4">
           {hasInventory && <>
+          <div className="relative text-xs">
+            <Search className="w-3.5 h-3.5 text-[#8A929A] absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text" aria-label={t('Поиск услуг', 'Search services')}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={t(
+                'Уборка, кондиционер, виза DTV, налоги, Alphard…',
+                'Search services: cleaning, AC, DTV visa, tax, company, Alphard...'
+              )}
+              className="w-full min-h-11 pl-8 pr-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A] placeholder-[#8A929A] focus:outline-none focus:border-[#0F4C4C]"
+            />
+          </div>
+          <MobileFilters
+            activeCount={[selectedCategory !== 'All', teamFilter !== 'all', billingFilter !== 'all',
+              effectiveAreaFilter !== 'All', carCapacityFilter !== 'all'].filter(Boolean).length}
+            resultCount={filteredOfferings.length + filteredProviders.length + (showCarsSection ? scopedCars.length : 0)}
+            onClear={resetFilters}
+          >
           {/* Primary 4 Service Catalog Groups */}
           <div className="bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1 flex flex-wrap gap-1 rounded-xl">
             <button
@@ -964,20 +990,7 @@ export default function ServicesMarketplace({
 
           {/* Search & Structured Service Filters Bar */}
           <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-3.5 shadow-[0_2px_12px_rgba(20,23,26,0.03)] space-y-2.5 text-xs">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-              <div className="relative sm:col-span-2">
-                <Search className="w-3.5 h-3.5 text-[#8A929A] absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={t(
-                    'Уборка, кондиционер, виза DTV, налоги, Alphard…',
-                    'Search services: cleaning, AC, DTV visa, tax, company, Alphard...'
-                  )}
-                  className="w-full pl-8 pr-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A] placeholder-[#8A929A] focus:outline-none focus:border-[#0F4C4C]"
-                />
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
 
               <select
                 aria-label={t('Исполнитель', 'Execution team')}
@@ -1022,7 +1035,7 @@ export default function ServicesMarketplace({
                   ))}
                 </select>
 
-                {effectiveAreaFilter !== 'All' && scopedProviders.length > 0 && (
+                {effectiveAreaFilter !== 'All' && scopedProviders.some(p => !p.area?.trim()) && (
                   <span>{t('Услуги без указанного района скрыты.', 'Services without a district are hidden.')}</span>
                 )}
                 {showCarsSection && carCharters.some(c=>c.destinationId===destinationId && c.category==="car") && (
@@ -1051,6 +1064,7 @@ export default function ServicesMarketplace({
             </div>
           </div>
 
+          </MobileFilters>
           </>}
           <div className="space-y-4">
             {/* In-House 40+ Team & Vertical Property Care Offerings */}
@@ -1068,7 +1082,9 @@ export default function ServicesMarketplace({
                 key={off.id}
                 className="bg-white border border-[#14171A]/[0.08] p-6 rounded-2xl hover:border-[#0F4C4C]/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] transition-colors flex flex-col md:flex-row justify-between gap-5 items-start md:items-center group"
               >
-                <div className="space-y-2.5 max-w-xl">
+                <div className="space-y-2.5 max-w-xl min-w-0">
+                  <MarketplaceMedia kind="service" listing={off} />
+                  {off.area && <p className="text-xs font-semibold text-[#0F4C4C]">{off.area}</p>}
                   <div className="flex flex-wrap items-center gap-2 text-xs text-[#5E666E]">
                     <span className="text-[#A57A22] font-semibold">{subLabel}</span>
                     <span aria-hidden="true">·</span>
@@ -1228,7 +1244,11 @@ export default function ServicesMarketplace({
                   key={provider.id}
                   className="bg-white border border-[#14171A]/[0.08] p-6 rounded-2xl hover:border-[#0F4C4C]/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] transition-colors flex flex-col md:flex-row justify-between gap-5 items-start md:items-center group"
                 >
-                  <div className="space-y-2 max-w-xl">
+                  <div className="space-y-2 max-w-xl min-w-0">
+                    <MarketplaceMedia kind="service" listing={{
+                      title: pickText(lang, provider.name, provider.nameRu), image: provider.image, area: provider.area || ''
+                    }} />
+                    {provider.area && <p className="text-xs font-semibold text-[#0F4C4C]">{provider.area}</p>}
                     <div className="flex flex-wrap items-center gap-2 text-xs text-[#5E666E]">
                       <span className="text-[#A57A22] font-semibold">
                         {categoryLabels[provider.category] || provider.category}
@@ -1584,6 +1604,7 @@ export default function ServicesMarketplace({
                         onChange={(e) => setTargetDate(e.target.value)}
                         className="w-full p-2.5 border border-[#14171A]/[0.14] bg-[#FAF8F4] text-[#14171A] rounded-xl text-sm font-mono tabular-nums focus:outline-none focus:border-[#0F4C4C] [color-scheme:light]"
                       />
+                      {closed && <p role="alert" className="text-red-700">{t('Выбранные даты недоступны. Укажите другие.', 'Dates unavailable. Choose different dates.')}</p>}
                     </div>
                     {bookingForCar && (
                       <div className="space-y-1.5">
@@ -1664,7 +1685,7 @@ export default function ServicesMarketplace({
                     busy={submittingPayment || !!loading}
                     date={targetDate} quantity={carRentalDays} notes={fullOrderNotes}
                     amountUsd={bookingForCar ? charterGrossUsd(bookingForCar, carRentalDays) : 0}
-                    invalid={!!bookingForCar && carRentalDays > 0 && carRentalDays <= 60 && findDateRangeOverlap({
+                    invalid={closed || !!bookingForCar && carRentalDays > 0 && carRentalDays <= 60 && findDateRangeOverlap({
                       bookings: userBookings, targetId: bookingForCar.id, startDate: targetDate, daysOrNights: carRentalDays
                     }).hasConflict}
                   >
@@ -1700,7 +1721,7 @@ export default function ServicesMarketplace({
                     <button
                       type="button"
                       onClick={() => void handleConfirmBooking()}
-                      disabled={loading || submittingPayment || !checkoutReady || !canSubmitPlatform}
+                      disabled={closed || loading || submittingPayment || !checkoutReady || !canSubmitPlatform}
                       className="px-4 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl cursor-pointer disabled:opacity-60"
                     >
                       {loading || submittingPayment

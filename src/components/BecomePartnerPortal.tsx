@@ -101,7 +101,7 @@ export default function BecomePartnerPortal({
     {
       id: 'property_owner',
       icon: <Building2 className="w-5 h-5 text-[#0F4C4C]" />,
-      title: t('Владельцы и застройщики', 'Property Owners & Developers'),
+      title: t('Собственники, управляющие и застройщики', 'Property Owners, Managers & Developers'),
       subtitle: t(
         'Виллы, апартаменты, комплексы и резорты для аренды и продажи',
         'Villas, condominiums, projects & resorts for short-term rent, long-term rent & sales'
