@@ -137,3 +137,41 @@
   .text-\[\#8A929A\]:not(svg),
   .text-\[\#7C848D\]:not(svg) { color: var(--text-secondary); }
 }
+
+/* Destination search shares the same fields and constraints across breakpoints. */
+.destination-intro :focus-visible { outline: 2px solid #075e59; outline-offset: 2px; }
+@media (width < 40rem) {
+  .intro-modes { scrollbar-width: thin; }
+  .intro-search input { font-size: 16px; }
+  .intro-search[data-compact=true] .intro-extra { display: none; }
+  .intro-fields { grid-template-columns: minmax(0,1fr) auto; gap: 0; }
+  .intro-fields .intro-extra, .intro-dates { grid-column: 1/-1; }
+  .intro-dates { background: #f7f8f6; border-radius: 0 0 15px 15px; }
+  .intro-fields .intro-submit { grid-area: 1 / 2; padding: 0 8px 0 0; }
+  .intro-submit button { padding: 0; width: 46px; height: 46px; justify-content: center; }
+  .intro-submit button span { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+  .intro-submit svg { width:20px; height:20px; }
+}
+@media (width < 40rem) {
+  .intro-search[data-compact=true] .intro-query:not(:has([role=status])) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .intro-search[data-compact=true] .intro-query label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .intro-search[data-compact=true] .intro-query select {
+    max-width: 84px;
+    color: #075e59;
+    background: #eaf5f2;
+  }
+  .intro-search[data-compact=true] .intro-query > :last-child { min-width: 0; flex: 1; }
+  .intro-search[data-compact=true] .intro-fields > div:first-child { gap: 0; }
+  .intro-search[data-compact=true] .intro-fields > div:first-child > svg { display:none; }
+  .intro-query input::placeholder { font-size: 14px; }
+}

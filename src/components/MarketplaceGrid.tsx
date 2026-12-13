@@ -86,12 +86,12 @@ export default function MarketplaceGrid({
 }: Props & { concierge: () => void }) {
   const { t } = useLanguage();
   return (
-    <section className="space-y-5 my-5">
+    <section className="space-y-4 mt-5 sm:mt-7">
       <nav
         className="grid sm:grid-cols-3 gap-2 sm:gap-4"
         aria-label={t('Маркетплейсы', 'Marketplaces')}
       >
-        {hubs.map((h) => (
+        {(['stays','services','experiences'] as const).map(id=>hubs.find(h=>h.id===id)!).map((h) => (
           <button
             key={h.id}
             type="button"
@@ -100,7 +100,7 @@ export default function MarketplaceGrid({
             className="group flex sm:flex-col text-left min-w-0 rounded-2xl bg-white border border-stone-200 overflow-hidden hover:border-teal-700 focus-visible:outline-teal-700"
           >
             <img
-              className="w-20 h-20 sm:h-auto self-center shrink-0 object-cover sm:w-full sm:aspect-[2/1]"
+              className="size-16 m-2 rounded-xl sm:m-0 sm:rounded-none sm:h-auto self-center shrink-0 object-cover sm:w-full sm:aspect-[2.35/1]"
               src={'/demo/' + h.photo + '.webp'}
               alt=""
             />
@@ -108,7 +108,9 @@ export default function MarketplaceGrid({
               <span className="min-w-0">
                 <span className="block font-bold text-teal-950 lg:text-lg">{t(h.ru, h.en)}</span>
                 <span className="block mt-1 text-xs leading-4 text-stone-600 lg:text-sm">
-                  {niches.filter(n => parentHub(n[0]) === h).slice(0, 3).map(n => t(n[2], n[3])).join(' · ')}
+                  {h.id==='stays'?t('Снять или купить жильё','Rent or buy a home'):
+                    h.id==='services'?t('От трансфера до уборки','From transfers to cleaning'):
+                    t('Яхты, экскурсии и рестораны','Yachts, tours and dining')}
                 </span>
               </span>
               <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-teal-700 sm:hidden lg:block" />
@@ -116,14 +118,14 @@ export default function MarketplaceGrid({
           </button>
         ))}
       </nav>
-      <h2 className="text-lg font-bold">
-        {t('Быстрый выбор', 'Quick access')}
+      <h2 className="pt-3 text-xl sm:text-2xl font-bold tracking-tight">
+        {t('Популярные категории', 'Popular categories')}
       </h2>
       <NicheLinks open={open} />
       <button
         type="button"
         onClick={concierge}
-        className="text-left w-full p-4 rounded-2xl bg-teal-950 text-white"
+        className="text-left w-full p-4 rounded-2xl bg-[#EAF5F2] text-[#075E59]"
       >
         <strong>{t('Персональный консьерж', 'Personal concierge')} →</strong>
         <span className="block text-sm mt-1">

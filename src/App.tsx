@@ -1,3 +1,4 @@
+import DestinationDiscovery from './components/DestinationDiscovery';
 import {AccountShelf,useAccountShelf} from './components/AccountShelf';
 import {phuketServices} from './data/phuketServices';
 import { projectForMarket } from './domain/projectInventory';
@@ -12,6 +13,7 @@ import type { BuyCriteria } from './domain/buySearch';
 import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import {
+  House, Heart, Search, UserRound,
   RotateCw,
   MapPin,
   UserCheck,
@@ -2020,6 +2022,17 @@ function AppContent() {
   const currentNiche=niches.find(n=>n[0]===activeTab&&n[5]===(
     activeTab==='services'?serviceCategoryFilter:activeTab==='experiences'?experienceVerticalFilter:
     activeTab==='investments'?investmentSection:realEstateDealIntent?.startsWith("rent_")?"rent_short":null));
+  function openGuide(id:string){
+    const url=new URL(location.href);
+    url.searchParams.set('read',id);
+    history.replaceState(history.state,'',url);
+    setReading(true);
+  }
+  function openSituation(category:LifeSituationCategoryId|'all'){
+    setSituationCategoryFilter(category);
+    setActiveTab('situations');
+    window.scrollTo(0,0);
+  }
   function openMarket(entry:Hub|Niche){
     const niche=typeof entry==='string'?undefined:entry;
     const tab=typeof entry==='string'?entry:entry[0];
@@ -2082,9 +2095,9 @@ function AppContent() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#FAF8F4] text-[#14171A] font-sans flex flex-col overflow-x-hidden">
+      <div className="min-h-screen bg-white text-[#172321] font-sans flex flex-col overflow-x-clip">
         {/* SINGLE UNIFIED STICKY HEADER (3-Zone Contract with Structured Submenus) */}
-        <header className="sticky top-0 z-40 bg-[#FAF8F4]/92 backdrop-blur-xl border-b border-[#14171A]/[0.08]">
+        <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xl border-b border-[#14171A]/[0.08]">
           <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 sm:h-[72px] flex items-center justify-between gap-1 sm:gap-6">
             {/* Zone 1: Clean single-line brand wordmark */}
             <button
@@ -2095,9 +2108,9 @@ function AppContent() {
                 setOpenNavMenu(null);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="font-display font-extrabold text-sm min-[380px]:text-base sm:text-lg tracking-tight text-[#14171A] hover:text-[#0F4C4C] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="font-display font-extrabold text-sm min-[380px]:text-base sm:text-xl tracking-tight text-[#075E59] hover:text-[#064D49] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              One-Stop Abroad
+              OneStopShop
             </button>
 
             {/* Zone 2: Clean single-line navigation links + structured dropdown submenus */}
@@ -2623,7 +2636,7 @@ function AppContent() {
 
           {/* Mobile compact nav row */}
           <nav
-            className="grid lg:hidden grid-cols-3 gap-1 px-2 pb-1 border-t border-[#14171A]/[0.06]"
+            className={activeTab==="home"?"hidden":"grid lg:hidden grid-cols-3 gap-1 px-2 pb-1 border-t border-[#14171A]/[0.06]"}
             aria-label={t('Мобильная навигация', 'Mobile navigation')}
           >
             {primaryNavItems.map((item) => {
@@ -2763,11 +2776,11 @@ function AppContent() {
             </Suspense>}
           {(activeTab==='services'||activeTab==='experiences')&&<a className="block w-fit mb-3 text-sm text-teal-900 underline py-2" href={'?tab='+activeTab+'&lang='+lang+(demo?'':'&demo=1')}>{demo?t('Вернуться к предложениям поставщиков','Return to supplier offers'):t('Посмотреть демокаталог','Explore demo catalog')}</a>}
            {['stays','services','experiences','investments','situations','transport','mobility','home'].includes(activeTab)&&(
-            <aside aria-label={t('Связь с командой','Contact the team')} className="mb-2 sm:mb-4 flex flex-wrap items-center justify-between gap-x-1 sm:gap-x-3 rounded-2xl bg-teal-950 px-2 sm:px-4 text-xs sm:text-sm text-white">
-              {activeDestinationId==='phuket'&&<button type="button" className="min-h-11 font-semibold px-2" onClick={()=>{const url=new URL(location.href);url.searchParams.set('read','all');history.replaceState(history.state,'',url);setReading(true)}}>{t('Гиды по Пхукету','Phuket guides · RU')}</button>}
-              <button type="button" className="font-bold min-h-11 px-2 text-red-100"  onClick={()=>setShowSosModal(true)}>SOS</button>
+            <aside aria-label={t('Связь с командой','Contact the team')} className="mb-3 flex flex-wrap items-center justify-between gap-x-1 sm:gap-x-3 rounded-xl bg-[#EAF5F2] px-2 sm:px-4 text-xs sm:text-sm text-[#075E59]">
+              {activeDestinationId==='phuket'&&<button type="button" className="min-h-11 font-semibold px-2" onClick={()=>openGuide('all')}>{t('Гиды по Пхукету','Phuket guides · RU')}</button>}
+              <button type="button" className="font-bold min-h-11 px-2 text-[#AA3524]"  onClick={()=>setShowSosModal(true)}>SOS</button>
               <a className="inline-flex items-center gap-2 min-h-11 font-medium" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)} target="_blank" rel="noopener noreferrer"><MessageCircle size={17}/>{t('Написать нам','Contact us')}</a>
-              <button type="button" className="min-h-11 underline underline-offset-4" onClick={()=>{setActiveTab('situations');setSituationCategoryFilter('emergency_24_7');window.scrollTo(0,0)}}>{t('Особые ситуации','Special assistance')} →</button>
+              <button type="button" className="hidden sm:block min-h-11 underline underline-offset-4" onClick={()=>{setActiveTab('situations');setSituationCategoryFilter('emergency_24_7');window.scrollTo(0,0)}}>{t('Особые ситуации','Special assistance')} →</button>
             </aside>
           )}
           {activeHub&&!demo&&<NicheLinks hub={activeHub.id} active={currentNiche?.[1]} open={openMarket}/>}
@@ -2859,7 +2872,7 @@ function AppContent() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16 }}
-                  className="space-y-10"
+                  className="space-y-5"
                 >
                       <FirstScreenConcierge
                         initialSearch={window.history.state?.draft}
@@ -2867,7 +2880,6 @@ function AppContent() {
                         activeDestination={activeDestination}
                         destinations={destinations}
                         onDestinationSelect={handleDestinationSwitch}
-                        staffCountLabel={t('Поможем с выбором', 'Here to help')}
                         onSelectRole={(role) => handleRoleSwitch(role, true)}
                         onNavigateAction={handleNavigateQuickAction}
                         onOpenQuiz={() => setShowQuiz(true)}
@@ -2919,8 +2931,18 @@ function AppContent() {
                         }}
                       />
 
-                      <MarketplaceGrid open={openMarket} concierge={()=>{setSituationCategoryFilter('all');setActiveTab('situations');window.scrollTo(0,0)}}/>
+                      <MarketplaceGrid open={openMarket} concierge={()=>openSituation('all')}/>
                       {catalogNotice}
+                      {activeDestinationId==='phuket' && <DestinationDiscovery
+                        projects={market.projects}
+                        openGuide={openGuide}
+                        openSituation={openSituation}
+                        openProject={id=>{
+                          openMarket('stays');
+                          setRealEstateView('projects');
+                          setActiveProjectId(id);
+                        }}
+                      />}
 
                       <PromoSpotlightBand
                         promotions={getActivePromosForDestination(
@@ -3397,6 +3419,41 @@ function AppContent() {
           </div>
         </main></ShelfProvider></GuideContact.Provider></AccountShelf.Provider>
 
+        {activeTab==='home' && !reading && !bundleDrawerOpen && !bundleStarted && (
+          <div className="sm:hidden h-[calc(68px+env(safe-area-inset-bottom))]">
+            <nav aria-label={t('Быстрая навигация','Quick navigation')}
+              className="fixed inset-x-0 bottom-0 z-30 flex justify-around bg-white border-t border-[#E2E8E5] pb-[env(safe-area-inset-bottom)] text-[#596966]">
+              {([
+                [House,t('Главная','Home'),'home'],
+                [Search,t('Поиск','Search'),'search'],
+                [Heart,t('Избранное','Favorites'),'saved'],
+                [MessageCircle,t('Сообщения','Messages'),'enquiries'],
+                [UserRound,t('Профиль','Profile'),'documents'],
+              ] as const).map(([Icon,label,target])=>(
+                <button key={target} type="button" aria-current={target==='home'?'page':undefined}
+                  className="min-h-16 flex-1 flex flex-col items-center justify-center gap-1 text-[10px] font-semibold aria-[current=page]:text-[#075E59]"
+                  onClick={()=>{
+                    if(target==='search'){
+                      const field=document.getElementById('hero-search-query');
+                      field?.focus({preventScroll:true});
+                      field?.scrollIntoView({block:'center'});
+                      return;
+                    }
+                    if(target!=='home'){
+                      const url=new URL(location.href);
+                      url.searchParams.set('section',target);
+                      window.history.replaceState(history.state,'',url);
+                      setActiveTab('crm-profile');
+                    }
+                    window.scrollTo(0,0);
+                  }}>
+                  <Icon size={21} aria-hidden="true"/>{label}
+                </button>
+              ))}
+            </nav>
+          </div>
+        )}
+
         <SettlementBanner onOpenHub={() => setActiveTab('crm-profile')} />
 
         {/* PHASE 3: CROSS-VERTICAL TRIP BUNDLE DRAWER */}
@@ -3446,7 +3503,7 @@ function AppContent() {
             <div className="lg:col-span-4 space-y-4">
               <div>
                 <div className="font-display font-extrabold text-lg text-[#14171A]">
-                  One-Stop Abroad
+                  OneStopShop
                 </div>
                 <p className="text-xs text-[#5E666E] mt-1.5 leading-relaxed max-w-sm">
                   {t(
@@ -3599,7 +3656,7 @@ function AppContent() {
                 </a>
                 {HAS_PUBLIC_CONTACT_EMAIL && (
                   <a
-                    href={buildAdminMailtoUrl(`One-Stop Abroad Concierge (${activeDestinationName})`, "")}
+                    href={buildAdminMailtoUrl(`OneStopShop Concierge (${activeDestinationName})`, "")}
                     className="flex items-center gap-2 text-[#5E666E] hover:text-[#0F4C4C]"
                   >
                     <Mail className="w-3.5 h-3.5 text-[#0F4C4C]" />
@@ -3638,7 +3695,7 @@ function AppContent() {
           <div className="border-t border-[#14171A]/[0.06] bg-[#FAF8F4]/70">
             <div className="max-w-7xl mx-auto px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[11px] text-[#7C848D]">
               <span>
-                © {new Date().getFullYear()} One-Stop Abroad ·{' '}
+                © {new Date().getFullYear()} OneStopShop ·{' '}
                 {t(
                   'Недвижимость, услуги и впечатления · Карты Google',
                   'Managed Real Estate, Local Services & Experiences Platform · Location data via Google Maps Platform'
