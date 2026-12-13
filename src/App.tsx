@@ -973,6 +973,7 @@ function AppContent() {
   const handleBookComplexUnit = async (params: {
     complex: PropertyComplex;
     unitName: string;
+    unitId?:string;
     durationCount: number;
     durationUnit: 'months' | 'days';
     unitRate: number;

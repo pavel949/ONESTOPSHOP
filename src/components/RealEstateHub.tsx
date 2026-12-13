@@ -1,3 +1,5 @@
+import {useRentalInventory} from './useRentalInventory';
+import {rentalProblem} from '../domain/rentalGuard';
 import RentalCheckout from './RentalCheckout';
 import { listedUsd } from '../domain/checkoutPrice';
 import { minAllowedStayDays, stayRange } from '../domain/realEstate';
@@ -113,6 +115,7 @@ interface RealEstateHubProps {
   onBookComplexUnit: (params: {
     complex: PropertyComplex;
     unitName: string;
+    unitId?:string;
     durationCount: number;
     durationUnit: 'months' | 'days';
     unitRate: number;
@@ -439,6 +442,8 @@ export default function RealEstateHub({
   const [activeComplex, setActiveComplex] = useState<PropertyComplex | null>(null);
   const [activeStay, setActiveStay] = useState<StayListing | null>(null);
   const [activeHeroIdx, setActiveHeroIdx] = useState(0);
+  const unitRequest=React.useRef(0);
+  const [unitReadFailed,setUnitReadFailed]=useState(false);
   const [loadedUnits, setLoadedUnits] = useState<PropertyUnit[]>([]);
   const [loadingUnits, setLoadingUnits] = useState(false);
   const [selectedUnitIdx, setSelectedUnitIdx] = useState(0);
@@ -657,6 +662,9 @@ export default function RealEstateHub({
 
   const openComplexPdp = async (complex: PropertyComplex) => {
     setActiveStay(null);
+    const request=++unitRequest.current;
+    setLoadedUnits([]);
+    setUnitReadFailed(false);
     setActiveComplex(complex);
     setActiveHeroIdx(0);
     setSelectedUnitIdx(0);
@@ -690,11 +698,14 @@ export default function RealEstateHub({
     setLoadingUnits(true);
     try {
       const units = await fetchPropertyUnits(complex.id);
-      setLoadedUnits(units);
+      if(request===unitRequest.current){
+        setLoadedUnits(units);
+        setUnitReadFailed(!units.length&&!!complex.unitSummaries?.length);
+      }
     } catch {
-      setLoadedUnits([]);
+      if(request===unitRequest.current)setUnitReadFailed(true);
     } finally {
-      setLoadingUnits(false);
+      if(request===unitRequest.current)setLoadingUnits(false);
     }
   };
 
@@ -715,12 +726,12 @@ export default function RealEstateHub({
     ? loadedUnits.length > 0
       ? loadedUnits
       : activeComplex.unitSummaries.map((u) => ({
-          id: u.unitId,
+          ...u, id: u.unitId,
           propertyId: activeComplex.id,
           ownerId: activeComplex.ownerId,
           name: u.name,
           bedrooms: u.bedrooms,
-          bathrooms: Math.max(1, u.bedrooms),
+          bathrooms: u.bathrooms??Math.max(1, u.bedrooms),
           areaSqm: u.areaSqm,
           viewType: lang === 'ru' ? 'Вид на курорт' : 'Resort View',
           pricePerNight: u.pricePerNight,
@@ -780,6 +791,16 @@ export default function RealEstateHub({
     modalActionMode === 'rent_short' && canonicalQuote.aboveMaxNights;
   const violatesAdvanceNotice =
     modalActionMode === 'rent_short' && canonicalQuote.violatesAdvanceNotice;
+  const inventory=useRentalInventory(!loadingUnits&&modalActionMode!=='buy'?activeComplex?.id:undefined,selectedUnit.id==='default'?selectedUnit.name:selectedUnit.id,selectedUnit.availableCount);
+  const issue=activeComplex&&modalActionMode!=='buy' ?
+    loadingUnits||!inventory?'loading':unitReadFailed||inventory.error?'read':rentalProblem(checkInDate,durationCount,modalActionMode==='rent_long'?'months':'days',
+      selectedUnit.id==='default'?undefined:selectedUnit.id,selectedUnit,activeComplex.rateCard?.dateOverrides,inventory?.locked):null;
+  const issueText=issue==='loading'?t('Проверяем варианты…','Checking units…'):
+    issue==='read'?t('Не удалось проверить варианты. Откройте объект заново.','Could not verify units. Reopen the listing.'):
+    issue==='minimum'?t('Увеличьте срок аренды до минимального для этого варианта.','Increase duration to the minimum lease.'):
+    issue==='interval'?t('Выберите корректный срок аренды.','Choose a valid duration.'):
+    issue==='early'?t('Выберите более поздний заезд.','Select a later arrival.'):
+    t('Вариант недоступен. Выберите другие даты или другой вариант.','Unavailable. Change dates or choose another unit.');
   const hasUnavailableDates =
     modalActionMode === 'rent_short' && canonicalQuote.unavailableDates.length > 0;
 
@@ -799,6 +820,7 @@ export default function RealEstateHub({
 
   const handleConfirmComplexBooking = async () => {
     if (!activeComplex) return;
+    if(issue){setActionError(issueText);return}
     setActionError(null);
     if (!hasQuote) {
       setActionError(missingQuote);
@@ -900,6 +922,7 @@ export default function RealEstateHub({
         await onBookComplexUnit({
           complex: activeComplex,
           unitName: selectedUnit.name,
+          unitId:selectedUnit.id==='default'?undefined:selectedUnit.id,
           durationCount,
           durationUnit: isShort ? 'days' : 'months',
           unitRate: effectiveRatePerUnit,
@@ -2268,10 +2291,10 @@ export default function RealEstateHub({
                       )}
 
                       {/* Canonical Platform Calendar (Live Availability & Nightly Rates) */}
-                      {nightlyUsd > 0 && activeComplex && modalActionMode !== 'buy' && (
+                      {nightlyUsd > 0 && activeComplex && modalActionMode === 'rent_short' && (
                         <div className="pt-2 border-t border-[#14171A]/[0.08]">
                           <CanonicalCalendar
-                            mode="guest"
+                            mode="guest" lockedNights={inventory?.locked}
                             tone="light"
                             propertyId={activeComplex.id}
                             baseNightlyRate={nightlyUsd}
@@ -3003,6 +3026,8 @@ export default function RealEstateHub({
                       )}
 
                       {/* Availability Conflict & Advance Notice Warnings */}
+                      {issue&&!hasUnavailableDates&&<p role="status" className="text-sm text-rose-800">{issueText}</p>}
+                      {monthlyRange&&<p className="text-sm">{t('Выезд','Check-out')} · {monthlyRange.end}</p>}
                       {hasUnavailableDates && (
                         <div className="p-2.5 rounded-lg bg-[#FDECEC] border border-[#C53030]/35 text-[#C53030] flex items-start gap-2">
                           <AlertTriangle className="w-4 h-4 text-[#C53030] shrink-0 mt-0.5" />
@@ -3058,7 +3083,7 @@ export default function RealEstateHub({
                         amountUsd={modalActionMode === 'rent_short'
                           ? activeComplex ? nightlyFinalTotal : Math.round(nightlyUsd * durationCount)
                           : Math.round(monthlyUsd * (activeStay ? stayDurationMonths : durationCount))}
-                        invalid={!hasQuote || belowMinNights || aboveMaxNights || violatesAdvanceNotice ||
+                        invalid={!!issue || !hasQuote || belowMinNights || aboveMaxNights || violatesAdvanceNotice ||
                           hasUnavailableDates || (exceedsGuests && (activeComplex?.maxGuests != null ||
                             ('maxGuests' in selectedUnit && selectedUnit.maxGuests != null))) || (modalActionMode === 'rent_short'
                             ? durationCount > 180 : (activeStay ? stayDurationMonths : durationCount) > 12)}
@@ -3205,7 +3230,7 @@ export default function RealEstateHub({
                       <button
                         type="button"
                         disabled={
-                          !hasQuote || actionLoading ||
+                          !!issue || !hasQuote || actionLoading ||
                           Boolean(activeStay && bookingLoading === activeStay.id) ||
                           belowMinNights ||
                           aboveMaxNights ||

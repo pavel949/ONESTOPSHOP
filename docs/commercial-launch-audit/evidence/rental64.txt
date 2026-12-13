@@ -1,0 +1,32 @@
+PASS application, review, owner role []
+PASS restore, photo requirement and preview
+PASS pending owner submission, monthly rental, gallery and second unit block
+PASS partner contract and publication
+PASS admin draft intake and arrivals
+PASS guest finds owner listing
+✔ 63 monthly stay uses a calendar month, correct commission and an invoice accepted by the ledger (11102.20078ms)
+✔ 64 + 69 weekly charter, cancellation releases the seven locks and no funds (519.210328ms)
+✔ 65 + 66 + 68 service cannot be paid by client, admin confirms, owner delivers and buyer releases once (700.525853ms)
+✔ 67 charter releases only after owner completion (501.225732ms)
+✔ 70 admin refunds with a unique receipt, client and replay rejected (351.197354ms)
+✔ 98 licensed property stages one stable lock per night and passes the cashier checks (589.639286ms)
+✔ 98 zero inventory cannot stage a booking, invoice or locks (47.031531ms)
+✔ 104 catalog services creates one line at the quoted quantity and commission (248.969453ms)
+✔ 104 catalog experiences creates one line at the quoted quantity and commission (279.788353ms)
+✔ 104 catalog mobility creates one line at the quoted quantity and commission (346.826201ms)
+✔ 104 catalog custom creates one line at the quoted quantity and commission (250.284538ms)
+✔ 125 partner must not override pending server ledger bookings using client calendar writes (323.355252ms)
+✔ 130 leap February, month clamping, invalid dates and 480-night boundary (1.758167ms)
+✔ 131 the 801st occupied date remains visible in a long calendar (444.958519ms)
+✔ 132–134 concurrent writes, role restrictions and cancellation release (815.84263ms)
+✔ OSS-20 private sea trip locks its day once, failed second reservation leaves no invoice (407.006716ms)
+✔ OSS-25 an unavailable partner reservation cannot be confirmed via an offline receipt (263.945558ms)
+✔ managed rental visits require paid dates, separate host from guest and preserve escrow (514.748312ms)
+✔ intake restricted to admins and unavailable without key (22.544652ms)
+✔ closure after reservation prevents offline settlement (250.032298ms)
+ℹ tests 20
+ℹ pass 20
+ℹ fail 0
+ℹ tests 179
+ℹ pass 179
+ℹ fail 0

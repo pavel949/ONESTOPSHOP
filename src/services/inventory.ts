@@ -81,7 +81,7 @@ async function lockedNights(resourceId: string, from: string, through = '9999-12
 export async function fetchFullyBookedNights(base: string, capacity = 1): Promise<Set<string>> {
   const today = new Date().toISOString().slice(0, 10);
   const series = unitSeries(base, capacity);
-  const sets = await Promise.all(series.map((r) => lockedNights(r, today).catch(() => new Set<string>())));
+  const sets = await Promise.all(series.map((r) => lockedNights(r, today)));
   const full = new Set<string>();
   sets[0]?.forEach((night) => {
     if (sets.every((s) => s.has(night))) full.add(night);

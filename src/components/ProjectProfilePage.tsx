@@ -1,3 +1,5 @@
+import {rentalProblem} from '../domain/rentalGuard';
+import {useRentalInventory} from './useRentalInventory';
 import { minAllowedStayDays, stayRange } from '../domain/realEstate';
 import { isForSale } from '../domain/buySearch';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -104,6 +106,7 @@ interface ProjectProfilePageProps {
   onRequireAuth: () => void;
   onGoToMyHub?: () => void;
   onBookComplexUnit: (params: {
+    unitId?:string;
     complex: PropertyComplex;
     unitName: string;
     durationCount: number;
@@ -498,11 +501,11 @@ export default function ProjectProfilePage({
   const bookingCalculation = useMemo(() => {
     if (!selectedUnit) return { totalUsd: 0, perUnitUsd: 0, discountUsd: 0, cleaningFee: 0 };
     if (effectiveBookingMode === 'buy') {
-      const sale = selectedUnit.salePrice || project.minSalePrice || 220000;
+      const sale = selectedUnit.salePrice || 0;
       return { totalUsd: sale, perUnitUsd: sale, discountUsd: 0, cleaningFee: 0 };
     }
     if (effectiveBookingMode === 'rent_long') {
-      const monthly = selectedUnit.pricePerMonth || project.minPricePerMonth || 2200;
+      const monthly = selectedUnit.pricePerMonth || 0;
       return {
         totalUsd: monthly * durationMonths,
         perUnitUsd: monthly,
@@ -523,7 +526,7 @@ export default function ProjectProfilePage({
       checkInDate,
       nights: durationNights,
       guestsCount,
-      baseNightlyRate: selectedUnit.pricePerNight || project.minPricePerNight || 160,
+      baseNightlyRate: selectedUnit.pricePerNight || 0,
       rateCard: project.rateCard,
       unitId: selectedUnit.id,
       propertyId: project.id,
@@ -548,11 +551,19 @@ export default function ProjectProfilePage({
     };
   }, [selectedUnit, effectiveBookingMode, durationMonths, durationNights, project, checkInDate, guestsCount, bookings]);
 
+  const inventory=useRentalInventory(selectedUnit&&effectiveBookingMode!=='buy'?project.id:undefined,selectedUnit?.id,selectedUnit?.availableCount);
+  const blockedRental=effectiveBookingMode!=='buy'&&selectedUnit&&(!inventory?.locked||rentalProblem(checkInDate,
+    effectiveBookingMode==='rent_long'?durationMonths:durationNights,effectiveBookingMode==='rent_long'?'months':'days',
+    selectedUnit.id,selectedUnit,project.rateCard?.dateOverrides,inventory.locked));
   const handleSubmitUnitBooking = async () => {
     if (!selectedUnit) return;
     setSubmitError(null);
     if (!isAuthenticated) {
       onRequireAuth();
+      return;
+    }
+    if(blockedRental||!(bookingCalculation.totalUsd>0)){
+      setSubmitError(t('Не удалось подтвердить доступность или цену. Проверьте даты и вариант.','Cannot confirm price or availability. Check dates and unit.'));
       return;
     }
     if (effectiveBookingMode === 'rent_short' && bookingCalculation.unavailableDates.length > 0) {
@@ -630,6 +641,7 @@ export default function ProjectProfilePage({
         });
         const effPerNight = Math.max(1, Math.round(payment.netAmountUsd / durationNights));
         await onBookComplexUnit({
+          unitId:selectedUnit.id,
           complex: project,
           unitName: unitLabel,
           durationCount: durationNights,
@@ -667,6 +679,7 @@ export default function ProjectProfilePage({
           referenceType: 'booking_long_lease',
         });
         await onBookComplexUnit({
+          unitId:selectedUnit.id,
           complex: project,
           unitName: unitLabel,
           durationCount: durationMonths,
@@ -2052,9 +2065,9 @@ export default function ProjectProfilePage({
                 {/* Canonical Platform Availability Calendar for Selected Unit */}
                 {effectiveBookingMode === 'rent_short' && (
                   <CanonicalCalendar
-                    mode="guest"
+                    mode="guest" lockedNights={inventory?.locked}
                     propertyId={project.id}
-                    baseNightlyRate={selectedUnit.pricePerNight || project.minPricePerNight || 160}
+                    baseNightlyRate={selectedUnit.pricePerNight || 0}
                     rateCard={project.rateCard}
                     bookings={bookings}
                     unitId={selectedUnit.id}

@@ -1,3 +1,4 @@
+import {stayRange} from '../domain/realEstate';
 import { canDownloadBookingReceipt, invoiceReportingStatus, invoiceUsd } from '../domain/financialSummary';
 import { activeAssistanceRequests } from '../domain/crmRequests';
 import DirectDesk from './DirectDesk';
@@ -807,7 +808,7 @@ export default function CrmProfileHub({
                               {bk.stayTitle}
                             </span>
                             <span className="text-[#5E666E] font-mono tabular-nums mt-0.5 block">
-                              {t('Заезд', 'Check-in')} {bk.checkInDate} · {bk.durationMonths}{' '}
+                              {t('Заезд', 'Check-in')} {bk.checkInDate} → {stayRange(bk.checkInDate,bk.durationMonths,bk.durationUnit??'months')?.end||'—'} {bk.departedAt?t('Выезд отмечен','Checked out'):bk.arrivedAt?t('Гость заехал','Checked in'):''} · {bk.durationMonths}{' '}
                               {bk.durationUnit === 'days'
                                 ? t('ноч./дн.', 'nights/days')
                                 : t('мес.', 'months')}

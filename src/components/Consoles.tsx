@@ -1,3 +1,4 @@
+import {stayRange} from '../domain/realEstate';
 import {services as serviceTypes,formats,label} from '../domain/marketTree';
 import {OfferType} from './MarketTree';
 import {changePropertyPublication} from '../services/supplierPublication';
@@ -398,7 +399,15 @@ export default function Consoles({
   const primaryStay =
     ownerStays.find((s) => s.id === selectedStayId) || ownerStays[0] || null;
 
-  const ownerBookings = bookings.filter(b => !b.directOrderId && (isAdmin || Boolean(currentUid && b.stayOwnerId === currentUid)));
+  const [arrival,setArrival]=useState('');
+  const [propertyQuery,setPropertyQuery]=useState('');
+  const rentals=propertyComplexes.filter(p=>p.destinationId===activeDestinationId&&(isAdmin||p.ownerId===currentUid)&&p.dealModes?.some(mode=>mode.startsWith('rent_')));
+  const ownerBookings=bookings.filter(b=>!b.directOrderId && b.destinationId===activeDestinationId &&
+    (isAdmin||Boolean(currentUid&&b.stayOwnerId===currentUid)) &&
+    (b.verticalKey==='short_term_rental'||b.verticalKey==='long_term_rental'||(!b.verticalKey&&[...ownerStays,...rentals].some(p=>p.id===b.stayId))))
+    .sort((a,b)=>a.checkInDate.localeCompare(b.checkInDate));
+  const arrivals=ownerBookings.filter(b=>!arrival||b.checkInDate===arrival);
+
 
   const commitments = bookingCommitments(ownerBookings);
   const providerTickets = isAdmin
@@ -815,7 +824,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
                 <span className="text-xs text-[#5E666E] block">{t('Объекты в управлении', 'Managed stays')}</span>
                 <span className="text-2xl font-display font-bold text-[#14171A] font-mono tabular-nums mt-1 block">
-                  {ownerStays.length}
+                  {new Set([...ownerStays.filter(s=>s.destinationId===activeDestinationId),...rentals].map(p=>p.id)).size}
                 </span>
                 <p className="text-xs text-[#5E666E] mt-1 truncate">
                   {primaryStay ? `${primaryStay.title} · ${primaryStay.area}` : t('Опубликуйте объект для управления', 'Publish a residence in Stays to manage')}
@@ -1117,13 +1126,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   )}
                 </p>
               </div>
-              {ownerBookings.length === 0 ? (
+              <label id="host-arrivals" className="block scroll-mt-28 my-3">{t('Дата заезда','Arrival date')} <input className="border rounded p-2" type="date" value={arrival} onChange={e=>setArrival(e.target.value)}/></label>
+              {arrivals.length === 0 ? (
                 <p className="text-xs text-[#5E666E] py-6 text-center border border-dashed border-[#14171A]/[0.1] rounded-lg">
-                  {t('По вашим объектам пока нет бронирований.', 'No stay bookings recorded for your properties yet.')}
+                  {t('Нет бронирований для выбранных условий.', 'No stay bookings recorded for your properties yet.')}
                 </p>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {ownerBookings.map((bk) => {
+                  {arrivals.map((bk) => {
                     const offlineStay = ['manager_invoice','bank_wire','card','apple_pay'].includes(bk.paymentMethod);
                     const canManageBooking = isAdmin || bk.stayOwnerId === currentUid;
                     return (
@@ -1158,7 +1168,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             {t('Гость', 'Guest')}: {bk.clientName} ({bk.clientEmail})
                           </span>
                           <span className="text-[#5E666E] font-mono tabular-nums block">
-                            {t('Заезд', 'Start')} {bk.checkInDate} · {bk.durationMonths}{' '}
+                            {t('Заезд', 'Start')} {bk.checkInDate} → {stayRange(bk.checkInDate,bk.durationMonths,bk.durationUnit??'months')?.end||'—'} {bk.departedAt?t('Выезд отмечен','Checked out'):bk.arrivedAt?t('Гость заехал','Checked in'):''} · {bk.durationMonths}{' '}
                             {bk.durationUnit === 'days' ? t('дн.', 'days') : t('мес.', 'mo')} ·{' '}
                             <strong className="text-[#14171A]">{formatPrice(bk.totalAmount)}</strong> ({currency})
                           </span>
@@ -1224,7 +1234,20 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             </>
                           )}
 
-                          {offlineStay && bk.stayOwnerId===currentUid && ['escrow','active'].includes(bk.status) && (
+                          {offlineStay && bk.userId!==currentUid && !bk.departedAt && ['escrow','active'].includes(bk.status) &&
+                            (bk.stayOwnerId===currentUid || (isAdmin && rentals.some(p=>p.id===bk.stayId&&p.managedByTeam))) && (
+                            <button type="button" disabled={!!busyBookingId} className="border rounded p-3" onClick={async()=>{
+                              if(!window.confirm(t('Записать факт визита? Оплата и даты брони не изменятся.','Record visit? Payment and reserved dates stay unchanged.')))return;
+                              setBusyBookingId(bk.id);
+                              try{
+                                const r=await fetch('/api/ledger/stay-visit',{method:'POST',headers:{...await offlineHeaders(),'Content-Type':'application/json'},body:JSON.stringify({bookingId:bk.id,action:bk.arrivedAt?'departure':'arrival'})});
+                                if(!r.ok)throw Error();
+                                await onRefresh();
+                              }catch{window.alert(t('Проверьте даты, оплату и права хоста','Check dates, payment and host permissions'))}
+                              finally{setBusyBookingId(null)}
+                            }}>{bk.arrivedAt?t('Отметить выезд','Record departure'):t('Отметить заезд','Record arrival')}</button>
+                          )}
+                          {offlineStay && (!bk.arrivedAt||bk.departedAt) && bk.stayOwnerId===currentUid && ['escrow','active'].includes(bk.status) && (
                             <button type="button" disabled={!!busyBookingId} className="p-2 rounded bg-teal-900 text-white"
                               onClick={async()=>{
                                 if(!window.confirm(t('Подтверждаете, что услуга оказана полностью?', 'Confirm that the stay is complete?'))) return;
@@ -1240,10 +1263,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           {!offlineStay && bk.status === 'escrow' && canManageBooking && (
                             <button
                               type="button"
-                              onClick={() => onReleaseBookingEscrow(bk)}
+                              onClick={() => {if(window.confirm(t('Перечислить средства из эскроу?', 'Release escrow funds?')))onReleaseBookingEscrow(bk)}}
                               className="px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md cursor-pointer transition-colors"
                             >
-                              {t('Подтвердить заселение', 'Confirm Check-In')}
+                              {t('Перечислить средства', 'Release escrow')}
                             </button>
                           )}
                         </div>
@@ -2429,10 +2452,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
                         <h3 className="text-card text-[#14171A]">
-                          Unified Property Catalog — Rentals &amp; Sales ({propertyComplexes.length})
+                          {t('Недвижимость · Аренда и продажа','Unified Property Catalog — Rentals & Sales')} ({propertyComplexes.length})
                         </h3>
                         <p className="text-xs text-[#5E666E] mt-0.5">
-                          Single real estate data model with unique Property IDs, seasonal rates, and sale/rental unit plans.
+                          <button type="button" className="text-teal-900 underline py-2" onClick={()=>{setConsoleView('owner');requestAnimationFrame(()=>document.getElementById('host-arrivals')?.scrollIntoView())}}>{t('Заезды и выезды','Arrivals and departures')}</button>
                         </p>
                       </div>
                       <button
@@ -2447,8 +2470,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         <span>{t('Добавить объект', 'Add Property Listing')}</span>
                       </button>
                     </div>
+                    <input type="search" className="border rounded-lg w-full p-3" placeholder={t('Название, район или код объекта','Name, area or property code')} value={propertyQuery} onChange={e=>setPropertyQuery(e.target.value)}/>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
-                      {propertyComplexes.map((prop) => (
+                      {propertyComplexes.filter(p=>[p.title,p.area,p.id,p.propertyCode].join(' ').toLowerCase().includes(propertyQuery.trim().toLowerCase())).map((prop) => (
                         <div
                           key={prop.id}
                           className="p-4 bg-[#F5F2EC] border border-[#14171A]/[0.08] rounded-xl flex items-center justify-between gap-3"

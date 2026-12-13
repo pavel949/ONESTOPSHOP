@@ -1,3 +1,4 @@
+import {rentalProblem} from '../domain/rentalGuard';
 import {resolveCalendarUnits} from '../domain/calendarUnits';
 import { validateDestination } from '../domain/destinationPolicy';
 import { isDemoDocument } from '../data/seedPaths';
@@ -2621,6 +2622,7 @@ function isValidIdFormat(id: string): boolean {
 export async function bookPropertyUnitRental(params: {
   complex: PropertyComplex;
   unitName: string;
+  unitId?:string;
   durationCount: number;
   durationUnit: 'months' | 'days';
   unitRate: number;
@@ -2663,8 +2665,14 @@ export async function bookPropertyUnitRental(params: {
   const uid = sanitizeId(userId);
   const bookingId = sanitizeId(`prbk_${Date.now()}`);
   const invoiceId = sanitizeId(`inv_${Date.now()}`);
-  const safeCount = Math.max(1, Math.min(180, Math.round(durationCount)));
-  const safeRate = Math.max(1, Number(unitRate) || 100);
+  const safeCount=durationCount;
+  const safeRate=Number(unitRate);
+  if(!Number.isFinite(safeRate)||safeRate<=0)throw Error('Invalid rental rate');
+  const matches=(complex.unitSummaries||[]).filter(u=>params.unitId?u.unitId===params.unitId:u.name===unitName);
+  if((complex.unitSummaries?.length||params.unitId)&&matches.length!==1)throw Error('Select a unique unit');
+  const bookedUnit=matches[0];
+  if(rentalProblem(checkInDate,safeCount,durationUnit,bookedUnit?.unitId,bookedUnit,complex.rateCard?.dateOverrides))
+    throw Error('Unit unavailable for this interval');
   const baseTotal =
     typeof totalAmountOverride === 'number' && totalAmountOverride > 0
       ? Math.round(totalAmountOverride)
@@ -2696,7 +2704,7 @@ export async function bookPropertyUnitRental(params: {
   const initialStatus =
     isDeferred || calendarOwnership !== 'platform_owned' ? 'pending' : 'escrow';
   const today = new Date().toISOString().split('T')[0];
-  const bookedUnit = (complex.unitSummaries || []).find((u) => u.name === unitName);
+
   const capacity = bookedUnit?.availableCount ?? 1;
   if (!Number.isSafeInteger(capacity) || capacity < 1) throw new Error('Unit unavailable');
 

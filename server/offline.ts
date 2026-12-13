@@ -1,3 +1,4 @@
+import {stayRange} from '../src/domain/realEstate';
 import { paymentReference } from '../src/domain/paymentReference';
 import { createHash } from 'node:crypto';
 import type { Express, Request, Response } from 'express';
@@ -262,6 +263,52 @@ export function registerOffline(app: Express) {
       return res.sendStatus(503);
     }
   });
+  app.post('/api/ledger/stay-visit', async (req,res) => {
+    const {bookingId:id,action}=req.body??{};
+    if(!validId(id)||!['arrival','departure'].includes(action))return res.sendStatus(400);
+    try {
+      const db=ledgerDb();
+      if(!db)return res.sendStatus(503);
+      const user=await requireUser(req);
+      if(!user)return res.sendStatus(401);
+      const admin=await isLedgerAdmin(user);
+      const ok=await db.runTransaction(async tx=>{
+        const b=await tx.get(db.doc('bookings/'+id));
+        if(!b.exists||b.get('directOrderId')||b.get('userId')===user.uid||
+          !validId(b.get('stayId'))||!['escrow','active'].includes(b.get('status'))||
+          b.get('calendarDecision')==='unavailable'||![...rails,'card','apple_pay'].includes(b.get('paymentMethod')))return false;
+        const property=await tx.get(db.doc('properties/'+b.get('stayId')));
+        const listing=property.exists?property:await tx.get(db.doc('stays/'+b.get('stayId')));
+        if(!listing.exists||listing.get('ownerId')!==b.get('stayOwnerId')||
+          !(listing.get('ownerId')===user.uid||(admin&&listing.get('managedByTeam')===true)))return false;
+        const field=action==='arrival'?'arrivedAt':'departedAt';
+        if(b.get(field))return true;
+        const range=stayRange(b.get('checkInDate'),b.get('durationMonths'),b.get('durationUnit')??'months');
+        const today=new Intl.DateTimeFormat('sv-SE',{timeZone:listing.get('destinationId')==='phuket'?'Asia/Bangkok':'UTC'}).format(new Date());
+        if(!range||(action==='arrival'?(today<range.start||today>=range.end):!b.get('arrivedAt')))return false;
+        const invoices = await tx.get(db.collection('invoices').where('referenceId', '==', id));
+        const paid = invoices.docs.filter(
+          (d) =>
+            d.get('paymentReference') === b.get('paymentReference') &&
+            d.get('status') === 'escrow' &&
+            d.get('userId') === b.get('userId') &&
+            d.get('payeeId') === b.get('stayOwnerId') && cents(d.get('amount')) === cents(b.get('totalAmount')) &&
+            d.get('billingType') === 'rental' &&
+            d.get('paymentMethod') === b.get('paymentMethod') &&
+            (rails.includes(b.get('paymentMethod')) ? d.get('confirmationId') : d.get('settledVia') === 'stripe') &&
+            !d.get('refundStartedAt') && !d.get('reviewRequired'),
+        );
+        if (paid.length !== 1) return false;
+        const at=FieldValue.serverTimestamp();
+        tx.update(b.ref,{[field]:at,updatedAt:at});
+        tx.create(db.doc('auditLog/stay_'+action+'_'+id),{action:'stay_'+action,by:user.uid,at,bookingId:id});
+        return true;
+      });
+      if(!ok)return res.sendStatus(409);
+      return res.json({ok:true});
+    }catch{return res.sendStatus(500)}
+  });
+
   app.post('/api/ledger/complete-stay', async (req, res) => {
     const id = req.body?.bookingId;
     if (!validId(id)) return res.sendStatus(400);
@@ -280,6 +327,7 @@ export function registerOffline(app: Express) {
         )
           return false;
         if (b.get('status') === 'completed' && b.get('fulfilledBy') === user.uid) return true;
+        if (b.get('arrivedAt') && !b.get('departedAt')) return false;
         if (!['escrow', 'active'].includes(b.get('status'))) return false;
         const invoices = await tx.get(db.collection('invoices').where('referenceId', '==', id));
         const paid = invoices.docs.filter(

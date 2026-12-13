@@ -1,3 +1,4 @@
+import {fullDuring,rentalProblem} from '../src/domain/rentalGuard';
 import { isDemoDocument } from '../src/data/seedPaths';
 import { paymentReference as normalizeReceipt } from '../src/domain/paymentReference';
 /**
@@ -293,11 +294,15 @@ async function bookingRuleViolation(inv: InvoiceDoc, tx?: FirebaseFirestore.Tran
 
   const range = stayRange(b.checkInDate || '', Number(b.durationMonths) || 0, b.durationUnit === 'days' ? 'days' : 'months');
   if (!range) return 'Invalid booking interval';
+  if(rentalProblem(range.start,Number(b.durationMonths),b.durationUnit??'months',b.unitId,undefined,propertySnap.get('rateCard')?.dateOverrides))
+    return 'Calendar closed or invalid interval';
   const minDays = minAllowedStayDays(propertySnap.data()!.legal);
   if (range.days < minDays) return `Stay is shorter than the ${minDays}-day minimum for this property`;
 
   if (b.unitId) {
     const unitSnap = await read(db.collection('properties').doc(b.stayId).collection('unitTypes').doc(b.unitId));
+    if(rentalProblem(range.start,Number(b.durationMonths),b.durationUnit??'months',b.unitId,unitSnap.data()))
+      return 'Unit unavailable for this interval';
     const capacity = unitSnap.data()?.availableCount;
     if (!Number.isSafeInteger(capacity) || capacity < 1) return 'No units left for these dates';
     const othersQuery = db
@@ -306,13 +311,13 @@ async function bookingRuleViolation(inv: InvoiceDoc, tx?: FirebaseFirestore.Tran
       .where('unitId', '==', b.unitId)
       .where('status', 'in', ['pending', 'escrow', 'active']);
     const others = await (tx ? tx.get(othersQuery) : othersQuery.get());
-    const overlapping = others.docs.filter((d) => {
-      if (d.id === inv.referenceId) return false;
+    const overlapping = others.docs.flatMap((d) => {
+      if (d.id === inv.referenceId) return [];
       const o = d.data() as { checkInDate?: string; durationMonths?: number; durationUnit?: 'months' | 'days' };
       const r = stayRange(o.checkInDate || '', Number(o.durationMonths) || 0, o.durationUnit === 'days' ? 'days' : 'months');
-      return r ? rangesOverlap(range, r) : false;
-    }).length;
-    if (overlapping + 1 > capacity) return 'No units left for these dates';
+      return r ? [r] : [];
+    });
+    if (fullDuring(range,capacity,overlapping)) return 'No units left for these dates';
   }
   return null;
 }

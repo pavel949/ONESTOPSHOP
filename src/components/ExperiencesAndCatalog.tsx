@@ -1644,7 +1644,7 @@ export default function ExperiencesAndCatalog({
                         {t('Единица тарифа', 'Unit')}
                       </label>
                       <select
-                        required value={newOff.pricingUnit}
+                        aria-label={t('Единица тарифа', 'Unit')} required value={newOff.pricingUnit}
                         onChange={(e) =>
                           setNewOff({
                             ...newOff,

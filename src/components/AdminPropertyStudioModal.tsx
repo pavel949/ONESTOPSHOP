@@ -1,3 +1,4 @@
+import {RentalIntake} from './RentalIntake';
 import { auth } from '../firebase';
 import { removeCalendarUnit, propertyDraftKey, invalidStudioUnit, isListingPhoto } from '../domain/propertyStudio';
 import { isForSale } from '../domain/buySearch';
@@ -1614,6 +1615,7 @@ export default function AdminPropertyStudioModal({
             {/* ================================================================= */}
             {step === 'scope_location' && (
               <div className="space-y-5">
+                {isAdmin && !isEditMode && <RentalIntake t={t} apply={d=>{if(d.title)setTitle(d.title);if(d.area)setArea(d.area);if(d.description)setDescription(d.description)}}/>}
                 {/* 4 Listing Scope Cards */}
                 <div className="space-y-2">
                   <label className="text-[#14171A] font-semibold block">

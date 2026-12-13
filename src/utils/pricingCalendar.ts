@@ -1,3 +1,4 @@
+import {stayRange} from '../domain/realEstate';
 import { BookingRecord, CalendarDateOverride, PropertyRateCard } from '../types';
 
 export type SeasonKey = 'peak' | 'high' | 'green';
@@ -103,6 +104,7 @@ export function buildBookedDatesMap(params: {
   bookings?: BookingRecord[];
   propertyId?: string;
   unitName?: string;
+  unitId?:string;
   prepBufferDays?: number;
   unitInventoryCount?: number;
 }): Map<string, BookingRecord[]> {
@@ -123,7 +125,9 @@ export function buildBookedDatesMap(params: {
     if (b.stayId !== propertyId) continue;
 
     // If caller filters by a specific unit name, match bookings for that unit (or property-wide bookings without a unit suffix)
-    if (normUnit) {
+    if (params.unitId && b.unitId) {
+      if (params.unitId !== b.unitId) continue;
+    } else if (normUnit) {
       const titleLower = (b.stayTitle || '').toLowerCase();
       const hasUnitSeparator = titleLower.includes('—') || titleLower.includes(' - ');
       if (hasUnitSeparator && !titleLower.includes(normUnit)) {
@@ -134,11 +138,9 @@ export function buildBookedDatesMap(params: {
     const startIso = b.checkInDate;
     if (!/^\d{4}-\d{2}-\d{2}/.test(startIso || '')) continue;
 
-    const stayNights =
-      b.durationUnit === 'days'
-        ? Math.max(1, Math.min(180, Math.round(b.durationMonths || 1)))
-        : Math.max(1, Math.min(180, Math.round((b.durationMonths || 1) * 30)));
-
+    const range=stayRange(startIso,b.durationMonths,b.durationUnit??'months');
+    if(!range)continue;
+    const stayNights=Math.min(480,range.days);
     const totalBlocked = stayNights + Math.max(0, Math.min(3, prepBufferDays));
     for (let i = 0; i < totalBlocked; i++) {
       const dIso = addDaysToIso(startIso, i);
@@ -329,7 +331,7 @@ export function calculateAirbnbStayQuote(params: {
   const bookedMap = buildBookedDatesMap({
     bookings,
     propertyId,
-    unitName,
+    unitName,unitId,
     prepBufferDays: rateCard?.prepBufferDays ?? 0,
     unitInventoryCount,
   });

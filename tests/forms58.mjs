@@ -216,7 +216,7 @@ try {
       if(tour){
         await select.nth(0).selectOption('tours58');
         await select.nth(1).selectOption('Kayak');
-        await select.nth(2).selectOption('per_person');
+        await form.getByLabel('Единица тарифа').selectOption('per_person');
         await form.getByLabel('Район / марина').fill('Kata');
         await form.locator('input[maxlength="60"]').fill('2 hours');
         await form.locator('input[type=number]').last().fill('5');

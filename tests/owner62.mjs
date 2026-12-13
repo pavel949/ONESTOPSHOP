@@ -141,6 +141,16 @@ try {
     for(let i=0;i<50 && (await property.ref.get()).get('approvalStatus')!=='approved';i++)await p.waitForTimeout(200);
     assert.equal((await property.ref.get()).get('approvalStatus'),'approved');
     console.log('PASS partner contract and publication');
+    await btn('Добавить объект').first().tap();
+    await studio.getByText(/AI Intake/).tap();
+    await studio.getByLabel('Текст объявления').fill('Название: Kata demo\nОписание: Synthetic property');
+    await btn('По шаблону').tap();
+    await btn('Заменить показанные поля').tap();
+    assert.equal(await studio.getByLabel('Название объекта').inputValue(),'Kata demo');
+    await btn('Закрыть студию объекта').tap();
+    await btn('Заезды и выезды').tap();
+    await p.getByLabel('Дата заезда').first().waitFor();
+    console.log('PASS admin draft intake and arrivals');
     await p.evaluate(async()=>{const sdk=await import('/src/firebase.ts');await sdk.auth.signOut()});
     await open('stays');
     await p.getByText(title,{exact:true}).first().waitFor();

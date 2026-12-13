@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { fetchFullyBookedNights, inventoryResourceId } from '../services/inventory';
+
 import {
   ChevronLeft,
   ChevronRight,
@@ -31,6 +31,7 @@ interface CanonicalCalendarProps {
   unitId?: string;
   unitName?: string;
   unitInventoryCount?: number;
+  lockedNights?:Set<string>;
   // Guest selection props
   selectedCheckIn?: string;
   selectedCheckOut?: string;
@@ -64,6 +65,7 @@ export default function CanonicalCalendar({
   unitId,
   unitName,
   unitInventoryCount = 1,
+  lockedNights,
   selectedCheckIn,
   selectedCheckOut,
   onSelectGuestRange,
@@ -109,27 +111,12 @@ export default function CanonicalCalendar({
       buildBookedDatesMap({
         bookings,
         propertyId,
-        unitName,
+        unitName,unitId:effectiveUnitId,
         prepBufferDays: rateCard?.prepBufferDays ?? 0,
         unitInventoryCount,
       }),
-    [bookings, propertyId, unitName, rateCard?.prepBufferDays, unitInventoryCount]
+    [bookings, propertyId, unitName, effectiveUnitId, rateCard?.prepBufferDays, unitInventoryCount]
   );
-
-  // Other guests' bookings are private, but their locked nights are public: show them as taken.
-  const [lockedNights, setLockedNights] = useState<Set<string>>(() => new Set());
-  useEffect(() => {
-    if (mode !== 'guest' || !propertyId) return;
-    let alive = true;
-    const lockKey = unitId && unitId !== 'default' ? unitId : unitName && unitName !== 'default' ? unitName : undefined;
-    const base = inventoryResourceId(propertyId, lockKey);
-    fetchFullyBookedNights(base, Math.max(1, unitInventoryCount))
-      .then((set) => alive && setLockedNights(set))
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [mode, propertyId, unitId, unitName, unitInventoryCount]);
 
   const cells = useMemo(() => buildMonthGrid(viewYear, viewMonth), [viewYear, viewMonth]);
 
@@ -265,7 +252,7 @@ export default function CanonicalCalendar({
           : 'bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-xl p-4 space-y-3.5 text-xs'
       }
     >
-      {/* Header Controls */}
+      {mode==='guest'&&!lockedNights&&<p role="status">{t('Свободные даты пока не подтверждены','Availability not yet confirmed')}</p>}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <CalendarIcon className={`w-4 h-4 ${isLight ? 'text-[#0F4C4C]' : 'text-[#0F4C4C]'}`} />

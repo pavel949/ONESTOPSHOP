@@ -118,6 +118,8 @@ export interface ServiceTicket {
 }
 
 export interface BookingRecord {
+  arrivedAt?: {toMillis():number};
+  departedAt?: {toMillis():number};
   directOrderId?: string;
   id: string;
   userId: string;

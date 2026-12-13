@@ -66,7 +66,7 @@ before(async () => {
   [buyer,owner,admin] = await Promise.all(['buyer','owner','admin'].map(actor));
   await db.doc('admins/'+admin.uid).create({active:true});
   server = spawn(process.execPath,['--import','tsx','server.ts'],{stdio:'inherit',env:{
-    ...process.env, LEDGER_PROJECT_ID:projectId, NODE_ENV:'production', PORT:'3234',
+    ...process.env,GEMINI_API_KEY:'', LEDGER_PROJECT_ID:projectId, NODE_ENV:'production', PORT:'3234',
     PAYMENT_SIGNING_SECRET:crypto.randomUUID(), ALLOW_SIMULATED_PAYMENTS:'false', STRIPE_SECRET_KEY:'', STRIPE_WEBHOOK_SECRET:'',
   }});
   for (let i=0; i<80; i++) {
@@ -175,12 +175,12 @@ test('70 admin refunds with a unique receipt, client and replay rejected',async(
   assert.equal(await locks(booking.id),0);
 });
 
-async function property(capacity) {
-  const complex=listing('prop'+capacity,{minPricePerNight:50, legal:{rentalLicense:'hotel_licensed', reviewedAt:'2029-01-01'},
+async function property(capacity,arrival=date,managedByTeam=false) {
+  const complex=listing('prop'+capacity,{managedByTeam,minPricePerNight:50, legal:{rentalLicense:'hotel_licensed', reviewedAt:'2029-01-01'},
     unitSummaries:[{unitId:'room1',name:'Room',availableCount:capacity}]});
   await db.doc('properties/'+complex.id+'/unitTypes/room1').set({pricePerNight:50,availableCount:capacity});
   return reserve('properties',complex,150,p=>buyer.bookPropertyUnitRental({...p,complex,unitName:'Room',
-    durationCount:3,durationUnit:'days',unitRate:50,checkInDate:date}));
+    durationCount:3,durationUnit:'days',unitRate:50,checkInDate:arrival}));
 }
 test('98 licensed property stages one stable lock per night and passes the cashier checks',async()=>{
   const {booking,confirm}=await property(2);
@@ -290,4 +290,35 @@ test('OSS-25 an unavailable partner reservation cannot be confirmed via an offli
   assert.equal((await lookup('invoices/'+invoice.id)).status,'unpaid');
   assert.equal((await lookup(orderPath)).status,'pending');
   assert.equal((await lookup(orderPath)).calendarDecision,'unavailable');
+});
+
+test('managed rental visits require paid dates, separate host from guest and preserve escrow',async()=>{
+  const {booking,confirm}=await property(3,new Date().toISOString().slice(0,10),true);
+  const visit=(actor,action,status=200)=>call(actor,'ledger/stay-visit',{bookingId:booking.id,action},status);
+  await visit(admin,'arrival',409);
+  const paid=await confirm();
+  await visit(buyer,'arrival',409);
+  await visit(owner,'departure',409);
+  await visit(admin,'arrival');
+  await visit(owner,'arrival');
+  await call(owner,'ledger/complete-stay',{bookingId:booking.id},409);
+  await visit(admin,'departure');
+  const row=await db.doc('bookings/'+booking.id).get();
+  assert.ok(row.get('arrivedAt')&&row.get('departedAt'));
+  assert.equal(row.get('status'),'escrow');
+  await call(owner,'ledger/complete-stay',{bookingId:booking.id});
+  await buyer.releaseBookingEscrow(booking,paid,buyer.uid);
+  assert.equal((await lookup('invoices/'+paid.id)).status,'paid');
+  assert.equal((await lookup('payouts/'+paid.id)).status,'queued');
+});
+test('intake restricted to admins and unavailable without key',async()=>{
+  await call(buyer,'gemini/rental-intake',{source:'Demo'},403);
+  await call(admin,'gemini/rental-intake',{source:'Demo'},503);
+});
+test('closure after reservation prevents offline settlement',async()=>{
+  const {params,invoice,booking}=await property(4);
+  await db.doc('properties/'+booking.stayId).update({'rateCard.dateOverrides':[{id:'stop',startDate:date,endDate:date,unitId:'room1',blocked:true}]});
+  const sessionId=params.paymentReference;
+  await call(admin,'ledger/confirm-transfer',{sessionId,amountUsd:invoice.amount,currency:'USD',cashReceipt:'DEMO-'+sessionId},409);
+  assert.equal((await lookup('invoices/'+invoice.id)).status,'unpaid');
 });
