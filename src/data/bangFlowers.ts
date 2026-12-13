@@ -6,91 +6,109 @@ const delivery = {
   currency: 'THB' as const,
   source: '',
   address: 'Bang Tao, Phuket',
+};
+const handTied = {
+  ...delivery,
   deliveryTerms:
-    'Перед заказом уточните у команды состав композиции, итоговую цену и время доставки.',
+    'Открытка входит в стоимость. Укажите текст, адрес и удобное время. Подтвердим сезонный состав букета и цену с доставкой до оформления заказа.',
   deliveryTermsEn:
-    'Our team will confirm the arrangement, total and delivery window before ordering.',
+    'A message card is included. Send your note, address and preferred time. We will confirm seasonal flowers, delivery and the total before you order.',
+};
+const localDelivery = {
+  ...delivery,
+  deliveryTerms:
+    'Можно забрать заказ самостоятельно в Бангтао. Для доставки укажите адрес и удобное время. До оформления уточним стоимость и доступный интервал.',
+  deliveryTermsEn:
+    'Pickup is available in Bang Tao. For delivery, provide an address and preferred time. We will check the fee and available window before you order.',
+};
+const largeArrangement = {
+  ...delivery,
+  deliveryTerms:
+    'По условиям магазина первая доставка по одному адресу в Бангтао с 09:00 до 21:00 бесплатна при заказе свыше 5 000 ฿, кроме праздничных периодов. Подтвердим условия на выбранную дату.',
+  deliveryTermsEn:
+    'For orders over ฿5,000, the first delivery to one Bang Tao address is free between 9 am and 9 pm outside holiday periods. We will confirm the terms for your date.',
 };
 export const flowers: BangCard[] = [
   {
-    ...delivery,
+    ...handTied,
     id: 'flowers-sensational-love',
     name: 'Sensational Love',
     priceTHB: 2000,
     productType: 'bouquet',
     composition: ['Pink roses', 'Purple flowers', 'Greenery'],
     description:
-      'Розовые розы, сиреневые цветы и зелень в упаковке цвета шампанского.',
-    en: 'Pink roses, purple flowers and greenery in champagne-coloured wrapping.',
-    tags: ['Букет', 'Розовые розы', 'Сиреневые цветы'],
-    tagsEn: ['Bouquet', 'Pink roses', 'Purple flowers'],
+      'Розовые розы и мелкие сиреневые цветы с зеленью. Светлая упаковка и атласная лента оттенка шампанского подчёркивают нежные тона букета.',
+    en: 'Pink roses, small purple flowers and greenery in champagne-coloured wrapping with a satin ribbon.',
+    tags: ['Букет', 'Розовые розы', 'Сиреневые цветы', 'Свидание'],
+    tagsEn: ['Bouquet', 'Pink roses', 'Purple flowers', 'Date night'],
     images: ['/bang/flowers/sensational-love.webp'],
   },
   {
-    ...delivery,
+    ...handTied,
     id: 'flowers-papaya-pop',
     name: 'Papaya Pop',
     priceTHB: 2200,
     productType: 'bouquet',
     composition: ['Coral roses', 'Peach roses', 'Greenery'],
     description:
-      'Букет из коралловых и персиковых роз с зеленью и ярко-оранжевыми акцентами. Упаковка оливкового цвета.',
-    en: 'Coral and peach roses with orange accents and greenery in olive wrapping.',
-    tags: ['Букет', 'Персиковые розы', 'Коралловые розы'],
-    tagsEn: ['Bouquet', 'Peach roses', 'Coral roses'],
+      'Коралловые и персиковые розы с ярко-оранжевыми цветами и зеленью. Букет в оливковой упаковке с розовой лентой подойдёт для поздравления с днём рождения.',
+    en: 'Coral and peach roses, orange flowers and greenery in olive wrapping with a pink ribbon for a birthday gift.',
+    tags: ['Букет', 'Персиковые розы', 'Коралловые розы', 'День рождения'],
+    tagsEn: ['Bouquet', 'Peach roses', 'Coral roses', 'Birthday'],
     images: ['/bang/flowers/papaya-pop.webp'],
   },
   {
-    ...delivery,
+    ...handTied,
     id: 'flowers-pacific-dream',
     name: 'Pacific Dream',
     priceTHB: 3000,
     productType: 'bouquet',
     composition: ['Hot pink blooms', 'Lilac-coloured blooms', 'Purple blooms'],
     description:
-      'Ярко-розовые, сиреневые и фиолетовые цветы в голубой упаковке с розовой лентой.',
+      'Ярко-розовые цветы в центре букета обрамляют сиреневые и фиолетовые соцветия. Голубая упаковка перевязана широкой розовой лентой.',
     en: 'Hot pink, lilac and purple blooms in blue wrapping tied with pink ribbon.',
     tags: ['Букет', 'Розовые цветы', 'Фиолетовые цветы'],
     tagsEn: ['Bouquet', 'Pink flowers', 'Purple flowers'],
     images: ['/bang/flowers/pacific-dream.webp'],
   },
   {
-    ...delivery,
+    ...localDelivery,
     id: 'flowers-andromeda',
     name: 'Flower Box “Andromeda”',
     priceTHB: 3200,
     productType: 'box',
     composition: ['25 carnations', '1 hydrangea', '3 eucalyptus stems'],
     description:
-      '25 гвоздик, одна гортензия и три веточки эвкалипта в коробке диаметром 20–25 см.',
-    en: 'A 20–25 cm flower box with 25 carnations, one hydrangea and three eucalyptus stems.',
-    tags: ['Цветы в коробке', 'Гвоздики', 'Гортензия'],
-    tagsEn: ['Flower box', 'Carnations', 'Hydrangea'],
+      '25 гвоздик, одна гортензия и три веточки эвкалипта в круглой коробке диаметром 20–25 см. Композицию можно поставить на стол без вазы.',
+    en: 'A round box measuring 20–25 cm across holds 25 carnations, one hydrangea and three eucalyptus stems. No vase needed.',
+    tags: ['Цветы в коробке', 'Гвоздики', 'Гортензия', 'Эвкалипт'],
+    tagsEn: ['Flower box', 'Carnations', 'Hydrangea', 'Eucalyptus'],
     images: ['/bang/flowers/andromeda.webp', '/bang/flowers/andromeda-2.webp'],
   },
   {
-    ...delivery,
+    ...largeArrangement,
     id: 'flowers-white-101',
     name: '101 White Roses',
     priceTHB: 11550,
     productType: 'bouquet',
     composition: ['101 white roses'],
-    description: 'Букет из 101 белой розы в светлой упаковке с лентой.',
-    en: 'A bouquet of 101 white roses in pale wrapping, finished with ribbon.',
-    tags: ['Букет', 'Белые розы', '101 роза'],
-    tagsEn: ['Bouquet', 'White roses', '101 roses'],
+    description:
+      '101 белая роза в светлой упаковке с лентой. Крупный круглый букет для свадьбы или годовщины.',
+    en: 'A large, round bouquet of 101 white roses in pale wrapping with ribbon for a wedding or anniversary.',
+    tags: ['Букет', 'Белые розы', '101 роза', 'Свадьба', 'Годовщина'],
+    tagsEn: ['Bouquet', 'White roses', '101 roses', 'Wedding', 'Anniversary'],
     images: ['/bang/flowers/white-101.webp', '/bang/flowers/white-101-2.webp'],
   },
   {
-    ...delivery,
+    ...largeArrangement,
     id: 'flowers-duet',
     name: 'Duet',
     priceTHB: 12900,
     productType: 'basket',
     composition: ['101 stems of spray roses', 'Carnations'],
     description:
-      'В корзине размера L — 101 ветка кустовой розы и гвоздики. Корзина украшена атласной лентой.',
-    en: 'A large basket with 101 stems of spray roses, carnations and satin ribbon.',
+      'В большой корзине размера L собраны гвоздики и 101 ветка кустовой розы. Стебли закреплены во флористической губке. Корзина украшена атласной лентой.',
+    en: 'A size L basket of 101 spray rose stems and carnations arranged in floral foam and finished with satin ribbon.',
     tags: ['Корзина', 'Кустовые розы', 'Гвоздики'],
     tagsEn: ['Basket', 'Spray roses', 'Carnations'],
     images: ['/bang/flowers/duet.webp', '/bang/flowers/duet-2.webp'],

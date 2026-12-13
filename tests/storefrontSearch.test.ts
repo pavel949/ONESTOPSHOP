@@ -86,7 +86,10 @@ test('reference enquiry cards respect search, favorites, price, destination and 
   assert.equal(localMatches(local,{...base,query:'Ninja',maxTHB:1299}).length,0);
   assert.equal(localMatches(local,{...base,query:'Ninja',maxTHB:1300}).length,1);
   assert.equal(localMatches(local,{...base,only:true,ids:[local[0].id]}).length,1);
-  assert.equal(localMatches(local,{...base,order:'price_desc'})[0].leaf,'contract');
+  const ordered=localMatches(local,{...base,order:'price_desc'});
+  assert.deepEqual(ordered.slice(0,2).map(r=>[r.leaf,r.price]),[['dtv',45000],['contract',19900]]);
+  assert.equal(localMatches(local,{...base,order:'price_desc',maxTHB:19900})[0].leaf,'contract');
+  assert.ok(ordered.every((r,i)=>!i || (ordered[i-1].price??-1)>=(r.price??-1)));
   assert.equal(localMatches(local,{...base,billing:'monthly'})[0].leaf,'accounts');
   for (const filter of [{team:'partner'},{team:'inhouse'},{date:'2030-01-01'},{area:'Bang Tao'}]) {
     assert.equal(localMatches(local,{...base,...filter}).length,0);

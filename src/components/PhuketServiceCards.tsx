@@ -30,8 +30,8 @@ export function PhuketServiceCards({
       </h2>
       <p className="text-sm text-stone-600">
         {t(
-          'Цены указаны для ориентира по данным на 13 декабря 2026 года. Отправьте заявку, чтобы уточнить стоимость и свободное время.',
-          'Reference prices as of 13 Dec 2026. Our team checks availability and terms before you order. Enquiries are free.',
+          'Цены указаны для ориентира по данным на 13 декабря 2026 года. Фото иллюстративные. Уточните стоимость и свободное время перед заказом.',
+          'Reference prices as of 13 Dec 2026. Our team checks availability and terms before you order. Illustrative photos.',
         )}
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -50,7 +50,7 @@ export function PhuketServiceCards({
                 <span className="flex items-center gap-3">
                   <span className="block w-20 shrink-0 [&>span]:mb-0">
                     <CategoryArt
-                      id={photoFor(row.path[1].id, row.path[0].id)}
+                      id={photoFor(row.leaf, row.path[1].id)}
                     />
                   </span>
                   {lang === 'ru' ? caption.ru : caption.en}

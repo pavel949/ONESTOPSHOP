@@ -36,7 +36,12 @@ try {
           assert.equal(await field.inputValue(),'');
         }else{
           await p.getByText(/Пока нет предложений поставщиков в этом разделе/).waitFor();
-          if(tab==='experiences')await p.getByText(/пока нет опубликованных/).waitFor();
+          if(tab==='experiences'){
+            const trip=p.locator('[data-trip-directory]');
+            await trip.getByRole('heading',{name:/Впечатления на Пхукете/}).waitFor();
+            assert.equal(await trip.locator('[data-trip]').count(),8);
+            assert.equal(await trip.getByRole('button',{name:/Оплатить|Забронировать/}).count(),0);
+          }
         }
         assert.equal(await p.getByText(/^(Legal|Rental|Kayak|Assignment) QA$/).count(),0);
       }

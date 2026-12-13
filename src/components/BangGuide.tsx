@@ -264,7 +264,7 @@ function Details({ item, close }: { item: BangCard; close: () => void }) {
             </button>
           )}
           <GuideRequest item={item} />
-          {item.source && (
+          {item.project && item.source && (
             <a
               className="min-h-12 flex items-center justify-center gap-2 rounded-xl bg-teal-900 text-white font-semibold"
               rel="noreferrer"
@@ -493,33 +493,6 @@ function ProfileFields({ item }: { item: BangCard }) {
         <p>{item.composition.join(' · ')}</p>
       )}
       {item.openingHours && lang === 'en' && <p>{item.openingHours}</p>}
-      <div className="flex gap-4 flex-wrap">
-        {item.menuUrl && (
-          <a
-            className="underline py-2"
-            target="_blank"
-            rel="noreferrer"
-            href={item.menuUrl}
-          >
-            {t('Меню', 'Menu')}
-          </a>
-        )}
-        {item.businessPhone && (
-          <a className="underline py-2" href={'tel:' + item.businessPhone}>
-            {item.businessPhone}
-          </a>
-        )}
-        {item.website && (
-          <a
-            className="underline py-2"
-            target="_blank"
-            rel="noreferrer"
-            href={item.website}
-          >
-            {t('Сайт', 'Website')}
-          </a>
-        )}
-      </div>
     </div>
   );
 }
@@ -546,17 +519,18 @@ function GuideRequest({ item }: { item: BangCard }) {
   return (
     <div className="space-y-2 rounded-xl bg-teal-50 p-3 text-sm">
       <label>
-        {t(
-          'Что вы хотели бы уточнить?',
-          'Ask our team about availability and terms',
-        )}
+        {item.cuisine
+          ? t('Уточните меню и наличие столиков у нашей команды', 'Ask our team about the menu and availability')
+          : t('Что вы хотели бы уточнить?', 'Ask our team about availability and terms')}
         <textarea
           className="mt-2 w-full rounded-xl border bg-white p-3"
           value={note}
           disabled={status === 'busy'}
           maxLength={1200}
           onChange={(e) => edit(e.target.value)}
-          placeholder={t('Расскажите, что вам нужно и на какие даты', 'Dates and preferences')}
+          placeholder={item.cuisine
+            ? t('Укажите дату, время и число гостей', 'Date, time and party size')
+            : t('Расскажите, что вам нужно и на какие даты', 'Dates and preferences')}
         />
       </label>
       <button
@@ -594,7 +568,7 @@ function GuideRequest({ item }: { item: BangCard }) {
                 ),
                 subjectTitle,
                 note.trim(),
-                item.source,
+                item.project && item.source,
               ]
                 .filter(Boolean)
                 .join('\n'),

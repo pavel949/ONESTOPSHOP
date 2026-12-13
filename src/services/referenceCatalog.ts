@@ -29,10 +29,19 @@ export function referenceRecord(section: Section, item: BangCard) {
         amenities: p.amenities,
       }
     : undefined;
-  const { images, name, sources, lat, lng, project, ...other } = item;
+  const { images, name, source, sources, lat, lng, project, ...other } = item;
+  // Older restaurant and flower exports may still include supplier contacts.
+  if (section !== 'homes') {
+    delete other.businessPhone;
+    delete other.menuUrl;
+    delete other.website;
+    delete other.supplier;
+    delete other.supplierId;
+  }
   return {
     ...other,
     ...fields,
+    source: section === 'homes' ? source : '',
     title: name,
     destinationId: 'phuket',
     area: item.area ?? 'Bangtao',
@@ -41,7 +50,9 @@ export function referenceRecord(section: Section, item: BangCard) {
     reviewedOn,
     galleryImages: images,
     image: images[0],
-    googleMapsUri: directions(item),
+    googleMapsUri: directions(
+      section === 'homes' ? item : { ...item, supplier: undefined },
+    ),
     ...(lat != null && lng != null ? { coordinates: { lat, lng } } : {}),
     ...(project
       ? {
@@ -68,13 +79,16 @@ export function referenceRecord(section: Section, item: BangCard) {
           nearbyEn: project.nearbyEn,
         }
       : {}),
-    sources: [
-      ...new Set(
-        [item.source, ...(sources || []), ...(p?.sources || [])].filter(
-          Boolean,
-        ),
-      ),
-    ],
+    sources:
+      section !== 'homes'
+        ? []
+        : [
+            ...new Set(
+              [item.source, ...(sources || []), ...(p?.sources || [])].filter(
+                Boolean,
+              ),
+            ),
+          ],
   };
 }
 export const references = (Object.keys(bangGuide) as Section[]).flatMap(

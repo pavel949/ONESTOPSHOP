@@ -181,7 +181,9 @@ service cloud.firestore {
       allow create: if isAdmin() && isValidId(referenceId)
         && incoming().id == referenceId && incoming().destinationId == 'phuket'
         && incoming().section in ['homes','dining','flowers']
-        && incoming().mode == 'enquiry' && (incoming().source.matches('https://.+') || (incoming().section == 'flowers' && incoming().source == ''))
+        && incoming().mode == 'enquiry' && (incoming().section == 'homes'
+          ? incoming().source.matches('https://.+')
+          : (incoming().source == '' && !incoming().keys().hasAny(['website','businessPhone','menuUrl']) && incoming().sources == []))
         && incoming().address is string && incoming().title is string
         && incoming().galleryImages is list && incoming().galleryImages.size() > 0
         && !incoming().keys().hasAny(['ownerId','approvalStatus','partnerId','projectedYield'])

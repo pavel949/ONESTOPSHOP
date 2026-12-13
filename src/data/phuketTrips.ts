@@ -1,0 +1,61 @@
+// Public enquiry cards. Supplier records are imported separately in the admin directory.
+function trip(key:string, photo:string, vertical:string, root:string, sub:string, price:number|null,
+  ru:string, en:string, detailRu:string, detailEn:string, hours?:number) {
+  return {id:'hkt_trip_'+key,photo,vertical,root,sub,price,ru,en,detailRu,detailEn,hours};
+}
+export const trips = [
+  trip('sailing','p08','sea_programs','sea_programs','Sailing Catamarans',17900,
+    'На катамаране к Коралловому острову','Private catamaran to Coral Island',
+    'За катамаран с экипажем для 1–15 гостей. Выход с пирса Чалонг в 09:00, возвращение в 13:00. В высокий сезон тариф может достигать 21 900 ฿. Уточним сборы за высадку.',
+    'Private crewed charter for 1–15 guests from Chalong Pier, 09:00–13:00. Peak rate 21,900 THB. Landing fees to be confirmed.',4),
+  trip('canopy','c12','wellness_nature','nature','Ethical Sanctuaries',1900,
+    'Наблюдение за слонами с подвесной тропы','Elephant canopy walk',
+    'За гостя от 13 лет. За полтора часа вы посмотрите короткий фильм и пройдёте с гидом по настилам над лесом. Встреча в Паклоке. Трансфер по выбору.',
+    'Per visitor aged 13+. A short film and a guided walk above the forest to watch rescued elephants. Meet in Paklok. Optional transfers.',1.5),
+  trip('islands','c08','sea_programs','islands','Island Excursions',3900,
+    'Пхи-Пхи, бухта Майя и остров Бамбу','Phi Phi, Maya Bay and Bamboo Island',
+    'За взрослого, детский билет 2 400 ฿. Дневная поездка на скоростном катере с трансфером по Пхукету, обедом и масками для снорклинга. Отдельно предусмотрите сбор нацпарка 400 ฿ за взрослого и 200 ฿ за ребёнка. Маршрут зависит от погоды и доступа в парк.',
+    'Adult fare. Children 2,400 THB. Speedboat day trip with Phuket transfers, lunch and snorkelling gear. Budget another 400 THB per adult or 200 per child for park entry. Subject to weather and park access.'),
+  trip('cooking','c19','food_culture','food_culture','Cooking Classes',2300,
+    'Тайская кухня с посещением рынка','Thai cooking class and market visit',
+    'За участника. Узнайте, как выбирать продукты на рынке, приготовьте четыре блюда и попробуйте их за общим столом. Занятие длится около 3,5–4 часов. Укажите район отеля для проверки трансфера.',
+    'Per person. Shop for ingredients, cook four dishes and enjoy your meal in about 3.5–4 hours. Send your hotel area to check pickup.',3.5),
+  trip('diving','c14','sea_programs','diving','Diving & Snorkeling',4000,
+    'Первые погружения у острова Рача-Яй','Two introductory dives at Racha Yai',
+    'За участника. Поездка на весь день с двумя погружениями с судна. До бронирования уточним требования к здоровью и возрасту, размер снаряжения и место встречи.',
+    'Per guest. Full-day boat trip with two introductory dives. Confirm health and age requirements, equipment size and meeting point before booking.'),
+  trip('massage','c11','wellness_nature','wellness_nature','Spa',400,
+    'Тайский массаж в Старом городе','Traditional Thai massage in Phuket Old Town',
+    'За 60 минут. Сеанс с мягким надавливанием и растяжкой. Можно выбрать 90 минут за 550 ฿ или два часа за 700 ฿. Укажите удобное время.',
+    'Per 60-minute session with pressure and stretching. Choose 90 minutes for 550 THB or two hours for 700 THB. Tell us your preferred time.',1),
+  trip('golf','c13','wellness_nature','golf','Golf Tee Times',4400,
+    'Раунд гольфа на 18 лунок','18-hole golf round',
+    'За игрока. В расчёт входят выход на поле за 4 000 ฿ и обязательные услуги кедди за 400 ฿. Гольф-кар оплачивается отдельно, 700 ฿. Укажите дату и число игроков.',
+    'Per player. Includes 4,000 THB green fee and mandatory 400 THB caddie fee. Optional cart 700 THB. Send your preferred date and group size.'),
+  trip('cabaret','c09','shows_events','shows_events','Cabaret',null,
+    'Вечернее шоу в Патонге','Evening cabaret in Patong',
+    'Музыкальные номера, танцы и сценические костюмы. Сеансы в 18:00, 19:30 и 21:00. Укажите дату и число гостей, чтобы мы проверили места и стоимость билетов.',
+    'Live music-themed performances, dance and costumes. Shows at 18:00, 19:30 and 21:00. Send the date and party size for seat availability and pricing.')
+];
+
+export function findTrips(f: {
+  destination:string; niche:string; query:string; sub:string; trail:string[]; duration:string;
+  pricing:string; limit?:number; order:string; blocked:boolean; transfer:boolean;
+}) {
+  if (f.destination!=='phuket'||f.blocked||f.order==='capacity_desc') return [];
+  const words=f.query.toLowerCase().split(/\s+/).filter(Boolean);
+  const rows=trips.filter(r=>{
+    if (f.niche==='hub:yachts' ? r.sub!=='Sailing Catamarans' : f.niche==='hub:tours' ?
+      !['islands','nature','diving'].includes(r.root) : !['all',r.vertical,r.root].includes(f.niche)) return false;
+    if(f.sub!=='All' && f.sub!==r.sub) return false;
+    if(f.trail.length>2 || (f.trail[0] && f.trail[0]!==r.root) || (f.trail[1] && f.trail[1]!==r.sub)) return false;
+    if(f.transfer && r.root!=='islands') return false;
+    if(f.pricing!=='all' && (f.pricing==='private_group')!==(r.sub==='Sailing Catamarans')) return false;
+    if(f.duration!=='all' && (r.hours ? (r.hours<=3?'short':'half_day') : ['islands','diving'].includes(r.root)?'full_day':'unknown')!==f.duration) return false;
+    if(f.limit!==undefined && (!r.price || r.price>f.limit)) return false;
+    const text=[r.ru,r.en,r.detailRu,r.detailEn,r.sub,r.id].join(' ').toLowerCase();
+    return words.every(word=>text.includes(word));
+  });
+  if(f.order.startsWith('price_')) rows.sort((a,b)=>a.price===null?1:b.price===null?-1:(a.price-b.price)*(f.order==='price_desc'?-1:1));
+  return rows;
+}

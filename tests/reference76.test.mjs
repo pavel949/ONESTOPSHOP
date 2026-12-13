@@ -8,13 +8,14 @@ import {
 import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import {
   references,
+  referenceRecord,
   importReferences,
 } from '../src/services/referenceCatalog.ts';
 import {
   linkProject,
   fetchProjectLinks,
 } from '../src/services/projectLinks.ts';
-import { findCards } from '../src/data/bangGuide.ts';
+import { bangGuide, findCards } from '../src/data/bangGuide.ts';
 test('complete Bang Tao records without implicit yields or bookable stock', () => {
   assert.equal(new Set(references.map((r) => r.id)).size, 19);
   assert.equal(findCards('homes', 'Sansiri').length, 1);
@@ -40,6 +41,34 @@ test('complete Bang Tao records without implicit yields or bookable stock', () =
     else assert.ok(r.openingHours && r.cuisine.length);
   }
 });
+test('public dining cards retain venue details but no supplier contacts', () => {
+  assert.equal(bangGuide.dining.length, 5);
+  for (const card of bangGuide.dining) {
+    assert.ok(
+      card.name && card.address && card.openingHours && card.cuisine.length,
+    );
+    assert.doesNotMatch(
+      JSON.stringify(card),
+      /https?:|tel:|mailto:|\+66|businessPhone|website|menuUrl/i,
+    );
+    const legacy = referenceRecord('dining', {
+      ...card,
+      source: 'https://example.test',
+      sources: ['https://example.test/info'],
+      website: 'https://example.test',
+      menuUrl: 'https://example.test/menu',
+      businessPhone: '+66000000000',
+      supplier: 'Private',
+      supplierId: 'private',
+    });
+    assert.deepEqual(
+      legacy,
+      references.find((row) => row.id === card.id),
+    );
+    assert.equal(legacy.source, '');
+    assert.deepEqual(legacy.sources, []);
+  }
+});
 test('verified administrator imports once, other users cannot import or replace', async () => {
   assert.match(process.env.FIRESTORE_EMULATOR_HOST || '', /^127\.0\.0\.1:\d+$/);
   const env = await initializeTestEnvironment({
@@ -58,6 +87,21 @@ test('verified administrator imports once, other users cannot import or replace'
         })
         .firestore();
     const staff = user('staff76');
+    const dining = references.find((row) => row.section === 'dining');
+    for (const extra of [
+      { businessPhone: '+66000000000' },
+      { website: 'https://example.test' },
+      { menuUrl: 'https://example.test/menu' },
+      { source: 'https://example.test' },
+      { sources: ['https://example.test'] },
+    ]) {
+      await assertFails(
+        setDoc(doc(staff, 'destinationReferences', dining.id), {
+          ...dining,
+          ...extra,
+        }),
+      );
+    }
     const first = references[0];
     const path = 'destinationReferences/' + first.id;
     await assertFails(setDoc(doc(user('buyer76'), path), first));

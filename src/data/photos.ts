@@ -1,4 +1,9 @@
 export const photos: Record<string, string> = {
+  clean:'c03', deep:'c03', cleaning:'c03', scooter:'p05', motorbike:'p06',
+  bouquet:'p12', basket:'p12', nanny:'c07', rental:'p00', ac_repair:'c05',
+  ac_clean:'c05', ac_install:'c05', pest:'c15', care:'c15', chef:'c19',
+  tutor:'c21', transfer:'c01', driver:'c01', fast:'c24', visa:'c02', dtv:'c02',
+  legal:'c04', contract:'c04', tax:'c06', accounts:'c06', company:'c06', boi:'c06',
   restaurants: 'c10',
   cars: 'p00',
   bikes: 'p04',
@@ -41,9 +46,9 @@ export const photos: Record<string, string> = {
   'Cooking Classes': 'c10',
   'Golf Tee Times': 'c13',
   'Ethical Sanctuaries': 'c12',
-  'Jungle & Waterfall': 'c08',
-  'Beach Club Cabanas': 'c22',
-  Waterparks: 'c08',
+
+  'Beach Club Cabanas': 'c15',
+
 };
 export const photoCodes = ['c', 'p'].flatMap((prefix) =>
   Array.from(
@@ -56,4 +61,4 @@ export const photoFor = (id: string, parent: string) =>
     ? id
     : Object.hasOwn(photos, parent)
       ? parent
-      : 'islands';
+      : id;

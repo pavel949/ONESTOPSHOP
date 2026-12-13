@@ -9,6 +9,7 @@ type Request = {
   message: string;
 };
 export function SearchAssistance({
+  specific,
   destinationId,
   topic,
   criteria,
@@ -18,6 +19,7 @@ export function SearchAssistance({
   send,
 }: {
   key?: string;
+  specific?:boolean;
   destinationId: string;
   topic: string;
   criteria: string[];
@@ -33,7 +35,7 @@ export function SearchAssistance({
   if (!send) return null;
   const context = criteria.filter(Boolean).join(' · ').slice(0, 450);
   const hub = '/?' + new URLSearchParams({tab:'crm-profile', dest:destinationId, lang});
-  const suggestion = t('Подберите несколько вариантов и уточните итоговую стоимость.', 'Please suggest a few options and confirm the total price.');
+  const suggestion = specific ? t('Уточните доступные даты и итоговую стоимость.', 'Please check dates and the total price.') : t('Подберите несколько вариантов и уточните итоговую стоимость.', 'Please suggest a few options and confirm the total price.');
   if (state === 'sent')
     return (
       <p
@@ -55,7 +57,7 @@ export function SearchAssistance({
       className="rounded-xl border bg-teal-50 p-3 mx-auto max-w-lg text-sm text-left text-teal-950"
     >
       <summary className="cursor-pointer font-semibold py-3">
-        {t('Помогите мне с подбором', 'Help me find a match')}
+        {specific?t('Уточнить цену и даты','Check price and dates'):t('Помогите мне с подбором', 'Help me find a match')}
       </summary>
       <p>{topic}</p>
       {context && <p className="break-words text-xs my-2">{context}</p>}
@@ -97,7 +99,7 @@ export function SearchAssistance({
           }}
         >
           {!message && <button type="button" className="min-h-11 underline text-left"
-            onClick={() => edit(suggestion)}>{t('Вставить запрос вариантов и цен','Insert a request for options and prices')}</button>}
+            onClick={() => edit(suggestion)}>{specific?t('Вставить вопрос о цене и датах','Insert question about price and dates'):t('Вставить запрос вариантов и цен','Insert a request for options and prices')}</button>}
           <label>
             {t('Что важно учесть?', 'What matters to you?')}
             <textarea
@@ -127,7 +129,7 @@ export function SearchAssistance({
           >
             {state === 'sending'
               ? t('Отправляем…', 'Sending…')
-              : t('Отправить заявку на подбор', 'Send matching request')}
+              : specific?t('Отправить запрос','Send request'):t('Отправить заявку на подбор', 'Send matching request')}
           </button>
         </form>
       )}

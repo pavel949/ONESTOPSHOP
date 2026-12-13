@@ -1,3 +1,4 @@
+import { findTrips } from '../data/phuketTrips';
 import {SearchAssistance} from './SearchAssistance';
 import {customerStays} from '../domain/customerStay81';
 import {findCards} from '../data/bangGuide';
@@ -476,6 +477,9 @@ export default function ExperiencesAndCatalog({
     pricingScopeFilter !== 'all', durationFilter !== 'all', transferOnly, inHouseOnly,
     sortBy !== 'featured', selectedSubcategory !== 'All', Boolean(searchQuery.trim()),
   ].filter(Boolean).length;
+  const tripCards=findTrips({destination:destinationId,niche:selectedVerticalId,query:searchQuery,sub:selectedSubcategory,
+    trail:browse.trail,duration:durationFilter,pricing:pricingScopeFilter,limit:browse.maxTHB,order:sortBy,transfer:transferOnly,
+    blocked:!!dateFilter || minGuests>0 || capacityFilter!=='all' || inHouseOnly || browse.only || !!browse.near});
   const emptyNiche = nicheOfferings.length===0 && localYachts.length===0;
 
   const resetAllFilters = (leaveNiche = true) => {
@@ -884,7 +888,7 @@ export default function ExperiencesAndCatalog({
         <p role="status">{busyOnDate === null
           ? t('Не удалось проверить доступность. Выберите дату заново.', 'Availability unavailable. Select the date again.')
           : t('Проверяем доступность…', 'Checking availability…')}</p>
-      ) : !(restaurantNiche&&destinationId==='phuket'&&activeCriteria===Number(!!searchQuery.trim())&&findCards('dining',searchQuery).length>0) && filteredOfferings.length === 0 && !(showChartersSection && scopedCharters.length > 0) && (
+      ) : tripCards.length===0 && !(restaurantNiche&&destinationId==='phuket'&&activeCriteria===Number(!!searchQuery.trim())&&findCards('dining',searchQuery).length>0) && filteredOfferings.length === 0 && !(showChartersSection && scopedCharters.length > 0) && (
         <div className="bg-white border border-dashed border-[#14171A]/[0.15] rounded-2xl p-10 text-center space-y-3">
           <p className="text-sm font-semibold text-[#14171A]">
             {restaurantNiche&&destinationId==='phuket'?t('Бронирование через платформу пока недоступно.','On-platform booking is not available yet.'):emptyNiche?t('В этом разделе пока нет опубликованных предложений.','There are no published listings in this section yet.'):t(
@@ -1119,6 +1123,25 @@ export default function ExperiencesAndCatalog({
           </div>
         </div>
       )}
+
+      {tripCards.length>0 && <section data-trip-directory className="space-y-3">
+        <h2 className="font-semibold text-xl">{t('Впечатления на Пхукете по запросу','Phuket experiences by request')}</h2>
+        <p className="text-sm text-stone-600">{t('Цены для ориентира на 13 декабря 2026 года. Перед поездкой уточним стоимость и свободные даты. Фото иллюстративные.',
+          'Indicative prices on 13 December 2026. We will check rates and availability. Illustrative photos.')}</p>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {tripCards.map(r=><article key={r.id} data-trip={r.id} className="flex flex-col rounded-2xl bg-white border border-stone-200 overflow-hidden">
+            <img src={'/demo/'+r.photo+'.webp'} loading="lazy" alt="" className="aspect-[2/1] w-full object-cover"/>
+            <div className="flex flex-col gap-3 p-4 grow">
+              <h3 className="text-lg font-semibold">{t(r.ru,r.en)}</h3>
+              <p className="text-sm text-stone-600 grow">{t(r.detailRu,r.detailEn)}</p>
+              <strong>{r.price?t('От ','From ')+r.price.toLocaleString('ru-RU')+' ฿':t('Цена по запросу','Price on request')}</strong>
+              <SearchAssistance destinationId={destinationId} key={JSON.stringify([profile?.userId,r.id])}
+                type="experience_enquiry" topic={t(r.ru,r.en)+' · '+r.id} criteria={[destinationName]}
+                specific authenticated={isAuthenticated} login={onRequireAuth} send={onCreateEnquiry}/>
+            </div>
+          </article>)}
+        </div>
+      </section>}
 
       {/* Offering Escrow Booking Modal */}
       <AnimatePresence>

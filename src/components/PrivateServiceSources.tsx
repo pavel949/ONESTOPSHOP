@@ -1,3 +1,5 @@
+import { trips } from '../data/phuketTrips';
+import { dining } from '../data/bangDining';
 import { useState } from 'react';
 import {
   collection,
@@ -17,7 +19,7 @@ type Source = {
   contact: string;
   reviewedOn: string;
 };
-const supported = new Set([...phuketServices, ...flowers].map((r) => r.id));
+const supported = new Set([...phuketServices, ...flowers, ...dining, ...trips].map((r) => r.id));
 function parse(value: unknown): Source[] {
   if (!Array.isArray(value) || !value.length || value.length > supported.size)
     throw Error();
@@ -49,8 +51,8 @@ export function PrivateServiceSources() {
   const [busy, setBusy] = useState(false);
   const [search, query] = useState('');
   const labels = new Map([
-    ...flowers.map((r) => [r.id, r.name] as const),
-    ...phuketServices.map((r) => [r.id, t(r.ru, r.en)] as const),
+    ...[...flowers,...dining].map((r) => [r.id, r.name] as const),
+    ...[...phuketServices,...trips].map((r) => [r.id, t(r.ru, r.en)] as const),
   ]);
   async function load(file?: File) {
     if (busy) return;

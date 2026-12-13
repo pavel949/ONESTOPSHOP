@@ -62,6 +62,17 @@ try {
         .locator('[data-guide=' + section + '] button')
         .first()
         .tap();
+      if (section === 'dining') {
+        await p
+          .getByText('Уточните меню и наличие столиков у нашей команды')
+          .waitFor();
+        assert.equal(
+          await p
+            .locator('dialog a:not([href^="https://www.google.com/maps/"])')
+            .count(),
+          0,
+        );
+      }
       await p.locator('dialog textarea').last().fill('Synthetic check 76');
       await p
         .getByRole('button', { name: 'Отправить запрос', exact: true })
@@ -77,6 +88,8 @@ try {
       assert.equal(row.status, 'new');
       assert.match(row.message, /Synthetic check 76/);
       assert.equal(row.targetOwnerId, undefined);
+      if (section === 'dining')
+        assert.doesNotMatch(row.message, /https?:|tel:|\+66/i);
       console.log('PASS enquiry', section);
     }
   });

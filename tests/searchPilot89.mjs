@@ -27,28 +27,30 @@ try {
       if(sdk.auth.emulatorConfig?.port!==9595) throw Error('Expected local emulator');
       await sdk.signInWithEmailAndPassword(sdk.auth,email,password);
     },{email,password});
+    const trip=process.env.PILOT_TRIP==='1';
     async function search(){
       await open('experiences');
-      await p.getByLabel('Поиск впечатлений',{exact:true}).fill('QA89 unique');
-      const panel=p.locator('[data-assistance]');
+      await p.getByLabel('Поиск впечатлений',{exact:true}).fill(trip?'Рача-Яй':'QA89 unique');
+      const panel=p.locator(trip?'[data-trip=hkt_trip_diving] [data-assistance]':'[data-assistance]');
       await panel.locator('summary').tap();
       return panel;
     }
     const guest=await search();
     const url=new URL(await guest.getByRole('link',{name:/WhatsApp/}).getAttribute('href'));
     assert.equal(url.hostname,'wa.me');
-    assert.match(url.searchParams.get('text'),/QA89 unique/);
+    assert.match(url.searchParams.get('text'),trip?/hkt_trip_diving/:/QA89 unique/);
     assert.equal((await db.collection('enquiries').get()).size,0);
     console.log('PASS guest draft carries search, no enquiry created');
     await login(email);
     const panel=await search();
-    await panel.getByRole('button',{name:/Вставить запрос/}).tap();
-    await panel.getByRole('button',{name:/Отправить заявку на подбор/}).tap();
+    await panel.getByRole('button',{name:trip?/Вставить вопрос/:/Вставить запрос/}).tap();
+    await panel.getByRole('button',{name:trip?/Отправить запрос/:/Отправить заявку на подбор/}).tap();
     await p.getByText(/Заявка на подбор отправлена/).waitFor();
     const rows=await db.collection('enquiries').where('userId','==',uid).get();
     assert.equal(rows.size,1);
     assert.equal(rows.docs[0].get('destinationId'),destinationId);
-    assert.match(rows.docs[0].get('message'),/QA89 unique/);
+    if(trip) assert.match(rows.docs[0].get('subjectTitle'),/hkt_trip_diving/);
+    else assert.match(rows.docs[0].get('message'),/QA89 unique/);
     await p.getByRole('link',{name:'Открыть личный кабинет'}).tap();
     await p.waitForURL(/tab=crm-profile/);
     console.log('PASS 360px search, signed request, one CRM entry, account navigation');
