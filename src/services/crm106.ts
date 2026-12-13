@@ -27,12 +27,12 @@ async function keys(data: { email?: string; phone?: string }) {
     ),
   );
 }
-export async function persist(
+export async function persist<T extends { rev: number }>(
   database: Firestore,
   actor: string,
-  kind: 'crmClients' | 'crmPipelines' | 'crmOpportunities',
+  kind: 'crmCampaigns' | 'crmClients' | 'crmPipelines' | 'crmOpportunities',
   id: string,
-  data: { rev: number },
+  data: T,
 ) {
   const ref = doc(database, kind, id);
   const event =

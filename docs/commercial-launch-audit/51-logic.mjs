@@ -137,9 +137,10 @@ test('OSS-07 invoice issue month, release and refund dates are distinct, foreign
 });
 
 test('OSS-08 project monthly checkout uses the server minimum and calendar nights',async()=>{
+  const {bookingNotice}=await import('../../src/domain/residenceTerms.ts');
   const {minAllowedStayDays,stayRange}=await import('../../src/domain/realEstate.ts');
   const quote=(checkInDate,legal)=>extract('ProjectProfilePage',['rentalRange','legalMinimum','bookingCalculation'],{
-    stayRange,minAllowedStayDays,checkInDate,project:{legal},durationMonths:1,durationNights:1,guestsCount:1,
+    bookingNotice,stayRange,minAllowedStayDays,checkInDate,project:{legal},durationMonths:1,durationNights:1,guestsCount:1,
     selectedUnit:{pricePerMonth:800},effectiveBookingMode:'rent_long',bookings:[],useMemo:fn=>fn(),
   });
   for(const date of ['2030-01-31','2030-02-01','2032-02-01']){

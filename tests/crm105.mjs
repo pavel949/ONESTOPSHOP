@@ -54,7 +54,7 @@ try {
     ].entries()) {
       await db.doc('enquiries/OSS-C-104' + i).set({
         destinationId,
-        userId: 'guest' + i,
+        userId: i === 4 ? uid : 'guest' + i,
         clientName: ['Анна', 'Виктор', 'Елена', 'Мария', 'Иван'][i],
         clientEmail: 'demo@example.test',
         clientPhone: '',
@@ -123,6 +123,38 @@ try {
     await click('Сохранить');
     await p.getByText('Сделки · 2', { exact: true }).waitFor();
     await p.screenshot({ path: '/tmp/deals108.png' });
+    await click('Уведомления');
+    const opt = p.getByLabel('Получать рекламные предложения здесь');
+    await opt.click();
+    await p.waitForFunction(
+      () => document.querySelector('li input[type=checkbox]:checked') !== null,
+    );
+    await click('Уведомления');
+    await click('Кампании');
+    await click('Создать кампанию');
+    await p.getByLabel('Название кампании').fill('Лето');
+    await p.getByLabel('Текст предложения').fill('Тест');
+    await click('Сохранить черновик');
+    await p.getByRole('button', { name: /Лето/ }).click();
+    await click('Утвердить без отправки');
+    await p.getByRole('button', { name: /Лето.*Активна/ }).click();
+    await p.getByLabel('Ссылка для соцсетей').waitFor();
+    p.once('dialog', (d) => d.accept());
+    await click('Разместить у подписчиков');
+    await p.getByText(/Размещено 1/).waitFor();
+    await click('Уведомления');
+    const offer = p.getByRole('link', { name: /Лето/ });
+    await offer.waitFor();
+    assert.match(
+      await offer.getAttribute('href'),
+      /utm_source=inbox&utm_campaign=/,
+    );
+    await opt.click();
+    await offer.waitFor({ state: 'hidden' });
+    await click('Уведомления');
+    await click('Завершить кампанию');
+    await p.getByRole('button', { name: /Лето.*Завершена/ }).waitFor();
+    console.log('PASS campaigns');
     await click('Обращения');
     await click('Срочные');
     await p.getByText('Открыть сделку', { exact: true }).waitFor();

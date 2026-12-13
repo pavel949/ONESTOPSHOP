@@ -1,3 +1,5 @@
+import CrmMarketing from './CrmMarketing';
+import { lifecycle, states, tags } from '../domain/crmMarketing';
 import CrmReport from './CrmReport';
 import { addDaysToIso } from '../utils/pricingCalendar';
 import { CrmOrders } from './CrmOrders';
@@ -395,6 +397,16 @@ export default function CommercialCRM(props: Props) {
       .filter(([, d]) => d.contactId)
       .map(([id, d]) => manualCase(id, d)),
   ];
+  const enquiries = new Map(rows.map((r) => ['u_' + r.userId, r.id]));
+  const contactStages = new Map<string, string[]>();
+  for (const d of Object.values<Opportunity>(deals)) {
+    const key = d.contactId || 'u_' + d.userId;
+    const group = contactStages.get(key) ?? [];
+    group.push(d.stage);
+    contactStages.set(key, group);
+  }
+  const statusOf = (id: string) =>
+    lifecycle(contactStages.get(id) ?? [], enquiries.has(id));
   const found = allCases.filter((r) => {
     const d = deals[r.id];
     return (
@@ -435,6 +447,7 @@ export default function CommercialCRM(props: Props) {
       ) &&
       (filter === 'Все' ||
         c.roles.includes(filter) ||
+        statusOf(id) === filter ||
         (filter === 'Компании' && c.kind === 'company')),
   );
   const toolbar = (items: string[]) => (
@@ -474,6 +487,18 @@ export default function CommercialCRM(props: Props) {
             ? 'CRM недоступна. Проверьте права и правила Firestore.'
             : 'Сверяем данные с сервером…'}
         </p>
+      );
+    if (tab === 'Кампании')
+      return (
+        <CrmMarketing
+          key={region}
+          people={[...clients].map(([id, c]) => ({
+            ...c,
+            status: statusOf(id),
+            caseId: enquiries.get(id) || '',
+          }))}
+          {...{ roles, actor, region, rows, deals, open }}
+        />
       );
     if (options)
       return (
@@ -593,13 +618,11 @@ export default function CommercialCRM(props: Props) {
           save={async () => {
             if (!c.name.trim() || (!c.uid && duplicate))
               throw Error('Проверьте имя и совпадающие контакты.');
-            await persist(
-              db,
-              actor,
-              'crmClients',
-              id,
-              c.uid ? { ...c, name: '', phone: '', email: '' } : c,
-            );
+            await persist(db, actor, 'crmClients', id, {
+              ...c,
+              ...(c.uid ? { name: '', phone: '', email: '' } : {}),
+              tags: tags(c.tags).join(','),
+            });
           }}
         >
           <h3 className="text-lg font-semibold">{c.name || 'Новый контакт'}</h3>
@@ -704,7 +727,15 @@ export default function CommercialCRM(props: Props) {
           <p className="text-xs text-muted">
             Роли описывают отношения с клиентом и не меняют права доступа.
           </p>
-          <Input label="Метки" value={c.tags} set={(tags) => patch({ tags })} />
+          <p className="text-muted">
+            Статус в регионе · {statusOf(id)}. Определяется по обращениям и
+            сделкам. Роли и метки задаются вручную.
+          </p>
+          <Input
+            label="Метки через запятую"
+            value={c.tags}
+            set={(tags) => patch({ tags })}
+          />
           <Input
             label="Как и когда связаться"
             value={c.contact}
@@ -1007,7 +1038,7 @@ export default function CommercialCRM(props: Props) {
           >
             Добавить контакт
           </button>
-          {toolbar(['Компании', ...roles])}
+          {toolbar(['Компании', ...roles, ...states])}
           <div className={grid}>
             {list.map(([id, c]) => (
               <button
@@ -1016,6 +1047,12 @@ export default function CommercialCRM(props: Props) {
                 onClick={() => contact(id)}
               >
                 <strong>{c.name || c.uid}</strong>
+                <p className="text-brand">{statusOf(id)}</p>
+                <p>
+                  {tags(c.tags)
+                    .map((t) => '#' + t)
+                    .join(' ')}
+                </p>
                 <p>
                   {c.kind === 'company'
                     ? 'Компания'
@@ -1132,7 +1169,7 @@ export default function CommercialCRM(props: Props) {
   return (
     <section data-desk className="space-y-4 text-sm [overflow-wrap:anywhere]">
       <nav aria-label="CRM" className="flex flex-wrap gap-2">
-        {['Обращения', 'Сделки', 'Контакты'].map((v) => (
+        {['Обращения', 'Сделки', 'Контакты', 'Кампании'].map((v) => (
           <button
             key={v}
             className={btn}

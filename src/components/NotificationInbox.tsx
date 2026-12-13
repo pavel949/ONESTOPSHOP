@@ -1,3 +1,4 @@
+import {GuestOffers} from './GuestOffers';
 import React, { useEffect, useRef, useState } from 'react';
 import { Bell, Check } from 'lucide-react';
 import { useLanguage } from '../i18n';
@@ -72,9 +73,10 @@ export default function NotificationInbox({ uid, notifications, onOpen }: Props)
             )}
           </div>
           <ul className="max-h-[380px] overflow-y-auto divide-y divide-[#14171A]/[0.05]">
+            <GuestOffers key={uid} uid={uid} />
             {notifications.length === 0 && (
               <li className="px-4 py-8 text-center text-sm text-ink/55">
-                {t('Пока ничего нового', 'Nothing new yet')}
+                {t('Нет служебных уведомлений', 'No service notifications')}
               </li>
             )}
             {notifications.map((n) => (

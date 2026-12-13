@@ -7,6 +7,8 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   serverTimestamp,
+  query,
+  where,
   collection,
   doc,
   getDoc,
@@ -84,6 +86,57 @@ test('admin pipeline, client privacy, atomic audit and concurrent edits', async 
         .firestore() as unknown as Firestore;
     const db = session('op'),
       guest = session('guest');
+    const campaignRef = doc(db, 'crmCampaigns', 'a'.repeat(20));
+    const campaign = {
+      destinationId: 'phuket',
+      state: 'draft',
+      rev: 0,
+      title: 'Test',
+      body: 'Test',
+      role: '',
+      tag: '',
+      status: '',
+      path: '/',
+    };
+    await persist(db, 'op', 'crmCampaigns', campaignRef.id, campaign);
+    const sub = doc(guest, 'crmSubscriptions', 'guest');
+    await assertFails(
+      setDoc(doc(db, sub.path), { enabled: true, updated: serverTimestamp() }),
+    );
+    await setDoc(sub, { enabled: true, updated: serverTimestamp() });
+    const consent = (await getDoc(sub)).get('updated');
+    const offer = doc(db, sub.path, 'offers', campaignRef.id);
+    const payload = {
+      caseId: 'case',
+      editor: 'op',
+      sent: serverTimestamp(),
+      consent,
+      title: 'Test',
+      body: 'Test',
+      path: '/',
+    };
+    await assertFails(setDoc(offer, payload));
+    await persist(db, 'op', 'crmCampaigns', campaignRef.id, {
+      ...campaign,
+      rev: 1,
+      state: 'active',
+    });
+    await assertFails(setDoc(offer, { ...payload, path: '//example.com' }));
+    await setDoc(offer, payload);
+    await assertFails(setDoc(offer, payload));
+    const inbox = query(
+      collection(sub, 'offers'),
+      where('consent', '==', consent),
+    );
+    assert.equal((await getDocs(inbox)).size, 1);
+    await assertFails(getDoc(doc(session('other'), offer.path)));
+    await setDoc(sub, { enabled: false, updated: serverTimestamp() });
+    await assertFails(getDocs(inbox));
+    await persist(db, 'op', 'crmCampaigns', campaignRef.id, {
+      ...campaign,
+      rev: 2,
+      state: 'closed',
+    });
     await persist(db, 'op', 'crmPipelines', 'phuket', initial);
     await persist(db, 'op', 'crmClients', 'u_guest', {
       rev: 0,
