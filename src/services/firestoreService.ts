@@ -1,3 +1,4 @@
+import { checkedCoordinates } from '../domain/propertyStudio';
 import {stayRange} from '../domain/realEstate';
 import {bookingNotice,rentalSnapshot} from '../domain/residenceTerms';
 import { profilePhone } from '../domain/profilePhone';
@@ -2207,14 +2208,7 @@ export async function createPropertyComplex(params: {
       ...(complex.houseRules && complex.houseRules.length > 0
         ? { houseRules: complex.houseRules.slice(0, 14).map((r) => clampStr(r, 160)) }
         : {}),
-      ...(complex.coordinates
-        ? {
-            coordinates: {
-              lat: Number(complex.coordinates.lat) || 7.9884,
-              lng: Number(complex.coordinates.lng) || 98.2932,
-            },
-          }
-        : {}),
+      ...(complex.coordinates ? { coordinates: checkedCoordinates(complex.coordinates) } : {}),
       ...(complex.address ? { address: clampStr(complex.address, 240) } : {}),
       ...(complex.googlePlaceId ? { googlePlaceId: clampStr(complex.googlePlaceId, 200) } : {}),
       ...(complex.googleMapsUri ? { googleMapsUri: clampStr(complex.googleMapsUri, 500) } : {}),
@@ -2416,10 +2410,7 @@ export async function updatePropertyComplex(params: {
       updateBody.amenities = patch.amenities.slice(0, 32).map((a) => clampStr(a, 60));
     }
     if (patch.coordinates !== undefined) {
-      updateBody.coordinates = {
-        lat: Number(patch.coordinates.lat) || 7.9884,
-        lng: Number(patch.coordinates.lng) || 98.2932,
-      };
+      updateBody.coordinates = checkedCoordinates(patch.coordinates);
     }
     if (patch.address !== undefined) {
       updateBody.address = clampStr(patch.address, 240);

@@ -96,7 +96,13 @@ try {
       await p.getByLabel('Название объекта',{exact:true}).fill(title);
       await p.getByLabel('Код объекта',{exact:true}).fill(tab+Date.now());
       await p.getByLabel('Описание объекта',{exact:true}).fill('Synthetic project for mobile QA');
-      if(tab==='investments')await btn('Продажа (Вторичка)')[action]();
+      if(tab==='investments'){
+        await btn('Продажа (Вторичка)')[action]();
+        await p.getByLabel('Широта',{exact:true}).fill('7.990123');
+        await submit[action]();
+        await p.getByText(/Проверьте обе координаты/).waitFor();
+        await p.getByLabel('Долгота',{exact:true}).fill('98.288882');
+      }
       await p.getByRole('button',{name:/3\. Правила/})[action]();
       await btn('Добавить фазу')[action]();
       await btn('Добавить корпус')[action]();
@@ -108,6 +114,8 @@ try {
       const rows=await db.collection('properties').where('title','==',title).get();
       assert.equal(rows.size,1);
       const row=rows.docs[0];
+      assert.deepEqual(row.get('coordinates'),tab==='investments'?{lat:7.990123,lng:98.288882}:undefined);
+      assert.equal(row.get('distances')?.length??0,0);
       assert.equal(row.get('unitSummaries')[0].availableCount,0);
       assert.equal(row.get('approvalStatus'),'approved');
       assert.ok(row.get('dealModes').includes(tab==='investments'?'buy_resale':'rent_long'));

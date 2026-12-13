@@ -46,3 +46,17 @@ test('property media requires HTTPS links without credentials', () => {
     assert.equal(isListingPhoto(value), false);
   }
 });
+
+import { checkedCoordinates, studioLocation } from '../src/domain/propertyStudio';
+test('empty locations stay off the map and partial or invalid pins cannot be published', () => {
+  assert.equal(studioLocation(NaN, NaN), undefined);
+  assert.equal(studioLocation(NaN, 99), null);
+  for (const point of [{lat:91,lng:99},{lat:0,lng:0},{lat:1,lng:181},{lat:NaN,lng:12}]) {
+    assert.equal(studioLocation(point.lat,point.lng), null);
+    assert.throws(()=>checkedCoordinates(point));
+  }
+  for (const point of [{lat:0,lng:99},{lat:-8.65,lng:0},{lat:7.990123,lng:98.288882}]) {
+    assert.deepEqual(checkedCoordinates(point),point);
+    assert.deepEqual(studioLocation(point.lat,point.lng),point);
+  }
+});

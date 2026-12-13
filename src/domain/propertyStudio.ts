@@ -1,3 +1,18 @@
+import { validPoint } from './catalogPresentation';
+
+// Empty numeric inputs are NaN, restored draft values may be null.
+export function studioLocation(lat: number, lng: number) {
+  const blank = (n: number) => n == null || Number.isNaN(n);
+  if (blank(lat) && blank(lng)) return undefined;
+  const point = {lat, lng};
+  return validPoint(point) ? point : null;
+}
+
+export function checkedCoordinates(point: {lat: number; lng: number}) {
+  if (!validPoint(point)) throw new Error('Invalid property coordinates');
+  return {lat: point.lat, lng: point.lng};
+}
+
 import type { StudioUnitDraft } from '../components/AdminPropertyStudioModal';
 
 export function propertyDraftKey(uid: string | undefined, destination: string, admin: boolean) {

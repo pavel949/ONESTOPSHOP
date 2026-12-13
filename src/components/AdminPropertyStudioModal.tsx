@@ -6,7 +6,7 @@ import HostRatePreview from './HostRatePreview';
 import IcalImport from './IcalImport';
 import {RentalIntake} from './RentalIntake';
 import { auth } from '../firebase';
-import { removeCalendarUnit, propertyDraftKey, invalidStudioUnit, isListingPhoto } from '../domain/propertyStudio';
+import { studioLocation, removeCalendarUnit, propertyDraftKey, invalidStudioUnit, isListingPhoto } from '../domain/propertyStudio';
 import { isForSale } from '../domain/buySearch';
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
@@ -198,12 +198,6 @@ const DEFAULT_HOUSE_RULES: string[] = [];
 
 type StudioStep = 'scope_location' | 'project_details' | 'rules' | 'units' | 'rates_calendar' | 'media';
 
-const DEFAULT_COORDS: Record<string, { lat: number; lng: number }> = {
-  phuket: { lat: 7.9912, lng: 98.2945 },
-  bali: { lat: -8.6594, lng: 115.1302 },
-  chiang_mai: { lat: 18.7983, lng: 98.9685 },
-};
-
 function createDefaultUnit(idx: number, baseNightly: number, supplier = false): StudioUnitDraft {
   if (supplier) return {
     unitCode: 'U-' + (idx + 1),
@@ -298,8 +292,8 @@ export default function AdminPropertyStudioModal({
     '5 min to Beach · Managed by 40+ Local Team · Instant Confirmation'
   );
   const [address, setAddress] = useState('');
-  const [coordLat, setCoordLat] = useState<number>(DEFAULT_COORDS[destinationId]?.lat ?? 7.9912);
-  const [coordLng, setCoordLng] = useState<number>(DEFAULT_COORDS[destinationId]?.lng ?? 98.2945);
+  const [coordLat, setCoordLat] = useState<number>(NaN);
+  const [coordLng, setCoordLng] = useState<number>(NaN);
   const [googlePlaceId, setGooglePlaceId] = useState<string | undefined>(undefined);
   const [googleMapsUri, setGoogleMapsUri] = useState<string | undefined>(undefined);
 
@@ -334,10 +328,7 @@ export default function AdminPropertyStudioModal({
   const [customGuestAmenity, setCustomGuestAmenity] = useState('');
   const [customVisitorAmenity, setCustomVisitorAmenity] = useState('');
   const [houseRulesText, setHouseRulesText] = useState(DEFAULT_HOUSE_RULES.join('\n'));
-  const [distances, setDistances] = useState<ProjectDistanceItem[]>([
-    { label: 'Nearest Beach Access', category: 'beach', distanceKm: 0.8, driveMinutes: 3, walkMinutes: 10 },
-    { label: 'International Airport', category: 'airport', distanceKm: 18.0, driveMinutes: 25 },
-  ]);
+  const [distances, setDistances] = useState<ProjectDistanceItem[]>([]);
 
   // TAB 3: Units & Unit-Level Details (Airbnb Parity)
   const [units, setUnits] = useState<StudioUnitDraft[]>([createDefaultUnit(0, 220)]);
@@ -443,7 +434,7 @@ export default function AdminPropertyStudioModal({
     setExpandedUnitIdx(0);
     setCalendarScopeUnitId('all');
 
-    const fallbackCoords = DEFAULT_COORDS[destinationId] || DEFAULT_COORDS.phuket;
+
 
     if (initialComplex) {
       const inferredScope: ListingScope =
@@ -504,8 +495,8 @@ export default function AdminPropertyStudioModal({
           'Vetted Residence · Managed by 40+ Island Specialists'
       );
       setAddress(initialComplex.address || '');
-      setCoordLat(initialComplex.coordinates?.lat ?? fallbackCoords.lat);
-      setCoordLng(initialComplex.coordinates?.lng ?? fallbackCoords.lng);
+      setCoordLat(initialComplex.coordinates?.lat ?? NaN);
+      setCoordLng(initialComplex.coordinates?.lng ?? NaN);
       setGooglePlaceId(initialComplex.googlePlaceId);
       setGoogleMapsUri(initialComplex.googleMapsUri);
 
@@ -542,14 +533,7 @@ export default function AdminPropertyStudioModal({
           ? initialComplex.houseRules.join('\n')
           : DEFAULT_HOUSE_RULES.join('\n')
       );
-      setDistances(
-        initialComplex.distances && initialComplex.distances.length > 0
-          ? initialComplex.distances
-          : [
-              { label: 'Nearest Beach', category: 'beach', distanceKm: 1.0, driveMinutes: 3, walkMinutes: 12 },
-              { label: 'International Airport', category: 'airport', distanceKm: 18.0, driveMinutes: 25 },
-            ]
-      );
+      setDistances(initialComplex.distances ?? []);
 
       const rc = initialComplex.rateCard;
       const baseRef = rc?.baseNightlyRate ?? rc?.highNightlyRate ?? (initialComplex.minPricePerNight || 180);
@@ -709,8 +693,8 @@ export default function AdminPropertyStudioModal({
       setDescription('');
       setHighlightsInput('');
       setAddress('');
-      setCoordLat(fallbackCoords.lat);
-      setCoordLng(fallbackCoords.lng);
+      setCoordLat(NaN);
+      setCoordLng(NaN);
       setGooglePlaceId(undefined);
       setGoogleMapsUri(undefined);
       setIsGatedCommunity(true);
@@ -735,10 +719,7 @@ export default function AdminPropertyStudioModal({
       ]);
       setVisitorAmenities(['Lobby Lounge & Reception', 'On-site Restaurant & Bar', 'Visitor Parking Area']);
       setHouseRulesText(DEFAULT_HOUSE_RULES.join('\n'));
-      setDistances([
-        { label: 'Nearest Beach Access', category: 'beach', distanceKm: 0.8, driveMinutes: 3, walkMinutes: 10 },
-        { label: 'International Airport', category: 'airport', distanceKm: 18.0, driveMinutes: 25 },
-      ]);
+      setDistances([]);
       setUnits([createDefaultUnit(0, 240, !isAdmin)]);
       setLegal({ rentalLicense: 'residential_only' });
       setPhases([]);
@@ -1193,6 +1174,12 @@ export default function AdminPropertyStudioModal({
       return;
     }
     setFormError(null);
+    const location = studioLocation(coordLat, coordLng);
+    if (location === null || (!location && initialComplex?.coordinates)) {
+      setStep('scope_location');
+      setFormError(t('Проверьте обе координаты объекта. Широта от −90 до 90, долгота от −180 до 180.', 'Check both coordinates. Latitude must be between −90 and 90, longitude between −180 and 180.'));
+      return;
+    }
     if (title.trim().length < 2 || title.trim().length > 160) {
       setStep('scope_location');
       setFormError(
@@ -1419,10 +1406,10 @@ export default function AdminPropertyStudioModal({
         salePrice: u.salePrice,
         availableCount: u.availableCount,
       })),
-      coordinates: { lat: Number(coordLat) || 7.9912, lng: Number(coordLng) || 98.2945 },
+      ...(location ? { coordinates: location } : {}),
       ...(address.trim() ? { address: address.trim() } : {}),
-      ...(googlePlaceId ? { googlePlaceId } : {}),
-      ...(googleMapsUri ? { googleMapsUri } : {}),
+      ...(googlePlaceId || initialComplex?.googlePlaceId ? { googlePlaceId: googlePlaceId || '' } : {}),
+      ...(googleMapsUri || initialComplex?.googleMapsUri ? { googleMapsUri: googleMapsUri || '' } : {}),
       distances: distances
         .filter((d) => d.label.trim())
         .slice(0, 12)
@@ -1726,6 +1713,8 @@ export default function AdminPropertyStudioModal({
                   googlePlaceId={googlePlaceId}
                   googleMapsUri={googleMapsUri}
                   onChangeCoordinates={(c) => {
+                    setGooglePlaceId('');
+                    setGoogleMapsUri('');
                     setCoordLat(c.lat);
                     setCoordLng(c.lng);
                   }}
