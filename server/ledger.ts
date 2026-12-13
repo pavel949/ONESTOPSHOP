@@ -47,7 +47,7 @@ export function initLedger(): boolean {
       ? { projectId } // local emulator suite (tests)
       : raw
         ? { credential: cert(JSON.parse(raw)), projectId }
-        : process.env.GOOGLE_APPLICATION_CREDENTIALS
+        : process.env.GOOGLE_APPLICATION_CREDENTIALS || (process.env.K_SERVICE && process.env.K_REVISION)
           ? { credential: applicationDefault(), projectId }
           : null;
     if (!options) {

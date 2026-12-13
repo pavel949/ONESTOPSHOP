@@ -100,7 +100,7 @@ before(async () => {
     'data:text/javascript;base64,' +
     Buffer.from(result.outputFiles[0].text + '\n//# sourceURL=crm-local.mjs').toString('base64');
   env = await initializeTestEnvironment({
-    projectId: 'demo-onestop',
+    projectId: 'demo-crm-queues',
     firestore: {
       host: '127.0.0.1',
       port: Number(host.split(':')[1]),

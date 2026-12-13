@@ -1,0 +1,111 @@
+// Dedicated demo-onestop emulator. No browser access to external hosts.
+import { mobileRun } from './mobileHarness.mjs';
+import { initializeApp, deleteApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+import { getAuth } from 'firebase-admin/auth';
+import assert from 'node:assert/strict';
+assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:8585');
+assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST, '127.0.0.1:9595');
+const app = initializeApp({ projectId: 'demo-onestop' });
+try {
+  const db = getFirestore(app);
+  const email = 'qa' + Date.now() + '@example.test',
+    password = crypto.randomUUID();
+  const { uid } = await getAuth(app).createUser({
+    email,
+    password,
+    emailVerified: true,
+  });
+  const batch = db.batch(),
+    destinationId = 'phuket';
+  batch.set(db.doc('appMeta/seedState'), { seeded: true });
+  await batch.commit();
+  await mobileRun(async (p, base) => {
+    p.setDefaultTimeout(45000);
+    p.on('pageerror', (e) => {
+      process.exitCode = 1;
+      console.log('pageerror', e.name);
+    });
+    const open = async (tab) => {
+      await p.goto(base + '/?lang=ru&tab=' + tab, {
+        waitUntil: 'domcontentloaded',
+      });
+      await p.locator('header button').first().waitFor({ timeout: 40000 });
+    };
+    await open('home');
+    const login = async (email) =>
+      p.evaluate(
+        async ({ email, password }) => {
+          const sdk = await import('/src/firebase.ts');
+          if (sdk.auth.emulatorConfig?.port !== 9595)
+            throw Error('Expected local emulator');
+          await sdk.signInWithEmailAndPassword(sdk.auth, email, password);
+        },
+        { email, password },
+      );
+    await login(email);
+    await db.doc('admins/' + uid).set({ active: true });
+    for (const [i, status] of [
+      'new',
+      'new',
+      'replied',
+      'scheduled',
+      'closed',
+    ].entries()) {
+      await db
+        .doc('enquiries/OSS-C-104' + i)
+        .set({
+          destinationId,
+          userId: 'guest' + i,
+          clientName: ['Анна', 'Виктор', 'Елена', 'Мария', 'Иван'][i],
+          clientEmail: 'demo@example.test',
+          clientPhone: '',
+          subjectTitle: [
+            'Вилла и трансфер',
+            'Доставка букета',
+            'Яхта на 10 гостей',
+            'Просмотр квартиры',
+            'Аренда автомобиля',
+          ][i],
+          enquiryType: 'service_enquiry',
+          message: 'Тестовая заявка ' + i,
+          status,
+          urgency: i === 0 ? 'urgent' : 'normal',
+          createdAtText: '2026-12-13',
+        });
+    }
+    await open('consoles&role=admin');
+    const menu = p.getByLabel('Выберите раздел консоли');
+    await menu.selectOption('crm');
+    await p.getByText('Найдено · 5', { exact: true }).waitFor();
+    for (const width of [360, 1440]) {
+      await p.setViewportSize({ width, height: 900 });
+      await p.waitForTimeout(600);
+      await p.screenshot({ path: '/tmp/crm105-' + width + '.png' });
+      assert.ok(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+    }
+    await p.getByRole('button', { name: 'Список', exact: true }).click();
+    const field = p.getByLabel('Поиск обращений');
+    await field.fill('xx-none-105');
+    await p.getByText('Сбросить фильтры', { exact: true }).click();
+    await p.getByRole('button', { name: 'Срочные', exact: true }).click();
+    await p.getByText('Найдено · 1', { exact: true }).waitFor();
+    await p
+      .getByRole('button', { name: 'Открыть и ответить', exact: true })
+      .click();
+    await p.waitForFunction(
+      () =>
+        document.activeElement?.textContent?.includes('Тестовая заявка 0') &&
+        document.activeElement.tagName !== 'BODY',
+    );
+    console.log(
+      'PASS browser CRM board, list, empty, reset, urgent and correct thread',
+    );
+  });
+} finally {
+  await deleteApp(app);
+}

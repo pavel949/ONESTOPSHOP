@@ -1,3 +1,4 @@
+import CrmCases from './CrmCases';
 import PortfolioRates from "./PortfolioRates";
 import {destinationDay} from '../domain/destinationClock';
 import {ListingSteps} from './ListingSteps87';
@@ -120,6 +121,7 @@ const OwnerCustomers=React.lazy(()=>import('./OwnerCustomers'))
 const Library=React.lazy(()=>import('./IslandLibrary'))
 interface ConsolesProps {
   synced:boolean;
+  queueReady?:boolean;
   settings:()=>void;
 
   stays: StayListing[];
@@ -293,7 +295,7 @@ export default function Consoles({
   onCreateProvider,
   onCreateOffering,
   onReplyEnquiry,
-  onRefresh, synced,settings,
+  onRefresh, synced,queueReady=synced,settings,
   onCompleteTicket,
   onReleaseBookingEscrow,
   onCreateWorkOrder,
@@ -321,6 +323,7 @@ export default function Consoles({
 }: ConsolesProps) {
   const { t, lang } = useLanguage();
   const { formatPrice, currency } = useCurrency();
+  const [caseFocus, focusCase] = useState('');
   const [sectionQuery, setSectionQuery] = useState('');
   const [propertyBusy, setPropertyBusy] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
@@ -791,7 +794,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               {consoleView === 'commissions' && t('Комиссии и сроки подтверждения брони', 'Commission Ledger & Partner Calendar SLA')}
               {consoleView === 'developers' && t('Застройщики, сделки и ход строительства', 'Developers, Deals & Construction Progress')}
               {consoleView === 'admin' && t('Модерация, комплаенс и обращения', 'Moderation, Compliance & Inquiries')}
-              {consoleView === 'crm' && t('Воронка клиентских сделок', 'Lead Lifecycle Pipeline')}
+              {consoleView === 'crm' && t('Обращения и клиенты', 'Enquiries and customers')}
               {consoleView === 'finance' && t('Финансовый реестр и выплаты', 'Finance Ledger & Payouts')}
             </h2>
             <p className="text-sm text-muted">
@@ -837,8 +840,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 )}
               {consoleView === 'crm' &&
                 t(
-                  'Следите за ходом сделки от первого обращения до подписания договора аренды или покупки.',
-                  'Progress client records from initial inquiries to active leases and property investments.'
+                  'Откройте обращение, чтобы посмотреть переписку и ответить клиенту.',
+                  'Open an enquiry to read the conversation and reply.'
                 )}
               {consoleView === 'finance' &&
                 t(
@@ -2441,6 +2444,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         return (
                           <div
                             key={enq.id}
+                            tabIndex={-1}
+                            ref={node=>{
+                              if(node && caseFocus===enq.id){
+                                node.focus({preventScroll:true});
+                                node.scrollIntoView({block:'center'});
+                                focusCase('');
+                              }
+                            }}
                             className="min-w-0 [overflow-wrap:anywhere] p-4 border border-line rounded-xl bg-mist space-y-2.5"
                           >
                             {replyErrorId === enq.id && (
@@ -2713,6 +2724,13 @@ Internal statement only. Not a tax receipt or proof of transfer.
             transition={{ duration: 0.16 }}
             className="bg-white border border-line p-6 rounded-xl space-y-5"
           >
+            {isAdmin && <CrmCases key={activeDestinationId} ready={queueReady}
+              rows={enquiries.filter(r=>r.destinationId===activeDestinationId)}
+              open={id=>{focusCase(id);setConsoleView('admin')}}
+              bookingIds={new Set(journal.map(b=>b.id))}
+              showBooking={id=>{setConsoleView('owner');showBookings('','arrival');setBookingFilter(id)}}/>}
+            <details open={!isAdmin} className="space-y-4">
+            <summary className="text-base font-semibold cursor-pointer py-3">{t('Профили клиентов','Customer profiles')}</summary>
             <div>
               <h3 className="text-card text-ink">
                 {t('Этапы работы с клиентами','Customer pipeline')}
@@ -2724,9 +2742,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
 
             <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-3">
               {[
-                { stage: 'lead' as const, next: 'contacted' as const, title: t('Новые лиды', 'New Leads') },
-                { stage: 'contacted' as const, next: 'negotiation' as const, title: t('Квалифицированы', 'Qualified') },
-                { stage: 'negotiation' as const, next: 'closed' as const, title: t('Оформление', 'In Filing') },
+                { stage: 'lead' as const, next: 'contacted' as const, title: t('Новые профили', 'New Leads') },
+                { stage: 'contacted' as const, next: 'negotiation' as const, title: t('Связались', 'Contacted') },
+                { stage: 'negotiation' as const, next: 'closed' as const, title: t('Переговоры', 'Negotiation') },
                 { stage: 'closed' as const, next: null, title: t('Активный клиент', 'Active Client') },
               ].map((col) => {
                 const stageLeads = leads.filter((l) => l.pipelineStage === col.stage);
@@ -2752,12 +2770,19 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         >
                           <div className="flex justify-between items-center gap-2">
                             <span className="font-semibold text-sm text-ink break-words min-w-0">{lead.name}</span>
-                            <span className="text-brand shrink-0">{lead.nationality}</span>
+                            {lead.nationality && lead.nationality !== 'Unspecified' && (
+                              <span className="text-brand min-w-0 break-words">{lead.nationality}</span>
+                            )}
                           </div>
                           <span className="text-muted block truncate">{lead.email}</span>
                           <div className="flex justify-between items-center pt-1.5 border-t border-ink/[0.05] text-[11px]">
-                            <span className="text-muted capitalize">
-                              {lead.lifecycleStage.replace(/_/g, ' ')}
+                            <span className="text-muted">
+                              {{
+                                new_tourist: t('Новый гость', 'New guest'),
+                                engaged_long_stayer: t('Длительное проживание', 'Long stay'),
+                                prospect_investor: t('Интерес к покупке', 'Potential buyer'),
+                                active_owner: t('Собственник', 'Owner'),
+                              }[lead.lifecycleStage]}
                             </span>
                             <span className="font-mono font-semibold text-ink tabular-nums">
                               ${lead.dealSize.toLocaleString()}
@@ -2780,6 +2805,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 );
               })}
             </div>
+            </details>
           </motion.div>
         )}
 

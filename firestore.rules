@@ -1499,7 +1499,7 @@ service cloud.firestore {
                 'image', 'amenities', 'occupancyRate', 'adr', 'description', 'otaSync', 'updatedAt'
               ]))
         );
-      allow delete: if isVerifiedUser() && isValidId(stayId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow delete: if isVerifiedUser() && isValidId(stayId) && (isAdmin() || existing().ownerId == request.auth.uid);
     }
 
     // 3. Service Providers Marketplace
@@ -1555,7 +1555,7 @@ service cloud.firestore {
                 'adr', 'annualRevenue', 'maintenanceCost', 'image', 'description', 'status', 'updatedAt'
               ]))
         );
-      allow delete: if isVerifiedUser() && isValidId(propertyId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow delete: if isVerifiedUser() && isValidId(propertyId) && (isAdmin() || existing().ownerId == request.auth.uid);
     }
 
     // 4b. Yacht Charters & Luxury Vehicle Fleet
@@ -1587,7 +1587,7 @@ service cloud.firestore {
                 'capacity', 'specs', 'image', 'description', 'updatedAt'
               ]))
         );
-      allow delete: if isVerifiedUser() && isValidId(charterId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow delete: if isVerifiedUser() && isValidId(charterId) && (isAdmin() || existing().ownerId == request.auth.uid);
     }
 
     // 4c. Hierarchical Property Complexes & Unit Types
@@ -1626,7 +1626,7 @@ service cloud.firestore {
                 'image', 'description', 'updatedAt'
               ]))
         );
-      allow delete: if isVerifiedUser() && isValidId(propertyId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow delete: if isVerifiedUser() && isValidId(propertyId) && (isAdmin() || existing().ownerId == request.auth.uid);
 
       match /unitTypes/{unitId} {
         allow get: if isValidId(propertyId) && isValidId(unitId)
@@ -1653,7 +1653,7 @@ service cloud.firestore {
           && incoming().updatedAt == request.time
           && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
         allow delete: if isVerifiedUser() && isValidId(propertyId) && isValidId(unitId)
-          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
+          && (isAdmin() || get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid);
       }
 
       match /phases/{childId} {
@@ -1681,7 +1681,7 @@ service cloud.firestore {
           && incoming().updatedAt == request.time
           && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
         allow delete: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
-          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
+          && (isAdmin() || get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid);
       }
 
       match /buildings/{childId} {
@@ -1709,7 +1709,7 @@ service cloud.firestore {
           && incoming().updatedAt == request.time
           && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
         allow delete: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
-          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
+          && (isAdmin() || get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid);
       }
 
       // Each shard is append-only. Cross-client collisions fail the whole import batch.
@@ -1786,8 +1786,8 @@ service cloud.firestore {
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
-        allow delete: if !('saleHeld' in existing()) && isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
-          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
+        allow delete: if ((resource == null && isAdmin()) || !('saleHeld' in existing())) && isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
+          && (isAdmin() || get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid);
       }
 
       match /updates/{childId} {

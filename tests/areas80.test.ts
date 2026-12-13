@@ -9,7 +9,7 @@ test('Every area has one guide, a plausible Phuket landmark, and a cited picture
   const districts = starterGuides.filter((row) => row.kind === 'Район');
   assert.equal(districts.length, 19);
   assert.equal(new Set(districts.map((row) => row.area)).size, 19);
-  assert.equal(districts.filter((row) => row.image).length, 17);
+  assert.equal(districts.filter((row) => row.image).length, 19);
   for (const area of areas.slice(1)) {
     const guide = districts.find((g) => g.area === area);
     assert.ok(guide, area);

@@ -1,3 +1,5 @@
+import LaunchStatus from './LaunchStatus';
+import {addDaysToIso} from '../utils/pricingCalendar';
 import DailyInbox, { type QuickReply } from './DailyInbox';
 import React, { useState, useEffect } from 'react';
 import {
@@ -338,6 +340,7 @@ export function Operations({
   ];
   return (
     <section data-desk className="space-y-6 text-sm">
+      {owner && <LaunchStatus/>}
       {!ready && (
         <p role="status" className="bg-amber-50 p-3 rounded-xl">
           Данные ещё не подтверждены сервером. Итоги временно скрыты.
@@ -415,6 +418,15 @@ export function Operations({
           value={day}
           onChange={(e) => date(e.target.value || today)}
         />
+        <div className="flex gap-2">
+          {['Сегодня', 'Завтра'].map((label, i) => (
+            <button type="button" key={label} className={button + ' aria-pressed:bg-teal-100'}
+              aria-pressed={day === addDaysToIso(today, i)}
+              onClick={() => date(addDaysToIso(today, i))}>
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
       {ready &&
         (!events.length ? (

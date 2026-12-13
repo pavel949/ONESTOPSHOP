@@ -32,3 +32,8 @@ test('blocks mixed destinations, partial configuration, unsafe client exposure a
     assert.ok(!JSON.stringify(r).includes(settings.PAYMENT_SIGNING_SECRET));
   }
 });
+test('Cloud Run accepts managed identity without a JSON key, local hosts do not', () => {
+  const cloud = {...settings, GOOGLE_APPLICATION_CREDENTIALS:'', K_SERVICE:'oss', K_REVISION:'oss-001'};
+  assert.equal(plan(cloud,'demo').checks.credentials,true);
+  assert.equal(plan({...cloud,K_REVISION:''},'demo').checks.credentials,false);
+});

@@ -15,7 +15,7 @@ const content = readFileSync(cfg.rules, 'utf8');
 const id = sourceId();
 assert.ok(readFileSync('dist/index.html','utf8').includes(id));
 assert.ok(readFileSync('dist/server.cjs','utf8').includes(id));
-const dir = mkdtempSync(join(tmpdir(), 'oss-release-'));
+const dir = (process.argv[2] === '--check' && process.env.OSS_STAGE) || mkdtempSync(join(tmpdir(), 'oss-release-'));
 cpSync('dist', join(dir,'dist'), {recursive:true});
 for (const file of ['package.json','package-lock.json']) cpSync(file, join(dir,file));
 writeFileSync(join(dir,'Dockerfile'), `FROM node:22-bookworm-slim

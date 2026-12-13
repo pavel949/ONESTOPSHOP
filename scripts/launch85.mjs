@@ -39,7 +39,7 @@ export function plan(e, project) {
   checks.project = !has('LEDGER_PROJECT_ID') || e.LEDGER_PROJECT_ID === project;
   checks.credentials =
     has('FIREBASE_SERVICE_ACCOUNT_JSON') !==
-    has('GOOGLE_APPLICATION_CREDENTIALS');
+    (has('GOOGLE_APPLICATION_CREDENTIALS') || (has('K_SERVICE') && has('K_REVISION')));
   checks.signing =
     has('PAYMENT_SIGNING_SECRET') &&
     e.PAYMENT_SIGNING_SECRET.trim().length >= 32 &&

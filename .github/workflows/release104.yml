@@ -31,7 +31,13 @@ jobs:
       - run: npm install --no-audit --no-fund --package-lock=true
       - run: npm run lint && npm run build && node --test tests/release.test.mjs
       - run: node scripts/publish104.mjs --check
+      - name: Check launch configuration and catalogue
+        run: |
+          node scripts/launch85.mjs --template
+          node --import tsx --test tests/{trips90,guideCoverage83,areas80,guides79,crmRequests,crmThread,catalog85,dailyInbox87}.test.ts tests/{launch85,checkSettlement,checkStripe}.test.mjs
       - run: npm run test:rules
+      - name: Exercise bookings with a dedicated Auth and Firestore project
+        run: npx -y firebase-tools@14 emulators:exec --config firebase.direct-test.json --only firestore,auth --project demo-bookings51 "node --test tests/bookings51.test.mjs"
       - uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}

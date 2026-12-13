@@ -22,6 +22,7 @@ function publicOrigin(value) {
 }
 
 function adminCredentials(env) {
+  if (env.K_SERVICE && env.K_REVISION && !env.FIREBASE_SERVICE_ACCOUNT_JSON && !env.GOOGLE_APPLICATION_CREDENTIALS) return true;
   try {
     let raw = env.FIREBASE_SERVICE_ACCOUNT_JSON;
     if (!raw) {

@@ -3352,6 +3352,7 @@ function AppContent() {
                   transition={{ duration: 0.16 }}
                 >
                   <Consoles
+                    queueReady={queueReady}
                     synced={partnersReady&&opsReady&&queueReady&&!catalogError&&!dbLoading}
                     settings={()=>{setActiveTab('destination-config');window.scrollTo(0,0)}}
                     key={JSON.stringify([firebaseUser?.uid, activeDestinationId])}

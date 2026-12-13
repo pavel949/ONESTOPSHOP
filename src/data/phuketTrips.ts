@@ -35,7 +35,19 @@ export const trips = [
   trip('cabaret','c09','shows_events','shows_events','Cabaret',null,
     'Вечернее шоу в Патонге','Evening cabaret in Patong',
     'Музыкальные номера, танцы и сценические костюмы. Сеансы в 18:00, 19:30 и 21:00. Укажите дату и число гостей, чтобы мы проверили места и стоимость билетов.',
-    'Live music-themed performances, dance and costumes. Shows at 18:00, 19:30 and 21:00. Send the date and party size for seat availability and pricing.')
+    'Live music-themed performances, dance and costumes. Shows at 18:00, 19:30 and 21:00. Send the date and party size for seat availability and pricing.'),
+  trip('sunset','p08','sea_programs','sea_programs','Sailing Catamarans',null,
+    'Закат на катамаране для своей компании','Private sunset catamaran',
+    'Укажите дату, число взрослых и детей и район проживания. Уточним время выхода, причал, стоимость для всей группы и условия переноса при непогоде.',
+    'Share your date, party size, children’s ages and area. We will check the pier, sailing time, group quote and weather policy.'),
+  trip('family-kitchen','c19','food_culture','food_culture','Cooking Classes',null,
+    'Семейный мастер-класс по тайской кухне','Family Thai cooking class',
+    'Напишите, сколько лет детям и какие блюда вы хотите приготовить. До оплаты уточните допустимый возраст, состав блюд и возможность занятия без острых специй.',
+    'Tell us the children’s ages and your preferred dishes. Confirm minimum ages, ingredients and mild options before paying.'),
+  trip('intro-dive','c14','sea_programs','diving','Diving & Snorkeling',null,
+    'Первое погружение с инструктором на Пхукете','Introductory scuba diving in Phuket',
+    'Укажите даты и опыт участников. Запросим программу на день, язык инструктажа и перечень снаряжения. До бронирования согласуйте с дайв-центром ограничения по здоровью и время до перелёта.',
+    'Share dates and experience. Ask for the day plan, briefing language and equipment list. Confirm medical requirements and time before flying with the dive centre.'),
 ];
 
 export function findTrips(f: {
@@ -56,6 +68,6 @@ export function findTrips(f: {
     const text=[r.ru,r.en,r.detailRu,r.detailEn,r.sub,r.id].join(' ').toLowerCase();
     return words.every(word=>text.includes(word));
   });
-  if(f.order.startsWith('price_')) rows.sort((a,b)=>a.price===null?1:b.price===null?-1:(a.price-b.price)*(f.order==='price_desc'?-1:1));
+  if(f.order.startsWith('price_')) rows.sort((a,b)=>a.price===b.price?0:a.price===null?1:b.price===null?-1:(a.price-b.price)*(f.order==='price_desc'?-1:1));
   return rows;
 }

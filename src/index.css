@@ -301,3 +301,21 @@
   }
 }
 [data-discover] button:focus-visible { outline: 3px solid #08776f; outline-offset: 2px; }
+
+/* Keep keyboard focus visible across the shop, checkout and back office. */
+:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid #08776f;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px white;
+}
+:where([data-desk], .listing-studio, .guide-library, .trip-drawer) {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  :where([data-desk], .listing-studio, .guide-library, .trip-drawer) :is(input:not([type=radio],[type=checkbox]), select, textarea) {
+    max-width: 100%;
+    min-width: 0;
+    font-size: 16px;
+  }
+  [data-desk] :is(button,summary) { min-height: 44px }
+}
