@@ -1,3 +1,4 @@
+import { registerKyc } from './server/kyc';
 import { BUILTIN_PROMO_RATES, checkoutTotals, MAX_CHECKOUT_PERCENT, validCheckoutPromo } from './src/domain/checkoutPricing';
 import {linkContact} from './server/crmContactLink';
 import {requireUser as verifiedActor} from './server/ledger';
@@ -89,6 +90,7 @@ app.use(['/api/payments', '/api/ledger'], async (req, res, next) => {
   next();
 });
 registerLedgerRoutes(app);
+registerKyc(app);
 app.post('/api/crm/link-contact',async(req,res)=>{
   const database=ledgerDb();
   if(!database)return res.sendStatus(503);

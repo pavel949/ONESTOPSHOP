@@ -310,6 +310,7 @@ export interface PhuketAiQuestion {
 }
 
 export interface KycDocument {
+  updatedAt?: {seconds:number;nanoseconds:number};
   id: string;
   userId: string;
   name: string;

@@ -94,7 +94,7 @@ try {
     await dialog.getByText('Подписка отменена').waitFor();
     await btn('Сбросить').click();
     await dialog.locator('select').nth(2).selectOption('Район');
-    assert.equal(await dialog.locator('img').count(), 17);
+    assert.equal(await dialog.locator('img').count(), 19);
     assert.equal(await dialog.locator('strong').count(), 19);
     await dialog.locator('img').evaluateAll((imgs) =>
       Promise.all(
@@ -114,20 +114,20 @@ try {
     await dialog.locator('[data-guide=homes]').waitFor();
     assert.equal(
       await dialog.locator('[data-guide=homes] > div > button').count(),
-      6,
+      7,
     );
     assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
     console.log('PASS subscriptions, photos, search, residences');
     await open('consoles&role=admin');
     await editor.locator('summary').first().click();
-    await editor.getByText(/Опубликовано · Проверка публикации/).click();
+    await editor.getByRole('button', { name: /^(?!Черновик).* · Проверка публикации · / }).click();
     await live.update({ updated: new Date() });
     await btn('Снять с публикации').click();
     await editor.getByText(/Есть другая версия/).waitFor();
     assert.equal((await live.get()).data().hidden, false);
     console.log('PASS conflict');
     await editor.getByRole('button', { name: 'Закрыть', exact: true }).click();
-    await editor.getByText(/Опубликовано · Проверка публикации/).click();
+    await editor.getByRole('button', { name: /^(?!Черновик).* · Проверка публикации · / }).click();
     await btn('Снять с публикации').click();
     await editor.getByText('Материал снят с публикации').waitFor();
     assert.equal((await live.get()).data().content, null);

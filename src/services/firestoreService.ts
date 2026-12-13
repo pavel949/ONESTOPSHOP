@@ -98,7 +98,7 @@ import {
   buildSeedCatalogOfferings,
   buildSeedStaffRoster,
 } from '../data/seedCatalog';
-import { loadLedgerMode, ledgerEnforced, payWithStripe, settleEscrowOnServer, settleWithLedger } from './ledgerClient';
+import { authHeaders, loadLedgerMode, ledgerEnforced, payWithStripe, settleEscrowOnServer, settleWithLedger } from './ledgerClient';
 import { inventoryResourceId, nightsFor, releaseInventoryLocks, stageInventoryLocks } from './inventory';
 import {
   cleanLegal,
@@ -1795,7 +1795,7 @@ export async function uploadKycDoc(
         uploadedAt: today,
         fileSize: clampStr(fileSize || '1.2 MB', 32),
         notes: clampStr(notes, 500),
-        ...fileFields,
+        ...(file ? fileFields : { storagePath: deleteField(), downloadUrl: deleteField(), contentType: deleteField() }),
         updatedAt: serverTimestamp(),
       });
     } else {
@@ -1829,51 +1829,15 @@ export async function uploadKycDoc(
   }
 }
 
-async function reviewKycUpload(
-  targetUid: string,
-  docId: string,
-  status: 'verified' | 'missing',
-  notes: string
+export async function reviewKycUpload(
+  uid: string, id: string, version: string, method:'reject'|'attachment'|'original', notes=''
 ): Promise<void> {
-  const uid = sanitizeId(targetUid);
-  const user = doc(db, 'users', uid);
-  const profile = doc(user, 'private', 'profile');
-  const documents = collection(user, 'kycDocuments');
-  const target = doc(documents, sanitizeId(docId));
-  try {
-    await runTransaction(db, async (tx) => {
-      // Every upload and review from this service writes the parent user.
-      // Reading it before querying forces a retry on competing changes.
-      const [parent, privateProfile, upload] = await Promise.all([
-        tx.get(user), tx.get(profile), tx.get(target),
-      ]);
-      if (!parent.exists() || !privateProfile.exists()) throw new Error('Profile incomplete');
-      if (upload.get('userId') !== uid || upload.get('status') !== 'uploaded') {
-        throw new Error('Upload no longer pending');
-      }
-      const items = await getDocsFromServer(query(documents, where('userId', '==', uid)));
-      const states = items.docs.map(item => item.id === target.id ? status : item.get('status'));
-      const kycStatus = states.includes('uploaded') ? 'pending'
-        : states.includes('verified') ? 'verified' : 'unverified';
-      tx.update(target, { status, notes, updatedAt: serverTimestamp() });
-      tx.update(user, { kycStatus, updatedAt: serverTimestamp() });
-      tx.update(profile, { kycStatus, updatedAt: serverTimestamp() });
-    });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, target.path);
-  }
-}
-
-export async function approveKycDoc(targetUid: string, docId: string): Promise<void> {
-  await reviewKycUpload(targetUid, docId, 'verified', '');
-}
-
-export async function rejectKycDoc(
-  targetUid: string,
-  docId: string,
-  notes: string
-): Promise<void> {
-  await reviewKycUpload(targetUid, docId, 'missing', clampStr(notes, 500, 'Please upload a clearer copy.'));
+  const response=await fetch('/api/admin/kyc',{
+    method:'POST',
+    headers:{...await authHeaders(),'Content-Type':'application/json'},
+    body:JSON.stringify({uid,id,version,method,attested:method!=='reject',notes}),
+  });
+  if(!response.ok) throw new Error('KYC review not recorded');
 }
 
 export async function fetchPendingKycUsers(): Promise<AdminKycReviewItem[]> {

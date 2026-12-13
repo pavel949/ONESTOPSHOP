@@ -2251,11 +2251,12 @@ service cloud.firestore {
       allow create: if isValidId(userId) && isOwner(userId) && isValidUserPublicMeta(incoming())
         && incoming().uid == userId
         && (isValidPublicRole(incoming().currentRole) || isAdmin())
-        && (incoming().kycStatus == 'unverified' || isAdmin())
+        && incoming().kycStatus == 'unverified'
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(userId) && isValidUserPublicMeta(incoming())
         && incoming().uid == existing().uid
+        && (incoming().kycStatus != 'verified' || existing().kycStatus == 'verified')
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
@@ -2277,7 +2278,7 @@ service cloud.firestore {
           && incoming().userId == userId
           && incoming().id == docId
           && (isValidPublicRole(incoming().currentRole) || isAdmin())
-          && (incoming().kycStatus == 'unverified' || isAdmin())
+          && incoming().kycStatus == 'unverified'
           && (isAdmin() || !incoming().activeRoles.hasAny(['admin', 'finance']))
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
@@ -2285,7 +2286,8 @@ service cloud.firestore {
           && (incoming().phone == existing().phone || validProfilePhone(incoming().phone))
           && incoming().id == existing().id
           && incoming().userId == existing().userId
-          && incoming().createdAt == existing().createdAt
+          && (incoming().kycStatus != 'verified' || existing().kycStatus == 'verified')
+        && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && (
             isAdmin()
@@ -2312,7 +2314,7 @@ service cloud.firestore {
         allow create: if isValidId(userId) && isValidId(docId) && isOwner(userId) && isValidKycDocument(incoming())
           && incoming().id == docId
           && incoming().userId == userId
-          && (incoming().status in ['missing', 'uploaded'] || isAdmin())
+          && incoming().status in ['missing', 'uploaded']
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
         allow update: if isValidId(userId) && isValidId(docId) && isValidKycDocument(incoming())
@@ -2320,14 +2322,11 @@ service cloud.firestore {
           && incoming().userId == existing().userId
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
-          && (
-            isAdmin()
-            || (isOwner(userId)
-                && existing().status != 'verified'
-                && incoming().status == 'uploaded'
-                && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'type', 'status', 'uploadedAt', 'fileSize', 'notes', 'storagePath', 'downloadUrl', 'contentType', 'updatedAt']))
-          );
-        allow delete: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+          && isOwner(userId)
+          && existing().status != 'verified'
+          && incoming().status == 'uploaded'
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'type', 'status', 'uploadedAt', 'fileSize', 'notes', 'storagePath', 'downloadUrl', 'contentType', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(docId) && existing().status != 'verified' && (isOwner(userId) || isAdmin());
       }
 
       match /relocationTasks/{taskId} {

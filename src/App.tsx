@@ -77,8 +77,8 @@ import {
   switchUserActiveRole,
   toggleProfileRole,
   uploadKycDoc,
-  approveKycDoc,
-  rejectKycDoc,
+  reviewKycUpload,
+
   fetchPendingKycUsers,
   toggleUserRelocationTask,
   addUserRelocationTask,
@@ -1639,15 +1639,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
 
-  const handleApproveKycDoc = async (targetUid: string, docId: string) => {
-    if (!firebaseUser || !isAdmin) return;
-    await approveKycDoc(targetUid, docId);
-    await loadWorkspaceData(firebaseUser, activeDestinationId);
-  };
-
-  const handleRejectKycDoc = async (targetUid: string, docId: string, notes: string) => {
-    if (!firebaseUser || !isAdmin) return;
-    await rejectKycDoc(targetUid, docId, notes);
+  const handleKycReview = async (uid: string,id: string, version: string,method:'reject'|'attachment'|'original',notes?:string) => {
+    if (!firebaseUser || !isAdmin) throw new Error('Administrator access required');
+    await reviewKycUpload(uid,id,version,method,notes);
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
 
@@ -3287,7 +3281,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       onUpdatePreferences={handleUpdatePreferences}
                       onToggleRole={handleToggleRole}
                       onUploadKycDoc={handleUploadKycDoc}
-                      onApproveKycDoc={handleApproveKycDoc}
                       onAppendEnquiryMessage={handleAppendEnquiryMessage}
                       onCreateReview={handleCreateReview}
                       invoices={invoices}
@@ -3438,8 +3431,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     onDeletePromotion={handleDeletePromotion}
                     onConfirmPartnerBooking={handleConfirmPartnerBooking}
                     pendingKycUsers={pendingKycUsers}
-                    onApproveKycDoc={handleApproveKycDoc}
-                    onRejectKycDoc={handleRejectKycDoc}
+                    onKycReview={handleKycReview}
                     onReleaseOrRefundInvoice={handleReleaseOrRefundInvoice}
                   />
                 </motion.div>

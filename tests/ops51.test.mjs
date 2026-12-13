@@ -1,3 +1,5 @@
+import 'tsx/esm';
+import { getApp, deleteApp } from 'firebase-admin/app';
 import assert from 'node:assert/strict';
 import { after, before, it } from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -15,7 +17,11 @@ import {
   writeBatch,
   serverTimestamp,
 } from 'firebase/firestore';
-let env;
+let env, decideKyc, ledgerDb;
+async function decide(uid,id,method,actor=admin,overrides={}) {
+  const {updatedAt}=await read('users/'+uid+'/kycDocuments/'+id,desk);
+  return decideKyc({uid:actor},{uid,id,method,version:updatedAt.seconds+':'+updatedAt.nanoseconds,attested:true,notes:'Retake',...overrides});
+}
 let bundle;
 const tag = crypto.randomUUID();
 const admin = 'ops_' + tag,
@@ -40,6 +46,11 @@ async function api(uid) {
 before(async () => {
   const host = process.env.FIRESTORE_EMULATOR_HOST || '';
   assert.match(host, /^(localhost|127\.0\.0\.1):\d+$/);
+  process.env.LEDGER_PROJECT_ID='demo-onestop';
+  const ledger=await import('../server/ledger.ts');
+  assert.ok(ledger.initLedger());
+  ledgerDb=ledger.ledgerDb;
+  ({decideKyc}=await import('../server/kyc.ts'));
   const result = await build({
     stdin: {
       resolveDir: process.cwd(),
@@ -98,6 +109,7 @@ before(async () => {
 });
 after(async () => {
   await env?.cleanup();
+  if (ledgerDb) await deleteApp(getApp("ledger"));
 });
 const destinationId = 'phuket',
   path = 'users/' + user,
@@ -219,12 +231,25 @@ it('85–87 KYC metadata upload, rejection, resubmission, approval', async () =>
   await upload();
   assert.equal((await read(passport)).status, 'uploaded');
   assert.equal((await read(path)).kycStatus, 'pending');
-  await denied(client.approveKycDoc(user, 'doc_passport'));
-  await desk.rejectKycDoc(user, 'doc_passport', 'Retake');
+  for (const target of [path, profile])
+    await denied(updateDoc(doc(desk.db, target), { kycStatus:'verified',updatedAt:serverTimestamp() }));
+  await denied(updateDoc(doc(desk.db,passport),{status:'verified',updatedAt:serverTimestamp()}));
+  assert.equal(await decide(user,'doc_passport','original',user),403);
+  assert.equal(await decide(user,'doc_passport','original',owner),403);
+  assert.equal(await decide(user,'doc_passport','original',admin,{attested:false}),400);
+  assert.equal(await decide(user,'doc_passport','attachment'),409);
+  assert.equal(await decide(user,'doc_passport','original',admin,{version:'1:0'}),409);
+  assert.equal(await decide(user,'doc_passport','reject'),200);
   assert.equal((await read(passport)).notes, 'Retake');
   assert.equal((await read(profile)).kycStatus, 'unverified');
   await upload();
-  await desk.approveKycDoc(user, 'doc_passport');
+  assert.equal(await decide(user,'doc_passport','original'),200);
+  assert.equal(await decide(user,'doc_passport','original'),409);
+  const events=await ledgerDb().collection('kycReviews').where('uid','==',user).get();
+  assert.equal(events.size,2);
+  assert.deepEqual(events.docs.map(d=>d.get('method')).sort(),['original','reject']);
+  assert.ok(events.docs.every(d=>d.get('reviewedBy')===admin && d.get('at')));
+  await denied(getDocFromServer(doc(client.db,'kycReviews',events.docs[0].id)));
   assert.equal((await read(passport)).status, 'verified');
   assert.equal((await read(profile)).kycStatus, 'verified');
   assert.equal((await read(path)).kycStatus, 'verified');
@@ -372,17 +397,17 @@ it('86–87 orphaned profile must not leave a half-approved document', async () 
     ['users/' + uid, { ...publicMeta, uid }],
     [key, { ...upload, userId: uid }],
   ]);
-  await assert.rejects(desk.approveKycDoc(uid, 'doc_contract'));
+  assert.equal(await decide(uid,'doc_contract','original'),409);
   assert.equal((await read(key, desk)).status, 'uploaded');
-  await assert.rejects(desk.rejectKycDoc(uid, 'doc_contract', 'Resubmit'));
+  assert.equal(await decide(uid,'doc_contract','reject'),409);
   assert.equal((await read(key, desk)).status, 'uploaded');
 });
 it('86–87 competing decisions produce exactly one final result', async () => {
-  const outcomes = await Promise.allSettled([
-    desk.approveKycDoc(user, 'doc_contract'),
-    desk.rejectKycDoc(user, 'doc_contract', 'Resubmit'),
+  const outcomes = await Promise.all([
+    decide(user, 'doc_contract','original'),
+    decide(user, 'doc_contract','reject'),
   ]);
-  assert.equal(outcomes.filter((result) => result.status === 'fulfilled').length, 1);
+  assert.deepEqual(outcomes.sort(), [200,409]);
   const result = await read(path + '/kycDocuments/doc_contract');
   assert.ok(['verified', 'missing'].includes(result.status));
   assert.equal((await read(profile)).kycStatus, 'verified');

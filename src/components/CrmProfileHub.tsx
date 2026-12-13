@@ -121,7 +121,6 @@ interface CrmProfileHubProps {
     notes?: string,
     file?: { storagePath: string; downloadUrl: string; contentType: string }
   ) => Promise<void>;
-  onApproveKycDoc: (targetUid: string, docId: string) => Promise<void>;
   onAppendEnquiryMessage?: (params: {
     enquiryId: string;
     text: string;
@@ -212,7 +211,6 @@ export default function CrmProfileHub({
   onUpdatePreferences,
   onToggleRole,
   onUploadKycDoc,
-  onApproveKycDoc,
   onAppendEnquiryMessage,
   onCreateReview,
   invoices = [],
@@ -268,7 +266,6 @@ export default function CrmProfileHub({
   const [isUploading, setIsUploading] = useState(false);
   const [docFeedback, setDocFeedback] = useState<string | null>(null);
   const [isUpdatingRoles, setIsUpdatingRoles] = useState<string | null>(null);
-  const [approvingDocId, setApprovingDocId] = useState<string | null>(null);
 
   // Two-way enquiry client reply state
   const [clientReplyByEnq, setClientReplyByEnq] = useState<Record<string, string>>({});
@@ -420,16 +417,6 @@ export default function CrmProfileHub({
     } finally {
       setIsUploading(false);
       setUploadProgress(null);
-    }
-  };
-
-  const handleApproveDocument = async (docId: string) => {
-    if (!isAdmin) return;
-    setApprovingDocId(docId);
-    try {
-      await onApproveKycDoc(profile.userId, docId);
-    } finally {
-      setApprovingDocId(null);
     }
   };
 
@@ -2644,16 +2631,7 @@ export default function CrmProfileHub({
                         </span>
                       )}
 
-                      {doc.status === 'uploaded' && isAdmin && (
-                        <button
-                          type="button"
-                          disabled={approvingDocId === doc.id}
-                          onClick={() => handleApproveDocument(doc.id)}
-                          className="px-2.5 py-1 bg-confirmed hover:bg-[#116847] text-white font-semibold text-xs rounded-lg cursor-pointer"
-                        >
-                          {approvingDocId === doc.id ? t('Проверяем…', 'Verifying...') : t('Подтвердить', 'Verify')}
-                        </button>
-                      )}
+
                     </div>
                   </div>
                 ))}

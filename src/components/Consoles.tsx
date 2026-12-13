@@ -1,3 +1,4 @@
+import { KycReview, type KycReviewAction } from './KycReview';
 import { savedCancellation } from '../domain/savedCancellation';
 import type {CrmEntry} from './CrmOverview';
 import CommercialCRM from './CommercialCRM';
@@ -245,8 +246,7 @@ interface ConsolesProps {
     decision: 'available' | 'unavailable';
   }) => Promise<void>;
   pendingKycUsers?: AdminKycReviewItem[];
-  onApproveKycDoc?: (targetUid: string, docId: string) => Promise<void>;
-  onRejectKycDoc?: (targetUid: string, docId: string, notes: string) => Promise<void>;
+  onKycReview?: KycReviewAction;
   onAppendEnquiryMessage?: (params: {
     enquiryId: string;
     text: string;
@@ -318,8 +318,7 @@ export default function Consoles({
   onDeletePromotion,
   onConfirmPartnerBooking,
   pendingKycUsers = [],
-  onApproveKycDoc,
-  onRejectKycDoc,
+  onKycReview,
   onAppendEnquiryMessage,
   onReleaseOrRefundInvoice,
 }: ConsolesProps) {
@@ -377,10 +376,6 @@ export default function Consoles({
   const [replyDraftByEnq, setReplyDraftByEnq] = useState<Record<string, string>>({});
   const [replyErrorId, setReplyErrorId] = useState<string | null>(null);
   const [replyingEnqId, setReplyingEnqId] = useState<string | null>(null);
-
-  // Cross-user KYC moderation state
-  const [kycRejectNotesByDoc, setKycRejectNotesByDoc] = useState<Record<string, string>>({});
-  const [busyKycDocKey, setBusyKycDocKey] = useState<string | null>(null);
 
   // Dispatch notes & staff selection per SOS ID
   const [dispatchStaffBySos, setDispatchStaffBySos] = useState<Record<string, string>>({});
@@ -2290,8 +2285,6 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             {item.documents
                               .filter((d) => d.status !== 'missing')
                               .map((docItem) => {
-                                const docKey = `${item.uid}_${docItem.id}`;
-                                const isBusy = busyKycDocKey === docKey;
                                 return (
                                   <div
                                     key={docItem.id}
@@ -2317,7 +2310,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                           </a>
                                         ) : (
                                           <span className="block text-[11px] text-[#B4442C] mt-0.5">
-                                            {t('Файл не приложен — запросите повторно', 'No file attached — ask to re-upload')}
+                                            {t('Файл не приложен. Запросите его или проверьте оригинал лично.', 'No file attached. Request a new upload or inspect the original in person.')}
                                           </span>
                                         )}
                                       </div>
@@ -2332,64 +2325,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                       </span>
                                     </div>
 
-                                    {docItem.status === 'uploaded' && (onApproveKycDoc || onRejectKycDoc) && (
-                                      <div className="space-y-1.5 pt-1 border-t border-ink/[0.06]">
-                                        <input
-                                          type="text"
-                                          value={kycRejectNotesByDoc[docKey] || ''}
-                                          onChange={(e) =>
-                                            setKycRejectNotesByDoc({
-                                              ...kycRejectNotesByDoc,
-                                              [docKey]: e.target.value,
-                                            })
-                                          }
-                                          placeholder={t(
-                                            'Причина доработки (если отклонить)...',
-                                            'Revision note (if requesting re-upload)...'
-                                          )}
-                                          className="w-full px-2.5 py-1 bg-white border border-ink/[0.1] rounded text-ink"
-                                        />
-                                        <div className="flex gap-2">
-                                          {onApproveKycDoc && (
-                                            <button
-                                              type="button"
-                                              disabled={isBusy}
-                                              onClick={async () => {
-                                                setBusyKycDocKey(docKey);
-                                                try {
-                                                  await onApproveKycDoc(item.uid, docItem.id);
-                                                } finally {
-                                                  setBusyKycDocKey(null);
-                                                }
-                                              }}
-                                              className="px-3 py-1 bg-emerald-500 hover:bg-emerald-400 text-white font-semibold rounded cursor-pointer disabled:opacity-50"
-                                            >
-                                              {isBusy ? t('Проверка...', 'Verifying...') : t('Подтвердить KYC', 'Verify Document')}
-                                            </button>
-                                          )}
-                                          {onRejectKycDoc && (
-                                            <button
-                                              type="button"
-                                              disabled={isBusy}
-                                              onClick={async () => {
-                                                setBusyKycDocKey(docKey);
-                                                try {
-                                                  await onRejectKycDoc(
-                                                    item.uid,
-                                                    docItem.id,
-                                                    kycRejectNotesByDoc[docKey] ||
-                                                      'Please re-upload a clearer document scan.'
-                                                  );
-                                                } finally {
-                                                  setBusyKycDocKey(null);
-                                                }
-                                              }}
-                                              className="px-3 py-1 border border-rose-500/40 text-[#C53030] hover:bg-rose-500/10 rounded cursor-pointer disabled:opacity-50"
-                                            >
-                                              {t('На доработку', 'Request Revision')}
-                                            </button>
-                                          )}
-                                        </div>
+                                    {docItem.status === 'uploaded' && onKycReview && item.uid !== currentUid && (
+                                      <div key={docItem.updatedAt?.seconds + ':' + docItem.updatedAt?.nanoseconds}>
+                                        <KycReview uid={item.uid} document={docItem} review={onKycReview}/>
                                       </div>
                                     )}
                                   </div>
