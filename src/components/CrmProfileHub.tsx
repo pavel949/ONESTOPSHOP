@@ -538,17 +538,17 @@ export default function CrmProfileHub({
     .forEach((r) => myReviewByRef.set(r.referenceId, r));
 
   return (
-    <div id="my-abroad-hub" className="space-y-6 text-[#14171A]">
+    <div id="my-abroad-hub" className="space-y-6 text-ink">
       {/* Page Header & One-Stop Quick Concierge Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[#14171A]/[0.08] pb-6">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-line pb-6">
         <div>
-          <p className="text-xs font-semibold text-[#A57A22]">
+          <p className="text-xs font-semibold text-ochre">
             {destinationName} · {t('Ваши поездки и услуги', 'Your trips and services')}
           </p>
-          <h2 className="text-section text-[#14171A] mt-1">
+          <h2 className="text-section text-ink mt-1">
             {t('Личный кабинет', 'My Abroad Hub')}
           </h2>
-          <p className="text-sm text-[#5E666E] mt-1.5 max-w-2xl leading-relaxed">
+          <p className="text-sm text-muted mt-1.5 max-w-2xl leading-relaxed">
             {t(
               'Проверяйте заказы и ответы команды, управляйте личными данными.',
               'Check your orders and messages or update your profile.'
@@ -561,25 +561,25 @@ export default function CrmProfileHub({
           <button
             type="button"
             onClick={() => onNavigateAction?.({ tab: 'services', serviceCategory: 'transfer' })}
-            className="px-3.5 py-2 bg-white hover:bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-xs font-medium text-[#14171A] inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
+            className="px-3.5 py-2 bg-white hover:bg-mist border border-line rounded-xl text-xs font-medium text-ink inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
           >
-            <PlaneLanding className="w-3.5 h-3.5 text-[#0F4C4C]" />
+            <PlaneLanding className="w-3.5 h-3.5 text-brand" />
             <span>{t('Трансфер', 'Airport Transfer')}</span>
           </button>
           <button
             type="button"
             onClick={() => onNavigateAction?.({ tab: 'services', serviceCategory: 'cleaning' })}
-            className="px-3.5 py-2 bg-white hover:bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-xs font-medium text-[#14171A] inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
+            className="px-3.5 py-2 bg-white hover:bg-mist border border-line rounded-xl text-xs font-medium text-ink inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
           >
-            <Wrench className="w-3.5 h-3.5 text-[#0F4C4C]" />
+            <Wrench className="w-3.5 h-3.5 text-brand" />
             <span>{t('Заказать услугу', 'Book Home Care')}</span>
           </button>
           <button
             type="button"
             onClick={() => onNavigateAction?.({ tab: 'experiences' })}
-            className="px-3.5 py-2 bg-white hover:bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-xs font-medium text-[#14171A] inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
+            className="px-3.5 py-2 bg-white hover:bg-mist border border-line rounded-xl text-xs font-medium text-ink inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
           >
-            <Sparkles className="w-3.5 h-3.5 text-[#A57A22]" />
+            <Sparkles className="w-3.5 h-3.5 text-ochre" />
             <span>{t('Яхты и туры', 'Book Yacht / Tour')}</span>
           </button>
           {onOpenSos && (
@@ -596,7 +596,7 @@ export default function CrmProfileHub({
       </div>
 
       {/* Hub Tab Navigation (Clean Segmented Bar — Zero Pill Clutter) */}
-      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1 bg-[#F2EFE9] border border-[#14171A]/[0.08] p-1 rounded-xl w-fit max-w-full">
+      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1 bg-wash border border-line p-1 rounded-xl w-fit max-w-full">
         {[
           {
             id:'trips' as const,label:t('Заказы','Orders'),
@@ -619,8 +619,8 @@ export default function CrmProfileHub({
             onClick={() => setHubTab(tab.id)}
             className={`min-h-11 px-2 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
               hubTab === tab.id
-                ? 'bg-[#0F4C4C] text-white font-semibold shadow-xs'
-                : 'text-[#5E666E] hover:text-[#14171A]'
+                ? 'bg-brand text-white font-semibold shadow-xs'
+                : 'text-muted hover:text-ink'
             }`}
           >
             {tab.label}
@@ -638,13 +638,13 @@ export default function CrmProfileHub({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-7 space-y-6">
             {/* Active & Upcoming Stays */}
-            <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-6 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
+            <div className="bg-white border border-line rounded-2xl p-6 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-card text-[#14171A]">
+                  <h3 className="text-card text-ink">
                     {t(`Моё жильё и чартеры (${myBookings.length})`, `Your Stays & Charters (${myBookings.length})`)}
                   </h3>
-                  <p className="text-xs text-[#5E666E] mt-0.5">
+                  <p className="text-xs text-muted mt-0.5">
                     {t(
                       'К бронированию можно добавить трансфер из аэропорта, уборку и другие услуги.',
                       'Add airport transfer, housekeeping, or local help directly to any reservation.'
@@ -654,7 +654,7 @@ export default function CrmProfileHub({
                 <button
                   type="button"
                   onClick={() => onNavigateAction?.({ tab: 'stays' })}
-                  className="text-xs font-semibold text-[#0F4C4C] hover:underline cursor-pointer"
+                  className="text-xs font-semibold text-brand hover:underline cursor-pointer"
                 >
                   {t('Каталог жилья', 'Browse Homes')}
                 </button>
@@ -664,7 +664,7 @@ export default function CrmProfileHub({
                 <div
                   className={`p-3 rounded-xl border text-xs flex items-center gap-2 ${
                     bookingActionMsg.type === 'ok'
-                      ? 'bg-[#ECF7F2] border-[#157F56]/25 text-[#157F56]'
+                      ? 'bg-[#ECF7F2] border-confirmed/25 text-confirmed'
                       : 'bg-[#FDECEC] border-[#C53030]/25 text-[#C53030]'
                   }`}
                 >
@@ -678,9 +678,9 @@ export default function CrmProfileHub({
               )}
 
               {myBookings.length === 0 ? (
-                <div className="p-8 border border-dashed border-[#14171A]/[0.14] bg-[#FAF8F4]/70 rounded-xl text-center space-y-3 text-xs">
+                <div className="p-8 border border-dashed border-ink/[0.14] bg-mist/70 rounded-xl text-center space-y-3 text-xs">
                   <Calendar className="w-7 h-7 text-[#8A929A] mx-auto" />
-                  <p className="text-[#5E666E]">
+                  <p className="text-muted">
                     {t(
                       'У вас пока нет активных или предстоящих бронирований.',
                       'You have no upcoming stays or yacht charters yet.'
@@ -689,7 +689,7 @@ export default function CrmProfileHub({
                   <button
                     type="button"
                     onClick={() => onNavigateAction?.({ tab: 'stays' })}
-                    className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-xl cursor-pointer transition-colors"
+                    className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl cursor-pointer transition-colors"
                   >
                     {t(`Подобрать жильё: ${destinationName}`, `Explore Homes in ${destinationName}`)}
                   </button>
@@ -725,21 +725,21 @@ export default function CrmProfileHub({
                     return (
                       <div
                         key={bk.id}
-                        className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4 space-y-3 text-xs"
+                        className="bg-mist border border-line rounded-xl p-4 space-y-3 text-xs"
                       >
                         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                           <div>
-                            <span className="font-semibold text-sm text-[#14171A] block">
+                            <span className="font-semibold text-sm text-ink block">
                               {bk.stayTitle}
                             </span>
-                            <span className="text-[#5E666E] font-mono tabular-nums mt-0.5 block">
+                            <span className="text-muted font-mono tabular-nums mt-0.5 block">
                               {t('Заезд', 'Check-in')} {bk.checkInDate} → {stayRange(bk.checkInDate,bk.durationMonths,bk.durationUnit??'months')?.end||'—'} {bk.departedAt?t('Выезд отмечен','Checked out'):bk.arrivedAt?t('Гость заехал','Checked in'):''} · {bk.durationMonths}{' '}
                               {bk.durationUnit === 'days'
                                 ? t('ноч./дн.', 'nights/days')
                                 : t('мес.', 'months')}
                             </span>
                             {(bk.receiptNumber || linkedInv?.receiptNumber || bk.paymentMethod || linkedInv?.paymentMethod) && (
-                              <span className="text-[11px] text-[#5E666E] font-mono mt-0.5 block">
+                              <span className="text-[11px] text-muted font-mono mt-0.5 block">
                                 {bk.receiptNumber || linkedInv?.receiptNumber || linkedInv?.id} ·{' '}
                                 {(bk.paymentMethod || linkedInv?.paymentMethod || '—').replace('_', ' ')}
                                 {bk.promoCode ? ` · ${bk.promoCode}` : ''}
@@ -747,23 +747,23 @@ export default function CrmProfileHub({
                             )}
                             <DeliveryPointLink point={bk.deliveryPoint} />
                             {bk.relatedBookingId && (
-                              <span className="text-[11px] text-[#0F4C4C] inline-flex items-center gap-1 mt-1 font-medium">
+                              <span className="text-[11px] text-brand inline-flex items-center gap-1 mt-1 font-medium">
                                 <Link2 className="w-3 h-3" />
                                 {t('Бронирование:', 'Linked to booking:')} {bk.relatedBookingId}
                               </span>
                             )}
                           </div>
                           <div className="text-left sm:text-right">
-                            <span className="font-mono font-bold text-sm text-[#14171A] tabular-nums block">
+                            <span className="font-mono font-bold text-sm text-ink tabular-nums block">
                               {formatPrice(bk.totalAmount)} {currency}
                             </span>
                             <span
                               className={`text-[11px] font-semibold block ${
                                 bk.status === 'pending'
-                                  ? 'text-[#A57A22]'
+                                  ? 'text-ochre'
                                   : bk.status === 'cancelled'
                                     ? 'text-[#C53030]'
-                                    : 'text-[#157F56]'
+                                    : 'text-confirmed'
                               }`}
                             >
                               {humanizeStatus(bk.status)}
@@ -774,10 +774,10 @@ export default function CrmProfileHub({
                                   linkedInv.status === 'unpaid'
                                     ? 'text-[#C53030]'
                                     : linkedInv.status === 'refunded'
-                                      ? 'text-[#0F4C4C]'
+                                      ? 'text-brand'
                                       : linkedInv.status === 'paid'
-                                        ? 'text-[#157F56]'
-                                        : 'text-[#A57A22]'
+                                        ? 'text-confirmed'
+                                        : 'text-ochre'
                                 }`}
                               >
                                 {t('Счёт:', 'Invoice:')} {enumLabel(invoiceReportingStatus(linkedInv), t)}
@@ -788,18 +788,18 @@ export default function CrmProfileHub({
 
                         {/* Arrival Concierge Timeline Checklist for Active/Upcoming Property Stays */}
                         {isPropertyStay && bk.status !== 'cancelled' && bk.status !== 'completed' && (
-                          <div className="p-2.5 rounded-lg bg-white border border-[#14171A]/[0.08] space-y-1.5">
-                            <span className="text-[11px] font-semibold text-[#14171A] block">
+                          <div className="p-2.5 rounded-lg bg-white border border-line space-y-1.5">
+                            <span className="text-[11px] font-semibold text-ink block">
                               {t('План прилёта и заселения', 'Arrival Concierge Readiness')}
                             </span>
                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
                               <div className="flex items-center gap-1.5">
                                 <CheckCircle
                                   className={`w-3.5 h-3.5 shrink-0 ${
-                                    hasTransferBooked ? 'text-[#157F56]' : 'text-[#8A929A]'
+                                    hasTransferBooked ? 'text-confirmed' : 'text-[#8A929A]'
                                   }`}
                                 />
-                                <span className={hasTransferBooked ? 'text-[#157F56] font-medium' : 'text-[#5E666E]'}>
+                                <span className={hasTransferBooked ? 'text-confirmed font-medium' : 'text-muted'}>
                                   {hasTransferBooked
                                     ? t('Трансфер заказан', 'Transfer Booked')
                                     : t('Трансфер не выбран', 'No Transfer Yet')}
@@ -808,10 +808,10 @@ export default function CrmProfileHub({
                               <div className="flex items-center gap-1.5">
                                 <CheckCircle
                                   className={`w-3.5 h-3.5 shrink-0 ${
-                                    hasCleaningBooked ? 'text-[#157F56]' : 'text-[#8A929A]'
+                                    hasCleaningBooked ? 'text-confirmed' : 'text-[#8A929A]'
                                   }`}
                                 />
-                                <span className={hasCleaningBooked ? 'text-[#157F56] font-medium' : 'text-[#5E666E]'}>
+                                <span className={hasCleaningBooked ? 'text-confirmed font-medium' : 'text-muted'}>
                                   {hasCleaningBooked
                                     ? t('Клининг заказан', 'Cleaning Booked')
                                     : t('Уборка не заказана', 'Prep Optional')}
@@ -820,10 +820,10 @@ export default function CrmProfileHub({
                               <div className="flex items-center gap-1.5">
                                 <CheckCircle
                                   className={`w-3.5 h-3.5 shrink-0 ${
-                                    passportReady ? 'text-[#157F56]' : 'text-[#A57A22]'
+                                    passportReady ? 'text-confirmed' : 'text-ochre'
                                   }`}
                                 />
-                                <span className={passportReady ? 'text-[#157F56] font-medium' : 'text-[#A57A22]'}>
+                                <span className={passportReady ? 'text-confirmed font-medium' : 'text-ochre'}>
                                   {passportReady
                                     ? t('Паспорт для TM30 готов', 'TM30 Passport Ready')
                                     : t('Нужен паспорт', 'Need Passport (KYC)')}
@@ -834,7 +834,7 @@ export default function CrmProfileHub({
                         )}
 
                         {isPayingHere && linkedInv && onSettleInvoice && (
-                          <div className="p-3.5 bg-white border border-[#0F4C4C]/30 rounded-xl space-y-3">
+                          <div className="p-3.5 bg-white border border-brand/30 rounded-xl space-y-3">
                             <CheckoutSettlementPanel
                               tone="light"
                               grossAmountUsd={linkedInv.amount}
@@ -847,7 +847,7 @@ export default function CrmProfileHub({
                               <button
                                 type="button"
                                 onClick={() => setPayingInvoiceBookingId(null)}
-                                className="px-3 py-1.5 border border-[#14171A]/[0.14] rounded-lg text-[#5E666E] cursor-pointer"
+                                className="px-3 py-1.5 border border-ink/[0.14] rounded-lg text-muted cursor-pointer"
                               >
                                 {t('Отмена', 'Cancel')}
                               </button>
@@ -893,7 +893,7 @@ export default function CrmProfileHub({
                                     setSettlingInvoiceId(null);
                                   }
                                 }}
-                                className="px-3.5 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-lg cursor-pointer disabled:opacity-50"
+                                className="px-3.5 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-lg cursor-pointer disabled:opacity-50"
                               >
                                 {settlingInvoiceId === linkedInv.id
                                   ? t('Оплачиваем…', 'Settling...')
@@ -921,13 +921,13 @@ export default function CrmProfileHub({
                               value={cancelReason}
                               onChange={(e) => setCancelReason(e.target.value)}
                               placeholder={t('Причина отмены (по желанию)', 'Cancellation reason (optional)...')}
-                              className="w-full p-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-lg text-[#14171A]"
+                              className="w-full p-2 bg-mist border border-ink/[0.14] rounded-lg text-ink"
                             />
                             <div className="flex justify-end gap-2">
                               <button
                                 type="button"
                                 onClick={() => setCancellingBookingId(null)}
-                                className="px-3 py-1 border border-[#14171A]/[0.14] rounded-lg text-[#5E666E] cursor-pointer"
+                                className="px-3 py-1 border border-ink/[0.14] rounded-lg text-muted cursor-pointer"
                               >
                                 {t('Назад', 'Keep Booking')}
                               </button>
@@ -978,8 +978,8 @@ export default function CrmProfileHub({
                         )}
 
                         {existingRev && (
-                          <div className="p-2.5 rounded-lg bg-[#ECF7F2] border border-[#157F56]/25 text-[#14171A]">
-                            <span className="font-semibold text-[#157F56] inline-flex items-center gap-1">
+                          <div className="p-2.5 rounded-lg bg-[#ECF7F2] border border-confirmed/25 text-ink">
+                            <span className="font-semibold text-confirmed inline-flex items-center gap-1">
                               <Star className="w-3 h-3 fill-[#C89B3C] text-[#C89B3C]" />
                               {existingRev.rating}/5 · {t('Ваш отзыв', 'Your Verified Review')}
                             </span>
@@ -1011,10 +1011,10 @@ export default function CrmProfileHub({
                                 setSubmittingReview(false);
                               }
                             }}
-                            className="p-3 bg-white border border-[#14171A]/[0.12] rounded-xl space-y-2.5"
+                            className="p-3 bg-white border border-line rounded-xl space-y-2.5"
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-semibold text-[#14171A]">
+                              <span className="font-semibold text-ink">
                                 {t('Оценка проживания / программы', 'Rate Your Experience')}
                               </span>
                               <div className="flex items-center gap-1">
@@ -1043,20 +1043,20 @@ export default function CrmProfileHub({
                               value={reviewComment}
                               onChange={(e) => setReviewComment(e.target.value)}
                               placeholder={t('Расскажите, как всё прошло', 'Share honest feedback (min 3 chars)...')}
-                              className="w-full p-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A]"
+                              className="w-full p-2 bg-mist border border-line rounded-lg text-ink"
                             />
                             <div className="flex justify-end gap-2">
                               <button
                                 type="button"
                                 onClick={() => setReviewFormTargetId(null)}
-                                className="px-3 py-1 border border-[#14171A]/[0.12] rounded-lg text-[#5E666E] cursor-pointer"
+                                className="px-3 py-1 border border-line rounded-lg text-muted cursor-pointer"
                               >
                                 {t('Отмена', 'Cancel')}
                               </button>
                               <button
                                 type="submit"
                                 disabled={submittingReview || reviewComment.trim().length < 3}
-                                className="px-3 py-1 bg-[#0F4C4C] text-white font-semibold rounded-lg cursor-pointer disabled:opacity-50"
+                                className="px-3 py-1 bg-brand text-white font-semibold rounded-lg cursor-pointer disabled:opacity-50"
                               >
                                 {submittingReview ? t('Публикуем…', 'Submitting...') : t('Опубликовать отзыв', 'Submit Review')}
                               </button>
@@ -1064,7 +1064,7 @@ export default function CrmProfileHub({
                           </form>
                         )}
 
-                        <div className="pt-2.5 border-t border-[#14171A]/[0.06] flex flex-wrap gap-2">
+                        <div className="pt-2.5 border-t border-ink/[0.06] flex flex-wrap gap-2">
                           {offlineOrder && linkedInv && !linkedInv.cancelledAt && linkedInv.status === 'unpaid' && (
                             <span className="break-all">
                               {t('Ждём подтверждения оплаты. Если обратитесь в поддержку, сообщите номер платежа', 'Awaiting payment confirmation. Payment reference for support')} · {linkedInv.paymentReference}
@@ -1080,7 +1080,7 @@ export default function CrmProfileHub({
                                 setSettleMethod('card');
                                 setPayingInvoiceBookingId(isPayingHere ? null : bk.id);
                               }}
-                              className="px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-lg cursor-pointer inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                              className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-lg cursor-pointer inline-flex items-center gap-1 transition-colors whitespace-nowrap"
                             >
                               <CreditCard className="w-3 h-3" />
                               <span>{t('Оплатить счёт сейчас', 'Pay Invoice Now')}</span>
@@ -1090,9 +1090,9 @@ export default function CrmProfileHub({
                             <button
                               type="button"
                               onClick={() => handleDownloadBookingReceipt(bk, linkedInv)}
-                              className="px-3 py-1.5 bg-white hover:border-[#0F4C4C] border border-[#14171A]/[0.12] rounded-lg text-[#14171A] font-medium cursor-pointer inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                              className="px-3 py-1.5 bg-white hover:border-brand border border-line rounded-lg text-ink font-medium cursor-pointer inline-flex items-center gap-1 transition-colors whitespace-nowrap"
                             >
-                              <Download className="w-3 h-3 text-[#0F4C4C]" />
+                              <Download className="w-3 h-3 text-brand" />
                               <span>{t('Чек', 'Receipt')}</span>
                             </button>
                           )}
@@ -1105,7 +1105,7 @@ export default function CrmProfileHub({
                                 relatedBookingId: bk.id,
                               })
                             }
-                            className="px-3 py-1.5 bg-white hover:border-[#0F4C4C] border border-[#14171A]/[0.12] rounded-lg text-[#14171A] font-medium cursor-pointer transition-colors whitespace-nowrap"
+                            className="px-3 py-1.5 bg-white hover:border-brand border border-line rounded-lg text-ink font-medium cursor-pointer transition-colors whitespace-nowrap"
                           >
                             {t('Добавить трансфер', 'Add Airport Pickup')}
                           </button>
@@ -1118,7 +1118,7 @@ export default function CrmProfileHub({
                                 relatedBookingId: bk.id,
                               })
                             }
-                            className="px-3 py-1.5 bg-white hover:border-[#0F4C4C] border border-[#14171A]/[0.12] rounded-lg text-[#14171A] font-medium cursor-pointer transition-colors whitespace-nowrap"
+                            className="px-3 py-1.5 bg-white hover:border-brand border border-line rounded-lg text-ink font-medium cursor-pointer transition-colors whitespace-nowrap"
                           >
                             {t('Заказать клининг', 'Order Cleaning / Prep')}
                           </button>
@@ -1143,7 +1143,7 @@ export default function CrmProfileHub({
                                 setReviewRating(5);
                                 setReviewComment('');
                               }}
-                              className="px-3 py-1.5 bg-[#FFFDF8] hover:border-[#C89B3C] border border-[#C89B3C]/40 text-[#A57A22] font-semibold rounded-lg cursor-pointer inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                              className="px-3 py-1.5 bg-[#FFFDF8] hover:border-[#C89B3C] border border-[#C89B3C]/40 text-ochre font-semibold rounded-lg cursor-pointer inline-flex items-center gap-1 transition-colors whitespace-nowrap"
                             >
                               <Star className="w-3 h-3" />
                               <span>{t('Оставить отзыв', 'Leave Review')}</span>
@@ -1170,7 +1170,7 @@ export default function CrmProfileHub({
             {activeSos.length > 0 && (
               <div className="bg-white border border-[#C53030]/30 rounded-2xl p-6 space-y-3 shadow-xs">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-card text-[#14171A] flex items-center gap-2">
+                  <h3 className="text-card text-ink flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 text-[#C53030]" />
                     <span>
                       {t(`Экстренные обращения (${activeSos.length})`, `Active Assistance Requests (${activeSos.length})`)}
@@ -1180,7 +1180,7 @@ export default function CrmProfileHub({
                     <button
                       type="button"
                       onClick={onOpenSos}
-                      className="text-xs font-semibold text-[#0F4C4C] hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-brand hover:underline cursor-pointer"
                     >
                       {t('Открыть детали', 'Open Dispatch Details')}
                     </button>
@@ -1190,19 +1190,19 @@ export default function CrmProfileHub({
                   {activeSos.map((req) => (
                     <div
                       key={req.id}
-                      className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-3.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                      className="bg-mist border border-line rounded-xl p-3.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                     >
                       <div>
-                        <span className="font-semibold text-[#14171A] capitalize block">
+                        <span className="font-semibold text-ink capitalize block">
                           {enumLabel(req.category, t)} · {req.locationText}
                         </span>
-                        <span className="text-[#5E666E]">
+                        <span className="text-muted">
                           {req.assignedStaffName
                             ? t(`Назначен специалист: ${req.assignedStaffName}`, `Assigned specialist: ${req.assignedStaffName}`)
                             : t(`Обратный звонок до ${req.slaTargetMinutes} мин`, `Target callback under ${req.slaTargetMinutes} min`)}
                         </span>
                       </div>
-                      <span className="text-[#A57A22] font-semibold">
+                      <span className="text-ochre font-semibold">
                         {humanizeStatus(req.status)}
                       </span>
                     </div>
@@ -1214,13 +1214,13 @@ export default function CrmProfileHub({
 
           {/* RIGHT COLUMN: Scheduled Services & Experiences */}
           <div className="lg:col-span-5 space-y-6">
-            <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-6 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
+            <div className="bg-white border border-line rounded-2xl p-6 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-card text-[#14171A]">
+                  <h3 className="text-card text-ink">
                     {t(`Мои услуги (${myTickets.length})`, `Scheduled Services (${myTickets.length})`)}
                   </h3>
-                  <p className="text-xs text-[#5E666E] mt-0.5">
+                  <p className="text-xs text-muted mt-0.5">
                     {t(
                       'Бытовые услуги, Fast Track, юристы и трансферы.',
                       'Home care, fast-track, legal & airport transfers.'
@@ -1230,16 +1230,16 @@ export default function CrmProfileHub({
                 <button
                   type="button"
                   onClick={() => onNavigateAction?.({ tab: 'services' })}
-                  className="text-xs font-semibold text-[#0F4C4C] hover:underline cursor-pointer"
+                  className="text-xs font-semibold text-brand hover:underline cursor-pointer"
                 >
                   {t('Заказать услугу', 'Order Service')}
                 </button>
               </div>
 
               {myTickets.length === 0 ? (
-                <div className="p-8 border border-dashed border-[#14171A]/[0.14] bg-[#FAF8F4]/70 rounded-xl text-center space-y-2 text-xs">
+                <div className="p-8 border border-dashed border-ink/[0.14] bg-mist/70 rounded-xl text-center space-y-2 text-xs">
                   <Wrench className="w-6 h-6 text-[#8A929A] mx-auto" />
-                  <p className="text-[#5E666E]">
+                  <p className="text-muted">
                     {t(
                       'Заказанных услуг и трансферов пока нет.',
                       'No home care, transfer, or specialist requests scheduled yet.'
@@ -1254,33 +1254,33 @@ export default function CrmProfileHub({
                     return (
                       <div
                         key={tk.id}
-                        className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4 space-y-2.5 text-xs"
+                        className="bg-mist border border-line rounded-xl p-4 space-y-2.5 text-xs"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <span className="font-semibold text-sm text-[#14171A] block">
+                            <span className="font-semibold text-sm text-ink block">
                               {tk.providerName}
                             </span>
-                            <span className="text-[#5E666E] capitalize">
+                            <span className="text-muted capitalize">
                               {enumLabel(tk.category, t)} ·{' '}
                               <span className="font-mono tabular-nums">{tk.dateScheduled}</span>
                             </span>
                             <DeliveryPointLink point={tk.deliveryPoint} />
                             {tk.relatedBookingId && (
-                              <span className="text-[11px] text-[#0F4C4C] inline-flex items-center gap-1 mt-1 font-medium">
+                              <span className="text-[11px] text-brand inline-flex items-center gap-1 mt-1 font-medium">
                                 <Link2 className="w-3 h-3" />
                                 {t('К броне:', 'Linked booking:')} {tk.relatedBookingId}
                               </span>
                             )}
                           </div>
-                          <span className="font-mono font-bold text-[#14171A] tabular-nums">
+                          <span className="font-mono font-bold text-ink tabular-nums">
                             {formatPrice(tk.price)} {currency}
                           </span>
                         </div>
 
                         {existingTicketRev && (
-                          <div className="p-2.5 rounded-lg bg-[#ECF7F2] border border-[#157F56]/25 text-[#14171A]">
-                            <span className="font-semibold text-[#157F56] inline-flex items-center gap-1">
+                          <div className="p-2.5 rounded-lg bg-[#ECF7F2] border border-confirmed/25 text-ink">
+                            <span className="font-semibold text-confirmed inline-flex items-center gap-1">
                               <Star className="w-3 h-3 fill-[#C89B3C] text-[#C89B3C]" />
                               {existingTicketRev.rating}/5 · {t('Ваш отзыв', 'Your Review')}
                             </span>
@@ -1312,10 +1312,10 @@ export default function CrmProfileHub({
                                 setSubmittingReview(false);
                               }
                             }}
-                            className="p-3 bg-white border border-[#14171A]/[0.12] rounded-xl space-y-2"
+                            className="p-3 bg-white border border-line rounded-xl space-y-2"
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-semibold text-[#14171A]">
+                              <span className="font-semibold text-ink">
                                 {t('Оцените качество услуги', 'Rate Service Quality')}
                               </span>
                               <div className="flex items-center gap-1">
@@ -1344,20 +1344,20 @@ export default function CrmProfileHub({
                               value={reviewComment}
                               onChange={(e) => setReviewComment(e.target.value)}
                               placeholder={t('Напишите отзыв о специалисте...', 'Review the specialist...')}
-                              className="w-full p-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A]"
+                              className="w-full p-2 bg-mist border border-line rounded-lg text-ink"
                             />
                             <div className="flex justify-end gap-2">
                               <button
                                 type="button"
                                 onClick={() => setReviewFormTargetId(null)}
-                                className="px-2.5 py-1 border border-[#14171A]/[0.12] rounded-lg text-[#5E666E] cursor-pointer"
+                                className="px-2.5 py-1 border border-line rounded-lg text-muted cursor-pointer"
                               >
                                 {t('Отмена', 'Cancel')}
                               </button>
                               <button
                                 type="submit"
                                 disabled={submittingReview || reviewComment.trim().length < 3}
-                                className="px-3 py-1 bg-[#0F4C4C] text-white font-semibold rounded-lg cursor-pointer disabled:opacity-50"
+                                className="px-3 py-1 bg-brand text-white font-semibold rounded-lg cursor-pointer disabled:opacity-50"
                               >
                                 {submittingReview ? t('Сохраняем…', 'Saving...') : t('Отправить', 'Submit')}
                               </button>
@@ -1365,7 +1365,7 @@ export default function CrmProfileHub({
                           </form>
                         )}
 
-                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#14171A]/[0.06]">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-ink/[0.06]">
                           <div className="flex flex-wrap gap-2">
                             {onCompleteTicket ? (
                               <ServiceFulfillment
@@ -1389,7 +1389,7 @@ export default function CrmProfileHub({
                                     setReviewRating(5);
                                     setReviewComment('');
                                   }}
-                                  className="px-3 py-1 bg-[#FFFDF8] border border-[#C89B3C]/40 text-[#A57A22] font-semibold rounded-lg cursor-pointer inline-flex items-center gap-1"
+                                  className="px-3 py-1 bg-[#FFFDF8] border border-[#C89B3C]/40 text-ochre font-semibold rounded-lg cursor-pointer inline-flex items-center gap-1"
                                 >
                                   <Star className="w-3 h-3" />
                                   <span>{t('Оставить отзыв', 'Review')}</span>
@@ -1410,11 +1410,11 @@ export default function CrmProfileHub({
       {/* TAB 2: MY ENQUIRIES & QUESTIONS */}
       {hubTab === 'enquiries' && (
         <div className="space-y-6">
-          <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-6 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
+          <div className="bg-white border border-line rounded-2xl p-6 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 className="text-card text-[#14171A] flex items-center gap-2">
-                  <MessageSquare className="w-4 h-4 text-[#0F4C4C]" />
+                <h3 className="text-card text-ink flex items-center gap-2">
+                  <MessageSquare className="w-4 h-4 text-brand" />
                   <span>
                     {t(
                       `Мои вопросы и заявки (${myEnquiries.length})`,
@@ -1422,7 +1422,7 @@ export default function CrmProfileHub({
                     )}
                   </span>
                 </h3>
-                <p className="text-xs text-[#5E666E] mt-0.5">
+                <p className="text-xs text-muted mt-0.5">
                   {t(
                     `По вопросам о заказах напишите консьержу здесь или в WhatsApp ${ADMIN_WHATSAPP_DISPLAY}.`,
                     `All enquiries are handled by our concierge team (${ADMIN_CONTACT_EMAIL} · WA ${ADMIN_WHATSAPP_DISPLAY}).`
@@ -1434,7 +1434,7 @@ export default function CrmProfileHub({
                   href={buildAdminWhatsAppUrl(`Hello! Following up from My Hub (${profile.name}).`)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3.5 py-2 bg-[#ECF7F2] hover:bg-[#DCF0E7] border border-[#157F56]/30 text-[#157F56] rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                  className="px-3.5 py-2 bg-[#ECF7F2] hover:bg-[#DCF0E7] border border-confirmed/30 text-confirmed rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
                 >
                   <MessageCircle className="w-3.5 h-3.5" />
                   <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
@@ -1443,18 +1443,18 @@ export default function CrmProfileHub({
                   href={buildAdminMailtoUrl(`Client Follow-Up (${profile.name})`, `Hello,\n\nClient: ${profile.name} (${profile.email})`)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3.5 py-2 bg-[#FAF8F4] hover:bg-[#F2EFE9] border border-[#14171A]/[0.14] text-[#14171A] rounded-xl text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+                  className="px-3.5 py-2 bg-mist hover:bg-wash border border-ink/[0.14] text-ink rounded-xl text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
                 >
-                  <Mail className="w-3.5 h-3.5 text-[#0F4C4C]" />
+                  <Mail className="w-3.5 h-3.5 text-brand" />
                   <span>{ADMIN_CONTACT_EMAIL}</span>
                 </a>
               </div>
             </div>
 
             {myEnquiries.length === 0 ? (
-              <div className="p-8 border border-dashed border-[#14171A]/[0.14] bg-[#FAF8F4]/70 rounded-xl text-center space-y-3 text-xs">
+              <div className="p-8 border border-dashed border-ink/[0.14] bg-mist/70 rounded-xl text-center space-y-3 text-xs">
                 <MessageSquare className="w-7 h-7 text-[#8A929A] mx-auto" />
-                <p className="text-[#5E666E]">
+                <p className="text-muted">
                   {t(
                     'Здесь появятся ваши вопросы о жилье и услугах, а также ответы на них.',
                     'You have not submitted any property questions or service enquiries yet.'
@@ -1464,14 +1464,14 @@ export default function CrmProfileHub({
                   <button
                     type="button"
                     onClick={() => onNavigateAction?.({ tab: 'stays' })}
-                    className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-xl cursor-pointer transition-colors"
+                    className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl cursor-pointer transition-colors"
                   >
                     {t('Смотреть недвижимость', 'Browse Real Estate')}
                   </button>
                   <button
                     type="button"
                     onClick={() => onNavigateAction?.({ tab: 'services' })}
-                    className="px-4 py-2 bg-white border border-[#14171A]/[0.14] hover:border-[#0F4C4C] text-[#14171A] font-semibold rounded-xl cursor-pointer transition-colors"
+                    className="px-4 py-2 bg-white border border-ink/[0.14] hover:border-brand text-ink font-semibold rounded-xl cursor-pointer transition-colors"
                   >
                     {t('Заказать услугу', 'Request a Service')}
                   </button>
@@ -1504,7 +1504,7 @@ export default function CrmProfileHub({
                   return (
                     <div
                       key={enq.id} id={'thread-'+enq.id} tabIndex={-1}
-                      className={'min-w-0 [overflow-wrap:anywhere] '+(target===enq.id?'ring-2 ring-teal-700 ':'')+'bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4 space-y-2.5'}
+                      className={'min-w-0 [overflow-wrap:anywhere] '+(target===enq.id?'ring-2 ring-teal-700 ':'')+'bg-mist border border-line rounded-xl p-4 space-y-2.5'}
                     >
                       {replyErrorId === enq.id && (
                         <p role="alert" className="text-red-700">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
@@ -1512,13 +1512,13 @@ export default function CrmProfileHub({
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <div className="flex flex-wrap items-center gap-1.5 mb-1 text-[11px]">
-                            <span className="text-[#A57A22] capitalize font-semibold">
+                            <span className="text-ochre capitalize font-semibold">
                               {enumLabel(enq.enquiryType, t)}
                             </span>
                             {enq.situationCategory && (
                               <>
                                 <span className="text-[#8A929A]">·</span>
-                                <span className="text-[#0F4C4C] font-medium capitalize">
+                                <span className="text-brand font-medium capitalize">
                                   {enq.situationCategory.replace(/_/g, ' ')}
                                 </span>
                               </>
@@ -1526,23 +1526,23 @@ export default function CrmProfileHub({
                             {enq.propertyCode && (
                               <>
                                 <span className="text-[#8A929A]">·</span>
-                                <span className="font-mono font-semibold text-[#0F4C4C]">
+                                <span className="font-mono font-semibold text-brand">
                                   ID: {enq.propertyCode}
                                 </span>
                               </>
                             )}
                           </div>
-                          <span className="font-semibold text-sm text-[#14171A] block">
+                          <span className="font-semibold text-sm text-ink block">
                             {enq.subjectTitle}
                           </span>
                         </div>
                         <span
                           className={`text-[11px] capitalize font-semibold shrink-0 ${
                             enq.status === 'replied'
-                              ? 'text-[#157F56]'
+                              ? 'text-confirmed'
                               : enq.status === 'closed'
-                                ? 'text-[#5E666E]'
-                                : 'text-[#A57A22]'
+                                ? 'text-muted'
+                                : 'text-ochre'
                           }`}
                         >
                           {enumLabel(enq.status, t)}
@@ -1550,7 +1550,7 @@ export default function CrmProfileHub({
                       </div>
 
                       {(enq.unitName || enq.checkInDate || enq.relatedBookingId) && (
-                        <p className="font-mono text-[11px] text-[#5E666E]">
+                        <p className="font-mono text-[11px] text-muted">
                           {enq.unitName ? `${enq.unitName}` : ''}
                           {enq.checkInDate
                             ? `${enq.unitName ? ' · ' : ''}${enq.checkInDate}${enq.checkOutDate ? ` → ${enq.checkOutDate}` : ''}`
@@ -1568,14 +1568,14 @@ export default function CrmProfileHub({
                             key={`${enq.id}_m_${idx}`}
                             className={`p-2.5 rounded-xl border ${
                               msg.senderRole === 'client'
-                                ? 'bg-white border-[#14171A]/[0.08] text-[#14171A]'
-                                : 'bg-[#ECF7F2] border-[#157F56]/25 text-[#14171A]'
+                                ? 'bg-white border-line text-ink'
+                                : 'bg-[#ECF7F2] border-confirmed/25 text-ink'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-wide">
                               <span
                                 className={
-                                  msg.senderRole === 'client' ? 'text-[#5E666E]' : 'text-[#157F56]'
+                                  msg.senderRole === 'client' ? 'text-muted' : 'text-confirmed'
                                 }
                               >
                                 {msg.senderName}
@@ -1591,7 +1591,7 @@ export default function CrmProfileHub({
                       </div>
 
                       {onAppendEnquiryMessage && enq.status !== 'closed' && (
-                        <div className="pt-2 border-t border-[#14171A]/[0.08] space-y-2">
+                        <div className="pt-2 border-t border-line space-y-2">
                           <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
                             <input
                               type="text"
@@ -1605,7 +1605,7 @@ export default function CrmProfileHub({
                                 })
                               }
                               aria-label={t('Ваш ответ','Your reply')} placeholder={t('Ответить консьержу', 'Add a follow-up message...')}
-                              className="w-full min-w-0 min-h-11 text-base px-3 py-1.5 bg-white border border-[#14171A]/[0.14] rounded-lg text-[#14171A] outline-none focus:border-[#0F4C4C]"
+                              className="w-full min-w-0 min-h-11 text-base px-3 py-1.5 bg-white border border-ink/[0.14] rounded-lg text-ink outline-none focus:border-brand"
                             />
                             <AttachToCaseButton
                               enquiryId={enq.id}
@@ -1631,7 +1631,7 @@ export default function CrmProfileHub({
                                   setSendingReplyEnqId(null);
                                 }
                               }}
-                              className="col-span-2 justify-center min-h-11 text-sm px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-lg inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                              className="col-span-2 justify-center min-h-11 text-sm px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-lg inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                             >
                               <Send className="w-3 h-3" />
                               <span>{t('Отправить', 'Send')}</span>
@@ -1656,7 +1656,7 @@ export default function CrmProfileHub({
                                   setSendingReplyEnqId(null);
                                 }
                               }}
-                              className="text-[11px] text-[#5E666E] hover:text-[#14171A] underline cursor-pointer"
+                              className="text-[11px] text-muted hover:text-ink underline cursor-pointer"
                             >
                               {t('Закрыть запрос', 'Mark Resolved & Close')}
                             </button>
@@ -1674,10 +1674,10 @@ export default function CrmProfileHub({
 
       {hubTab === 'purchase' && <div className="space-y-6"><BuyerDealRoom onOpenProject={onOpenProject} />
           {/* Active Property Acquisition Inquiries */}
-          <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-6 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
+          <div className="bg-white border border-line rounded-2xl p-6 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
             <div className="flex items-center justify-between">
-              <h3 className="text-card text-[#14171A] flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-[#0F4C4C]" />
+              <h3 className="text-card text-ink flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-brand" />
                 <span>
                   {t(
                     `Заявки на покупку и просмотры (${myInquiries.length})`,
@@ -1688,13 +1688,13 @@ export default function CrmProfileHub({
               <button
                 type="button"
                 onClick={() => onNavigateAction?.({ tab: 'investments' })}
-                className="text-xs font-semibold text-[#0F4C4C] hover:underline cursor-pointer"
+                className="text-xs font-semibold text-brand hover:underline cursor-pointer"
               >
                 {t('Выбрать недвижимость', 'Browse properties')}
               </button>
             </div>
             {myInquiries.length === 0 ? (
-              <p className="text-xs text-[#5E666E]">
+              <p className="text-xs text-muted">
                 {t(
                   'У вас пока нет активных заявок на покупку недвижимости.',
                   'No property purchase or developer viewing requests submitted yet.'
@@ -1705,20 +1705,20 @@ export default function CrmProfileHub({
                 {myInquiries.map((inq) => (
                   <div
                     key={inq.id}
-                    className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4 space-y-1.5"
+                    className="bg-mist border border-line rounded-xl p-4 space-y-1.5"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <span className="font-semibold text-sm text-[#14171A]">
+                      <span className="font-semibold text-sm text-ink">
                         {inq.propertyTitle}
                       </span>
-                      <span className="text-[#A57A22] font-semibold">
+                      <span className="text-ochre font-semibold">
                         {humanizeStatus(inq.status)}
                       </span>
                     </div>
-                    <p className="font-mono text-[#5E666E] tabular-nums">
+                    <p className="font-mono text-muted tabular-nums">
                       {t('Бюджет', 'Budget')} {formatPrice(inq.customBudget)}
                     </p>
-                    {purchaseNotes(inq.notes) && <p className="text-[#5E666E] italic">{purchaseNotes(inq.notes)}</p>}
+                    {purchaseNotes(inq.notes) && <p className="text-muted italic">{purchaseNotes(inq.notes)}</p>}
                   </div>
                 ))}
               </div>
@@ -1741,10 +1741,10 @@ export default function CrmProfileHub({
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-card text-[#14171A]">
+                <h3 className="text-card text-ink">
                   {t(`Избранные объекты (${savedTotal})`, `Saved Wishlist Homes (${savedTotal})`)}
                 </h3>
-                <p className="text-xs text-[#5E666E]">
+                <p className="text-xs text-muted">
                   {t(
                     'Сравните жильё, которое вы добавили в избранное.',
                     'Compare shortlisted villas, condos, and resorts side by side.'
@@ -1754,7 +1754,7 @@ export default function CrmProfileHub({
               <button
                 type="button"
                 onClick={() => onNavigateAction?.({ tab: 'stays' })}
-                className="text-xs font-semibold text-[#0F4C4C] inline-flex items-center gap-1 hover:underline cursor-pointer"
+                className="text-xs font-semibold text-brand inline-flex items-center gap-1 hover:underline cursor-pointer"
               >
                 <span>{t('Больше объектов', 'Explore More Homes')}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -1762,9 +1762,9 @@ export default function CrmProfileHub({
             </div>
 
             {savedTotal === 0 ? (
-              <div className="bg-white border border-dashed border-[#14171A]/[0.14] rounded-2xl p-10 text-center space-y-3 text-xs">
+              <div className="bg-white border border-dashed border-ink/[0.14] rounded-2xl p-10 text-center space-y-3 text-xs">
                 <Heart className="w-7 h-7 text-[#8A929A] mx-auto" />
-                <p className="text-[#5E666E]">
+                <p className="text-muted">
                   {t(
                     'Нажмите на сердце в карточке, чтобы добавить жильё в избранное.',
                     'Tap the heart icon on any residence or villa to save it to your shortlist.'
@@ -1776,10 +1776,10 @@ export default function CrmProfileHub({
                 {savedComplexes.map((prop) => (
                   <div
                     key={prop.id}
-                    className="bg-white border border-[#14171A]/[0.08] rounded-2xl overflow-visible flex flex-col justify-between shadow-[0_2px_12px_rgba(20,23,26,0.03)]"
+                    className="bg-white border border-line rounded-2xl overflow-visible flex flex-col justify-between shadow-[0_2px_12px_rgba(20,23,26,0.03)]"
                   >
                     <div>
-                      <div className="aspect-[4/3] relative bg-[#F2EFE9] overflow-hidden rounded-t-2xl">
+                      <div className="aspect-[4/3] relative bg-wash overflow-hidden rounded-t-2xl">
                         <PropertyMedia
                           id={prop.id}
                           photos={[...(Array.isArray(prop.galleryImages) ? prop.galleryImages : []), prop.image]}
@@ -1800,15 +1800,15 @@ export default function CrmProfileHub({
                         )}
                       </div>
                       <div className="p-4 space-y-1.5">
-                        <div className="flex items-center justify-between gap-2 text-xs text-[#5E666E]">
+                        <div className="flex items-center justify-between gap-2 text-xs text-muted">
                           <span>
                             {prop.area} · {prop.propertyClass}
                           </span>
-                          <span className="font-mono text-[11px] font-semibold text-[#A57A22]">
+                          <span className="font-mono text-[11px] font-semibold text-ochre">
                             {getPropertyDisplayCode(prop)}
                           </span>
                         </div>
-                        <h4 className="text-subhead text-[#14171A]">
+                        <h4 className="text-subhead text-ink">
                           {prop.title}
                         </h4>
                         <InstantPriceConverter
@@ -1828,7 +1828,7 @@ export default function CrmProfileHub({
                           }
                           compact
                           tone="light"
-                          priceClassName="font-mono font-bold text-sm text-[#14171A] tabular-nums"
+                          priceClassName="font-mono font-bold text-sm text-ink tabular-nums"
                         />
                       </div>
                     </div>
@@ -1838,7 +1838,7 @@ export default function CrmProfileHub({
                         onClick={() =>
                           onOpenProject ? onOpenProject(prop.id) : onNavigateAction?.({ tab: 'stays' })
                         }
-                        className="w-full py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white text-xs font-semibold rounded-xl cursor-pointer transition-colors"
+                        className="w-full py-2.5 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl cursor-pointer transition-colors"
                       >
                         {t('Открыть проект', 'Open Project & Units')}
                       </button>
@@ -1849,10 +1849,10 @@ export default function CrmProfileHub({
                 {savedStays.map((st) => (
                   <div
                     key={st.id}
-                    className="bg-white border border-[#14171A]/[0.08] rounded-2xl overflow-visible flex flex-col justify-between shadow-[0_2px_12px_rgba(20,23,26,0.03)]"
+                    className="bg-white border border-line rounded-2xl overflow-visible flex flex-col justify-between shadow-[0_2px_12px_rgba(20,23,26,0.03)]"
                   >
                     <div>
-                      <div className="aspect-[4/3] relative bg-[#F2EFE9] overflow-hidden rounded-t-2xl">
+                      <div className="aspect-[4/3] relative bg-wash overflow-hidden rounded-t-2xl">
                         <PropertyMedia
                           id={st.id}
                           photos={[st.image]}
@@ -1873,10 +1873,10 @@ export default function CrmProfileHub({
                         )}
                       </div>
                       <div className="p-4 space-y-1.5">
-                        <span className="text-xs text-[#5E666E]">
+                        <span className="text-xs text-muted">
                           {st.area} · {st.type.replace('_', ' ')}
                         </span>
-                        <h4 className="text-subhead text-[#14171A]">
+                        <h4 className="text-subhead text-ink">
                           {st.title}
                         </h4>
                         <InstantPriceConverter
@@ -1886,7 +1886,7 @@ export default function CrmProfileHub({
                           secondarySuffix={t(' / мес', '/mo')}
                           compact
                           tone="light"
-                          priceClassName="font-mono font-bold text-sm text-[#14171A] tabular-nums"
+                          priceClassName="font-mono font-bold text-sm text-ink tabular-nums"
                         />
                       </div>
                     </div>
@@ -1894,7 +1894,7 @@ export default function CrmProfileHub({
                       <button
                         type="button"
                         onClick={() => onNavigateAction?.({ tab: 'stays' })}
-                        className="w-full py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white text-xs font-semibold rounded-xl cursor-pointer transition-colors"
+                        className="w-full py-2.5 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl cursor-pointer transition-colors"
                       >
                         {t('Открыть в каталоге', 'Open in Marketplace')}
                       </button>
@@ -1911,27 +1911,27 @@ export default function CrmProfileHub({
 
       {hubTab==='documents' && <>
       {/* Unified Identity, Multi-Role Switcher & KYC Status Strip */}
-      <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
+      <div className="bg-white border border-line rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
         <div className="flex flex-wrap items-center gap-4 text-xs">
           <div className="flex items-center gap-2.5">
             <ShieldCheck
               className={`w-4 h-4 shrink-0 ${
                 profile.kycStatus === 'verified'
-                  ? 'text-[#157F56]'
+                  ? 'text-confirmed'
                   : profile.kycStatus === 'pending'
-                    ? 'text-[#A57A22]'
+                    ? 'text-ochre'
                     : 'text-[#8A929A]'
               }`}
             />
             <div>
-              <span className="text-[#5E666E] block">{t('Проверка документов', 'KYC Identity Status')}</span>
+              <span className="text-muted block">{t('Проверка документов', 'KYC Identity Status')}</span>
               <span
                 className={`font-semibold ${
                   profile.kycStatus === 'verified'
-                    ? 'text-[#157F56]'
+                    ? 'text-confirmed'
                     : profile.kycStatus === 'pending'
-                      ? 'text-[#A57A22]'
-                      : 'text-[#14171A]'
+                      ? 'text-ochre'
+                      : 'text-ink'
                 }`}
               >
                 {profile.kycStatus === 'verified'
@@ -1943,18 +1943,18 @@ export default function CrmProfileHub({
             </div>
           </div>
 
-          <span className="hidden sm:inline text-[#14171A]/15">|</span>
+          <span className="hidden sm:inline text-ink/15">|</span>
 
           <div>
-            <span className="text-[#5E666E] block">{t('Оплата', 'Payment')}</span>
-            <span className="text-[#14171A] font-medium">
+            <span className="text-muted block">{t('Оплата', 'Payment')}</span>
+            <span className="text-ink font-medium">
               {t('Способ оплаты указан в заказе', 'See the order for payment method')}
             </span>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="text-[#5E666E] mr-1">{t('Роль:', 'Active role:')}</span>
+          <span className="text-muted mr-1">{t('Роль:', 'Active role:')}</span>
           {(profile.activeRoles.length > 0 ? profile.activeRoles : (['tourist'] as PlatformRole[])).map(
             (r) => (
               <button
@@ -1963,8 +1963,8 @@ export default function CrmProfileHub({
                 onClick={() => onRoleSwitch(r)}
                 className={`px-2.5 py-1.5 rounded-lg font-medium transition-colors cursor-pointer whitespace-nowrap ${
                   activeRole === r
-                    ? 'bg-[#0F4C4C] text-white font-semibold'
-                    : 'bg-[#FAF8F4] hover:bg-[#F2EFE9] border border-[#14171A]/[0.1] text-[#14171A]'
+                    ? 'bg-brand text-white font-semibold'
+                    : 'bg-mist hover:bg-wash border border-ink/[0.1] text-ink'
                 }`}
               >
                 {roleLabels[r] || r}
@@ -1981,10 +1981,10 @@ export default function CrmProfileHub({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* LEFT: Personal Profile + Optional Host/Partner Mode */}
           <div className="lg:col-span-5 space-y-6">
-            <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-2xl shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
+            <div className="bg-white border border-line p-6 rounded-2xl shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-[#0F4C4C] text-white font-display font-bold text-base flex items-center justify-center rounded-xl shrink-0">
+                  <div className="w-12 h-12 bg-brand text-white font-display font-bold text-base flex items-center justify-center rounded-xl shrink-0">
                     {profile.name
                       .split(' ')
                       .filter(Boolean)
@@ -1993,13 +1993,13 @@ export default function CrmProfileHub({
                       .join('') || 'U'}
                   </div>
                   <div>
-                    <h3 className="text-card text-[#14171A] flex items-center gap-2">
+                    <h3 className="text-card text-ink flex items-center gap-2">
                       <span>{profile.name}</span>
                       {profile.kycStatus === 'verified' && (
-                        <ShieldCheck className="w-4 h-4 text-[#157F56]" />
+                        <ShieldCheck className="w-4 h-4 text-confirmed" />
                       )}
                     </h3>
-                    <p className="text-xs text-[#5E666E] mt-0.5">
+                    <p className="text-xs text-muted mt-0.5">
                       {profile.nationality
                         ? `${profile.nationality}`
                         : t('Укажите гражданство для подбора визы', 'Add nationality for visa tailoring')}
@@ -2008,20 +2008,20 @@ export default function CrmProfileHub({
                 </div>
               </div>
 
-              <div className="mt-5 pt-5 border-t border-[#14171A]/[0.06] grid grid-cols-2 gap-4 text-xs">
+              <div className="mt-5 pt-5 border-t border-ink/[0.06] grid grid-cols-2 gap-4 text-xs">
                 <div>
-                  <span className="text-[#5E666E] block mb-0.5">Email</span>
-                  <span className="font-medium text-[#14171A] break-all">{profile.email}</span>
+                  <span className="text-muted block mb-0.5">Email</span>
+                  <span className="font-medium text-ink break-all">{profile.email}</span>
                 </div>
                 <div>
-                  <span className="text-[#5E666E] block mb-0.5">WhatsApp / {t('Телефон', 'Phone')}</span>
-                  <span className="font-mono text-[#14171A] tabular-nums">
+                  <span className="text-muted block mb-0.5">WhatsApp / {t('Телефон', 'Phone')}</span>
+                  <span className="font-mono text-ink tabular-nums">
                     {profile.phone || t('Не указан', 'Not added yet')}
                   </span>
                 </div>
                 <div className="col-span-2">
-                  <span className="text-[#5E666E] block mb-0.5">{t('Предпочитаемые языки', 'Preferred languages')}</span>
-                  <span className="text-[#14171A]">{profile.preferredLanguages.join(' · ')}</span>
+                  <span className="text-muted block mb-0.5">{t('Предпочитаемые языки', 'Preferred languages')}</span>
+                  <span className="text-ink">{profile.preferredLanguages.join(' · ')}</span>
                 </div>
               </div>
 
@@ -2030,7 +2030,7 @@ export default function CrmProfileHub({
                   <div role={profileFeedback.type === 'err' ? 'alert' : 'status'}
                     className={`mb-3 p-2.5 rounded-xl border text-xs flex items-center gap-2 ${
                       profileFeedback.type === 'ok'
-                        ? 'bg-[#ECF7F2] border-[#157F56]/25 text-[#157F56]'
+                        ? 'bg-[#ECF7F2] border-confirmed/25 text-confirmed'
                         : 'bg-[#FDECEC] border-[#C53030]/25 text-[#C53030]'
                     }`}
                   >
@@ -2057,7 +2057,7 @@ export default function CrmProfileHub({
                       });
                       setIsEditing(true);
                     }}
-                    className="w-full py-2.5 px-4 bg-[#FAF8F4] hover:bg-[#F2EFE9] border border-[#14171A]/[0.12] text-[#14171A] text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                    className="w-full py-2.5 px-4 bg-mist hover:bg-wash border border-line text-ink text-xs font-semibold rounded-xl transition-colors cursor-pointer"
                   >
                     {t('Обновить контактные данные', 'Update Contact Details')}
                   </button>
@@ -2066,55 +2066,55 @@ export default function CrmProfileHub({
                     initial={{ opacity: 0, y: -4 }}
                     animate={{ opacity: 1, y: 0 }}
                     onSubmit={handleUpdateProfile}
-                    className="bg-[#FAF8F4] p-4 rounded-xl border border-[#14171A]/[0.08] text-xs space-y-3 mt-3"
+                    className="bg-mist p-4 rounded-xl border border-line text-xs space-y-3 mt-3"
                   >
                     <div>
-                      <label htmlFor="contact-name" className="text-[#5E666E] block mb-1">{t('Имя и фамилия', 'Full Name')}</label>
+                      <label htmlFor="contact-name" className="text-muted block mb-1">{t('Имя и фамилия', 'Full Name')}</label>
                       <input id="contact-name" name="name" maxLength={120} autoComplete="name"
                         type="text"
                         required
                         value={editForm.name}
                         onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                        className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.14] p-2 min-h-11 text-base focus:border-[#0F4C4C] outline-none rounded-lg"
+                        className="w-full bg-white text-ink border border-ink/[0.14] p-2 min-h-11 text-base focus:border-brand outline-none rounded-lg"
                       />
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>
-                        <label htmlFor="contact-email" className="text-[#5E666E] block mb-1">Email</label>
+                        <label htmlFor="contact-email" className="text-muted block mb-1">Email</label>
                         <input id="contact-email" name="email" maxLength={160} autoComplete="email"
                           type="email"
                           required
                           value={editForm.email}
                           onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-                          className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.14] p-2 min-h-11 text-base focus:border-[#0F4C4C] outline-none rounded-lg"
+                          className="w-full bg-white text-ink border border-ink/[0.14] p-2 min-h-11 text-base focus:border-brand outline-none rounded-lg"
                         />
                       </div>
                       <div>
-                        <label htmlFor="contact-nationality" className="text-[#5E666E] block mb-1">{t('Гражданство', 'Nationality')}</label>
+                        <label htmlFor="contact-nationality" className="text-muted block mb-1">{t('Гражданство', 'Nationality')}</label>
                         <input id="contact-nationality" name="nationality" maxLength={80} aria-describedby="nationality-hint"
                           type="text"
                           required
                           value={editForm.nationality}
                           onChange={(e) => setEditForm({ ...editForm, nationality: e.target.value })}
-                          className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.14] p-2 min-h-11 text-base focus:border-[#0F4C4C] outline-none rounded-lg"
+                          className="w-full bg-white text-ink border border-ink/[0.14] p-2 min-h-11 text-base focus:border-brand outline-none rounded-lg"
                         />
                       <p id="nationality-hint" className="mt-1 text-stone-600">{t('Обязательное поле. По гражданству подбираем визовые условия.', 'Required to match visa requirements to your nationality.')}</p>
                       </div>
                     </div>
                     <div>
-                      <label htmlFor="contact-phone" className="text-[#5E666E] block mb-1">WhatsApp / {t('Телефон', 'Phone')}</label>
+                      <label htmlFor="contact-phone" className="text-muted block mb-1">WhatsApp / {t('Телефон', 'Phone')}</label>
                       <input id="contact-phone" name="phone" maxLength={40} autoComplete="tel" ref={profilePhoneInput} inputMode="tel" aria-invalid={invalidPhone} aria-describedby="contact-phone-hint"
                         type="tel"
                         value={editForm.phone}
                         onChange={(e) => {markInvalidPhone(false); setEditForm({ ...editForm, phone: e.target.value });}}
-                        className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.14] p-2 min-h-11 text-base focus:border-[#0F4C4C] outline-none rounded-lg font-mono"
+                        className="w-full bg-white text-ink border border-ink/[0.14] p-2 min-h-11 text-base focus:border-brand outline-none rounded-lg font-mono"
                       />
                       <p id="contact-phone-hint" role={invalidPhone ? 'alert' : undefined} className={invalidPhone ? 'mt-1 text-red-800' : 'mt-1 text-stone-600'}>
                         {invalidPhone ? t('Проверьте номер. Начните с + и кода страны, всего от 8 до 15 цифр. Можно оставить поле пустым.', 'Use + and the country code, with 8 to 15 digits in total, or leave this blank.') : t('Необязательно. Укажите код страны, например +66 81 234 5678.', 'Optional. Include the country code, for example +66 81 234 5678.')}
                       </p>
                     </div>
                     <div>
-                      <p id="contact-languages" className="text-[#5E666E] block mb-1.5">{t('Языки общения', 'Preferred languages')}</p>
+                      <p id="contact-languages" className="text-muted block mb-1.5">{t('Языки общения', 'Preferred languages')}</p>
                       <div role="group" aria-labelledby="contact-languages" className="flex flex-wrap gap-1.5">
                         {availableLanguages.map((langItem) => {
                           const isSelected = editForm.preferredLanguages.includes(langItem);
@@ -2125,8 +2125,8 @@ export default function CrmProfileHub({
                               onClick={() => toggleLang(langItem)}
                               className={`px-2.5 py-1 text-xs rounded-lg border transition-colors cursor-pointer ${
                                 isSelected
-                                  ? 'bg-[#0F4C4C] text-white border-[#0F4C4C]'
-                                  : 'bg-white text-[#5E666E] border-[#14171A]/[0.12] hover:text-[#14171A]'
+                                  ? 'bg-brand text-white border-brand'
+                                  : 'bg-white text-muted border-line hover:text-ink'
                               }`}
                             >
                               {langItem}
@@ -2139,14 +2139,14 @@ export default function CrmProfileHub({
                       <button
                         type="submit"
                         disabled={savingProfile}
-                        className="flex-1 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white text-xs font-semibold rounded-lg cursor-pointer"
+                        className="flex-1 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-lg cursor-pointer"
                       >
                         {savingProfile ? t('Сохраняем…', 'Saving...') : t('Сохранить', 'Save Changes')}
                       </button>
                       <button
                         type="button"
                         disabled={savingProfile} onClick={() => setIsEditing(false)}
-                        className="flex-1 py-2 border border-[#14171A]/[0.14] hover:bg-white text-[#14171A] text-xs font-medium rounded-lg cursor-pointer"
+                        className="flex-1 py-2 border border-ink/[0.14] hover:bg-white text-ink text-xs font-medium rounded-lg cursor-pointer"
                       >
                         {t('Отмена', 'Cancel')}
                       </button>
@@ -2159,15 +2159,15 @@ export default function CrmProfileHub({
             {/* Partner Application Status Card (if user has applied via Become a Partner) */}
             {partnerAccounts.length > 0 && (
               <div className="bg-white border border-[#C89B3C]/35 p-5 rounded-2xl space-y-3 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
-                <div className="flex items-center justify-between border-b border-[#14171A]/[0.06] pb-2.5">
-                  <h3 className="text-subhead text-[#14171A] flex items-center gap-2">
-                    <Award className="w-4 h-4 text-[#A57A22]" />
+                <div className="flex items-center justify-between border-b border-ink/[0.06] pb-2.5">
+                  <h3 className="text-subhead text-ink flex items-center gap-2">
+                    <Award className="w-4 h-4 text-ochre" />
                     <span>{t('Мои партнёрские заявки', 'Partner Account Status')}</span>
                   </h3>
                   <button
                     type="button"
                     onClick={() => onNavigateAction?.({ tab: 'consoles' })}
-                    className="text-xs font-semibold text-[#0F4C4C] hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-brand hover:underline cursor-pointer"
                   >
                     {t('Кабинет партнёра →', 'Partner Console →')}
                   </button>
@@ -2176,11 +2176,11 @@ export default function CrmProfileHub({
                   {partnerAccounts.map((pa) => (
                     <div
                       key={pa.id}
-                      className="p-3 rounded-xl bg-[#FAF8F4] border border-[#14171A]/[0.08] flex items-center justify-between gap-2"
+                      className="p-3 rounded-xl bg-mist border border-line flex items-center justify-between gap-2"
                     >
                       <div>
-                        <span className="font-semibold text-[#14171A] block">{pa.companyName}</span>
-                        <span className="text-[11px] text-[#5E666E]">
+                        <span className="font-semibold text-ink block">{pa.companyName}</span>
+                        <span className="text-[11px] text-muted">
                           {enumLabel(pa.verificationTier, t)}
                           {typeof pa.commissionOverridePct === 'number'
                             ? ` · ${pa.commissionOverridePct}% ${t('комиссия', 'commission')}`
@@ -2190,10 +2190,10 @@ export default function CrmProfileHub({
                       <span
                         className={`font-semibold capitalize ${
                           pa.status === 'approved'
-                            ? 'text-[#157F56]'
+                            ? 'text-confirmed'
                             : pa.status === 'rejected'
                               ? 'text-[#C53030]'
-                              : 'text-[#A57A22]'
+                              : 'text-ochre'
                         }`}
                       >
                         {enumLabel(pa.status, t)}
@@ -2205,14 +2205,14 @@ export default function CrmProfileHub({
             )}
 
             {/* Account Modes / Partner Access */}
-            <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-2xl space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
-              <div className="flex justify-between items-start border-b border-[#14171A]/[0.06] pb-3">
+            <div className="bg-white border border-line p-6 rounded-2xl space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
+              <div className="flex justify-between items-start border-b border-ink/[0.06] pb-3">
                 <div>
-                  <h3 className="text-subhead text-[#14171A] flex items-center gap-2">
-                    <Briefcase className="w-4 h-4 text-[#0F4C4C]" />
+                  <h3 className="text-subhead text-ink flex items-center gap-2">
+                    <Briefcase className="w-4 h-4 text-brand" />
                     <span>{t('Роли', 'Stay & Partner Modes')}</span>
                   </h3>
-                  <p className="text-xs text-[#5E666E] mt-0.5">
+                  <p className="text-xs text-muted mt-0.5">
                     {t(
                       'Включите режим собственника или партнёра, если сдаёте виллы или оказываете услуги.',
                       'Enable Hosting or Partner mode if you list villas or offer local services.'
@@ -2256,18 +2256,18 @@ export default function CrmProfileHub({
                       key={roleRow.id}
                       className={`p-3 rounded-xl border transition-colors ${
                         isActiveView
-                          ? 'bg-[#0F4C4C]/[0.06] border-[#0F4C4C]/40'
+                          ? 'bg-brand/[0.06] border-brand/40'
                           : isEnabled
-                            ? 'bg-[#FAF8F4] border-[#14171A]/[0.08]'
-                            : 'bg-[#FAF8F4]/50 border-[#14171A]/[0.04] opacity-65'
+                            ? 'bg-mist border-line'
+                            : 'bg-mist/50 border-ink/[0.04] opacity-65'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div>
-                          <span className="font-semibold text-xs text-[#14171A] block">
+                          <span className="font-semibold text-xs text-ink block">
                             {roleRow.label}
                           </span>
-                          <span className="text-[11px] text-[#5E666E]">{roleRow.desc}</span>
+                          <span className="text-[11px] text-muted">{roleRow.desc}</span>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
                           {isEnabled && (
@@ -2276,8 +2276,8 @@ export default function CrmProfileHub({
                               onClick={() => onRoleSwitch(roleRow.id)}
                               className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg cursor-pointer transition-colors ${
                                 isActiveView
-                                  ? 'bg-[#0F4C4C] text-white'
-                                  : 'bg-white border border-[#14171A]/[0.14] text-[#14171A] hover:border-[#0F4C4C]'
+                                  ? 'bg-brand text-white'
+                                  : 'bg-white border border-ink/[0.14] text-ink hover:border-brand'
                               }`}
                             >
                               {isActiveView ? t('Активен', 'Active') : t('Выбрать', 'Use')}
@@ -2291,7 +2291,7 @@ export default function CrmProfileHub({
                             className="cursor-pointer"
                           >
                             {isEnabled ? (
-                              <ToggleRight className="w-6 h-6 text-[#157F56]" />
+                              <ToggleRight className="w-6 h-6 text-confirmed" />
                             ) : (
                               <ToggleLeft className="w-6 h-6 text-[#8A929A]" />
                             )}
@@ -2311,17 +2311,17 @@ export default function CrmProfileHub({
             {onUpdatePreferences && (
               <form
                 onSubmit={handleSavePreferences}
-                className="bg-white border border-[#14171A]/[0.08] p-6 rounded-2xl space-y-4 text-xs shadow-[0_2px_12px_rgba(20,23,26,0.03)]"
+                className="bg-white border border-line p-6 rounded-2xl space-y-4 text-xs shadow-[0_2px_12px_rgba(20,23,26,0.03)]"
               >
-                <div className="flex items-start justify-between gap-3 border-b border-[#14171A]/[0.06] pb-3">
+                <div className="flex items-start justify-between gap-3 border-b border-ink/[0.06] pb-3">
                   <div>
-                    <h4 className="text-subhead text-[#14171A] flex items-center gap-2">
-                      <SlidersHorizontal className="w-4 h-4 text-[#0F4C4C]" />
+                    <h4 className="text-subhead text-ink flex items-center gap-2">
+                      <SlidersHorizontal className="w-4 h-4 text-brand" />
                       <span>
                         {t('Личные предпочтения и подбор жилья', 'Personal Stay & Lifestyle Preferences')}
                       </span>
                     </h4>
-                    <p className="text-xs text-[#5E666E] mt-0.5">
+                    <p className="text-xs text-muted mt-0.5">
                       {t(
                         'Выберите валюту, укажите бюджет и районы, где хотите жить. Подскажите, как с вами связаться.',
                         'Save your currency, budget, preferred districts, lifestyle needs, and contact channel.'
@@ -2334,7 +2334,7 @@ export default function CrmProfileHub({
                   <div
                     className={`p-2.5 rounded-xl border flex items-center gap-2 ${
                       prefsFeedback.type === 'ok'
-                        ? 'bg-[#ECF7F2] border-[#157F56]/25 text-[#157F56]'
+                        ? 'bg-[#ECF7F2] border-confirmed/25 text-confirmed'
                         : 'bg-[#FDECEC] border-[#C53030]/25 text-[#C53030]'
                     }`}
                   >
@@ -2349,7 +2349,7 @@ export default function CrmProfileHub({
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="text-[#5E666E] block mb-1">
+                    <label className="text-muted block mb-1">
                       {t('Основная валюта', 'Preferred Currency')}
                     </label>
                     <select
@@ -2360,7 +2360,7 @@ export default function CrmProfileHub({
                           preferredCurrency: e.target.value as UserPreferences['preferredCurrency'],
                         })
                       }
-                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A]"
+                      className="w-full px-3 py-2 bg-mist border border-line rounded-xl text-ink"
                     >
                       <option value="RUB">RUB (₽)</option>
                       <option value="USD">USD ($)</option>
@@ -2369,7 +2369,7 @@ export default function CrmProfileHub({
                     </select>
                   </div>
                   <div>
-                    <label className="text-[#5E666E] block mb-1">
+                    <label className="text-muted block mb-1">
                       {t('Цель поездки', 'Stay Purpose')}
                     </label>
                     <select
@@ -2380,7 +2380,7 @@ export default function CrmProfileHub({
                           stayPurpose: e.target.value as UserPreferences['stayPurpose'],
                         })
                       }
-                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A]"
+                      className="w-full px-3 py-2 bg-mist border border-line rounded-xl text-ink"
                     >
                       <option value="short_stay">{t('Отпуск / краткосрочно', 'Holiday / Short Stay')}</option>
                       <option value="long_stay">{t('Зимовка / релокация', 'Long Stay / Relocation')}</option>
@@ -2388,7 +2388,7 @@ export default function CrmProfileHub({
                     </select>
                   </div>
                   <div>
-                    <label className="text-[#5E666E] block mb-1">
+                    <label className="text-muted block mb-1">
                       {t('Канал связи', 'Preferred Contact')}
                     </label>
                     <select
@@ -2399,7 +2399,7 @@ export default function CrmProfileHub({
                           contactChannel: e.target.value as UserPreferences['contactChannel'],
                         })
                       }
-                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A]"
+                      className="w-full px-3 py-2 bg-mist border border-line rounded-xl text-ink"
                     >
                       <option value="whatsapp">WhatsApp</option>
                       <option value="telegram">Telegram</option>
@@ -2410,7 +2410,7 @@ export default function CrmProfileHub({
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="text-[#5E666E] block mb-1">
+                    <label className="text-muted block mb-1">
                       {t('Спален, от', 'Min. Bedrooms')}
                     </label>
                     <input
@@ -2424,11 +2424,11 @@ export default function CrmProfileHub({
                           bedroomsMin: Math.max(1, Number(e.target.value) || 1),
                         })
                       }
-                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl font-mono text-[#14171A]"
+                      className="w-full px-3 py-2 bg-mist border border-line rounded-xl font-mono text-ink"
                     />
                   </div>
                   <div>
-                    <label className="text-[#5E666E] block mb-1">
+                    <label className="text-muted block mb-1">
                       {t('Бюджет / мес ($ USD)', 'Monthly Budget ($ USD)')}
                     </label>
                     <input
@@ -2442,11 +2442,11 @@ export default function CrmProfileHub({
                           monthlyBudgetUsd: Math.max(500, Number(e.target.value) || 500),
                         })
                       }
-                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl font-mono text-[#14171A]"
+                      className="w-full px-3 py-2 bg-mist border border-line rounded-xl font-mono text-ink"
                     />
                   </div>
                   <div>
-                    <label className="text-[#5E666E] block mb-1">
+                    <label className="text-muted block mb-1">
                       {t('Telegram @username', 'Telegram Handle')}
                     </label>
                     <input
@@ -2456,13 +2456,13 @@ export default function CrmProfileHub({
                       onChange={(e) =>
                         setPrefsForm({ ...prefsForm, telegramHandle: e.target.value })
                       }
-                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A]"
+                      className="w-full px-3 py-2 bg-mist border border-line rounded-xl text-ink"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="text-[#5E666E] block mb-1.5">
+                  <label className="text-muted block mb-1.5">
                     {t('Предпочитаемые районы', 'Preferred Districts')}
                   </label>
                   <div className="flex flex-wrap gap-1.5">
@@ -2475,8 +2475,8 @@ export default function CrmProfileHub({
                           onClick={() => togglePreferredDistrict(district)}
                           className={`px-2.5 py-1 rounded-lg border transition-colors cursor-pointer ${
                             active
-                              ? 'bg-[#0F4C4C]/10 border-[#0F4C4C] text-[#0F4C4C] font-semibold'
-                              : 'bg-[#FAF8F4] border-[#14171A]/[0.1] text-[#5E666E] hover:text-[#14171A]'
+                              ? 'bg-brand/10 border-brand text-brand font-semibold'
+                              : 'bg-mist border-ink/[0.1] text-muted hover:text-ink'
                           }`}
                         >
                           {district}
@@ -2487,7 +2487,7 @@ export default function CrmProfileHub({
                 </div>
 
                 <div>
-                  <label className="text-[#5E666E] block mb-1.5">
+                  <label className="text-muted block mb-1.5">
                     {t('Приоритеты для проживания', 'Lifestyle Priorities')}
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -2502,13 +2502,13 @@ export default function CrmProfileHub({
                         key={opt.key}
                         className={`px-3 py-2 rounded-xl border flex items-center gap-2 cursor-pointer transition-colors ${
                           prefsForm[opt.key]
-                            ? 'bg-[#0F4C4C]/[0.06] border-[#0F4C4C]/40 text-[#14171A] font-medium'
-                            : 'bg-[#FAF8F4] border-[#14171A]/[0.08] text-[#5E666E]'
+                            ? 'bg-brand/[0.06] border-brand/40 text-ink font-medium'
+                            : 'bg-mist border-line text-muted'
                         }`}
                       >
                         <input
                           type="checkbox"
-                          className="accent-[#0F4C4C]"
+                          className="accent-brand"
                           checked={prefsForm[opt.key]}
                           onChange={(e) =>
                             setPrefsForm({ ...prefsForm, [opt.key]: e.target.checked })
@@ -2524,7 +2524,7 @@ export default function CrmProfileHub({
                   <button
                     type="submit"
                     disabled={savingPrefs}
-                    className="px-5 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60 transition-colors"
+                    className="px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60 transition-colors"
                   >
                     {savingPrefs
                       ? t('Сохраняем…', 'Saving...')
@@ -2535,16 +2535,16 @@ export default function CrmProfileHub({
             )}
 
             {/* Visa & Arrival Milestones */}
-            <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-2xl space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
+            <div className="bg-white border border-line p-6 rounded-2xl space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="text-subhead text-[#14171A] flex items-center gap-2">
-                    <Compass className="w-4 h-4 text-[#0F4C4C]" />
+                  <h4 className="text-subhead text-ink flex items-center gap-2">
+                    <Compass className="w-4 h-4 text-brand" />
                     <span>
                       {t(`${destinationName}: виза и прилёт по шагам`, `${destinationName} Relocation & Visa Checklist`)}
                     </span>
                   </h4>
-                  <p className="text-xs text-[#5E666E] mt-0.5 tabular-nums">
+                  <p className="text-xs text-muted mt-0.5 tabular-nums">
                     {t(
                       `Выполнено ${completedTasksCount} из ${relocationTasks.length} шагов`,
                       `${completedTasksCount} of ${relocationTasks.length} steps completed`
@@ -2554,7 +2554,7 @@ export default function CrmProfileHub({
                 <button
                   type="button"
                   onClick={() => onNavigateAction?.({ tab: 'relocation' })}
-                  className="text-xs font-semibold text-[#0F4C4C] hover:underline cursor-pointer"
+                  className="text-xs font-semibold text-brand hover:underline cursor-pointer"
                 >
                   {t('Гид по переезду', 'Full Relocation Guide')}
                 </button>
@@ -2568,14 +2568,14 @@ export default function CrmProfileHub({
                       key={task.id}
                       type="button"
                       onClick={() => onToggleTask?.(task)}
-                      className="w-full text-left bg-[#FAF8F4] hover:border-[#0F4C4C]/40 border border-[#14171A]/[0.08] rounded-xl p-3.5 flex items-start justify-between gap-3 text-xs transition-colors cursor-pointer"
+                      className="w-full text-left bg-mist hover:border-brand/40 border border-line rounded-xl p-3.5 flex items-start justify-between gap-3 text-xs transition-colors cursor-pointer"
                     >
                       <div className="flex items-start gap-3">
                         <span
                           className={`w-4 h-4 rounded flex items-center justify-center shrink-0 mt-0.5 border ${
                             done
-                              ? 'bg-[#157F56] border-[#157F56] text-white'
-                              : 'border-[#14171A]/30 bg-white'
+                              ? 'bg-confirmed border-confirmed text-white'
+                              : 'border-ink/30 bg-white'
                           }`}
                         >
                           {done && <CheckCircle className="w-3 h-3" />}
@@ -2583,15 +2583,15 @@ export default function CrmProfileHub({
                         <div>
                           <span
                             className={`font-medium block ${
-                              done ? 'line-through text-[#8A929A]' : 'text-[#14171A]'
+                              done ? 'line-through text-[#8A929A]' : 'text-ink'
                             }`}
                           >
                             {task.title}
                           </span>
-                          <span className="text-[11px] text-[#5E666E]">{task.details}</span>
+                          <span className="text-[11px] text-muted">{task.details}</span>
                         </div>
                       </div>
-                      <span className="text-[11px] font-mono text-[#5E666E] shrink-0">
+                      <span className="text-[11px] font-mono text-muted shrink-0">
                         {task.dueDate}
                       </span>
                     </button>
@@ -2601,14 +2601,14 @@ export default function CrmProfileHub({
             </div>
 
             {/* Travel & Residence Document Wallet */}
-            <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-2xl space-y-5 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
-              <div className="flex justify-between items-start border-b border-[#14171A]/[0.06] pb-3">
+            <div className="bg-white border border-line p-6 rounded-2xl space-y-5 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
+              <div className="flex justify-between items-start border-b border-ink/[0.06] pb-3">
                 <div>
-                  <h4 className="text-subhead text-[#14171A] flex items-center gap-2">
-                    <User className="w-4 h-4 text-[#0F4C4C]" />
+                  <h4 className="text-subhead text-ink flex items-center gap-2">
+                    <User className="w-4 h-4 text-brand" />
                     <span>{t('Документы для поездки и ВНЖ', 'Travel & Residence Document Wallet')}</span>
                   </h4>
-                  <p className="text-xs text-[#5E666E] mt-0.5">
+                  <p className="text-xs text-muted mt-0.5">
                     {t(
                       'Здесь можно хранить документы для заселения и подачи уведомления о проживании по форме TM30.',
                       'Keep your passport, visa copy, lease, or proof of funds ready for TM30 registration and property handovers.'
@@ -2621,25 +2621,25 @@ export default function CrmProfileHub({
                 {profile.kycDocuments?.map((doc) => (
                   <div
                     key={doc.id}
-                    className="bg-[#FAF8F4] p-3.5 rounded-xl border border-[#14171A]/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                    className="bg-mist p-3.5 rounded-xl border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                   >
                     <div className="flex items-center gap-3">
-                      <FileText className="w-4 h-4 text-[#0F4C4C] shrink-0" />
+                      <FileText className="w-4 h-4 text-brand shrink-0" />
                       <div>
-                        <span className="font-semibold text-[#14171A] block">
+                        <span className="font-semibold text-ink block">
                           {doc.type === 'passport' && t('Копия загранпаспорта', 'International Passport Copy')}
                           {doc.type === 'proof_of_funds' && t('Выписка о средствах', 'Proof of Funds / Bank Letter')}
                           {doc.type === 'contract' && t('Договор аренды или купли-продажи', 'Lease or Purchase Agreement')}
                           {!['passport', 'proof_of_funds', 'contract'].includes(doc.type) &&
                             `${t('Документ', 'Document')}: ${doc.type.replace('_', ' ')}`}
                         </span>
-                        <span className="text-[11px] text-[#5E666E] font-mono block mt-0.5">
+                        <span className="text-[11px] text-muted font-mono block mt-0.5">
                           {doc.status === 'verified' && `${t('Проверен', 'Verified')} · ${doc.name} · ${doc.uploadedAt}`}
                           {doc.status === 'uploaded' && `${t('Загружен', 'Submitted')} · ${doc.name} (${doc.fileSize || 'PDF'})`}
                           {doc.status === 'missing' && (doc.notes ? doc.notes : t('Нужен для быстрого заселения и визы', 'Needed for faster check-in & visa filing'))}
                         </span>
                         {doc.notes && doc.status !== 'missing' && (
-                          <span className="text-[11px] text-[#5E666E] block mt-0.5 italic">{doc.notes}</span>
+                          <span className="text-[11px] text-muted block mt-0.5 italic">{doc.notes}</span>
                         )}
                       </div>
                     </div>
@@ -2650,21 +2650,21 @@ export default function CrmProfileHub({
                           href={doc.downloadUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-[#0F4C4C] font-semibold hover:underline"
+                          className="text-brand font-semibold hover:underline"
                         >
                           {t('Открыть файл', 'Open file')}
                         </a>
                       )}
                       {doc.status === 'missing' && (
-                        <span className={doc.notes ? 'text-[#C53030] font-semibold' : 'text-[#5E666E]'}>
+                        <span className={doc.notes ? 'text-[#C53030] font-semibold' : 'text-muted'}>
                           {doc.notes ? t('Требует обновления', 'Needs Revision') : t('Не загружен', 'Optional / Pending')}
                         </span>
                       )}
                       {doc.status === 'uploaded' && (
-                        <span className="text-[#A57A22] font-semibold">{t('На проверке', 'In Review')}</span>
+                        <span className="text-ochre font-semibold">{t('На проверке', 'In Review')}</span>
                       )}
                       {doc.status === 'verified' && (
-                        <span className="text-[#157F56] font-semibold inline-flex items-center gap-1">
+                        <span className="text-confirmed font-semibold inline-flex items-center gap-1">
                           <CheckCircle className="w-3.5 h-3.5" /> {t('Готов', 'Ready')}
                         </span>
                       )}
@@ -2674,7 +2674,7 @@ export default function CrmProfileHub({
                           type="button"
                           disabled={approvingDocId === doc.id}
                           onClick={() => handleApproveDocument(doc.id)}
-                          className="px-2.5 py-1 bg-[#157F56] hover:bg-[#116847] text-white font-semibold text-xs rounded-lg cursor-pointer"
+                          className="px-2.5 py-1 bg-confirmed hover:bg-[#116847] text-white font-semibold text-xs rounded-lg cursor-pointer"
                         >
                           {approvingDocId === doc.id ? t('Проверяем…', 'Verifying...') : t('Подтвердить', 'Verify')}
                         </button>
@@ -2686,19 +2686,19 @@ export default function CrmProfileHub({
 
               <form
                 onSubmit={handleUploadDocument}
-                className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4 text-xs space-y-3"
+                className="bg-mist border border-line rounded-xl p-4 text-xs space-y-3"
               >
-                <span className="font-semibold text-[#14171A] block">
+                <span className="font-semibold text-ink block">
                   {t('Добавить документ', 'Upload KYC / Residence Document')}
                 </span>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[#5E666E] block mb-1">{t('Тип документа', 'Document Type')}</label>
+                    <label className="text-muted block mb-1">{t('Тип документа', 'Document Type')}</label>
                     <select
                       value={uploadDocType}
                       onChange={(e) => setUploadDocType(e.target.value)}
-                      className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.14] p-2 text-xs focus:border-[#0F4C4C] outline-none rounded-lg"
+                      className="w-full bg-white text-ink border border-ink/[0.14] p-2 text-xs focus:border-brand outline-none rounded-lg"
                     >
                       <option value="passport">{t('Загранпаспорт', 'Passport Copy')}</option>
                       <option value="visa_copy">{t('Виза / штамп въезда', 'Visa / Entry Stamp Copy')}</option>
@@ -2708,7 +2708,7 @@ export default function CrmProfileHub({
                   </div>
 
                   <div>
-                    <label className="text-[#5E666E] block mb-1">{t('Выбрать файл (PDF, JPG, PNG)', 'Select File (PDF, JPG, PNG)')}</label>
+                    <label className="text-muted block mb-1">{t('Выбрать файл (PDF, JPG, PNG)', 'Select File (PDF, JPG, PNG)')}</label>
                     <input
                       type="file"
                       accept=".pdf,.jpg,.jpeg,.png"
@@ -2725,47 +2725,47 @@ export default function CrmProfileHub({
                         setUploadFileName(file.name);
                         setUploadFileSize(formatSize(file.size));
                       }}
-                      className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.14] p-1.5 text-xs rounded-lg file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-[#0F4C4C]/10 file:text-[#0F4C4C] file:font-semibold"
+                      className="w-full bg-white text-ink border border-ink/[0.14] p-1.5 text-xs rounded-lg file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-brand/10 file:text-brand file:font-semibold"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[#5E666E] block mb-1">{t('Название файла', 'File Name')}</label>
+                    <label className="text-muted block mb-1">{t('Название файла', 'File Name')}</label>
                     <input
                       type="text"
                       placeholder={t('напр. Passport_2026.pdf', 'e.g. Passport_2026.pdf')}
                       value={uploadFileName}
                       onChange={(e) => setUploadFileName(e.target.value)}
-                      className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.14] p-2 text-xs focus:border-[#0F4C4C] outline-none rounded-lg font-mono"
+                      className="w-full bg-white text-ink border border-ink/[0.14] p-2 text-xs focus:border-brand outline-none rounded-lg font-mono"
                     />
                   </div>
                   <div>
-                    <label className="text-[#5E666E] block mb-1">{t('Комментарий (по желанию)', 'Note / Expiry Date (optional)')}</label>
+                    <label className="text-muted block mb-1">{t('Комментарий (по желанию)', 'Note / Expiry Date (optional)')}</label>
                     <input
                       type="text"
                       placeholder={t('Напр. действителен до 2032', 'e.g. Valid until 2032')}
                       value={uploadDocNotes}
                       onChange={(e) => setUploadDocNotes(e.target.value)}
-                      className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.14] p-2 text-xs focus:border-[#0F4C4C] outline-none rounded-lg"
+                      className="w-full bg-white text-ink border border-ink/[0.14] p-2 text-xs focus:border-brand outline-none rounded-lg"
                     />
                   </div>
                 </div>
 
                 {docFeedback && (
-                  <p className="text-[#157F56] font-medium text-xs">{docFeedback}</p>
+                  <p className="text-confirmed font-medium text-xs">{docFeedback}</p>
                 )}
                 {uploadError && <p className="text-[#B4442C] font-medium text-xs">{uploadError}</p>}
 
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-[#5E666E] font-mono tabular-nums">
+                  <span className="text-[11px] text-muted font-mono tabular-nums">
                     {uploadFileName ? `${uploadFileName} · ${uploadFileSize}` : ''}
                   </span>
                   <button
                     type="submit"
                     disabled={isUploading || !uploadFile}
-                    className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white text-xs font-semibold rounded-xl inline-flex items-center gap-2 cursor-pointer disabled:opacity-40 transition-colors"
+                    className="px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl inline-flex items-center gap-2 cursor-pointer disabled:opacity-40 transition-colors"
                   >
                     <UploadCloud className="w-3.5 h-3.5" />
                     <span>{isUploading

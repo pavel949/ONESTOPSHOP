@@ -265,18 +265,18 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
     <div
       className={`rounded-xl border p-3.5 space-y-3 text-xs ${
         isDark
-          ? 'bg-[#FAF8F4] border-[#14171A]/[0.1] text-[#14171A]'
-          : 'bg-[#FAF8F4] border-[#14171A]/[0.1] text-[#14171A]'
+          ? 'bg-mist border-ink/[0.1] text-ink'
+          : 'bg-mist border-ink/[0.1] text-ink'
       }`}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="font-semibold flex items-center gap-1.5">
-          <ShieldCheck className={`w-4 h-4 ${isDark ? 'text-[#157F56]' : 'text-[#157F56]'}`} />
+          <ShieldCheck className={`w-4 h-4 ${isDark ? 'text-confirmed' : 'text-confirmed'}`} />
           <span>{t('Способ оплаты', 'Payment method')}</span>
         </span>
         <span
           className={`font-mono font-bold tabular-nums ${
-            isDark ? 'text-[#0F4C4C]' : 'text-[#0F4C4C]'
+            isDark ? 'text-brand' : 'text-brand'
           }`}
         >
           {validPrice ? `${netUsd} USD` : t('Не удалось узнать цену', 'Price unavailable')}
@@ -298,11 +298,11 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
               className={`p-2 rounded-lg border text-left transition-all cursor-pointer ${
                 active
                   ? isDark
-                    ? 'border-[#0F4C4C] bg-[#0F4C4C]/15 text-[#14171A]'
-                    : 'border-[#0F4C4C] bg-[#0F4C4C] text-white'
+                    ? 'border-brand bg-brand/15 text-ink'
+                    : 'border-brand bg-brand text-white'
                   : isDark
-                    ? 'border-[#14171A]/[0.08] bg-white text-[#424950] hover:border-[#14171A]/25'
-                    : 'border-[#14171A]/[0.12] bg-white text-[#14171A] hover:border-[#0F4C4C]/40'
+                    ? 'border-line bg-white text-[#424950] hover:border-ink/25'
+                    : 'border-line bg-white text-ink hover:border-brand/40'
               }`}
             >
               <div className="flex items-center gap-1.5 font-semibold">
@@ -313,11 +313,11 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
                 className={`text-[10px] block mt-0.5 ${
                   active
                     ? isDark
-                      ? 'text-[#0F4C4C]'
+                      ? 'text-brand'
                       : 'text-white/80'
                     : isDark
-                      ? 'text-[#5E666E]'
-                      : 'text-[#5E666E]'
+                      ? 'text-muted'
+                      : 'text-muted'
                 }`}
               >
                 {rail.sub}
@@ -348,7 +348,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
             <div className="relative flex-1">
               <Tag
                 className={`w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 ${
-                  isDark ? 'text-[#5E666E]' : 'text-[#8A929A]'
+                  isDark ? 'text-muted' : 'text-[#8A929A]'
                 }`}
               />
               <input
@@ -358,8 +358,8 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
                 placeholder={t('Промокод', 'Promo code')}
                 className={`w-full pl-8 pr-2.5 py-1.5 rounded-lg border font-mono text-xs outline-none ${
                   isDark
-                    ? 'bg-white border-[#14171A]/[0.12] text-[#14171A] focus:border-[#0F4C4C]'
-                    : 'bg-white border-[#14171A]/[0.14] text-[#14171A] focus:border-[#0F4C4C]'
+                    ? 'bg-white border-line text-ink focus:border-brand'
+                    : 'bg-white border-ink/[0.14] text-ink focus:border-brand'
                 }`}
               />
             </div>
@@ -373,8 +373,8 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
                 }}
                 className={`px-2.5 py-1.5 rounded-lg border text-xs inline-flex items-center gap-1 cursor-pointer ${
                   isDark
-                    ? 'border-[#14171A]/[0.15] text-[#5E666E] hover:text-white'
-                    : 'border-[#14171A]/[0.14] text-[#5E666E] hover:text-[#14171A]'
+                    ? 'border-ink/[0.15] text-muted hover:text-white'
+                    : 'border-ink/[0.14] text-muted hover:text-ink'
                 }`}
               >
                 <X className="w-3 h-3" />
@@ -386,8 +386,8 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
                 onClick={handleApplyPromo}
                 className={`px-3 py-1.5 rounded-lg font-semibold text-xs cursor-pointer whitespace-nowrap ${
                   isDark
-                    ? 'bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#0F4C4C]'
-                    : 'bg-white hover:bg-[#F2EFE9] border border-[#14171A]/[0.14] text-[#0F4C4C]'
+                    ? 'bg-wash hover:bg-[#E9E4DA] text-brand'
+                    : 'bg-white hover:bg-wash border border-ink/[0.14] text-brand'
                 }`}
               >
                 {t('Применить', 'Apply')}
@@ -395,7 +395,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
             )}
           </div>
           {bundleNetUsd == null && appliedPct > 0 && (
-            <div className="flex justify-between text-[11px] font-medium text-[#157F56]">
+            <div className="flex justify-between text-[11px] font-medium text-confirmed">
               <span>
                 {t(`Промокод ${promoCode} (-${appliedPct}%)`, `Promo ${promoCode} (-${appliedPct}%)`)}
               </span>
@@ -406,7 +406,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
         </div>
       )}
 
-      <p className={`text-[11px] leading-relaxed ${isDark ? 'text-[#5E666E]' : 'text-[#5E666E]'}`}>
+      <p className={`text-[11px] leading-relaxed ${isDark ? 'text-muted' : 'text-muted'}`}>
         {selected && (paymentMethod === 'manager_invoice'
           ? t('Когда счёт будет готов, согласуйте с менеджером оплату в кассе платформы. Касса принимает оплату в USD. Дождитесь подтверждения заявки.',
               'Once invoiced, arrange payment in USD at the platform cashier with a manager. Your request requires confirmation.')

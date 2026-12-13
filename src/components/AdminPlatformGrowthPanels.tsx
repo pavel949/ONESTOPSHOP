@@ -234,11 +234,11 @@ export default function AdminPlatformGrowthPanels({
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h3 className="text-card text-[#14171A] flex items-center gap-2">
-              <Users className="w-4 h-4 text-[#0F4C4C]" />
+            <h3 className="text-card text-ink flex items-center gap-2">
+              <Users className="w-4 h-4 text-brand" />
               <span>{t('Партнёры и заявки на сотрудничество', 'Partner CRM & Tiered Approvals')}</span>
             </h3>
-            <p className="text-xs text-[#5E666E] mt-0.5">
+            <p className="text-xs text-muted mt-0.5">
               {t(
                 'Проверяйте заявки собственников и управляющих. Для каждого партнёра можно указать уровень проверки и ставку комиссии.',
                 'Approve property owners and local operators, assign verification tiers, and set custom partner commission overrides.'
@@ -246,7 +246,7 @@ export default function AdminPlatformGrowthPanels({
             </p>
           </div>
 
-          <div className="inline-flex flex-wrap items-center gap-1 bg-[#FAF8F4] p-1 rounded-lg border border-[#14171A]/[0.08] text-xs">
+          <div className="inline-flex flex-wrap items-center gap-1 bg-mist p-1 rounded-lg border border-line text-xs">
             {(['all', 'pending', 'approved', 'rejected'] as const).map((st) => (
               <button
                 key={st}
@@ -254,8 +254,8 @@ export default function AdminPlatformGrowthPanels({
                 onClick={() => setPartnerFilter(st)}
                 className={`px-3 py-1 rounded-md capitalize transition-colors cursor-pointer ${
                   partnerFilter === st
-                    ? 'bg-[#F2EFE9] text-[#0F4C4C] font-medium'
-                    : 'text-[#5E666E] hover:text-[#14171A]'
+                    ? 'bg-wash text-brand font-medium'
+                    : 'text-muted hover:text-ink'
                 }`}
               >
                 {st}
@@ -264,18 +264,18 @@ export default function AdminPlatformGrowthPanels({
           </div>
         </div>
 
-        <label className="block text-sm text-[#14171A]">
+        <label className="block text-sm text-ink">
           {t('Поиск по компании, контакту, телефону, почте или ID', 'Search company, contact, phone, email or ID')}
           <input type="search" value={partnerSearch} onChange={e => setPartnerSearch(e.target.value)}
             className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2" />
         </label>
         {partnerError && <p role="alert">{partnerError}</p>}
         {filteredPartners.length === 0 ? (
-          <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-10 text-center space-y-2">
-            <p className="text-sm font-medium text-[#14171A]">
+          <div className="bg-mist border border-line rounded-xl p-10 text-center space-y-2">
+            <p className="text-sm font-medium text-ink">
               {t('Нет заявок по выбранным условиям', 'No matching applications')}
             </p>
-            <p className="text-xs text-[#5E666E]">
+            <p className="text-xs text-muted">
               {t(
                 'Здесь появятся заявки из раздела «Стать партнёром».',
                 'Incoming owners and service providers submit through the public Become a Partner portal.'
@@ -300,32 +300,32 @@ export default function AdminPlatformGrowthPanels({
               return (
                 <div
                   key={acc.id}
-                  className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-5 space-y-4"
+                  className="bg-mist border border-line rounded-xl p-5 space-y-4"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-display font-semibold text-base text-[#14171A]">
+                        <span className="font-display font-semibold text-base text-ink">
                           {acc.companyName}
                         </span>
-                        <span className="text-[#14171A]/25">·</span>
-                        <span className="text-xs font-mono text-[#0F4C4C] uppercase">
+                        <span className="text-ink/25">·</span>
+                        <span className="text-xs font-mono text-brand uppercase">
                           {enumLabel(acc.track, t)}
                         </span>
-                        <span className="text-[#14171A]/25">·</span>
+                        <span className="text-ink/25">·</span>
                         <span
                           className={`text-xs font-mono font-semibold uppercase ${
                             acc.status === 'approved'
-                              ? 'text-[#157F56]'
+                              ? 'text-confirmed'
                               : acc.status === 'pending'
-                                ? 'text-[#A57A22]'
+                                ? 'text-ochre'
                                 : 'text-[#C53030]'
                           }`}
                         >
                           {enumLabel(acc.status, t)}
                         </span>
                       </div>
-                      <div className="text-xs text-[#5E666E]">
+                      <div className="text-xs text-muted">
                         {acc.contactName} · {acc.email} · {acc.phone} · {acc.destinationId} (
                         {acc.districtsServed.join(', ') || t('район не указан','district unspecified')}) · {acc.unitOrServiceCount}{' '}
                         {t('позиций', 'listings')}
@@ -336,20 +336,20 @@ export default function AdminPlatformGrowthPanels({
                       href={`https://wa.me/${phone.replace(/^\+/, '')}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-3 py-1.5 rounded-md border border-emerald-500/30 text-[#157F56] hover:bg-emerald-500/10 text-xs inline-flex items-center gap-1.5"
+                      className="px-3 py-1.5 rounded-md border border-emerald-500/30 text-confirmed hover:bg-emerald-500/10 text-xs inline-flex items-center gap-1.5"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>WhatsApp</span>
                     </a>}
                   </div>
 
-                  <p className="text-xs text-[#424950] bg-white border border-[#14171A]/[0.06] rounded-lg p-3 leading-relaxed">
+                  <p className="text-xs text-[#424950] bg-white border border-ink/[0.06] rounded-lg p-3 leading-relaxed">
                     {acc.portfolioSummary}
                   </p>
 
                   <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs items-end">
                     <label className="space-y-1">
-                      <span className="text-[#5E666E] block">
+                      <span className="text-muted block">
                         {t('Уровень верификации', 'Verification Tier')}
                       </span>
                       <select
@@ -363,7 +363,7 @@ export default function AdminPlatformGrowthPanels({
                             },
                           })
                         }
-                        className="w-full bg-white border border-[#14171A]/[0.1] rounded-md px-2.5 py-2 text-[#14171A]"
+                        className="w-full bg-white border border-ink/[0.1] rounded-md px-2.5 py-2 text-ink"
                       >
                         <option value="pending_review">{t('На проверке', 'Pending Review')}</option>
                         <option value="verified_partner">{t('Проверенный партнёр', 'Verified Partner')}</option>
@@ -372,7 +372,7 @@ export default function AdminPlatformGrowthPanels({
                     </label>
 
                     <label className="space-y-1">
-                      <span className="text-[#5E666E] block">
+                      <span className="text-muted block">
                         {t('Инд. комиссия % (пусто = дефолт)', 'Custom Commission % (blank = default)')}
                       </span>
                       <input
@@ -388,12 +388,12 @@ export default function AdminPlatformGrowthPanels({
                             [acc.id]: { ...draft, commissionOverridePct: e.target.value },
                           })
                         }
-                        className="w-full bg-white border border-[#14171A]/[0.1] rounded-md px-2.5 py-2 font-mono tabular-nums text-[#0F4C4C]"
+                        className="w-full bg-white border border-ink/[0.1] rounded-md px-2.5 py-2 font-mono tabular-nums text-brand"
                       />
                     </label>
 
                     <label className="space-y-1">
-                      <span className="text-[#5E666E] block">{t('Заметка админа', 'Admin Notes')}</span>
+                      <span className="text-muted block">{t('Заметка админа', 'Admin Notes')}</span>
                       <input
                         type="text"
                         placeholder={t('Условия договора...', 'Contract terms...')}
@@ -404,15 +404,15 @@ export default function AdminPlatformGrowthPanels({
                             [acc.id]: { ...draft, adminNotes: e.target.value },
                           })
                         }
-                        className="w-full bg-white border border-[#14171A]/[0.1] rounded-md px-2.5 py-2 text-[#14171A]"
+                        className="w-full bg-white border border-ink/[0.1] rounded-md px-2.5 py-2 text-ink"
                       />
                     </label>
 
                     <div className="space-y-1 sm:col-span-2">
-                      <span className="text-[#5E666E] block">
+                      <span className="text-muted block">
                         {t('После сохранения выбранные предложения перейдут партнёру. Его условия начнут действовать только для новых заказов.', 'Link to agreement. Saving transfers selected listings to this partner and applies their terms to future orders.')}
                       </span>
-                      <div className="max-h-36 overflow-y-auto rounded-md border border-[#14171A]/[0.1] divide-y divide-[#14171A]/[0.06]">
+                      <div className="max-h-36 overflow-y-auto rounded-md border border-ink/[0.1] divide-y divide-[#14171A]/[0.06]">
                         {listingsForTrack(acc).map((item) => {
                           const owned = item.ownerId === acc.userId && item.partnerId === acc.id;
                           const picked = (assignByPartner[acc.id] || []).includes(item.key);
@@ -446,7 +446,7 @@ export default function AdminPlatformGrowthPanels({
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleSavePartnerDecision(acc, 'approved')}
-                        className="flex-1 px-3 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] disabled:opacity-50 text-white font-semibold rounded-md cursor-pointer"
+                        className="flex-1 px-3 py-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-semibold rounded-md cursor-pointer"
                       >
                         {acc.status === 'approved'
                           ? t('Сохранить', 'Save Terms')
@@ -478,11 +478,11 @@ export default function AdminPlatformGrowthPanels({
     return (
       <div className="space-y-6">
         <div>
-          <h3 className="text-card text-[#14171A] flex items-center gap-2">
-            <Megaphone className="w-4 h-4 text-[#0F4C4C]" />
+          <h3 className="text-card text-ink flex items-center gap-2">
+            <Megaphone className="w-4 h-4 text-brand" />
             <span>{t('Акции и оформление каталога', 'Admin Promo & Merchandising Manager')}</span>
           </h3>
-          <p className="text-xs text-[#5E666E] mt-0.5">
+          <p className="text-xs text-muted mt-0.5">
             {t(
               'Разместите баннер на главной, закрепите предложения в начале списка или добавьте скидку в нужном разделе.',
               'Launch Hero Spotlights, pin Featured listings to the top of grids, and attach time-bounded Promotional Deals across destinations.'
@@ -494,22 +494,22 @@ export default function AdminPlatformGrowthPanels({
         {/* Create Campaign Form */}
         <form
           onSubmit={handleCreatePromo}
-          className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-5 space-y-4 text-xs"
+          className="bg-mist border border-line rounded-xl p-5 space-y-4 text-xs"
         >
-          <div className="flex items-center gap-2 font-display font-semibold text-sm text-[#0F4C4C]">
+          <div className="flex items-center gap-2 font-display font-semibold text-sm text-brand">
             <Sparkles className="w-4 h-4" />
             <span>{t('Создать акцию', 'Launch New Promotion Campaign')}</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             <label className="space-y-1">
-              <span className="text-[#5E666E] block">{t('Формат размещения', 'Placement Surface')}</span>
+              <span className="text-muted block">{t('Формат размещения', 'Placement Surface')}</span>
               <select
                 value={promoDraft.placement}
                 onChange={(e) =>
                   setPromoDraft({ ...promoDraft, placement: e.target.value as PromoPlacement })
                 }
-                className="w-full bg-white border border-[#14171A]/[0.1] rounded-md px-2.5 py-2 text-[#14171A]"
+                className="w-full bg-white border border-ink/[0.1] rounded-md px-2.5 py-2 text-ink"
               >
                 <option value="hero_spotlight">{t('Баннер на главной', 'Hero Spotlight Banner')}</option>
                 <option value="featured_pin">{t('Закреплённый бейдж', 'Featured Pinned Badge')}</option>
@@ -518,11 +518,11 @@ export default function AdminPlatformGrowthPanels({
             </label>
 
             <label className="space-y-1">
-              <span className="text-[#5E666E] block">{t('Локация', 'Destination')}</span>
+              <span className="text-muted block">{t('Локация', 'Destination')}</span>
               <select
                 value={promoDraft.destinationId}
                 onChange={(e) => setPromoDraft({ ...promoDraft, destinationId: e.target.value })}
-                className="w-full bg-white border border-[#14171A]/[0.1] rounded-md px-2.5 py-2 text-[#14171A]"
+                className="w-full bg-white border border-ink/[0.1] rounded-md px-2.5 py-2 text-ink"
               >
                 <option value="all">{t('Все локации', 'All Destinations')}</option>
                 {destinations.map((d) => (
@@ -534,7 +534,7 @@ export default function AdminPlatformGrowthPanels({
             </label>
 
             <label className="space-y-1">
-              <span className="text-[#5E666E] block">{t('Тип объекта', 'Target Vertical')}</span>
+              <span className="text-muted block">{t('Тип объекта', 'Target Vertical')}</span>
               <select
                 value={promoDraft.targetType}
                 onChange={(e) =>
@@ -544,7 +544,7 @@ export default function AdminPlatformGrowthPanels({
                     targetId: 'all',
                   })
                 }
-                className="w-full bg-white border border-[#14171A]/[0.1] rounded-md px-2.5 py-2 text-[#14171A]"
+                className="w-full bg-white border border-ink/[0.1] rounded-md px-2.5 py-2 text-ink"
               >
                 <option value="property">{t('Объект / проект', 'Property / Project')}</option>
                 <option value="experience">{t('Впечатление / чартер', 'Experience / Charter')}</option>
@@ -554,11 +554,11 @@ export default function AdminPlatformGrowthPanels({
             </label>
 
             <label className="space-y-1">
-              <span className="text-[#5E666E] block">{t('Целевой листинг', 'Target Listing')}</span>
+              <span className="text-muted block">{t('Целевой листинг', 'Target Listing')}</span>
               <select
                 value={promoDraft.targetId}
                 onChange={(e) => setPromoDraft({ ...promoDraft, targetId: e.target.value })}
-                className="w-full bg-white border border-[#14171A]/[0.1] rounded-md px-2.5 py-2 text-[#14171A]"
+                className="w-full bg-white border border-ink/[0.1] rounded-md px-2.5 py-2 text-ink"
               >
                 <option value="all">{t('Любой / Категория целиком', 'General / Category-Wide')}</option>
                 {targetOptions.map((opt) => (
@@ -572,7 +572,7 @@ export default function AdminPlatformGrowthPanels({
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <label className="space-y-1 md:col-span-2">
-              <span className="text-[#5E666E] block">{t('Заголовок оффера *', 'Campaign Headline *')}</span>
+              <span className="text-muted block">{t('Заголовок оффера *', 'Campaign Headline *')}</span>
               <input
                 type="text"
                 required
@@ -582,35 +582,35 @@ export default function AdminPlatformGrowthPanels({
                 )}
                 value={promoDraft.title}
                 onChange={(e) => setPromoDraft({ ...promoDraft, title: e.target.value })}
-                className="w-full bg-white border border-[#14171A]/[0.1] rounded-md px-3 py-2 text-[#14171A]"
+                className="w-full bg-white border border-ink/[0.1] rounded-md px-3 py-2 text-ink"
               />
             </label>
 
             <label className="space-y-1">
-              <span className="text-[#5E666E] block">{t('Текст бейджа', 'Editorial Tag')}</span>
+              <span className="text-muted block">{t('Текст бейджа', 'Editorial Tag')}</span>
               <input
                 type="text"
                 value={promoDraft.badgeLabel}
                 onChange={(e) => setPromoDraft({ ...promoDraft, badgeLabel: e.target.value })}
-                className="w-full bg-white border border-[#14171A]/[0.1] rounded-md px-3 py-2 text-[#0F4C4C] font-mono"
+                className="w-full bg-white border border-ink/[0.1] rounded-md px-3 py-2 text-brand font-mono"
               />
             </label>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
             <label className="space-y-1">
-              <span className="text-[#5E666E] block">{t('Скидка %', 'Discount %')}</span>
+              <span className="text-muted block">{t('Скидка %', 'Discount %')}</span>
               <input
                 type="number"
                 min={0}
                 max={80}
                 value={promoDraft.discountPct}
                 onChange={(e) => setPromoDraft({ ...promoDraft, discountPct: Number(e.target.value) })}
-                className="w-full bg-white border border-[#14171A]/[0.1] rounded-md px-2.5 py-2 font-mono tabular-nums"
+                className="w-full bg-white border border-ink/[0.1] rounded-md px-2.5 py-2 font-mono tabular-nums"
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[#5E666E] block">{t('Промокод', 'Promo Code')}</span>
+              <span className="text-muted block">{t('Промокод', 'Promo Code')}</span>
               <input
                 type="text"
                 placeholder="PHUKET15"
@@ -618,31 +618,31 @@ export default function AdminPlatformGrowthPanels({
                 onChange={(e) =>
                   setPromoDraft({ ...promoDraft, promoCode: e.target.value.toUpperCase() })
                 }
-                className="w-full bg-white border border-[#14171A]/[0.1] rounded-md px-2.5 py-2 font-mono"
+                className="w-full bg-white border border-ink/[0.1] rounded-md px-2.5 py-2 font-mono"
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[#5E666E] block">{t('Старт', 'Start Date')}</span>
+              <span className="text-muted block">{t('Старт', 'Start Date')}</span>
               <input
                 type="date" required
                 value={promoDraft.startDate}
                 onChange={(e) => setPromoDraft({ ...promoDraft, startDate: e.target.value })}
-                className="w-full bg-white border border-[#14171A]/[0.1] rounded-md px-2.5 py-2 font-mono"
+                className="w-full bg-white border border-ink/[0.1] rounded-md px-2.5 py-2 font-mono"
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[#5E666E] block">{t('Финиш', 'End Date')}</span>
+              <span className="text-muted block">{t('Финиш', 'End Date')}</span>
               <input
                 type="date" required min={promoDraft.startDate}
                 value={promoDraft.endDate}
                 onChange={(e) => setPromoDraft({ ...promoDraft, endDate: e.target.value })}
-                className="w-full bg-white border border-[#14171A]/[0.1] rounded-md px-2.5 py-2 font-mono"
+                className="w-full bg-white border border-ink/[0.1] rounded-md px-2.5 py-2 font-mono"
               />
             </label>
             <button
               type="submit"
               disabled={savingPromo}
-              className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] disabled:opacity-50 text-white font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer h-[34px]"
+              className="px-4 py-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer h-[34px]"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{savingPromo ? '...' : t('Опубликовать', 'Publish Promo')}</span>
@@ -655,23 +655,23 @@ export default function AdminPlatformGrowthPanels({
           {promotions.map((promo) => (
             <div
               key={promo.id}
-              className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs"
+              className="bg-mist border border-line rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs"
             >
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[11px] uppercase text-[#0F4C4C] font-semibold">
+                  <span className="font-mono text-[11px] uppercase text-brand font-semibold">
                     {promo.placement.replace('_', ' ')}
                   </span>
-                  <span className="text-[#14171A]/25">·</span>
-                  <span className="font-medium text-sm text-[#14171A]">{promo.title}</span>
+                  <span className="text-ink/25">·</span>
+                  <span className="font-medium text-sm text-ink">{promo.title}</span>
                   {promo.discountPct ? (
                     <>
-                      <span className="text-[#14171A]/25">·</span>
-                      <span className="font-mono text-[#157F56]">-{promo.discountPct}%</span>
+                      <span className="text-ink/25">·</span>
+                      <span className="font-mono text-confirmed">-{promo.discountPct}%</span>
                     </>
                   ) : null}
                 </div>
-                <div className="text-[#5E666E]">
+                <div className="text-muted">
                   {promo.targetTitle} · {promo.destinationId} · {promo.startDate} → {promo.endDate}
                   {promo.promoCode ? ` · Code: ${promo.promoCode}` : ''}
                 </div>
@@ -683,8 +683,8 @@ export default function AdminPlatformGrowthPanels({
                   onClick={() => onUpsertPromotion({ ...promo, isActive: !promo.isActive })}
                   className={`px-3 py-1.5 rounded-md border inline-flex items-center gap-1.5 cursor-pointer ${
                     promo.isActive
-                      ? 'border-emerald-500/30 text-[#157F56] hover:bg-emerald-500/10'
-                      : 'border-[#14171A]/[0.12] text-[#5E666E] hover:text-[#14171A]'
+                      ? 'border-emerald-500/30 text-confirmed hover:bg-emerald-500/10'
+                      : 'border-line text-muted hover:text-ink'
                   }`}
                 >
                   <Power className="w-3.5 h-3.5" />
@@ -693,7 +693,7 @@ export default function AdminPlatformGrowthPanels({
                 <button
                   type="button"
                   onClick={() => onDeletePromotion(promo.id)}
-                  className="p-1.5 rounded-md border border-[#14171A]/[0.1] text-[#5E666E] hover:text-[#C53030] cursor-pointer"
+                  className="p-1.5 rounded-md border border-ink/[0.1] text-muted hover:text-[#C53030] cursor-pointer"
                   aria-label={t('Удалить акцию', 'Delete promotion')}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -730,8 +730,8 @@ export default function AdminPlatformGrowthPanels({
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-card text-[#14171A] flex items-center gap-2">
-          <Wallet className="w-4 h-4 text-[#0F4C4C]" />
+        <h3 className="text-card text-ink flex items-center gap-2">
+          <Wallet className="w-4 h-4 text-brand" />
           <span>
             {t(
               'Комиссии и сроки подтверждения брони',
@@ -739,7 +739,7 @@ export default function AdminPlatformGrowthPanels({
             )}
           </span>
         </h3>
-        <p className="text-xs text-[#5E666E] mt-0.5">
+        <p className="text-xs text-muted mt-0.5">
           {t(
             'Сверьте комиссии по разделам и партнёрам. Проверьте, по каким заявкам гости ещё ждут ответа.',
             'Real-time commission splits across rentals, sales, services & experiences plus partner-calendar SLA confirmation queue.'
@@ -767,36 +767,36 @@ export default function AdminPlatformGrowthPanels({
       </p>}
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4">
-          <span className="text-[11px] text-[#5E666E] block">{t('Оплачено', 'Paid volume')}</span>
-          <span className="font-mono font-bold text-xl text-[#14171A] tabular-nums mt-1 block">
+        <div className="bg-mist border border-line rounded-xl p-4">
+          <span className="text-[11px] text-muted block">{t('Оплачено', 'Paid volume')}</span>
+          <span className="font-mono font-bold text-xl text-ink tabular-nums mt-1 block">
             {invoiceUsd(grossVolume)}
           </span>
         <p className="text-xs text-[#495256]">
             {t('Ожидают оплаты', 'Unpaid')} {invoiceUsd(unpaid)} · {t('Удержано', 'Escrow')} {invoiceUsd(escrow)} · {t('Возвращено', 'Refunded')} {invoiceUsd(refunded)}
           </p>
           </div>
-        <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4">
-          <span className="text-[11px] text-[#5E666E] block">
+        <div className="bg-mist border border-line rounded-xl p-4">
+          <span className="text-[11px] text-muted block">
             {t('Комиссия платформы', 'Earned Platform Commission')}
           </span>
-          <span className="font-mono font-bold text-xl text-[#0F4C4C] tabular-nums mt-1 block">
+          <span className="font-mono font-bold text-xl text-brand tabular-nums mt-1 block">
             {invoiceUsd(totalCommission)}
           </span>
         </div>
-        <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4">
-          <span className="text-[11px] text-[#5E666E] block">
+        <div className="bg-mist border border-line rounded-xl p-4">
+          <span className="text-[11px] text-muted block">
             {t('Начислено партнёрам', 'Partner payables')}
           </span>
-          <span className="font-mono font-bold text-xl text-[#157F56] tabular-nums mt-1 block">
+          <span className="font-mono font-bold text-xl text-confirmed tabular-nums mt-1 block">
             {invoiceUsd(totalPartnerPayout)}
           </span>
         </div>
-        <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4">
-          <span className="text-[11px] text-[#5E666E] block">
+        <div className="bg-mist border border-line rounded-xl p-4">
+          <span className="text-[11px] text-muted block">
             {t('Эффективная ставка', 'Blended Take Rate')}
           </span>
-          <span className="font-mono font-bold text-xl text-[#14171A] tabular-nums mt-1 block">
+          <span className="font-mono font-bold text-xl text-ink tabular-nums mt-1 block">
             {effectiveTakeRate}%
           </span>
         </div>
@@ -804,15 +804,15 @@ export default function AdminPlatformGrowthPanels({
 
       {/* Hybrid Calendar SLA Confirmation Queue */}
       {pendingPartnerBookings.length > 0 && (
-        <div className="bg-[#FAF8F4] border border-[#0F4C4C]/25 rounded-xl p-5 space-y-3">
+        <div className="bg-mist border border-brand/25 rounded-xl p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm font-display font-semibold text-[#14171A]">
-              <Clock className="w-4 h-4 text-[#0F4C4C]" />
+            <div className="flex items-center gap-2 text-sm font-display font-semibold text-ink">
+              <Clock className="w-4 h-4 text-brand" />
               <span>
                 {t('Бронирования, которые нужно сверить с внешним календарём', 'Partner Calendar Confirmation Queue (SLA)')}
               </span>
             </div>
-            <span className="text-xs font-mono text-[#0F4C4C]">
+            <span className="text-xs font-mono text-brand">
               {pendingPartnerBookings.length} {t('бронирований', 'bookings')}
             </span>
           </div>
@@ -837,25 +837,25 @@ export default function AdminPlatformGrowthPanels({
                   className={`rounded-lg p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs border ${
                     isSlaEscalated
                       ? 'bg-rose-500/[0.07] border-rose-500/35'
-                      : 'bg-white border-[#14171A]/[0.06]'
+                      : 'bg-white border-ink/[0.06]'
                   }`}
                 >
                   <div className="space-y-0.5">
-                    <div className="font-medium text-[#14171A] flex flex-wrap items-center gap-2">
+                    <div className="font-medium text-ink flex flex-wrap items-center gap-2">
                       <span>{b.stayTitle}</span>
-                      <span className="font-mono text-[#0F4C4C]">{formatPrice(b.totalAmount)}</span>
+                      <span className="font-mono text-brand">{formatPrice(b.totalAmount)}</span>
                       {isSlaEscalated && (
                         <span className="text-[11px] font-semibold text-[#C53030]">
                           · {t(`Срок ответа истёк. Прошло ${ageHours} ч при сроке ${slaHours} ч`, `SLA Escalation (${ageHours}h > ${slaHours}h)`)}
                         </span>
                       )}
                     </div>
-                    <div className="text-[#5E666E]">
+                    <div className="text-muted">
                       {b.clientName} ({b.clientEmail}) · {t("Заезд","Check-in")} {b.checkInDate} ·{' '}
                       {b.calendarOwnership === 'partner_external'
                         ? `Partner Calendar (SLA ${slaHours}h)`
                         : 'Owned Calendar'}{' '}
-                      · Status: <span className="uppercase font-mono text-[#14171A]">{enumLabel(b.status, t)}</span>
+                      · Status: <span className="uppercase font-mono text-ink">{enumLabel(b.status, t)}</span>
                     </div>
                   </div>
 
@@ -870,7 +870,7 @@ export default function AdminPlatformGrowthPanels({
                         type="button"
                         disabled={busyId !== null}
                         onClick={() => reviewDates(b.id, 'available')}
-                        className="px-3 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-[#157F56] font-medium rounded-md inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                        className="px-3 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-confirmed font-medium rounded-md inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>{t('Подтвердить наличие', 'Confirm Availability')}</span>
@@ -893,19 +893,19 @@ export default function AdminPlatformGrowthPanels({
       )}
 
       {/* Invoice & Commission Breakdown Table */}
-      <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl overflow-hidden">
-        <div className="p-4 border-b border-[#14171A]/[0.06] flex items-center justify-between">
-          <span className="text-xs font-medium text-[#14171A]">
+      <div className="bg-mist border border-line rounded-xl overflow-hidden">
+        <div className="p-4 border-b border-ink/[0.06] flex items-center justify-between">
+          <span className="text-xs font-medium text-ink">
             {t('Детализация начисленных комиссий', 'Invoice & Commission Split Ledger')}
           </span>
-          <span className="text-[11px] font-mono text-[#5E666E]">
+          <span className="text-[11px] font-mono text-muted">
             {periodInvoices.length} {t('операций', 'records')}
           </span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-white text-[#5E666E] border-b border-[#14171A]/[0.06]">
+            <thead className="bg-white text-muted border-b border-ink/[0.06]">
               <tr>
                 <th className="py-2.5 px-4 font-medium">{t('Клиент / Ссылка', 'Client / Ref')}</th>
                 <th className="py-2.5 px-4 font-medium">{t('Раздел', 'Vertical')}</th>
@@ -919,7 +919,7 @@ export default function AdminPlatformGrowthPanels({
             <tbody className="divide-y divide-[#14171A]/[0.05]">
               {periodInvoices.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-[#5E666E]">
+                  <td colSpan={7} className="py-8 text-center text-muted">
                     {t('Счета появятся автоматически при бронировании жилья, услуг или чартеров.', 'Invoices appear automatically when guests book stays, services, or charters.')}
                   </td>
                 </tr>
@@ -929,34 +929,34 @@ export default function AdminPlatformGrowthPanels({
                     inv.appliedCommissionPct ??
                     (inv.amount > 0 ? Math.round((inv.platformCommission / inv.amount) * 1000) / 10 : 0);
                   return (
-                    <tr key={inv.id} className="hover:bg-[#14171A]/[0.02]">
+                    <tr key={inv.id} className="hover:bg-ink/[0.02]">
                       <td className="py-2.5 px-4">
-                        <div className="font-medium text-[#14171A]">{inv.clientName}</div>
-                        <div className="text-[11px] font-mono text-[#5E666E]">{inv[monthBasis]} · {inv.referenceId}</div>
+                        <div className="font-medium text-ink">{inv.clientName}</div>
+                        <div className="text-[11px] font-mono text-muted">{inv[monthBasis]} · {inv.referenceId}</div>
                       </td>
                       <td className="py-2.5 px-4 font-mono text-[#424950]">
                         {(inv.verticalKey || inv.billingType).replace(/_/g, ' ')}
                       </td>
-                      <td className="py-2.5 px-4 text-[#5E666E]">
+                      <td className="py-2.5 px-4 text-muted">
                         {(inv.commissionSource || 'vertical_default').replace(/_/g, ' ')} ({pct}%)
                       </td>
-                      <td className="py-2.5 px-4 text-right font-mono tabular-nums text-[#14171A]">
+                      <td className="py-2.5 px-4 text-right font-mono tabular-nums text-ink">
                         {invoiceUsd(inv.amount)}
                       </td>
-                      <td className="py-2.5 px-4 text-right font-mono tabular-nums font-semibold text-[#0F4C4C]">
+                      <td className="py-2.5 px-4 text-right font-mono tabular-nums font-semibold text-brand">
                         {inv.status === 'paid' ? invoiceUsd(inv.platformCommission) : '—'}
                       </td>
-                      <td className="py-2.5 px-4 text-right font-mono tabular-nums text-[#157F56]">
+                      <td className="py-2.5 px-4 text-right font-mono tabular-nums text-confirmed">
                         {inv.status === 'paid' ? invoiceUsd(inv.providerPayout) : '—'}
                       </td>
                       <td className="py-2.5 px-4 text-right font-mono uppercase text-[11px]">
                         <span
                           className={
                             inv.status === 'paid'
-                              ? 'text-[#157F56]'
+                              ? 'text-confirmed'
                               : inv.status === 'escrow'
-                                ? 'text-[#0F4C4C]'
-                                : 'text-[#5E666E]'
+                                ? 'text-brand'
+                                : 'text-muted'
                           }
                         >
                           {enumLabel(invoiceReportingStatus(inv), t)}
@@ -972,8 +972,8 @@ export default function AdminPlatformGrowthPanels({
       </div>
 
       {/* Guest Protection Policy Reminder */}
-      <div className="bg-white border border-[#14171A]/[0.08] rounded-xl p-4 flex items-start gap-3 text-xs text-[#5E666E]">
-        <ShieldCheck className="w-4 h-4 text-[#157F56] shrink-0 mt-0.5" />
+      <div className="bg-white border border-line rounded-xl p-4 flex items-start gap-3 text-xs text-muted">
+        <ShieldCheck className="w-4 h-4 text-confirmed shrink-0 mt-0.5" />
         <p className="leading-relaxed">
           {t(registries.commissions.escrowHoldPolicyRu, registries.commissions.escrowHoldPolicyEn)}
         </p>

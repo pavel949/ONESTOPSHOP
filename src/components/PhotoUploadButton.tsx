@@ -54,7 +54,7 @@ export default function PhotoUploadButton({ scope, onUploaded, remaining = 10, c
         type="button"
         disabled={progress !== null || remaining <= 0}
         onClick={() => input.current?.click()}
-        className={`inline-flex items-center gap-1.5 ${compact ? 'px-2.5 py-1.5 text-xs' : 'px-3.5 py-2 text-sm'} bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-lg cursor-pointer disabled:opacity-50`}
+        className={`inline-flex items-center gap-1.5 ${compact ? 'px-2.5 py-1.5 text-xs' : 'px-3.5 py-2 text-sm'} bg-brand hover:bg-brand-hover text-white font-semibold rounded-lg cursor-pointer disabled:opacity-50`}
       >
         <ImagePlus className="w-4 h-4" strokeWidth={1.75} />
         {progress ? `${t('Загрузка', 'Uploading')} ${progress}` : t('Загрузить фото', 'Upload photos')}

@@ -92,22 +92,22 @@ export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSection
   return (
     <section
       aria-label={t(`Жильё и местные правила · ${name}`, `${name} Local Living & Legal Guide`)}
-      className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-6 md:p-8 space-y-6 shadow-[0_2px_16px_rgba(20,23,26,0.04)]"
+      className="bg-white border border-line rounded-2xl p-6 md:p-8 space-y-6 shadow-[0_2px_16px_rgba(20,23,26,0.04)]"
     >
-      <div className="border-b border-[#14171A]/[0.08] pb-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="border-b border-line pb-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold text-[#0F4C4C]">
+          <p className="text-xs font-semibold text-brand">
             {name}, {country} ·{' '}
             {t('Коротко о главном', 'Local Living & Legal Reference')}
           </p>
-          <h2 className="text-section text-[#14171A] mt-1">
+          <h2 className="text-section text-ink mt-1">
             {t(
               'Жильё, визы и местные правила',
               `Essential Legal, Mobility & Living Facts for Foreigners in ${name}`
             )}
           </h2>
         </div>
-        <span className="text-xs text-[#5E666E] shrink-0">
+        <span className="text-xs text-muted shrink-0">
           {destination?.localizationKeys?.taxLabel || t('Местный налог', 'Local VAT')} ·{' '}
           {t('Дождитесь подтверждения брони', 'Bookings confirmed by our team')}
         </span>
@@ -117,12 +117,12 @@ export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSection
         {faqs.map((item, idx) => (
           <article
             key={idx}
-            className="bg-[#FAF8F4] border border-[#14171A]/[0.06] rounded-xl p-5 space-y-2"
+            className="bg-mist border border-ink/[0.06] rounded-xl p-5 space-y-2"
           >
-            <h3 className="text-subhead text-[#14171A]">
+            <h3 className="text-subhead text-ink">
               {item.q}
             </h3>
-            <p className="text-xs text-[#5E666E] leading-relaxed">{item.a}</p>
+            <p className="text-xs text-muted leading-relaxed">{item.a}</p>
           </article>
         ))}
       </div>

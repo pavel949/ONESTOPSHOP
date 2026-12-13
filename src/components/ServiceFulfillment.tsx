@@ -38,7 +38,7 @@ export default function ServiceFulfillment({
     invoice?.paymentMethod === 'manager_invoice' ||
     Boolean(invoice?.paymentReference?.startsWith('chk_'));
   const button =
-    'px-3.5 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white rounded-md text-xs font-semibold disabled:opacity-50';
+    'px-3.5 py-2 bg-brand hover:bg-brand-hover text-white rounded-md text-xs font-semibold disabled:opacity-50';
   if (invoice?.cancelledAt || ticket.status === 'cancelled' || invoice?.status === 'refunded')
     return <small>{t('Отменено', 'Cancelled')}</small>;
   if (invoice?.status === 'paid') return <small>{t('Начислено поставщику', 'Credited to supplier')}</small>;

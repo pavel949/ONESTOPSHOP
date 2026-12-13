@@ -26,7 +26,7 @@ export function MobileFilters({ activeCount, resultCount, onClear, quick, invent
 
       <div className={"flex items-center flex-wrap gap-1 text-xs "+(quick?"market-quick":"md:hidden")}>{quick}
         <button type="button" ref={trigger} aria-expanded={open} aria-controls={id}
-          className="min-h-11 inline-flex items-center gap-2 rounded-xl border px-2 text-[#0F4C4C] font-semibold"
+          className="min-h-11 inline-flex items-center gap-2 rounded-xl border px-2 text-brand font-semibold"
           onClick={() => setOpen(!open)}>
           <SlidersHorizontal size={16} aria-hidden />
           {t('Фильтры', 'Filters')}{activeCount > 0 && ` (${activeCount})`}
@@ -44,7 +44,7 @@ export function MobileFilters({ activeCount, resultCount, onClear, quick, invent
           if (event.key === 'Escape' && open && trigger.current?.offsetWidth) close();
         }}>
         {children}
-        <button type="button" className={"min-h-11 w-full rounded-xl bg-[#0F4C4C] text-white text-sm "+(quick?"":"md:hidden")} onClick={close}>
+        <button type="button" className={"min-h-11 w-full rounded-xl bg-brand text-white text-sm "+(quick?"":"md:hidden")} onClick={close}>
           {t('К результатам', 'View results')} ({resultCount})
         </button>
       </div>

@@ -40,7 +40,7 @@ export default function FederatedResults({ query, groups, totals, onOpenHit, onS
   if (query.trim().length < 2) return null;
   if (total === 0) {
     return (
-      <div className="mt-2 rounded-2xl bg-white border border-[#14171A]/[0.08] px-5 py-4 text-sm text-[#5E666E]">
+      <div className="mt-2 rounded-2xl bg-white border border-line px-5 py-4 text-sm text-muted">
         {t(
           `По запросу «${query}» ничего не нашли. Укажите другой район или название услуги. Если нужна помощь, напишите нам.`,
           `Nothing matches “${query}”. Try a district, a home type or a service — or ask the concierge.`
@@ -52,9 +52,9 @@ export default function FederatedResults({ query, groups, totals, onOpenHit, onS
   return (
     <div
       aria-live="polite"
-      className="mt-2 rounded-2xl bg-white border border-[#14171A]/[0.08] shadow-[0_8px_30px_rgba(20,23,26,0.08)] p-3 sm:p-4"
+      className="mt-2 rounded-2xl bg-white border border-line shadow-[0_8px_30px_rgba(20,23,26,0.08)] p-3 sm:p-4"
     >
-      <div className="text-eyebrow text-[#5E666E] px-1 mb-2">
+      <div className="text-eyebrow text-muted px-1 mb-2">
         {t(`Найдено: ${total}`, `Found across the platform: ${total}`)}
       </div>
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -62,17 +62,17 @@ export default function FederatedResults({ query, groups, totals, onOpenHit, onS
           const meta = GROUP_META[g];
           const Icon = meta.icon;
           return (
-            <section key={g} className="rounded-xl border border-[#14171A]/[0.06] bg-[#FAF8F4] p-2.5">
+            <section key={g} className="rounded-xl border border-ink/[0.06] bg-mist p-2.5">
               <header className="flex items-center justify-between px-1 pb-1.5">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#14171A]">
-                  <Icon className="w-3.5 h-3.5 text-[#0F4C4C]" strokeWidth={1.75} />
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
+                  <Icon className="w-3.5 h-3.5 text-brand" strokeWidth={1.75} />
                   {t(meta.ru, meta.en)}
                   <span className="text-[#8A929A] font-mono tabular-nums">{totals[g]}</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => onSeeAll(g)}
-                  className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#0F4C4C] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-brand hover:underline cursor-pointer"
                 >
                   {t('Все', 'See all')} <ArrowRight className="w-3 h-3" />
                 </button>
@@ -88,13 +88,13 @@ export default function FederatedResults({ query, groups, totals, onOpenHit, onS
                       {hit.group !== 'services' && hit.group !== 'situations' ? (
                         <img src={resolveListingImage(hit.image?.replace(/^local:\/\//, '') || hit.id, hit.subtitle.split(' · ')[0])} alt="" loading="lazy" className="w-10 h-10 rounded-md object-cover shrink-0" />
                       ) : (
-                        <span className="w-10 h-10 rounded-md bg-white border border-[#14171A]/[0.06] flex items-center justify-center shrink-0">
-                          <Icon className="w-4 h-4 text-[#0F4C4C]" strokeWidth={1.5} />
+                        <span className="w-10 h-10 rounded-md bg-white border border-ink/[0.06] flex items-center justify-center shrink-0">
+                          <Icon className="w-4 h-4 text-brand" strokeWidth={1.5} />
                         </span>
                       )}
                       <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-medium text-[#14171A] truncate">{hit.title}</span>
-                        <span className="block text-[11px] text-[#5E666E] truncate">
+                        <span className="block text-sm font-medium text-ink truncate">{hit.title}</span>
+                        <span className="block text-[11px] text-muted truncate">
                           {g === 'services'
                             ? enumLabel(hit.subtitle, t)
                             : hit.subtitle
@@ -104,7 +104,7 @@ export default function FederatedResults({ query, groups, totals, onOpenHit, onS
                         </span>
                       </span>
                       {hit.priceUsd ? (
-                        <span className="text-xs font-mono font-semibold text-[#14171A] tabular-nums whitespace-nowrap">
+                        <span className="text-xs font-mono font-semibold text-ink tabular-nums whitespace-nowrap">
                           {hit.priceUnit === 'item' ? t('от ', 'from ') : ''}
                           {formatPrice(hit.priceUsd)}
                           {hit.priceUnit ? UNIT[hit.priceUnit][lang === 'ru' ? 0 : 1] : ''}

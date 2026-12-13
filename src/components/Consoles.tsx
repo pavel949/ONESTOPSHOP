@@ -556,17 +556,17 @@ Internal statement only. Not a tax receipt or proof of transfer.
 
   if (!isAuthenticated) {
     return (
-      <div className="bg-white border border-[#14171A]/[0.08] shadow-[0_2px_14px_rgba(20,23,26,0.05)] rounded-2xl p-10 text-center space-y-4">
-        <div className="w-12 h-12 rounded-2xl bg-[#FAF8F4] border border-[#14171A]/[0.08] flex items-center justify-center mx-auto">
-          <Lock className="w-6 h-6 text-[#0F4C4C]" strokeWidth={1.75} />
+      <div className="bg-white border border-line shadow-[0_2px_14px_rgba(20,23,26,0.05)] rounded-2xl p-10 text-center space-y-4">
+        <div className="w-12 h-12 rounded-2xl bg-mist border border-line flex items-center justify-center mx-auto">
+          <Lock className="w-6 h-6 text-brand" strokeWidth={1.75} />
         </div>
-        <h2 className="text-section text-[#14171A]">
+        <h2 className="text-section text-ink">
           {t(
             'Войдите в кабинет партнёра',
             'Sign in to access Operations & Partner Consoles'
           )}
         </h2>
-        <p className="text-sm text-[#5E666E] max-w-lg mx-auto leading-relaxed">
+        <p className="text-sm text-muted max-w-lg mx-auto leading-relaxed">
           {t(
             'Подтвердите адрес электронной почты, чтобы работать с заявками и бронированиями. Доступ к расчётам и отчётам зависит от вашей роли.',
             'Work orders, incoming rental bookings, service payouts, client inquiries, and financial invoices are protected per verified account.'
@@ -575,7 +575,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
         <button
           type="button"
           onClick={onRequireAuth}
-          className="px-5 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer"
+          className="px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer"
         >
           {t('Войти через Google', 'Sign in with Google')}
         </button>
@@ -653,15 +653,15 @@ Internal statement only. Not a tax receipt or proof of transfer.
   const allSidebarItems = sidebarGroups.flatMap((g) => g.items);
 
   return (
-    <div className="bg-white text-[#14171A] rounded-3xl p-4 sm:p-6 border border-[#14171A]/[0.1] shadow-[0_12px_36px_rgba(20,23,26,0.08)]">
+    <div className="bg-white text-ink rounded-3xl p-4 sm:p-6 border border-ink/[0.1] shadow-[0_12px_36px_rgba(20,23,26,0.08)]">
       <div className="flex flex-col lg:flex-row gap-6 items-start">
         {/* LEFT VERTICAL SIDEBAR (Desktop) */}
-        <aside className="hidden lg:flex lg:w-64 shrink-0 flex-col bg-[#F5F2EC] border border-[#14171A]/[0.08] rounded-2xl p-4 space-y-5 sticky top-24">
-          <div className="pb-3.5 border-b border-[#14171A]/[0.08]">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#0F4C4C]">
+        <aside className="hidden lg:flex lg:w-64 shrink-0 flex-col bg-[#F5F2EC] border border-line rounded-2xl p-4 space-y-5 sticky top-24">
+          <div className="pb-3.5 border-b border-line">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-brand">
               {t('Операционная панель', 'Operations Console')}
             </p>
-            <p className="text-xs text-[#5E666E] mt-1">
+            <p className="text-xs text-muted mt-1">
               {destinationName} {isAdmin ? t('· Права администратора', '· Admin Access') : t('· Кабинет партнёра', '· Partner Desk')}
             </p>
           </div>
@@ -669,7 +669,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
           <nav className="space-y-5" aria-label={t('Навигация по операциям', 'Operations navigation')}>
             {sidebarGroups.map((group) => (
               <div key={group.title} className="space-y-1.5">
-                <p className="px-2.5 text-[10px] font-semibold uppercase tracking-wider text-[#5E666E]">
+                <p className="px-2.5 text-[10px] font-semibold uppercase tracking-wider text-muted">
                   {group.title}
                 </p>
                 <div className="space-y-0.5">
@@ -683,13 +683,13 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         onClick={() => setConsoleView(item.id)}
                         className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
                           active
-                            ? 'bg-[#14171A]/[0.09] text-[#14171A] font-semibold border border-[#14171A]/[0.08]'
-                            : 'text-[#5E666E] hover:text-[#14171A] hover:bg-[#14171A]/[0.04] border border-transparent'
+                            ? 'bg-ink/[0.09] text-ink font-semibold border border-line'
+                            : 'text-muted hover:text-ink hover:bg-ink/[0.04] border border-transparent'
                         }`}
                       >
                         <span className="inline-flex items-center gap-2.5 min-w-0">
                           <Icon
-                            className={`w-4 h-4 shrink-0 ${active ? 'text-[#0F4C4C]' : 'text-[#5E666E]'}`}
+                            className={`w-4 h-4 shrink-0 ${active ? 'text-brand' : 'text-muted'}`}
                             strokeWidth={1.7}
                           />
                           <span className="truncate">{item.label}</span>
@@ -698,8 +698,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           <span
                             className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold shrink-0 tabular-nums ${
                               active
-                                ? 'bg-[#0F4C4C] text-white'
-                                : 'bg-[#14171A]/[0.08] text-[#424950]'
+                                ? 'bg-brand text-white'
+                                : 'bg-ink/[0.08] text-[#424950]'
                             }`}
                           >
                             {item.badge}
@@ -715,9 +715,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
         </aside>
 
         {/* MOBILE / TABLET COMPACT SECTION SELECTOR */}
-        <div className="lg:hidden w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F5F2EC] border border-[#14171A]/[0.08] rounded-2xl p-3">
+        <div className="lg:hidden w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F5F2EC] border border-line rounded-2xl p-3">
           <div className="text-xs">
-            <span className="text-[#0F4C4C] font-semibold uppercase tracking-wider text-[10px] block">
+            <span className="text-brand font-semibold uppercase tracking-wider text-[10px] block">
               {t('Операционная панель', 'Operations Console')} · {destinationName}
             </span>
           </div>
@@ -725,7 +725,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             aria-label={t('Выберите раздел консоли', 'Select operations console section')}
             value={consoleView}
             onChange={(e) => setConsoleView(e.target.value as typeof consoleView)}
-            className="min-h-11 min-w-0 max-w-full bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl px-3 py-2 text-xs text-[#14171A] font-medium"
+            className="min-h-11 min-w-0 max-w-full bg-mist border border-line rounded-xl px-3 py-2 text-xs text-ink font-medium"
           >
             {allSidebarItems.map((item) => (
               <option key={item.id} value={item.id}>
@@ -739,11 +739,11 @@ Internal statement only. Not a tax receipt or proof of transfer.
         {/* MAIN WORKSPACE CONTENT */}
         <div className="flex-1 min-w-0 w-full space-y-6">
           {/* Console Active View Header */}
-          <div className="border-b border-[#14171A]/[0.08] pb-5 space-y-1.5">
-            <p className="text-xs font-medium text-[#0F4C4C]">
+          <div className="border-b border-line pb-5 space-y-1.5">
+            <p className="text-xs font-medium text-brand">
               {t('Управление заказами', 'Operations & Partner Portal')} {isAdmin ? t('· Доступ администратора', '· Admin Access') : ''}
             </p>
-            <h2 className="text-section text-[#14171A]">
+            <h2 className="text-section text-ink">
               {['tasks','contracts','costs','results','signals'].includes(consoleView)&&allSidebarItems.find(item=>item.id===consoleView)?.label}
               {consoleView==='overview'&&t('Обзор бизнеса','Business overview')}
               {consoleView==='customers'&&t('Клиенты и заказы','Customers and orders')}
@@ -762,7 +762,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               {consoleView === 'crm' && t('Воронка клиентских сделок', 'Lead Lifecycle Pipeline')}
               {consoleView === 'finance' && t('Финансовый реестр и выплаты', 'Finance Ledger & Payouts')}
             </h2>
-            <p className="text-sm text-[#5E666E]">
+            <p className="text-sm text-muted">
               {consoleView === 'owner' &&
                 t(
                   'Обновляйте объявления, сверяйте календари и отвечайте на заявки гостей.',
@@ -835,10 +835,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
         {currentUid && (consoleView==='owner'||consoleView==='provider') && (
           <section className="min-w-0 space-y-3 bg-white rounded-xl p-4 mb-4 text-sm">
               <div>
-                <h3 className="text-card text-[#14171A]">
+                <h3 className="text-card text-ink">
                   {t('Публикация новых предложений', 'Partner Listing Applications')}
                 </h3>
-                <p className="text-[#5E666E] mt-1 leading-relaxed">
+                <p className="text-muted mt-1 leading-relaxed">
                   {t(
                     'Разместите жильё, предложите услугу или организуйте экскурсию. Перед публикацией мы проверим заявку.',
                     'Apply to list your property, island service, or tour experience. Submissions enter the Admin approval queue before public launch.'
@@ -852,7 +852,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         setEditingComplex(null);
                         setStudioOpen(true);
                       }}
-                      className="w-full py-2 px-3 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="w-full py-2 px-3 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <Building2 className="w-3.5 h-3.5" />
                       <span>{t('Добавить объект недвижимости', 'Apply to List Property')}</span>
@@ -866,9 +866,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         setServiceError('');
                         setServiceModalOpen(true);
                       }}
-                      className="min-h-11 w-full py-2 px-3 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#14171A] font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="min-h-11 w-full py-2 px-3 bg-wash hover:bg-[#E9E4DA] text-ink font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
                     >
-                      <Briefcase className="w-3.5 h-3.5 text-[#0F4C4C]" />
+                      <Briefcase className="w-3.5 h-3.5 text-brand" />
                       <span>{t('Добавить сервис / услугу', 'Apply to List Service')}</span>
                     </button>
                   )}
@@ -881,9 +881,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         setExpError('');
                         setExpModalOpen(true);
                       }}
-                      className="min-h-11 w-full py-2 px-3 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#14171A] font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="min-h-11 w-full py-2 px-3 bg-wash hover:bg-[#E9E4DA] text-ink font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-[#0F4C4C]" />
+                      <Sparkles className="w-3.5 h-3.5 text-brand" />
                       <span>{t('Добавить впечатление / тур', 'Apply to List Experience')}</span>
                     </button>
                   )}
@@ -924,26 +924,26 @@ Internal statement only. Not a tax receipt or proof of transfer.
             className="grid grid-cols-1 lg:grid-cols-3 gap-6"
           >
             <div className="lg:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
-                <span className="text-xs text-[#5E666E] block">{t('Объекты в управлении', 'Managed stays')}</span>
-                <span className="text-2xl font-display font-bold text-[#14171A] font-mono tabular-nums mt-1 block">
+              <div className="bg-white p-5 border border-line rounded-xl">
+                <span className="text-xs text-muted block">{t('Объекты в управлении', 'Managed stays')}</span>
+                <span className="text-2xl font-display font-bold text-ink font-mono tabular-nums mt-1 block">
                   {hostProperties.length}
                 </span>
-                <p className="text-xs text-[#5E666E] mt-1 truncate">
+                <p className="text-xs text-muted mt-1 truncate">
                   {hostProperties.length ? `${hostProperties[0].title} · ${hostProperties[0].area}` : t('Опубликуйте объект для управления', 'Publish a residence in Stays to manage')}
                 </p>
               </div>
-              <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
-                <span className="text-xs text-[#5E666E] block">{t('Брони платформы', 'Platform bookings')}</span>
-                <span className="text-2xl font-display font-bold text-[#0F4C4C] font-mono tabular-nums mt-1 block">
+              <div className="bg-white p-5 border border-line rounded-xl">
+                <span className="text-xs text-muted block">{t('Брони платформы', 'Platform bookings')}</span>
+                <span className="text-2xl font-display font-bold text-brand font-mono tabular-nums mt-1 block">
                   {ownerBookings.length}
                 </span>
-                <p className="text-xs text-[#5E666E] mt-1 font-mono tabular-nums">
+                <p className="text-xs text-muted mt-1 font-mono tabular-nums">
                   {t('Подтверждены, включая завершённые', 'Confirmed, including completed')} · {commitments.count} · {invoiceUsd(commitments.usd)}
                   {commitments.excluded > 0 && <span role="alert"> · {t('Исключено до проверки', 'Excluded for review')} {commitments.excluded}</span>}
                 </p>
               </div>
-              <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
+              <div className="bg-white p-5 border border-line rounded-xl">
                 <span className="text-xs text-slate-600">{t('Прямые брони за всё время','All direct bookings')}</span>
                 <strong className="block text-2xl my-1">{journal.length-ownerBookings.length}</strong>
                 <button type="button" className="text-xs underline text-teal-900" onClick={()=>{showBookings('','arrival');setChannel('direct')}}>{t('Оплата поставщику','Supplier payments')}</button>
@@ -952,14 +952,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
             <div className="lg:col-span-3 min-w-0" key={activeDestinationId}><HostBoard properties={hostProperties} orders={journal} destination={activeDestinationId} show={showBookings} refresh={onRefresh}/></div>
 
             {/* Maintenance Work Orders */}
-            <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 lg:col-span-2">
+            <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-2">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-card text-[#14171A] flex items-center gap-2">
-                    <Wrench className="w-4 h-4 text-[#0F4C4C]" />
+                  <h3 className="text-card text-ink flex items-center gap-2">
+                    <Wrench className="w-4 h-4 text-brand" />
                     <span>{t('Заявки на обслуживание', 'Maintenance Work Orders')}</span>
                   </h3>
-                  <p className="text-xs text-[#5E666E] mt-0.5">
+                  <p className="text-xs text-muted mt-0.5">
                     {t('Для выбранного объекта','For the selected property')}
                   </p>
                 </div>
@@ -968,7 +968,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   <select
                     value={primaryStay?.id || ''}
                     onChange={(e) => setSelectedStayId(e.target.value)}
-                    className="bg-[#FAF8F4] text-[#14171A] border border-[#14171A]/[0.1] rounded-md px-2.5 py-1.5 text-xs max-w-[220px]"
+                    className="bg-mist text-ink border border-ink/[0.1] rounded-md px-2.5 py-1.5 text-xs max-w-[220px]"
                   >
                     {ownerStays.map((st) => (
                       <option key={st.id} value={st.id}>
@@ -985,12 +985,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   placeholder={t('Опишите задачу по обслуживанию...', 'Describe maintenance task...')}
                   value={newWoText}
                   onChange={(e) => setNewWoText(e.target.value)}
-                  className="flex-1 min-w-[200px] px-3.5 py-2 border border-[#14171A]/[0.1] bg-[#FAF8F4] text-[#14171A] rounded-md text-sm focus:outline-none focus:border-[#0F4C4C]"
+                  className="flex-1 min-w-[200px] px-3.5 py-2 border border-ink/[0.1] bg-mist text-ink rounded-md text-sm focus:outline-none focus:border-brand"
                 />
                 <select
                   value={newWoPriority}
                   onChange={(e) => setNewWoPriority(e.target.value as WorkOrder['priority'])}
-                  className="px-3 py-2 border border-[#14171A]/[0.1] bg-[#FAF8F4] text-[#14171A] rounded-md text-xs"
+                  className="px-3 py-2 border border-ink/[0.1] bg-mist text-ink rounded-md text-xs"
                 >
                   <option value="low">{t('Низкий', 'Low')}</option>
                   <option value="medium">{t('Средний', 'Medium')}</option>
@@ -999,7 +999,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 <button
                   type="submit"
                   disabled={submittingWo || !newWoText.trim()}
-                  className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] disabled:opacity-50 text-white rounded-md text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
+                  className="px-4 py-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white rounded-md text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{submittingWo ? 'Saving...' : 'Add Task'}</span>
@@ -1008,30 +1008,30 @@ Internal statement only. Not a tax receipt or proof of transfer.
 
               <div className="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
                 {workOrders.length === 0 ? (
-                  <p className="text-xs text-[#5E666E] py-6 text-center border border-dashed border-[#14171A]/[0.1] rounded-lg">
+                  <p className="text-xs text-muted py-6 text-center border border-dashed border-ink/[0.1] rounded-lg">
                     No maintenance work orders logged yet.
                   </p>
                 ) : (
                   workOrders.map((wo) => (
                     <div
                       key={wo.id}
-                      className="p-3.5 border border-[#14171A]/[0.08] rounded-lg flex items-center justify-between gap-3 bg-[#F5F2EC]"
+                      className="p-3.5 border border-line rounded-lg flex items-center justify-between gap-3 bg-[#F5F2EC]"
                     >
                       <div>
-                        <span className="font-medium text-sm text-[#14171A] block">{wo.task}</span>
-                        <span className="text-xs text-[#5E666E] capitalize">
+                        <span className="font-medium text-sm text-ink block">{wo.task}</span>
+                        <span className="text-xs text-muted capitalize">
                           {wo.propertyTitle} · Priority: {wo.priority}
                         </span>
                       </div>
                       {wo.status === 'completed' ? (
-                        <span className="text-[#157F56] text-xs font-medium inline-flex items-center gap-1 shrink-0">
+                        <span className="text-confirmed text-xs font-medium inline-flex items-center gap-1 shrink-0">
                           <CheckCircle className="w-3.5 h-3.5" /> Completed
                         </span>
                       ) : (
                         <button
                           type="button"
                           onClick={() => onCompleteWorkOrder(wo.id)}
-                          className="px-3 py-1.5 bg-[#14171A] hover:bg-[#2A2F35] text-white font-semibold rounded-md text-xs transition-colors shrink-0 cursor-pointer"
+                          className="px-3 py-1.5 bg-ink hover:bg-[#2A2F35] text-white font-semibold rounded-md text-xs transition-colors shrink-0 cursor-pointer"
                         >
                           Mark Fixed
                         </button>
@@ -1043,10 +1043,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
             </div>
 
             {/* OTA Channel Sync */}
-            <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4">
+            <div className="bg-white border border-line p-6 rounded-xl space-y-4">
               <div>
-                <h3 className="text-card text-[#14171A]">{t('Отметки каналов продаж', 'Channel markers')}</h3>
-                <p className="text-xs text-[#5E666E] mt-0.5">
+                <h3 className="text-card text-ink">{t('Отметки каналов продаж', 'Channel markers')}</h3>
+                <p className="text-xs text-muted mt-0.5">
                   {primaryStay
                     ? primaryStay.title
                     : t('Выберите объект','Select a property')} · {t('Эти отметки не запускают синхронизацию.', 'These markers do not start synchronization.')}
@@ -1061,20 +1061,20 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 ].map((ota) => (
                   <div
                     key={ota.id}
-                    className="flex justify-between items-center py-2 border-b border-[#14171A]/[0.06] last:border-none"
+                    className="flex justify-between items-center py-2 border-b border-ink/[0.06] last:border-none"
                   >
-                    <span className="text-sm text-[#14171A]">{ota.label}</span>
+                    <span className="text-sm text-ink">{ota.label}</span>
                     <button
                       type="button"
                       disabled={!primaryStay}
                       onClick={() => primaryStay && onToggleOtaSync(primaryStay, ota.id)}
                       aria-label={ota.label} aria-pressed={!!ota.active}
                       className={`w-10 h-5 rounded-full p-0.5 transition-colors cursor-pointer disabled:opacity-40 ${
-                        ota.active ? 'bg-[#0F4C4C]' : 'bg-[#14171A]/15'
+                        ota.active ? 'bg-brand' : 'bg-ink/15'
                       }`}
                     >
                       <div
-                        className={`w-4 h-4 rounded-full bg-[#FAF8F4] transition-transform ${
+                        className={`w-4 h-4 rounded-full bg-mist transition-transform ${
                           ota.active ? 'translate-x-5' : 'translate-x-0'
                         }`}
                       />
@@ -1084,8 +1084,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
               </div>
 
               {primaryStay && (
-                <div className="pt-3 border-t border-[#14171A]/[0.08] space-y-2 text-xs">
-                  <span className="text-[#5E666E] block font-medium">
+                <div className="pt-3 border-t border-line space-y-2 text-xs">
+                  <span className="text-muted block font-medium">
                     {t('iCal · заблокированные даты', 'iCal · locked dates')}
                   </span>
                   <div className="flex items-center gap-2">
@@ -1097,7 +1097,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         setCopiedIcal(true);
                         setTimeout(() => setCopiedIcal(false), 1800);
                       }}
-                      className="flex-1 py-1.5 px-2.5 bg-[#F5F2EC] hover:bg-[#E9E4DA] border border-[#14171A]/[0.12] rounded-md text-[#0F4C4C] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
+                      className="flex-1 py-1.5 px-2.5 bg-[#F5F2EC] hover:bg-[#E9E4DA] border border-line rounded-md text-brand font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <Copy className="w-3 h-3" />
                       <span>{copiedIcal ? t('Скопировано', 'Copied') : t('Копировать URL', 'Copy iCal URL')}</span>
@@ -1105,7 +1105,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     <a
                       href={`/api/ical/${primaryStay.id}.ics`}
                       download={`${primaryStay.id}.ics`}
-                      className="py-1.5 px-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md whitespace-nowrap"
+                      className="py-1.5 px-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md whitespace-nowrap"
                     >
                       .ics
                     </a>
@@ -1116,15 +1116,15 @@ Internal statement only. Not a tax receipt or proof of transfer.
 
             {/* Property Listings & Seasonal Rate Manager */}
             {onCreateComplex && (
-              <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
+              <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-card text-[#14171A]">
+                    <h3 className="text-card text-ink">
                       {isAdmin
                         ? 'Property Portfolio & Seasonal Rate Cards'
                         : 'My Property Applications & Active Listings'}
                     </h3>
-                    <p className="text-xs text-[#5E666E] mt-0.5">
+                    <p className="text-xs text-muted mt-0.5">
                       {isAdmin
                         ? 'Add rental or sale properties with unique Property IDs, seasonal rates, and unit plans.'
                         : 'Apply to list your villa or condo for rental or sale. Each property receives a unique Property ID and goes to Admin review.'}
@@ -1136,7 +1136,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       setEditingComplex(null);
                       setStudioOpen(true);
                     }}
-                    className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-lg inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-lg inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>
@@ -1151,33 +1151,33 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     .map((prop) => (
                       <div
                         key={prop.id}
-                        className="p-4 bg-[#F5F2EC] border border-[#14171A]/[0.08] rounded-xl flex flex-col justify-between gap-3"
+                        className="p-4 bg-[#F5F2EC] border border-line rounded-xl flex flex-col justify-between gap-3"
                       >
                         <div>
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[#FAF8F4] border border-[#14171A]/[0.1] text-[#0F4C4C] inline-flex items-center gap-1">
+                            <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-mist border border-ink/[0.1] text-brand inline-flex items-center gap-1">
                               <Hash className="w-3 h-3" />
                               {getPropertyDisplayCode(prop)}
                             </span>
                             <span
                               className={`text-[11px] font-medium capitalize px-2 py-0.5 rounded ${
                                 prop.approvalStatus === 'approved'
-                                  ? 'bg-emerald-500/15 text-[#157F56]'
+                                  ? 'bg-emerald-500/15 text-confirmed'
                                   : prop.approvalStatus === 'pending'
-                                    ? 'bg-amber-500/15 text-[#A57A22]'
+                                    ? 'bg-amber-500/15 text-ochre'
                                     : 'bg-rose-500/15 text-[#C53030]'
                               }`}
                             >
                               {prop.approvalStatus}
                             </span>
                           </div>
-                          <span className="font-semibold text-sm text-[#14171A] block mt-2">
+                          <span className="font-semibold text-sm text-ink block mt-2">
                             {prop.title}
                           </span>
-                          <span className="text-[#5E666E] capitalize block text-[11px] mt-0.5">
+                          <span className="text-muted capitalize block text-[11px] mt-0.5">
                             {prop.propertyClass} · {prop.area} · {Math.max(1, prop.unitSummaries.length)} plan(s)
                           </span>
-                          <span className="text-[#5E666E] font-mono tabular-nums block mt-1">
+                          <span className="text-muted font-mono tabular-nums block mt-1">
                             {prop.minPricePerNight > 0 && `${formatPrice(prop.minPricePerNight)}/${t('ночь', 'nt')} `}
                             {prop.minPricePerMonth > 0 && `· ${formatPrice(prop.minPricePerMonth)}/${t('мес', 'mo')} `}
                             {prop.minSalePrice > 0 && `· ${formatPrice(prop.minSalePrice)}`}
@@ -1189,9 +1189,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             setEditingComplex(prop);
                             setStudioOpen(true);
                           }}
-                          className="w-full py-2 bg-[#F2EFE9] hover:bg-[#E9E4DA] border border-[#14171A]/[0.1] text-[#14171A] font-medium rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="w-full py-2 bg-wash hover:bg-[#E9E4DA] border border-ink/[0.1] text-ink font-medium rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                          <Edit3 className="w-3.5 h-3.5 text-[#0F4C4C]" />
+                          <Edit3 className="w-3.5 h-3.5 text-brand" />
                           <span>{t('Редактировать объект и тарифы', 'Edit Listing & Rates')}</span>
                         </button>
                         {currentUid && prop.ownerId===currentUid && (
@@ -1213,12 +1213,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
             )}
 
             {/* Incoming Property Bookings (with Partner Calendar SLA Confirmation) */}
-            <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
+            <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-3">
               <div>
-                <h3 className="text-card text-[#14171A]">
+                <h3 className="text-card text-ink">
                   {t('Входящие заявки и бронирования', 'Incoming Lease & Stay Applications')}
                 </h3>
-                <p className="text-xs text-[#5E666E] mt-0.5">
+                <p className="text-xs text-muted mt-0.5">
                   {t(
                     'Сверьте даты с внешним календарём и ответьте на запрос. После заселения отметьте заезд.',
                     'Confirm partner-calendar requests within SLA or record check-in.'
@@ -1242,7 +1242,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               </div>
               {directOpen&&<div id="host-direct" className="scroll-mt-24 min-w-0"><button type="button" className="p-2 underline" onClick={()=>setDirectOpen(false)}>{t('Закрыть прямые заказы','Close direct orders')}</button><DirectDesk role={isAdmin?'admin':'supplier'} account={currentUid}/></div>}
               {arrivals.length === 0 ? (
-                <p className="text-xs text-[#5E666E] py-6 text-center border border-dashed border-[#14171A]/[0.1] rounded-lg">
+                <p className="text-xs text-muted py-6 text-center border border-dashed border-ink/[0.1] rounded-lg">
                   {t('Нет бронирований для выбранных условий.', 'No stay bookings recorded for your properties yet.')}
                 </p>
               ) : (
@@ -1266,38 +1266,38 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     return (
                       <div
                         key={bk.id}
-                        className="p-4 border border-[#14171A]/[0.08] rounded-lg bg-[#F5F2EC] flex flex-col justify-between gap-3 text-xs"
+                        className="p-4 border border-line rounded-lg bg-[#F5F2EC] flex flex-col justify-between gap-3 text-xs"
                       >
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-semibold text-sm text-[#14171A]">
+                            <span className="font-semibold text-sm text-ink">
                               {bk.stayTitle}
                             </span>
                             <span
                               className={`capitalize font-medium px-2 py-0.5 rounded text-[11px] ${
                                 bk.status === 'active' || bk.status === 'completed'
-                                  ? 'bg-emerald-500/15 text-[#157F56]'
+                                  ? 'bg-emerald-500/15 text-confirmed'
                                   : bk.status === 'cancelled'
                                     ? 'bg-rose-500/15 text-[#C53030]'
                                     : bk.status === 'pending'
-                                      ? 'bg-amber-500/15 text-[#A57A22]'
-                                      : 'bg-[#0F4C4C]/15 text-[#0F4C4C]'
+                                      ? 'bg-amber-500/15 text-ochre'
+                                      : 'bg-brand/15 text-brand'
                               }`}
                             >
                               {bk.directOrderId&&direct.directDispute?t('Спор','Disputed'):state.get((bk.directOrderId&&direct.directStatus)||bk.status)??bk.status}
                             </span>
                           </div>
-                          <span className="text-[#5E666E] block">
+                          <span className="text-muted block">
                             {bk.directOrderId?t('Прямой заказ','Direct order'):t('Платформа','Platform')} · <span className="break-all">{bk.id}</span>
                             {bk.clientName&&<span className="block">{t('Гость','Guest')} · {bk.clientName} {bk.clientEmail}</span>}
                           </span>
-                          <span className="text-[#5E666E] font-mono tabular-nums block">
+                          <span className="text-muted font-mono tabular-nums block">
                             {t('Заезд', 'Start')} {bk.checkInDate} → {stayRange(bk.checkInDate,bk.durationMonths,bk.durationUnit??'months')?.end||'—'} {bk.departedAt?t('Выезд отмечен','Checked out'):bk.arrivedAt?t('Гость заехал','Checked in'):''} · {bk.durationMonths}{' '}
                             {bk.durationUnit === 'days' ? t('дн.', 'days') : t('мес.', 'mo')} ·{' '}
-                            <strong className="text-[#14171A]">{formatPrice(bk.totalAmount)}</strong> ({currency})
+                            <strong className="text-ink">{formatPrice(bk.totalAmount)}</strong> ({currency})
                           </span>
                           {bk.calendarOwnership === 'partner_external' && bk.status === 'pending' && !bk.calendarDecision && (
-                            <span className="inline-flex items-center gap-1 text-[11px] text-[#A57A22] mt-0.5 font-medium">
+                            <span className="inline-flex items-center gap-1 text-[11px] text-ochre mt-0.5 font-medium">
                               <Clock className="w-3 h-3" />
                               {t('Проверьте свободные даты во внешнем календаре. Срок ответа', 'SLA Escalation Active · Confirm partner calendar within window')}
                               {bk.partnerConfirmationSlaHours ? ` (${bk.partnerConfirmationSlaHours} ${t('ч', 'h SLA')})` : ''}
@@ -1305,7 +1305,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           )}
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[#14171A]/[0.06]">
+                        <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-ink/[0.06]">
                           {bk.directOrderId&&<button type="button" className="p-3 bg-teal-900 text-white rounded-lg" onClick={()=>{setDirectOpen(true);requestAnimationFrame(()=>document.getElementById('host-direct')?.scrollIntoView())}}>{t('Управлять прямыми заказами','Manage direct orders')}</button>}
                           {bk.status === 'pending' && bk.calendarDecision && (
                             <span className="text-xs">{bk.calendarDecision === 'available'
@@ -1352,7 +1352,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     setBusyBookingId(null);
                                   }
                                 }}
-                                className="px-3 py-1.5 bg-[#14171A]/[0.08] hover:bg-rose-500/25 text-[#14171A] font-medium rounded-md cursor-pointer transition-colors"
+                                className="px-3 py-1.5 bg-ink/[0.08] hover:bg-rose-500/25 text-ink font-medium rounded-md cursor-pointer transition-colors"
                               >
                                 {t('Даты недоступны', 'Dates unavailable')}
                               </button>
@@ -1390,7 +1390,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <button
                               type="button"
                               onClick={() => {if(window.confirm(t('Перечислить средства из эскроу?', 'Release escrow funds?')))onReleaseBookingEscrow(bk)}}
-                              className="px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md cursor-pointer transition-colors"
+                              className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md cursor-pointer transition-colors"
                             >
                               {t('Перечислить средства', 'Release escrow')}
                             </button>
@@ -1405,13 +1405,13 @@ Internal statement only. Not a tax receipt or proof of transfer.
 
             {/* Direct Partner Inquiries Routed to This Owner */}
             {enquiries.filter((e) => currentUid && e.targetOwnerId === currentUid).length > 0 && (
-              <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
+              <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-3">
                 <div>
-                  <h3 className="text-card text-[#14171A] flex items-center gap-2">
-                    <MessageSquare className="w-4 h-4 text-[#0F4C4C]" />
+                  <h3 className="text-card text-ink flex items-center gap-2">
+                    <MessageSquare className="w-4 h-4 text-brand" />
                     <span>{t('Вопросы клиентов по вашим объектам', 'Direct Guest Questions for Your Listings')}</span>
                   </h3>
-                  <p className="text-xs text-[#5E666E] mt-0.5">
+                  <p className="text-xs text-muted mt-0.5">
                     {t(
                       'Гости увидят ваши ответы в личном кабинете.',
                       'Respond directly to guests in their My Abroad Hub thread.'
@@ -1446,21 +1446,21 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       return (
                         <div
                           key={enq.id}
-                          className="min-w-0 [overflow-wrap:anywhere] p-4 border border-[#14171A]/[0.08] rounded-xl bg-[#F5F2EC] space-y-2.5"
+                          className="min-w-0 [overflow-wrap:anywhere] p-4 border border-line rounded-xl bg-[#F5F2EC] space-y-2.5"
                         >
                           {replyErrorId === enq.id && (
                             <p role="alert" className="text-red-700">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
                           )}
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div>
-                              <span className="font-semibold text-sm text-[#14171A] block">
+                              <span className="font-semibold text-sm text-ink block">
                                 {enq.subjectTitle}
                               </span>
-                              <span className="text-[#5E666E]">
+                              <span className="text-muted">
                                 {enq.clientName} · {enq.clientEmail}
                               </span>
                             </div>
-                            <span className="capitalize px-2 py-0.5 rounded bg-[#0F4C4C]/15 text-[#0F4C4C] font-medium">
+                            <span className="capitalize px-2 py-0.5 rounded bg-brand/15 text-brand font-medium">
                               {enumLabel(enq.status, t)}
                             </span>
                           </div>
@@ -1470,8 +1470,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 key={`${enq.id}_o_${i}`}
                                 className={`p-2 rounded-lg border ${
                                   m.senderRole === 'client'
-                                    ? 'bg-[#FAF8F4] border-[#14171A]/[0.08] text-[#424950]'
-                                    : 'bg-emerald-500/10 border-emerald-500/25 text-[#157F56]'
+                                    ? 'bg-mist border-line text-[#424950]'
+                                    : 'bg-emerald-500/10 border-emerald-500/25 text-confirmed'
                                 }`}
                               >
                                 <span className="text-[10px] uppercase font-semibold block">
@@ -1494,7 +1494,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                   setReplyDraftByEnq({ ...replyDraftByEnq, [enq.id]: e.target.value })
                                 }
                                 placeholder={t('Ваш ответ гостю...', 'Reply to guest...')}
-                                className="min-w-0 basis-48 grow px-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded text-[#14171A]"
+                                className="min-w-0 basis-48 grow px-2.5 py-1.5 bg-mist border border-ink/[0.1] rounded text-ink"
                               />
                               {onAppendEnquiryMessage && (
                                 <AttachToCaseButton
@@ -1525,7 +1525,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     setReplyingEnqId(null);
                                   }
                                 }}
-                                className="px-3 py-1.5 bg-[#0F4C4C] text-white font-semibold rounded cursor-pointer disabled:opacity-50"
+                                className="px-3 py-1.5 bg-brand text-white font-semibold rounded cursor-pointer disabled:opacity-50"
                               >
                                 {t('Ответить', 'Send')}
                               </button>
@@ -1552,12 +1552,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
           >
             {currentUid && <SupplierPublications uid={currentUid} providers={providers} offerings={catalogOfferings} refresh={onRefresh} />}
             <div className="lg:col-span-3 min-w-0"><DirectDesk role="supplier" account={currentUid} /></div>
-            <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 lg:col-span-2">
+            <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-2">
               <div>
-                <h3 className="text-card text-[#14171A]">
+                <h3 className="text-card text-ink">
                   {t('Заказы на услуги и расчёты', 'Service Orders & Payout Tickets')}
                 </h3>
-                <p className="text-xs text-[#5E666E] mt-0.5">
+                <p className="text-xs text-muted mt-0.5">
                   {t(
                     'Примите оплаченный заказ. Когда закончите работу, отметьте заказ как выполненный. Выплату подтвердит клиент или администратор.',
                     'Accept a paid order and mark it delivered. The customer or administrator confirms the payout.'
@@ -1567,24 +1567,24 @@ Internal statement only. Not a tax receipt or proof of transfer.
 
               <div className="space-y-3">
                 {providerTickets.length === 0 ? (
-                  <p className="text-xs text-[#5E666E] py-8 text-center border border-dashed border-[#14171A]/[0.1] rounded-lg">
+                  <p className="text-xs text-muted py-8 text-center border border-dashed border-ink/[0.1] rounded-lg">
                     {t('У вас пока нет активных заказов.', 'No active service orders linked to your account yet.')}
                   </p>
                 ) : (
                   providerTickets.map((ticket) => (
                     <div
                       key={ticket.id}
-                      className="p-4 border border-[#14171A]/[0.08] rounded-lg flex flex-col sm:flex-row justify-between sm:items-center gap-3 bg-[#F5F2EC]"
+                      className="p-4 border border-line rounded-lg flex flex-col sm:flex-row justify-between sm:items-center gap-3 bg-[#F5F2EC]"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2 text-xs">
-                          <span className="font-semibold text-[#14171A] text-sm">{ticket.providerName}</span>
-                          <span className="text-[#5E666E]">·</span>
-                          <span className="capitalize text-[#0F4C4C]">{enumLabel(ticket.category, t)}</span>
+                          <span className="font-semibold text-ink text-sm">{ticket.providerName}</span>
+                          <span className="text-muted">·</span>
+                          <span className="capitalize text-brand">{enumLabel(ticket.category, t)}</span>
                         </div>
-                        <p className="text-xs text-[#5E666E] font-mono tabular-nums">
+                        <p className="text-xs text-muted font-mono tabular-nums">
                           {t('Клиент', 'Client')}: {ticket.clientName} · {t('Дата', 'Scheduled')} {ticket.dateScheduled} ·{' '}
-                          <strong className="text-[#14171A]">{formatPrice(ticket.price)}</strong> ({currency})
+                          <strong className="text-ink">{formatPrice(ticket.price)}</strong> ({currency})
                         </p>
                         {ticket.notes && <p className="text-xs whitespace-pre-wrap break-words">{ticket.notes}</p>}
                         {ticket.status !== 'cancelled' && <DeliveryPointLink point={ticket.deliveryPoint} />}
@@ -1605,37 +1605,37 @@ Internal statement only. Not a tax receipt or proof of transfer.
               </div>
             </div>
 
-            <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-5 text-xs">
-              <div className="space-y-3 pt-3 border-t border-[#14171A]/[0.08]">
-                <h4 className="text-subhead text-[#14171A]">
+            <div className="bg-white border border-line p-6 rounded-xl space-y-5 text-xs">
+              <div className="space-y-3 pt-3 border-t border-line">
+                <h4 className="text-subhead text-ink">
                   {t('Заказы услуг без прямых расчётов', 'Service tickets excluding direct orders')}
                 </h4>
-                <div className="flex justify-between border-b border-[#14171A]/[0.06] pb-2.5">
-                  <span className="text-[#5E666E]">{t('Всего заказов', 'Orders logged')}</span>
-                  <span className="text-[#14171A] font-mono font-semibold tabular-nums">
+                <div className="flex justify-between border-b border-ink/[0.06] pb-2.5">
+                  <span className="text-muted">{t('Всего заказов', 'Orders logged')}</span>
+                  <span className="text-ink font-mono font-semibold tabular-nums">
                     {providerTickets.length}
                   </span>
                 </div>
-                <div className="flex justify-between border-b border-[#14171A]/[0.06] pb-2.5">
-                  <span className="text-[#5E666E]">{t('Выполнено', 'Completed')}</span>
-                  <span className="text-[#157F56] font-mono font-semibold tabular-nums">
+                <div className="flex justify-between border-b border-ink/[0.06] pb-2.5">
+                  <span className="text-muted">{t('Выполнено', 'Completed')}</span>
+                  <span className="text-confirmed font-mono font-semibold tabular-nums">
                     {providerTickets.filter((ticket) => ticket.status === 'completed').length}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#5E666E]">{t('Комиссия', 'Platform fee')}</span>
-                  <span className="text-[#14171A] font-mono tabular-nums">{t('См. условия заказа', 'See order terms')}</span>
+                  <span className="text-muted">{t('Комиссия', 'Platform fee')}</span>
+                  <span className="text-ink font-mono tabular-nums">{t('См. условия заказа', 'See order terms')}</span>
                 </div>
               </div>
             </div>
 
             {currentUid && enquiries.filter((e) => e.targetOwnerId === currentUid).length > 0 && (
-              <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
+              <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-3">
                 <div>
-                  <h3 className="text-card text-[#14171A]">
+                  <h3 className="text-card text-ink">
                     {t('Вопросы об услугах и турах', 'Guest Questions on Your Services & Experiences')}
                   </h3>
-                  <p className="text-xs text-[#5E666E] mt-0.5">
+                  <p className="text-xs text-muted mt-0.5">
                     {t(
                       'Переписка с клиентом сохранится в карточке заказа.',
                       'Reply directly to guests — all messages stay synced in the client enquiry thread.'
@@ -1670,21 +1670,21 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       return (
                         <div
                           key={enq.id}
-                          className="min-w-0 [overflow-wrap:anywhere] p-4 border border-[#14171A]/[0.08] rounded-xl bg-[#F5F2EC] space-y-2.5"
+                          className="min-w-0 [overflow-wrap:anywhere] p-4 border border-line rounded-xl bg-[#F5F2EC] space-y-2.5"
                         >
                           {replyErrorId === enq.id && (
                             <p role="alert" className="text-red-700">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
                           )}
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div>
-                              <span className="font-semibold text-sm text-[#14171A] block">
+                              <span className="font-semibold text-sm text-ink block">
                                 {enq.subjectTitle}
                               </span>
-                              <span className="text-[#5E666E]">
+                              <span className="text-muted">
                                 {enq.clientName} · {enq.clientEmail}
                               </span>
                             </div>
-                            <span className="capitalize text-[#0F4C4C] font-medium">
+                            <span className="capitalize text-brand font-medium">
                               {enumLabel(enq.status, t)}
                             </span>
                           </div>
@@ -1694,8 +1694,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 key={`${enq.id}_p_${i}`}
                                 className={`p-2 rounded-lg border ${
                                   m.senderRole === 'client'
-                                    ? 'bg-[#FAF8F4] border-[#14171A]/[0.08] text-[#424950]'
-                                    : 'bg-emerald-500/10 border-emerald-500/25 text-[#157F56]'
+                                    ? 'bg-mist border-line text-[#424950]'
+                                    : 'bg-emerald-500/10 border-emerald-500/25 text-confirmed'
                                 }`}
                               >
                                 <span className="text-[10px] uppercase font-semibold block">
@@ -1718,7 +1718,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                   setReplyDraftByEnq({ ...replyDraftByEnq, [enq.id]: e.target.value })
                                 }
                                 placeholder={t('Ваш ответ клиенту...', 'Reply to guest...')}
-                                className="min-w-0 basis-48 grow px-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded text-[#14171A]"
+                                className="min-w-0 basis-48 grow px-2.5 py-1.5 bg-mist border border-ink/[0.1] rounded text-ink"
                               />
                               {onAppendEnquiryMessage && (
                                 <AttachToCaseButton
@@ -1757,7 +1757,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     setReplyingEnqId(null);
                                   }
                                 }}
-                                className="px-3 py-1.5 bg-[#0F4C4C] text-white font-semibold rounded cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                                className="px-3 py-1.5 bg-brand text-white font-semibold rounded cursor-pointer disabled:opacity-50 whitespace-nowrap"
                               >
                                 {t('Ответить', 'Send')}
                               </button>
@@ -1792,12 +1792,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
           >
             {!isAdmin ? (
               <div className="bg-white border border-amber-500/30 p-6 rounded-xl flex items-start gap-3 text-xs text-amber-200">
-                <ShieldAlert className="w-5 h-5 text-[#0F4C4C] shrink-0 mt-0.5" />
+                <ShieldAlert className="w-5 h-5 text-brand shrink-0 mt-0.5" />
                 <div className="space-y-1">
-                  <span className="font-semibold text-sm text-[#14171A] block">
+                  <span className="font-semibold text-sm text-ink block">
                     Admin Authorization Required for Global Moderation
                   </span>
-                  <p className="text-[#5E666E]">
+                  <p className="text-muted">
                     Your current listings are visible under their respective sections while awaiting Admin review. Sign in with the platform administrator account to approve third-party listings and moderate platform inquiries.
                   </p>
                 </div>
@@ -1806,16 +1806,16 @@ Internal statement only. Not a tax receipt or proof of transfer.
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {currentUid && <SupplierPublications admin uid={currentUid} providers={providers} offerings={catalogOfferings} refresh={onRefresh} />}
                 {/* ADMIN DIRECT PUBLIC SETUP CENTER */}
-                <div className="lg:col-span-3 bg-white border border-[#0F4C4C]/25 p-6 rounded-xl space-y-4">
+                <div className="lg:col-span-3 bg-white border border-brand/25 p-6 rounded-xl space-y-4">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                     <div>
-                      <span className="text-[11px] font-semibold uppercase tracking-wider text-[#0F4C4C]">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-brand">
                         Admin Public Publishing Hub · {destinationName}
                       </span>
-                      <h3 className="text-card text-[#14171A] mt-0.5">
+                      <h3 className="text-card text-ink mt-0.5">
                         Publish Properties, Services &amp; Experiences Live
                       </h3>
-                      <p className="text-xs text-[#5E666E] mt-0.5">
+                      <p className="text-xs text-muted mt-0.5">
                         Listings created by Admin publish immediately to the public marketplace. Enquiries route to {ADMIN_CONTACT_EMAIL} &amp; WhatsApp {ADMIN_WHATSAPP_DISPLAY}.
                       </p>
                     </div>
@@ -1828,16 +1828,16 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           setEditingComplex(null);
                           setStudioOpen(true);
                         }}
-                        className="p-4 bg-[#F5F2EC] hover:bg-[#E9E4DA] border border-[#14171A]/[0.1] hover:border-[#0F4C4C]/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
+                        className="p-4 bg-[#F5F2EC] hover:bg-[#E9E4DA] border border-ink/[0.1] hover:border-brand/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
                       >
-                        <div className="w-9 h-9 rounded-lg bg-[#0F4C4C]/15 text-[#0F4C4C] flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-lg bg-brand/15 text-brand flex items-center justify-center shrink-0">
                           <Building2 className="w-4 h-4" />
                         </div>
                         <div>
-                          <span className="font-semibold text-sm text-[#14171A] block">
+                          <span className="font-semibold text-sm text-ink block">
                             + Publish Property
                           </span>
-                          <span className="text-[#5E666E] block mt-0.5">
+                          <span className="text-muted block mt-0.5">
                             Unified Rental &amp; Sale Studio with unique Property ID &amp; rate cards
                           </span>
                         </div>
@@ -1851,16 +1851,16 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           setServiceError('');
                           setServiceModalOpen(true);
                         }}
-                        className="p-4 bg-[#F5F2EC] hover:bg-[#E9E4DA] border border-[#14171A]/[0.1] hover:border-[#0F4C4C]/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
+                        className="p-4 bg-[#F5F2EC] hover:bg-[#E9E4DA] border border-ink/[0.1] hover:border-brand/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
                       >
-                        <div className="w-9 h-9 rounded-lg bg-emerald-500/15 text-[#157F56] flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-lg bg-emerald-500/15 text-confirmed flex items-center justify-center shrink-0">
                           <Briefcase className="w-4 h-4" />
                         </div>
                         <div>
-                          <span className="font-semibold text-sm text-[#14171A] block">
+                          <span className="font-semibold text-sm text-ink block">
                             + Publish Service
                           </span>
-                          <span className="text-[#5E666E] block mt-0.5">
+                          <span className="text-muted block mt-0.5">
                             Fast-Track, Transfers, Visa, Legal, Cleaning &amp; Villa Care
                           </span>
                         </div>
@@ -1875,16 +1875,16 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           setExpError('');
                           setExpModalOpen(true);
                         }}
-                        className="p-4 bg-[#F5F2EC] hover:bg-[#E9E4DA] border border-[#14171A]/[0.1] hover:border-[#0F4C4C]/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
+                        className="p-4 bg-[#F5F2EC] hover:bg-[#E9E4DA] border border-ink/[0.1] hover:border-brand/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
                       >
                         <div className="w-9 h-9 rounded-lg bg-sky-500/15 text-[#1D5FA8] flex items-center justify-center shrink-0">
                           <Sparkles className="w-4 h-4" />
                         </div>
                         <div>
-                          <span className="font-semibold text-sm text-[#14171A] block">
+                          <span className="font-semibold text-sm text-ink block">
                             + Publish Experience
                           </span>
-                          <span className="text-[#5E666E] block mt-0.5">
+                          <span className="text-muted block mt-0.5">
                             Yacht charters, Sea programs, Chefs, Golf &amp; VIP shows
                           </span>
                         </div>
@@ -1893,18 +1893,18 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   </div>
                 </div>
 
-                <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 lg:col-span-2">
+                <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-2">
                   <div>
-                    <h3 className="text-card text-[#14171A]">
+                    <h3 className="text-card text-ink">
                       {t('Прочие заявки на публикацию', 'Other listing applications')} ({pendingOther})
                     </h3>
-                    <p className="text-xs text-[#5E666E] mt-0.5">
+                    <p className="text-xs text-muted mt-0.5">
                       Review submissions from property owners, agencies, and service partners before public publication.
                     </p>
                   </div>
 
                   {pendingOther === 0 ? (
-                    <div className="p-8 border border-dashed border-[#14171A]/[0.12] rounded-lg text-center text-[#5E666E] text-xs">
+                    <div className="p-8 border border-dashed border-line rounded-lg text-center text-muted text-xs">
                       {t('Нет других заявок на проверку.', 'No other applications awaiting review.')}
                     </div>
                   ) : (
@@ -1912,11 +1912,11 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       {pendingStays.map((s) => (
                         <div
                           key={s.id}
-                          className="p-4 border border-[#14171A]/[0.08] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F5F2EC]"
+                          className="p-4 border border-line rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F5F2EC]"
                         >
                           <div>
-                            <span className="font-medium text-sm text-[#14171A] block">{s.title}</span>
-                            <span className="text-xs text-[#5E666E]">
+                            <span className="font-medium text-sm text-ink block">{s.title}</span>
+                            <span className="text-xs text-muted">
                               Residence ({s.type}) · {s.area} · ${s.pricePerMonth}/mo
                             </span>
                           </div>
@@ -1924,7 +1924,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <button
                               type="button"
                               onClick={() => onModerateListing('stays', s.id, 'approved')}
-                              className="px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md text-xs cursor-pointer"
                             >
                               Approve
                             </button>
@@ -1944,11 +1944,11 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       {pendingProperties.map((prop) => (
                         <div
                           key={prop.id}
-                          className="p-4 border border-[#14171A]/[0.08] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F5F2EC]"
+                          className="p-4 border border-line rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F5F2EC]"
                         >
                           <div>
-                            <span className="font-medium text-sm text-[#14171A] block">{prop.title}</span>
-                            <span className="text-xs text-[#5E666E]">
+                            <span className="font-medium text-sm text-ink block">{prop.title}</span>
+                            <span className="text-xs text-muted">
                               Investment Asset · {prop.area} · ${prop.purchasePrice.toLocaleString()}
                             </span>
                           </div>
@@ -1956,7 +1956,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <button
                               type="button"
                               onClick={() => onModerateListing('investmentProperties', prop.id, 'approved')}
-                              className="px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md text-xs cursor-pointer"
                             >
                               Approve
                             </button>
@@ -1974,11 +1974,11 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       {pendingCharters.map((ch) => (
                         <div
                           key={ch.id}
-                          className="p-4 border border-[#14171A]/[0.08] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F5F2EC]"
+                          className="p-4 border border-line rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F5F2EC]"
                         >
                           <div>
-                            <span className="font-medium text-sm text-[#14171A] block">{ch.title}</span>
-                            <span className="text-xs text-[#5E666E] capitalize">
+                            <span className="font-medium text-sm text-ink block">{ch.title}</span>
+                            <span className="text-xs text-muted capitalize">
                               {ch.category === 'yacht' ? 'Private Yacht' : 'Luxury Vehicle'} · {ch.area} · ${ch.pricePerDay.toLocaleString()}/day
                             </span>
                           </div>
@@ -1986,7 +1986,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <button
                               type="button"
                               onClick={() => onModerateListing('charters', ch.id, 'approved')}
-                              className="px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md text-xs cursor-pointer"
                             >
                               Approve
                             </button>
@@ -2004,18 +2004,18 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       {pendingComplexes.map((prop) => (
                         <div
                           key={prop.id}
-                          className="p-4 border border-[#14171A]/[0.08] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F5F2EC]"
+                          className="p-4 border border-line rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F5F2EC]"
                         >
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[#FAF8F4] border border-[#14171A]/[0.1] text-[#0F4C4C]">
+                              <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-mist border border-ink/[0.1] text-brand">
                                 ID: {getPropertyDisplayCode(prop)}
                               </span>
-                              <span className="font-medium text-sm text-[#14171A]">
+                              <span className="font-medium text-sm text-ink">
                                 {prop.title}
                               </span>
                             </div>
-                            <span className="text-xs text-[#5E666E] capitalize block mt-1">
+                            <span className="text-xs text-muted capitalize block mt-1">
                               Partner Application ({prop.propertyClass}) · {prop.area} · {prop.dealModes.join(', ')}
                             </span>
                           </div>
@@ -2023,7 +2023,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <button
                               type="button"
                               onClick={() => onModerateListing('properties', prop.id, 'approved')}
-                              className="px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md text-xs cursor-pointer"
                             >
                               Approve &amp; Publish
                             </button>
@@ -2044,42 +2044,42 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 </div>
 
                 {/* Catalog Summary KPI */}
-                <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 text-xs">
-                  <h3 className="text-card text-[#14171A]">
+                <div className="bg-white border border-line p-6 rounded-xl space-y-4 text-xs">
+                  <h3 className="text-card text-ink">
                     {t('Каталог и заявки', 'Inventory and inquiries')}
                   </h3>
                   <div className="space-y-3">
-                    <div className="flex justify-between border-b border-[#14171A]/[0.06] pb-2.5">
+                    <div className="flex justify-between border-b border-ink/[0.06] pb-2.5">
                       <span>{t('Одобренные проекты', 'Approved projects')}</span>
                       <span>{propertyComplexes.filter(p => p.approvalStatus === 'approved').length}</span>
                     </div>
-                    <div className="flex justify-between border-b border-[#14171A]/[0.06] pb-2.5">
-                      <span className="text-[#5E666E]">{t('Отдельные объекты аренды', 'Standalone stays')}</span>
-                      <span className="text-[#14171A] font-mono font-semibold tabular-nums">
+                    <div className="flex justify-between border-b border-ink/[0.06] pb-2.5">
+                      <span className="text-muted">{t('Отдельные объекты аренды', 'Standalone stays')}</span>
+                      <span className="text-ink font-mono font-semibold tabular-nums">
                         {stays.filter((s) => s.approvalStatus === 'approved').length}
                       </span>
                     </div>
-                    <div className="flex justify-between border-b border-[#14171A]/[0.06] pb-2.5">
-                      <span className="text-[#5E666E]">{t('Одобренные яхты и авто', 'Approved yachts & cars')}</span>
-                      <span className="text-[#14171A] font-mono font-semibold tabular-nums">
+                    <div className="flex justify-between border-b border-ink/[0.06] pb-2.5">
+                      <span className="text-muted">{t('Одобренные яхты и авто', 'Approved yachts & cars')}</span>
+                      <span className="text-ink font-mono font-semibold tabular-nums">
                         {charters.filter((c) => c.approvalStatus === 'approved').length}
                       </span>
                     </div>
-                    <div className="flex justify-between border-b border-[#14171A]/[0.06] pb-2.5">
-                      <span className="text-[#5E666E]">{t('Одобренные услуги', 'Approved services')}</span>
-                      <span className="text-[#14171A] font-mono font-semibold tabular-nums">
+                    <div className="flex justify-between border-b border-ink/[0.06] pb-2.5">
+                      <span className="text-muted">{t('Одобренные услуги', 'Approved services')}</span>
+                      <span className="text-ink font-mono font-semibold tabular-nums">
                         {providers.filter((p) => p.approvalStatus === 'approved').length}
                       </span>
                     </div>
-                    <div className="flex justify-between border-b border-[#14171A]/[0.06] pb-2.5">
-                      <span className="text-[#5E666E]">{t('Инвестиционные объекты', 'Investment assets')}</span>
-                      <span className="text-[#14171A] font-mono font-semibold tabular-nums">
+                    <div className="flex justify-between border-b border-ink/[0.06] pb-2.5">
+                      <span className="text-muted">{t('Инвестиционные объекты', 'Investment assets')}</span>
+                      <span className="text-ink font-mono font-semibold tabular-nums">
                         {properties.filter((p) => p.approvalStatus === 'approved').length}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-[#5E666E]">{t('Открытые заявки на покупку', 'Open purchase inquiries')}</span>
-                      <span className="text-[#0F4C4C] font-mono font-semibold tabular-nums">
+                      <span className="text-muted">{t('Открытые заявки на покупку', 'Open purchase inquiries')}</span>
+                      <span className="text-brand font-mono font-semibold tabular-nums">
                         {inquiries.filter((i) => i.status !== 'closed').length}
                       </span>
                     </div>
@@ -2087,19 +2087,19 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 </div>
 
                 {/* Incoming Investment Inquiries Queue */}
-                <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
+                <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-3">
                   <div>
-                    <h3 className="text-card text-[#14171A] flex items-center gap-2">
-                      <Building2 className="w-4 h-4 text-[#0F4C4C]" />
+                    <h3 className="text-card text-ink flex items-center gap-2">
+                      <Building2 className="w-4 h-4 text-brand" />
                       <span>{t('Запросы на инвестиционное бронирование', 'Investment Reservation Inquiries')}</span>
                     </h3>
-                    <p className="text-xs text-[#5E666E] mt-0.5">
+                    <p className="text-xs text-muted mt-0.5">
                       {t('Проверьте выбранный объект, бюджет и комментарии покупателя.', 'Review the property, budget and buyer’s notes.')}
                     </p>
                   </div>
 
                   {inquiries.length === 0 ? (
-                    <p className="text-xs text-[#5E666E] py-6 text-center border border-dashed border-[#14171A]/[0.1] rounded-lg">
+                    <p className="text-xs text-muted py-6 text-center border border-dashed border-ink/[0.1] rounded-lg">
                       {t('Заявок на покупку пока нет.', 'No purchase inquiries yet.')}
                     </p>
                   ) : (
@@ -2107,31 +2107,31 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       {inquiries.map((inq) => (
                         <div
                           key={inq.id}
-                          className="p-4 border border-[#14171A]/[0.08] rounded-lg bg-[#F5F2EC] space-y-2.5 text-xs"
+                          className="p-4 border border-line rounded-lg bg-[#F5F2EC] space-y-2.5 text-xs"
                         >
                           <div className="flex justify-between items-start gap-2">
                             <div>
-                              <span className="font-semibold text-sm text-[#14171A] block">
+                              <span className="font-semibold text-sm text-ink block">
                                 {inq.propertyTitle}
                               </span>
-                              <span className="text-[#5E666E]">
+                              <span className="text-muted">
                                 {inq.clientName} · {inq.clientEmail}
                               </span>
                             </div>
-                            <span className="capitalize px-2 py-0.5 rounded bg-[#0F4C4C]/15 text-[#0F4C4C] font-medium">
+                            <span className="capitalize px-2 py-0.5 rounded bg-brand/15 text-brand font-medium">
                               {enumLabel(inq.status, t)}
                             </span>
                           </div>
                           <div className="font-mono text-[#424950] tabular-nums">
                             {t('Бюджет', 'Budget')} {formatPrice(inq.customBudget)}
                           </div>
-                          {purchaseNotes(inq.notes) && <p className="text-[#5E666E] italic">{purchaseNotes(inq.notes)}</p>}
+                          {purchaseNotes(inq.notes) && <p className="text-muted italic">{purchaseNotes(inq.notes)}</p>}
                           <div className="flex flex-wrap gap-2 pt-1">
                             {inq.status === 'new' && (
                               <button
                                 type="button"
                                 onClick={() => onUpdateInquiryStatus(inq.id, 'in_review')}
-                                className="px-3 py-1 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#14171A] rounded text-xs cursor-pointer"
+                                className="px-3 py-1 bg-wash hover:bg-[#E9E4DA] text-ink rounded text-xs cursor-pointer"
                               >
                                 Move to Review
                               </button>
@@ -2140,7 +2140,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               <button
                                 type="button"
                                 onClick={() => onUpdateInquiryStatus(inq.id, 'reserved', inq.propertyId)}
-                                className="px-3 py-1 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded text-xs cursor-pointer"
+                                className="px-3 py-1 bg-brand hover:bg-brand-hover text-white font-semibold rounded text-xs cursor-pointer"
                               >
                                 Reserve Unit
                               </button>
@@ -2149,7 +2149,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               <button
                                 type="button"
                                 onClick={() => onUpdateInquiryStatus(inq.id, 'closed')}
-                                className="px-3 py-1 border border-[#14171A]/[0.12] text-[#5E666E] hover:text-[#14171A] rounded text-xs cursor-pointer"
+                                className="px-3 py-1 border border-line text-muted hover:text-ink rounded text-xs cursor-pointer"
                               >
                                 Close
                               </button>
@@ -2162,10 +2162,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 </div>
 
                 {/* Cross-User KYC Identity Verification Queue (Admin) */}
-                <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
+                <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-3">
                   <div>
-                    <h3 className="text-card text-[#14171A] flex items-center gap-2">
-                      <ShieldCheck className="w-4 h-4 text-[#0F4C4C]" />
+                    <h3 className="text-card text-ink flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-brand" />
                       <span>
                         {t(
                           `Проверка личности и документов (${pendingKycUsers.length})`,
@@ -2173,7 +2173,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         )}
                       </span>
                     </h3>
-                    <p className="text-xs text-[#5E666E] mt-0.5">
+                    <p className="text-xs text-muted mt-0.5">
                       {t(
                         'Перед заселением или подтверждением статуса резидента или собственника проверьте документы пользователя.',
                         'Verify submitted passports, visas, and proof-of-funds across member accounts.'
@@ -2182,7 +2182,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   </div>
 
                   {pendingKycUsers.length === 0 ? (
-                    <p className="text-xs text-[#5E666E] py-6 text-center border border-dashed border-[#14171A]/[0.1] rounded-lg">
+                    <p className="text-xs text-muted py-6 text-center border border-dashed border-ink/[0.1] rounded-lg">
                       {t('Нет документов, ожидающих KYC-проверки.', 'No user KYC documents awaiting verification.')}
                     </p>
                   ) : (
@@ -2190,14 +2190,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       {pendingKycUsers.map((item) => (
                         <div
                           key={item.uid}
-                          className="p-4 border border-[#14171A]/[0.08] rounded-xl bg-[#F5F2EC] space-y-3"
+                          className="p-4 border border-line rounded-xl bg-[#F5F2EC] space-y-3"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div>
-                              <span className="font-semibold text-sm text-[#14171A] block">
+                              <span className="font-semibold text-sm text-ink block">
                                 {item.name}
                               </span>
-                              <span className="text-[#5E666E]">
+                              <span className="text-muted">
                                 {item.email} · {item.nationality}
                               </span>
                               <span className="text-[11px] font-mono text-[#424950] block mt-0.5">
@@ -2207,10 +2207,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <span
                               className={`capitalize px-2 py-0.5 rounded font-semibold shrink-0 ${
                                 item.kycStatus === 'verified'
-                                  ? 'bg-emerald-500/15 text-[#157F56]'
+                                  ? 'bg-emerald-500/15 text-confirmed'
                                   : item.kycStatus === 'pending'
-                                    ? 'bg-amber-500/15 text-[#A57A22]'
-                                    : 'bg-[#14171A]/10 text-[#5E666E]'
+                                    ? 'bg-amber-500/15 text-ochre'
+                                    : 'bg-ink/10 text-muted'
                               }`}
                             >
                               {item.kycStatus}
@@ -2226,14 +2226,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 return (
                                   <div
                                     key={docItem.id}
-                                    className="p-2.5 rounded-lg bg-[#FAF8F4] border border-[#14171A]/[0.06] space-y-2"
+                                    className="p-2.5 rounded-lg bg-mist border border-ink/[0.06] space-y-2"
                                   >
                                     <div className="flex items-center justify-between gap-2">
                                       <div className="min-w-0">
-                                        <span className="font-medium text-[#14171A] block truncate">
+                                        <span className="font-medium text-ink block truncate">
                                           {docItem.type.replace(/_/g, ' ')}: {docItem.name}
                                         </span>
-                                        <span className="text-[11px] text-[#5E666E] font-mono">
+                                        <span className="text-[11px] text-muted font-mono">
                                           {docItem.fileSize || 'PDF'} · {docItem.uploadedAt || 'Submitted'}
                                           {docItem.notes ? ` · ${docItem.notes}` : ''}
                                         </span>
@@ -2242,7 +2242,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                             href={docItem.downloadUrl}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="block text-[11px] font-semibold text-[#0F4C4C] hover:underline mt-0.5"
+                                            className="block text-[11px] font-semibold text-brand hover:underline mt-0.5"
                                           >
                                             {t('Открыть файл', 'Open file')}
                                           </a>
@@ -2255,8 +2255,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                       <span
                                         className={`capitalize font-semibold shrink-0 ${
                                           docItem.status === 'verified'
-                                            ? 'text-[#157F56]'
-                                            : 'text-[#0F4C4C]'
+                                            ? 'text-confirmed'
+                                            : 'text-brand'
                                         }`}
                                       >
                                         {enumLabel(docItem.status, t)}
@@ -2264,7 +2264,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     </div>
 
                                     {docItem.status === 'uploaded' && (onApproveKycDoc || onRejectKycDoc) && (
-                                      <div className="space-y-1.5 pt-1 border-t border-[#14171A]/[0.06]">
+                                      <div className="space-y-1.5 pt-1 border-t border-ink/[0.06]">
                                         <input
                                           type="text"
                                           value={kycRejectNotesByDoc[docKey] || ''}
@@ -2278,7 +2278,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                             'Причина доработки (если отклонить)...',
                                             'Revision note (if requesting re-upload)...'
                                           )}
-                                          className="w-full px-2.5 py-1 bg-white border border-[#14171A]/[0.1] rounded text-[#14171A]"
+                                          className="w-full px-2.5 py-1 bg-white border border-ink/[0.1] rounded text-ink"
                                         />
                                         <div className="flex gap-2">
                                           {onApproveKycDoc && (
@@ -2334,23 +2334,23 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 </div>
 
                 {/* Customer Enquiries & 2-Way Concierge Inbox */}
-                <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
+                <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
-                      <h3 className="text-card text-[#14171A] flex items-center gap-2">
-                        <MessageSquare className="w-4 h-4 text-[#0F4C4C]" />
+                      <h3 className="text-card text-ink flex items-center gap-2">
+                        <MessageSquare className="w-4 h-4 text-brand" />
                         <span>
                           {t('Обращения и переписка с клиентами','Customer enquiries and replies')} ({enquiries.length})
                         </span>
                       </h3>
-                      <p className="text-xs text-[#5E666E] mt-0.5">
+                      <p className="text-xs text-muted mt-0.5">
                         {t('Проверьте историю переписки перед ответом.','Read the conversation before replying.')}
                       </p>
                     </div>
                   </div>
 
                   {enquiries.length === 0 ? (
-                    <p className="text-xs text-[#5E666E] py-6 text-center border border-dashed border-[#14171A]/[0.1] rounded-lg">
+                    <p className="text-xs text-muted py-6 text-center border border-dashed border-ink/[0.1] rounded-lg">
                       {t('Пока нет обращений.','No customer enquiries yet.')}
                     </p>
                   ) : (
@@ -2381,7 +2381,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         return (
                           <div
                             key={enq.id}
-                            className="min-w-0 [overflow-wrap:anywhere] p-4 border border-[#14171A]/[0.08] rounded-xl bg-[#F5F2EC] space-y-2.5"
+                            className="min-w-0 [overflow-wrap:anywhere] p-4 border border-line rounded-xl bg-[#F5F2EC] space-y-2.5"
                           >
                             {replyErrorId === enq.id && (
                               <p role="alert" className="text-red-700">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
@@ -2389,7 +2389,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <div className="flex flex-wrap items-start justify-between gap-2">
                               <div className="space-y-0.5 min-w-0">
                                 <div className="flex flex-wrap items-center gap-1.5">
-                                  <span className="text-[11px] px-1.5 py-0.5 rounded bg-[#0F4C4C]/15 text-[#0F4C4C] capitalize font-medium">
+                                  <span className="text-[11px] px-1.5 py-0.5 rounded bg-brand/15 text-brand capitalize font-medium">
                                     {enumLabel(enq.enquiryType, t)}
                                   </span>
                                   {enq.situationCategory && (
@@ -2399,15 +2399,15 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     </span>
                                   )}
                                   {enq.propertyCode && (
-                                    <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[#FAF8F4] border border-[#14171A]/[0.1] text-[#14171A]">
+                                    <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-mist border border-ink/[0.1] text-ink">
                                       ID: {enq.propertyCode}
                                     </span>
                                   )}
                                 </div>
-                                <span className="font-semibold text-sm text-[#14171A] block truncate">
+                                <span className="font-semibold text-sm text-ink block truncate">
                                   {enq.subjectTitle}
                                 </span>
-                                <span className="text-[#5E666E] block">
+                                <span className="text-muted block">
                                   {enq.clientName} · {enq.clientEmail}
                                   {enq.clientPhone ? ` · ${enq.clientPhone}` : ''}
                                 </span>
@@ -2415,10 +2415,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               <span
                                 className={`capitalize px-2 py-0.5 rounded font-medium shrink-0 ${
                                   enq.status === 'replied'
-                                    ? 'bg-emerald-500/15 text-[#157F56]'
+                                    ? 'bg-emerald-500/15 text-confirmed'
                                     : enq.status === 'closed'
-                                      ? 'bg-[#14171A]/10 text-[#5E666E]'
-                                      : 'bg-amber-500/15 text-[#A57A22]'
+                                      ? 'bg-ink/10 text-muted'
+                                      : 'bg-amber-500/15 text-ochre'
                                 }`}
                               >
                                 {enumLabel(enq.status, t)}
@@ -2426,7 +2426,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             </div>
 
                             {(enq.unitName || enq.checkInDate || enq.relatedBookingId) && (
-                              <div className="text-[11px] font-mono text-[#424950] bg-[#FAF8F4] px-2.5 py-1.5 rounded border border-[#14171A]/[0.06]">
+                              <div className="text-[11px] font-mono text-[#424950] bg-mist px-2.5 py-1.5 rounded border border-ink/[0.06]">
                                 {enq.unitName ? `Unit: ${enq.unitName}` : ''}
                                 {enq.checkInDate
                                   ? `${enq.unitName ? ' · ' : ''}Dates: ${enq.checkInDate}${enq.checkOutDate ? ` → ${enq.checkOutDate}` : ''}`
@@ -2442,8 +2442,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                   key={`${enq.id}_ad_${idx}`}
                                   className={`p-2 rounded-lg border ${
                                     msg.senderRole === 'client'
-                                      ? 'bg-[#FAF8F4] border-[#14171A]/[0.08] text-[#424950]'
-                                      : 'bg-emerald-500/10 border-emerald-500/25 text-[#157F56]'
+                                      ? 'bg-mist border-line text-[#424950]'
+                                      : 'bg-emerald-500/10 border-emerald-500/25 text-confirmed'
                                   }`}
                                 >
                                   <div className="flex justify-between gap-2 text-[10px] uppercase font-semibold">
@@ -2458,7 +2458,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
 
                             <TableDecision item={enq} reply={onAppendEnquiryMessage}/>
                             {(onAppendEnquiryMessage || onReplyEnquiry) && enq.status !== 'closed' && (
-                              <div className="space-y-2 pt-2 border-t border-[#14171A]/[0.06]">
+                              <div className="space-y-2 pt-2 border-t border-ink/[0.06]">
                                 <input
                                   type="text"
                                   placeholder={t('Напишите ответ. Клиент увидит его в личном кабинете.', 'Type reply visible in client My Hub...')}
@@ -2471,7 +2471,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                       [enq.id]: e.target.value,
                                     })
                                   }
-                                  className="w-full px-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded text-[#14171A]"
+                                  className="w-full px-2.5 py-1.5 bg-mist border border-ink/[0.1] rounded text-ink"
                                 />
                                 <div className="flex flex-wrap items-center gap-2">
                                   {onAppendEnquiryMessage && (
@@ -2511,7 +2511,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                         setReplyingEnqId(null);
                                       }
                                     }}
-                                    className="px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded inline-flex items-center gap-1 cursor-pointer"
+                                    className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded inline-flex items-center gap-1 cursor-pointer"
                                   >
                                     <Send className="w-3 h-3" />
                                     <span>{t('Отправить ответ', 'Send Reply')}</span>
@@ -2542,7 +2542,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                         setReplyingEnqId(null);
                                       }
                                     }}
-                                    className="px-2.5 py-1.5 border border-[#14171A]/[0.12] text-[#5E666E] hover:text-[#14171A] rounded cursor-pointer"
+                                    className="px-2.5 py-1.5 border border-line text-muted hover:text-ink rounded cursor-pointer"
                                   >
                                     Close
                                   </button>
@@ -2551,9 +2551,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                       href={`mailto:${enq.clientEmail}?subject=${encodeURIComponent(`Re: ${enq.subjectTitle}`)}`}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="px-2.5 py-1.5 bg-[#F2EFE9] text-[#14171A] rounded inline-flex items-center gap-1"
+                                      className="px-2.5 py-1.5 bg-wash text-ink rounded inline-flex items-center gap-1"
                                     >
-                                      <Mail className="w-3 h-3 text-[#0F4C4C]" />
+                                      <Mail className="w-3 h-3 text-brand" />
                                       <span>Email</span>
                                     </a>
                                   )}
@@ -2562,7 +2562,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                       href={`https://wa.me/${cleanPhone}`}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="px-2.5 py-1.5 bg-emerald-600/20 text-[#157F56] rounded inline-flex items-center gap-1"
+                                      className="px-2.5 py-1.5 bg-emerald-600/20 text-confirmed rounded inline-flex items-center gap-1"
                                     >
                                       <MessageCircle className="w-3 h-3" />
                                       <span>WhatsApp</span>
@@ -2580,13 +2580,13 @@ Internal statement only. Not a tax receipt or proof of transfer.
 
                 {/* Admin Direct Property & Rate Studio */}
                 {onCreateComplex && (
-                  <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 lg:col-span-3">
+                  <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
-                        <h3 className="text-card text-[#14171A]">
+                        <h3 className="text-card text-ink">
                           {t('Недвижимость · Аренда и продажа','Unified Property Catalog — Rentals & Sales')} ({propertyComplexes.length})
                         </h3>
-                        <p className="text-xs text-[#5E666E] mt-0.5">
+                        <p className="text-xs text-muted mt-0.5">
                           <button type="button" className="text-teal-900 underline py-2" onClick={()=>{setConsoleView('owner');requestAnimationFrame(()=>document.getElementById('host-arrivals')?.scrollIntoView())}}>{t('Заезды и выезды','Arrivals and departures')}</button>
                         </p>
                       </div>
@@ -2596,7 +2596,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           setEditingComplex(null);
                           setStudioOpen(true);
                         }}
-                        className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-lg inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                        className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-lg inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>{t('Добавить объект', 'Add Property Listing')}</span>
@@ -2607,16 +2607,16 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       {propertyComplexes.filter(p=>[p.title,p.area,p.id,p.propertyCode].join(' ').toLowerCase().includes(propertyQuery.trim().toLowerCase())).map((prop) => (
                         <div
                           key={prop.id}
-                          className="p-4 bg-[#F5F2EC] border border-[#14171A]/[0.08] rounded-xl flex items-center justify-between gap-3"
+                          className="p-4 bg-[#F5F2EC] border border-line rounded-xl flex items-center justify-between gap-3"
                         >
                           <div className="min-w-0">
-                            <span className="font-mono text-[11px] text-[#0F4C4C] block">
+                            <span className="font-mono text-[11px] text-brand block">
                               ID: {getPropertyDisplayCode(prop)} · {prop.approvalStatus}
                             </span>
-                            <span className="font-semibold text-sm text-[#14171A] block truncate">
+                            <span className="font-semibold text-sm text-ink block truncate">
                               {prop.title}
                             </span>
-                            <span className="text-[#5E666E] font-mono tabular-nums block">
+                            <span className="text-muted font-mono tabular-nums block">
                               {prop.area}
                               {prop.minPricePerNight > 0 ? ` · $${prop.minPricePerNight}/nt` : ''}
                               {prop.minSalePrice > 0 ? ` · $${prop.minSalePrice.toLocaleString()}` : ''}
@@ -2628,7 +2628,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               setEditingComplex(prop);
                               setStudioOpen(true);
                             }}
-                            className="px-3 py-1.5 bg-[#F2EFE9] hover:bg-[#0F4C4C] text-[#14171A] hover:text-white font-semibold rounded-lg shrink-0 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                            className="px-3 py-1.5 bg-wash hover:bg-brand text-ink hover:text-white font-semibold rounded-lg shrink-0 inline-flex items-center gap-1 cursor-pointer transition-colors"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                             <span>{t('Изменить', 'Edit')}</span>
@@ -2651,13 +2651,13 @@ Internal statement only. Not a tax receipt or proof of transfer.
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.16 }}
-            className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-5"
+            className="bg-white border border-line p-6 rounded-xl space-y-5"
           >
             <div>
-              <h3 className="text-card text-[#14171A]">
+              <h3 className="text-card text-ink">
                 {t('Этапы работы с клиентами','Customer pipeline')}
               </h3>
-              <p className="text-xs text-[#5E666E] mt-0.5">
+              <p className="text-xs text-muted mt-0.5">
                 {t('Перемещайте карточку на следующий этап после разговора с клиентом.','Advance the record after contacting the customer.')}
               </p>
             </div>
@@ -2673,29 +2673,29 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 return (
                   <div
                     key={col.stage}
-                    className="p-4 rounded-lg border border-[#14171A]/[0.08] bg-[#F5F2EC] flex flex-col gap-3 min-h-[240px]"
+                    className="p-4 rounded-lg border border-line bg-[#F5F2EC] flex flex-col gap-3 min-h-[240px]"
                   >
-                    <div className="flex justify-between items-center border-b border-[#14171A]/[0.06] pb-2 text-xs">
-                      <span className="font-medium text-[#14171A]">{col.title}</span>
-                      <span className="font-mono text-[#5E666E] tabular-nums">{stageLeads.length}</span>
+                    <div className="flex justify-between items-center border-b border-ink/[0.06] pb-2 text-xs">
+                      <span className="font-medium text-ink">{col.title}</span>
+                      <span className="font-mono text-muted tabular-nums">{stageLeads.length}</span>
                     </div>
 
                     <div className="space-y-2.5 flex-1">
                       {stageLeads.map((lead) => (
                         <div
                           key={lead.id}
-                          className="bg-white p-3.5 rounded-lg border border-[#14171A]/[0.06] text-xs space-y-2"
+                          className="bg-white p-3.5 rounded-lg border border-ink/[0.06] text-xs space-y-2"
                         >
                           <div className="flex justify-between items-center gap-2">
-                            <span className="font-medium text-[#14171A] truncate">{lead.name}</span>
-                            <span className="text-[#0F4C4C] shrink-0">{lead.nationality}</span>
+                            <span className="font-medium text-ink truncate">{lead.name}</span>
+                            <span className="text-brand shrink-0">{lead.nationality}</span>
                           </div>
-                          <span className="text-[#5E666E] block truncate">{lead.email}</span>
-                          <div className="flex justify-between items-center pt-1.5 border-t border-[#14171A]/[0.05] text-[11px]">
-                            <span className="text-[#5E666E] capitalize">
+                          <span className="text-muted block truncate">{lead.email}</span>
+                          <div className="flex justify-between items-center pt-1.5 border-t border-ink/[0.05] text-[11px]">
+                            <span className="text-muted capitalize">
                               {lead.lifecycleStage.replace(/_/g, ' ')}
                             </span>
-                            <span className="font-mono font-semibold text-[#14171A] tabular-nums">
+                            <span className="font-mono font-semibold text-ink tabular-nums">
                               ${lead.dealSize.toLocaleString()}
                             </span>
                           </div>
@@ -2703,7 +2703,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <button
                               type="button"
                               onClick={() => onUpdateLeadStage(lead.id, col.next!)}
-                              className="w-full py-1.5 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#14171A] rounded text-[11px] font-medium inline-flex items-center justify-center gap-1 cursor-pointer"
+                              className="w-full py-1.5 bg-wash hover:bg-[#E9E4DA] text-ink rounded text-[11px] font-medium inline-flex items-center justify-center gap-1 cursor-pointer"
                             >
                               <span>{t('Следующий этап', 'Advance Stage')}</span>
                               <ArrowRight className="w-3 h-3" />
@@ -2761,54 +2761,54 @@ Internal statement only. Not a tax receipt or proof of transfer.
             {invalidInvoices > 0 && <p role="alert">{t('Исключено из итогов из-за валюты или ошибки счёта', 'Excluded from totals due to currency or invoice errors')} · {invalidInvoices}</p>}
             {isAdmin && <OfflineDesk onRefresh={onRefresh} t={t} account={currentUid} />}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
-                <span className="text-xs text-[#5E666E] block">{t('Сумма оплаченных счетов', 'Paid volume')}</span>
-                <span className="text-2xl font-display font-bold text-[#14171A] font-mono tabular-nums mt-1 block">
+              <div className="bg-white p-5 border border-line rounded-xl">
+                <span className="text-xs text-muted block">{t('Сумма оплаченных счетов', 'Paid volume')}</span>
+                <span className="text-2xl font-display font-bold text-ink font-mono tabular-nums mt-1 block">
                   {invoiceUsd(totalGmv)}
                 </span>
-                <p className="text-xs text-[#5E666E] mt-1">{t('Аренда, услуги и бронирования', 'Rentals, services & reservations')}</p>
+                <p className="text-xs text-muted mt-1">{t('Аренда, услуги и бронирования', 'Rentals, services & reservations')}</p>
               <p className="text-xs text-[#495256]">
             {t('Ожидают оплаты', 'Unpaid')} {invoiceUsd(unpaid)} · {t('Удержано', 'Escrow')} {invoiceUsd(escrow)} · {t('Возвращено', 'Refunded')} {invoiceUsd(refunded)}
           </p>
           </div>
 
-              <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
-                <span className="text-xs text-[#5E666E] block">{t('Комиссия платформы', 'Platform commission')}</span>
-                <span className="text-2xl font-display font-bold text-[#0F4C4C] font-mono tabular-nums mt-1 block">
+              <div className="bg-white p-5 border border-line rounded-xl">
+                <span className="text-xs text-muted block">{t('Комиссия платформы', 'Platform commission')}</span>
+                <span className="text-2xl font-display font-bold text-brand font-mono tabular-nums mt-1 block">
                   {invoiceUsd(totalCommission)}
                 </span>
-                <p className="text-xs text-[#5E666E] mt-1">{t('Только оплаченные счета', 'Paid invoices only')}</p>
+                <p className="text-xs text-muted mt-1">{t('Только оплаченные счета', 'Paid invoices only')}</p>
               </div>
 
-              <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
-                <span className="text-xs text-[#5E666E] block">{t('Начислено партнёрам', 'Partner payables')}</span>
-                <span className="text-2xl font-display font-bold text-[#14171A] font-mono tabular-nums mt-1 block">
+              <div className="bg-white p-5 border border-line rounded-xl">
+                <span className="text-xs text-muted block">{t('Начислено партнёрам', 'Partner payables')}</span>
+                <span className="text-2xl font-display font-bold text-ink font-mono tabular-nums mt-1 block">
                   {invoiceUsd(totalPayout)}
                 </span>
-                <p className="text-xs text-[#5E666E] mt-1">{t('До банковской сверки', 'Subject to bank reconciliation')}</p>
+                <p className="text-xs text-muted mt-1">{t('До банковской сверки', 'Subject to bank reconciliation')}</p>
               </div>
 
-              <div className="bg-white p-5 border border-[#14171A]/[0.08] rounded-xl">
-                <span className="text-xs text-[#5E666E] block">{t('Ожидают выплаты', 'Protected funds held')}</span>
-                <span className="text-2xl font-display font-bold text-[#14171A] font-mono tabular-nums mt-1 block">
+              <div className="bg-white p-5 border border-line rounded-xl">
+                <span className="text-xs text-muted block">{t('Ожидают выплаты', 'Protected funds held')}</span>
+                <span className="text-2xl font-display font-bold text-ink font-mono tabular-nums mt-1 block">
                   {invoiceUsd(escrow)}
                 </span>
-                <p className="text-xs text-[#5E666E] mt-1">{t('До подтверждения заселения или выполнения заказа', 'Pending client completion sign-off')}</p>
+                <p className="text-xs text-muted mt-1">{t('До подтверждения заселения или выполнения заказа', 'Pending client completion sign-off')}</p>
               </div>
             </div>
 
-            <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4">
+            <div className="bg-white border border-line p-6 rounded-xl space-y-4">
               <div>
-                <h3 className="text-card text-[#14171A]">
+                <h3 className="text-card text-ink">
                   {t('Счета и распределение выплат', 'Invoices & Split-Payment Ledger')}
                 </h3>
-                <p className="text-xs text-[#5E666E] mt-0.5">
+                <p className="text-xs text-muted mt-0.5">
                   {t('Проверяйте платежи и комиссии, скачивайте выписки.', 'Review transactions and download internal statements.')}
                 </p>
               </div>
 
               {invoices.length === 0 ? (
-                <p className="text-xs text-[#5E666E] py-8 text-center border border-dashed border-[#14171A]/[0.1] rounded-lg">
+                <p className="text-xs text-muted py-8 text-center border border-dashed border-ink/[0.1] rounded-lg">
                   {t(
                     'Счетов пока нет. Первый счёт появится после оформления заказа или бронирования.',
                     'No invoices generated yet. Book a residence or service order to create a ledger entry.'
@@ -2818,7 +2818,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs text-[#424950]">
                     <thead>
-                      <tr className="border-b border-[#14171A]/[0.08] text-[#5E666E]">
+                      <tr className="border-b border-line text-muted">
                         <th className="py-3 pr-4 font-medium">{t('Счёт / чек', 'Invoice / Receipt')}</th>
                         <th className="py-3 pr-4 font-medium">{t('Клиент', 'Client')}</th>
                         <th className="py-3 pr-4 font-medium text-right">{t('Сумма', 'Gross')}</th>
@@ -2841,31 +2841,31 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         const canRefund = !service || order?.status === 'pending' || order?.status === 'assigned' ||
                           (order?.status === 'completed' && Boolean(inv.serviceReviewResolvedAt));
                         return (
-                          <tr key={inv.id} className="hover:bg-[#14171A]/[0.02] transition-colors">
-                            <td className="py-3.5 pr-4 font-mono text-[#14171A] tabular-nums">
+                          <tr key={inv.id} className="hover:bg-ink/[0.02] transition-colors">
+                            <td className="py-3.5 pr-4 font-mono text-ink tabular-nums">
                               <span className="block">{inv.id}</span>
                               {inv.receiptNumber && (
-                                <span className="text-[10px] text-[#5E666E] block">{inv.receiptNumber}</span>
+                                <span className="text-[10px] text-muted block">{inv.receiptNumber}</span>
                               )}
                             </td>
-                            <td className="py-3.5 pr-4 font-medium text-[#14171A]">{inv.clientName}</td>
-                            <td className="py-3.5 pr-4 font-mono text-[#14171A] text-right tabular-nums">
+                            <td className="py-3.5 pr-4 font-medium text-ink">{inv.clientName}</td>
+                            <td className="py-3.5 pr-4 font-mono text-ink text-right tabular-nums">
                               {invoiceUsd(inv.amount)}
                               {inv.partialRefundUsd!==undefined&&<span className="block">{t('Возвращено','Refunded')} · {invoiceUsd(inv.partialRefundUsd)}</span>}
                             </td>
-                            <td className="py-3.5 pr-4 font-mono text-[#0F4C4C] text-right tabular-nums">
+                            <td className="py-3.5 pr-4 font-mono text-brand text-right tabular-nums">
                               {inv.status === 'paid' ? invoiceUsd(inv.platformCommission) : '—'}
                             </td>
-                            <td className="py-3.5 pr-4 font-mono text-[#5E666E] text-right tabular-nums">
+                            <td className="py-3.5 pr-4 font-mono text-muted text-right tabular-nums">
                               {inv.status === 'paid' ? invoiceUsd(inv.providerPayout) : '—'}
                             </td>
                             <td className="py-3.5 pr-4 capitalize">
                               <span
                                 className={`font-medium block ${
                                   inv.status === 'paid'
-                                    ? 'text-[#157F56]'
+                                    ? 'text-confirmed'
                                     : inv.status === 'escrow'
-                                      ? 'text-[#0F4C4C]'
+                                      ? 'text-brand'
                                       : inv.status === 'refunded'
                                         ? 'text-[#1D5FA8]'
                                         : 'text-[#C53030]'
@@ -2874,12 +2874,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 {enumLabel(invoiceReportingStatus(inv), t)}
                               </span>
                               {inv.paymentMethod && (
-                                <span className="text-[10px] text-[#5E666E] font-mono">
+                                <span className="text-[10px] text-muted font-mono">
                                   {enumLabel(inv.paymentMethod, t)}
                                 </span>
                               )}
                             </td>
-                            <td className="py-3.5 pr-4 capitalize text-[#5E666E]">{enumLabel(inv.billingType, t)}</td>
+                            <td className="py-3.5 pr-4 capitalize text-muted">{enumLabel(inv.billingType, t)}</td>
                             <td className="py-3.5 text-right">
                               <div className="inline-flex items-center justify-end gap-1.5">
                                 {inv.payoutBlocked&&<span>{t('Выплата приостановлена','Payout on hold')}</span>}
@@ -2920,7 +2920,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                         setBusyInvoiceId(null);
                                       }
                                     }}
-                                    className="px-2 py-1 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[#157F56] text-[11px] font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
+                                    className="px-2 py-1 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-confirmed text-[11px] font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
                                   >
                                     {t('Начислить поставщику', 'Queue payout')}
                                   </button>
@@ -2974,7 +2974,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 <button
                                   type="button"
                                   onClick={() => handleDownloadInvoice(inv)}
-                                  className="p-2 border border-[#14171A]/[0.1] hover:border-[#14171A]/25 hover:bg-[#14171A]/[0.04] text-[#14171A] rounded-md transition-colors cursor-pointer"
+                                  className="p-2 border border-ink/[0.1] hover:border-ink/25 hover:bg-ink/[0.04] text-ink rounded-md transition-colors cursor-pointer"
                                   title={t('Скачать выписку', 'Download statement')}
                                   aria-label={`Download invoice ${inv.id}`}
                                 >
@@ -3003,14 +3003,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
             transition={{ duration: 0.16 }}
             className="grid grid-cols-1 lg:grid-cols-12 gap-6"
           >
-            <div className="lg:col-span-7 bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4">
+            <div className="lg:col-span-7 bg-white border border-line p-6 rounded-xl space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-card text-[#14171A] flex items-center gap-2">
+                  <h3 className="text-card text-ink flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 text-[#C53030]" />
                     <span>{t('Экстренные обращения', 'Emergency SOS Queue')} ({emergencyRequests.length})</span>
                   </h3>
-                  <p className="text-xs text-[#5E666E] mt-0.5">
+                  <p className="text-xs text-muted mt-0.5">
                     {isAdmin
                       ? t('Выберите обращение и назначьте сотрудника, который сможет помочь.', 'Select a request and assign a specialist.')
                       : t('Здесь вы можете проверить статус обращения и узнать, кто вам помогает.', 'View your requests and assigned specialist.')}
@@ -3019,7 +3019,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               </div>
 
               {emergencyRequests.length === 0 ? (
-                <div className="p-8 border border-dashed border-[#14171A]/[0.12] rounded-lg text-center text-xs text-[#5E666E]">
+                <div className="p-8 border border-dashed border-line rounded-lg text-center text-xs text-muted">
                   {t('Сейчас нет активных обращений. Здесь появятся заявки, отправленные через кнопку SOS.', 'No active SOS incidents. Emergency tickets from the header SOS button route here instantly.')}
                 </div>
               ) : (
@@ -3034,24 +3034,24 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     return (
                       <div
                         key={sos.id}
-                        className="p-4 border border-[#14171A]/[0.08] rounded-lg bg-[#F5F2EC] space-y-3 text-xs"
+                        className="p-4 border border-line rounded-lg bg-[#F5F2EC] space-y-3 text-xs"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
-                            <span className="font-semibold text-sm text-[#14171A] block">
+                            <span className="font-semibold text-sm text-ink block">
                               {sos.clientName} · {enumLabel(sos.category, t).toUpperCase()}
                             </span>
-                            <span className="text-[#5E666E] font-mono">
+                            <span className="text-muted font-mono">
                               {sos.contactPhone} · {sos.locationText} · {t('Целевое время ответа', 'Response target')} {sos.slaTargetMinutes} {t('мин', 'min')}
                             </span>
                           </div>
                           <span
                             className={`px-2 py-0.5 rounded font-medium capitalize ${
                               sos.status === 'resolved'
-                                ? 'bg-emerald-500/15 text-[#157F56]'
+                                ? 'bg-emerald-500/15 text-confirmed'
                                 : sos.status === 'new'
                                   ? 'bg-rose-500/15 text-[#C53030]'
-                                  : 'bg-[#0F4C4C]/15 text-[#0F4C4C]'
+                                  : 'bg-brand/15 text-brand'
                             }`}
                           >
                             {enumLabel(sos.status, t)}
@@ -3061,13 +3061,13 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         <p className="text-[#424950] leading-relaxed">{sos.description}</p>
 
                         {sos.assignedStaffName && (
-                          <p className="text-[#157F56]">
+                          <p className="text-confirmed">
                             {t('Ответственный сотрудник —', 'Assigned Specialist:')} {sos.assignedStaffName}
                           </p>
                         )}
 
                         {isAdmin && onDispatchEmergency && sos.status !== 'resolved' && sos.status !== 'cancelled' && (
-                          <div className="pt-2 border-t border-[#14171A]/[0.06] space-y-2">
+                          <div className="pt-2 border-t border-ink/[0.06] space-y-2">
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                               <select
                                 value={selectedStaffId}
@@ -3077,7 +3077,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     [sos.id]: e.target.value,
                                   })
                                 }
-                                className="px-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded text-[#14171A]"
+                                className="px-2.5 py-1.5 bg-mist border border-ink/[0.1] rounded text-ink"
                               >
                                 {staffRoster.map((st) => (
                                   <option key={st.id} value={st.id}>
@@ -3095,7 +3095,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     [sos.id]: e.target.value,
                                   })
                                 }
-                                className="px-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded text-[#14171A]"
+                                className="px-2.5 py-1.5 bg-mist border border-ink/[0.1] rounded text-ink"
                               />
                             </div>
                             <div className="flex flex-wrap gap-2">
@@ -3115,7 +3115,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     setDispatchingSosId(null);
                                   }
                                 }}
-                                className="px-3 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded cursor-pointer"
+                                className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded cursor-pointer"
                               >
                                 {t('Назначить и направить на место', 'Assign & Dispatch')}
                               </button>
@@ -3135,7 +3135,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     setDispatchingSosId(null);
                                   }
                                 }}
-                                className="px-3 py-1.5 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#14171A] rounded cursor-pointer"
+                                className="px-3 py-1.5 bg-wash hover:bg-[#E9E4DA] text-ink rounded cursor-pointer"
                               >
                                 {t('Сотрудник на месте', 'Mark On-Site')}
                               </button>
@@ -3155,7 +3155,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     setDispatchingSosId(null);
                                   }
                                 }}
-                                className="px-3 py-1.5 border border-emerald-500/40 text-[#157F56] hover:bg-emerald-500/10 rounded cursor-pointer"
+                                className="px-3 py-1.5 border border-emerald-500/40 text-confirmed hover:bg-emerald-500/10 rounded cursor-pointer"
                               >
                                 {t('Закрыть обращение', 'Mark Resolved')}
                               </button>
@@ -3170,13 +3170,13 @@ Internal statement only. Not a tax receipt or proof of transfer.
             </div>
 
             {/* 40+ Phuket Team Shift Roster */}
-            <div className="lg:col-span-5 bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4">
+            <div className="lg:col-span-5 bg-white border border-line p-6 rounded-xl space-y-4">
               <div>
-                <h3 className="text-card text-[#14171A] flex items-center gap-2">
-                  <Users className="w-4 h-4 text-[#0F4C4C]" />
+                <h3 className="text-card text-ink flex items-center gap-2">
+                  <Users className="w-4 h-4 text-brand" />
                   <span>{t('Руководители команд на Пхукете', 'Phuket team leads')}</span>
                 </h3>
-                <p className="text-xs text-[#5E666E] mt-0.5">
+                <p className="text-xs text-muted mt-0.5">
                   {t('Здесь можно выбрать ответственного за помощь в аэропорту, медицинскую или юридическую консультацию, ремонт и уборку.', 'Department leads covering Phuket medical, legal, engineering, housekeeping & HKT airport desks.')}
                 </p>
               </div>
@@ -3185,26 +3185,26 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 {staffRoster.map((st) => (
                   <div
                     key={st.id}
-                    className="p-3.5 border border-[#14171A]/[0.08] rounded-lg bg-[#F5F2EC] text-xs space-y-2"
+                    className="p-3.5 border border-line rounded-lg bg-[#F5F2EC] text-xs space-y-2"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <span className="font-semibold text-[#14171A] block">{st.name}</span>
-                        <span className="text-[#5E666E] block">{st.roleTitle}</span>
+                        <span className="font-semibold text-ink block">{st.name}</span>
+                        <span className="text-muted block">{st.roleTitle}</span>
                       </div>
                       <span
                         className={`px-2 py-0.5 rounded font-medium capitalize shrink-0 ${
                           st.shiftStatus === 'on_duty'
-                            ? 'bg-emerald-500/15 text-[#157F56]'
+                            ? 'bg-emerald-500/15 text-confirmed'
                             : st.shiftStatus === 'busy'
-                              ? 'bg-[#0F4C4C]/15 text-[#0F4C4C]'
-                              : 'bg-[#14171A]/10 text-[#5E666E]'
+                              ? 'bg-brand/15 text-brand'
+                              : 'bg-ink/10 text-muted'
                         }`}
                       >
                         {st.shiftStatus.replace('_', ' ')}
                       </span>
                     </div>
-                    <div className="text-[11px] text-[#5E666E] flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-[11px] text-muted flex flex-wrap items-center justify-between gap-2">
                       <span>{st.areaCoverage}</span>
                       <span className="font-mono">SLA {st.responseSlaMinutes}m</span>
                     </div>
@@ -3217,8 +3217,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             onClick={() => void onUpdateStaffShift(st.id, status)}
                             className={`px-2 py-1 rounded text-[11px] capitalize cursor-pointer ${
                               st.shiftStatus === status
-                                ? 'bg-[#0F4C4C] text-white font-semibold'
-                                : 'bg-white text-[#5E666E] hover:text-[#14171A]'
+                                ? 'bg-brand text-white font-semibold'
+                                : 'bg-white text-muted hover:text-ink'
                             }`}
                           >
                             {status.replace('_', ' ')}
@@ -3243,13 +3243,13 @@ Internal statement only. Not a tax receipt or proof of transfer.
             transition={{ duration: 0.16 }}
             className="grid grid-cols-1 lg:grid-cols-12 gap-6"
           >
-            <div className="lg:col-span-7 bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4">
+            <div className="lg:col-span-7 bg-white border border-line p-6 rounded-xl space-y-4">
               <div>
-                <h3 className="text-card text-[#14171A] flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-[#0F4C4C]" />
+                <h3 className="text-card text-ink flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-brand" />
                   <span>{t('Разделы каталога','Registered Catalog Verticals')} ({catalogVerticals.length})</span>
                 </h3>
-                <p className="text-xs text-[#5E666E] mt-0.5">
+                <p className="text-xs text-muted mt-0.5">
                   {t('Здесь видны все опубликованные предложения в выбранном регионе.','Storefronts show published listings in the selected region.')}
                 </p>
               </div>
@@ -3265,14 +3265,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   return (
                     <div
                       key={v.id}
-                      className="p-4 border border-[#14171A]/[0.08] rounded-lg bg-[#F5F2EC] text-xs space-y-2"
+                      className="p-4 border border-line rounded-lg bg-[#F5F2EC] text-xs space-y-2"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <span className="font-semibold text-sm text-[#14171A] block">
+                          <span className="font-semibold text-sm text-ink block">
                             {v.title}
                           </span>
-                          <span className="text-[#5E666E] capitalize">
+                          <span className="text-muted capitalize">
                             Group: {v.group} · Commission: {Math.round(v.commissionRate * 100)}% · SLA: {v.slaMinutes}m · {count} listings
                           </span>
                         </div>
@@ -3286,17 +3286,17 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             }}
                             className={`px-3 py-1 rounded font-semibold cursor-pointer ${
                               v.isActive
-                                ? 'bg-emerald-500/15 text-[#157F56]'
-                                : 'bg-[#14171A]/10 text-[#5E666E]'
+                                ? 'bg-emerald-500/15 text-confirmed'
+                                : 'bg-ink/10 text-muted'
                             }`}
                           >
                             {v.isActive ? t('Приостановить','Pause') : t('Активировать','Activate')}
                           </button>
                         )}
                       </div>
-                      <p className="text-[#5E666E]">{v.description}</p>
+                      <p className="text-muted">{v.description}</p>
                       {isAdmin&&onUpsertVertical&&<VerticalEditor v={v} save={onUpsertVertical}/>}
-                      <div className="text-[11px] text-[#0F4C4C]">
+                      <div className="text-[11px] text-brand">
                         {t('Подкатегории','Subcategories')} · {v.subcategories.join(' · ')}
                       </div>
                     </div>
@@ -3305,12 +3305,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
               </div>
             </div>
 
-            <div className="lg:col-span-5 bg-white border border-[#14171A]/[0.08] p-6 rounded-xl space-y-4 text-xs">
-              <h3 className="text-card text-[#14171A]">
+            <div className="lg:col-span-5 bg-white border border-line p-6 rounded-xl space-y-4 text-xs">
+              <h3 className="text-card text-ink">
                 {t('Добавить раздел','Launch New Catalog Vertical')}
               </h3>
               {!isAdmin ? (
-                <p className="text-[#5E666E]">
+                <p className="text-muted">
                   Sign in with an Admin account to create or modify platform verticals.
                 </p>
               ) : (
@@ -3382,25 +3382,25 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   className="space-y-3"
                 >
                   <div>
-                    <label className="text-[#5E666E] block mb-1">{t('Название раздела *', 'Vertical Title *')}</label>
+                    <label className="text-muted block mb-1">{t('Название раздела *', 'Vertical Title *')}</label>
                     <input
                       type="text"
                       required
                       placeholder={t('напр. Чартеры вертолётов и бизнес-джетов', 'e.g. Helicopter & Private Jet Charters')}
                       value={newVert.title}
                       onChange={(e) => setNewVert({ ...newVert, title: e.target.value })}
-                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
+                      className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[#5E666E] block mb-1">{t('Целевой раздел', 'Group Target')}</label>
+                      <label className="text-muted block mb-1">{t('Целевой раздел', 'Group Target')}</label>
                       <select
                         value={newVert.group}
                         onChange={(e) =>
                           setNewVert({ ...newVert, group: e.target.value as VerticalGroup })
                         }
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
                       >
                         <option value="experiences">{t('Раздел «Впечатления»', 'Experiences Tab')}</option>
                         <option value="services">{t('Раздел «Услуги»', 'Services Tab')}</option>
@@ -3409,7 +3409,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       </select>
                     </div>
                     <div>
-                      <label className="text-[#5E666E] block mb-1">{t('Комиссия (%)', 'Take-Rate (%)')}</label>
+                      <label className="text-muted block mb-1">{t('Комиссия (%)', 'Take-Rate (%)')}</label>
                       <input
                         type="number"
                         min={0}
@@ -3421,12 +3421,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             commissionRatePct: Number(e.target.value),
                           })
                         }
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md font-mono text-ink"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="text-[#5E666E] block mb-1">
+                    <label className="text-muted block mb-1">
                       Subcategories (comma-separated)
                     </label>
                     <input
@@ -3436,12 +3436,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       onChange={(e) =>
                         setNewVert({ ...newVert, subcategoriesCsv: e.target.value })
                       }
-                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
+                      className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[#5E666E] block mb-1">{t('Название поля', 'Custom Field Label')}</label>
+                      <label className="text-muted block mb-1">{t('Название поля', 'Custom Field Label')}</label>
                       <input
                         type="text"
                         placeholder={t('Модель воздушного судна', 'Aircraft Model')}
@@ -3449,11 +3449,11 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         onChange={(e) =>
                           setNewVert({ ...newVert, attributeLabel: e.target.value })
                         }
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
                       />
                     </div>
                     <div>
-                      <label className="text-[#5E666E] block mb-1">{t('Ключ поля', 'Field Key')}</label>
+                      <label className="text-muted block mb-1">{t('Ключ поля', 'Field Key')}</label>
                       <input
                         type="text"
                         placeholder="aircraftModel"
@@ -3461,24 +3461,24 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         onChange={(e) =>
                           setNewVert({ ...newVert, attributeKey: e.target.value })
                         }
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md font-mono text-ink"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="text-[#5E666E] block mb-1">{t('Описание', 'Description')}</label>
+                    <label className="text-muted block mb-1">{t('Описание', 'Description')}</label>
                     <textarea
                       rows={2}
                       value={newVert.description}
                       onChange={(e) => setNewVert({ ...newVert, description: e.target.value })}
                       placeholder={t('Укажите, что входит в услугу, в какой срок нужно ответить и какие условия действуют для партнёров.', 'Explain scope, SLA, and partner rules...')}
-                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
+                      className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={savingVert}
-                    className="w-full py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md cursor-pointer"
+                    className="w-full py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md cursor-pointer"
                   >
                     {savingVert ? t('Сохранение…','Publishing Vertical...') : t('Создать и активировать','Create & Activate Vertical')}
                   </button>
@@ -3571,17 +3571,17 @@ Internal statement only. Not a tax receipt or proof of transfer.
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
               role="dialog" aria-labelledby="publisher-title"
-              className="bg-white border border-[#14171A]/[0.12] rounded-xl max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain [&_input]:min-h-11 [&_select]:min-h-11 [&_button]:min-h-11 [&_input]:text-base [&_select]:text-base [&_textarea]:text-base text-xs"
+              className="bg-white border border-line rounded-xl max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain [&_input]:min-h-11 [&_select]:min-h-11 [&_button]:min-h-11 [&_input]:text-base [&_select]:text-base [&_textarea]:text-base text-xs"
             >
-              <div className="px-6 py-4 border-b border-[#14171A]/[0.08] flex items-center justify-between">
-                <span id="publisher-title" className="font-display font-semibold text-sm text-[#14171A]">
+              <div className="px-6 py-4 border-b border-line flex items-center justify-between">
+                <span id="publisher-title" className="font-display font-semibold text-sm text-ink">
                   {isAdmin ? t('Опубликовать услугу', 'Publish Service') : t('Добавить услугу', 'Apply to List Service')} · {destinationName}
                 </span>
                 <button
                   type="button"
                   onClick={() => setServiceModalOpen(false)}
                   aria-label={t('Закрыть форму', 'Close form')}
-                  className="grid place-items-center w-11 shrink-0 text-[#5E666E] hover:text-[#14171A] cursor-pointer"
+                  className="grid place-items-center w-11 shrink-0 text-muted hover:text-ink cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -3589,8 +3589,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
               {!serviceFormMsg&&!serviceDraft.review&&<div className="px-6">{catalogButton}</div>}
               {serviceFormMsg ? (
                 <div className="p-8 text-center space-y-2">
-                  <CheckCircle className="w-8 h-8 text-[#157F56] mx-auto" />
-                  <p className="text-sm font-semibold text-[#14171A]">{serviceFormMsg}</p>
+                  <CheckCircle className="w-8 h-8 text-confirmed mx-auto" />
+                  <p className="text-sm font-semibold text-ink">{serviceFormMsg}</p>
                 </div>
               ) : (
                 <form
@@ -3639,19 +3639,19 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   <CatalogIntake admin={isAdmin} service apply={({title,...rest})=>setServiceForm({...serviceForm,...rest,name:title!})}/>
                   <div>
                     <label>{t('Район','Area')}<input id="service-area" maxLength={80} className="w-full border rounded p-2" value={serviceForm.area} onChange={e=>setServiceForm({...serviceForm,area:e.target.value})}/></label>
-                    <label htmlFor="service-name"  className="text-[#5E666E] block mb-1">{t('Название услуги / исполнителя *', 'Service / Provider Name *')}</label>
+                    <label htmlFor="service-name"  className="text-muted block mb-1">{t('Название услуги / исполнителя *', 'Service / Provider Name *')}</label>
                     <input id="service-name" minLength={2} maxLength={160}
                       type="text"
                       required
                       value={serviceForm.name}
                       onChange={(e) => setServiceForm({ ...serviceForm, name: e.target.value })}
                       placeholder={t('напр. VIP-встреча в аэропорту Пхукета', 'e.g. Phuket VIP Airport Meet & Greet')}
-                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
+                      className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
                     />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label htmlFor="service-category" className="text-[#5E666E] block mb-1">{t('Категория', 'Category')}</label>
+                      <label htmlFor="service-category" className="text-muted block mb-1">{t('Категория', 'Category')}</label>
                       <select id="service-category" required
                         value={!registries?.taxonomies?.serviceCategories?.length || registries.taxonomies.serviceCategories.some(c=>c.id===serviceForm.category) ? serviceForm.category : ''}
                         onChange={(e) =>
@@ -3660,7 +3660,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             category: e.target.value as ServiceProvider['category'],offerType:'',
                           })
                         }
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
                       >
                         <option value="" disabled>{t('Выберите категорию','Choose category')}</option>
                         {registries?.taxonomies?.serviceCategories &&
@@ -3688,7 +3688,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       </select>
                     </div>
                     <div>
-                      <label htmlFor="service-price" className="text-[#5E666E] block mb-1">{t('Цена ($ USD)', 'Price ($ USD)')}</label>
+                      <label htmlFor="service-price" className="text-muted block mb-1">{t('Цена ($ USD)', 'Price ($ USD)')}</label>
                       <input id="service-price" max={100000}
                         type="number"
                         min={10}
@@ -3701,7 +3701,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             priceAmount: amt,
                           });
                         }}
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md font-mono text-ink"
                       />
                     </div>
                   </div>
@@ -3716,14 +3716,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         <option value="Month">{t('Месяц','Month')}</option>
                       </select>
                     </label>
-                    <label htmlFor="service-description"  className="text-[#5E666E] block mb-1">{t('Состав и результат услуги *', 'Scope & Deliverables *')}</label>
+                    <label htmlFor="service-description"  className="text-muted block mb-1">{t('Состав и результат услуги *', 'Scope & Deliverables *')}</label>
                     <textarea id="service-description" maxLength={1500}
                       rows={3}
                       required
                       value={serviceForm.description}
                       onChange={(e) => setServiceForm({ ...serviceForm, description: e.target.value })}
                       placeholder={t('Что входит, время реакции, языки...', 'Included services, response time, languages...')}
-                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
+                      className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
                     />
                   </div>
                   </fieldset>
@@ -3731,14 +3731,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     <button
                       type="button"
                       onClick={() => setServiceModalOpen(false)}
-                      className="px-4 py-2 border border-[#14171A]/[0.12] rounded-md text-[#14171A] cursor-pointer"
+                      className="px-4 py-2 border border-line rounded-md text-ink cursor-pointer"
                     >
                       {t('Отмена','Cancel')}
                     </button>
                     <button
                       type="submit"
                       disabled={savingService || serviceDraft.busy}
-                      className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md cursor-pointer"
+                      className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md cursor-pointer"
                     >
                       {!serviceDraft.review ? t('Предпросмотр','Preview') : savingService ? t('Сохранение…','Saving…') : isAdmin ? t('Опубликовать','Publish Live') : t('Отправить на модерацию','Submit for review')}
                     </button>
@@ -3764,25 +3764,25 @@ Internal statement only. Not a tax receipt or proof of transfer.
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
               role="dialog" aria-labelledby="publisher-title"
-              className="bg-white border border-[#14171A]/[0.12] rounded-xl max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain [&_input]:min-h-11 [&_select]:min-h-11 [&_button]:min-h-11 [&_input]:text-base [&_select]:text-base [&_textarea]:text-base text-xs"
+              className="bg-white border border-line rounded-xl max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain [&_input]:min-h-11 [&_select]:min-h-11 [&_button]:min-h-11 [&_input]:text-base [&_select]:text-base [&_textarea]:text-base text-xs"
             >
-              <div className="px-6 py-4 border-b border-[#14171A]/[0.08] flex items-center justify-between">
-                <span id="publisher-title" className="font-display font-semibold text-sm text-[#14171A]">
+              <div className="px-6 py-4 border-b border-line flex items-center justify-between">
+                <span id="publisher-title" className="font-display font-semibold text-sm text-ink">
                   {catalogService?t('Услуга каталога','Catalog service'):t('Добавить впечатление', 'List experience')} · {destinationName}
                 </span>
                 <button
                   type="button"
                   disabled={savingExp || expDraft.busy} onClick={() => setExpModalOpen(false)}
                   aria-label={t('Закрыть форму', 'Close form')}
-                  className="grid place-items-center w-11 shrink-0 text-[#5E666E] hover:text-[#14171A] cursor-pointer"
+                  className="grid place-items-center w-11 shrink-0 text-muted hover:text-ink cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
               {expFormMsg ? (
                 <div className="p-8 text-center space-y-2">
-                  <CheckCircle className="w-8 h-8 text-[#157F56] mx-auto" />
-                  <p className="text-sm font-semibold text-[#14171A]">{expFormMsg}</p>
+                  <CheckCircle className="w-8 h-8 text-confirmed mx-auto" />
+                  <p className="text-sm font-semibold text-ink">{expFormMsg}</p>
                 </div>
               ) : (
                 <form
@@ -3826,26 +3826,26 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     <ListingSteps steps={listingSteps(expForm,!!selectedExperience,subcategories)}/>
                     <CatalogIntake admin={isAdmin} apply={d=>setExpForm({...expForm,...d})}/>
                     <div>
-                      <label htmlFor="quick-title" className="text-[#5E666E] block mb-1">{catalogService?t('Название услуги *','Service name *'):t('Название впечатления *', 'Experience Title *')}</label>
+                      <label htmlFor="quick-title" className="text-muted block mb-1">{catalogService?t('Название услуги *','Service name *'):t('Название впечатления *', 'Experience Title *')}</label>
                       <input
                         type="text"
                         required
                         minLength={2} maxLength={160} id="quick-title" value={expForm.title}
                         onChange={(e) => setExpForm({ ...expForm, title: e.target.value })}
                         placeholder={t('Например, «На катамаране к островам Рача»', 'e.g. 55ft Private Catamaran to Racha Islands')}
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
                       />
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="text-[#5E666E] block mb-1">{t('Направление', 'Vertical')}</label>
+                        <label className="text-muted block mb-1">{t('Направление', 'Vertical')}</label>
                         <select
                           required
                           aria-label={t('Направление', 'Vertical')}
                           id="quick-direction"
                           value={selectedExperience?.id ?? ''}
                           onChange={(e) => setExpForm({ ...expForm, verticalId: e.target.value, subcategory: '', offerType:'', pricingUnit:e.target.value==='restaurants'?'per_person':e.target.value==='flowers'?'per_visit':'' })}
-                          className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
+                          className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
                         >
                           <option value="" disabled>{t('Выберите', 'Choose')}</option>
                           {experienceOptions.map(v => (
@@ -3854,7 +3854,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         </select>
                       </div>
                       <div>
-                        <label className="text-[#5E666E] block mb-1">{t('Район / марина', 'Area / Marina')}</label>
+                        <label className="text-muted block mb-1">{t('Район / марина', 'Area / Marina')}</label>
                         <GooglePlacesSearchInput
                           destinationId={activeDestinationId}
                           required
@@ -3862,7 +3862,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           ariaLabel={t('Район / марина', 'Area / Marina')} value={expForm.area}
                           onChange={(v) => setExpForm({ ...expForm, area: v })}
                           onSelectPlace={(place) => setExpForm({ ...expForm, area: place.area || place.name })}
-                          inputClassName="w-full px-3 py-2 pl-9 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
+                          inputClassName="w-full px-3 py-2 pl-9 bg-mist border border-ink/[0.1] rounded-md text-ink"
                         />
                       </div>
                     </div>
@@ -3871,7 +3871,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         <select id="quick-sub" required disabled={!selectedExperience}
                           value={subcategories.includes(expForm.subcategory) ? expForm.subcategory : ''}
                           onChange={e => setExpForm({ ...expForm, subcategory: e.target.value })}
-                          className="block w-full rounded-md border bg-[#FAF8F4] px-3 py-2 mt-1">
+                          className="block w-full rounded-md border bg-mist px-3 py-2 mt-1">
                           <option value="" disabled>{t('Выберите', 'Choose')}</option>
                           {subcategories.map(sub => <option key={sub} value={sub}>{sub}</option>)}
                         </select>
@@ -3879,7 +3879,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       <label>{t('Единица цены', 'Pricing unit')}
                         <select id="quick-unit" disabled={['restaurants','flowers'].includes(expForm.verticalId)} required value={expForm.pricingUnit}
                           onChange={e => setExpForm({ ...expForm, pricingUnit: e.target.value as OfferingPricingUnit })}
-                          className="block w-full rounded-md border bg-[#FAF8F4] px-3 py-2 mt-1">
+                          className="block w-full rounded-md border bg-mist px-3 py-2 mt-1">
                           <option value="" disabled>{t('Выберите', 'Choose')}</option>
                           <option value="per_person">{t('За гостя', 'Per guest')}</option>
                           <option value="per_trip">{t('За поездку', 'Per trip')}</option>
@@ -3892,7 +3892,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div>
-                        <label htmlFor="quick-priceAmount" className="text-[#5E666E] block mb-1">{t('Цена ($ USD)', 'Price ($ USD)')}</label>
+                        <label htmlFor="quick-priceAmount" className="text-muted block mb-1">{t('Цена ($ USD)', 'Price ($ USD)')}</label>
                         <input
                           type="number"
                           min={10}
@@ -3901,20 +3901,20 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           onChange={(e) =>
                             setExpForm({ ...expForm, priceAmount: e.target.value === '' ? '' : Number(e.target.value) })
                           }
-                          className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
+                          className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md font-mono text-ink"
                         />
                       </div>
                       <div>
-                        <label htmlFor="quick-durationLabel" className="text-[#5E666E] block mb-1">{t('Длительность', 'Duration')}</label>
+                        <label htmlFor="quick-durationLabel" className="text-muted block mb-1">{t('Длительность', 'Duration')}</label>
                         <input
                           type="text"
                           required maxLength={60} id="quick-durationLabel" value={expForm.durationLabel}
                           onChange={(e) => setExpForm({ ...expForm, durationLabel: e.target.value })}
-                          className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
+                          className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
                         />
                       </div>
                       <div>
-                        <label htmlFor="quick-capacity" className="text-[#5E666E] block mb-1">{catalogService?t('Максимум клиентов','Max clients'):t('Макс. гостей', 'Max Guests')}</label>
+                        <label htmlFor="quick-capacity" className="text-muted block mb-1">{catalogService?t('Максимум клиентов','Max clients'):t('Макс. гостей', 'Max Guests')}</label>
                         <input
                           type="number"
                           min={1}
@@ -3923,19 +3923,19 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           onChange={(e) =>
                             setExpForm({ ...expForm, capacity: e.target.value === '' ? '' : Number(e.target.value) })
                           }
-                          className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md font-mono text-[#14171A]"
+                          className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md font-mono text-ink"
                         />
                       </div>
                     </div>
                     <div>
-                      <label htmlFor="quick-description" className="text-[#5E666E] block mb-1">{catalogService?t('Описание услуги *','Service details *'):t('Маршрут и что включено *', 'Itinerary & Inclusions *')}</label>
+                      <label htmlFor="quick-description" className="text-muted block mb-1">{catalogService?t('Описание услуги *','Service details *'):t('Маршрут и что включено *', 'Itinerary & Inclusions *')}</label>
                       <textarea
                         rows={3}
                         required
                         maxLength={2000} id="quick-description" value={expForm.description}
                         onChange={(e) => setExpForm({ ...expForm, description: e.target.value })}
                         placeholder={catalogService?t('Что входит в стоимость услуги?','What does the price include?'):t('Укажите, входят ли в стоимость услуги экипажа, трансфер, еда и напитки.', 'What is included, captain/crew, transfers, food & drinks...')}
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
                       />
                     </div>
                     {!catalogService&&expForm.verticalId!=='restaurants'&&<OfferType value={expForm.offerType} onChange={offerType=>setExpForm({...expForm,offerType})}/>}
@@ -3947,14 +3947,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     <button
                       type="button"
                       disabled={savingExp || expDraft.busy} onClick={() => setExpModalOpen(false)}
-                      className="px-4 py-2 border border-[#14171A]/[0.12] rounded-md text-[#14171A] cursor-pointer"
+                      className="px-4 py-2 border border-line rounded-md text-ink cursor-pointer"
                     >
                       {t('Отмена', 'Cancel')}
                     </button>
                     <button
                       type="submit"
                       disabled={savingExp || expDraft.busy || !experienceOptions.length}
-                      className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-md cursor-pointer"
+                      className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md cursor-pointer"
                     >
                       {!expDraft.review ? t('Предпросмотр','Preview') : savingExp ? t('Сохранение…', 'Saving…') : isAdmin ? t('Опубликовать', 'Publish Live') : t('Отправить заявку', 'Submit Application')}
                     </button>

@@ -278,7 +278,7 @@ export default function ProjectInteractiveMap({
 
     return (
       <div
-        className={`relative w-full ${heightClassName} rounded-2xl overflow-hidden bg-[#EAF5F2] border border-[#14171A]/[0.1]`}
+        className={`relative w-full ${heightClassName} rounded-2xl overflow-hidden bg-[#EAF5F2] border border-ink/[0.1]`}
       >
         <div
           className="absolute inset-0 opacity-20"
@@ -288,8 +288,8 @@ export default function ProjectInteractiveMap({
             backgroundSize: '36px 36px',
           }}
         />
-        <div className="absolute top-3 left-3 z-10 px-3 py-1.5 rounded-lg bg-[#FAF8F4]/90 border border-[#14171A]/[0.1] text-[11px] text-[#5E666E] flex items-center gap-2">
-          <Compass className="w-3.5 h-3.5 text-[#0F4C4C]" />
+        <div className="absolute top-3 left-3 z-10 px-3 py-1.5 rounded-lg bg-mist/90 border border-ink/[0.1] text-[11px] text-muted flex items-center gap-2">
+          <Compass className="w-3.5 h-3.5 text-brand" />
           <span>{t('Схема по координатам', 'Coordinate view')}</span>
         </div>
 
@@ -316,8 +316,8 @@ export default function ProjectInteractiveMap({
                 style={{ left: `${xPct}%`, top: `${yPct}%` }}
                 className={`absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-lg border text-left transition-all cursor-pointer shadow-lg ${
                   isPrimary || item.isSelected
-                    ? 'bg-[#0F4C4C] text-white border-[#14171A] z-20 scale-105'
-                    : 'bg-white text-[#14171A] border-[#14171A]/[0.18] hover:border-[#0F4C4C] z-10'
+                    ? 'bg-brand text-white border-ink z-20 scale-105'
+                    : 'bg-white text-ink border-ink/[0.18] hover:border-brand z-10'
                 }`}
               >
                 <div className="text-[11px] font-semibold leading-tight whitespace-nowrap max-w-[160px] truncate">
@@ -325,7 +325,7 @@ export default function ProjectInteractiveMap({
                 </div>
                 <div
                   className={`text-[10px] font-mono leading-tight mt-0.5 ${
-                    isPrimary || item.isSelected ? 'text-white/80' : 'text-[#5E666E]'
+                    isPrimary || item.isSelected ? 'text-white/80' : 'text-muted'
                   }`}
                 >
                   {item.sub}
@@ -336,12 +336,12 @@ export default function ProjectInteractiveMap({
         </div>
 
         {mode === 'directory' && activeDirectoryProject && (
-          <div className="absolute bottom-3 left-3 right-3 sm:right-auto sm:w-80 bg-white border border-[#14171A]/[0.14] rounded-xl p-3 shadow-2xl z-30 flex items-center justify-between gap-3">
+          <div className="absolute bottom-3 left-3 right-3 sm:right-auto sm:w-80 bg-white border border-ink/[0.14] rounded-xl p-3 shadow-2xl z-30 flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <div className="text-xs font-semibold text-[#14171A] truncate">
+              <div className="text-xs font-semibold text-ink truncate">
                 {activeDirectoryProject.title}
               </div>
-              <div className="text-[11px] text-[#5E666E] truncate">
+              <div className="text-[11px] text-muted truncate">
                 {activeDirectoryProject.area}
               </div>
             </div>
@@ -349,7 +349,7 @@ export default function ProjectInteractiveMap({
               <button
                 type="button"
                 onClick={() => onOpenProject(activeDirectoryProject.id)}
-                className="px-3 py-1.5 bg-[#0F4C4C] text-white font-semibold text-xs rounded-lg shrink-0 cursor-pointer"
+                className="px-3 py-1.5 bg-brand text-white font-semibold text-xs rounded-lg shrink-0 cursor-pointer"
               >
                 {t('Открыть', 'Open')}
               </button>
@@ -364,8 +364,8 @@ export default function ProjectInteractiveMap({
     <div
       className={`relative w-full ${heightClassName} rounded-2xl overflow-hidden border ${
         isLight
-          ? 'bg-[#F2EFE9] border-[#14171A]/[0.1]'
-          : 'bg-[#EAF5F2] border-[#14171A]/[0.1]'
+          ? 'bg-wash border-ink/[0.1]'
+          : 'bg-[#EAF5F2] border-ink/[0.1]'
       }`}
     >
       <APIProvider
@@ -412,11 +412,11 @@ export default function ProjectInteractiveMap({
                     className={`px-2.5 py-1.5 rounded-lg border shadow-xl transition-all cursor-pointer flex items-center gap-1.5 ${
                       isHighlighted
                         ? isLight
-                          ? 'bg-[#0F4C4C] text-white border-white scale-110'
-                          : 'bg-[#0F4C4C] text-white border-white scale-110'
+                          ? 'bg-brand text-white border-white scale-110'
+                          : 'bg-brand text-white border-white scale-110'
                         : isLight
-                          ? 'bg-white text-[#14171A] border-[#14171A]/20 hover:border-[#0F4C4C]'
-                          : 'bg-white text-[#14171A] border-[#14171A]/25 hover:border-[#0F4C4C]'
+                          ? 'bg-white text-ink border-ink/20 hover:border-brand'
+                          : 'bg-white text-ink border-ink/25 hover:border-brand'
                     }`}
                   >
                     <Building2 className="w-3.5 h-3.5 shrink-0" />
@@ -428,11 +428,11 @@ export default function ProjectInteractiveMap({
                         className={`text-[10px] font-mono px-1 rounded ${
                           isHighlighted
                             ? isLight
-                              ? 'bg-[#14171A]/20 text-white'
-                              : 'bg-[#FAF8F4]/20 text-white'
+                              ? 'bg-ink/20 text-white'
+                              : 'bg-mist/20 text-white'
                             : isLight
-                              ? 'bg-[#FAF8F4] text-[#5E666E]'
-                              : 'bg-[#14171A]/[0.08] text-[#5E666E]'
+                              ? 'bg-mist text-muted'
+                              : 'bg-ink/[0.08] text-muted'
                         }`}
                       >
                         {availableUnitsTotal}
@@ -452,12 +452,12 @@ export default function ProjectInteractiveMap({
             >
               <div
                 className={`w-64 rounded-lg overflow-hidden p-1 ${
-                  isLight ? 'bg-white text-[#14171A]' : 'bg-white text-[#14171A]'
+                  isLight ? 'bg-white text-ink' : 'bg-white text-ink'
                 }`}
               >
                 <div
                   className={`aspect-[16/9] w-full rounded-md overflow-hidden mb-2 ${
-                    isLight ? 'bg-[#F2EFE9]' : 'bg-[#FAF8F4]'
+                    isLight ? 'bg-wash' : 'bg-mist'
                   }`}
                 >
                   <img
@@ -474,7 +474,7 @@ export default function ProjectInteractiveMap({
                   />
                 </div>
                 <div className="px-1.5 pb-1.5 space-y-1.5">
-                  <div className={`text-[11px] ${isLight ? 'text-[#5E666E]' : 'text-[#5E666E]'}`}>
+                  <div className={`text-[11px] ${isLight ? 'text-muted' : 'text-muted'}`}>
                     {activeDirectoryProject.area} ·{' '}
                     {activeDirectoryProject.distances?.find((d) => d.category === 'beach')
                       ? `${activeDirectoryProject.distances.find((d) => d.category === 'beach')?.distanceKm} km ${t('до пляжа', 'to beach')}`
@@ -482,7 +482,7 @@ export default function ProjectInteractiveMap({
                   </div>
                   <div
                     className={`font-display font-bold text-sm leading-snug ${
-                      isLight ? 'text-[#14171A]' : 'text-[#14171A]'
+                      isLight ? 'text-ink' : 'text-ink'
                     }`}
                   >
                     {activeDirectoryProject.title}
@@ -490,7 +490,7 @@ export default function ProjectInteractiveMap({
                   <div className="flex items-center justify-between pt-1">
                     <span
                       className={`text-xs font-mono font-bold tabular-nums ${
-                        isLight ? 'text-[#0F4C4C]' : 'text-[#0F4C4C]'
+                        isLight ? 'text-brand' : 'text-brand'
                       }`}
                     >
                       {activeDirectoryProject.area}
@@ -501,8 +501,8 @@ export default function ProjectInteractiveMap({
                         onClick={() => onOpenProject(activeDirectoryProject.id)}
                         className={`px-2.5 py-1 rounded text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
                           isLight
-                            ? 'bg-[#0F4C4C] text-white'
-                            : 'bg-[#0F4C4C] text-white'
+                            ? 'bg-brand text-white'
+                            : 'bg-brand text-white'
                         }`}
                       >
                         <span>{t('Открыть', 'Open')}</span>
@@ -523,7 +523,7 @@ export default function ProjectInteractiveMap({
                 zIndex={60}
                 onClick={() => onSelectLandmark?.(null)}
               >
-                <div className="px-3 py-1.5 rounded-lg bg-[#0F4C4C] text-white border-2 border-white shadow-2xl flex items-center gap-1.5 cursor-pointer">
+                <div className="px-3 py-1.5 rounded-lg bg-brand text-white border-2 border-white shadow-2xl flex items-center gap-1.5 cursor-pointer">
                   <Building2 className="w-4 h-4 shrink-0" />
                   <span className="text-xs font-bold whitespace-nowrap max-w-[180px] truncate">
                     {project.title}
@@ -565,17 +565,17 @@ export default function ProjectInteractiveMap({
                   pixelOffset={[0, -30]}
                   onCloseClick={() => onSelectLandmark?.(null)}
                 >
-                  <div className="bg-white text-[#14171A] p-2.5 rounded-lg min-w-[200px] space-y-1">
-                    <div className="text-[10px] font-mono uppercase tracking-wider text-[#0F4C4C]">
+                  <div className="bg-white text-ink p-2.5 rounded-lg min-w-[200px] space-y-1">
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-brand">
                       {t(
                         CATEGORY_STYLE[activeLandmark.category].labelRu,
                         CATEGORY_STYLE[activeLandmark.category].labelEn
                       )}
                     </div>
-                    <div className="text-xs font-semibold text-[#14171A]">
+                    <div className="text-xs font-semibold text-ink">
                       {activeLandmark.label}
                     </div>
-                    <div className="text-[11px] font-mono text-[#5E666E] tabular-nums">
+                    <div className="text-[11px] font-mono text-muted tabular-nums">
                       {activeLandmark.distanceKm} {t('км', 'km')} · {activeLandmark.driveMinutes}{' '}
                       {t('мин на авто', 'min drive')}
                       {activeLandmark.walkMinutes
@@ -592,8 +592,8 @@ export default function ProjectInteractiveMap({
 
       {/* Subtle Floating Coordinate Badge (Single Mode) */}
       {mode === 'single' && project?.coordinates && (
-        <div className="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-md bg-[#FAF8F4]/85 border border-[#14171A]/[0.12] text-[10px] font-mono text-[#5E666E] tabular-nums flex items-center gap-1.5">
-          <Navigation className="w-3 h-3 text-[#0F4C4C]" />
+        <div className="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-md bg-mist/85 border border-line text-[10px] font-mono text-muted tabular-nums flex items-center gap-1.5">
+          <Navigation className="w-3 h-3 text-brand" />
           <span>
             {project.coordinates.lat.toFixed(4)}, {project.coordinates.lng.toFixed(4)}
           </span>

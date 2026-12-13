@@ -1989,12 +1989,12 @@ function AppContent() {
 
   if (dbLoading && activeTab !== 'home') {
     return (
-      <div className="min-h-screen bg-[#FAF8F4] flex flex-col items-center justify-center p-6 text-center text-[#14171A]">
-        <RotateCw className="w-7 h-7 text-[#0F4C4C] animate-spin mb-4" strokeWidth={1.75} />
+      <div className="min-h-screen bg-mist flex flex-col items-center justify-center p-6 text-center text-ink">
+        <RotateCw className="w-7 h-7 text-brand animate-spin mb-4" strokeWidth={1.75} />
         <h2 className="text-panel">
           {t('Открываем каталог', 'Preparing your concierge')}
         </h2>
-        <p className="text-sm text-[#5E666E] mt-1">
+        <p className="text-sm text-muted mt-1">
           {t(
             'Загружаем предложения…',
             'Loading residences, yachts, and on-island specialists...'
@@ -2097,7 +2097,7 @@ function AppContent() {
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-white text-[#172321] font-sans flex flex-col overflow-x-clip">
         {/* SINGLE UNIFIED STICKY HEADER (3-Zone Contract with Structured Submenus) */}
-        <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xl border-b border-[#14171A]/[0.08]">
+        <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xl border-b border-line">
           <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 sm:h-[72px] flex items-center justify-between gap-1 sm:gap-6">
             {/* Zone 1: Clean single-line brand wordmark */}
             <button
@@ -2139,20 +2139,20 @@ function AppContent() {
                       type="button"
                       onClick={()=>openMarket(item.id)}
                       className={`relative py-6 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1 ${
-                        isActive ? 'text-[#0F4C4C] font-semibold' : 'text-[#5E666E] hover:text-[#14171A]'
+                        isActive ? 'text-brand font-semibold' : 'text-muted hover:text-ink'
                       }`}
                     >
                       <span>{item.label}</span>
                       {menuKey && (
                         <ChevronDown
                           className={`w-3.5 h-3.5 transition-transform duration-150 ${
-                            isMenuOpen ? 'rotate-180 text-[#0F4C4C]' : 'opacity-65'
+                            isMenuOpen ? 'rotate-180 text-brand' : 'opacity-65'
                           }`}
                           strokeWidth={1.75}
                         />
                       )}
                       <span
-                        className={`absolute inset-x-0 bottom-0 h-[2px] bg-[#0F4C4C] transition-transform duration-200 origin-left ${
+                        className={`absolute inset-x-0 bottom-0 h-[2px] bg-brand transition-transform duration-200 origin-left ${
                           isActive ? 'scale-x-100' : 'scale-x-0'
                         }`}
                       />
@@ -2165,7 +2165,7 @@ function AppContent() {
                           animate={{ opacity: 1, y: 0, scale: 1 }}
                           exit={{ opacity: 0, y: 4, scale: 0.98 }}
                           transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-                          className={`absolute top-full -mt-1 bg-white border border-[#14171A]/[0.1] rounded-2xl shadow-[0_20px_48px_rgba(20,23,26,0.14)] p-2 z-50 text-xs ${
+                          className={`absolute top-full -mt-1 bg-white border border-ink/[0.1] rounded-2xl shadow-[0_20px_48px_rgba(20,23,26,0.14)] p-2 z-50 text-xs ${
                             'left-0 w-72 max-h-[75vh] overflow-y-auto'
                           }`}
                         >
@@ -2201,18 +2201,18 @@ function AppContent() {
                                       setExperienceVerticalFilter(v.id);
                                       setOpenNavMenu(null);
                                     }}
-                                    className="w-full px-3 py-2 rounded-xl text-left hover:bg-[#FAF8F4] transition-colors cursor-pointer"
+                                    className="w-full px-3 py-2 rounded-xl text-left hover:bg-mist transition-colors cursor-pointer"
                                   >
-                                    <div className="font-semibold text-[#14171A]">
+                                    <div className="font-semibold text-ink">
                                       {lang === 'ru' ? v.titleRu || fb?.title || v.title : v.title}
                                     </div>
-                                    <div className="text-[11px] text-[#5E666E] line-clamp-1">
+                                    <div className="text-[11px] text-muted line-clamp-1">
                                       {lang === 'ru' ? v.descriptionRu || fb?.desc || v.description : v.description}
                                     </div>
                                   </button>
                                 );
                               })}
-                              <div className="h-px bg-[#14171A]/[0.07] my-1" />
+                              <div className="h-px bg-ink/[0.07] my-1" />
                               <button
                                 type="button"
                                 onClick={() => {
@@ -2220,7 +2220,7 @@ function AppContent() {
                                   setExperienceVerticalFilter('all');
                                   setOpenNavMenu(null);
                                 }}
-                                className="w-full px-3 py-2 rounded-xl text-left font-semibold text-[#0F4C4C] hover:bg-[#0F4C4C]/[0.06] transition-colors cursor-pointer"
+                                className="w-full px-3 py-2 rounded-xl text-left font-semibold text-brand hover:bg-brand/[0.06] transition-colors cursor-pointer"
                               >
                                 {t('Все впечатления и яхты →', 'All Experiences & Yachts →')}
                               </button>
@@ -2238,17 +2238,17 @@ function AppContent() {
                                     setServiceCategoryFilter(`group:${grp.id}`);
                                     setOpenNavMenu(null);
                                   }}
-                                  className="w-full px-3 py-2.5 rounded-xl text-left hover:bg-[#FAF8F4] transition-colors cursor-pointer"
+                                  className="w-full px-3 py-2.5 rounded-xl text-left hover:bg-mist transition-colors cursor-pointer"
                                 >
-                                  <div className="font-semibold text-[#14171A]">
+                                  <div className="font-semibold text-ink">
                                     {t(grp.labelRu, grp.labelEn)}
                                   </div>
-                                  <div className="text-[11px] text-[#5E666E]">
+                                  <div className="text-[11px] text-muted">
                                     {t(grp.subtitleRu, grp.subtitleEn)}
                                   </div>
                                 </button>
                               ))}
-                              <div className="h-px bg-[#14171A]/[0.07] my-1" />
+                              <div className="h-px bg-ink/[0.07] my-1" />
                               <button
                                 type="button"
                                 onClick={() => {
@@ -2256,7 +2256,7 @@ function AppContent() {
                                   setServiceCategoryFilter('All');
                                   setOpenNavMenu(null);
                                 }}
-                                className="w-full px-3 py-2 rounded-xl text-left font-semibold text-[#0F4C4C] hover:bg-[#0F4C4C]/[0.06] transition-colors cursor-pointer"
+                                className="w-full px-3 py-2 rounded-xl text-left font-semibold text-brand hover:bg-brand/[0.06] transition-colors cursor-pointer"
                               >
                                 {t('Все услуги →', 'All Island Services & Crew →')}
                               </button>
@@ -2280,8 +2280,8 @@ function AppContent() {
                 aria-label={t('Открыть план поездки', 'Open Trip Bundle Bag')}
                 className={`relative inline-flex items-center justify-center min-h-11 min-w-11 gap-2 px-3 py-2 rounded-full border text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
                   bundleItems.length > 0
-                    ? 'bg-[#0F4C4C] text-white border-[#0F4C4C] shadow-xs hover:bg-[#0B3A3A]'
-                    : 'bg-white text-[#14171A] border-[#14171A]/[0.12] hover:border-[#0F4C4C]/40'
+                    ? 'bg-brand text-white border-brand shadow-xs hover:bg-brand-hover'
+                    : 'bg-white text-ink border-line hover:border-brand/40'
                 }`}
               >
                 <Layers className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
@@ -2289,7 +2289,7 @@ function AppContent() {
                   {t('Маршрут', 'Trip Bag')}
                 </span>
                 {bundleItems.length > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-white text-[#0F4C4C] text-[10px] font-mono font-bold tabular-nums leading-none">
+                  <span className="px-1.5 py-0.5 rounded-full bg-white text-brand text-[10px] font-mono font-bold tabular-nums leading-none">
                     {bundleItems.length}
                   </span>
                 )}
@@ -2320,7 +2320,7 @@ function AppContent() {
                 <button type="button" onClick={handleSignIn} disabled={signingIn}
                   aria-label={t('Войти через Google', 'Sign in with Google')}
                   aria-busy={signingIn}
-                  className="sm:hidden inline-flex min-h-11 items-center justify-center rounded-full bg-[#0F4C4C] px-3 text-sm font-semibold text-white disabled:opacity-70">
+                  className="sm:hidden inline-flex min-h-11 items-center justify-center rounded-full bg-brand px-3 text-sm font-semibold text-white disabled:opacity-70">
                   {signingIn ? t('Вход…', 'Wait…') : t('Войти', 'Sign in')}
                 </button>
               )}
@@ -2333,19 +2333,19 @@ function AppContent() {
                     : t('Меню и вход', 'Menu & Sign In')}
                   aria-expanded={accountMenuOpen}
                   aria-haspopup="menu"
-                  className="inline-flex items-center justify-center min-h-11 min-w-11 gap-1 sm:gap-2.5 px-2 sm:pl-3.5 py-1.5 bg-white border border-[#14171A]/[0.12] hover:border-[#0F4C4C]/40 rounded-full shadow-[0_1px_4px_rgba(20,23,26,0.06)] transition-all cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center justify-center min-h-11 min-w-11 gap-1 sm:gap-2.5 px-2 sm:pl-3.5 py-1.5 bg-white border border-line hover:border-brand/40 rounded-full shadow-[0_1px_4px_rgba(20,23,26,0.06)] transition-all cursor-pointer whitespace-nowrap"
                 >
                   {accountMenuOpen ? (
-                    <X className="w-4 h-4 text-[#14171A]" strokeWidth={1.75} />
+                    <X className="w-4 h-4 text-ink" strokeWidth={1.75} />
                   ) : (
-                    <Menu className="w-4 h-4 text-[#14171A]" strokeWidth={1.75} />
+                    <Menu className="w-4 h-4 text-ink" strokeWidth={1.75} />
                   )}
-                  <span className="text-xs font-semibold text-[#14171A] hidden sm:inline">
+                  <span className="text-xs font-semibold text-ink hidden sm:inline">
                     {isAuthenticated
                       ? profile?.name?.split(' ')[0] || t('Кабинет', 'Account')
                       : t('Меню и вход', 'Menu & Sign In')}
                   </span>
-                  <span className={`w-7 h-7 rounded-full bg-[#0F4C4C] text-white text-[11px] font-bold items-center justify-center ${isAuthenticated ? "flex" : "hidden sm:flex"}`}>
+                  <span className={`w-7 h-7 rounded-full bg-brand text-white text-[11px] font-bold items-center justify-center ${isAuthenticated ? "flex" : "hidden sm:flex"}`}>
                     {isAuthenticated ? userInitials : <LogIn className="w-3.5 h-3.5" strokeWidth={1.75} />}
                   </span>
                 </button>
@@ -2357,17 +2357,17 @@ function AppContent() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 6, scale: 0.98 }}
                     transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                    className="absolute right-0 mt-2.5 w-[min(340px,calc(100vw-24px))] sm:w-[348px] max-h-[calc(100dvh-80px)] overflow-y-auto overscroll-contain bg-white border border-[#14171A]/[0.1] rounded-2xl shadow-[0_20px_50px_rgba(20,23,26,0.16)] p-4 space-y-4 z-50 text-xs"
+                    className="absolute right-0 mt-2.5 w-[min(340px,calc(100vw-24px))] sm:w-[348px] max-h-[calc(100dvh-80px)] overflow-y-auto overscroll-contain bg-white border border-ink/[0.1] rounded-2xl shadow-[0_20px_50px_rgba(20,23,26,0.16)] p-4 space-y-4 z-50 text-xs"
                   >
                     {/* Account Status */}
-                    <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#14171A]/[0.08]">
+                    <div className="flex items-center justify-between gap-3 pb-3 border-b border-line">
                       <div className="min-w-0">
-                        <div className="font-display font-bold text-sm text-[#14171A] truncate">
+                        <div className="font-display font-bold text-sm text-ink truncate">
                           {isAuthenticated
                             ? profile?.name || firebaseUser?.displayName || t('Клиент', 'Guest')
                             : t('Гостевой доступ', 'Guest Mode')}
                         </div>
-                        <div className="text-[11px] text-[#5E666E] break-words">
+                        <div className="text-[11px] text-muted break-words">
                           {isAuthenticated
                             ? `${firebaseUser?.email}${isAdmin ? ' · Admin' : ''}`
                             : t('Войдите, чтобы увидеть свои бронирования и заявки', 'Sign in for bookings & My Hub')}
@@ -2380,7 +2380,7 @@ function AppContent() {
                             setAccountMenuOpen(false);
                             void handleSignOut();
                           }}
-                          className="px-3 py-1.5 rounded-lg border border-[#14171A]/[0.12] text-[#5E666E] hover:text-[#14171A] hover:bg-[#FAF8F4] font-medium inline-flex items-center gap-1 cursor-pointer shrink-0"
+                          className="px-3 py-1.5 rounded-lg border border-line text-muted hover:text-ink hover:bg-mist font-medium inline-flex items-center gap-1 cursor-pointer shrink-0"
                         >
                           <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} />
                           <span>{t('Выйти', 'Sign Out')}</span>
@@ -2392,7 +2392,7 @@ function AppContent() {
                             setAccountMenuOpen(false);
                             void handleSignIn();
                           }}
-                          className="px-3.5 py-1.5 rounded-lg bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                          className="px-3.5 py-1.5 rounded-lg bg-brand hover:bg-brand-hover text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                         >
                           <LogIn className="w-3.5 h-3.5" strokeWidth={1.75} />
                           <span>{t('Войти', 'Sign In')}</span>
@@ -2414,16 +2414,16 @@ function AppContent() {
                         }}
                         className={`w-full px-3 py-2 rounded-xl flex items-center justify-between text-left font-medium transition-colors cursor-pointer ${
                           activeTab === 'crm-profile'
-                            ? 'bg-[#0F4C4C]/[0.08] text-[#0F4C4C]'
-                            : 'text-[#14171A] hover:bg-[#FAF8F4]'
+                            ? 'bg-brand/[0.08] text-brand'
+                            : 'text-ink hover:bg-mist'
                         }`}
                       >
                         <span className="inline-flex items-center gap-2.5">
-                          <UserCheck className="w-4 h-4 text-[#0F4C4C]" strokeWidth={1.6} />
+                          <UserCheck className="w-4 h-4 text-brand" strokeWidth={1.6} />
                           <span>{t('Личный кабинет', 'My Hub & Bookings')}</span>
                         </span>
                         {profile?.kycStatus === 'verified' && (
-                          <span className="text-[11px] font-semibold text-[#157F56]">
+                          <span className="text-[11px] font-semibold text-confirmed">
                             {t('Профиль подтверждён', 'Verified')}
                           </span>
                         )}
@@ -2437,11 +2437,11 @@ function AppContent() {
                         }}
                         className={`w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left font-medium transition-colors cursor-pointer ${
                           activeTab === 'situations'
-                            ? 'bg-[#0F4C4C]/[0.08] text-[#0F4C4C]'
-                            : 'text-[#14171A] hover:bg-[#FAF8F4]'
+                            ? 'bg-brand/[0.08] text-brand'
+                            : 'text-ink hover:bg-mist'
                         }`}
                       >
-                        <LifeBuoy className="w-4 h-4 text-[#0F4C4C]" strokeWidth={1.6} />
+                        <LifeBuoy className="w-4 h-4 text-brand" strokeWidth={1.6} />
                         <span>{t('Особые ситуации', 'Expat Life Situations')}</span>
                       </button>
 
@@ -2453,11 +2453,11 @@ function AppContent() {
                         }}
                         className={`w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left font-medium transition-colors cursor-pointer ${
                           activeTab === 'relocation'
-                            ? 'bg-[#0F4C4C]/[0.08] text-[#0F4C4C]'
-                            : 'text-[#14171A] hover:bg-[#FAF8F4]'
+                            ? 'bg-brand/[0.08] text-brand'
+                            : 'text-ink hover:bg-mist'
                         }`}
                       >
-                        <Compass className="w-4 h-4 text-[#0F4C4C]" strokeWidth={1.6} />
+                        <Compass className="w-4 h-4 text-brand" strokeWidth={1.6} />
                         <span>{t('Визы и релокация', 'Visas & Relocation')}</span>
                       </button>
 
@@ -2471,12 +2471,12 @@ function AppContent() {
                             }}
                             className={`w-full px-3 py-2 rounded-xl flex items-center justify-between text-left font-medium transition-colors cursor-pointer ${
                               activeTab === 'consoles'
-                                ? 'bg-[#0F4C4C]/[0.08] text-[#0F4C4C]'
-                                : 'text-[#14171A] hover:bg-[#FAF8F4]'
+                                ? 'bg-brand/[0.08] text-brand'
+                                : 'text-ink hover:bg-mist'
                             }`}
                           >
                             <span className="inline-flex items-center gap-2.5">
-                              <Briefcase className="w-4 h-4 text-[#0F4C4C]" strokeWidth={1.6} />
+                              <Briefcase className="w-4 h-4 text-brand" strokeWidth={1.6} />
                               <span>
                                 {isAdmin
                                   ? t('Панель администратора', 'Admin & Operations OS')
@@ -2493,11 +2493,11 @@ function AppContent() {
                             }}
                             className={`w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left font-medium transition-colors cursor-pointer ${
                               activeTab === 'destination-config'
-                                ? 'bg-[#0F4C4C]/[0.08] text-[#0F4C4C]'
-                                : 'text-[#14171A] hover:bg-[#FAF8F4]'
+                                ? 'bg-brand/[0.08] text-brand'
+                                : 'text-ink hover:bg-mist'
                             }`}
                           >
-                            <Settings2 className="w-4 h-4 text-[#0F4C4C]" strokeWidth={1.6} />
+                            <Settings2 className="w-4 h-4 text-brand" strokeWidth={1.6} />
                             <span>{t('Реестры, валюты и правила', 'Registries, FX & Rules')}</span>
                           </button>
                         </>
@@ -2511,8 +2511,8 @@ function AppContent() {
                         }}
                         className={`w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left font-medium transition-colors cursor-pointer ${
                           activeTab === 'become-partner'
-                            ? 'bg-[#0F4C4C]/[0.08] text-[#0F4C4C]'
-                            : 'text-[#14171A] hover:bg-[#FAF8F4]'
+                            ? 'bg-brand/[0.08] text-brand'
+                            : 'text-ink hover:bg-mist'
                         }`}
                       >
                         <Briefcase className="w-4 h-4 text-[#C89B3C]" strokeWidth={1.6} />
@@ -2525,7 +2525,7 @@ function AppContent() {
                           setAccountMenuOpen(false);
                           setShowQuiz(true);
                         }}
-                        className="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left font-medium text-[#14171A] hover:bg-[#FAF8F4] transition-colors cursor-pointer"
+                        className="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left font-medium text-ink hover:bg-mist transition-colors cursor-pointer"
                       >
                         <Sparkles className="w-4 h-4 text-[#C89B3C]" strokeWidth={1.6} />
                         <span>{t('Составить план переезда', 'Plan Your Move Quiz')}</span>
@@ -2547,13 +2547,13 @@ function AppContent() {
                     </div>
 
                     {/* Destination & Preferences */}
-                    <div className="pt-3 border-t border-[#14171A]/[0.08] space-y-3">
+                    <div className="pt-3 border-t border-line space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <label
                           htmlFor="menu-territory-select"
-                          className="text-[11px] font-semibold text-[#5E666E] inline-flex items-center gap-1.5"
+                          className="text-[11px] font-semibold text-muted inline-flex items-center gap-1.5"
                         >
-                          <MapPin className="w-3.5 h-3.5 text-[#0F4C4C]" strokeWidth={1.6} />
+                          <MapPin className="w-3.5 h-3.5 text-brand" strokeWidth={1.6} />
                           <span>{t('Направление', 'Destination')}</span>
                         </label>
                         <select
@@ -2562,7 +2562,7 @@ function AppContent() {
                           onChange={(e) => {
                             void handleDestinationSwitch(e.target.value);
                           }}
-                          className="bg-[#FAF8F4] text-[#14171A] border border-[#14171A]/[0.1] rounded-lg px-2.5 py-1 text-xs font-medium cursor-pointer"
+                          className="bg-mist text-ink border border-ink/[0.1] rounded-lg px-2.5 py-1 text-xs font-medium cursor-pointer"
                         >
                           {destinations.map((dest) => (
                             <option key={dest.id} value={dest.id}>
@@ -2574,11 +2574,11 @@ function AppContent() {
                       </div>
 
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-semibold text-[#5E666E] inline-flex items-center gap-1.5">
-                          <Globe className="w-3.5 h-3.5 text-[#0F4C4C]" strokeWidth={1.6} />
+                        <span className="text-[11px] font-semibold text-muted inline-flex items-center gap-1.5">
+                          <Globe className="w-3.5 h-3.5 text-brand" strokeWidth={1.6} />
                           <span>{t('Язык', 'Language')}</span>
                         </span>
-                        <div className="inline-flex items-center bg-[#F2EFE9] p-0.5 rounded-lg border border-[#14171A]/[0.08]">
+                        <div className="inline-flex items-center bg-wash p-0.5 rounded-lg border border-line">
                           {(['ru', 'en'] as const).map((code) => (
                             <button
                               key={code}
@@ -2586,8 +2586,8 @@ function AppContent() {
                               onClick={() => setLang(code)}
                               className={`px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold uppercase transition-colors cursor-pointer ${
                                 lang === code
-                                  ? 'bg-[#0F4C4C] text-white'
-                                  : 'text-[#5E666E] hover:text-[#14171A]'
+                                  ? 'bg-brand text-white'
+                                  : 'text-muted hover:text-ink'
                               }`}
                             >
                               {code}
@@ -2599,7 +2599,7 @@ function AppContent() {
 
                       {hasOperatorOrPartnerAccess && (
                         <div className="space-y-1.5">
-                          <span className="text-[11px] font-semibold text-[#5E666E] block">
+                          <span className="text-[11px] font-semibold text-muted block">
                             {t('Выберите роль', 'View perspective')}
                           </span>
                           <div className="flex flex-wrap gap-1">
@@ -2615,8 +2615,8 @@ function AppContent() {
                                   }}
                                   className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer border ${
                                     isRoleActive
-                                      ? 'bg-[#0F4C4C] text-white border-[#0F4C4C]'
-                                      : 'bg-[#FAF8F4] text-[#5E666E] border-[#14171A]/[0.08] hover:text-[#14171A]'
+                                      ? 'bg-brand text-white border-brand'
+                                      : 'bg-mist text-muted border-line hover:text-ink'
                                   }`}
                                 >
                                   {role.label}
@@ -2636,7 +2636,7 @@ function AppContent() {
 
           {/* Mobile compact nav row */}
           <nav
-            className={(activeTab==="home"||activeTab==="stays")?"hidden":"grid lg:hidden grid-cols-3 gap-1 px-2 pb-1 border-t border-[#14171A]/[0.06]"}
+            className={(activeTab==="home"||activeTab==="stays")?"hidden":"grid lg:hidden grid-cols-3 gap-1 px-2 pb-1 border-t border-ink/[0.06]"}
             aria-label={t('Мобильная навигация', 'Mobile navigation')}
           >
             {primaryNavItems.map((item) => {
@@ -2648,8 +2648,8 @@ function AppContent() {
                   onClick={()=>openMarket(item.id)}
                   className={`flex min-h-[44px] items-center justify-center px-1 text-center text-[11px] leading-tight font-medium border-b-2 transition-colors cursor-pointer ${
                     isActive
-                      ? 'border-[#0F4C4C] text-[#0F4C4C] font-semibold'
-                      : 'border-transparent text-[#5E666E] hover:text-[#14171A]'
+                      ? 'border-brand text-brand font-semibold'
+                      : 'border-transparent text-muted hover:text-ink'
                   }`}
                 >
                   {item.label}
@@ -2687,8 +2687,8 @@ function AppContent() {
         {preview && isAdmin && (!catalogSeeded || fleetNeedsSync) && (
           <div className="bg-[#FDF6E9] border-b border-[#C89B3C]/30 px-6 py-3">
             <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-              <div className="flex items-center gap-2.5 text-[#14171A]">
-                <ShieldCheck className="w-4 h-4 text-[#A57A22] shrink-0" strokeWidth={1.75} />
+              <div className="flex items-center gap-2.5 text-ink">
+                <ShieldCheck className="w-4 h-4 text-ochre shrink-0" strokeWidth={1.75} />
                 <span>
                   {fleetNeedsSync
                     ? 'New Hotels & Resorts, Experiences, Home Care Services, and 40+ Phuket Team Roster are ready to sync.'
@@ -2699,7 +2699,7 @@ function AppContent() {
                 type="button"
                 disabled={seedingCatalog}
                 onClick={handleSeedCatalog}
-                className="px-4 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-lg shrink-0 cursor-pointer transition-colors"
+                className="px-4 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-lg shrink-0 cursor-pointer transition-colors"
               >
                 {seedingCatalog
                   ? 'Syncing catalog...'
@@ -2712,9 +2712,9 @@ function AppContent() {
         )}
 
         {isAdmin && activeTab==='destination-config' && catalogSeeded && (
-          <div className="bg-[#F6F7F8] border-b border-[#14171A]/10 px-6 py-3">
+          <div className="bg-[#F6F7F8] border-b border-ink/10 px-6 py-3">
             <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-              <span className="text-[#14171A]">
+              <span className="text-ink">
                 {purgeNote ??
                   t(
                     'Перед запуском удалите примеры из каталога. Все добавленные вами записи сохранятся.',
@@ -2734,9 +2734,9 @@ function AppContent() {
         )}
 
         {isAdmin && activeTab==='destination-config' && catalogSeeded && (stays.length + investmentProperties.length > 0 || migrationNote) && (
-          <div className="bg-[#EEF4F4] border-b border-[#0F4C4C]/20 px-6 py-3">
+          <div className="bg-[#EEF4F4] border-b border-brand/20 px-6 py-3">
             <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-              <span className="text-[#14171A]">
+              <span className="text-ink">
                 {migrationNote ??
                   t(
                     `Записей в прежних разделах аренды и покупки: ${stays.length + investmentProperties.length}. Их можно перенести в общий каталог недвижимости.`,
@@ -2748,7 +2748,7 @@ function AppContent() {
                   type="button"
                   disabled={migratingLegacy}
                   onClick={handleMigrateLegacy}
-                  className="px-4 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-lg shrink-0 cursor-pointer transition-colors disabled:opacity-50"
+                  className="px-4 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-lg shrink-0 cursor-pointer transition-colors disabled:opacity-50"
                 >
                   {migratingLegacy ? t('Переношу…', 'Migrating…') : t('Перенести в общий каталог', 'Migrate to unified model')}
                 </button>
@@ -2859,7 +2859,7 @@ function AppContent() {
           <div className="min-h-[540px] space-y-12">
             <Suspense
               fallback={
-                <div role="status" aria-live="polite" className="py-24 text-center text-sm text-[#5E666E]">
+                <div role="status" aria-live="polite" className="py-24 text-center text-sm text-muted">
                   {t('Загружаем раздел…', 'Loading…')}
                 </div>
               }
@@ -3255,11 +3255,11 @@ function AppContent() {
                       onReleaseOrRefundInvoice={handleReleaseOrRefundInvoice}
                     />
                   ) : (
-                    <div className="bg-white border border-[#14171A]/[0.08] shadow-[0_2px_14px_rgba(20,23,26,0.05)] rounded-2xl p-10 text-center space-y-4">
-                      <h1 className="text-section text-[#14171A]">
+                    <div className="bg-white border border-line shadow-[0_2px_14px_rgba(20,23,26,0.05)] rounded-2xl p-10 text-center space-y-4">
+                      <h1 className="text-section text-ink">
                         {t('Войдите в личный кабинет', 'Sign in to open My Abroad Hub')}
                       </h1>
-                      <p className="text-sm text-[#5E666E] max-w-md mx-auto leading-relaxed">
+                      <p className="text-sm text-muted max-w-md mx-auto leading-relaxed">
                         {t(
                           'В личном кабинете можно проверить статус заявки, посмотреть бронирования и найти сохранённые предложения.',
                           'Manage your active stays, airport transfers, saved homes, visa checklist, and support requests in one place.'
@@ -3268,7 +3268,7 @@ function AppContent() {
                       <button
                         type="button"
                         onClick={handleSignIn}
-                        className="px-5 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl cursor-pointer transition-colors"
+                        className="px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl cursor-pointer transition-colors"
                       >
                         {t('Войти через Google', 'Sign in with Google')}
                       </button>
@@ -3315,7 +3315,7 @@ function AppContent() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16 }}
-                  className="bg-white text-[#14171A] rounded-3xl p-5 md:p-8 border border-[#14171A]/[0.08] shadow-[0_12px_36px_rgba(20,23,26,0.08)]"
+                  className="bg-white text-ink rounded-3xl p-5 md:p-8 border border-line shadow-[0_12px_36px_rgba(20,23,26,0.08)]"
                 >
                   {isAdmin&&activeDestinationId==='phuket'&&<ReferenceImport/>}
                   <DestinationConfigLayer
@@ -3502,15 +3502,15 @@ function AppContent() {
         )}
 
         {/* COHESIVE 4-COLUMN EDITORIAL FOOTER */}
-        <footer className="border-t border-[#14171A]/[0.08] bg-white mt-16 shrink-0">
-          <div className="max-w-7xl mx-auto px-6 py-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 text-xs text-[#5E666E]">
+        <footer className="border-t border-line bg-white mt-16 shrink-0">
+          <div className="max-w-7xl mx-auto px-6 py-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 text-xs text-muted">
             {/* Col 1: Brand & Destination Proof */}
             <div className="lg:col-span-4 space-y-4">
               <div>
-                <div className="font-display font-extrabold text-lg text-[#14171A]">
+                <div className="font-display font-extrabold text-lg text-ink">
                   OneStopShop
                 </div>
-                <p className="text-xs text-[#5E666E] mt-1.5 leading-relaxed max-w-sm">
+                <p className="text-xs text-muted mt-1.5 leading-relaxed max-w-sm">
                   {t(
                     'Поможем снять или купить жильё, найти местных специалистов и спланировать отдых.',
                     'Managed living, curated stays, home care, private charters, and real estate advisory abroad — backed by our on-island team.'
@@ -3519,13 +3519,13 @@ function AppContent() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span className="text-[11px] font-semibold text-[#14171A] bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-lg px-2.5 py-1.5 inline-flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-[#0F4C4C]" />
+                <span className="text-[11px] font-semibold text-ink bg-mist border border-line rounded-lg px-2.5 py-1.5 inline-flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-brand" />
                   <span>
                     {activeDestinationName}, {activeDestinationCountry}
                   </span>
                 </span>
-                <span className="text-[11px] font-semibold text-[#157F56] bg-[#ECF7F2] border border-[#157F56]/20 rounded-lg px-2.5 py-1.5 inline-flex items-center gap-1">
+                <span className="text-[11px] font-semibold text-confirmed bg-[#ECF7F2] border border-confirmed/20 rounded-lg px-2.5 py-1.5 inline-flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>{t('По вопросам бронирования напишите нашей команде', 'On-island team · Bookings confirmed by hand')}</span>
                 </span>
@@ -3534,7 +3534,7 @@ function AppContent() {
 
             {/* Col 2: Marketplaces */}
             <div className="lg:col-span-3 space-y-2.5">
-              <div className="font-display font-bold text-xs uppercase tracking-wider text-[#14171A]">
+              <div className="font-display font-bold text-xs uppercase tracking-wider text-ink">
                 {t('Разделы каталога', 'Marketplaces')}
               </div>
               <ul className="space-y-2">
@@ -3580,7 +3580,7 @@ function AppContent() {
                     <button
                       type="button"
                       onClick={link.onClick}
-                      className="hover:text-[#0F4C4C] transition-colors cursor-pointer text-left"
+                      className="hover:text-brand transition-colors cursor-pointer text-left"
                     >
                       {link.label}
                     </button>
@@ -3591,7 +3591,7 @@ function AppContent() {
 
             {/* Col 3: Ecosystem & Account */}
             <div className="lg:col-span-2 space-y-2.5">
-              <div className="font-display font-bold text-xs uppercase tracking-wider text-[#14171A]">
+              <div className="font-display font-bold text-xs uppercase tracking-wider text-ink">
                 {t('Платформа', 'Ecosystem')}
               </div>
               <ul className="space-y-2">
@@ -3599,7 +3599,7 @@ function AppContent() {
                   <button
                     type="button"
                     onClick={() => setShowQuiz(true)}
-                    className="hover:text-[#0F4C4C] transition-colors cursor-pointer text-left"
+                    className="hover:text-brand transition-colors cursor-pointer text-left"
                   >
                     {t('Составить план переезда', '1-Min Relocation Quiz')}
                   </button>
@@ -3608,7 +3608,7 @@ function AppContent() {
                   <button
                     type="button"
                     onClick={() => setBundleDrawerOpen(true)}
-                    className="hover:text-[#0F4C4C] transition-colors cursor-pointer text-left"
+                    className="hover:text-brand transition-colors cursor-pointer text-left"
                   >
                     {t('План поездки', 'Trip itinerary')}
                   </button>
@@ -3624,7 +3624,7 @@ function AppContent() {
                       }
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
-                    className="hover:text-[#0F4C4C] transition-colors cursor-pointer text-left"
+                    className="hover:text-brand transition-colors cursor-pointer text-left"
                   >
                     {t('Личный кабинет', 'My Abroad Hub')}
                   </button>
@@ -3636,7 +3636,7 @@ function AppContent() {
                       setActiveTab('become-partner');
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
-                    className="font-semibold text-[#0F4C4C] hover:underline cursor-pointer text-left"
+                    className="font-semibold text-brand hover:underline cursor-pointer text-left"
                   >
                     {t('Стать партнёром →', 'Become a Partner →')}
                   </button>
@@ -3646,7 +3646,7 @@ function AppContent() {
 
             {/* Col 4: 24/7 Direct Concierge & SOS */}
             <div className="lg:col-span-3 space-y-3">
-              <div className="font-display font-bold text-xs uppercase tracking-wider text-[#14171A]">
+              <div className="font-display font-bold text-xs uppercase tracking-wider text-ink">
                 {t('Связаться с командой', 'Contact the team')}
               </div>
               <div className="space-y-1.5">
@@ -3654,17 +3654,17 @@ function AppContent() {
                   href={buildAdminWhatsAppUrl(`Hello! Requesting assistance in ${activeDestinationName}.`)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2 text-[#14171A] hover:text-[#0F4C4C] font-semibold"
+                  className="flex items-center gap-2 text-ink hover:text-brand font-semibold"
                 >
-                  <MessageCircle className="w-3.5 h-3.5 text-[#157F56]" />
+                  <MessageCircle className="w-3.5 h-3.5 text-confirmed" />
                   <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
                 </a>
                 {HAS_PUBLIC_CONTACT_EMAIL && (
                   <a
                     href={buildAdminMailtoUrl(`OneStopShop Concierge (${activeDestinationName})`, "")}
-                    className="flex items-center gap-2 text-[#5E666E] hover:text-[#0F4C4C]"
+                    className="flex items-center gap-2 text-muted hover:text-brand"
                   >
-                    <Mail className="w-3.5 h-3.5 text-[#0F4C4C]" />
+                    <Mail className="w-3.5 h-3.5 text-brand" />
                     <span>{ADMIN_CONTACT_EMAIL}</span>
                   </a>
                 )}
@@ -3697,7 +3697,7 @@ function AppContent() {
           </div>
 
           {/* Sub-Footer Legal & Auth Strip */}
-          <div className="border-t border-[#14171A]/[0.06] bg-[#FAF8F4]/70">
+          <div className="border-t border-ink/[0.06] bg-mist/70">
             <div className="max-w-7xl mx-auto px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[11px] text-[#7C848D]">
               <span>
                 © {new Date().getFullYear()} OneStopShop ·{' '}
@@ -3709,14 +3709,14 @@ function AppContent() {
               {isAuthenticated ? (
                 <span>
                   {t('Аккаунт:', 'Signed in:')}{' '}
-                  <strong className="text-[#14171A]">{firebaseUser?.email}</strong>
+                  <strong className="text-ink">{firebaseUser?.email}</strong>
                   {isAdmin ? ' · Admin' : ''}
                 </span>
               ) : (
                 <button
                   type="button"
                   onClick={handleSignIn}
-                  className="text-[#0F4C4C] font-semibold hover:underline cursor-pointer"
+                  className="text-brand font-semibold hover:underline cursor-pointer"
                 >
                   {t('Войти через Google →', 'Sign In with Google →')}
                 </button>

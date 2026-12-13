@@ -16,7 +16,7 @@ export function MessageAttachments({ items }: { items?: CaseAttachment[] }) {
           href={a.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white border border-[#14171A]/[0.1] text-[11px] font-medium text-[#0F4C4C] hover:border-[#0F4C4C]/40 max-w-[220px]"
+          className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white border border-ink/[0.1] text-[11px] font-medium text-brand hover:border-brand/40 max-w-[220px]"
         >
           <FileText className="w-3 h-3 shrink-0" />
           <span className="truncate">{a.name}</span>
@@ -71,7 +71,7 @@ export function AttachToCaseButton({
         onClick={() => input.current?.click()}
         title={t('Прикрепить файл', 'Attach a file')}
         aria-label={t('Прикрепить файл', 'Attach a file')}
-        className="px-2.5 py-1.5 bg-white border border-[#14171A]/[0.14] hover:border-[#0F4C4C]/40 rounded-lg text-[#14171A] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 text-xs"
+        className="px-2.5 py-1.5 bg-white border border-ink/[0.14] hover:border-brand/40 rounded-lg text-ink inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 text-xs"
       >
         <Paperclip className="w-3.5 h-3.5" />
         {busy !== null && <span className="tabular-nums">{busy}%</span>}

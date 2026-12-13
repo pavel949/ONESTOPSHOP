@@ -400,7 +400,7 @@ function GooglePlacesSearchInputInner({
         {leadingIcon !== 'none' && (
           <MapPin
             className={`w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none ${
-              isDark ? 'text-[#0F4C4C]' : 'text-[#0F4C4C]'
+              isDark ? 'text-brand' : 'text-brand'
             }`}
             strokeWidth={1.75}
           />
@@ -435,8 +435,8 @@ function GooglePlacesSearchInputInner({
               enableGps || enableMiniMap ? 'pr-20' : 'pr-8'
             } py-2 rounded-xl border text-xs outline-none transition-colors ${
               isDark
-                ? 'bg-[#FAF8F4] border-[#14171A]/[0.12] focus:border-[#0F4C4C] text-[#14171A] placeholder-[#8A929A]'
-                : 'bg-[#FAF8F4] border-[#14171A]/[0.12] focus:border-[#0F4C4C] text-[#14171A] placeholder-[#8A929A]'
+                ? 'bg-mist border-line focus:border-brand text-ink placeholder-[#8A929A]'
+                : 'bg-mist border-line focus:border-brand text-ink placeholder-[#8A929A]'
             }`
           }
         />
@@ -452,7 +452,7 @@ function GooglePlacesSearchInputInner({
               }}
               aria-label={t('Очистить', 'Clear')}
               className={`p-1 rounded cursor-pointer ${
-                isDark ? 'text-[#5E666E] hover:text-white' : 'text-[#8A929A] hover:text-[#14171A]'
+                isDark ? 'text-muted hover:text-white' : 'text-[#8A929A] hover:text-ink'
               }`}
             >
               <X className="w-3.5 h-3.5" />
@@ -466,8 +466,8 @@ function GooglePlacesSearchInputInner({
               title={t('Моё местоположение', 'Use my GPS location')}
               className={`p-1 rounded cursor-pointer transition-colors ${
                 isDark
-                  ? 'text-[#0F4C4C] hover:bg-[#14171A]/[0.08]'
-                  : 'text-[#0F4C4C] hover:bg-[#0F4C4C]/10'
+                  ? 'text-brand hover:bg-ink/[0.08]'
+                  : 'text-brand hover:bg-brand/10'
               }`}
             >
               <Navigation className={`w-3.5 h-3.5 ${locatingGps ? 'animate-pulse' : ''}`} />
@@ -480,10 +480,10 @@ function GooglePlacesSearchInputInner({
               title={t('Уточнить место на карте Google', 'Pin exact spot on Google Maps')}
               className={`p-1 rounded cursor-pointer transition-colors ${
                 showMiniMap
-                  ? 'bg-[#0F4C4C] text-white'
+                  ? 'bg-brand text-white'
                   : isDark
-                    ? 'text-[#5E666E] hover:text-[#0F4C4C]'
-                    : 'text-[#5E666E] hover:text-[#0F4C4C]'
+                    ? 'text-muted hover:text-brand'
+                    : 'text-muted hover:text-brand'
               }`}
             >
               <Compass className="w-3.5 h-3.5" />
@@ -501,15 +501,15 @@ function GooglePlacesSearchInputInner({
           aria-label={t('Подсказки поиска', 'Search suggestions')}
           className={`absolute left-0 right-0 top-full mt-1.5 z-50 rounded-2xl border shadow-[0_18px_42px_rgba(20,23,26,0.18)] overflow-hidden max-h-72 overflow-y-auto ${
             isDark
-              ? 'bg-white border-[#14171A]/[0.14] text-[#14171A]'
-              : 'bg-white border-[#14171A]/[0.12] text-[#14171A]'
+              ? 'bg-white border-ink/[0.14] text-ink'
+              : 'bg-white border-line text-ink'
           }`}
         >
           {loading && (
             <div
               role="status"
               className={`px-3.5 py-2 text-[11px] font-mono ${
-                isDark ? 'text-[#0F4C4C]' : 'text-[#0F4C4C]'
+                isDark ? 'text-brand' : 'text-brand'
               }`}
             >
               {t('Ищем на карте…', 'Searching Google Maps...')}
@@ -547,13 +547,13 @@ function GooglePlacesSearchInputInner({
                 onClick={() => void handleSelectSuggestion(sug)}
                 className={`w-full px-3.5 py-2.5 text-left flex items-start gap-2.5 border-b last:border-b-0 cursor-pointer transition-colors ${
                   isDark
-                    ? 'border-[#14171A]/[0.06] hover:bg-[#14171A]/[0.06]'
-                    : 'border-[#14171A]/[0.06] hover:bg-[#FAF8F4]'
+                    ? 'border-ink/[0.06] hover:bg-ink/[0.06]'
+                    : 'border-ink/[0.06] hover:bg-mist'
                 }`}
               >
                 <MapPin
                   className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${
-                    isDark ? 'text-[#0F4C4C]' : 'text-[#0F4C4C]'
+                    isDark ? 'text-brand' : 'text-brand'
                   }`}
                 />
                 <div className="min-w-0">
@@ -563,7 +563,7 @@ function GooglePlacesSearchInputInner({
                   {pred.secondaryText?.text && (
                     <div
                       className={`text-[11px] truncate ${
-                        isDark ? 'text-[#5E666E]' : 'text-[#5E666E]'
+                        isDark ? 'text-muted' : 'text-muted'
                       }`}
                     >
                       {pred.secondaryText.text}
@@ -577,12 +577,12 @@ function GooglePlacesSearchInputInner({
           {quickAreas.length > 0 && (
             <div
               className={`px-3.5 py-2 border-t ${
-                isDark ? 'border-[#14171A]/[0.06] bg-[#FAF8F4]/60' : 'border-[#14171A]/[0.06] bg-[#FAF8F4]/70'
+                isDark ? 'border-ink/[0.06] bg-mist/60' : 'border-ink/[0.06] bg-mist/70'
               }`}
             >
               <div
                 className={`text-[10px] font-semibold uppercase tracking-wider mb-1.5 ${
-                  isDark ? 'text-[#5E666E]' : 'text-[#5E666E]'
+                  isDark ? 'text-muted' : 'text-muted'
                 }`}
               >
                 {t('Популярные районы', 'Popular districts & areas')}
@@ -596,8 +596,8 @@ function GooglePlacesSearchInputInner({
                     onClick={() => handleSelectQuickArea(areaName)}
                     className={`px-2 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors ${
                       isDark
-                        ? 'bg-white border-[#14171A]/[0.1] text-[#424950] hover:border-[#0F4C4C] hover:text-[#0F4C4C]'
-                        : 'bg-white border-[#14171A]/[0.1] text-[#14171A] hover:border-[#0F4C4C] hover:text-[#0F4C4C]'
+                        ? 'bg-white border-ink/[0.1] text-[#424950] hover:border-brand hover:text-brand'
+                        : 'bg-white border-ink/[0.1] text-ink hover:border-brand hover:text-brand'
                     }`}
                   >
                     {areaName}
@@ -611,7 +611,7 @@ function GooglePlacesSearchInputInner({
 
       {/* Optional Inline Pin Dropper Map */}
       {enableMiniMap && showMiniMap && canUsePlacesApi && (
-        <div className="mt-2 rounded-xl overflow-hidden border border-[#14171A]/[0.12] h-44 relative">
+        <div className="mt-2 rounded-xl overflow-hidden border border-line h-44 relative">
           <GoogleMap
             mapId="DEMO_MAP_ID"
             internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
@@ -649,13 +649,13 @@ function GooglePlacesSearchInputInner({
                 }
               }}
             >
-              <div className="px-2 py-1 rounded-lg bg-[#0F4C4C] text-white border-2 border-white shadow-lg text-[10px] font-bold flex items-center gap-1">
+              <div className="px-2 py-1 rounded-lg bg-brand text-white border-2 border-white shadow-lg text-[10px] font-bold flex items-center gap-1">
                 <MapPin className="w-3 h-3" />
                 <span>{t('Точка', 'Pin')}</span>
               </div>
             </AdvancedMarker>
           </GoogleMap>
-          <div className="pointer-events-none absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-[#14171A]/90 text-[10px] font-mono text-[#14171A] border border-[#14171A]/10">
+          <div className="pointer-events-none absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-ink/90 text-[10px] font-mono text-ink border border-ink/10">
             {fallbackCoords.lat.toFixed(4)}, {fallbackCoords.lng.toFixed(4)}
           </div>
         </div>

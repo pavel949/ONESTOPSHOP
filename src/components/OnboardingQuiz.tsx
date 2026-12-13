@@ -236,28 +236,28 @@ export default function OnboardingQuiz({
   return (
     <div
       id="onboarding-wizard"
-      className="bg-white border border-[#14171A]/[0.12] rounded-xl shadow-2xl overflow-hidden max-w-2xl mx-auto text-[#14171A]"
+      className="bg-white border border-line rounded-xl shadow-2xl overflow-hidden max-w-2xl mx-auto text-ink"
     >
       {/* HEADER */}
-      <div className="bg-[#F5F2EC] border-b border-[#14171A]/[0.08] px-6 py-4 flex items-center justify-between">
+      <div className="bg-[#F5F2EC] border-b border-line px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <Compass className="w-5 h-5 text-[#0F4C4C]" />
+          <Compass className="w-5 h-5 text-brand" />
           <div>
-            <span className="font-display font-semibold text-sm text-[#14171A] block">
+            <span className="font-display font-semibold text-sm text-ink block">
               {t('План поездки или переезда', 'Relocation & Stay Planner')}
             </span>
-            <span className="text-xs text-[#5E666E]">{t('Настройте свой кабинет', 'Personalize your workspace')}</span>
+            <span className="text-xs text-muted">{t('Настройте свой кабинет', 'Personalize your workspace')}</span>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 text-xs text-[#5E666E]">
+        <div className="flex items-center gap-3 text-xs text-muted">
           <span className="font-mono tabular-nums">{t('Шаг', 'Step')} {step} / 4</span>
           <div className="flex gap-1">
             {[1, 2, 3, 4].map((s) => (
               <div
                 key={s}
                 className={`h-1 rounded-full transition-all ${
-                  s === step ? 'bg-[#0F4C4C] w-7' : s < step ? 'bg-[#14171A]/40 w-4' : 'bg-[#14171A]/10 w-4'
+                  s === step ? 'bg-brand w-7' : s < step ? 'bg-ink/40 w-4' : 'bg-ink/10 w-4'
                 }`}
               />
             ))}
@@ -284,16 +284,16 @@ export default function OnboardingQuiz({
               className="space-y-5"
             >
               <div>
-                <h3 className="text-card text-[#14171A]">
+                <h3 className="text-card text-ink">
                   {t('Выберите направление и цель', 'Choose your destination & primary goal')}
                 </h3>
-                <p className="text-sm text-[#5E666E] mt-1">
+                <p className="text-sm text-muted mt-1">
                   {t('От выбора зависят подсказки по жилью, документам и услугам.', 'We will tailor residence inventory, compliance steps, and partner services.')}
                 </p>
               </div>
 
-              <div className="bg-[#FAF8F4] p-4 rounded-lg border border-[#14171A]/[0.06] space-y-2">
-                <label className="text-xs text-[#5E666E] block">{t('Направление', 'Destination hub')}</label>
+              <div className="bg-mist p-4 rounded-lg border border-ink/[0.06] space-y-2">
+                <label className="text-xs text-muted block">{t('Направление', 'Destination hub')}</label>
                 <div className="grid grid-cols-3 gap-2">
                   {destinations.map((dest) => (
                     <button
@@ -302,8 +302,8 @@ export default function OnboardingQuiz({
                       onClick={() => onDestinationSelect(dest.id)}
                       className={`py-2 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
                         activeDestinationId === dest.id
-                          ? 'bg-[#F2EFE9] text-[#14171A] border-[#14171A]/25'
-                          : 'bg-white text-[#5E666E] border-[#14171A]/[0.08] hover:text-[#14171A]'
+                          ? 'bg-wash text-ink border-ink/25'
+                          : 'bg-white text-muted border-line hover:text-ink'
                       }`}
                     >
                       {localizeDestinationName(dest.id, dest.name, lang)}
@@ -348,20 +348,20 @@ export default function OnboardingQuiz({
                       onClick={() => setRole(item.id)}
                       className={`p-3.5 text-left rounded-lg border transition-colors flex items-start gap-3 cursor-pointer ${
                         active
-                          ? 'border-[#0F4C4C] bg-[#0F4C4C]/10 text-[#14171A]'
-                          : 'border-[#14171A]/[0.08] hover:border-[#14171A]/20 bg-[#FAF8F4] text-[#5E666E]'
+                          ? 'border-brand bg-brand/10 text-ink'
+                          : 'border-line hover:border-ink/20 bg-mist text-muted'
                       }`}
                     >
                       <div
                         className={`p-2 rounded-md shrink-0 ${
-                          active ? 'bg-[#0F4C4C] text-white' : 'bg-white text-[#5E666E]'
+                          active ? 'bg-brand text-white' : 'bg-white text-muted'
                         }`}
                       >
                         <Icon className="w-4 h-4" />
                       </div>
                       <div>
-                        <h4 className="text-subhead text-[#14171A]">{item.title}</h4>
-                        <p className="text-xs text-[#5E666E] mt-0.5 leading-snug">{item.desc}</p>
+                        <h4 className="text-subhead text-ink">{item.title}</h4>
+                        <p className="text-xs text-muted mt-0.5 leading-snug">{item.desc}</p>
                       </div>
                     </button>
                   );
@@ -380,54 +380,54 @@ export default function OnboardingQuiz({
               className="space-y-5"
             >
               <div>
-                <h3 className="text-card text-[#14171A]">
+                <h3 className="text-card text-ink">
                   {t('Ваши данные', 'Client profile details')}
                 </h3>
-                <p className="text-sm text-[#5E666E] mt-1">
+                <p className="text-sm text-muted mt-1">
                   {t(`Проверьте данные профиля для выбранного направления — ${getDestinationName()}.`, `Check your profile details for ${getDestinationName()}.`)}
                 </p>
               </div>
 
-              <div className="bg-[#FAF8F4] p-5 rounded-lg border border-[#14171A]/[0.06] space-y-4">
+              <div className="bg-mist p-5 rounded-lg border border-ink/[0.06] space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-[#5E666E] block text-xs mb-1">{t('Имя и фамилия как в паспорте', 'Full legal name')}</label>
+                    <label className="text-muted block text-xs mb-1">{t('Имя и фамилия как в паспорте', 'Full legal name')}</label>
                     <input
                       type="text"
                       required
                       placeholder={t('Имя и фамилия', 'Your full name')}
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.1] p-2.5 text-sm focus:border-[#0F4C4C] outline-none rounded-md"
+                      className="w-full bg-white text-ink border border-ink/[0.1] p-2.5 text-sm focus:border-brand outline-none rounded-md"
                     />
                   </div>
                   <div>
-                    <label className="text-[#5E666E] block text-xs mb-1">{t('Гражданство', 'Nationality')}</label>
+                    <label className="text-muted block text-xs mb-1">{t('Гражданство', 'Nationality')}</label>
                     <input
                       type="text"
                       required
                       placeholder={t('Например, Россия', 'e.g. United Kingdom')}
                       value={nationality}
                       onChange={(e) => setNationality(e.target.value)}
-                      className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.1] p-2.5 text-sm focus:border-[#0F4C4C] outline-none rounded-md"
+                      className="w-full bg-white text-ink border border-ink/[0.1] p-2.5 text-sm focus:border-brand outline-none rounded-md"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="text-[#5E666E] block text-xs mb-1">{t('Электронная почта', 'Email address')}</label>
+                  <label className="text-muted block text-xs mb-1">{t('Электронная почта', 'Email address')}</label>
                   <input
                     type="email"
                     required
                     placeholder="you@domain.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full bg-white text-[#14171A] border border-[#14171A]/[0.1] p-2.5 text-sm focus:border-[#0F4C4C] outline-none rounded-md"
+                    className="w-full bg-white text-ink border border-ink/[0.1] p-2.5 text-sm focus:border-brand outline-none rounded-md"
                   />
                 </div>
 
-                <div className="bg-white p-3.5 rounded-md border border-[#14171A]/[0.06] text-xs text-[#5E666E] flex gap-2.5 items-start">
-                  <Info className="w-4 h-4 text-[#0F4C4C] shrink-0 mt-0.5" />
+                <div className="bg-white p-3.5 rounded-md border border-ink/[0.06] text-xs text-muted flex gap-2.5 items-start">
+                  <Info className="w-4 h-4 text-brand shrink-0 mt-0.5" />
                   <p className="leading-relaxed">
                     {isAuthenticated
                       ? t('После сохранения данные обновятся в вашем профиле.', 'Saving this plan updates your tailored checklist and stay preferences.')
@@ -448,10 +448,10 @@ export default function OnboardingQuiz({
               className="space-y-5"
             >
               <div>
-                <h3 className="text-card text-[#14171A]">
+                <h3 className="text-card text-ink">
                   {t('Кто едет и какой у вас бюджет?', 'Household, budget & priority services')}
                 </h3>
-                <p className="text-sm text-[#5E666E] mt-1">
+                <p className="text-sm text-muted mt-1">
                   {t('Укажите бюджет на месяц и выберите нужные услуги.', 'Helps configure your monthly stay budget and recommended local partners.')}
                 </p>
               </div>
@@ -469,8 +469,8 @@ export default function OnboardingQuiz({
                       onClick={() => setCompanions(item.id)}
                       className={`py-2.5 px-2 rounded-md border text-xs font-medium text-center transition-colors cursor-pointer ${
                         companions === item.id
-                          ? 'bg-[#0F4C4C] text-white border-[#0F4C4C] font-semibold'
-                          : 'bg-[#FAF8F4] text-[#5E666E] border-[#14171A]/[0.08] hover:text-[#14171A]'
+                          ? 'bg-brand text-white border-brand font-semibold'
+                          : 'bg-mist text-muted border-line hover:text-ink'
                       }`}
                     >
                       {item.label}
@@ -478,9 +478,9 @@ export default function OnboardingQuiz({
                   ))}
                 </div>
 
-                <div className="bg-[#FAF8F4] p-4 rounded-lg border border-[#14171A]/[0.06] text-center space-y-2">
-                  <span className="text-xs text-[#5E666E] block">{t('Бюджет на жильё в месяц', 'Monthly accommodation budget')}</span>
-                  <span className="text-2xl font-display font-bold text-[#0F4C4C] font-mono tabular-nums block">
+                <div className="bg-mist p-4 rounded-lg border border-ink/[0.06] text-center space-y-2">
+                  <span className="text-xs text-muted block">{t('Бюджет на жильё в месяц', 'Monthly accommodation budget')}</span>
+                  <span className="text-2xl font-display font-bold text-brand font-mono tabular-nums block">
                     {budgetRange.toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US')} USD
                   </span>
                   <input
@@ -490,9 +490,9 @@ export default function OnboardingQuiz({
                     step={250}
                     value={budgetRange}
                     onChange={(e) => setBudgetRange(Number(e.target.value))}
-                    className="w-full accent-[#0F4C4C] h-1.5 bg-white cursor-pointer"
+                    className="w-full accent-brand h-1.5 bg-white cursor-pointer"
                   />
-                  <div className="flex justify-between text-[11px] font-mono text-[#5E666E] tabular-nums px-1">
+                  <div className="flex justify-between text-[11px] font-mono text-muted tabular-nums px-1">
                     <span>{t('800 $', '$800')}</span>
                     <span>{t('7 500 $', '$7,500')}</span>
                     <span>{t('15 000 $+', '$15,000+')}</span>
@@ -500,7 +500,7 @@ export default function OnboardingQuiz({
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs text-[#5E666E] block">{t('С чем вам помочь?', 'Priority services to coordinate')}</label>
+                  <label className="text-xs text-muted block">{t('С чем вам помочь?', 'Priority services to coordinate')}</label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {[
                       { id: 'visa', label: t('Подготовить документы на визу, например DTV', 'DTV / Immigration Visa Filing') },
@@ -516,14 +516,14 @@ export default function OnboardingQuiz({
                           onClick={() => handleServiceToggle(serv.id)}
                           className={`p-3 text-left rounded-md border text-xs transition-colors flex items-center justify-between cursor-pointer ${
                             isSelected
-                              ? 'bg-[#0F4C4C]/10 border-[#0F4C4C] text-[#14171A]'
-                              : 'bg-[#FAF8F4] border-[#14171A]/[0.08] text-[#5E666E] hover:text-[#14171A]'
+                              ? 'bg-brand/10 border-brand text-ink'
+                              : 'bg-mist border-line text-muted hover:text-ink'
                           }`}
                         >
                           <span>{serv.label}</span>
                           <CheckCircle
                             className={`w-4 h-4 shrink-0 ${
-                              isSelected ? 'text-[#0F4C4C]' : 'text-[#14171A]/15'
+                              isSelected ? 'text-brand' : 'text-ink/15'
                             }`}
                           />
                         </button>
@@ -545,22 +545,22 @@ export default function OnboardingQuiz({
               className="space-y-4 text-left"
             >
               <div>
-                <span className="text-xs font-medium text-[#157F56] block mb-1">
+                <span className="text-xs font-medium text-confirmed block mb-1">
                   {t('Профиль сохранён', 'Profile saved')}
                 </span>
-                <h3 className="text-card text-[#14171A]">{tourData.title}</h3>
-                <p className="text-sm text-[#5E666E] mt-1">{tourData.tagline}</p>
+                <h3 className="text-card text-ink">{tourData.title}</h3>
+                <p className="text-sm text-muted mt-1">{tourData.tagline}</p>
               </div>
 
-              <div className="space-y-3 bg-[#FAF8F4] p-4 rounded-lg border border-[#14171A]/[0.06]">
+              <div className="space-y-3 bg-mist p-4 rounded-lg border border-ink/[0.06]">
                 {tourData.points.map((pt, idx) => (
                   <div key={idx} className="flex gap-3 text-xs">
-                    <div className="w-5 h-5 rounded-md bg-white border border-[#0F4C4C]/30 text-[#0F4C4C] font-mono text-[11px] font-semibold flex items-center justify-center shrink-0">
+                    <div className="w-5 h-5 rounded-md bg-white border border-brand/30 text-brand font-mono text-[11px] font-semibold flex items-center justify-center shrink-0">
                       {idx + 1}
                     </div>
                     <div>
-                      <h4 className="text-subhead text-[#14171A]">{pt.title}</h4>
-                      <p className="text-[#5E666E] mt-0.5 leading-relaxed">{pt.text}</p>
+                      <h4 className="text-subhead text-ink">{pt.title}</h4>
+                      <p className="text-muted mt-0.5 leading-relaxed">{pt.text}</p>
                     </div>
                   </div>
                 ))}
@@ -570,12 +570,12 @@ export default function OnboardingQuiz({
         </AnimatePresence>
 
         {/* FOOTER ACTIONS */}
-        <div className="flex justify-between items-center mt-8 pt-4 border-t border-[#14171A]/[0.08]">
+        <div className="flex justify-between items-center mt-8 pt-4 border-t border-line">
           {step < 4 ? (
             <button
               type="button"
               onClick={handleBack}
-              className="px-4 py-2 hover:bg-[#14171A]/[0.04] text-[#5E666E] hover:text-[#14171A] text-xs font-medium rounded-md transition-colors cursor-pointer inline-flex items-center gap-1.5"
+              className="px-4 py-2 hover:bg-ink/[0.04] text-muted hover:text-ink text-xs font-medium rounded-md transition-colors cursor-pointer inline-flex items-center gap-1.5"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>{step === 1 ? t('Отмена', 'Cancel') : t('Назад', 'Back')}</span>
@@ -588,7 +588,7 @@ export default function OnboardingQuiz({
             type="button"
             onClick={handleNext}
             disabled={isSubmitting}
-            className="px-5 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-md transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-md transition-colors inline-flex items-center gap-1.5 cursor-pointer"
           >
             <span>
               {isSubmitting

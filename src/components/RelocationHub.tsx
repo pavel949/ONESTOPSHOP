@@ -222,16 +222,16 @@ export default function RelocationHub({
   const completedCount = tasks.filter((item) => item.status === 'completed').length;
 
   return (
-    <div className="space-y-8 text-[#14171A]">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#14171A]/[0.08] pb-6">
+    <div className="space-y-8 text-ink">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-line pb-6">
         <div className="space-y-1.5 max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#A57A22]">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ochre">
             {destinationName} · {t('Документы для переезда', 'Visas, Documents & Relocation')}
           </p>
-          <h1 className="text-page text-[#14171A]">
+          <h1 className="text-page text-ink">
             {t('Переезд и визы', 'Visas & relocation')}
           </h1>
-          <p className="text-sm text-[#5E666E] leading-relaxed">
+          <p className="text-sm text-muted leading-relaxed">
             {t(
               'Составьте план переезда, отмечайте выполненные задачи и задавайте вопросы о визах, жилье и школах.',
               'Track immigration milestones saved to your account and ask destination-specific questions.'
@@ -239,32 +239,32 @@ export default function RelocationHub({
           </p>
         </div>
         <div className="text-left md:text-right">
-          <span className="text-xs text-[#5E666E] block">
+          <span className="text-xs text-muted block">
             {t('Выполнение плана', 'Checklist progress')}
           </span>
-          <span className="font-display font-bold text-xl text-[#0F4C4C] tabular-nums">
+          <span className="font-display font-bold text-xl text-brand tabular-nums">
             {completedCount} / {tasks.length} {t('выполнено', 'completed')}
           </span>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <div className="lg:col-span-5 bg-white rounded-2xl border border-[#14171A]/[0.08] shadow-[0_2px_14px_rgba(20,23,26,0.04)] overflow-hidden flex flex-col justify-between">
+        <div className="lg:col-span-5 bg-white rounded-2xl border border-line shadow-[0_2px_14px_rgba(20,23,26,0.04)] overflow-hidden flex flex-col justify-between">
           <div>
-            <div className="p-6 space-y-4 border-b border-[#14171A]/[0.08] bg-[#FAF8F4]">
+            <div className="p-6 space-y-4 border-b border-line bg-mist">
               <div className="flex justify-between items-center text-xs">
-                <span className="font-semibold text-[#A57A22] flex items-center gap-1.5">
+                <span className="font-semibold text-ochre flex items-center gap-1.5">
                   <Milestone className="w-4 h-4" />
                   <span>{t('Цель переезда', 'Relocation track')}</span>
                 </span>
-                <span className="text-[#5E666E] font-medium">{destinationName}</span>
+                <span className="text-muted font-medium">{destinationName}</span>
               </div>
 
               <div>
-                <h3 className="text-card text-[#14171A]">
+                <h3 className="text-card text-ink">
                   {t('Зачем вы переезжаете?', 'Select your pathway')}
                 </h3>
-                <p className="text-xs text-[#5E666E] mt-0.5">
+                <p className="text-xs text-muted mt-0.5">
                   {t(
                     'Выберите цель, чтобы увидеть рекомендации. Список ваших задач не изменится.',
                     'Choose a goal for tailored suggestions. Your saved tasks will stay in place.'
@@ -272,7 +272,7 @@ export default function RelocationHub({
                 </p>
               </div>
 
-              <div className="grid grid-cols-3 gap-1 bg-[#F2EFE9] p-1 border border-[#14171A]/[0.08] rounded-xl">
+              <div className="grid grid-cols-3 gap-1 bg-wash p-1 border border-line rounded-xl">
                 {[
                   { id: 'nomad' as const, ru: 'Удалённая работа', en: 'Digital Nomad' },
                   { id: 'family' as const, ru: 'Семья с детьми', en: 'Expat Family' },
@@ -285,8 +285,8 @@ export default function RelocationHub({
                     onClick={() => onChangeVisaType(item.id)}
                     className={`py-2 px-2 rounded-lg text-xs font-medium transition-colors break-words cursor-pointer ${
                       visaType === item.id
-                        ? 'bg-[#0F4C4C] text-white font-semibold shadow-xs'
-                        : 'text-[#5E666E] hover:text-[#14171A]'
+                        ? 'bg-brand text-white font-semibold shadow-xs'
+                        : 'text-muted hover:text-ink'
                     }`}
                   >
                     {t(item.ru, item.en)}
@@ -314,13 +314,13 @@ export default function RelocationHub({
 
             <div className="p-6 space-y-3">
               <div className="flex items-center justify-between">
-                <h4 className="text-eyebrow text-[#5E666E]">
+                <h4 className="text-eyebrow text-muted">
                   {t('План переезда', 'Recommended milestones')}
                 </h4>
                 <button
                   type="button"
                   onClick={() => (isAuthenticated ? setShowAddTask(!showAddTask) : onRequireAuth())}
-                  className="text-xs font-semibold text-[#0F4C4C] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                  className="text-xs font-semibold text-brand hover:underline inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{t('Добавить шаг', 'Add step')}</span>
@@ -330,7 +330,7 @@ export default function RelocationHub({
               {showAddTask && (
                 <form
                   onSubmit={handleCreateTask}
-                  className="bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-xl p-3 space-y-2 text-xs"
+                  className="bg-mist border border-ink/[0.1] rounded-xl p-3 space-y-2 text-xs"
                 >
                   <input
                     type="text"
@@ -342,7 +342,7 @@ export default function RelocationHub({
                     )}
                     value={newTaskTitle}
                     onChange={(e) => setNewTaskTitle(e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-[#14171A]/[0.12] rounded-lg text-[#14171A] outline-none focus:border-[#0F4C4C]"
+                    className="w-full px-3 py-2 bg-white border border-line rounded-lg text-ink outline-none focus:border-brand"
                   />
                   <div className="flex gap-2">
                     <select
@@ -350,7 +350,7 @@ export default function RelocationHub({
                       onChange={(e) =>
                         setNewTaskCategory(e.target.value as RelocationTask['category'])
                       }
-                      className="flex-1 px-2.5 py-1.5 bg-white border border-[#14171A]/[0.12] rounded-lg text-[#14171A] outline-none"
+                      className="flex-1 px-2.5 py-1.5 bg-white border border-line rounded-lg text-ink outline-none"
                     >
                       <option value="visa">{t('Визы и вид на жительство', 'Visa')}</option>
                       <option value="housing">{t('Жильё и регистрация', 'Housing')}</option>
@@ -362,7 +362,7 @@ export default function RelocationHub({
                     <button
                       type="submit"
                       disabled={addingTask}
-                      className="px-4 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-lg cursor-pointer"
+                      className="px-4 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-lg cursor-pointer"
                     >
                       {addingTask ? t('Сохраняем…', 'Saving...') : t('Сохранить', 'Save')}
                     </button>
@@ -379,8 +379,8 @@ export default function RelocationHub({
                       key={task.id}
                       className={`p-3.5 rounded-xl border text-left transition-colors flex items-start gap-3 ${
                         isCompleted
-                          ? 'bg-[#FAF8F4] border-[#14171A]/[0.06] text-[#8A929A]'
-                          : 'bg-white border-[#14171A]/[0.1] text-[#14171A] hover:border-[#0F4C4C]/35'
+                          ? 'bg-mist border-ink/[0.06] text-[#8A929A]'
+                          : 'bg-white border-ink/[0.1] text-ink hover:border-brand/35'
                       }`}
                     >
                       <button
@@ -388,12 +388,12 @@ export default function RelocationHub({
                         onClick={() => handleToggleChecklist(task)}
                         disabled={isLoading}
                         aria-label={`Toggle ${task.title}`}
-                        className="shrink-0 mt-0.5 text-[#8A929A] hover:text-[#0F4C4C] transition-colors cursor-pointer"
+                        className="shrink-0 mt-0.5 text-[#8A929A] hover:text-brand transition-colors cursor-pointer"
                       >
                         {isLoading ? (
-                          <Clock className="w-4 h-4 animate-spin text-[#5E666E]" />
+                          <Clock className="w-4 h-4 animate-spin text-muted" />
                         ) : isCompleted ? (
-                          <CheckSquare className="w-4 h-4 text-[#157F56]" />
+                          <CheckSquare className="w-4 h-4 text-confirmed" />
                         ) : (
                           <Square className="w-4 h-4" />
                         )}
@@ -402,14 +402,14 @@ export default function RelocationHub({
                       <div className="space-y-1 min-w-0">
                         <span
                           className={`text-sm font-medium block leading-snug ${
-                            isCompleted ? 'line-through text-[#8A929A]' : 'text-[#14171A]'
+                            isCompleted ? 'line-through text-[#8A929A]' : 'text-ink'
                           }`}
                         >
                           {task.title}
                         </span>
-                        <p className="text-xs text-[#5E666E] leading-relaxed">{task.details}</p>
-                        <div className="flex items-center gap-2 pt-1 text-[11px] text-[#5E666E]">
-                          <span className="font-semibold text-[#A57A22]">
+                        <p className="text-xs text-muted leading-relaxed">{task.details}</p>
+                        <div className="flex items-center gap-2 pt-1 text-[11px] text-muted">
+                          <span className="font-semibold text-ochre">
                             {lang === 'ru' ? CATEGORY_RU_LABELS[task.category] || task.category : task.category}
                           </span>
                           {task.dueDate && (
@@ -429,14 +429,14 @@ export default function RelocationHub({
             </div>
           </div>
 
-          <div className="p-5 border-t border-[#14171A]/[0.08] bg-[#FAF8F4]">
+          <div className="p-5 border-t border-line bg-mist">
             <div className="flex items-start gap-3 text-xs">
-              <HelpCircle className="w-4 h-4 text-[#A57A22] shrink-0 mt-0.5" />
+              <HelpCircle className="w-4 h-4 text-ochre shrink-0 mt-0.5" />
               <div className="space-y-2">
-                <span className="font-semibold text-[#14171A] block">
+                <span className="font-semibold text-ink block">
                   {t('Нужна помощь юриста или визового агента?', 'Need legal or immigration filing help?')}
                 </span>
-                <p className="text-[#5E666E] leading-relaxed">
+                <p className="text-muted leading-relaxed">
                   {t(
                     'В разделе «Услуги» можно оставить заявку на консультацию по визам или недвижимости. До заказа уточните стоимость и условия.',
                     'Book vetted visa agents and real-estate attorneys directly inside Services with Payment Protection.'
@@ -446,7 +446,7 @@ export default function RelocationHub({
                   <button
                     type="button"
                     onClick={onOpenLegalServices}
-                    className="inline-flex items-center gap-1 font-semibold text-[#0F4C4C] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 font-semibold text-brand hover:underline cursor-pointer"
                   >
                     <span>{t('Услуги по визам и юридическая помощь', 'Open Legal & Visa Services')}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -457,20 +457,20 @@ export default function RelocationHub({
           </div>
         </div>
 
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-[#14171A]/[0.08] shadow-[0_2px_14px_rgba(20,23,26,0.04)] flex flex-col min-h-[560px] max-h-[680px] overflow-hidden">
-          <div className="bg-[#FAF8F4] px-6 py-4 border-b border-[#14171A]/[0.08] flex items-center justify-between gap-4">
+        <div className="lg:col-span-7 bg-white rounded-2xl border border-line shadow-[0_2px_14px_rgba(20,23,26,0.04)] flex flex-col min-h-[560px] max-h-[680px] overflow-hidden">
+          <div className="bg-mist px-6 py-4 border-b border-line flex items-center justify-between gap-4">
             <div>
-              <h3 className="text-subhead text-[#14171A]">
+              <h3 className="text-subhead text-ink">
                 {t(`ИИ-помощник по переезду · ${destinationName}`, `${destinationName} Relocation Advisor`)}
               </h3>
-              <p className="text-xs text-[#5E666E] mt-0.5">
+              <p className="text-xs text-muted mt-0.5">
                 {t(
                   'Ответы о визах, школах, банках и недвижимости. Важные сведения сверяйте с официальными источниками.',
                   'Grounded immigration, school, and property regulations'
                 )}
               </p>
             </div>
-            <span className="text-xs text-[#0F4C4C] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">
+            <span className="text-xs text-brand font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">
               <Globe className="w-3.5 h-3.5 text-[#C89B3C]" />
               <span>{t('Поиск по источникам', 'Search grounded')}</span>
             </span>
@@ -485,8 +485,8 @@ export default function RelocationHub({
                 <div
                   className={`w-7 h-7 rounded-lg shrink-0 flex items-center justify-center text-[11px] font-mono font-semibold ${
                     msg.sender === 'user'
-                      ? 'bg-[#0F4C4C] text-white'
-                      : 'bg-[#F2EFE9] text-[#14171A] border border-[#14171A]/[0.08]'
+                      ? 'bg-brand text-white'
+                      : 'bg-wash text-ink border border-line'
                   }`}
                 >
                   {msg.sender === 'user' ? t('Вы', 'You') : 'AI'}
@@ -496,15 +496,15 @@ export default function RelocationHub({
                   <div
                     className={`p-4 rounded-2xl text-sm leading-relaxed border ${
                       msg.sender === 'user'
-                        ? 'bg-[#0F4C4C] border-[#0F4C4C] text-white'
-                        : 'bg-[#FAF8F4] border-[#14171A]/[0.08] text-[#14171A]'
+                        ? 'bg-brand border-brand text-white'
+                        : 'bg-mist border-line text-ink'
                     }`}
                   >
                     <p className="whitespace-pre-wrap">{msg.text}</p>
                   </div>
 
                   {msg.sources && msg.sources.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-1 text-xs text-[#5E666E]">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-1 text-xs text-muted">
                       <span>{t('Источники:', 'Sources:')}</span>
                       {msg.sources.map((src, idx) => (
                         <a
@@ -512,7 +512,7 @@ export default function RelocationHub({
                           href={src.uri}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-[#0F4C4C] font-medium hover:underline truncate max-w-[200px]"
+                          className="text-brand font-medium hover:underline truncate max-w-[200px]"
                           title={src.title}
                         >
                           {src.title}
@@ -526,10 +526,10 @@ export default function RelocationHub({
 
             {chatLoading && (
               <div className="flex gap-3 max-w-[80%]">
-                <div className="w-7 h-7 rounded-lg bg-[#F2EFE9] text-[#14171A] border border-[#14171A]/[0.08] flex items-center justify-center text-[11px] font-mono font-semibold">
+                <div className="w-7 h-7 rounded-lg bg-wash text-ink border border-line flex items-center justify-center text-[11px] font-mono font-semibold">
                   AI
                 </div>
-                <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] px-4 py-3 rounded-2xl text-xs text-[#5E666E]">
+                <div className="bg-mist border border-line px-4 py-3 rounded-2xl text-xs text-muted">
                   {t(
                     'Готовим ответ…',
                     'Checking immigration rules and local sources...'
@@ -550,7 +550,7 @@ export default function RelocationHub({
             <div ref={chatEndRef} />
           </div>
 
-          <div className="bg-[#FAF8F4] px-5 py-3 border-t border-[#14171A]/[0.08] flex gap-2 overflow-x-auto shrink-0">
+          <div className="bg-mist px-5 py-3 border-t border-line flex gap-2 overflow-x-auto shrink-0">
             {question && <>
               <button type="button" className="rounded-lg shrink-0 bg-teal-900 text-white px-3 text-xs" disabled={chatLoading||!!chatInput} onClick={()=>setChatInput(question)}>{t('Подготовить вопрос по маршруту','Draft trip question')}</button>
               <button type="button" className="shrink-0 text-xs underline" onClick={()=>setDrawerOpen(true)}>{t('Проверить маршрут','Review trip')}</button>
@@ -560,14 +560,14 @@ export default function RelocationHub({
                 key={idx}
                 type="button"
                 onClick={() => handleSendMessage(qq.question)}
-                className="px-3 py-1.5 bg-white hover:bg-[#F2EFE9] text-[#14171A] rounded-lg border border-[#14171A]/[0.1] text-xs shrink-0 transition-colors cursor-pointer whitespace-nowrap font-medium"
+                className="px-3 py-1.5 bg-white hover:bg-wash text-ink rounded-lg border border-ink/[0.1] text-xs shrink-0 transition-colors cursor-pointer whitespace-nowrap font-medium"
               >
                 {qq.question}
               </button>
             ))}
           </div>
 
-          <div className="bg-white p-4 border-t border-[#14171A]/[0.08] flex gap-2.5 shrink-0">
+          <div className="bg-white p-4 border-t border-line flex gap-2.5 shrink-0">
             <input
               type="text"
               placeholder={t(
@@ -578,14 +578,14 @@ export default function RelocationHub({
               onChange={(e) => setChatInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSendMessage(chatInput)}
               disabled={chatLoading}
-              className="flex-1 px-4 py-2.5 border border-[#14171A]/[0.14] bg-[#FAF8F4] text-[#14171A] placeholder-[#8A929A] rounded-xl text-sm focus:outline-none focus:border-[#0F4C4C] transition-colors"
+              className="flex-1 px-4 py-2.5 border border-ink/[0.14] bg-mist text-ink placeholder-[#8A929A] rounded-xl text-sm focus:outline-none focus:border-brand transition-colors"
             />
             <button
               type="button"
               onClick={() => handleSendMessage(chatInput)}
               disabled={chatLoading || !chatInput.trim()}
               aria-label={t('Отправить', 'Send message')}
-              className="px-4 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] disabled:bg-[#E7E2D8] text-white disabled:text-[#8A929A] rounded-xl transition-colors flex items-center justify-center shrink-0 cursor-pointer"
+              className="px-4 py-2.5 bg-brand hover:bg-brand-hover disabled:bg-[#E7E2D8] text-white disabled:text-[#8A929A] rounded-xl transition-colors flex items-center justify-center shrink-0 cursor-pointer"
             >
               <Send className="w-4 h-4" />
             </button>

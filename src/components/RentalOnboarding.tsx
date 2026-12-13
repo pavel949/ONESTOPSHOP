@@ -8,7 +8,7 @@ import { fetchPropertyStructure } from '../services/propertyStructure';
 import { fetchMyListings, saveUnitListing, ListingVersionConflict, ListingIdentityConflict } from '../services/unitListings';
 import type { Deal, DocumentRecord, PhysicalUnit, PropertyComplex } from '../types';
 
-const inputCls = 'w-full rounded-lg border border-[#14171A]/[0.15] bg-white px-3 py-2 text-sm text-[#14171A]';
+const inputCls = 'w-full rounded-lg border border-ink/[0.15] bg-white px-3 py-2 text-sm text-ink';
 
 /** After handover: three steps from "keys in hand" to a rental listing, reusing the owner-listing flow. */
 export default function RentalOnboarding({ deal, uid, projectDocs }: { deal: Deal; uid: string; projectDocs: DocumentRecord[] }) {
@@ -77,36 +77,36 @@ export default function RentalOnboarding({ deal, uid, projectDocs }: { deal: Dea
   };
 
   return (
-    <div className="mt-5 rounded-xl border border-[#0F4C4C]/20 bg-[#0F4C4C]/5 p-4">
+    <div className="mt-5 rounded-xl border border-brand/20 bg-brand/5 p-4">
       <h3 className="flex items-center gap-2 text-sm font-semibold"><Home className="h-4 w-4" />{t('Сдать квартиру в аренду', 'Rent out your unit')}</h3>
       <ul className="mt-3 space-y-1.5 text-sm">
         {steps.map((s) => (
           <li key={s.key} className="flex items-center gap-2">
-            <span className={`flex h-4 w-4 items-center justify-center rounded border ${s.done ? 'border-[#0F4C4C] bg-[#0F4C4C] text-white' : 'border-[#14171A]/[0.3]'}`}>{s.done && <Check className="h-3 w-3" />}</span>
-            <span className={s.done ? 'text-[#5E666E]' : ''}>{t(s.ru, s.en)}</span>
+            <span className={`flex h-4 w-4 items-center justify-center rounded border ${s.done ? 'border-brand bg-brand text-white' : 'border-ink/[0.3]'}`}>{s.done && <Check className="h-3 w-3" />}</span>
+            <span className={s.done ? 'text-muted' : ''}>{t(s.ru, s.en)}</span>
           </li>
         ))}
       </ul>
       {passport && (
-        <a href={passport.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-2 text-sm text-[#0F4C4C] underline">
+        <a href={passport.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-2 text-sm text-brand underline">
           <FileText className="h-4 w-4" />{t('Открыть техпаспорт', 'Open technical passport')}
         </a>
       )}
-      {!passport && <p className="mt-2 text-xs text-[#5E666E]">{t('Техпаспорт квартиры добавляет застройщик. Если его ещё нет, напишите нам.', 'The developer adds the unit technical passport. If it is missing, message us.')}</p>}
+      {!passport && <p className="mt-2 text-xs text-muted">{t('Техпаспорт квартиры добавляет застройщик. Если его ещё нет, напишите нам.', 'The developer adds the unit technical passport. If it is missing, message us.')}</p>}
       {!hasListing && unit && project && (
         <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-          <label className="text-xs text-[#5E666E]">{t('Аренда в месяц, USD', 'Monthly rent, USD')}
+          <label className="text-xs text-muted">{t('Аренда в месяц, USD', 'Monthly rent, USD')}
             <input type="number" min={0} value={rent} onChange={(e) => setRent(e.target.value)} className={inputCls} />
           </label>
-          <label className="text-xs text-[#5E666E]">{t('Минимальный срок, дней', 'Minimum stay, days')}
+          <label className="text-xs text-muted">{t('Минимальный срок, дней', 'Minimum stay, days')}
             <input type="number" min={30} value={minStay} onChange={(e) => setMinStay(e.target.value)} className={inputCls} />
           </label>
-          <button type="button" disabled={busy} onClick={() => void submit()} className="self-end rounded-lg bg-[#0F4C4C] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+          <button type="button" disabled={busy} onClick={() => void submit()} className="self-end rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
             {t('Отправить', 'Submit')}
           </button>
         </div>
       )}
-      {msg && <p className="mt-2 text-xs text-[#14171A]" role="status">{msg}</p>}
+      {msg && <p className="mt-2 text-xs text-ink" role="status">{msg}</p>}
     </div>
   );
 }

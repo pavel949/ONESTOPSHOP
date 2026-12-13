@@ -59,17 +59,17 @@ export default function ProjectLegalPanel({
   } as const;
 
   return (
-    <section className="space-y-4 pt-6 border-t border-[#14171A]/[0.08]" id="project-legal">
+    <section className="space-y-4 pt-6 border-t border-line" id="project-legal">
       <div className="flex items-center gap-2">
-        <Scale className="w-5 h-5 text-[#14171A]" />
-        <h2 className="text-section text-[#14171A]">
+        <Scale className="w-5 h-5 text-ink" />
+        <h2 className="text-section text-ink">
           {t('Правила для иностранца', 'Rules for foreigners')}
         </h2>
       </div>
 
       <div className="grid md:grid-cols-2 gap-4">
-        <div className="rounded-2xl border border-[#14171A]/[0.1] bg-white p-4 space-y-2">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[#14171A]">
+        <div className="rounded-2xl border border-ink/[0.1] bg-white p-4 space-y-2">
+          <div className="flex items-center gap-2 text-sm font-semibold text-ink">
             {verified ? (
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
             ) : (
@@ -79,7 +79,7 @@ export default function ProjectLegalPanel({
               ? t('Посуточная аренда разрешена', 'Nightly rental allowed')
               : t(`Минимальный срок аренды — ${minDays} дн.`, `Rentals from ${minDays} days`)}
           </div>
-          <p className="text-xs text-[#5E666E]">
+          <p className="text-xs text-muted">
             {minDays <= 1
               ? t(
                   'У объекта подтверждена лицензия отеля.',
@@ -90,14 +90,14 @@ export default function ProjectLegalPanel({
                   `Under Thai law a rental shorter than ${THAI_RULES.hotelActMinStayDays} days needs a hotel licence. This project has none verified.`
                 )}
           </p>
-          <p className="text-[11px] text-[#5E666E]/80">
+          <p className="text-[11px] text-muted/80">
             {t('Проверка платформы: ', 'Platform check: ')}
             {legal?.reviewedAt ?? t('ещё не проводилась', 'not yet done')}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#14171A]/[0.1] bg-white p-4 space-y-2">
-          <div className="text-sm font-semibold text-[#14171A]">
+        <div className="rounded-2xl border border-ink/[0.1] bg-white p-4 space-y-2">
+          <div className="text-sm font-semibold text-ink">
             {t('Какая форма владения доступна', 'Ownership open to you')}
           </div>
           <div className="flex flex-wrap gap-2">
@@ -108,8 +108,8 @@ export default function ProjectLegalPanel({
                 onClick={() => setTenure(o)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer border ${
                   o === activeTenure
-                    ? 'bg-[#14171A] text-white border-[#14171A]'
-                    : 'bg-white text-[#14171A] border-[#14171A]/[0.15]'
+                    ? 'bg-ink text-white border-ink'
+                    : 'bg-white text-ink border-ink/[0.15]'
                 }`}
               >
                 {tenureLabel[o]}
@@ -117,7 +117,7 @@ export default function ProjectLegalPanel({
             ))}
           </div>
           {!options.includes('freehold') && (
-            <p className="text-xs text-[#5E666E]">
+            <p className="text-xs text-muted">
               {project.propertyClass === 'villa' || project.propertyClass === 'townhouse' || project.propertyClass === 'land'
                 ? t(
                     'Иностранец не может владеть землёй, поэтому вилла оформляется на 30 лет или через компанию.',
@@ -133,11 +133,11 @@ export default function ProjectLegalPanel({
       </div>
 
       {costs && (
-        <div className="rounded-2xl border border-[#14171A]/[0.1] bg-white p-4 space-y-2">
-          <div className="text-sm font-semibold text-[#14171A]">
+        <div className="rounded-2xl border border-ink/[0.1] bg-white p-4 space-y-2">
+          <div className="text-sm font-semibold text-ink">
             {t('Расходы при покупке', 'Costs on top of the price')} · {formatPrice(price)}
           </div>
-          <ul className="text-xs text-[#14171A] space-y-1">
+          <ul className="text-xs text-ink space-y-1">
             {costs.lines.map((l) => (
               <li key={l.key} className="flex justify-between gap-3">
                 <span>{lineLabel[l.key]}</span>
@@ -148,14 +148,14 @@ export default function ProjectLegalPanel({
                 </span>
               </li>
             ))}
-            <li className="flex justify-between gap-3 font-semibold border-t border-[#14171A]/[0.08] pt-1">
+            <li className="flex justify-between gap-3 font-semibold border-t border-line pt-1">
               <span>{t('Итого с вас', 'Your total')}</span>
               <span className="tabular-nums">
                 {formatPrice(costs.buyerTotal)} ({costs.buyerPct.toFixed(1)}%)
               </span>
             </li>
           </ul>
-          <p className="text-[11px] text-[#5E666E]">
+          <p className="text-[11px] text-muted">
             {t(
               'Оценка по типичному распределению сборов, условия обсуждаются. Окончательный расчёт — у юриста. Деньги из-за рубежа нужно оформить через форму FET.',
               'Estimate with the customary split; terms are negotiable. A lawyer gives the final figure. Money from abroad needs an FET form.'
@@ -165,20 +165,20 @@ export default function ProjectLegalPanel({
       )}
 
       {(phases.length > 0 || buildings.length > 0) && (
-        <div className="rounded-2xl border border-[#14171A]/[0.1] bg-white p-4 space-y-3">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[#14171A]">
+        <div className="rounded-2xl border border-ink/[0.1] bg-white p-4 space-y-3">
+          <div className="flex items-center gap-2 text-sm font-semibold text-ink">
             <Building2 className="w-4 h-4" />
             {t('Фазы и корпуса', 'Phases and buildings')}
           </div>
           {phases.map((p) => (
-            <div key={p.id} className="text-xs text-[#14171A]">
+            <div key={p.id} className="text-xs text-ink">
               <span className="font-semibold">{p.name}</span>
               {p.handoverQuarter ? ` · ${t('сдача', 'handover')} ${p.handoverQuarter}` : ''}
             </div>
           ))}
           {buildings.map((b) => (
             <div key={b.id} className="space-y-1">
-              <div className="flex justify-between text-xs text-[#14171A]">
+              <div className="flex justify-between text-xs text-ink">
                 <span className="font-semibold">{b.name}</span>
                 <span>
                   {b.foreignQuota
@@ -187,9 +187,9 @@ export default function ProjectLegalPanel({
                 </span>
               </div>
               {b.foreignQuota && (
-                <div className="h-1.5 rounded-full bg-[#14171A]/[0.08] overflow-hidden">
+                <div className="h-1.5 rounded-full bg-ink/[0.08] overflow-hidden">
                   <div
-                    className="h-full bg-[#14171A]"
+                    className="h-full bg-ink"
                     style={{ width: `${Math.min(100, (b.foreignQuota.foreignSqm / (b.foreignQuota.totalSqm * THAI_RULES.foreignCondoQuota)) * 100)}%` }}
                   />
                 </div>

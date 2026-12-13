@@ -83,12 +83,12 @@ export default function ProjectStatusPanel({
   if (kind === 'unknown' && !developer && !forSale) return null;
 
   return (
-    <section className="space-y-4 rounded-2xl border border-[#14171A]/[0.1] bg-white p-5" aria-label={t('Статус проекта', 'Project status')}>
+    <section className="space-y-4 rounded-2xl border border-ink/[0.1] bg-white p-5" aria-label={t('Статус проекта', 'Project status')}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
-              kind === 'ready' ? 'bg-[#E3F4EC] text-[#157F56]' : 'bg-[#FFF3D6] text-[#8A5A00]'
+              kind === 'ready' ? 'bg-[#E3F4EC] text-confirmed' : 'bg-[#FFF3D6] text-[#8A5A00]'
             }`}
           >
             <HardHat className="h-3.5 w-3.5" />
@@ -100,9 +100,9 @@ export default function ProjectStatusPanel({
             {stage && kind !== 'ready' ? ` · ${STAGE[stage][L]}` : ''}
           </span>
           {handover && kind !== 'ready' && (
-            <p className="flex items-center gap-1.5 text-xs text-[#5E666E]">
+            <p className="flex items-center gap-1.5 text-xs text-muted">
               <CalendarClock className="h-3.5 w-3.5" />
-              {t('Сдача', 'Handover')}: <strong className="text-[#14171A]">{handover}</strong>
+              {t('Сдача', 'Handover')}: <strong className="text-ink">{handover}</strong>
             </p>
           )}
         </div>
@@ -111,12 +111,12 @@ export default function ProjectStatusPanel({
 
       {typeof pct === 'number' && kind !== 'unknown' && (
         <div>
-          <div className="mb-1 flex justify-between text-xs text-[#5E666E]">
+          <div className="mb-1 flex justify-between text-xs text-muted">
             <span>{t('Готовность', 'Progress')}</span>
-            <span className="tabular-nums font-semibold text-[#14171A]">{pct}%</span>
+            <span className="tabular-nums font-semibold text-ink">{pct}%</span>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-[#14171A]/[0.08]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-            <div className="h-full rounded-full bg-[#0F4C4C]" style={{ width: `${pct}%` }} />
+          <div className="h-2 overflow-hidden rounded-full bg-ink/[0.08]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+            <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
           </div>
         </div>
       )}
@@ -132,7 +132,7 @@ export default function ProjectStatusPanel({
         )}
       </dl>
       {asOf && forSale && (
-        <p className={`text-xs ${asOfDays !== undefined && asOfDays > 14 ? 'text-amber-700' : 'text-[#5E666E]'}`}>
+        <p className={`text-xs ${asOfDays !== undefined && asOfDays > 14 ? 'text-amber-700' : 'text-muted'}`}>
           {t(`Наличие подтверждено ${asOf}`, `Availability confirmed ${asOf}`)}
           {asOfDays !== undefined && asOfDays > 14 ? t(' — уточняйте у менеджера', ' — please confirm with our team') : ''}
         </p>
@@ -140,13 +140,13 @@ export default function ProjectStatusPanel({
 
       {steps.length > 0 && (
         <div>
-          <h3 className="mb-2 text-sm font-semibold text-[#14171A]">{t('План платежей', 'Payment plan')}</h3>
-          <ol className="divide-y divide-[#14171A]/[0.06] rounded-xl border border-[#14171A]/[0.08] text-sm">
+          <h3 className="mb-2 text-sm font-semibold text-ink">{t('План платежей', 'Payment plan')}</h3>
+          <ol className="divide-y divide-[#14171A]/[0.06] rounded-xl border border-line text-sm">
             {steps.map((s, i) => (
               <li key={`${s.stage}-${i}`} className="flex items-center justify-between gap-3 px-3 py-2">
                 <span>
                   {s.stage}
-                  {s.dueTiming ? <span className="text-[#5E666E]"> · {s.dueTiming}</span> : null}
+                  {s.dueTiming ? <span className="text-muted"> · {s.dueTiming}</span> : null}
                 </span>
                 <span className="tabular-nums font-semibold">
                   {s.pct}%
@@ -159,13 +159,13 @@ export default function ProjectStatusPanel({
 
       {offers.length > 0 && (
         <div>
-          <h3 className="mb-2 text-sm font-semibold text-[#14171A]">{t('Спецпредложения', 'Special offers')}</h3>
+          <h3 className="mb-2 text-sm font-semibold text-ink">{t('Спецпредложения', 'Special offers')}</h3>
           <ul className="space-y-2">
             {offers.map((u) => {
               const text = localizedPost(u, L);
               return (
                 <li key={u.id} className="rounded-xl border border-[#E5B84B]/60 bg-[#FFF9E8] p-3 text-sm">
-                  <p className="font-semibold text-[#14171A]">{text.title}</p>
+                  <p className="font-semibold text-ink">{text.title}</p>
                   {text.body && <p className="whitespace-pre-line text-[#424950]">{text.body}</p>}
                   {u.validUntil && (
                     <p className="mt-1 text-xs text-[#8A5A00]">
@@ -181,19 +181,19 @@ export default function ProjectStatusPanel({
 
       {feed.length > 0 && (
         <div>
-          <h3 className="mb-2 text-sm font-semibold text-[#14171A]">{t('Новости и ход строительства', 'News & construction progress')}</h3>
+          <h3 className="mb-2 text-sm font-semibold text-ink">{t('Новости и ход строительства', 'News & construction progress')}</h3>
           <ul className="space-y-2">
             {shownUpdates.map((u) => {
               const text = localizedPost(u, L);
               return (
-                <li key={u.id} className="rounded-xl border border-[#14171A]/[0.08] p-3 text-sm">
-                  <p className="text-xs text-[#5E666E]">
+                <li key={u.id} className="rounded-xl border border-line p-3 text-sm">
+                  <p className="text-xs text-muted">
                     {u.date} · {POST_KIND_LABEL[u.kind][L]}
                     {u.stage ? ` · ${STAGE[u.stage][L]}` : ''}
                     {typeof u.progressPct === 'number' ? ` · ${u.progressPct}%` : ''}
                     {u.audience === 'owners' ? ` · ${t('для владельцев', 'owners only')}` : ''}
                   </p>
-                  <p className="font-semibold text-[#14171A]">{text.title}</p>
+                  <p className="font-semibold text-ink">{text.title}</p>
                   {text.body && <p className="whitespace-pre-line text-[#424950]">{text.body}</p>}
                   {u.photos && u.photos.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-2">
@@ -207,7 +207,7 @@ export default function ProjectStatusPanel({
                       {u.attachments
                         .filter((a) => !(u.photos ?? []).includes(a.url))
                         .map((a) => (
-                          <a key={a.url} href={a.url} target="_blank" rel="noopener noreferrer" className="text-[#0F4C4C] hover:underline">
+                          <a key={a.url} href={a.url} target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">
                             {a.name}
                           </a>
                         ))}
@@ -218,7 +218,7 @@ export default function ProjectStatusPanel({
             })}
           </ul>
           {feed.length > 3 && (
-            <button type="button" onClick={() => setShowAllUpdates((v) => !v)} className="mt-2 text-xs font-semibold text-[#0F4C4C] hover:underline">
+            <button type="button" onClick={() => setShowAllUpdates((v) => !v)} className="mt-2 text-xs font-semibold text-brand hover:underline">
               {showAllUpdates ? t('Свернуть', 'Show less') : t(`Показать все (${feed.length})`, `Show all (${feed.length})`)}
             </button>
           )}
@@ -227,13 +227,13 @@ export default function ProjectStatusPanel({
 
       {documents.length > 0 && (
         <div>
-          <h3 className="mb-2 text-sm font-semibold text-[#14171A]">{t('Документы', 'Documents')}</h3>
+          <h3 className="mb-2 text-sm font-semibold text-ink">{t('Документы', 'Documents')}</h3>
           <ul className="grid gap-2 md:grid-cols-2">
             {documents.map((d) => (
               <li key={d.id}>
-                <a href={d.url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between rounded-xl border border-[#14171A]/[0.08] px-3 py-2 text-sm hover:border-[#0F4C4C]/40">
+                <a href={d.url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between rounded-xl border border-line px-3 py-2 text-sm hover:border-brand/40">
                   <span>
-                    <span className="text-xs text-[#5E666E]">{DOC_TYPE_LABEL[d.docType][L]} · </span>
+                    <span className="text-xs text-muted">{DOC_TYPE_LABEL[d.docType][L]} · </span>
                     {d.title}
                   </span>
                   {d.audience === 'owners' && <span className="text-[11px] text-[#8A5A00]">{t('владельцам', 'owners')}</span>}
@@ -247,18 +247,18 @@ export default function ProjectStatusPanel({
       {developer && (
         <div className="rounded-xl bg-[#F6F8F8] p-4">
           <div className="flex items-start gap-3">
-            <Building2 className="mt-0.5 h-5 w-5 text-[#0F4C4C]" />
+            <Building2 className="mt-0.5 h-5 w-5 text-brand" />
             <div className="space-y-1 text-sm">
-              <p className="font-semibold text-[#14171A]">
+              <p className="font-semibold text-ink">
                 {t('Застройщик', 'Developer')}: {developer.name}
               </p>
-              <p className="text-xs text-[#5E666E]">
+              <p className="text-xs text-muted">
                 {t('С', 'Since')} {developer.foundedYear} · {t('сдано проектов', 'projects delivered')}: {developer.completedProjectsCount} ·{' '}
                 {t('в стройке', 'building')}: {developer.activeProjectsCount} · {t('гарантия', 'warranty')}: {developer.warrantyYears} {t('лет', 'yrs')}
               </p>
               <p className="text-[#424950]">{lang === 'ru' ? developer.trackRecordSummaryRu || developer.trackRecordSummary : developer.trackRecordSummary || developer.trackRecordSummaryRu}</p>
               {project.legal?.reviewedAt && (
-                <p className="inline-flex items-center gap-1 text-xs text-[#157F56]">
+                <p className="inline-flex items-center gap-1 text-xs text-confirmed">
                   <ShieldCheck className="h-3.5 w-3.5" />
                   {t('Юридические данные проверены', 'Legal facts verified')}
                 </p>
@@ -274,8 +274,8 @@ export default function ProjectStatusPanel({
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-[11px] uppercase tracking-wide text-[#5E666E]">{label}</dt>
-      <dd className="font-semibold text-[#14171A] tabular-nums">{value}</dd>
+      <dt className="text-[11px] uppercase tracking-wide text-muted">{label}</dt>
+      <dd className="font-semibold text-ink tabular-nums">{value}</dd>
     </div>
   );
 }

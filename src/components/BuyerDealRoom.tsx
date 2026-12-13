@@ -76,11 +76,11 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
   const pay = useMemo(() => paymentSummary(entries, deal?.agreedPriceUsd, today), [entries, deal?.agreedPriceUsd, today]);
   const snags = handoverProgress(entries);
 
-  if (deals === null) return <p className="text-sm text-[#5E666E]">{t('Загружаем данные сделки…', 'Loading your purchase…')}</p>;
+  if (deals === null) return <p className="text-sm text-muted">{t('Загружаем данные сделки…', 'Loading your purchase…')}</p>;
   if (!deal) {
     return (
-      <div className="rounded-2xl border border-[#14171A]/[0.08] bg-white p-6 text-sm text-[#5E666E]">
-        <p className="font-semibold text-[#14171A]">{t('Здесь появятся ваши сделки', 'Your purchase will appear here')}</p>
+      <div className="rounded-2xl border border-line bg-white p-6 text-sm text-muted">
+        <p className="font-semibold text-ink">{t('Здесь появятся ваши сделки', 'Your purchase will appear here')}</p>
         <p className="mt-1">{t('Оставьте заявку на странице проекта. Мы поможем подобрать жильё. Здесь вы сможете следить за ходом строительства, проверять платежи и смотреть документы.', 'Send an enquiry from a project page. We will line up a unit, and here you will follow payments, construction and documents.')}</p>
         {error && <p className="mt-2 text-red-700">{error}</p>}
       </div>
@@ -100,15 +100,15 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
     ['documents', t('Документы', 'Documents')],
     ['handover', t('Приёмка', 'Handover')],
   ];
-  const card = 'rounded-2xl border border-[#14171A]/[0.08] bg-white p-5';
-  const muted = 'text-xs text-[#5E666E]';
+  const card = 'rounded-2xl border border-line bg-white p-5';
+  const muted = 'text-xs text-muted';
 
   return (
-    <div className="space-y-5 text-[#14171A]">
+    <div className="space-y-5 text-ink">
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
       {deals.length > 1 && (
-        <select className="w-full rounded-lg border border-[#14171A]/[0.14] bg-white px-3 py-2 text-sm" value={dealId} onChange={(e) => { setDealId(e.target.value); setTab('overview'); }} aria-label={t('Выбор сделки', 'Choose a deal')}>
+        <select className="w-full rounded-lg border border-ink/[0.14] bg-white px-3 py-2 text-sm" value={dealId} onChange={(e) => { setDealId(e.target.value); setTab('overview'); }} aria-label={t('Выбор сделки', 'Choose a deal')}>
           {deals.map((d) => (
             <option key={d.id} value={d.id}>{d.projectTitle}{d.unitName ? ` · ${d.unitName}` : ''}{d.stage === 'lost' ? t(' · расторгнут', ' · cancelled') : ''}</option>
           ))}
@@ -130,7 +130,7 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
             </p>
           </div>
           {onOpenProject && (
-            <button type="button" className="rounded-lg border border-[#14171A]/[0.14] px-3 py-2 text-xs font-semibold" onClick={() => onOpenProject(deal.projectId)}>
+            <button type="button" className="rounded-lg border border-ink/[0.14] px-3 py-2 text-xs font-semibold" onClick={() => onOpenProject(deal.projectId)}>
               {t('Страница проекта', 'Project page')}
             </button>
           )}
@@ -138,19 +138,19 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
         <ol className="mt-4 grid grid-cols-7 gap-1" aria-label={t('Этапы сделки', 'Deal stages')}>
           {BUYER_STAGES.map((s, i) => (
             <li key={s} className="text-center" aria-current={i === stageIdx ? 'step' : undefined}>
-              <div className={`mx-auto flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${i < stageIdx ? 'bg-[#0F4C4C] text-white' : i === stageIdx ? 'bg-[#0F4C4C] text-white ring-4 ring-[#0F4C4C]/20' : 'bg-[#14171A]/[0.08] text-[#5E666E]'}`}>
+              <div className={`mx-auto flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${i < stageIdx ? 'bg-brand text-white' : i === stageIdx ? 'bg-brand text-white ring-4 ring-brand/20' : 'bg-ink/[0.08] text-muted'}`}>
                 {i < stageIdx ? <Check className="h-3.5 w-3.5" /> : i + 1}
               </div>
-              <p className={`mt-1 text-[10px] leading-tight ${i === stageIdx ? 'font-semibold' : 'text-[#5E666E]'}`}>{DEAL_STAGE_LABEL[s][L]}</p>
+              <p className={`mt-1 text-[10px] leading-tight ${i === stageIdx ? 'font-semibold' : 'text-muted'}`}>{DEAL_STAGE_LABEL[s][L]}</p>
             </li>
           ))}
         </ol>
         {deal.stage !== 'lost' && <p className="mt-3 text-sm">{BUYER_STAGE_HELP[deal.stage as Exclude<typeof deal.stage, 'lost'>][L]}</p>}
       </header>
 
-      <nav className="flex gap-1 overflow-x-auto rounded-xl bg-[#14171A]/[0.04] p-1" role="tablist">
+      <nav className="flex gap-1 overflow-x-auto rounded-xl bg-ink/[0.04] p-1" role="tablist">
         {tabs.map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`whitespace-nowrap rounded-lg px-3.5 py-2 text-xs ${tab === id ? 'bg-[#0F4C4C] font-semibold text-white' : 'text-[#5E666E]'}`}>
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`whitespace-nowrap rounded-lg px-3.5 py-2 text-xs ${tab === id ? 'bg-brand font-semibold text-white' : 'text-muted'}`}>
             {label}
           </button>
         ))}
@@ -200,15 +200,15 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
       {tab === 'payments' && (
         <section className={card}>
           {entriesOfKind(entries, 'payment').length === 0 ? (
-            <p className="text-sm text-[#5E666E]">{t('График платежей появится после подписания договора. Оплачивайте покупку напрямую застройщику. Платформа не принимает эти платежи.', 'The schedule appears once the contract is signed. You pay the developer directly, not through the platform.')}</p>
+            <p className="text-sm text-muted">{t('График платежей появится после подписания договора. Оплачивайте покупку напрямую застройщику. Платформа не принимает эти платежи.', 'The schedule appears once the contract is signed. You pay the developer directly, not through the platform.')}</p>
           ) : (
             <>
               <div className="flex flex-wrap items-end justify-between gap-2">
-                <p className="text-2xl font-bold tabular-nums">{pay.paidPct}% <span className="text-sm font-normal text-[#5E666E]">{t('оплачено', 'paid')}</span></p>
+                <p className="text-2xl font-bold tabular-nums">{pay.paidPct}% <span className="text-sm font-normal text-muted">{t('оплачено', 'paid')}</span></p>
                 <p className={muted}>{formatPrice(pay.paidUsd)} {t('из', 'of')} {formatPrice(pay.paidUsd + pay.remainingUsd)}</p>
               </div>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#14171A]/[0.08]" role="progressbar" aria-valuenow={pay.paidPct} aria-valuemin={0} aria-valuemax={100}>
-                <div className="h-full rounded-full bg-[#0F4C4C]" style={{ width: `${pay.paidPct}%` }} />
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-ink/[0.08]" role="progressbar" aria-valuenow={pay.paidPct} aria-valuemin={0} aria-valuemax={100}>
+                <div className="h-full rounded-full bg-brand" style={{ width: `${pay.paidPct}%` }} />
               </div>
               <ul className="mt-4 divide-y divide-[#14171A]/[0.06]">
                 {sortEntries(entriesOfKind(entries, 'payment'), 'soonest').map((p) => {
@@ -218,7 +218,7 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
                       <div><p className="font-medium">{localizedEntry(p, L).title}</p><p className={muted}>{p.date}</p></div>
                       <div className="text-right">
                         <p className="font-semibold tabular-nums">{formatPrice(p.amountUsd ?? 0)}</p>
-                        <p className={`text-xs ${p.status === 'paid' ? 'text-emerald-700' : late ? 'text-amber-700' : 'text-[#5E666E]'}`}>{late ? t('Просрочен', 'Overdue') : ENTRY_STATUS_LABEL[p.status ?? 'due'][L]}</p>
+                        <p className={`text-xs ${p.status === 'paid' ? 'text-emerald-700' : late ? 'text-amber-700' : 'text-muted'}`}>{late ? t('Просрочен', 'Overdue') : ENTRY_STATUS_LABEL[p.status ?? 'due'][L]}</p>
                       </div>
                     </li>
                   );
@@ -232,17 +232,17 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
 
       {tab === 'build' && (
         <section className={`${card} space-y-3`}>
-          {!owner && <p className="rounded-lg bg-[#14171A]/[0.04] px-3 py-2 text-xs text-[#5E666E]">{t('После подписания договора вам станут доступны отчёты для собственников.', 'Owners-only reports open after the contract is signed.')}</p>}
-          {updates.length === 0 && <p className="text-sm text-[#5E666E]">{t('Новостей пока нет.', 'No news yet.')}</p>}
+          {!owner && <p className="rounded-lg bg-ink/[0.04] px-3 py-2 text-xs text-muted">{t('После подписания договора вам станут доступны отчёты для собственников.', 'Owners-only reports open after the contract is signed.')}</p>}
+          {updates.length === 0 && <p className="text-sm text-muted">{t('Новостей пока нет.', 'No news yet.')}</p>}
           <ul className="space-y-3">
             {updates.map((u) => {
               const p = localizedPost(u, L);
               return (
-                <li key={u.id} className="border-b border-[#14171A]/[0.06] pb-3 last:border-0">
+                <li key={u.id} className="border-b border-ink/[0.06] pb-3 last:border-0">
                   <p className={muted}>{u.date} · {POST_KIND_LABEL[u.kind][L]}{u.audience === 'owners' ? ` · ${t('для владельцев', 'owners only')}` : ''}</p>
                   <p className="font-medium">{p.title}</p>
                   {p.body && <p className="mt-1 whitespace-pre-line text-sm text-[#3C434A]">{p.body}</p>}
-                  {u.attachments?.map((a) => (<a key={a.url} href={a.url} target="_blank" rel="noopener noreferrer" className="mr-3 text-xs font-semibold text-[#0F4C4C] underline">{a.name}</a>))}
+                  {u.attachments?.map((a) => (<a key={a.url} href={a.url} target="_blank" rel="noopener noreferrer" className="mr-3 text-xs font-semibold text-brand underline">{a.name}</a>))}
                 </li>
               );
             })}
@@ -252,13 +252,13 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
 
       {tab === 'meetings' && (
         <section className={card}>
-          {entriesOfKind(entries, 'meeting').length === 0 && <p className="text-sm text-[#5E666E]">{t('Встреч пока нет. Напишем вам, когда согласуем дату с застройщиком.', 'No meetings yet. We will message you when a date is agreed with the developer.')}</p>}
+          {entriesOfKind(entries, 'meeting').length === 0 && <p className="text-sm text-muted">{t('Встреч пока нет. Напишем вам, когда согласуем дату с застройщиком.', 'No meetings yet. We will message you when a date is agreed with the developer.')}</p>}
           <ul className="space-y-3">
             {sortEntries(entriesOfKind(entries, 'meeting'), 'soonest').map((m) => (
               <li key={m.id} className="text-sm">
                 <p className="font-medium">{m.date >= today ? '' : `${t('Прошла', 'Past')} · `}{m.date} · {localizedEntry(m, L).title}</p>
                 {localizedEntry(m, L).body && <p className="text-[#3C434A]">{localizedEntry(m, L).body}</p>}
-                {m.url && <a href={m.url} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-[#0F4C4C] underline">{t('Ссылка на встречу', 'Meeting link')}</a>}
+                {m.url && <a href={m.url} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-brand underline">{t('Ссылка на встречу', 'Meeting link')}</a>}
               </li>
             ))}
           </ul>
@@ -271,14 +271,14 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
             <h3 className="text-sm font-semibold">{t('Ваши документы', 'Your documents')}</h3>
             {docEntries.length === 0 && <p className={`mt-1 ${muted}`}>{t('Договор, чеки и акты появятся здесь.', 'Your contract, receipts and acts will appear here.')}</p>}
             <ul className="mt-2 space-y-1">
-              {docEntries.map((d) => (<li key={d.id}><a href={d.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm text-[#0F4C4C] underline"><FileText className="h-4 w-4" />{localizedEntry(d, L).title} <span className={muted}>{d.date}</span></a></li>))}
+              {docEntries.map((d) => (<li key={d.id}><a href={d.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm text-brand underline"><FileText className="h-4 w-4" />{localizedEntry(d, L).title} <span className={muted}>{d.date}</span></a></li>))}
             </ul>
           </div>
           <div>
             <h3 className="text-sm font-semibold">{t('Документы проекта', 'Project documents')}</h3>
             {projectDocs.length === 0 && <p className={`mt-1 ${muted}`}>{t('Пока нет.', 'None yet.')}</p>}
             <ul className="mt-2 space-y-1">
-              {projectDocs.map((d) => (<li key={d.id}><a href={d.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm text-[#0F4C4C] underline"><FileText className="h-4 w-4" />{d.title} <span className={muted}>{DOC_TYPE_LABEL[d.docType][L]}</span></a></li>))}
+              {projectDocs.map((d) => (<li key={d.id}><a href={d.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm text-brand underline"><FileText className="h-4 w-4" />{d.title} <span className={muted}>{DOC_TYPE_LABEL[d.docType][L]}</span></a></li>))}
             </ul>
           </div>
         </section>
@@ -287,15 +287,15 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
       {tab === 'handover' && (
         <section className={card}>
           {snags.total === 0 ? (
-            <p className="text-sm text-[#5E666E]">{t('Здесь будут замечания по итогам приёмки. Если заметили недочёт, напишите нам. Мы добавим его в список.', 'The snag list appears at handover. If you spot a defect, message us and we will add it.')}</p>
+            <p className="text-sm text-muted">{t('Здесь будут замечания по итогам приёмки. Если заметили недочёт, напишите нам. Мы добавим его в список.', 'The snag list appears at handover. If you spot a defect, message us and we will add it.')}</p>
           ) : (
             <>
               <p className="text-sm font-semibold">{t(`Устранено ${snags.done} из ${snags.total}`, `${snags.done} of ${snags.total} fixed`)}</p>
               <ul className="mt-3 space-y-2">
                 {sortEntries(entriesOfKind(entries, 'handover'), 'soonest').map((s) => (
                   <li key={s.id} className="flex items-start gap-2 text-sm">
-                    <span className={`mt-0.5 flex h-4 w-4 items-center justify-center rounded border ${s.status === 'done' ? 'border-[#0F4C4C] bg-[#0F4C4C] text-white' : 'border-[#14171A]/[0.3]'}`}>{s.status === 'done' && <Check className="h-3 w-3" />}</span>
-                    <span className={s.status === 'done' ? 'text-[#5E666E] line-through' : ''}>{localizedEntry(s, L).title}</span>
+                    <span className={`mt-0.5 flex h-4 w-4 items-center justify-center rounded border ${s.status === 'done' ? 'border-brand bg-brand text-white' : 'border-ink/[0.3]'}`}>{s.status === 'done' && <Check className="h-3 w-3" />}</span>
+                    <span className={s.status === 'done' ? 'text-muted line-through' : ''}>{localizedEntry(s, L).title}</span>
                   </li>
                 ))}
               </ul>

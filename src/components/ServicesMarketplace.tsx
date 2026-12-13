@@ -271,7 +271,7 @@ export default function ServicesMarketplace({
             if (catalog) handleOpenOfferingBooking(item);
             else handleOpenBooking(item);
           }}
-          className="flex-1 px-5 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer">
+          className="flex-1 px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer">
           {t('Оплата платформе', 'Pay the platform')}
         </button>}
         {supplier && <button type="button"
@@ -283,7 +283,7 @@ export default function ServicesMarketplace({
               source: catalog ? 'catalogOfferings' : 'serviceProviders',
             });
           }}
-          className="px-4 py-2.5 text-xs font-semibold rounded-xl border border-[#0F4C4C] text-[#0F4C4C] hover:bg-[#ECF7F2] cursor-pointer">
+          className="px-4 py-2.5 text-xs font-semibold rounded-xl border border-brand text-brand hover:bg-[#ECF7F2] cursor-pointer">
           {t('Оплата поставщику', 'Pay supplier directly')}
         </button>}
       </>
@@ -929,7 +929,7 @@ export default function ServicesMarketplace({
                 'Найти услугу или предложение',
                 'Find a service or offer'
               )}
-              className="w-full min-h-11 pl-8 pr-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A] placeholder-[#8A929A] focus:outline-none focus:border-[#0F4C4C]"
+              className="w-full min-h-11 pl-8 pr-3 py-2 bg-mist border border-line rounded-xl text-ink placeholder-[#8A929A] focus:outline-none focus:border-brand"
             />
           </div>
           <MobileFilters quick={browse.quick} inventoryLabel={destinationId==='phuket'&&selectedCategory==='flowers'}
@@ -939,16 +939,16 @@ export default function ServicesMarketplace({
             onClear={resetFilters}
           >
           {/* Search & Structured Service Filters Bar */}
-          <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-3.5 shadow-[0_2px_12px_rgba(20,23,26,0.03)] space-y-2.5 text-xs">
+          <div className="bg-white border border-line rounded-2xl p-3.5 shadow-[0_2px_12px_rgba(20,23,26,0.03)] space-y-2.5 text-xs">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
 
               <select aria-label={t('Сортировка','Sort by')} value={sortBy}
-                onChange={e=>setSortBy(e.target.value as ServiceSort)} className="min-w-0 rounded-xl border px-3 py-2 bg-[#FAF8F4]">
+                onChange={e=>setSortBy(e.target.value as ServiceSort)} className="min-w-0 rounded-xl border px-3 py-2 bg-mist">
                 <option value="featured">{t('По умолчанию','Default order')}</option>
                 <option value="price_asc">{t('Сначала дешевле в каждом разделе','Each section · lower prices first')}</option>
                 <option value="price_desc">{t('Сначала дороже в каждом разделе','Each section · higher prices first')}</option>
               </select>
-              <label className="flex items-center gap-2 px-3 py-2 bg-[#FAF8F4] rounded-xl border">
+              <label className="flex items-center gap-2 px-3 py-2 bg-mist rounded-xl border">
                 {t('Дата услуги','Service date')}
                 <input className="min-w-0 flex-1" type="date" min={today} value={quickDate}
                   onChange={e=>setQuickDate(e.target.value)}/>
@@ -957,7 +957,7 @@ export default function ServicesMarketplace({
                 aria-label={t('Исполнитель', 'Execution team')}
                 value={teamFilter}
                 onChange={(e) => setTeamFilter(e.target.value as typeof teamFilter)}
-                className="px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A] focus:outline-none focus:border-[#0F4C4C] cursor-pointer"
+                className="px-3 py-2 bg-mist border border-line rounded-xl text-ink focus:outline-none focus:border-brand cursor-pointer"
               >
                 <option value="all">{t('Любой исполнитель', 'All teams & partners')}</option>
                 <option value="inhouse">{t('Наша команда', 'In-house team')}</option>
@@ -968,7 +968,7 @@ export default function ServicesMarketplace({
                 aria-label={t('Формат оплаты', 'Billing format')}
                 value={billingFilter}
                 onChange={(e) => setBillingFilter(e.target.value as typeof billingFilter)}
-                className="px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A] focus:outline-none focus:border-[#0F4C4C] cursor-pointer"
+                className="px-3 py-2 bg-mist border border-line rounded-xl text-ink focus:outline-none focus:border-brand cursor-pointer"
               >
                 <option value="all">{t('Все варианты', 'One-off & Retainers')}</option>
                 <option value="one_off">{t('Разовая услуга или пакет', 'One-off / Project')}</option>
@@ -976,17 +976,17 @@ export default function ServicesMarketplace({
               </select>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1 border-t border-[#14171A]/[0.06]">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1 border-t border-ink/[0.06]">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 text-[#5E666E] font-medium">
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-[#0F4C4C]" />
+                <span className="inline-flex items-center gap-1 text-muted font-medium">
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-brand" />
                   <span>{t('Район:', 'District:')}</span>
                 </span>
                 <select
                   aria-label={t('Район', 'District')}
                   value={effectiveAreaFilter}
                   onChange={(e) => browse.setNear(e.target.value==='All'?'':e.target.value)}
-                  className="px-2.5 py-1 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A] cursor-pointer"
+                  className="px-2.5 py-1 bg-mist border border-line rounded-lg text-ink cursor-pointer"
                 >
                   <option value="All">{t('Весь регион', 'All Districts')}</option>
                   {areaOptions.map((a) => (
@@ -1004,7 +1004,7 @@ export default function ServicesMarketplace({
                     aria-label={t('Вместимость авто', 'Vehicle seats')}
                     value={carCapacityFilter}
                     onChange={(e) => setCarCapacityFilter(e.target.value as typeof carCapacityFilter)}
-                    className="px-2.5 py-1 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A] cursor-pointer"
+                    className="px-2.5 py-1 bg-mist border border-line rounded-lg text-ink cursor-pointer"
                   >
                     <option value="all">{t('Любой класс авто', 'All Vehicles')}</option>
                     <option value="up_to_5">{t('Седан или внедорожник до 5 мест', 'SUV / Sedan (≤5 seats)')}</option>
@@ -1017,7 +1017,7 @@ export default function ServicesMarketplace({
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="text-xs font-semibold text-[#0F4C4C] hover:underline cursor-pointer"
+                  className="text-xs font-semibold text-brand hover:underline cursor-pointer"
                 >
                   {t('Сбросить фильтры', 'Reset filters')}
                 </button>
@@ -1045,7 +1045,7 @@ export default function ServicesMarketplace({
           <div className="flex flex-wrap gap-2"><button
             type="button"
             onClick={() => handleOpenEnquiry(t(`Подбор услуги · ${destinationName}`,`Service request · ${destinationName}`))}
-            className="lg:hidden px-4 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+            className="lg:hidden px-4 py-2.5 bg-brand hover:bg-brand-hover text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
           >
             <Send className="w-3.5 h-3.5" />
             <span>{t('Оставить заявку', 'Send Service Enquiry')}</span>
@@ -1054,7 +1054,7 @@ export default function ServicesMarketplace({
           <button
             type="button"
             onClick={handleOpenCreateModal}
-            className="px-4 py-2.5 bg-white border border-[#14171A]/[0.14] hover:border-[#0F4C4C] text-[#14171A] hover:text-[#0F4C4C] rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-4 py-2.5 bg-white border border-ink/[0.14] hover:border-brand text-ink hover:text-brand rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>{isAdmin ? t('Добавить сервис', 'Add Service') : t('Добавить услугу', 'Add a service')}</span>
@@ -1074,28 +1074,28 @@ export default function ServicesMarketplace({
               return (
               <div
                 key={off.id} id={'offer-'+off.id} tabIndex={-1}
-                className="bg-white border border-[#14171A]/[0.08] p-4 md:p-6 rounded-2xl hover:border-[#0F4C4C]/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] transition-colors flex flex-col md:flex-row justify-between gap-5 items-start md:items-center group"
+                className="bg-white border border-line p-4 md:p-6 rounded-2xl hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] transition-colors flex flex-col md:flex-row justify-between gap-5 items-start md:items-center group"
               >
                   {browse.heart(off)}
                 <div className="space-y-2.5 w-full max-w-xl min-w-0 [overflow-wrap:anywhere]">
                   <MarketplaceMedia kind="service" listing={off} />
-                  {off.area && <p className="text-xs font-semibold text-[#0F4C4C]">{off.area}</p>}
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#5E666E]">
-                    <span className="text-[#A57A22] font-semibold">{subLabel}</span>
+                  {off.area && <p className="text-xs font-semibold text-brand">{off.area}</p>}
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                    <span className="text-ochre font-semibold">{subLabel}</span>
                     <span aria-hidden="true">·</span>
                     <InstantPriceConverter
                       usdAmount={off.priceAmount}
                       suffix={unitSuffix}
                       compact
                       tone="light"
-                      priceClassName="font-mono font-bold tabular-nums text-[#14171A] text-xs"
+                      priceClassName="font-mono font-bold tabular-nums text-ink text-xs"
                     />
                     <span aria-hidden="true">·</span>
                     <span>{off.durationLabel}</span>
                     {matchedVert && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="text-[#0F4C4C] font-semibold">
+                        <span className="text-brand font-semibold">
                           {t(`Ориентировочное время ответа — ${matchedVert.slaMinutes} мин`, `Reply in ${matchedVert.slaMinutes} min`)}
                         </span>
                       </>
@@ -1103,7 +1103,7 @@ export default function ServicesMarketplace({
                     {off.managedByInHouseTeam && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="inline-flex items-center gap-1 font-medium text-[#157F56]">
+                        <span className="inline-flex items-center gap-1 font-medium text-confirmed">
                           <ShieldCheck className="w-3.5 h-3.5" />
                           <span>{t('Наша команда', 'In-house team')}</span>
                         </span>
@@ -1111,17 +1111,17 @@ export default function ServicesMarketplace({
                     )}
                   </div>
 
-                  <h3 className="text-card text-[#14171A] group-hover:text-[#0F4C4C] transition-colors">
+                  <h3 className="text-card text-ink group-hover:text-brand transition-colors">
                     {pickText(lang, off.title, off.titleRu)}
                   </h3>
 
-                  <p className="text-sm text-[#5E666E] leading-relaxed">{pickText(lang, off.description, off.descriptionRu)}</p>
+                  <p className="text-sm text-muted leading-relaxed">{pickText(lang, off.description, off.descriptionRu)}</p>
 
                   {off.highlights && off.highlights.length > 0 && (
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-xs text-[#424950]">
                       {off.highlights.slice(0, 3).map((hl) => (
                         <span key={hl} className="inline-flex items-center gap-1.5">
-                          <CheckCircle className="w-3.5 h-3.5 text-[#157F56] shrink-0" />
+                          <CheckCircle className="w-3.5 h-3.5 text-confirmed shrink-0" />
                           <span>{hl}</span>
                         </span>
                       ))}
@@ -1138,7 +1138,7 @@ export default function ServicesMarketplace({
                   <button
                     type="button"
                     onClick={() => handleOpenEnquiry(off.title, off.id, off.ownerId, off.partnerId)}
-                    className="flex-1 min-h-11 px-4 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] hover:border-[#0F4C4C] text-[#14171A] hover:text-[#0F4C4C] font-medium text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
+                    className="flex-1 min-h-11 px-4 py-2 bg-mist border border-line hover:border-brand text-ink hover:text-brand font-medium text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
                   >
                     {t('Уточнить', 'Enquire')}
                   </button>
@@ -1150,13 +1150,13 @@ export default function ServicesMarketplace({
             {showCarsSection && scopedCars.length > 0 && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-[#0F4C4C] inline-flex items-center gap-1.5">
+                  <span className="text-xs font-semibold text-brand inline-flex items-center gap-1.5">
                     <Car className="w-4 h-4" />
                     <span>
                       {t('Автомобили с водителем и без', 'Insured Car Fleet (Self-Drive & Chauffeur)')}
                     </span>
                   </span>
-                  <span className="text-[11px] font-mono text-[#5E666E]">
+                  <span className="text-[11px] font-mono text-muted">
                     {scopedCars.length} {t('авто', 'vehicles')}
                   </span>
                 </div>
@@ -1164,33 +1164,33 @@ export default function ServicesMarketplace({
                   {scopedCars.map((car) => (
                     <div
                       key={car.id} data-layout="vehicle" id={'fleet-'+car.id} tabIndex={-1}
-                      className="bg-white border border-[#14171A]/[0.08] rounded-2xl overflow-hidden hover:border-[#0F4C4C]/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] flex flex-col justify-between group"
+                      className="bg-white border border-line rounded-2xl overflow-hidden hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] flex flex-col justify-between group"
                     >
                   {browse.heart(car)}
                       <MarketplaceMedia kind="car" listing={car} />
                       <div className="p-4 space-y-2.5">
-                        <div className="flex items-center justify-between text-xs text-[#5E666E]">
-                          <span className="text-[#A57A22] font-semibold">{car.area}</span>
+                        <div className="flex items-center justify-between text-xs text-muted">
+                          <span className="text-ochre font-semibold">{car.area}</span>
                           <span className="inline-flex items-center gap-1 font-mono">
                             <Users className="w-3.5 h-3.5" /> {car.capacity} {t('мест', 'seats')}
                           </span>
                         </div>
-                        <h3 className="text-card text-[#14171A]">
+                        <h3 className="text-card text-ink">
                           {car.title}
                         </h3>
-                        <p className="text-xs text-[#5E666E] line-clamp-2">{car.specs || car.description}</p>
-                        <div className="flex items-center justify-between pt-2 border-t border-[#14171A]/[0.06]">
+                        <p className="text-xs text-muted line-clamp-2">{car.specs || car.description}</p>
+                        <div className="flex items-center justify-between pt-2 border-t border-ink/[0.06]">
                           <InstantPriceConverter
                             usdAmount={car.pricePerDay}
                             suffix={t('/ сут', '/ day')}
                             compact
                             tone="light"
-                            priceClassName="font-mono font-bold text-[#14171A] text-sm"
+                            priceClassName="font-mono font-bold text-ink text-sm"
                           />
                           <button
                             type="button"
                             onClick={() => handleOpenCarBooking(car)}
-                            className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl cursor-pointer transition-colors"
+                            className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl cursor-pointer transition-colors"
                           >
                             {t('Забронировать автомобиль', 'Book Vehicle')}
                           </button>
@@ -1205,8 +1205,8 @@ export default function ServicesMarketplace({
             {!localRows.length && !(destinationId==='phuket'&&selectedCategory==='flowers'&&!browse.count&&teamFilter==='all'&&billingFilter==='all'&&findCards('flowers',searchQuery).length>0) && filteredProviders.length === 0 &&
             filteredOfferings.length === 0 &&
             !(showCarsSection && scopedCars.length > 0) ? (
-              <div className="bg-white border border-dashed border-[#14171A]/[0.15] rounded-2xl p-10 text-center space-y-3">
-                <p className="text-sm text-[#14171A] font-medium">
+              <div className="bg-white border border-dashed border-ink/[0.15] rounded-2xl p-10 text-center space-y-3">
+                <p className="text-sm text-ink font-medium">
                   {t(
                     `В регионе «${destinationName}» нет услуг по вашему запросу. Измените фильтры или оставьте заявку.`,
                     `No verified providers matched these filters in ${destinationName}.`
@@ -1219,14 +1219,14 @@ export default function ServicesMarketplace({
                       resetCategory?.();setSelectedCategory('All');
                       resetFilters();
                     }}
-                    className="px-4 py-2 bg-[#F2EFE9] hover:bg-[#E7E2D8] text-[#14171A] text-xs font-medium rounded-xl cursor-pointer"
+                    className="px-4 py-2 bg-wash hover:bg-[#E7E2D8] text-ink text-xs font-medium rounded-xl cursor-pointer"
                   >
                     {t('Показать все услуги', `Show All ${destinationName} Services`)}
                   </button>
                   <button
                     type="button"
                     onClick={() => handleOpenEnquiry(t(`Подбор услуги · ${destinationName}`,`Service request · ${destinationName}`))}
-                    className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white text-xs font-semibold rounded-xl cursor-pointer"
+                    className="px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl cursor-pointer"
                   >
                     {t('Оставить заявку на подбор', 'Send Custom Enquiry')}
                   </button>
@@ -1243,16 +1243,16 @@ export default function ServicesMarketplace({
                 return (
                 <div
                   key={provider.id} id={'provider-'+provider.id} tabIndex={-1}
-                  className="bg-white border border-[#14171A]/[0.08] p-4 md:p-6 rounded-2xl hover:border-[#0F4C4C]/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] transition-colors flex flex-col md:flex-row justify-between gap-5 items-start md:items-center group"
+                  className="bg-white border border-line p-4 md:p-6 rounded-2xl hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] transition-colors flex flex-col md:flex-row justify-between gap-5 items-start md:items-center group"
                 >
                   {browse.heart(provider)}
                   <div className="space-y-2 w-full max-w-xl min-w-0 [overflow-wrap:anywhere]">
                     <MarketplaceMedia kind="service" listing={{
                       title: pickText(lang, provider.name, provider.nameRu), image: provider.image, area: provider.area || ''
                     }} />
-                    {provider.area && <p className="text-xs font-semibold text-[#0F4C4C]">{provider.area}</p>}
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#5E666E]">
-                      <span className="text-[#A57A22] font-semibold">
+                    {provider.area && <p className="text-xs font-semibold text-brand">{provider.area}</p>}
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                      <span className="text-ochre font-semibold">
                         {label(servicePath(provider)[2],lang)}
                       </span>
                       <span aria-hidden="true">·</span>
@@ -1261,10 +1261,10 @@ export default function ServicesMarketplace({
                         suffix={unitSuffix}
                         compact
                         tone="light"
-                        priceClassName="font-mono font-bold tabular-nums text-[#14171A] text-xs"
+                        priceClassName="font-mono font-bold tabular-nums text-ink text-xs"
                       />
                       <span aria-hidden="true">·</span>
-                      <span className="tabular-nums text-[#14171A] font-medium">
+                      <span className="tabular-nums text-ink font-medium">
                         {avgReview === null ? t('Пока нет отзывов', 'No reviews yet') : (
                           <><span className="text-[#C89B3C]">★</span> {avgReview} ({provReviews.length})</>
                         )}
@@ -1272,7 +1272,7 @@ export default function ServicesMarketplace({
                       {provider.verifiedBadge && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="inline-flex items-center gap-1 font-medium text-[#157F56]">
+                          <span className="inline-flex items-center gap-1 font-medium text-confirmed">
                             <ShieldCheck className="w-3.5 h-3.5" />
                             <span>{t('Исполнитель проверен', 'Vetted by our team')}</span>
                           </span>
@@ -1281,7 +1281,7 @@ export default function ServicesMarketplace({
                       {provider.partnerConfirmationSlaHours && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="text-[#0F4C4C] font-medium">
+                          <span className="text-brand font-medium">
                             {t(`Срок ответа — до ${provider.partnerConfirmationSlaHours} ч`, `Reply within ${provider.partnerConfirmationSlaHours}h`)}
                           </span>
                         </>
@@ -1289,18 +1289,18 @@ export default function ServicesMarketplace({
                       {provider.approvalStatus !== 'approved' && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="text-[#A57A22] font-medium capitalize">{provider.approvalStatus}</span>
+                          <span className="text-ochre font-medium capitalize">{provider.approvalStatus}</span>
                         </>
                       )}
                     </div>
 
-                    <h3 className="text-card text-[#14171A] group-hover:text-[#0F4C4C] transition-colors">
+                    <h3 className="text-card text-ink group-hover:text-brand transition-colors">
                       {pickText(lang, provider.name, provider.nameRu)}
                     </h3>
 
-                    <p className="text-sm text-[#5E666E] leading-relaxed">{pickText(lang, provider.description, provider.descriptionRu)}</p>
+                    <p className="text-sm text-muted leading-relaxed">{pickText(lang, provider.description, provider.descriptionRu)}</p>
                     {provReviews[0] && (
-                      <p className="text-xs text-[#157F56] italic">
+                      <p className="text-xs text-confirmed italic">
                         «{provReviews[0].comment}» — {provReviews[0].authorName}
                       </p>
                     )}
@@ -1316,7 +1316,7 @@ export default function ServicesMarketplace({
                     <button
                       type="button"
                       onClick={() => handleOpenEnquiry(provider.name, provider.id, provider.ownerId, provider.partnerId)}
-                      className="flex-1 min-h-11 px-4 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] hover:border-[#0F4C4C] text-[#14171A] hover:text-[#0F4C4C] font-medium text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
+                      className="flex-1 min-h-11 px-4 py-2 bg-mist border border-line hover:border-brand text-ink hover:text-brand font-medium text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
                     >
                       {t('Уточнить', 'Enquire')}
                     </button>
@@ -1334,13 +1334,13 @@ export default function ServicesMarketplace({
           {/* Direct Concierge Desk Card */}
           <div className="bg-white border border-[#C89B3C]/35 p-5 rounded-2xl space-y-3.5 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
             <div>
-              <span className="text-[11px] font-semibold text-[#A57A22] uppercase tracking-wider">
+              <span className="text-[11px] font-semibold text-ochre uppercase tracking-wider">
                 {t('Консьерж', 'Direct Concierge Desk')}
               </span>
-              <h3 className="text-card text-[#14171A] mt-0.5">
+              <h3 className="text-card text-ink mt-0.5">
                 {t('Не нашли нужную услугу?', 'Need a Custom Service Quote?')}
               </h3>
-              <p className="text-xs text-[#5E666E] mt-1 leading-relaxed">
+              <p className="text-xs text-muted mt-1 leading-relaxed">
                 {t(
                   'Опишите задачу. Менеджер проверит, кто может её выполнить. Статус заявки можно посмотреть в личном кабинете.',
                   'All service enquiries are tracked in your dashboard and routed directly to our concierge lead.'
@@ -1350,7 +1350,7 @@ export default function ServicesMarketplace({
             <button
               type="button"
               onClick={() => handleOpenEnquiry(t(`Подбор услуги · ${destinationName}`,`Service request · ${destinationName}`))}
-              className="w-full py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              className="w-full py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
               <Send className="w-3.5 h-3.5" />
               <span>{t('Оставить заявку', 'Submit Service Enquiry')}</span>
@@ -1360,7 +1360,7 @@ export default function ServicesMarketplace({
                 href={buildAdminWhatsAppUrl(`Hello! I have a service enquiry in ${destinationName}.`)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full py-2 px-3 bg-[#ECF7F2] hover:bg-[#DCF0E7] border border-[#157F56]/30 text-[#157F56] rounded-xl font-medium inline-flex items-center justify-center gap-2 transition-colors"
+                className="w-full py-2 px-3 bg-[#ECF7F2] hover:bg-[#DCF0E7] border border-confirmed/30 text-confirmed rounded-xl font-medium inline-flex items-center justify-center gap-2 transition-colors"
               >
                 <MessageCircle className="w-3.5 h-3.5" />
                 <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
@@ -1369,25 +1369,25 @@ export default function ServicesMarketplace({
                 href={buildAdminMailtoUrl(`Service Enquiry (${destinationName})`, `Hello,\n\nI would like to enquire about services in ${destinationName}.`)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full py-2 px-3 bg-[#FAF8F4] hover:bg-[#F2EFE9] border border-[#14171A]/[0.12] text-[#14171A] rounded-xl font-medium inline-flex items-center justify-center gap-2 transition-colors"
+                className="w-full py-2 px-3 bg-mist hover:bg-wash border border-line text-ink rounded-xl font-medium inline-flex items-center justify-center gap-2 transition-colors"
               >
-                <Mail className="w-3.5 h-3.5 text-[#0F4C4C]" />
+                <Mail className="w-3.5 h-3.5 text-brand" />
                 <span>{HAS_PUBLIC_CONTACT_EMAIL ? ADMIN_CONTACT_EMAIL : t('Написать по почте', 'Email us')}</span>
               </a>
             </div>
           </div>
 
-          <div className="bg-white border border-[#14171A]/[0.08] p-6 rounded-2xl space-y-5 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
+          <div className="bg-white border border-line p-6 rounded-2xl space-y-5 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
             <div>
-              <h3 className="text-card text-[#14171A]">
+              <h3 className="text-card text-ink">
                 {t('Мои заказы', 'My service orders')}
               </h3>
               {isAuthenticated && rails.directSupplier && onGoToMyHub && (
-                <button type="button" className="text-sm text-[#0F4C4C] underline py-2" onClick={onGoToMyHub}>
+                <button type="button" className="text-sm text-brand underline py-2" onClick={onGoToMyHub}>
                   {t('Открыть в профиле заказы у поставщиков', 'Direct orders in profile')}
                 </button>
               )}
-              <p className="text-xs text-[#5E666E] mt-1">
+              <p className="text-xs text-muted mt-1">
                 {isAuthenticated
                   ? t(
                       'Здесь можно проверить статус заявки. Подтверждайте выполнение только после оказания услуги.',
@@ -1402,12 +1402,12 @@ export default function ServicesMarketplace({
 
             <div className="space-y-3">
               {tickets.length === 0 ? (
-                <div className="text-center p-8 border border-dashed border-[#14171A]/[0.14] bg-[#FAF8F4]/70 rounded-xl text-[#5E666E]">
+                <div className="text-center p-8 border border-dashed border-ink/[0.14] bg-mist/70 rounded-xl text-muted">
                   <Clock className="w-7 h-7 mx-auto text-[#8A929A] mb-2" />
-                  <p className="text-xs font-medium text-[#14171A]">
+                  <p className="text-xs font-medium text-ink">
                     {t('Активных заказов пока нет', 'No active service orders')}
                   </p>
-                  <p className="text-xs text-[#5E666E] mt-1">
+                  <p className="text-xs text-muted mt-1">
                     {t(
                       'Выберите услугу и отправьте заявку на удобную дату.',
                       'Select a service and request a preferred date.'
@@ -1422,16 +1422,16 @@ export default function ServicesMarketplace({
                       key={ticket.id}
                       className={`p-4 rounded-xl border text-left space-y-3 transition-colors ${
                         isCompleted
-                          ? 'bg-[#F2EFE9]/60 border-[#14171A]/[0.06] text-[#5E666E]'
-                          : 'bg-[#FAF8F4] border-[#14171A]/[0.1] text-[#14171A]'
+                          ? 'bg-wash/60 border-ink/[0.06] text-muted'
+                          : 'bg-mist border-ink/[0.1] text-ink'
                       }`}
                     >
                       <div className="flex justify-between items-start gap-2">
                         <div className="min-w-0">
-                          <span className="font-medium text-sm block text-[#14171A] truncate">
+                          <span className="font-medium text-sm block text-ink truncate">
                             {ticket.providerName}
                           </span>
-                          <span className="text-xs text-[#5E666E] capitalize">
+                          <span className="text-xs text-muted capitalize">
                             {enumLabel(ticket.category, t)} ·{' '}
                             <span className="font-mono tabular-nums">{ticket.dateScheduled}</span>
                           </span>
@@ -1439,10 +1439,10 @@ export default function ServicesMarketplace({
                         <span
                           className={`text-[11px] font-semibold whitespace-nowrap shrink-0 capitalize ${
                             isCompleted
-                              ? 'text-[#157F56]'
+                              ? 'text-confirmed'
                               : ticket.status === 'in_progress'
-                                ? 'text-[#A57A22]'
-                                : 'text-[#0F4C4C]'
+                                ? 'text-ochre'
+                                : 'text-brand'
                           }`}
                         >
                           {enumLabel(ticket.status, t)}
@@ -1451,18 +1451,18 @@ export default function ServicesMarketplace({
 
                       <DeliveryPointLink point={ticket.deliveryPoint}/>
                       {ticket.notes && (
-                        <p className="text-xs text-[#5E666E] leading-snug">{ticket.notes}</p>
+                        <p className="text-xs text-muted leading-snug">{ticket.notes}</p>
                       )}
 
-                      <div className="flex justify-between items-center text-xs pt-2 border-t border-[#14171A]/[0.08]">
-                        <span className="text-[#5E666E]">{t('Итого', 'Total')}</span>
-                        <span className="text-[#14171A] font-mono font-semibold tabular-nums">
+                      <div className="flex justify-between items-center text-xs pt-2 border-t border-line">
+                        <span className="text-muted">{t('Итого', 'Total')}</span>
+                        <span className="text-ink font-mono font-semibold tabular-nums">
                           {formatPrice(ticket.price)} {currency}
                         </span>
                       </div>
 
                       {!isCompleted && ticket.status !== 'cancelled' && (ledgerEnforced() ? (
-                        <p className="text-xs text-[#5E666E]">
+                        <p className="text-xs text-muted">
                           {t('После оказания услуги подтвердите выполнение в личном кабинете.',
                              'Confirm completion in your profile after the service is delivered.')}
                         </p>
@@ -1470,7 +1470,7 @@ export default function ServicesMarketplace({
                         <button
                           type="button"
                           onClick={() => onCompleteTicket(ticket)}
-                          className="w-full py-2 px-3 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white rounded-xl font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="w-full py-2 px-3 bg-brand hover:bg-brand-hover text-white rounded-xl font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <FileCheck className="w-3.5 h-3.5" />
                           <span>{t('Подтвердить выполнение', 'Confirm Job Completed')}</span>
@@ -1505,18 +1505,18 @@ export default function ServicesMarketplace({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
-            className="fixed inset-0 bg-[#14171A]/55 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+            className="fixed inset-0 bg-ink/55 backdrop-blur-sm flex items-center justify-center p-4 z-50"
           >
             <motion.div
               initial={{ scale: 0.97, y: 10 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
               transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-              className="bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-2xl"
+              className="bg-white text-ink border border-line rounded-2xl max-w-md w-full order-sheet max-h-[90dvh] overflow-y-auto shadow-2xl"
               role="dialog" aria-modal="true" aria-label={t('Заявка', 'Order request')}
             >
-              <div className="px-6 py-4 bg-[#FAF8F4] border-b border-[#14171A]/[0.08] flex items-center justify-between">
-                <span className="font-display font-semibold text-sm text-[#14171A]">
+              <div className="px-6 py-4 bg-mist border-b border-line flex items-center justify-between">
+                <span className="font-display font-semibold text-sm text-ink">
                   {bookingForCar||vehicle
                     ? t('Прокат транспорта', 'Request a vehicle')
                     : bookingForOffering
@@ -1532,7 +1532,7 @@ export default function ServicesMarketplace({
                     setBookingForOffering(null);
                     setBookingForCar(null);
                   }}
-                  className="text-[#5E666E] hover:text-[#14171A] transition-colors cursor-pointer"
+                  className="text-muted hover:text-ink transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1540,13 +1540,13 @@ export default function ServicesMarketplace({
 
               {submittedReference ? (
                 <div className="p-7 text-center space-y-4">
-                  <div className="w-12 h-12 rounded-xl bg-[#ECF7F2] border border-[#157F56]/30 text-[#157F56] flex items-center justify-center mx-auto">
+                  <div className="w-12 h-12 rounded-xl bg-[#ECF7F2] border border-confirmed/30 text-confirmed flex items-center justify-center mx-auto">
                     <CheckCircle className="w-6 h-6" />
                   </div>
-                  <h4 className="text-subhead text-[#14171A]">
+                  <h4 className="text-subhead text-ink">
                     {t('Заявка отправлена', 'Request submitted')}
                   </h4>
-                  <div role="status" className="text-sm text-[#5E666E] leading-relaxed">
+                  <div role="status" className="text-sm text-muted leading-relaxed">
                     {t('Дождитесь подтверждения и проверьте статус счёта в личном кабинете. Не платите повторно.',
                        'Your request requires confirmation. Check your invoice in your account. Do not pay twice.')}
                     <code className="block mt-2 break-all select-all">{submittedReference}</code>
@@ -1560,7 +1560,7 @@ export default function ServicesMarketplace({
                         setBookingForCar(null);
                         setSubmittedReference(null);
                       }}
-                      className="w-full py-2 text-xs text-[#5E666E] hover:text-[#14171A] cursor-pointer"
+                      className="w-full py-2 text-xs text-muted hover:text-ink cursor-pointer"
                     >
                       {t('Готово', 'Done')}
                     </button>
@@ -1569,10 +1569,10 @@ export default function ServicesMarketplace({
               ) : (
                 <fieldset disabled={submittingPayment} className="p-6 space-y-4 text-sm min-w-0">
                   <div>
-                    <h4 className="text-subhead text-[#14171A]">
+                    <h4 className="text-subhead text-ink">
                       {bookedItemTitle}
                     </h4>
-                    <p className="text-[#5E666E] mt-0.5 text-xs capitalize">
+                    <p className="text-muted mt-0.5 text-xs capitalize">
                       {bookingForCar
                         ? `${bookingForCar.area} · ${bookingForCar.specs}`
                         : bookingForOffering
@@ -1580,13 +1580,13 @@ export default function ServicesMarketplace({
                           : `${bookingForProvider?.category} · ${bookingForProvider?.priceRate}`}
                     </p>
                     {bookingForOffering?.highlights && bookingForOffering.highlights.length > 0 && (
-                      <div className="mt-2.5 bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-3 space-y-1 text-xs text-[#424950]">
-                        <span className="text-[11px] font-semibold text-[#14171A] block mb-1">
+                      <div className="mt-2.5 bg-mist border border-line rounded-xl p-3 space-y-1 text-xs text-[#424950]">
+                        <span className="text-[11px] font-semibold text-ink block mb-1">
                           {t('Что входит в услугу', 'Included in service')}
                         </span>
                         {bookingForOffering.highlights.map((hl) => (
                           <div key={hl} className="flex items-center gap-1.5">
-                            <CheckCircle className="w-3.5 h-3.5 text-[#157F56] shrink-0" />
+                            <CheckCircle className="w-3.5 h-3.5 text-confirmed shrink-0" />
                             <span>{hl}</span>
                           </div>
                         ))}
@@ -1603,8 +1603,8 @@ export default function ServicesMarketplace({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-[#5E666E] flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-[#0F4C4C]" />
+                      <label className="text-xs font-medium text-muted flex items-center gap-1.5">
+                        <Calendar className="w-3.5 h-3.5 text-brand" />
                         <span>{t('Дата начала', 'Preferred date')}</span>
                       </label>
                       <input
@@ -1613,7 +1613,7 @@ export default function ServicesMarketplace({
                         aria-label={t('Дата начала', 'Preferred date')}
                         value={targetDate}
                         onChange={(e) => setTargetDate(e.target.value)}
-                        className="w-full p-2.5 border border-[#14171A]/[0.14] bg-[#FAF8F4] text-[#14171A] rounded-xl text-sm font-mono tabular-nums focus:outline-none focus:border-[#0F4C4C] [color-scheme:light]"
+                        className="w-full p-2.5 border border-ink/[0.14] bg-mist text-ink rounded-xl text-sm font-mono tabular-nums focus:outline-none focus:border-brand [color-scheme:light]"
                       />
                       {closed && <p role="alert" className="text-red-700">{t('Выбранные даты недоступны. Укажите другие.', 'Dates unavailable. Choose different dates.')}</p>}
                     </div>
@@ -1624,7 +1624,7 @@ export default function ServicesMarketplace({
                     </label>}
                     {bookingForCar && (
                       <div className="space-y-1.5">
-                        <label className="text-xs font-medium text-[#5E666E] block">
+                        <label className="text-xs font-medium text-muted block">
                           {t('Количество дней', 'Rental days')}
                         </label>
                         <input
@@ -1634,7 +1634,7 @@ export default function ServicesMarketplace({
                           max={60}
                           value={carRentalDays}
                           onChange={(e) => setCarRentalDays(Math.max(1, Number(e.target.value) || 1))}
-                          className="w-full p-2.5 border border-[#14171A]/[0.14] bg-[#FAF8F4] text-[#14171A] rounded-xl text-sm font-mono tabular-nums focus:outline-none focus:border-[#0F4C4C]"
+                          className="w-full p-2.5 border border-ink/[0.14] bg-mist text-ink rounded-xl text-sm font-mono tabular-nums focus:outline-none focus:border-brand"
                         />
                       </div>
                     )}
@@ -1642,13 +1642,13 @@ export default function ServicesMarketplace({
 
                   {personalStays.length > 0 && (
                     <div>
-                      <label className="text-xs font-medium text-[#5E666E] block mb-1">
+                      <label className="text-xs font-medium text-muted block mb-1">
                         {t('Выберите бронирование жилья, если услуга с ним связана', 'Link to your stay booking (optional)')}
                       </label>
                       <select
                         value={activeLink||''}
                         onChange={(e) => setSelectedBookingId(e.target.value)}
-                        className="w-full p-2.5 border border-[#14171A]/[0.14] bg-[#FAF8F4] text-[#14171A] rounded-xl text-xs focus:outline-none focus:border-[#0F4C4C]"
+                        className="w-full p-2.5 border border-ink/[0.14] bg-mist text-ink rounded-xl text-xs focus:outline-none focus:border-brand"
                       >
                         <option value="">{t('Без бронирования жилья', 'Standalone order')}</option>
                         {personalStays.map((bk) => (
@@ -1661,7 +1661,7 @@ export default function ServicesMarketplace({
                   )}
 
                   <div>
-                    <label className="text-xs font-medium text-[#5E666E] block mb-1">
+                    <label className="text-xs font-medium text-muted block mb-1">
                       {kind==='vehicle'?t('Место получения','Pickup location'):kind==='flowers'?t('Адрес доставки','Delivery address'):t('Адрес оказания услуги', 'Service address')}
                     </label>
                     <AddressPresets destinationId={destinationId} onChoose={(address,point)=>{setServiceAddress(address);setDeliveryPoint(point)}}/>
@@ -1672,7 +1672,7 @@ export default function ServicesMarketplace({
                       onSelectPlace={(place) => setServiceAddress(place.formattedAddress || place.name)}
                       onCoordinatesChange={setDeliveryPoint}
                       placeholder={t('Начните вводить адрес или название жилого комплекса', 'Villa, condo or address — Google Maps suggestions')}
-                      inputClassName="w-full p-2.5 pl-9 border border-[#14171A]/[0.14] bg-[#FAF8F4] text-[#14171A] rounded-xl text-xs focus:outline-none focus:border-[#0F4C4C]"
+                      inputClassName="w-full p-2.5 pl-9 border border-ink/[0.14] bg-mist text-ink rounded-xl text-xs focus:outline-none focus:border-brand"
                     />
                   </div>
                   <DeliveryPointPicker value={deliveryPoint} onChange={setDeliveryPoint} destinationId={destinationId}/>
@@ -1680,7 +1680,7 @@ export default function ServicesMarketplace({
                   {missingDelivery && <p role="status">{t('Укажите адрес доставки или отметьте точку на карте.', 'Enter a delivery address or select a pin.')}</p>}
                   {tooLong && <p role="alert">{t('Сократите адрес и пожелания. Вместе они не должны превышать 1 000 символов.', 'Shorten the address and instructions to 1,000 characters.')}</p>}
                   <div>
-                    <label className="text-xs font-medium text-[#5E666E] block mb-1">
+                    <label className="text-xs font-medium text-muted block mb-1">
                       {t('Комментарий (по желанию)', 'Details (optional)')}
                     </label>
                     <input
@@ -1692,7 +1692,7 @@ export default function ServicesMarketplace({
                       )}
                       value={orderNotes}
                       onChange={(e) => setOrderNotes(e.target.value)}
-                      className="w-full p-2.5 border border-[#14171A]/[0.14] bg-[#FAF8F4] text-[#14171A] rounded-xl text-xs focus:outline-none focus:border-[#0F4C4C]"
+                      className="w-full p-2.5 border border-ink/[0.14] bg-mist text-ink rounded-xl text-xs focus:outline-none focus:border-brand"
                     />
                   </div>
 
@@ -1738,7 +1738,7 @@ export default function ServicesMarketplace({
                         setBookingForOffering(null);
                         setBookingForCar(null);
                       }}
-                      className="px-4 py-2.5 border border-[#14171A]/[0.14] hover:bg-[#FAF8F4] rounded-xl text-xs font-medium text-[#14171A] cursor-pointer"
+                      className="px-4 py-2.5 border border-ink/[0.14] hover:bg-mist rounded-xl text-xs font-medium text-ink cursor-pointer"
                     >
                       {t('Отмена', 'Cancel')}
                     </button>
@@ -1746,7 +1746,7 @@ export default function ServicesMarketplace({
                       type="button"
                       onClick={() => void handleConfirmBooking()}
                       disabled={missingDelivery || tooLong || invalidRental || closed || loading || submittingPayment || !checkoutReady || !canSubmitPlatform}
-                      className="px-4 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl cursor-pointer disabled:opacity-60"
+                      className="px-4 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl cursor-pointer disabled:opacity-60"
                     >
                       {loading || submittingPayment
                         ? t('Отправляем…', 'Submitting…')
@@ -1768,23 +1768,24 @@ export default function ServicesMarketplace({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-[#14171A]/55 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto"
+            className="fixed inset-0 bg-ink/55 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto"
           >
             <motion.div
               initial={{ scale: 0.97, y: 10 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
-              className="bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain shadow-2xl"
+              role="dialog" aria-label={t('Заявка консьержу','Service Enquiry')}
+              className="bg-white text-ink border border-line rounded-2xl max-w-md w-full order-sheet max-h-[90dvh] overflow-y-auto overscroll-contain shadow-2xl"
             >
-              <div className="px-6 py-4 bg-[#FAF8F4] border-b border-[#14171A]/[0.08] flex items-center justify-between">
-                <span className="font-display font-semibold text-sm text-[#14171A]">
+              <div className="px-6 py-4 bg-mist border-b border-line flex items-center justify-between">
+                <span className="font-display font-semibold text-sm text-ink">
                   {t('Заявка консьержу', 'Service Enquiry')}
                 </span>
                 <button
                   type="button"
                   aria-label={t('Закрыть заявку','Close enquiry')} disabled={enquirySending}
                   onClick={() => setShowEnquiryModal(false)}
-                  className="text-[#5E666E] hover:text-[#14171A] cursor-pointer"
+                  className="text-muted hover:text-ink cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1792,12 +1793,12 @@ export default function ServicesMarketplace({
 
               {enquirySent ? (
                 <div className="p-6 text-center space-y-4">
-                  <CheckCircle className="w-9 h-9 text-[#157F56] mx-auto" />
+                  <CheckCircle className="w-9 h-9 text-confirmed mx-auto" />
                   <div className="space-y-1">
-                    <p className="font-display font-semibold text-base text-[#14171A]">
+                    <p className="font-display font-semibold text-base text-ink">
                       {t('Запрос отправлен', 'Enquiry Submitted')}
                     </p>
-                    <p className="text-xs text-[#5E666E] leading-relaxed">
+                    <p className="text-xs text-muted leading-relaxed">
                       {t(
                         `Заявка сохранена в личном кабинете. Если вопрос срочный, напишите нам в WhatsApp.`,
                         `Your enquiry is tracked in My Hub and routed to our team. For instant response, continue in WhatsApp or Email:`
@@ -1809,7 +1810,7 @@ export default function ServicesMarketplace({
                       href={activeEnquiryWhatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full py-2.5 px-3 bg-[#157F56] hover:bg-[#116846] text-white font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5"
+                      className="w-full py-2.5 px-3 bg-confirmed hover:bg-[#116846] text-white font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
@@ -1818,15 +1819,15 @@ export default function ServicesMarketplace({
                       href={activeEnquiryMailtoUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full py-2.5 px-3 bg-[#FAF8F4] hover:bg-[#F2EFE9] border border-[#14171A]/[0.14] text-[#14171A] font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5"
+                      className="w-full py-2.5 px-3 bg-mist hover:bg-wash border border-ink/[0.14] text-ink font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5"
                     >
-                      <Mail className="w-3.5 h-3.5 text-[#0F4C4C]" />
+                      <Mail className="w-3.5 h-3.5 text-brand" />
                       <span>{HAS_PUBLIC_CONTACT_EMAIL ? ADMIN_CONTACT_EMAIL : t('Написать по почте', 'Email us')}</span>
                     </a>
                     <button
                       type="button"
                       onClick={() => setShowEnquiryModal(false)}
-                      className="w-full py-2 text-xs text-[#5E666E] hover:text-[#14171A] cursor-pointer"
+                      className="w-full py-2 text-xs text-muted hover:text-ink cursor-pointer"
                     >
                       {t('Закрыть', 'Close')}
                     </button>
@@ -1843,7 +1844,7 @@ export default function ServicesMarketplace({
                   )}
 
                   <div>
-                    <label htmlFor="service-enquiry-Topic" className="text-[#5E666E] block mb-1">
+                    <label htmlFor="service-enquiry-Topic" className="text-muted block mb-1">
                       {t('Тема запроса или название услуги *', 'Service topic *')}
                     </label>
                     <input
@@ -1852,13 +1853,13 @@ export default function ServicesMarketplace({
                       maxLength={160}
                       id="service-enquiry-Topic" value={enquiryTopic}
                       onChange={(e) => setEnquiryTopic(e.target.value)}
-                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none focus:border-[#0F4C4C]"
+                      className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
                     />
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label htmlFor="service-enquiry-Name" className="text-[#5E666E] block mb-1">
+                      <label htmlFor="service-enquiry-Name" className="text-muted block mb-1">
                         {t('Ваше имя', 'Your name')}
                       </label>
                       <input
@@ -1867,36 +1868,36 @@ export default function ServicesMarketplace({
                         maxLength={100}
                         id="service-enquiry-Name" value={enquiryName}
                         onChange={(e) => setEnquiryName(e.target.value)}
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none focus:border-[#0F4C4C]"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
                       />
                     </div>
                     <div>
-                      <label htmlFor="service-enquiry-Date" className="text-[#5E666E] block mb-1">
+                      <label htmlFor="service-enquiry-Date" className="text-muted block mb-1">
                         {t('Желаемая дата, если известна', 'Preferred date (optional)')}
                       </label>
                       <input
                         type="date"
                         min={today} id="service-enquiry-Date" value={enquiryDate}
                         onChange={(e) => setEnquiryDate(e.target.value)}
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] font-mono [color-scheme:light]"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink font-mono [color-scheme:light]"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label htmlFor="service-enquiry-Email" className="text-[#5E666E] block mb-1">Email</label>
+                      <label htmlFor="service-enquiry-Email" className="text-muted block mb-1">Email</label>
                       <input
                         type="email"
                         required
                         maxLength={160}
                         id="service-enquiry-Email" value={enquiryEmail}
                         onChange={(e) => setEnquiryEmail(e.target.value)}
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none focus:border-[#0F4C4C]"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
                       />
                     </div>
                     <div>
-                      <label htmlFor="service-enquiry-Phone" className="text-[#5E666E] block mb-1">
+                      <label htmlFor="service-enquiry-Phone" className="text-muted block mb-1">
                         {t('Телефон или номер WhatsApp', 'Phone / WhatsApp')}
                       </label>
                       <input
@@ -1905,13 +1906,13 @@ export default function ServicesMarketplace({
                         placeholder="+66 ..."
                         id="service-enquiry-Phone" value={enquiryPhone}
                         onChange={(e) => setEnquiryPhone(e.target.value)}
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] font-mono outline-none focus:border-[#0F4C4C]"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink font-mono outline-none focus:border-brand"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label htmlFor="service-enquiry-Message" className="text-[#5E666E] block mb-1">
+                    <label htmlFor="service-enquiry-Message" className="text-muted block mb-1">
                       {t('Детали запроса *', 'Details & requirements *')}
                     </label>
                     <textarea
@@ -1924,7 +1925,7 @@ export default function ServicesMarketplace({
                       )}
                       id="service-enquiry-Message" value={enquiryMessage}
                       onChange={(e) => setEnquiryMessage(e.target.value)}
-                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none focus:border-[#0F4C4C]"
+                      className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
                     />
                     {!enquiryMessage.trim() && <button type="button"
                       className="min-h-11 text-left text-sm font-semibold text-teal-900 underline"
@@ -1936,7 +1937,7 @@ export default function ServicesMarketplace({
                   <button
                     type="submit"
                     disabled={enquirySending}
-                    className="w-full py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60"
+                    className="w-full py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60"
                   >
                     {enquirySending
                       ? t('Отправляем…', 'Sending...')
@@ -1945,14 +1946,14 @@ export default function ServicesMarketplace({
                         : t('Войти через Google, чтобы отправить запрос', 'Sign in with Google to Submit')}
                   </button>
 
-                  <div className="pt-2 border-t border-[#14171A]/[0.08] flex flex-wrap gap-2 items-center justify-between text-[11px] text-[#5E666E]">
+                  <div className="pt-2 border-t border-line flex flex-wrap gap-2 items-center justify-between text-[11px] text-muted">
                     <span>{t('Другие способы связи', 'Or direct:')}</span>
                     <div className="flex items-center gap-3">
                       <a
                         href={activeEnquiryWhatsappUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[#157F56] font-medium hover:underline inline-flex items-center gap-1"
+                        className="text-confirmed font-medium hover:underline inline-flex items-center gap-1"
                       >
                         <MessageCircle className="w-3 h-3" />
                         <span>{ADMIN_WHATSAPP_DISPLAY}</span>
@@ -1961,7 +1962,7 @@ export default function ServicesMarketplace({
                         href={activeEnquiryMailtoUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[#0F4C4C] font-medium hover:underline inline-flex items-center gap-1"
+                        className="text-brand font-medium hover:underline inline-flex items-center gap-1"
                       >
                         <Mail className="w-3 h-3" />
                         <span>{HAS_PUBLIC_CONTACT_EMAIL ? ADMIN_CONTACT_EMAIL : t('Написать по почте', 'Email us')}</span>
@@ -1983,17 +1984,17 @@ export default function ServicesMarketplace({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
-            className="fixed inset-0 bg-[#14171A]/55 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+            className="fixed inset-0 bg-ink/55 backdrop-blur-sm flex items-center justify-center p-4 z-50"
           >
             <motion.div
               initial={{ scale: 0.97, y: 10 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
               transition={{ duration: 0.16 }}
-              role="dialog" aria-label={t('Добавить сервис', 'Publish listing')} className="overscroll-contain [&_input]:min-h-11 [&_select]:min-h-11 [&_button]:min-h-11 [&_input]:text-base [&_textarea]:text-base [&_select]:text-base bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-2xl"
+              role="dialog" aria-label={t('Добавить сервис', 'Publish listing')} className="overscroll-contain [&_input]:min-h-11 [&_select]:min-h-11 [&_button]:min-h-11 [&_input]:text-base [&_textarea]:text-base [&_select]:text-base bg-white text-ink border border-line rounded-2xl max-w-md w-full order-sheet max-h-[90dvh] overflow-y-auto shadow-2xl"
             >
-              <div className="px-6 py-4 bg-[#FAF8F4] border-b border-[#14171A]/[0.08] flex items-center justify-between">
-                <span className="font-display font-semibold text-sm text-[#14171A]">
+              <div className="px-6 py-4 bg-mist border-b border-line flex items-center justify-between">
+                <span className="font-display font-semibold text-sm text-ink">
                   {isAdmin
                     ? t(`Добавить услугу · ${destinationName}`, `Publish Service in ${destinationName}`)
                     : t(`Новая услуга · ${destinationName}`, `New service in ${destinationName}`)}
@@ -2001,7 +2002,7 @@ export default function ServicesMarketplace({
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  aria-label={t('Закрыть форму', 'Close form')} className="grid place-items-center w-11 shrink-0 text-[#5E666E] hover:text-[#14171A] cursor-pointer"
+                  aria-label={t('Закрыть форму', 'Close form')} className="grid place-items-center w-11 shrink-0 text-muted hover:text-ink cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -2009,11 +2010,11 @@ export default function ServicesMarketplace({
 
               {createMsg ? (
                 <div className="p-8 text-center space-y-3">
-                  <CheckCircle className="w-8 h-8 text-[#157F56] mx-auto" />
-                  <p className="font-display font-semibold text-base text-[#14171A]">
+                  <CheckCircle className="w-8 h-8 text-confirmed mx-auto" />
+                  <p className="font-display font-semibold text-base text-ink">
                     {t('Сохранено', 'Partner Saved')}
                   </p>
-                  <p className="text-xs text-[#5E666E]">{createMsg}</p>
+                  <p className="text-xs text-muted">{createMsg}</p>
                 </div>
               ) : (
                 <form onSubmit={handleSubmitProvider} className="p-6 space-y-4 text-xs">
@@ -2027,7 +2028,7 @@ export default function ServicesMarketplace({
                   <div
                     className={`p-2.5 rounded-lg border text-[11px] ${
                       isAdmin
-                        ? 'bg-[#ECF7F2] border-[#157F56]/30 text-[#157F56]'
+                        ? 'bg-[#ECF7F2] border-confirmed/30 text-confirmed'
                         : 'bg-[#FAF3E3] border-[#C89B3C]/35 text-[#8F6818]'
                     }`}
                   >
@@ -2043,7 +2044,7 @@ export default function ServicesMarketplace({
                   </div>
 
                   <div>
-                    <label className="text-[#5E666E] block mb-1">
+                    <label className="text-muted block mb-1">
                       {t('Название компании или услуги *', 'Company / Specialist name *')}
                     </label>
                     <input
@@ -2053,13 +2054,13 @@ export default function ServicesMarketplace({
                       placeholder={t('Например, юридическая помощь при переезде', 'e.g. Andaman Relocation Legal')}
                       value={newProv.name}
                       onChange={(e) => setNewProv({ ...newProv, name: e.target.value })}
-                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none focus:border-[#0F4C4C]"
+                      className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
                     />
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[#5E666E] block mb-1">{t('Категория', 'Category')}</label>
+                      <label className="text-muted block mb-1">{t('Категория', 'Category')}</label>
                       <select
                         value={newProv.category}
                         onChange={(e) =>
@@ -2068,7 +2069,7 @@ export default function ServicesMarketplace({
                             category: e.target.value as ServiceProvider['category'],offerType:'',
                           })
                         }
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none"
                       >
                         {canonicalServiceCategories.map((cat) => (
                           <option key={cat.id} value={cat.id}>
@@ -2078,7 +2079,7 @@ export default function ServicesMarketplace({
                       </select><OfferType category={newProv.category} value={newProv.offerType} onChange={offerType=>setNewProv({...newProv,offerType})}/>
                     </div>
                     <div>
-                      <label className="text-[#5E666E] block mb-1">
+                      <label className="text-muted block mb-1">
                         {t('Цена в долларах США *', 'Price ($ USD) *')}
                       </label>
                       <input
@@ -2094,13 +2095,13 @@ export default function ServicesMarketplace({
                             priceRate: `$${amt} / Package`,
                           });
                         }}
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl font-mono text-[#14171A] outline-none"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl font-mono text-ink outline-none"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="text-[#5E666E] block mb-1">
+                    <label className="text-muted block mb-1">
                       {t('За что указана цена', 'Display rate label')}
                     </label>
                     <input
@@ -2108,12 +2109,12 @@ export default function ServicesMarketplace({
                       maxLength={64}
                       value={newProv.priceRate}
                       onChange={(e) => setNewProv({ ...newProv, priceRate: e.target.value })}
-                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none"
+                      className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="text-[#5E666E] block mb-1">
+                    <label className="text-muted block mb-1">
                       {t('Описание услуги *', 'Service scope *')}
                     </label>
                     <textarea
@@ -2126,7 +2127,7 @@ export default function ServicesMarketplace({
                       )}
                       value={newProv.description}
                       onChange={(e) => setNewProv({ ...newProv, description: e.target.value })}
-                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none focus:border-[#0F4C4C]"
+                      className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
                     />
                   </div>
 
@@ -2134,14 +2135,14 @@ export default function ServicesMarketplace({
                     <button
                       type="button"
                       onClick={() => setShowCreateModal(false)}
-                      className="px-4 py-2 border border-[#14171A]/[0.14] hover:bg-[#FAF8F4] rounded-xl text-[#14171A] cursor-pointer"
+                      className="px-4 py-2 border border-ink/[0.14] hover:bg-mist rounded-xl text-ink cursor-pointer"
                     >
                       {t('Отмена', 'Cancel')}
                     </button>
                     <button
                       type="submit"
                       disabled={creatingProvider}
-                      className="px-5 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60"
+                      className="px-5 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60"
                     >
                       {creatingProvider
                         ? t('Сохраняем…', 'Saving...')

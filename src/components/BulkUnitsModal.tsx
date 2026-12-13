@@ -7,7 +7,7 @@ import { writeBulkUnits } from '../services/propertyStructure';
 import { useLanguage } from '../i18n';
 
 const inputCls =
-  'w-full rounded-lg border border-[#14171A]/[0.15] bg-white px-3 py-2 text-sm text-[#14171A]';
+  'w-full rounded-lg border border-ink/[0.15] bg-white px-3 py-2 text-sm text-ink';
 
 const num = (v: string) => (v.trim() === '' ? NaN : Number(v));
 
@@ -115,7 +115,7 @@ export default function BulkUnitsModal({
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
             <Layers className="w-5 h-5" />
-            <h3 className="text-lg font-semibold text-[#14171A]">
+            <h3 className="text-lg font-semibold text-ink">
               {t('Массовое создание квартир', 'Create units in bulk')} · {project.title}
             </h3>
           </div>
@@ -124,7 +124,7 @@ export default function BulkUnitsModal({
           </button>
         </div>
 
-        <div className="inline-flex bg-[#F2EFE9] p-1 rounded-xl text-xs font-semibold">
+        <div className="inline-flex bg-wash p-1 rounded-xl text-xs font-semibold">
           {(['grid', 'csv'] as const).map((m) => (
             <button
               key={m}
@@ -222,24 +222,24 @@ export default function BulkUnitsModal({
             ))}
           </ul>
         ) : (
-          <p className="text-xs text-[#5E666E]">
+          <p className="text-xs text-muted">
             {t('Будет создано квартир: ', 'Units to create: ')}
             <b>{result.units.length}</b>
             {result.units[0] ? ` · ${result.units[0].unitCode} … ${result.units[result.units.length - 1].unitCode}` : ''}
           </p>
         )}
 
-        {message && <p className="text-sm text-[#14171A]">{message}</p>}
+        {message && <p className="text-sm text-ink">{message}</p>}
 
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-sm border border-[#14171A]/[0.15] cursor-pointer">
+          <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-sm border border-ink/[0.15] cursor-pointer">
             {t('Закрыть', 'Close')}
           </button>
           <button
             type="button"
             disabled={busy || result.errors.length > 0 || result.units.length === 0 || invalidArea}
             onClick={submit}
-            className="px-4 py-2 rounded-lg text-sm bg-[#14171A] text-white disabled:opacity-40 cursor-pointer"
+            className="px-4 py-2 rounded-lg text-sm bg-ink text-white disabled:opacity-40 cursor-pointer"
           >
             {busy ? progress ?? '…' : t('Создать', 'Create')}
           </button>

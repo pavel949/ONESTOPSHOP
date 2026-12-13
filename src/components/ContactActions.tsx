@@ -23,7 +23,7 @@ export default function ContactActions({
   const base = `inline-flex items-center gap-1.5 rounded-xl font-semibold transition-colors ${compact ? 'px-3 py-2 text-xs' : 'px-4 py-2.5 text-sm'}`;
   return (
     <div className="flex flex-wrap items-center gap-2" aria-label={t('Связаться с нами', 'Contact us')}>
-      <a href={links.whatsapp} onClick={() => track('contact_click', { channel: 'whatsapp', project: topic.projectCode })} target="_blank" rel="noopener noreferrer" className={`${base} bg-[#157F56] text-white hover:bg-[#0F6544]`}>
+      <a href={links.whatsapp} onClick={() => track('contact_click', { channel: 'whatsapp', project: topic.projectCode })} target="_blank" rel="noopener noreferrer" className={`${base} bg-confirmed text-white hover:bg-[#0F6544]`}>
         <MessageCircle className="w-4 h-4" />
         WhatsApp
       </a>
@@ -33,11 +33,11 @@ export default function ContactActions({
           Telegram
         </a>
       )}
-      <a href={links.call} onClick={() => track('contact_click', { channel: 'call', project: topic.projectCode })} className={`${base} border border-[#14171A]/[0.14] bg-white text-[#14171A] hover:bg-[#F2F4F5]`}>
+      <a href={links.call} onClick={() => track('contact_click', { channel: 'call', project: topic.projectCode })} className={`${base} border border-ink/[0.14] bg-white text-ink hover:bg-[#F2F4F5]`}>
         <Phone className="w-4 h-4" />
         {t('Позвонить', 'Call')}
       </a>
-      <a href={links.email} onClick={() => track('contact_click', { channel: 'email', project: topic.projectCode })} className={`${base} border border-[#14171A]/[0.14] bg-white text-[#14171A] hover:bg-[#F2F4F5]`}>
+      <a href={links.email} onClick={() => track('contact_click', { channel: 'email', project: topic.projectCode })} className={`${base} border border-ink/[0.14] bg-white text-ink hover:bg-[#F2F4F5]`}>
         <Mail className="w-4 h-4" />
         Email
       </a>

@@ -692,7 +692,7 @@ export default function ExperiencesAndCatalog({
   };
 
   return (
-    <section className="space-y-4 text-[#14171A]" aria-label={t('Экскурсии, развлечения и аренда яхт', 'Curated Experiences and Charters')}>
+    <section className="space-y-4 text-ink" aria-label={t('Экскурсии, развлечения и аренда яхт', 'Curated Experiences and Charters')}>
       {browse.header(destinationName,restaurantNiche?t('Рестораны','Restaurants'):selectedVerticalId==='hub:yachts'?t('Яхты и катамараны','Yachts and catamarans'):undefined)}
       {selectedVerticalId==='restaurants'&&<div className="text-sm text-slate-600"><p>{t('Выберите кухню, район и число гостей. Средний чек указан для ориентира. Дождитесь, пока ресторан подтвердит бронирование.','Choose cuisine, area and party size. Spend is indicative. The restaurant must confirm your table.')}</p></div>}
       {selectedVerticalId!=='all'&&<button className="min-h-11 underline" onClick={()=>resetAllFilters()}>
@@ -707,7 +707,7 @@ export default function ExperiencesAndCatalog({
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder={searchHint}
-          className="w-full min-h-11 pl-8 pr-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A] placeholder-[#8A929A] focus:outline-none focus:border-[#0F4C4C]"
+          className="w-full min-h-11 pl-8 pr-3 py-2 bg-mist border border-line rounded-xl text-ink placeholder-[#8A929A] focus:outline-none focus:border-brand"
         />
       </div>
       {restaurantNiche ? (nicheOfferings.length>0 && <div role="group" aria-label={t('Кухня','Cuisine')} className="flex flex-wrap gap-2">
@@ -728,12 +728,12 @@ export default function ExperiencesAndCatalog({
       >
       <div className="space-y-3">{localYachts.length>0 && <div>
           <div className="flex flex-wrap items-center gap-3 px-2">
-            <label className="inline-flex items-center gap-2 py-1.5 text-xs text-[#5E666E] cursor-pointer whitespace-nowrap font-medium">
+            <label className="inline-flex items-center gap-2 py-1.5 text-xs text-muted cursor-pointer whitespace-nowrap font-medium">
               <input
                 type="checkbox"
                 checked={includeFleet}
                 onChange={(e) => setIncludeFleet(e.target.checked)}
-                className="accent-[#0F4C4C]"
+                className="accent-brand"
               />
               <span>{t('Показать частные яхты', 'Show Private Yacht Fleet')}</span>
             </label>
@@ -741,11 +741,11 @@ export default function ExperiencesAndCatalog({
         </div>}
 
         {/* Experience Catalog Filters & Sort Bar */}
-        <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-3.5 shadow-[0_2px_12px_rgba(20,23,26,0.03)] space-y-3">
+        <div className="bg-white border border-line rounded-2xl p-3.5 shadow-[0_2px_12px_rgba(20,23,26,0.03)] space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
 
-            <label className="flex items-center gap-2 px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A]">
-              <span className="text-[#5E666E] whitespace-nowrap">{restaurantNiche?t('Дата визита','Visit date'):t('Дата программы', 'Free on')}</span>
+            <label className="flex items-center gap-2 px-3 py-2 bg-mist border border-line rounded-xl text-ink">
+              <span className="text-muted whitespace-nowrap">{restaurantNiche?t('Дата визита','Visit date'):t('Дата программы', 'Free on')}</span>
               <input
                 type="date"
                 aria-label={restaurantNiche?t('Дата визита','Visit date'):t('Дата программы', 'Free on date')}
@@ -755,7 +755,7 @@ export default function ExperiencesAndCatalog({
                 className="bg-transparent font-mono outline-none min-w-0 flex-1"
               />
               {dateFilter && (
-                <button type="button" onClick={() => setDateFilter('')} className="text-[#8A929A] hover:text-[#14171A] cursor-pointer" aria-label={t('Сбросить дату', 'Clear date')}>×</button>
+                <button type="button" onClick={() => setDateFilter('')} className="text-[#8A929A] hover:text-ink cursor-pointer" aria-label={t('Сбросить дату', 'Clear date')}>×</button>
               )}
             </label>
 
@@ -763,7 +763,7 @@ export default function ExperiencesAndCatalog({
               aria-label={t('Размер группы', 'Group size')}
               value={minGuests ? 'requested' : capacityFilter}
               onChange={(e) => { setMinGuests(0); setCapacityFilter(e.target.value as typeof capacityFilter); }}
-              className="px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A] focus:outline-none focus:border-[#0F4C4C] cursor-pointer"
+              className="px-3 py-2 bg-mist border border-line rounded-xl text-ink focus:outline-none focus:border-brand cursor-pointer"
             >
               {minGuests > 0 && <option value="requested">{t('Гости', 'Guests')}: {minGuests}</option>}
               <option value="all">{t('Любая группа', 'Any group size')}</option>
@@ -777,7 +777,7 @@ export default function ExperiencesAndCatalog({
               aria-label={t('Формат оплаты', 'Pricing format')}
               value={pricingScopeFilter}
               onChange={(e) => setPricingScopeFilter(e.target.value as typeof pricingScopeFilter)}
-              className="px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A] focus:outline-none focus:border-[#0F4C4C] cursor-pointer"
+              className="px-3 py-2 bg-mist border border-line rounded-xl text-ink focus:outline-none focus:border-brand cursor-pointer"
             >
               <option value="all">{t('Все варианты', 'Any pricing format')}</option>
               <option value="private_group">{t('За группу или за услугу', 'Group or unit rate')}</option>
@@ -788,7 +788,7 @@ export default function ExperiencesAndCatalog({
               aria-label={t('Сортировка', 'Sort by')}
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-              className="px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A] focus:outline-none focus:border-[#0F4C4C] cursor-pointer"
+              className="px-3 py-2 bg-mist border border-line rounded-xl text-ink focus:outline-none focus:border-brand cursor-pointer"
             >
               <option value="featured">{t('Сначала рекомендуемые', 'Recommended')}</option>
               <option value="price_asc">{t('Сначала дешевле', 'Price: Low to High')}</option>
@@ -797,10 +797,10 @@ export default function ExperiencesAndCatalog({
             </select>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-[#14171A]/[0.06] text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-ink/[0.06] text-xs">
             <div className="flex flex-wrap items-center gap-3">
-              {!restaurantNiche&&<><span className="inline-flex items-center gap-1.5 text-[#5E666E] font-medium">
-                <SlidersHorizontal className="w-3.5 h-3.5 text-[#0F4C4C]" />
+              {!restaurantNiche&&<><span className="inline-flex items-center gap-1.5 text-muted font-medium">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-brand" />
                 <span>{t('Длительность:', 'Duration:')}</span>
               </span>
               {(
@@ -817,30 +817,30 @@ export default function ExperiencesAndCatalog({
                   onClick={() => setDurationFilter(d.id)}
                   className={`px-2.5 py-1 rounded-lg border transition-colors cursor-pointer ${
                     durationFilter === d.id
-                      ? 'border-[#0F4C4C] bg-[#0F4C4C]/10 text-[#0F4C4C] font-semibold'
-                      : 'border-[#14171A]/[0.09] text-[#5E666E] hover:text-[#14171A]'
+                      ? 'border-brand bg-brand/10 text-brand font-semibold'
+                      : 'border-ink/[0.09] text-muted hover:text-ink'
                   }`}
                 >
                   {t(d.ru, d.en)}
                 </button>
               ))}
 
-              <label className="inline-flex items-center gap-1.5 text-[#5E666E] cursor-pointer ml-1">
+              <label className="inline-flex items-center gap-1.5 text-muted cursor-pointer ml-1">
                 <input
                   type="checkbox"
                   checked={transferOnly}
                   onChange={(e) => setTransferOnly(e.target.checked)}
-                  className="accent-[#0F4C4C]"
+                  className="accent-brand"
                 />
                 <span>{t('Трансфер включён', 'Villa transfer included')}</span>
               </label></>}
 
-              <label className="inline-flex items-center gap-1.5 text-[#5E666E] cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 text-muted cursor-pointer">
                 <input
                   type="checkbox"
                   checked={inHouseOnly}
                   onChange={(e) => setInHouseOnly(e.target.checked)}
-                  className="accent-[#0F4C4C]"
+                  className="accent-brand"
                 />
                 <span>{t('С сопровождением нашей команды', 'Local team operated')}</span>
               </label>
@@ -850,7 +850,7 @@ export default function ExperiencesAndCatalog({
               <button
                 type="button"
                 onClick={()=>resetAllFilters(false)}
-                className="text-xs font-semibold text-[#0F4C4C] hover:underline cursor-pointer"
+                className="text-xs font-semibold text-brand hover:underline cursor-pointer"
               >
                 {t('Сбросить фильтры', 'Reset filters')}
               </button>
@@ -877,7 +877,7 @@ export default function ExperiencesAndCatalog({
                 setShowPublishModal(true);
               }
             }}
-            className="px-4 py-2.5 bg-white border border-[#14171A]/[0.14] hover:border-[#0F4C4C] text-[#14171A] hover:text-[#0F4C4C] rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+            className="px-4 py-2.5 bg-white border border-ink/[0.14] hover:border-brand text-ink hover:text-brand rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>{restaurantNiche?t('Добавить ресторан','Add restaurant'):t('Добавить программу / яхту', 'Add Experience / Yacht')}</span>
@@ -889,8 +889,8 @@ export default function ExperiencesAndCatalog({
           ? t('Не удалось проверить доступность. Выберите дату заново.', 'Availability unavailable. Select the date again.')
           : t('Проверяем доступность…', 'Checking availability…')}</p>
       ) : tripCards.length===0 && !(restaurantNiche&&destinationId==='phuket'&&activeCriteria===Number(!!searchQuery.trim())&&findCards('dining',searchQuery).length>0) && filteredOfferings.length === 0 && !(showChartersSection && scopedCharters.length > 0) && (
-        <div className="bg-white border border-dashed border-[#14171A]/[0.15] rounded-2xl p-10 text-center space-y-3">
-          <p className="text-sm font-semibold text-[#14171A]">
+        <div className="bg-white border border-dashed border-ink/[0.15] rounded-2xl p-10 text-center space-y-3">
+          <p className="text-sm font-semibold text-ink">
             {restaurantNiche&&destinationId==='phuket'?t('Бронирование через платформу пока недоступно.','On-platform booking is not available yet.'):emptyNiche?t('В этом разделе пока нет опубликованных предложений.','There are no published listings in this section yet.'):t(
               `В регионе «${destinationName}» нет предложений по вашему запросу. Попробуйте изменить фильтры.`,
               `No curated experiences matched those filters in ${destinationName}.`
@@ -899,7 +899,7 @@ export default function ExperiencesAndCatalog({
           <button
             type="button"
             onClick={()=>resetAllFilters(emptyNiche)}
-            className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white text-xs font-semibold rounded-xl cursor-pointer"
+            className="px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl cursor-pointer"
           >
             {emptyNiche?t('Все впечатления','All experiences'):t('Сбросить все фильтры', 'Clear all filters')}
           </button>
@@ -919,14 +919,14 @@ export default function ExperiencesAndCatalog({
             return (
               <article
                 data-layout={restaurantNiche?"dining":undefined} key={off.id} id={'offer-'+off.id} tabIndex={-1}
-                className="bg-white border border-[#14171A]/[0.08] hover:border-[#0F4C4C]/35 rounded-2xl overflow-visible flex flex-col justify-between transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_28px_rgba(20,23,26,0.07)] group"
+                className="bg-white border border-line hover:border-brand/35 rounded-2xl overflow-visible flex flex-col justify-between transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_28px_rgba(20,23,26,0.07)] group"
               >
                   {browse.heart(off)}
                 <div>
                   <MarketplaceMedia kind="experience" listing={off} />
                   <div className="p-5 space-y-2.5">
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#5E666E]">
-                      <span className="text-[#A57A22] font-semibold">
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
+                      <span className="text-ochre font-semibold">
                         {getSubcategoryLabel(off.subcategory)}
                       </span>
                       <span aria-hidden="true">·</span>
@@ -934,39 +934,39 @@ export default function ExperiencesAndCatalog({
                       {off.managedByInHouseTeam && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="text-[#157F56] font-medium">
+                          <span className="text-confirmed font-medium">
                             {t('С сопровождением нашей команды', 'On-island crew')}
                           </span>
                         </>
                       )}
                     </div>
-                    <h3 className="text-card text-[#14171A] group-hover:text-[#0F4C4C] transition-colors">
+                    <h3 className="text-card text-ink group-hover:text-brand transition-colors">
                       {pickText(lang, off.title, off.titleRu)}
                     </h3>
-                    <p className="text-xs text-[#5E666E] leading-relaxed line-clamp-2">
+                    <p className="text-xs text-muted leading-relaxed line-clamp-2">
                       {pickText(lang, off.description, off.descriptionRu)}
                     </p>
                     {off.highlights && off.highlights.length > 0 && (
                       <ul className="space-y-1 pt-0.5 text-[11px] text-[#424950]">
                         {pickList(lang, off.highlights, off.highlightsRu).slice(0, 3).map((hl) => (
                           <li key={hl} className="flex items-start gap-1.5">
-                            <CheckCircle className="w-3 h-3 text-[#157F56] shrink-0 mt-0.5" />
+                            <CheckCircle className="w-3 h-3 text-confirmed shrink-0 mt-0.5" />
                             <span className="line-clamp-1">{hl}</span>
                           </li>
                         ))}
                       </ul>
                     )}
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-[11px] text-[#5E666E] tabular-nums">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-[11px] text-muted tabular-nums">
                       <span className="inline-flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-[#A57A22]" />
+                        <Clock className="w-3.5 h-3.5 text-ochre" />
                         {off.durationLabel}
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <Users className="w-3.5 h-3.5 text-[#A57A22]" />
+                        <Users className="w-3.5 h-3.5 text-ochre" />
                         {t('До', 'Up to')} {off.capacity}
                       </span>
                       {vert && (
-                        <span className="text-[#0F4C4C] font-medium">
+                        <span className="text-brand font-medium">
                           {t(`Срок ответа — до${vert.slaMinutes} мин`, `Confirm in ${vert.slaMinutes} min`)}
                         </span>
                       )}
@@ -979,7 +979,7 @@ export default function ExperiencesAndCatalog({
                           offReviews.reduce((acc, r) => acc + r.rating, 0) / offReviews.length
                         ).toFixed(1);
                         return (
-                          <span className="font-semibold text-[#14171A] tabular-nums">
+                          <span className="font-semibold text-ink tabular-nums">
                             ★ {avg} ({offReviews.length})
                           </span>
                         );
@@ -992,9 +992,9 @@ export default function ExperiencesAndCatalog({
                   ownerId={off.ownerId} listingId={off.id} source="catalogOfferings" kind="restaurant" title={pickText(lang,off.title,off.titleRu)}
                   destinationId={destinationId} guests={guests} initialDate={dateFilter}
                   buyer={isAuthenticated?profile:null} onSignIn={onRequireAuth}/>}
-                <div className="px-5 py-4 bg-[#FAF8F4] border-t border-[#14171A]/[0.08] rounded-b-2xl flex items-center justify-between gap-3">
+                <div className="px-5 py-4 bg-mist border-t border-line rounded-b-2xl flex items-center justify-between gap-3">
                   <div>
-                    <span className="text-[11px] text-[#5E666E] block mb-0.5">
+                    <span className="text-[11px] text-muted block mb-0.5">
                       {off.verticalId==='restaurants'?t('Средний чек на гостя','Average per guest'):isPerGuest
                         ? t('За гостя · от', 'Per guest · from')
                         : t('За услугу · от', 'Per unit · from')}
@@ -1003,7 +1003,7 @@ export default function ExperiencesAndCatalog({
                       usdAmount={off.priceAmount}
                       suffix={`/ ${PRICING_LABELS[off.pricingUnit]}`}
                       compact
-                      priceClassName="font-display font-bold text-base text-[#14171A] font-mono tabular-nums"
+                      priceClassName="font-display font-bold text-base text-ink font-mono tabular-nums"
                     />
                   </div>
                   <button
@@ -1025,7 +1025,7 @@ export default function ExperiencesAndCatalog({
                       setBookError(null);
                       setBookSuccess(false);
                     }}
-                    className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer shrink-0"
+                    className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer shrink-0"
                   >
                     {off.verticalId==='restaurants'?t('Запросить столик','Request table'):t('Забронировать', 'Book Experience')}
                   </button>
@@ -1039,15 +1039,15 @@ export default function ExperiencesAndCatalog({
       {/* Integrated Marine Yacht Fleet (Cars live strictly in Services -> Auto Rental) */}
       {showChartersSection && scopedCharters.length > 0 && (
         <div className="space-y-4 pt-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#14171A]/[0.08] pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
             <div>
-              <h2 className="text-panel text-[#14171A]">
+              <h2 className="text-panel text-ink">
                 {t(
                   `Частные яхты · ${destinationName}`,
                   `Private Yacht Fleet in ${destinationName}`
                 )}
               </h2>
-              <span className="text-xs text-[#5E666E] tabular-nums">
+              <span className="text-xs text-muted tabular-nums">
                 {t(
                   `Яхт в подборке — ${scopedCharters.length}`,
                   `${scopedCharters.length} crewed yachts available`
@@ -1060,14 +1060,14 @@ export default function ExperiencesAndCatalog({
             {scopedCharters.map((ch) => (
               <article
                 data-layout={selectedVerticalId==='hub:yachts'?"marine":undefined} key={ch.id} id={'fleet-'+ch.id} tabIndex={-1}
-                className="bg-white border border-[#14171A]/[0.08] hover:border-[#0F4C4C]/35 rounded-2xl overflow-visible flex flex-col justify-between transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_28px_rgba(20,23,26,0.07)] group"
+                className="bg-white border border-line hover:border-brand/35 rounded-2xl overflow-visible flex flex-col justify-between transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_28px_rgba(20,23,26,0.07)] group"
               >
                   {browse.heart(ch)}
                 <div>
                   <MarketplaceMedia kind="yacht" listing={ch} />
                   <div className="p-5 space-y-2">
-                    <div className="flex items-center gap-1.5 text-xs text-[#5E666E]">
-                      <span className="text-[#A57A22] font-semibold inline-flex items-center gap-1">
+                    <div className="flex items-center gap-1.5 text-xs text-muted">
+                      <span className="text-ochre font-semibold inline-flex items-center gap-1">
                         <Anchor className="w-3.5 h-3.5" />
                         {t('Частная яхта', 'Crewed Private Yacht')}
                       </span>
@@ -1078,22 +1078,22 @@ export default function ExperiencesAndCatalog({
                         {ch.capacity} {t('гост.', 'pax')}
                       </span>
                     </div>
-                    <h3 className="text-card text-[#14171A] group-hover:text-[#0F4C4C] transition-colors">
+                    <h3 className="text-card text-ink group-hover:text-brand transition-colors">
                       {pickText(lang, ch.title, ch.titleRu)}
                     </h3>
-                    <p className="text-xs text-[#5E666E] line-clamp-2">{pickText(lang, ch.specs, ch.specsRu)}</p>
+                    <p className="text-xs text-muted line-clamp-2">{pickText(lang, ch.specs, ch.specsRu)}</p>
                   </div>
                 </div>
-                <div className="px-5 py-4 bg-[#FAF8F4] border-t border-[#14171A]/[0.08] rounded-b-2xl flex items-center justify-between gap-3">
+                <div className="px-5 py-4 bg-mist border-t border-line rounded-b-2xl flex items-center justify-between gap-3">
                   <div>
-                    <span className="text-[11px] text-[#5E666E] block mb-0.5">
+                    <span className="text-[11px] text-muted block mb-0.5">
                       {t('Аренда яхты на день', 'Private Day Charter')}
                     </span>
                     <InstantPriceConverter
                       usdAmount={ch.pricePerDay}
                       suffix={t('/ день', '/ day')}
                       compact
-                      priceClassName="font-display font-bold text-base text-[#14171A] font-mono tabular-nums"
+                      priceClassName="font-display font-bold text-base text-ink font-mono tabular-nums"
                     />
                   </div>
                   <button
@@ -1113,7 +1113,7 @@ export default function ExperiencesAndCatalog({
                       setCharterDays(1);
                       setCharterSuccess(false);
                     }}
-                    className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer shrink-0"
+                    className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer shrink-0"
                   >
                     {t('Забронировать', 'Reserve Yacht')}
                   </button>
@@ -1150,16 +1150,17 @@ export default function ExperiencesAndCatalog({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-[#14171A]/55 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+            className="fixed inset-0 bg-ink/55 backdrop-blur-sm flex items-center justify-center p-4 z-50"
           >
             <motion.div
               initial={{ scale: 0.97, y: 10 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
-              className="bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain p-6 space-y-4 text-xs shadow-2xl"
+              role="dialog" aria-label={bookingOffering.title}
+              className="bg-white text-ink border border-line rounded-2xl max-w-md w-full order-sheet max-h-[90dvh] overflow-y-auto overscroll-contain p-6 space-y-4 text-xs shadow-2xl"
             >
-              <div className="flex items-center justify-between border-b border-[#14171A]/[0.08] pb-3">
-                <h3 className="text-card text-[#14171A]">
+              <div className="flex items-center justify-between border-b border-line pb-3">
+                <h3 className="text-card text-ink">
                   {bookingOffering.title}
                 </h3>
                 <button
@@ -1167,20 +1168,20 @@ export default function ExperiencesAndCatalog({
                   aria-label={t('Закрыть предложение','Close offer')}
                   disabled={submittingBook}
                   onClick={() => setBookingOffering(null)}
-                  className="text-[#5E666E] hover:text-[#14171A] cursor-pointer"
+                  className="text-muted hover:text-ink cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
               {bookSuccess ? (
                 <div className="py-5 text-center space-y-3">
-                  <CheckCircle className="w-8 h-8 text-[#157F56] mx-auto" />
-                  <p className="text-sm font-semibold text-[#14171A]">
+                  <CheckCircle className="w-8 h-8 text-confirmed mx-auto" />
+                  <p className="text-sm font-semibold text-ink">
                     {offeringActionMode === 'ask'
                       ? dining?t('Заявка отправлена. Дождитесь подтверждения ресторана.','Request sent. Await restaurant confirmation.'):t('Вопрос отправлен', 'Question Sent')
                       : t('Заявка на бронирование отправлена', 'Booking request sent')}
                   </p>
-                  <p className="text-[#5E666E]">
+                  <p className="text-muted">
                     {t(
                       'Заявка сохранена в личном кабинете. Обсудить детали можно с консьержем.',
                       'Saved to your dashboard. You can also connect with our concierge directly:'
@@ -1193,7 +1194,7 @@ export default function ExperiencesAndCatalog({
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full py-2.5 px-3 bg-[#157F56] hover:bg-[#116847] text-white font-semibold rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors"
+                      className="w-full py-2.5 px-3 bg-confirmed hover:bg-[#116847] text-white font-semibold rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
@@ -1205,9 +1206,9 @@ export default function ExperiencesAndCatalog({
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full py-2.5 px-3 bg-[#FAF8F4] border border-[#14171A]/[0.12] hover:border-[#0F4C4C] text-[#14171A] font-medium rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors"
+                      className="w-full py-2.5 px-3 bg-mist border border-line hover:border-brand text-ink font-medium rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors"
                     >
-                      <Mail className="w-3.5 h-3.5 text-[#0F4C4C]" />
+                      <Mail className="w-3.5 h-3.5 text-brand" />
                       <span>{ADMIN_CONTACT_EMAIL}</span>
                     </a>
                     <button
@@ -1216,7 +1217,7 @@ export default function ExperiencesAndCatalog({
                         setBookingOffering(null);
                         setBookSuccess(false);
                       }}
-                      className="w-full py-1.5 text-[#5E666E] hover:text-[#14171A] cursor-pointer font-medium"
+                      className="w-full py-1.5 text-muted hover:text-ink cursor-pointer font-medium"
                     >
                       {t('Закрыть', 'Done')}
                     </button>
@@ -1226,16 +1227,16 @@ export default function ExperiencesAndCatalog({
                 <>
                   {((bookingOffering.highlights && bookingOffering.highlights.length > 0) ||
                     Object.keys(bookingOffering.customAttributes || {}).length > 0) && (
-                    <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-3 space-y-2">
+                    <div className="bg-mist border border-line rounded-xl p-3 space-y-2">
                       {bookingOffering.highlights && bookingOffering.highlights.length > 0 && (
                         <div className="space-y-1">
-                          <span className="text-[11px] font-semibold text-[#14171A] block">
+                          <span className="text-[11px] font-semibold text-ink block">
                             {t('Что включено в программу', "What's Included")}
                           </span>
                           <div className="grid grid-cols-1 gap-1 text-[11px] text-[#424950]">
                             {bookingOffering.highlights.map((hl) => (
                               <span key={hl} className="inline-flex items-start gap-1.5">
-                                <CheckCircle className="w-3 h-3 text-[#157F56] shrink-0 mt-0.5" />
+                                <CheckCircle className="w-3 h-3 text-confirmed shrink-0 mt-0.5" />
                                 <span>{hl}</span>
                               </span>
                             ))}
@@ -1243,11 +1244,11 @@ export default function ExperiencesAndCatalog({
                         </div>
                       )}
                       {Object.keys(bookingOffering.customAttributes || {}).length > 0 && (
-                        <div className="pt-1.5 border-t border-[#14171A]/[0.06] flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-[#5E666E]">
+                        <div className="pt-1.5 border-t border-ink/[0.06] flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted">
                           {Object.entries(bookingOffering.customAttributes).map(([k, v]) => (
                             <span key={k} className="font-mono">
                               <span className="text-[#8A929A]">{k.replace(/_/g, ' ')}:</span>{' '}
-                              <span className="text-[#14171A] font-medium">
+                              <span className="text-ink font-medium">
                                 {typeof v === 'boolean' ? (v ? t('Да', 'Yes') : t('Нет', 'No')) : String(v)}
                               </span>
                             </span>
@@ -1258,7 +1259,7 @@ export default function ExperiencesAndCatalog({
                   )}
 
                   {!dining && onCreateEnquiry && (
-                    <div className="grid grid-cols-2 gap-1 bg-[#F2EFE9] p-1 rounded-xl border border-[#14171A]/[0.08]">
+                    <div className="grid grid-cols-2 gap-1 bg-wash p-1 rounded-xl border border-line">
                       <button
                         type="button"
                         onClick={() => {
@@ -1267,8 +1268,8 @@ export default function ExperiencesAndCatalog({
                         }}
                         className={`py-1.5 rounded-lg font-semibold cursor-pointer transition-colors ${
                           offeringActionMode === 'book'
-                            ? 'bg-[#0F4C4C] text-white shadow-xs'
-                            : 'text-[#5E666E] hover:text-[#14171A]'
+                            ? 'bg-brand text-white shadow-xs'
+                            : 'text-muted hover:text-ink'
                         }`}
                       >
                         {t('Забронировать', 'Book Now')}
@@ -1281,8 +1282,8 @@ export default function ExperiencesAndCatalog({
                         }}
                         className={`py-1.5 rounded-lg font-semibold cursor-pointer transition-colors ${
                           offeringActionMode === 'ask'
-                            ? 'bg-[#0F4C4C] text-white shadow-xs'
-                            : 'text-[#5E666E] hover:text-[#14171A]'
+                            ? 'bg-brand text-white shadow-xs'
+                            : 'text-muted hover:text-ink'
                         }`}
                       >
                         {t('Задать вопрос', 'Ask Question')}
@@ -1300,14 +1301,14 @@ export default function ExperiencesAndCatalog({
                   {offeringActionMode === 'ask' ? (
                     <form onSubmit={handleAskExperienceQuestion} className="space-y-3">
                       <div>
-                        <label className="text-[#5E666E] font-medium block mb-1">
+                        <label className="text-muted font-medium block mb-1">
                           {t('Желаемая дата', 'Preferred date')}
                         </label>
                         <input
                           type="date" min={today}
                           value={scheduledDate}
                           onChange={(e) => setScheduledDate(e.target.value)}
-                          className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] font-mono [color-scheme:light] focus:border-[#0F4C4C] outline-none"
+                          className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink font-mono [color-scheme:light] focus:border-brand outline-none"
                         />
                       </div>
                       {dining&&<>
@@ -1317,7 +1318,7 @@ export default function ExperiencesAndCatalog({
                         <label className="block">{t('Число гостей','Party size')}<input required type="number" min="1" max={Math.min(100,bookingOffering.capacity)} className="border rounded-xl p-3 block" value={quantity||''} onChange={e=>setQuantity(Number(e.target.value))}/></label>
                       </>}
                       <div>
-                        <label className="text-[#5E666E] font-medium block mb-1">
+                        <label className="text-muted font-medium block mb-1">
                           {dining?t('Пожелания','Special requests'):t('Ваш вопрос *', 'Your question *')}
                         </label>
                         <textarea
@@ -1329,13 +1330,13 @@ export default function ExperiencesAndCatalog({
                             'Уточните маршрут, условия трансфера, детское меню или время встречи',
                             'Ask about route options, transfers, menu, or custom timing...'
                           )}
-                          className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] placeholder:text-[#7C848D] focus:border-[#0F4C4C] outline-none"
+                          className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink placeholder:text-[#7C848D] focus:border-brand outline-none"
                         />
                       </div>
                       <button
                         type="submit"
                         disabled={submittingBook}
-                        className="w-full py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60 transition-colors"
+                        className="w-full py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60 transition-colors"
                       >
                         {submittingBook
                           ? t('Отправляем…', 'Sending...')
@@ -1346,18 +1347,18 @@ export default function ExperiencesAndCatalog({
                     <>
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label className="text-[#5E666E] font-medium block mb-1 flex items-center gap-1">
-                            <Calendar className="w-3.5 h-3.5 text-[#0F4C4C]" /> {t('Дата', 'Date')}
+                          <label className="text-muted font-medium block mb-1 flex items-center gap-1">
+                            <Calendar className="w-3.5 h-3.5 text-brand" /> {t('Дата', 'Date')}
                           </label>
                           <input
                             type="date" min={today}
                             value={scheduledDate}
                             onChange={(e) => setScheduledDate(e.target.value)}
-                            className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] font-mono [color-scheme:light] focus:border-[#0F4C4C] outline-none"
+                            className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink font-mono [color-scheme:light] focus:border-brand outline-none"
                           />
                         </div>
                         <div>
-                          <label className="text-[#5E666E] font-medium block mb-1">
+                          <label className="text-muted font-medium block mb-1">
                             {t('Количество', 'Units')} ({PRICING_LABELS[bookingOffering.pricingUnit]})
                           </label>
                           <input
@@ -1366,19 +1367,19 @@ export default function ExperiencesAndCatalog({
                             max={limit}
                             value={quantity}
                             onChange={(e) => setQuantity(Math.max(1, Number(e.target.value) || 1))}
-                            className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] font-mono focus:border-[#0F4C4C] outline-none"
+                            className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink font-mono focus:border-brand outline-none"
                           />
                         </div>
                       </div>
                       {personalStays.length > 0 && (
                         <div>
-                          <label className="text-[#5E666E] font-medium block mb-1">
+                          <label className="text-muted font-medium block mb-1">
                             {t('Выберите бронирование жилья, если услуга с ним связана', 'Link to your stay booking (optional)')}
                           </label>
                           <select
                             value={activeLink||''}
                             onChange={(e) => setSelectedBookingId(e.target.value)}
-                            className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] focus:border-[#0F4C4C] outline-none"
+                            className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink focus:border-brand outline-none"
                           >
                             <option value="">{t('Без бронирования жилья', 'Standalone booking')}</option>
                             {personalStays.map((bk) => (
@@ -1390,7 +1391,7 @@ export default function ExperiencesAndCatalog({
                         </div>
                       )}
                       <div>
-                        <label className="text-[#5E666E] font-medium block mb-1">
+                        <label className="text-muted font-medium block mb-1">
                           {t('Откуда вас забрать', 'Pickup hotel, villa or address')}
                         </label>
                         <AddressPresets destinationId={destinationId} onChoose={(address,point)=>{setPickupAddress(address);setDeliveryPoint(point)}}/>
@@ -1401,11 +1402,11 @@ export default function ExperiencesAndCatalog({
                           onSelectPlace={(place) => setPickupAddress(place.formattedAddress || place.name)}
                           onCoordinatesChange={setDeliveryPoint}
                           placeholder={t('Начните вводить адрес или название отеля', 'Start typing an address or hotel')}
-                          inputClassName="w-full px-3 py-2 pl-9 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] placeholder:text-[#7C848D] focus:border-[#0F4C4C] outline-none"
+                          inputClassName="w-full px-3 py-2 pl-9 bg-mist border border-ink/[0.14] rounded-xl text-ink placeholder:text-[#7C848D] focus:border-brand outline-none"
                         />
                       </div>
                       <div>
-                        <label className="text-[#5E666E] font-medium block mb-1">
+                        <label className="text-muted font-medium block mb-1">
                           {t('Пожелания', 'Preferences')}
                         </label>
                         <input
@@ -1416,7 +1417,7 @@ export default function ExperiencesAndCatalog({
                             'Питание, детские кресла, время',
                             'Dietary needs, child seats, timing...'
                           )}
-                          className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] placeholder:text-[#7C848D] focus:border-[#0F4C4C] outline-none"
+                          className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink placeholder:text-[#7C848D] focus:border-brand outline-none"
                         />
                       </div>
                       {invalidOffer&&<p role="status">{bookingHint}</p>}
@@ -1443,15 +1444,15 @@ export default function ExperiencesAndCatalog({
                         showRateHint
                         usdReferenceAmount={bookingOffering.priceAmount * quantity}
                       />
-                      <div className="flex items-center justify-between pt-2 border-t border-[#14171A]/[0.08]">
-                        <span className="font-mono font-bold text-base text-[#0F4C4C] tabular-nums">
+                      <div className="flex items-center justify-between pt-2 border-t border-line">
+                        <span className="font-mono font-bold text-base text-brand tabular-nums">
                           {formatPrice(bookingOffering.priceAmount * quantity)} {currency}
                         </span>
                         <button
                           type="button"
                           disabled={submittingBook||invalidOffer}
                           onClick={() => void handleConfirmOfferingBooking()}
-                          className="px-4 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-xl cursor-pointer transition-colors disabled:opacity-60"
+                          className="px-4 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl cursor-pointer transition-colors disabled:opacity-60"
                         >
                           {submittingBook
                             ? t('Проверяем оплату…', 'Processing Checkout...')
@@ -1477,16 +1478,17 @@ export default function ExperiencesAndCatalog({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-[#14171A]/55 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+            className="fixed inset-0 bg-ink/55 backdrop-blur-sm flex items-center justify-center p-4 z-50"
           >
             <motion.div
               initial={{ scale: 0.97, y: 10 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
-              className="bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain p-6 space-y-4 text-xs shadow-2xl"
+              role="dialog" aria-label={bookingCharter.title}
+              className="bg-white text-ink border border-line rounded-2xl max-w-md w-full order-sheet max-h-[90dvh] overflow-y-auto overscroll-contain p-6 space-y-4 text-xs shadow-2xl"
             >
-              <div className="flex items-center justify-between border-b border-[#14171A]/[0.08] pb-3">
-                <h3 className="text-card text-[#14171A]">
+              <div className="flex items-center justify-between border-b border-line pb-3">
+                <h3 className="text-card text-ink">
                   {bookingCharter.title}
                 </h3>
                 <button
@@ -1494,15 +1496,15 @@ export default function ExperiencesAndCatalog({
                   aria-label={t('Закрыть чартер','Close charter')}
                   disabled={submittingCharter}
                   onClick={() => setBookingCharter(null)}
-                  className="text-[#5E666E] hover:text-[#14171A] cursor-pointer"
+                  className="text-muted hover:text-ink cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
               {charterSuccess ? (
                 <div className="py-5 text-center space-y-3">
-                  <CheckCircle className="w-8 h-8 text-[#157F56] mx-auto" />
-                  <p className="text-sm font-semibold text-[#14171A]">
+                  <CheckCircle className="w-8 h-8 text-confirmed mx-auto" />
+                  <p className="text-sm font-semibold text-ink">
                     {t('Заявка на аренду яхты отправлена', 'Charter Reserved')}
                   </p>
                   <div className="flex flex-col gap-2 pt-1">
@@ -1512,7 +1514,7 @@ export default function ExperiencesAndCatalog({
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full py-2.5 px-3 bg-[#157F56] hover:bg-[#116847] text-white font-semibold rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors"
+                      className="w-full py-2.5 px-3 bg-confirmed hover:bg-[#116847] text-white font-semibold rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
@@ -1523,7 +1525,7 @@ export default function ExperiencesAndCatalog({
                         setBookingCharter(null);
                         setCharterSuccess(false);
                       }}
-                      className="w-full py-1.5 text-[#5E666E] hover:text-[#14171A] cursor-pointer font-medium"
+                      className="w-full py-1.5 text-muted hover:text-ink cursor-pointer font-medium"
                     >
                       {t('Готово', 'Done')}
                     </button>
@@ -1537,29 +1539,29 @@ export default function ExperiencesAndCatalog({
                       <span>{charterError}</span>
                     </div>
                   )}
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-[minmax(0,1fr)_5rem] sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[#5E666E] font-medium block mb-1">
+                      <label htmlFor="charter-start" className="text-muted font-medium block mb-1">
                         {t('Дата начала', 'Start Date')}
                       </label>
                       <input
-                        type="date" min={today}
+                        id="charter-start" type="date" min={today}
                         value={scheduledDate}
                         onChange={(e) => setScheduledDate(e.target.value)}
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] font-mono [color-scheme:light] focus:border-[#0F4C4C] outline-none"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink font-mono [color-scheme:light] focus:border-brand outline-none"
                       />
                     </div>
                     <div>
-                      <label className="text-[#5E666E] font-medium block mb-1">{t('Дней', 'Days')}</label>
+                      <label htmlFor="charter-days" className="text-muted font-medium block mb-1">{t('Дней', 'Days')}</label>
                       <input
-                        type="number"
+                        id="charter-days" type="number"
                         min={1}
                         max={60}
                         value={charterDays}
                         onChange={(e) =>
                           setCharterDays(Math.max(1, Number(e.target.value) || 1))
                         }
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] font-mono focus:border-[#0F4C4C] outline-none"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink font-mono focus:border-brand outline-none"
                       />
                     </div>
                   </div>
@@ -1610,8 +1612,8 @@ export default function ExperiencesAndCatalog({
                       charterGrossUsd(bookingCharter,charterDays)
                     }
                   />
-                  <div className="flex items-center justify-between pt-2 border-t border-[#14171A]/[0.08]">
-                    <span className="font-mono font-bold text-base text-[#0F4C4C] tabular-nums">
+                  <div className="flex items-center justify-between pt-2 border-t border-line">
+                    <span className="font-mono font-bold text-base text-brand tabular-nums">
                       {formatPrice(
                         charterGrossUsd(bookingCharter,charterDays)
                       )}{' '}
@@ -1621,7 +1623,7 @@ export default function ExperiencesAndCatalog({
                       type="button"
                       disabled={invalidYacht || submittingCharter || bookingLoading === bookingCharter.id}
                       onClick={() => void handleConfirmCharterBooking()}
-                      className="px-4 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-xl cursor-pointer transition-colors disabled:opacity-60"
+                      className="px-4 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl cursor-pointer transition-colors disabled:opacity-60"
                     >
                       {submittingCharter || bookingLoading === bookingCharter.id
                         ? t('Проверяем оплату…', 'Processing Checkout...')
@@ -1645,23 +1647,23 @@ export default function ExperiencesAndCatalog({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-[#14171A]/55 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto"
+            className="fixed inset-0 bg-ink/55 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto"
           >
             <motion.div
               initial={{ scale: 0.97, y: 10 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
-              role="dialog" aria-label={t('Добавить программу или яхту', 'Publish listing')} className="overscroll-contain [&_input]:min-h-11 [&_select]:min-h-11 [&_button]:min-h-11 [&_input]:text-base [&_textarea]:text-base [&_select]:text-base bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-lg w-full max-h-[90dvh] overflow-y-auto my-6 shadow-2xl"
+              role="dialog" aria-label={t('Добавить программу или яхту', 'Publish listing')} className="overscroll-contain [&_input]:min-h-11 [&_select]:min-h-11 [&_button]:min-h-11 [&_input]:text-base [&_textarea]:text-base [&_select]:text-base bg-white text-ink border border-line rounded-2xl max-w-lg w-full order-sheet max-h-[90dvh] overflow-y-auto my-6 shadow-2xl"
             >
-              <div className="px-6 py-4 border-b border-[#14171A]/[0.08] bg-[#FAF8F4] flex items-center justify-between">
-                <span className="font-display font-semibold text-sm text-[#14171A] inline-flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#A57A22]" />
+              <div className="px-6 py-4 border-b border-line bg-mist flex items-center justify-between">
+                <span className="font-display font-semibold text-sm text-ink inline-flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-ochre" />
                   <span>{t('Добавить программу или яхту', 'Add Experience or Vertical Offering')}</span>
                 </span>
                 <button
                   type="button"
                   disabled={publishing} onClick={() => setShowPublishModal(false)}
-                  aria-label={t('Закрыть форму', 'Close form')} className="grid place-items-center w-11 shrink-0 text-[#5E666E] hover:text-[#14171A] cursor-pointer"
+                  aria-label={t('Закрыть форму', 'Close form')} className="grid place-items-center w-11 shrink-0 text-muted hover:text-ink cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1669,8 +1671,8 @@ export default function ExperiencesAndCatalog({
 
               {publishMsg ? (
                 <div className="p-8 text-center space-y-2">
-                  <CheckCircle className="w-8 h-8 text-[#157F56] mx-auto" />
-                  <p className="text-sm font-semibold text-[#14171A]">{publishMsg}</p>
+                  <CheckCircle className="w-8 h-8 text-confirmed mx-auto" />
+                  <p className="text-sm font-semibold text-ink">{publishMsg}</p>
                 </div>
               ) : (
                 <form onSubmit={handleSubmitNewOffering} className="p-6 space-y-4 text-xs">
@@ -1683,7 +1685,7 @@ export default function ExperiencesAndCatalog({
                   <div
                     className={`p-3 rounded-xl border text-[11px] font-medium ${
                       isAdmin
-                        ? 'bg-[#ECF7F2] border-[#157F56]/25 text-[#157F56]'
+                        ? 'bg-[#ECF7F2] border-confirmed/25 text-confirmed'
                         : 'bg-[#FDF6E9] border-[#C89B3C]/35 text-[#9A6B17]'
                     }`}
                   >
@@ -1700,7 +1702,7 @@ export default function ExperiencesAndCatalog({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       {modalVertical?.id==='restaurants'&&<p>{t('Укажите средний чек на человека и максимальное число гостей за столом. Добавьте в описание адрес, часы работы и меню.','Enter average spend and party limit. Include address, hours and menu in the description.')}</p>}
-                      <label className="text-[#5E666E] font-medium block mb-1">
+                      <label className="text-muted font-medium block mb-1">
                         {t('Раздел каталога', 'Catalog Vertical')}
                       </label>
                       <select
@@ -1714,28 +1716,28 @@ export default function ExperiencesAndCatalog({
                             customAttributes: {},
                           });
                         }}
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] focus:border-[#0F4C4C] outline-none"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink focus:border-brand outline-none"
                       >
                         <option value="" disabled>{experienceVerticals.length ? t('Выберите', 'Choose') : t('Нет направлений', 'No categories')}</option>
                         {experienceVerticals.map((v) => (
-                          <option key={v.id} value={v.id} className="bg-white text-[#14171A]">
+                          <option key={v.id} value={v.id} className="bg-white text-ink">
                             {getVerticalTitle(v)}
                           </option>
                         ))}
                       </select>
                     </div>
                     <div>
-                      <label className="text-[#5E666E] font-medium block mb-1">
+                      <label className="text-muted font-medium block mb-1">
                         {t('Подкатегория', 'Subcategory')}
                       </label>
                       <select
                         required value={experienceCategories(modalVertical).includes(newOff.subcategory) ? newOff.subcategory : ''}
                         onChange={(e) => setNewOff({ ...newOff, subcategory: e.target.value })}
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] focus:border-[#0F4C4C] outline-none"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink focus:border-brand outline-none"
                       >
                         <option value="" disabled>{t('Выберите', 'Choose')}</option>
                         {experienceCategories(modalVertical).map((sub) => (
-                          <option key={sub} value={sub} className="bg-white text-[#14171A]">
+                          <option key={sub} value={sub} className="bg-white text-ink">
                             {getSubcategoryLabel(sub)}
                           </option>
                         ))}
@@ -1744,7 +1746,7 @@ export default function ExperiencesAndCatalog({
                   </div>
 
                   <div>
-                    <label className="text-[#5E666E] font-medium block mb-1">
+                    <label className="text-muted font-medium block mb-1">
                       {t('Название предложения *', 'Title *')}
                     </label>
                     <input
@@ -1756,13 +1758,13 @@ export default function ExperiencesAndCatalog({
                       )}
                       minLength={2} maxLength={160} value={newOff.title}
                       onChange={(e) => setNewOff({ ...newOff, title: e.target.value })}
-                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] placeholder:text-[#7C848D] focus:border-[#0F4C4C] outline-none"
+                      className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink placeholder:text-[#7C848D] focus:border-brand outline-none"
                     />
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="text-[#5E666E] font-medium block mb-1">
+                      <label className="text-muted font-medium block mb-1">
                         {t('Район или яхтенный порт', 'Area / Marina')}
                       </label>
                       <GooglePlacesSearchInput
@@ -1771,11 +1773,11 @@ export default function ExperiencesAndCatalog({
                         ariaLabel={t('Район / марина', 'Area / Marina')} value={newOff.area}
                         onChange={(v) => setNewOff({ ...newOff, area: v })}
                         onSelectPlace={(place) => setNewOff({ ...newOff, area: place.area || place.name })}
-                        inputClassName="w-full px-3 py-2 pl-9 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] focus:border-[#0F4C4C] outline-none"
+                        inputClassName="w-full px-3 py-2 pl-9 bg-mist border border-ink/[0.14] rounded-xl text-ink focus:border-brand outline-none"
                       />
                     </div>
                     <div>
-                      <label className="text-[#5E666E] font-medium block mb-1">
+                      <label className="text-muted font-medium block mb-1">
                         {t('Цена в долларах США', 'Price ($ USD)')}
                       </label>
                       <input
@@ -1786,11 +1788,11 @@ export default function ExperiencesAndCatalog({
                         onChange={(e) =>
                           setNewOff({ ...newOff, priceAmount: e.target.value === '' ? '' : Number(e.target.value) })
                         }
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl font-mono text-[#14171A] focus:border-[#0F4C4C] outline-none"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl font-mono text-ink focus:border-brand outline-none"
                       />
                     </div>
                     <div>
-                      <label className="text-[#5E666E] font-medium block mb-1">
+                      <label className="text-muted font-medium block mb-1">
                         {t('Единица тарифа', 'Unit')}
                       </label>
                       <select
@@ -1801,19 +1803,19 @@ export default function ExperiencesAndCatalog({
                             pricingUnit: e.target.value as OfferingPricingUnit,
                           })
                         }
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] focus:border-[#0F4C4C] outline-none"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink focus:border-brand outline-none"
                       >
                         <option value="" disabled>{t('Выберите', 'Choose')}</option>
-                        <option value="per_trip" className="bg-white text-[#14171A]">
+                        <option value="per_trip" className="bg-white text-ink">
                           {t('За весь рейс или группу', 'Per Trip / Group')}
                         </option>
-                        <option value="per_person" className="bg-white text-[#14171A]">
+                        <option value="per_person" className="bg-white text-ink">
                           {t('За одного гостя', 'Per Guest')}
                         </option>
-                        <option value="per_day" className="bg-white text-[#14171A]">
+                        <option value="per_day" className="bg-white text-ink">
                           {t('За день', 'Per Day')}
                         </option>
-                        <option value="per_visit" className="bg-white text-[#14171A]">
+                        <option value="per_visit" className="bg-white text-ink">
                           {t('За визит', 'Per Visit')}
                         </option>
                       </select>
@@ -1824,26 +1826,26 @@ export default function ExperiencesAndCatalog({
                     <label>{t('Длительность', 'Duration')}
                       <input type="text" required maxLength={60} value={newOff.durationLabel}
                         onChange={e => setNewOff({ ...newOff, durationLabel: e.target.value })}
-                        className="block mt-1 w-full rounded-xl border bg-[#FAF8F4] p-2" />
+                        className="block mt-1 w-full rounded-xl border bg-mist p-2" />
                     </label>
                     <label>{t('Максимальное число гостей', 'Max guests')}
                       <input type="number" required min={1} max={500} step={1} value={newOff.capacity}
                         onChange={e => setNewOff({ ...newOff, capacity: e.target.value === '' ? '' : Number(e.target.value) })}
-                        className="block mt-1 w-full rounded-xl border bg-[#FAF8F4] p-2" />
+                        className="block mt-1 w-full rounded-xl border bg-mist p-2" />
                     </label>
                   </div>
 
                   {/* Dynamic Attribute Fields from Selected Vertical Schema */}
                   {modalVertical && modalVertical.attributeSchema.length > 0 && (
-                    <div className="border-t border-[#14171A]/[0.08] pt-3 space-y-2.5">
-                      <span className="text-[#0F4C4C] font-semibold block">
+                    <div className="border-t border-line pt-3 space-y-2.5">
+                      <span className="text-brand font-semibold block">
                         {t('Дополнительные сведения', 'Vertical-Specific Parameters')}
                       </span>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {modalVertical.attributeSchema.map((field) => (
                           <div key={field.key}>
                             {field.type === 'boolean' ? (
-                              <label className="inline-flex items-center gap-2 pt-4 text-[#14171A] cursor-pointer">
+                              <label className="inline-flex items-center gap-2 pt-4 text-ink cursor-pointer">
                                 <input
                                   type="checkbox"
                                   checked={Boolean(newOff.customAttributes[field.key])}
@@ -1856,13 +1858,13 @@ export default function ExperiencesAndCatalog({
                                       },
                                     })
                                   }
-                                  className="accent-[#0F4C4C]"
+                                  className="accent-brand"
                                 />
                                 <span>{field.label}</span>
                               </label>
                             ) : (
                               <>
-                                <label className="text-[#5E666E] font-medium block mb-1">{field.label}</label>
+                                <label className="text-muted font-medium block mb-1">{field.label}</label>
                                 <input
                                   type={field.type === 'number' ? 'number' : 'text'}
                                   placeholder={field.placeholder || ''}
@@ -1879,7 +1881,7 @@ export default function ExperiencesAndCatalog({
                                       },
                                     })
                                   }
-                                  className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] focus:border-[#0F4C4C] outline-none"
+                                  className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink focus:border-brand outline-none"
                                 />
                               </>
                             )}
@@ -1890,7 +1892,7 @@ export default function ExperiencesAndCatalog({
                   )}
 
                   <div>
-                    <label className="text-[#5E666E] font-medium block mb-1">
+                    <label className="text-muted font-medium block mb-1">
                       {t('Описание предложения *', 'Description *')}
                     </label>
                     <textarea
@@ -1902,7 +1904,7 @@ export default function ExperiencesAndCatalog({
                         'Укажите маршрут, что входит в стоимость, есть ли трансфер и на каких языках говорит команда',
                         'Itinerary highlights, included transfers, crew languages...'
                       )}
-                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] placeholder:text-[#7C848D] focus:border-[#0F4C4C] outline-none"
+                      className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink placeholder:text-[#7C848D] focus:border-brand outline-none"
                     />
                   </div>
 
@@ -1910,14 +1912,14 @@ export default function ExperiencesAndCatalog({
                     <button
                       type="button"
                       disabled={publishing} onClick={() => setShowPublishModal(false)}
-                      className="px-4 py-2 border border-[#14171A]/[0.14] hover:border-[#0F4C4C] rounded-xl text-[#14171A] cursor-pointer font-medium transition-colors"
+                      className="px-4 py-2 border border-ink/[0.14] hover:border-brand rounded-xl text-ink cursor-pointer font-medium transition-colors"
                     >
                       {t('Отмена', 'Cancel')}
                     </button>
                     <button
                       type="submit"
                       disabled={publishing || !experienceVerticals.length}
-                      className="px-5 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-xl cursor-pointer transition-colors"
+                      className="px-5 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl cursor-pointer transition-colors"
                     >
                       {publishing
                         ? t('Сохраняем…', 'Saving...')

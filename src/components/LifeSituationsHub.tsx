@@ -750,7 +750,7 @@ export default function LifeSituationsHub({
   </a>;
 
   return (
-    <section className="space-y-8 text-[#14171A]" aria-label={t('Помощь в разных ситуациях', 'Life situations')}>
+    <section className="space-y-8 text-ink" aria-label={t('Помощь в разных ситуациях', 'Life situations')}>
       {destinationId==='phuket'&&selectedCategory==='emergency_24_7'&&<PhuketHelp/>}
       <MarketplacePageHeader
         eyebrow={<>{destinationName} ·{' '}
@@ -785,9 +785,9 @@ export default function LifeSituationsHub({
           <button
             type="button"
             onClick={() => onNavigateMarketplace({ tab: 'relocation' })}
-            className="px-4 py-2.5 bg-white border border-[#14171A]/[0.14] hover:border-[#0F4C4C] text-[#14171A] hover:text-[#0F4C4C] rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="px-4 py-2.5 bg-white border border-ink/[0.14] hover:border-brand text-ink hover:text-brand rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
-            <Compass className="w-3.5 h-3.5 text-[#0F4C4C]" />
+            <Compass className="w-3.5 h-3.5 text-brand" />
             <span>{t('План переезда и ИИ-помощник', 'Relocation Checklist & AI')}</span>
           </button></>}
       />
@@ -807,7 +807,7 @@ export default function LifeSituationsHub({
       </div>
 
       {/* Search & Urgency Filter Bar */}
-      <div className="bg-white border border-[#14171A]/[0.08] p-3.5 rounded-2xl shadow-[0_2px_12px_rgba(20,23,26,0.03)] flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="bg-white border border-line p-3.5 rounded-2xl shadow-[0_2px_12px_rgba(20,23,26,0.03)] flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 text-[#8A929A] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -819,12 +819,12 @@ export default function LifeSituationsHub({
               'Школа, няня, день рождения, TM30, кондиционер, залог…',
               'Search situation: school, nanny, birthday, TM30, AC leak, deposit...'
             )}
-            className="w-full pl-9 pr-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-xs text-[#14171A] placeholder-[#8A929A] focus:outline-none focus:border-[#0F4C4C]"
+            className="w-full pl-9 pr-3 py-2 bg-mist border border-line rounded-xl text-xs text-ink placeholder-[#8A929A] focus:outline-none focus:border-brand"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex flex-wrap bg-[#F2EFE9] p-1 rounded-xl border border-[#14171A]/[0.08] text-xs">
+          <div className="inline-flex flex-wrap bg-wash p-1 rounded-xl border border-line text-xs">
             {(
               [
                 { id: 'all', ru: 'Все ситуации', en: 'All Situations' },
@@ -840,8 +840,8 @@ export default function LifeSituationsHub({
                 onClick={() => setUrgencyFilter(opt.id)}
                 className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer whitespace-nowrap ${
                   urgencyFilter === opt.id
-                    ? 'bg-[#0F4C4C] text-white font-semibold shadow-xs'
-                    : 'text-[#5E666E] hover:text-[#14171A]'
+                    ? 'bg-brand text-white font-semibold shadow-xs'
+                    : 'text-muted hover:text-ink'
                 }`}
               >
                 {t(opt.ru, opt.en)}
@@ -863,8 +863,8 @@ export default function LifeSituationsHub({
 
       {/* Situations Cards Grid */}
       {filteredSituations.length === 0 ? (
-        <div className="bg-white border border-dashed border-[#14171A]/[0.14] rounded-2xl p-10 text-center space-y-3">
-          <p className="text-sm font-semibold text-[#14171A]">
+        <div className="bg-white border border-dashed border-ink/[0.14] rounded-2xl p-10 text-center space-y-3">
+          <p className="text-sm font-semibold text-ink">
             {t(
               'По вашему запросу ничего не нашли. Измените фильтры или опишите задачу координатору.',
               'No exact preset matched — you can send a custom request.'
@@ -878,7 +878,7 @@ export default function LifeSituationsHub({
                 setUrgencyFilter('all');
                 setSearchQuery('');
               }}
-              className="px-4 py-2 bg-[#F2EFE9] text-[#14171A] rounded-xl text-xs font-medium cursor-pointer"
+              className="px-4 py-2 bg-wash text-ink rounded-xl text-xs font-medium cursor-pointer"
             >
               {t('Сбросить фильтры', 'Reset Filters')}
             </button>
@@ -902,7 +902,7 @@ export default function LifeSituationsHub({
                   actionType: 'enquiry',
                 })
               }
-              className="px-4 py-2 bg-[#0F4C4C] text-white rounded-xl text-xs font-semibold cursor-pointer"
+              className="px-4 py-2 bg-brand text-white rounded-xl text-xs font-semibold cursor-pointer"
             >
               {t('Описать ситуацию', 'Send Custom Situation')}
             </button>
@@ -921,41 +921,41 @@ export default function LifeSituationsHub({
                 className={`bg-white border rounded-2xl p-6 flex flex-col justify-between gap-5 transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] ${
                   isEmergency
                     ? 'border-[#C53030]/30 hover:border-[#C53030]/60'
-                    : 'border-[#14171A]/[0.08] hover:border-[#0F4C4C]/35'
+                    : 'border-line hover:border-brand/35'
                 }`}
               >
                 <div className="space-y-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span
                       className={`inline-flex items-center gap-1.5 font-semibold ${
-                        isEmergency ? 'text-[#C53030]' : 'text-[#A57A22]'
+                        isEmergency ? 'text-[#C53030]' : 'text-ochre'
                       }`}
                     >
                       <CatIcon className="w-3.5 h-3.5" />
                       <span>{lang === 'ru' ? catMeta.labelRu : catMeta.labelEn}</span>
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0F4C4C]">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-brand">
                       <Clock className="w-3.5 h-3.5" />
                       <span>{t(sit.responseTimeRu, sit.responseTimeEn)}</span>
                     </span>
                   </div>
 
-                  <h3 className="text-card text-[#14171A]">
+                  <h3 className="text-card text-ink">
                     {t(sit.titleRu, sit.titleEn)}
                   </h3>
 
-                  <p className="text-xs text-[#5E666E] leading-relaxed">
+                  <p className="text-xs text-muted leading-relaxed">
                     {t(sit.problemRu, sit.problemEn)}
                   </p>
 
-                  <div className="bg-[#FAF8F4] border border-[#14171A]/[0.07] rounded-xl p-3.5 space-y-1.5">
-                    <span className="text-[11px] font-semibold text-[#14171A] block">
+                  <div className="bg-mist border border-ink/[0.07] rounded-xl p-3.5 space-y-1.5">
+                    <span className="text-[11px] font-semibold text-ink block">
                       {t('Что можно запросить', 'What you can request')}
                     </span>
                     <ul className="space-y-1.5 text-xs text-[#424950]">
                       {(lang === 'ru' ? sit.deliverablesRu : sit.deliverablesEn).map((line) => (
                         <li key={line} className="flex items-start gap-2">
-                          <CheckCircle className="w-3.5 h-3.5 text-[#157F56] shrink-0 mt-0.5" />
+                          <CheckCircle className="w-3.5 h-3.5 text-confirmed shrink-0 mt-0.5" />
                           <span>{line}</span>
                         </li>
                       ))}
@@ -963,12 +963,12 @@ export default function LifeSituationsHub({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#14171A]/[0.08]">
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-line">
                   <div className="text-xs">
-                    <span className="text-[11px] text-[#5E666E] block">
+                    <span className="text-[11px] text-muted block">
                       {t('Ориентир', 'Guide')}
                     </span>
-                    <span className="font-mono font-bold text-[#14171A]">
+                    <span className="font-mono font-bold text-ink">
                       {t(sit.priceGuideRu, sit.priceGuideEn)}
                     </span>
                   </div>
@@ -978,7 +978,7 @@ export default function LifeSituationsHub({
                       <button
                         type="button"
                         onClick={() => onNavigateMarketplace(sit.linkedMarketplace!)}
-                        className="px-3.5 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] hover:border-[#0F4C4C] text-[#14171A] hover:text-[#0F4C4C] rounded-xl text-xs font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
+                        className="px-3.5 py-2 bg-mist border border-line hover:border-brand text-ink hover:text-brand rounded-xl text-xs font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
                       >
                         <span>
                           {t(sit.linkedMarketplace.labelRu, sit.linkedMarketplace.labelEn)}
@@ -1001,7 +1001,7 @@ export default function LifeSituationsHub({
                       <button
                         type="button"
                         onClick={() => openRequestModal(sit)}
-                        className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                        className="px-4 py-2 bg-brand hover:bg-brand-hover text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                       >
                         <Send className="w-3.5 h-3.5" />
                         <span>{t('Запросить помощь', 'Request Help')}</span>
@@ -1016,19 +1016,19 @@ export default function LifeSituationsHub({
       )}
 
       {/* Trust & Custom Situation CTA Strip */}
-      <div className="bg-[#F2EFE9] border border-[#14171A]/[0.08] rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-wash border border-line rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5 max-w-2xl">
-          <div className="w-10 h-10 rounded-xl bg-white border border-[#14171A]/[0.08] flex items-center justify-center shrink-0 text-[#0F4C4C]">
+          <div className="w-10 h-10 rounded-xl bg-white border border-line flex items-center justify-center shrink-0 text-brand">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div className="space-y-1">
-            <h3 className="text-card text-[#14171A]">
+            <h3 className="text-card text-ink">
               {t(
                 `Не нашли подходящую услугу?`,
                 `Need help with a unique situation in ${destinationName}?`
               )}
             </h3>
-            <p className="text-xs text-[#5E666E] leading-relaxed">
+            <p className="text-xs text-muted leading-relaxed">
               {t(
                 'Опишите задачу координатору. Например, вам нужно найти лекарство, перевести документы, проверить сделку или организовать праздник.',
                 'Message our local team directly — from sourcing specific medications and document translations to event staging or urgent legal support.'
@@ -1041,7 +1041,7 @@ export default function LifeSituationsHub({
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="px-4 py-2.5 bg-[#157F56] hover:bg-[#116846] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+            className="px-4 py-2.5 bg-confirmed hover:bg-[#116846] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
           >
             <MessageCircle className="w-3.5 h-3.5" />
             <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
@@ -1066,7 +1066,7 @@ export default function LifeSituationsHub({
                 actionType: 'enquiry',
               })
             }
-            className="px-4 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="px-4 py-2.5 bg-brand hover:bg-brand-hover text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>{t('Оставить заявку', 'Submit Request')}</span>
@@ -1081,7 +1081,7 @@ export default function LifeSituationsHub({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-[#14171A]/55 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto"
+            className="fixed inset-0 bg-ink/55 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto"
           >
             <motion.div
               initial={{ scale: 0.97, y: 10 }}
@@ -1089,17 +1089,17 @@ export default function LifeSituationsHub({
               exit={{ scale: 0.97, y: 10 }}
               role="dialog" aria-modal="true" aria-label={t(activeSituation.titleRu,activeSituation.titleEn)}
               onKeyDown={e=>{if(e.key==='Escape'&&!submitting)setActiveSituation(null)}}
-              className="bg-white text-[#14171A] border border-[#14171A]/[0.12] rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain shadow-2xl"
+              className="bg-white text-ink border border-line rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain shadow-2xl"
             >
-              <div className="px-6 py-4 bg-[#FAF8F4] border-b border-[#14171A]/[0.08] flex items-center justify-between gap-3">
-                <span className="font-display font-semibold text-sm text-[#14171A] line-clamp-1">
+              <div className="px-6 py-4 bg-mist border-b border-line flex items-center justify-between gap-3">
+                <span className="font-display font-semibold text-sm text-ink line-clamp-1">
                   {t(activeSituation.titleRu, activeSituation.titleEn)}
                 </span>
                 <button
                   type="button"
                   aria-label={t('Закрыть','Close')} disabled={submitting}
                   onClick={() => setActiveSituation(null)}
-                  className="text-[#5E666E] hover:text-[#14171A] cursor-pointer shrink-0"
+                  className="text-muted hover:text-ink cursor-pointer shrink-0"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1107,12 +1107,12 @@ export default function LifeSituationsHub({
 
               {sentSuccess ? (
                 <div className="p-6 text-center space-y-4">
-                  <CheckCircle className="w-9 h-9 text-[#157F56] mx-auto" />
+                  <CheckCircle className="w-9 h-9 text-confirmed mx-auto" />
                   <div className="space-y-1">
-                    <p className="font-display font-semibold text-base text-[#14171A]">
+                    <p className="font-display font-semibold text-base text-ink">
                       {t('Заявка отправлена', 'Request Received')}
                     </p>
-                    <p className="text-xs text-[#5E666E] leading-relaxed">
+                    <p className="text-xs text-muted leading-relaxed">
                       {t(
                         'Если вопрос срочный, свяжитесь с нами напрямую.',
                         'Your request was saved. For urgent questions contact us directly.'
@@ -1124,7 +1124,7 @@ export default function LifeSituationsHub({
                       href={whatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full py-2.5 px-3 bg-[#157F56] hover:bg-[#116846] text-white font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5"
+                      className="w-full py-2.5 px-3 bg-confirmed hover:bg-[#116846] text-white font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
@@ -1133,15 +1133,15 @@ export default function LifeSituationsHub({
                       href={mailtoUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full py-2.5 px-3 bg-[#FAF8F4] border border-[#14171A]/[0.14] text-[#14171A] font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5"
+                      className="w-full py-2.5 px-3 bg-mist border border-ink/[0.14] text-ink font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5"
                     >
-                      <Mail className="w-3.5 h-3.5 text-[#0F4C4C]" />
+                      <Mail className="w-3.5 h-3.5 text-brand" />
                       <span>{ADMIN_CONTACT_EMAIL}</span>
                     </a>}
                     <button
                       type="button"
                       onClick={() => setActiveSituation(null)}
-                      className="w-full py-2 text-xs text-[#5E666E] hover:text-[#14171A] cursor-pointer"
+                      className="w-full py-2 text-xs text-muted hover:text-ink cursor-pointer"
                     >
                       {t('Закрыть', 'Close')}
                     </button>
@@ -1156,13 +1156,13 @@ export default function LifeSituationsHub({
                     </div>
                   )}
 
-                  <div className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-3 text-[11px] text-[#424950]">
+                  <div className="bg-mist border border-line rounded-xl p-3 text-[11px] text-[#424950]">
                     {t(activeSituation.problemRu, activeSituation.problemEn)}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label htmlFor="situationName" className="text-[#5E666E] block mb-1">
+                      <label htmlFor="situationName" className="text-muted block mb-1">
                         {t('Ваше имя', 'Your name')}
                       </label>
                       <input
@@ -1170,35 +1170,35 @@ export default function LifeSituationsHub({
                         required
                         id="situationName" value={reqName}
                         onChange={(e) => setReqName(e.target.value)}
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none focus:border-[#0F4C4C]"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
                       />
                     </div>
                     <div>
-                      <label htmlFor="situationDate" className="text-[#5E666E] block mb-1">
+                      <label htmlFor="situationDate" className="text-muted block mb-1">
                         {t('Когда нужна помощь', 'Target date')}
                       </label>
                       <input
                         type="date" min={today}
                         id="situationDate" value={reqDate}
                         onChange={(e) => setReqDate(e.target.value)}
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] font-mono [color-scheme:light]"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink font-mono [color-scheme:light]"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label htmlFor="situationEmail" className="text-[#5E666E] block mb-1">{t('Электронная почта', 'Email')}</label>
+                      <label htmlFor="situationEmail" className="text-muted block mb-1">{t('Электронная почта', 'Email')}</label>
                       <input
                         type="email"
                         required
                         id="situationEmail" value={reqEmail}
                         onChange={(e) => setReqEmail(e.target.value)}
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none focus:border-[#0F4C4C]"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
                       />
                     </div>
                     <div>
-                      <label htmlFor="situationPhone" className="text-[#5E666E] block mb-1">
+                      <label htmlFor="situationPhone" className="text-muted block mb-1">
                         {t('Телефон или WhatsApp', 'Phone / WhatsApp')}
                       </label>
                       <input
@@ -1206,20 +1206,20 @@ export default function LifeSituationsHub({
                         placeholder="+66 ..."
                         id="situationPhone" value={reqPhone}
                         onChange={(e) => setReqPhone(e.target.value)}
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] font-mono outline-none focus:border-[#0F4C4C]"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink font-mono outline-none focus:border-brand"
                       />
                     </div>
                   </div>
 
                   {!activeSituation.id.startsWith('sit_entry_') && userBookings.length > 0 && (
                     <div>
-                      <label className="text-[#5E666E] block mb-1">
+                      <label className="text-muted block mb-1">
                         {t('Бронирование жилья (необязательно)', 'Link to an active stay booking (optional)')}
                       </label>
                       <select
                         value={selectedBookingId}
                         onChange={(e) => setSelectedBookingId(e.target.value)}
-                        className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none focus:border-[#0F4C4C]"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
                       >
                         <option value="">{t('Без бронирования', 'Standalone request')}</option>
                         {userBookings.map((bk) => (
@@ -1234,7 +1234,7 @@ export default function LifeSituationsHub({
                   {activeSituation.id.startsWith('sit_entry_') ?
                     <p>{t('Для связи достаточно ваших контактов. Не указывайте паспортные данные и историю поездок.', 'Only your contact details are needed. Do not share passport details or travel history.')}</p>
                     : <div>
-                    <label htmlFor="situationDetails" className="text-[#5E666E] block mb-1">
+                    <label htmlFor="situationDetails" className="text-muted block mb-1">
                       {t('С чем нужна помощь? *', 'Details of your situation *')}
                     </label>
                     <textarea
@@ -1246,14 +1246,14 @@ export default function LifeSituationsHub({
                         'Укажите район, опишите задачу и напишите, насколько срочно нужна помощь.',
                         'Specify area, ages/guests, or details of what you need resolved...'
                       )}
-                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl text-[#14171A] outline-none focus:border-[#0F4C4C]"
+                      className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
                     />
                   </div>}
 
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60"
+                    className="w-full py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60"
                   >
                     {submitting
                       ? t('Отправляем…', 'Submitting...')
@@ -1286,10 +1286,10 @@ export default function LifeSituationsHub({
             isActive
               ? isSosCat
                 ? 'bg-[#C53030] border-[#C53030] text-white shadow-sm'
-                : 'bg-[#0F4C4C] border-[#0F4C4C] text-white shadow-sm'
+                : 'bg-brand border-brand text-white shadow-sm'
               : isSosCat
-                ? 'bg-[#FDECEC]/60 border-[#C53030]/25 hover:border-[#C53030]/55 text-[#14171A]'
-                : 'bg-white border-[#14171A]/[0.08] hover:border-[#0F4C4C]/40 text-[#14171A]'
+                ? 'bg-[#FDECEC]/60 border-[#C53030]/25 hover:border-[#C53030]/55 text-ink'
+                : 'bg-white border-line hover:border-brand/40 text-ink'
           }`}
         >
           <div className="flex items-center justify-between">
@@ -1308,7 +1308,7 @@ export default function LifeSituationsHub({
             </div>
             <div
               className={`text-[11px] mt-0.5 line-clamp-2 leading-snug ${
-                isActive ? 'text-white/80' : 'text-[#5E666E]'
+                isActive ? 'text-white/80' : 'text-muted'
               }`}
             >
               {lang === 'ru' ? cat.subtitleRu : cat.subtitleEn}

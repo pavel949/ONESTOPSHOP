@@ -32,7 +32,7 @@ interface ProjectRulesStepProps {
 }
 
 const field =
-  'w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A] focus:border-[#0F4C4C] outline-none disabled:opacity-60';
+  'w-full px-3 py-2 bg-mist border border-line rounded-lg text-ink focus:border-brand outline-none disabled:opacity-60';
 
 const STAGES: ConstructionStage[] = ['presale', 'foundation', 'structure', 'finishing', 'handover_ready'];
 
@@ -77,19 +77,19 @@ export function ProjectRulesStep(props: ProjectRulesStepProps) {
   return (
     <div className="space-y-6">
       {/* Legal facts */}
-      <section className="border border-[#14171A]/[0.1] rounded-xl p-4 bg-[#FAF8F4]">
+      <section className="border border-ink/[0.1] rounded-xl p-4 bg-mist">
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className="flex items-center gap-2">
-            <Scale className="w-4 h-4 text-[#0F4C4C]" />
-            <h4 className="font-semibold text-sm text-[#14171A]">{t('Юридические факты', 'Legal facts')}</h4>
+            <Scale className="w-4 h-4 text-brand" />
+            <h4 className="font-semibold text-sm text-ink">{t('Юридические факты', 'Legal facts')}</h4>
           </div>
           {verified ? (
-            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0F4C4C] bg-[#0F4C4C]/10 px-2 py-0.5 rounded-full">
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-brand bg-brand/10 px-2 py-0.5 rounded-full">
               <BadgeCheck className="w-3.5 h-3.5" />
               {t(`Проверено ${legal.reviewedAt}`, `Verified ${legal.reviewedAt}`)}
             </span>
           ) : (
-            <span className="text-[11px] text-[#5E666E] bg-[#14171A]/[0.06] px-2 py-0.5 rounded-full">
+            <span className="text-[11px] text-muted bg-ink/[0.06] px-2 py-0.5 rounded-full">
               {t('Ждёт проверки администратором', 'Awaiting admin verification')}
             </span>
           )}
@@ -97,7 +97,7 @@ export function ProjectRulesStep(props: ProjectRulesStepProps) {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="block">
-            <span className="text-[#5E666E] text-xs block mb-1">{t('Лицензия на размещение гостей', 'Guest accommodation licence')}</span>
+            <span className="text-muted text-xs block mb-1">{t('Лицензия на размещение гостей', 'Guest accommodation licence')}</span>
             <select
               className={field}
               disabled={legalLocked}
@@ -111,7 +111,7 @@ export function ProjectRulesStep(props: ProjectRulesStepProps) {
           </label>
           {isVilla ? (
             <label className="block">
-              <span className="text-[#5E666E] text-xs block mb-1">{t('Документ на землю', 'Land title')}</span>
+              <span className="text-muted text-xs block mb-1">{t('Документ на землю', 'Land title')}</span>
               <select
                 className={field}
                 disabled={legalLocked}
@@ -125,7 +125,7 @@ export function ProjectRulesStep(props: ProjectRulesStepProps) {
             </label>
           ) : (
             <label className="block">
-              <span className="text-[#5E666E] text-xs block mb-1">{t('Номер регистрации кондоминиума', 'Condominium registration no.')}</span>
+              <span className="text-muted text-xs block mb-1">{t('Номер регистрации кондоминиума', 'Condominium registration no.')}</span>
               <input
                 className={field}
                 disabled={legalLocked}
@@ -137,7 +137,7 @@ export function ProjectRulesStep(props: ProjectRulesStepProps) {
           )}
         </div>
 
-        <div className="mt-3 flex items-start gap-2 text-xs text-[#5E666E] leading-relaxed">
+        <div className="mt-3 flex items-start gap-2 text-xs text-muted leading-relaxed">
           <AlertTriangle className="w-4 h-4 shrink-0 text-[#B7791F] mt-0.5" />
           <p>
             {minDays <= 1
@@ -152,12 +152,12 @@ export function ProjectRulesStep(props: ProjectRulesStepProps) {
           </p>
         </div>
         {legalLocked && !isAdmin && (
-          <p className="mt-2 text-[11px] text-[#5E666E]">
+          <p className="mt-2 text-[11px] text-muted">
             {t('Изменить юридические факты после создания может только администратор.', 'Only an admin can change legal facts after creation.')}
           </p>
         )}
         {isAdmin && (
-          <p className="mt-2 text-[11px] text-[#5E666E]">
+          <p className="mt-2 text-[11px] text-muted">
             {t('При сохранении администратором факты считаются проверенными.', 'Saving as admin marks these facts as verified.')}
           </p>
         )}
@@ -169,8 +169,8 @@ export function ProjectRulesStep(props: ProjectRulesStepProps) {
           <section>
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
-                <Layers className="w-4 h-4 text-[#0F4C4C]" />
-                <h4 className="font-semibold text-sm text-[#14171A]">{t('Фазы проекта', 'Project phases')}</h4>
+                <Layers className="w-4 h-4 text-brand" />
+                <h4 className="font-semibold text-sm text-ink">{t('Фазы проекта', 'Project phases')}</h4>
               </div>
               <button
                 type="button"
@@ -180,26 +180,26 @@ export function ProjectRulesStep(props: ProjectRulesStepProps) {
                     { id: newId('ph'), name: t(`Фаза ${phases.length + 1}`, `Phase ${phases.length + 1}`), order: phases.length + 1, constructionStage: 'structure' },
                   ])
                 }
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#0F4C4C] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 {t('Добавить фазу', 'Add phase')}
               </button>
             </div>
             {phases.length === 0 && (
-              <p className="text-xs text-[#5E666E]">
+              <p className="text-xs text-muted">
                 {t('Фазы нужны, если часть проекта уже сдана, а часть ещё строится.', 'Add phases when part of the project is handed over and part is still being built.')}
               </p>
             )}
             <div className="space-y-2">
               {phases.map((p) => (
-                <div key={p.id} className="grid grid-cols-12 gap-2 items-end border border-[#14171A]/[0.08] rounded-lg p-2.5">
+                <div key={p.id} className="grid grid-cols-12 gap-2 items-end border border-line rounded-lg p-2.5">
                   <label className="col-span-12 sm:col-span-4">
-                    <span className="text-[11px] text-[#5E666E] block mb-1">{t('Название', 'Name')}</span>
+                    <span className="text-[11px] text-muted block mb-1">{t('Название', 'Name')}</span>
                     <input className={field} value={p.name} onChange={(e) => updatePhase(p.id, { name: e.target.value })} />
                   </label>
                   <label className="col-span-6 sm:col-span-3">
-                    <span className="text-[11px] text-[#5E666E] block mb-1">{t('Стадия', 'Stage')}</span>
+                    <span className="text-[11px] text-muted block mb-1">{t('Стадия', 'Stage')}</span>
                     <select className={field} value={p.constructionStage} onChange={(e) => updatePhase(p.id, { constructionStage: e.target.value as ConstructionStage })}>
                       {STAGES.map((s) => (
                         <option key={s} value={s}>{stageLabel[s]}</option>
@@ -207,7 +207,7 @@ export function ProjectRulesStep(props: ProjectRulesStepProps) {
                     </select>
                   </label>
                   <label className="col-span-5 sm:col-span-3">
-                    <span className="text-[11px] text-[#5E666E] block mb-1">{t('Сдача', 'Handover')}</span>
+                    <span className="text-[11px] text-muted block mb-1">{t('Сдача', 'Handover')}</span>
                     <input className={field} placeholder="Q2 2027" value={p.handoverQuarter || ''} onChange={(e) => updatePhase(p.id, { handoverQuarter: e.target.value })} />
                   </label>
                   <button
@@ -217,7 +217,7 @@ export function ProjectRulesStep(props: ProjectRulesStepProps) {
                       props.onPhases(phases.filter((x) => x.id !== p.id));
                       props.onBuildings(buildings.map((b) => (b.phaseId === p.id ? { ...b, phaseId: undefined } : b)));
                     }}
-                    className="col-span-1 p-2 text-[#5E666E] hover:text-[#B42318] cursor-pointer justify-self-end"
+                    className="col-span-1 p-2 text-muted hover:text-[#B42318] cursor-pointer justify-self-end"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -230,20 +230,20 @@ export function ProjectRulesStep(props: ProjectRulesStepProps) {
           <section>
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-[#0F4C4C]" />
-                <h4 className="font-semibold text-sm text-[#14171A]">{t('Корпуса и квота иностранцев', 'Buildings and foreign quota')}</h4>
+                <Building2 className="w-4 h-4 text-brand" />
+                <h4 className="font-semibold text-sm text-ink">{t('Корпуса и квота иностранцев', 'Buildings and foreign quota')}</h4>
               </div>
               <button
                 type="button"
                 onClick={() => props.onBuildings([...buildings, { id: newId('b'), name: t(`Корпус ${buildings.length + 1}`, `Building ${buildings.length + 1}`) }])}
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#0F4C4C] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 {t('Добавить корпус', 'Add building')}
               </button>
             </div>
             {buildings.length === 0 && (
-              <p className="text-xs text-[#5E666E]">
+              <p className="text-xs text-muted">
                 {t('Добавьте корпуса, чтобы привязать к ним юниты и показать гостю, где доступна покупка в собственность.', 'Add buildings to attach units and show where freehold purchase is open to foreigners.')}
               </p>
             )}
@@ -253,14 +253,14 @@ export function ProjectRulesStep(props: ProjectRulesStepProps) {
                 const used = quota ? quotaUsedPct(quota) : 0;
                 const left = quota ? quotaRemainingSqm(quota) : 0;
                 return (
-                  <div key={b.id} className="border border-[#14171A]/[0.08] rounded-lg p-2.5 space-y-2">
+                  <div key={b.id} className="border border-line rounded-lg p-2.5 space-y-2">
                     <div className="grid grid-cols-12 gap-2 items-end">
                       <label className="col-span-12 sm:col-span-4">
-                        <span className="text-[11px] text-[#5E666E] block mb-1">{t('Название', 'Name')}</span>
+                        <span className="text-[11px] text-muted block mb-1">{t('Название', 'Name')}</span>
                         <input className={field} value={b.name} onChange={(e) => updateBuilding(b.id, { name: e.target.value })} />
                       </label>
                       <label className="col-span-6 sm:col-span-4">
-                        <span className="text-[11px] text-[#5E666E] block mb-1">{t('Фаза', 'Phase')}</span>
+                        <span className="text-[11px] text-muted block mb-1">{t('Фаза', 'Phase')}</span>
                         <select className={field} value={b.phaseId || ''} onChange={(e) => updateBuilding(b.id, { phaseId: e.target.value || undefined })}>
                           <option value="">{t('Без фазы', 'No phase')}</option>
                           {phases.map((p) => (
@@ -269,14 +269,14 @@ export function ProjectRulesStep(props: ProjectRulesStepProps) {
                         </select>
                       </label>
                       <label className="col-span-5 sm:col-span-3">
-                        <span className="text-[11px] text-[#5E666E] block mb-1">{t('Этажей', 'Floors')}</span>
+                        <span className="text-[11px] text-muted block mb-1">{t('Этажей', 'Floors')}</span>
                         <input type="number" min={1} className={field} value={b.floors ?? ''} onChange={(e) => updateBuilding(b.id, { floors: e.target.value ? Number(e.target.value) : undefined })} />
                       </label>
                       <button
                         type="button"
                         aria-label={t('Удалить корпус', 'Remove building')}
                         onClick={() => props.onBuildings(buildings.filter((x) => x.id !== b.id))}
-                        className="col-span-1 p-2 text-[#5E666E] hover:text-[#B42318] cursor-pointer justify-self-end"
+                        className="col-span-1 p-2 text-muted hover:text-[#B42318] cursor-pointer justify-self-end"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -284,7 +284,7 @@ export function ProjectRulesStep(props: ProjectRulesStepProps) {
                     {showQuota && (
                       <div className="grid grid-cols-2 gap-2">
                         <label>
-                          <span className="text-[11px] text-[#5E666E] block mb-1">{t('Площадь здания, м²', 'Building area, m²')}</span>
+                          <span className="text-[11px] text-muted block mb-1">{t('Площадь здания, м²', 'Building area, m²')}</span>
                           <input
                             type="number"
                             min={0}
@@ -297,7 +297,7 @@ export function ProjectRulesStep(props: ProjectRulesStepProps) {
                           />
                         </label>
                         <label>
-                          <span className="text-[11px] text-[#5E666E] block mb-1">{t('Уже у иностранцев, м²', 'Already foreign-owned, m²')}</span>
+                          <span className="text-[11px] text-muted block mb-1">{t('Уже у иностранцев, м²', 'Already foreign-owned, m²')}</span>
                           <input
                             type="number"
                             min={0}
@@ -309,10 +309,10 @@ export function ProjectRulesStep(props: ProjectRulesStepProps) {
                         </label>
                         {quota && (
                           <div className="col-span-2">
-                            <div className="h-1.5 rounded-full bg-[#14171A]/[0.08] overflow-hidden">
-                              <div className="h-full bg-[#0F4C4C]" style={{ width: `${Math.min(100, (used / 49) * 100)}%` }} />
+                            <div className="h-1.5 rounded-full bg-ink/[0.08] overflow-hidden">
+                              <div className="h-full bg-brand" style={{ width: `${Math.min(100, (used / 49) * 100)}%` }} />
                             </div>
-                            <p className="text-[11px] text-[#5E666E] mt-1">
+                            <p className="text-[11px] text-muted mt-1">
                               {left > 0
                                 ? t(`Иностранцам доступно ещё ${Math.floor(left)} м² в собственность (лимит 49%).`, `${Math.floor(left)} m² still open to foreign freehold (49% cap).`)
                                 : t('Квота выбрана: иностранцам доступна только аренда на 30 лет.', 'Quota is full: foreigners can only take a 30-year lease.')}

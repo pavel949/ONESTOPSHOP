@@ -249,21 +249,21 @@ export default function CanonicalCalendar({
     <div
       className={
         isLight
-          ? 'bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-2xl p-4 space-y-3.5 text-xs text-[#14171A]'
-          : 'bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-xl p-4 space-y-3.5 text-xs'
+          ? 'bg-mist border border-ink/[0.1] rounded-2xl p-4 space-y-3.5 text-xs text-ink'
+          : 'bg-mist border border-ink/[0.1] rounded-xl p-4 space-y-3.5 text-xs'
       }
     >
       {mode==='guest'&&!lockedNights&&<p role="status">{t('Свободные даты пока не подтверждены','Availability not yet confirmed')}</p>}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <CalendarIcon className={`w-4 h-4 ${isLight ? 'text-[#0F4C4C]' : 'text-[#0F4C4C]'}`} />
+          <CalendarIcon className={`w-4 h-4 ${isLight ? 'text-brand' : 'text-brand'}`} />
           <div>
-            <span className={`font-semibold block ${isLight ? 'text-[#14171A]' : 'text-[#14171A]'}`}>
+            <span className={`font-semibold block ${isLight ? 'text-ink' : 'text-ink'}`}>
               {mode === 'host'
                 ? t('Календарь цен и занятости', 'Canonical Platform Calendar')
                 : t('Календарь доступности и цен', 'Live Availability & Nightly Rates')}
             </span>
-            <span className={`text-[11px] ${isLight ? 'text-[#5E666E]' : 'text-[#5E666E]'}`}>
+            <span className={`text-[11px] ${isLight ? 'text-muted' : 'text-muted'}`}>
               {mode === 'host'
                 ? t(
                     'Выберите день или период, чтобы задать особую цену или закрыть даты. Брони гостей появляются здесь сами.',
@@ -284,8 +284,8 @@ export default function CanonicalCalendar({
               onChange={(e) => onChangeScopeUnitId(e.target.value)}
               className={
                 isLight
-                  ? 'px-2.5 py-1.5 bg-white border border-[#14171A]/[0.14] rounded-lg text-[11px] text-[#14171A]'
-                  : 'px-2.5 py-1.5 bg-white border border-[#14171A]/[0.12] rounded-lg text-[11px] text-[#14171A]'
+                  ? 'px-2.5 py-1.5 bg-white border border-ink/[0.14] rounded-lg text-[11px] text-ink'
+                  : 'px-2.5 py-1.5 bg-white border border-line rounded-lg text-[11px] text-ink'
               }
             >
               <option value="all">{t('Весь объект', 'All Units (Property-wide)')}</option>
@@ -300,8 +300,8 @@ export default function CanonicalCalendar({
           <div
             className={
               isLight
-                ? 'inline-flex items-center gap-1 bg-white border border-[#14171A]/[0.1] rounded-lg p-0.5'
-                : 'inline-flex items-center gap-1 bg-white border border-[#14171A]/[0.1] rounded-lg p-0.5'
+                ? 'inline-flex items-center gap-1 bg-white border border-ink/[0.1] rounded-lg p-0.5'
+                : 'inline-flex items-center gap-1 bg-white border border-ink/[0.1] rounded-lg p-0.5'
             }
           >
             <button
@@ -310,15 +310,15 @@ export default function CanonicalCalendar({
               aria-label={t('Предыдущий месяц', 'Previous month')}
               className={
                 isLight
-                  ? 'p-1.5 text-[#5E666E] hover:text-[#14171A] cursor-pointer'
-                  : 'p-1.5 text-[#5E666E] hover:text-[#14171A] cursor-pointer'
+                  ? 'p-1.5 text-muted hover:text-ink cursor-pointer'
+                  : 'p-1.5 text-muted hover:text-ink cursor-pointer'
               }
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
             <span
               className={`px-2 font-medium min-w-[118px] text-center ${
-                isLight ? 'text-[#14171A]' : 'text-[#14171A]'
+                isLight ? 'text-ink' : 'text-ink'
               }`}
             >
               {monthLabel}
@@ -329,8 +329,8 @@ export default function CanonicalCalendar({
               aria-label={t('Следующий месяц', 'Next month')}
               className={
                 isLight
-                  ? 'p-1.5 text-[#5E666E] hover:text-[#14171A] cursor-pointer'
-                  : 'p-1.5 text-[#5E666E] hover:text-[#14171A] cursor-pointer'
+                  ? 'p-1.5 text-muted hover:text-ink cursor-pointer'
+                  : 'p-1.5 text-muted hover:text-ink cursor-pointer'
               }
             >
               <ChevronRight className="w-3.5 h-3.5" />
@@ -340,13 +340,13 @@ export default function CanonicalCalendar({
       </div>
 
       {/* Legend */}
-      <div className={`flex flex-wrap items-center gap-3 text-[10px] ${isLight ? 'text-[#5E666E]' : 'text-[#5E666E]'}`}>
+      <div className={`flex flex-wrap items-center gap-3 text-[10px] ${isLight ? 'text-muted' : 'text-muted'}`}>
         <span className="inline-flex items-center gap-1">
           <span
             className={
               isLight
-                ? 'w-2.5 h-2.5 rounded-sm bg-white border border-[#14171A]/20'
-                : 'w-2.5 h-2.5 rounded-sm bg-white border border-[#14171A]/20'
+                ? 'w-2.5 h-2.5 rounded-sm bg-white border border-ink/20'
+                : 'w-2.5 h-2.5 rounded-sm bg-white border border-ink/20'
             }
           />
           {t('Свободно', 'Available')}
@@ -355,8 +355,8 @@ export default function CanonicalCalendar({
           <span
             className={
               isLight
-                ? 'w-2.5 h-2.5 rounded-sm bg-[#C89B3C]/20 border border-[#A57A22]'
-                : 'w-2.5 h-2.5 rounded-sm bg-[#0F4C4C]/25 border border-[#0F4C4C]'
+                ? 'w-2.5 h-2.5 rounded-sm bg-[#C89B3C]/20 border border-ochre'
+                : 'w-2.5 h-2.5 rounded-sm bg-brand/25 border border-brand'
             }
           />
           {t('Особая цена / выходные', 'Custom / Weekend')}
@@ -365,7 +365,7 @@ export default function CanonicalCalendar({
           <span
             className={
               isLight
-                ? 'w-2.5 h-2.5 rounded-sm bg-[#ECF7F2] border border-[#157F56]'
+                ? 'w-2.5 h-2.5 rounded-sm bg-[#ECF7F2] border border-confirmed'
                 : 'w-2.5 h-2.5 rounded-sm bg-emerald-500/25 border border-emerald-400'
             }
           />
@@ -386,7 +386,7 @@ export default function CanonicalCalendar({
       {/* Weekday Header */}
       <div
         className={`grid grid-cols-7 gap-1 text-center text-[10px] font-mono uppercase tracking-wider ${
-          isLight ? 'text-[#5E666E]' : 'text-[#5E666E]'
+          isLight ? 'text-muted' : 'text-muted'
         }`}
       >
         {weekdays.map((w) => (
@@ -423,34 +423,34 @@ export default function CanonicalCalendar({
           const isDisabledGuest = mode === 'guest' && (isPast || info.status !== 'available');
 
           let cellStyle = isLight
-            ? 'bg-white border-[#14171A]/[0.1] text-[#14171A] hover:border-[#0F4C4C]'
-            : 'bg-white border-[#14171A]/[0.08] text-[#14171A] hover:border-[#0F4C4C]/70';
+            ? 'bg-white border-ink/[0.1] text-ink hover:border-brand'
+            : 'bg-white border-line text-ink hover:border-brand/70';
           if (info.status === 'booked') {
             cellStyle = isLight
-              ? 'bg-[#ECF7F2] border-[#157F56]/35 text-[#157F56]'
-              : 'bg-emerald-500/15 border-emerald-500/40 text-[#157F56]';
+              ? 'bg-[#ECF7F2] border-confirmed/35 text-confirmed'
+              : 'bg-emerald-500/15 border-emerald-500/40 text-confirmed';
           } else if (info.status === 'blocked') {
             cellStyle = isLight
               ? 'bg-[#FDECEC] border-[#C53030]/30 text-[#C53030]/85 line-through'
               : 'bg-rose-500/12 border-rose-500/35 text-[#C53030]/80 line-through';
           } else if (info.source === 'override') {
             cellStyle = isLight
-              ? 'bg-[#C89B3C]/12 border-[#A57A22]/45 text-[#14171A]'
-              : 'bg-[#0F4C4C]/15 border-[#0F4C4C]/50 text-[#14171A]';
+              ? 'bg-[#C89B3C]/12 border-ochre/45 text-ink'
+              : 'bg-brand/15 border-brand/50 text-ink';
           } else if (info.source === 'weekend') {
             cellStyle = isLight
-              ? 'bg-[#FAF3E3] border-[#0F4C4C]/35 text-[#14171A]'
-              : 'bg-amber-500/10 border-amber-500/25 text-[#14171A]';
+              ? 'bg-[#FAF3E3] border-brand/35 text-ink'
+              : 'bg-amber-500/10 border-amber-500/25 text-ink';
           }
 
           if (isRangeEdge) {
             cellStyle = isLight
-              ? 'bg-[#0F4C4C] border-[#0F4C4C] text-white font-bold shadow-xs'
-              : 'bg-[#0F4C4C] border-[#14171A] text-white font-bold shadow';
+              ? 'bg-brand border-brand text-white font-bold shadow-xs'
+              : 'bg-brand border-ink text-white font-bold shadow';
           } else if (isSelectedRange) {
             cellStyle = isLight
-              ? 'bg-[#0F4C4C]/[0.12] border-[#0F4C4C]/50 text-[#14171A]'
-              : 'bg-[#0F4C4C]/25 border-[#0F4C4C] text-[#14171A]';
+              ? 'bg-brand/[0.12] border-brand/50 text-ink'
+              : 'bg-brand/25 border-brand text-ink';
           }
 
           return (
@@ -483,19 +483,19 @@ export default function CanonicalCalendar({
                       : 'text-white'
                     : info.status === 'booked'
                       ? isLight
-                        ? 'text-[#157F56] font-medium'
-                        : 'text-[#157F56]'
+                        ? 'text-confirmed font-medium'
+                        : 'text-confirmed'
                       : info.status === 'blocked'
                         ? isLight
                           ? 'text-[#C53030]'
                           : 'text-[#C53030]'
                         : info.source === 'override'
                           ? isLight
-                            ? 'text-[#A57A22] font-semibold'
-                            : 'text-[#0F4C4C] font-semibold'
+                            ? 'text-ochre font-semibold'
+                            : 'text-brand font-semibold'
                           : isLight
-                            ? 'text-[#5E666E]'
-                            : 'text-[#5E666E]'
+                            ? 'text-muted'
+                            : 'text-muted'
                 }`}
               >
                 {info.status === 'booked'
@@ -514,12 +514,12 @@ export default function CanonicalCalendar({
         <div
           className={
             isLight
-              ? 'p-3 rounded-xl bg-white border border-[#0F4C4C]/35 space-y-2.5'
-              : 'p-3 rounded-xl bg-white border border-[#0F4C4C]/40 space-y-2.5'
+              ? 'p-3 rounded-xl bg-white border border-brand/35 space-y-2.5'
+              : 'p-3 rounded-xl bg-white border border-brand/40 space-y-2.5'
           }
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className={`font-semibold font-mono ${isLight ? 'text-[#0F4C4C]' : 'text-[#0F4C4C]'}`}>
+            <span className={`font-semibold font-mono ${isLight ? 'text-brand' : 'text-brand'}`}>
               {t('Выбрано:', 'Selected:')} {rangeStart}
               {rangeEnd && rangeEnd !== rangeStart
                 ? ` → ${rangeEnd} (${diffDaysIso(rangeStart, rangeEnd) + 1} ${t('дн.', 'days')})`
@@ -532,7 +532,7 @@ export default function CanonicalCalendar({
                 setRangeEnd(null);
               }}
               className={`text-[11px] cursor-pointer ${
-                isLight ? 'text-[#5E666E] hover:text-[#14171A]' : 'text-[#5E666E] hover:text-[#14171A]'
+                isLight ? 'text-muted hover:text-ink' : 'text-muted hover:text-ink'
               }`}
             >
               {t('Снять выбор', 'Clear')}
@@ -543,7 +543,7 @@ export default function CanonicalCalendar({
             <div className="sm:col-span-4 relative">
               <DollarSign
                 className={`w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 ${
-                  isLight ? 'text-[#0F4C4C]' : 'text-[#0F4C4C]'
+                  isLight ? 'text-brand' : 'text-brand'
                 }`}
               />
               <input
@@ -554,8 +554,8 @@ export default function CanonicalCalendar({
                 placeholder={t('USD / ночь', 'USD / night')}
                 className={
                   isLight
-                    ? 'w-full pl-7 pr-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-lg font-mono text-[#14171A]'
-                    : 'w-full pl-7 pr-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg font-mono text-[#14171A]'
+                    ? 'w-full pl-7 pr-2.5 py-1.5 bg-mist border border-ink/[0.14] rounded-lg font-mono text-ink'
+                    : 'w-full pl-7 pr-2.5 py-1.5 bg-mist border border-line rounded-lg font-mono text-ink'
                 }
               />
             </div>
@@ -567,8 +567,8 @@ export default function CanonicalCalendar({
               placeholder={t('Подпись (Новый год, ремонт…)', 'Label (New Year, Owner stay...)')}
               className={
                 isLight
-                  ? 'sm:col-span-4 px-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-lg text-[#14171A]'
-                  : 'sm:col-span-4 px-2.5 py-1.5 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-lg text-[#14171A]'
+                  ? 'sm:col-span-4 px-2.5 py-1.5 bg-mist border border-ink/[0.14] rounded-lg text-ink'
+                  : 'sm:col-span-4 px-2.5 py-1.5 bg-mist border border-line rounded-lg text-ink'
               }
             />
             <div className="sm:col-span-4 flex items-center gap-1.5">
@@ -577,8 +577,8 @@ export default function CanonicalCalendar({
                 onClick={() => applyHostOverride('price')}
                 className={
                   isLight
-                    ? 'flex-1 px-2.5 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-lg inline-flex items-center justify-center gap-1 cursor-pointer'
-                    : 'flex-1 px-2.5 py-1.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white font-semibold rounded-lg inline-flex items-center justify-center gap-1 cursor-pointer'
+                    ? 'flex-1 px-2.5 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-lg inline-flex items-center justify-center gap-1 cursor-pointer'
+                    : 'flex-1 px-2.5 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-lg inline-flex items-center justify-center gap-1 cursor-pointer'
                 }
               >
                 <CheckCircle className="w-3 h-3" />
@@ -602,8 +602,8 @@ export default function CanonicalCalendar({
                 title={t('Сбросить на базовый тариф', 'Reset to default seasonal rate')}
                 className={
                   isLight
-                    ? 'p-1.5 bg-[#F2EFE9] hover:bg-[#E7E2D8] text-[#14171A] rounded-lg cursor-pointer'
-                    : 'p-1.5 bg-[#F2EFE9] hover:bg-[#E9E4DA] text-[#424950] rounded-lg cursor-pointer'
+                    ? 'p-1.5 bg-wash hover:bg-[#E7E2D8] text-ink rounded-lg cursor-pointer'
+                    : 'p-1.5 bg-wash hover:bg-[#E9E4DA] text-[#424950] rounded-lg cursor-pointer'
                 }
               >
                 <Unlock className="w-3.5 h-3.5" />
@@ -615,8 +615,8 @@ export default function CanonicalCalendar({
 
       {/* HOST ACTIVE OVERRIDES LIST */}
       {mode === 'host' && overridesList.length > 0 && onChangeOverrides && (
-        <div className={`pt-2 border-t space-y-1.5 ${isLight ? 'border-[#14171A]/[0.08]' : 'border-[#14171A]/[0.06]'}`}>
-          <span className={`text-[11px] font-medium block ${isLight ? 'text-[#5E666E]' : 'text-[#5E666E]'}`}>
+        <div className={`pt-2 border-t space-y-1.5 ${isLight ? 'border-line' : 'border-ink/[0.06]'}`}>
+          <span className={`text-[11px] font-medium block ${isLight ? 'text-muted' : 'text-muted'}`}>
             {t('Активные правила и блокировки календаря', 'Active Calendar Rules & Blocks')} ({overridesList.length})
           </span>
           <div className="max-h-32 overflow-y-auto space-y-1">
@@ -625,12 +625,12 @@ export default function CanonicalCalendar({
                 key={ov.id}
                 className={
                   isLight
-                    ? 'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-[#14171A]/[0.08] text-[11px]'
-                    : 'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-[#14171A]/[0.06] text-[11px]'
+                    ? 'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-line text-[11px]'
+                    : 'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-ink/[0.06] text-[11px]'
                 }
               >
                 <div className="flex flex-wrap items-center gap-2 min-w-0">
-                  <span className={`font-mono ${isLight ? 'text-[#14171A]' : 'text-[#14171A]'}`}>
+                  <span className={`font-mono ${isLight ? 'text-ink' : 'text-ink'}`}>
                     {ov.startDate} → {ov.endDate}
                   </span>
                   {ov.blocked ? (
@@ -638,17 +638,17 @@ export default function CanonicalCalendar({
                       {t('Закрыто', 'Blocked')}
                     </span>
                   ) : (
-                    <span className={`font-mono font-semibold ${isLight ? 'text-[#A57A22]' : 'text-[#0F4C4C]'}`}>
+                    <span className={`font-mono font-semibold ${isLight ? 'text-ochre' : 'text-brand'}`}>
                       ${ov.nightlyRate}/nt
                     </span>
                   )}
                   {ov.label && (
-                    <span className={`truncate ${isLight ? 'text-[#5E666E]' : 'text-[#5E666E]'}`}>
+                    <span className={`truncate ${isLight ? 'text-muted' : 'text-muted'}`}>
                       · {ov.label}
                     </span>
                   )}
                   {ov.unitId && (
-                    <span className={`text-[10px] font-mono ${isLight ? 'text-[#0F4C4C]' : 'text-[#1D5FA8]'}`}>
+                    <span className={`text-[10px] font-mono ${isLight ? 'text-brand' : 'text-[#1D5FA8]'}`}>
                       [{unitOptions?.find((u) => u.id === ov.unitId)?.label || ov.unitId}]
                     </span>
                   )}

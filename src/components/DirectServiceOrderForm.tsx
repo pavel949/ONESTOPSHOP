@@ -132,7 +132,7 @@ export function DirectServiceOrderForm({ destinationId, kind='service', selectio
         event.preventDefault();
         if (!lock.current) onClose();
       }}
-      className="m-auto w-[min(28rem,calc(100vw-2rem))] max-h-[90dvh] overflow-y-auto rounded-2xl p-5 text-sm text-[#14171A] shadow-2xl backdrop:bg-black/50"
+      className="m-auto w-[min(28rem,calc(100vw-2rem))] order-sheet max-h-[90dvh] overflow-y-auto rounded-2xl p-5 text-sm text-ink shadow-2xl backdrop:bg-black/50"
     >
       <header className="flex items-center justify-between gap-2">
         <h2 id="direct-service-title" className="font-semibold text-base">
@@ -142,7 +142,7 @@ export function DirectServiceOrderForm({ destinationId, kind='service', selectio
           <X size={18} />
         </button>
       </header>
-      <div className="my-3 rounded-xl bg-[#FAF8F4] p-3 break-words">
+      <div className="my-3 rounded-xl bg-mist p-3 break-words">
         <h3>{title}</h3>
         <p>
           {unitPrice.toFixed(2)} USD {unit}
@@ -234,7 +234,7 @@ export function DirectServiceOrderForm({ destinationId, kind='service', selectio
             <button
               type="submit"
               disabled={closed || busy || !date || !valid}
-              className="w-full rounded-xl bg-[#0F4C4C] p-3 font-semibold text-white disabled:opacity-60"
+              className="w-full rounded-xl bg-brand p-3 font-semibold text-white disabled:opacity-60"
             >
               {busy ? t('Отправляем…', 'Submitting…') : t('Отправить заявку', 'Submit request')}
             </button>
@@ -244,7 +244,7 @@ export function DirectServiceOrderForm({ destinationId, kind='service', selectio
       {(order || error) && onGoToMyHub && (
         <button
           type="button"
-          className="mt-3 w-full rounded-xl border border-[#0F4C4C] p-3 font-semibold text-[#0F4C4C]"
+          className="mt-3 w-full rounded-xl border border-brand p-3 font-semibold text-brand"
           onClick={() => {
             onClose();
             onGoToMyHub();

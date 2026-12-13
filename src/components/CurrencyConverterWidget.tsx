@@ -40,8 +40,8 @@ export const CurrencyConverterWidget: React.FC<CurrencyConverterWidgetProps> = (
         <div
           className={`inline-flex items-center rounded-lg border ${
             isDark
-              ? 'bg-[#FAF8F4] border-[#14171A]/[0.1]'
-              : 'bg-[#F2EFE9] border-[#14171A]/[0.08]'
+              ? 'bg-mist border-ink/[0.1]'
+              : 'bg-wash border-line'
           } ${compact ? 'p-0.5' : 'p-1'}`}
           role="group"
           aria-label={t('Валюта расчёта', 'Display currency')}
@@ -59,11 +59,11 @@ export const CurrencyConverterWidget: React.FC<CurrencyConverterWidgetProps> = (
                 } font-mono font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                   active
                     ? isDark
-                      ? 'bg-[#0F4C4C] text-white'
-                      : 'bg-[#0F4C4C] text-white shadow-xs'
+                      ? 'bg-brand text-white'
+                      : 'bg-brand text-white shadow-xs'
                     : isDark
-                      ? 'text-[#5E666E] hover:text-[#14171A]'
-                      : 'text-[#5E666E] hover:text-[#14171A]'
+                      ? 'text-muted hover:text-ink'
+                      : 'text-muted hover:text-ink'
                 }`}
               >
                 {meta.symbol} {meta.code}
@@ -75,7 +75,7 @@ export const CurrencyConverterWidget: React.FC<CurrencyConverterWidgetProps> = (
         {showRateHint && currency !== 'USD' && ratesPerUsd[currency] && (
           <span
             className={`text-[11px] font-mono tabular-nums whitespace-nowrap ${
-              isDark ? 'text-[#5E666E]' : 'text-[#5E666E]'
+              isDark ? 'text-muted' : 'text-muted'
             }`}
           >
             1 USD ≈ {ratesPerUsd[currency]} {currency}
@@ -87,8 +87,8 @@ export const CurrencyConverterWidget: React.FC<CurrencyConverterWidgetProps> = (
         <div
           className={`grid grid-cols-2 sm:grid-cols-4 gap-1.5 rounded-lg p-2 border ${
             isDark
-              ? 'bg-[#FAF8F4]/80 border-[#14171A]/[0.06]'
-              : 'bg-[#FAF8F4] border-[#14171A]/[0.08]'
+              ? 'bg-mist/80 border-ink/[0.06]'
+              : 'bg-mist border-line'
           }`}
         >
           {getAllConversions(usdReferenceAmount).map((item) => {
@@ -101,16 +101,16 @@ export const CurrencyConverterWidget: React.FC<CurrencyConverterWidgetProps> = (
                 className={`text-left px-2 py-1 rounded-md transition-colors cursor-pointer border ${
                   isCurrent
                     ? isDark
-                      ? 'bg-[#0F4C4C]/15 border-[#0F4C4C]/40'
-                      : 'bg-[#0F4C4C]/[0.08] border-[#0F4C4C]/30'
+                      ? 'bg-brand/15 border-brand/40'
+                      : 'bg-brand/[0.08] border-brand/30'
                     : isDark
-                      ? 'hover:bg-[#14171A]/[0.04] border-transparent'
+                      ? 'hover:bg-ink/[0.04] border-transparent'
                       : 'hover:bg-white border-transparent'
                 }`}
               >
                 <div
                   className={`text-[10px] font-mono uppercase tracking-wider ${
-                    isDark ? 'text-[#5E666E]' : 'text-[#5E666E]'
+                    isDark ? 'text-muted' : 'text-muted'
                   }`}
                 >
                   {item.code}
@@ -119,11 +119,11 @@ export const CurrencyConverterWidget: React.FC<CurrencyConverterWidgetProps> = (
                   className={`text-xs font-mono font-semibold tabular-nums ${
                     isCurrent
                       ? isDark
-                        ? 'text-[#0F4C4C]'
-                        : 'text-[#0F4C4C]'
+                        ? 'text-brand'
+                        : 'text-brand'
                       : isDark
-                        ? 'text-[#14171A]'
-                        : 'text-[#14171A]'
+                        ? 'text-ink'
+                        : 'text-ink'
                   }`}
                 >
                   {item.formatted}
@@ -135,7 +135,7 @@ export const CurrencyConverterWidget: React.FC<CurrencyConverterWidgetProps> = (
       )}
 
       {showRateHint && typeof usdReferenceAmount === 'number' && currency !== 'USD' && (
-        <div className={`text-[11px] ${isDark ? 'text-[#5E666E]' : 'text-[#5E666E]'}`}>
+        <div className={`text-[11px] ${isDark ? 'text-muted' : 'text-muted'}`}>
           {t(
             `Ориентировочно, по курсу платформы · ${formatPrice(usdReferenceAmount, 'USD')}`,
             `Indicative canonical FX · settlement baseline ${formatPrice(usdReferenceAmount, 'USD')}`
@@ -166,7 +166,7 @@ export const InstantPriceConverter: React.FC<InstantPriceConverterProps> = ({
   prefix = '',
   secondaryUsdAmount,
   secondarySuffix = '',
-  priceClassName = 'text-base font-mono font-bold text-[#14171A] tabular-nums',
+  priceClassName = 'text-base font-mono font-bold text-ink tabular-nums',
   align = 'left',
   compact = false,
   tone = 'light',
@@ -217,7 +217,7 @@ export const InstantPriceConverter: React.FC<InstantPriceConverterProps> = ({
         {suffix && (
           <span
             className={`text-xs font-sans font-normal ${
-              isDark ? 'text-[#5E666E]' : 'text-[#5E666E]'
+              isDark ? 'text-muted' : 'text-muted'
             }`}
           >
             {suffix}
@@ -234,8 +234,8 @@ export const InstantPriceConverter: React.FC<InstantPriceConverterProps> = ({
             compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-1.5 py-0.5 text-[11px]'
           } font-mono font-semibold rounded border transition-colors cursor-pointer ${
             isDark
-              ? 'text-[#0F4C4C] bg-[#FAF8F4] border-[#14171A]/[0.12] hover:border-[#0F4C4C]/60'
-              : 'text-[#0F4C4C] bg-[#F2EFE9] border-[#14171A]/[0.08] hover:border-[#0F4C4C]/40'
+              ? 'text-brand bg-mist border-line hover:border-brand/60'
+              : 'text-brand bg-wash border-line hover:border-brand/40'
           }`}
         >
           <ArrowLeftRight className="w-2.5 h-2.5" strokeWidth={1.75} />
@@ -250,7 +250,7 @@ export const InstantPriceConverter: React.FC<InstantPriceConverterProps> = ({
       {typeof secondaryUsdAmount === 'number' && secondaryUsdAmount > 0 && (
         <div
           className={`text-[11px] font-mono tabular-nums ${
-            isDark ? 'text-[#5E666E]' : 'text-[#5E666E]'
+            isDark ? 'text-muted' : 'text-muted'
           }`}
         >
           {formatPrice(secondaryUsdAmount, currency)}
@@ -262,25 +262,25 @@ export const InstantPriceConverter: React.FC<InstantPriceConverterProps> = ({
         <div
           className={`absolute bottom-full mb-2 z-50 w-56 rounded-xl shadow-xl p-2.5 border ${
             isDark
-              ? 'bg-white border-[#14171A]/[0.16]'
-              : 'bg-white border-[#14171A]/[0.12]'
+              ? 'bg-white border-ink/[0.16]'
+              : 'bg-white border-line'
           } ${align === 'right' ? 'right-0' : 'left-0'}`}
           onClick={(e) => e.stopPropagation()}
         >
           <div
             className={`flex items-center justify-between pb-1.5 mb-1.5 border-b ${
-              isDark ? 'border-[#14171A]/[0.08]' : 'border-[#14171A]/[0.08]'
+              isDark ? 'border-line' : 'border-line'
             }`}
           >
             <span
               className={`text-[10px] font-mono uppercase tracking-wider ${
-                isDark ? 'text-[#5E666E]' : 'text-[#5E666E]'
+                isDark ? 'text-muted' : 'text-muted'
               }`}
             >
               {t('Конвертер', 'Instant converter')}
             </span>
             <span
-              className={`text-[10px] font-mono ${isDark ? 'text-[#5E666E]' : 'text-[#5E666E]'}`}
+              className={`text-[10px] font-mono ${isDark ? 'text-muted' : 'text-muted'}`}
             >
               {codeStrip}
             </span>
@@ -301,24 +301,24 @@ export const InstantPriceConverter: React.FC<InstantPriceConverterProps> = ({
                   className={`w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-left transition-colors cursor-pointer border ${
                     isSelected
                       ? isDark
-                        ? 'bg-[#0F4C4C]/15 text-[#14171A] border-[#0F4C4C]/40'
-                        : 'bg-[#0F4C4C]/[0.08] text-[#14171A] border-[#0F4C4C]/30'
+                        ? 'bg-brand/15 text-ink border-brand/40'
+                        : 'bg-brand/[0.08] text-ink border-brand/30'
                       : isDark
-                        ? 'text-[#424950] hover:bg-[#14171A]/[0.05] border-transparent'
-                        : 'text-[#14171A] hover:bg-[#FAF8F4] border-transparent'
+                        ? 'text-[#424950] hover:bg-ink/[0.05] border-transparent'
+                        : 'text-ink hover:bg-mist border-transparent'
                   }`}
                 >
                   <div className="flex items-center gap-1.5">
                     <span
                       className={`text-xs font-mono font-bold w-8 ${
-                        isDark ? 'text-[#0F4C4C]' : 'text-[#0F4C4C]'
+                        isDark ? 'text-brand' : 'text-brand'
                       }`}
                     >
                       {item.code}
                     </span>
                     <span
                       className={`text-[10px] truncate max-w-[68px] ${
-                        isDark ? 'text-[#5E666E]' : 'text-[#5E666E]'
+                        isDark ? 'text-muted' : 'text-muted'
                       }`}
                     >
                       {meta
@@ -329,14 +329,14 @@ export const InstantPriceConverter: React.FC<InstantPriceConverterProps> = ({
                   <div className="flex items-center gap-1.5">
                     <span
                       className={`text-xs font-mono font-semibold tabular-nums ${
-                        isDark ? 'text-[#14171A]' : 'text-[#14171A]'
+                        isDark ? 'text-ink' : 'text-ink'
                       }`}
                     >
                       {item.formatted}
                     </span>
                     {isSelected && (
                       <Check
-                        className={`w-3 h-3 ${isDark ? 'text-[#0F4C4C]' : 'text-[#0F4C4C]'}`}
+                        className={`w-3 h-3 ${isDark ? 'text-brand' : 'text-brand'}`}
                         strokeWidth={2}
                       />
                     )}
@@ -363,7 +363,7 @@ export const HeaderCurrencySelect: React.FC<{destination?: DestinationConfig}> =
       <select
         value={currency}
         onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-        className="h-9 pl-3 pr-7 bg-white border border-[#14171A]/[0.12] hover:border-[#0F4C4C]/40 rounded-full text-xs font-mono font-semibold text-[#14171A] appearance-none cursor-pointer outline-none"
+        className="h-9 pl-3 pr-7 bg-white border border-line hover:border-brand/40 rounded-full text-xs font-mono font-semibold text-ink appearance-none cursor-pointer outline-none"
       >
         {regionalCurrencies(availableCurrencies, destination).map((c) => (
           <option key={c.code} value={c.code}>
@@ -371,7 +371,7 @@ export const HeaderCurrencySelect: React.FC<{destination?: DestinationConfig}> =
           </option>
         ))}
       </select>
-      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-[#5E666E]" />
+      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-muted" />
     </label>
   );
 };

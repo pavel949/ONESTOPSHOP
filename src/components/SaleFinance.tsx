@@ -13,7 +13,7 @@ const endpoint = '/api/admin/sale-finance';
 const field =
   'block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm';
 const button =
-  'rounded-lg bg-[#0F4C4C] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50';
+  'rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white disabled:opacity-50';
 const usd = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD',

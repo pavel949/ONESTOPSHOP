@@ -19,7 +19,7 @@ import {
 import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
 
-const inputCls = 'w-full rounded-lg border border-[#14171A]/[0.15] bg-white px-3 py-2 text-sm text-[#14171A]';
+const inputCls = 'w-full rounded-lg border border-ink/[0.15] bg-white px-3 py-2 text-sm text-ink';
 const PAGE = 30;
 
 type Row = { unit: PhysicalUnit; badge?: string };
@@ -315,18 +315,18 @@ export default function ProjectListingsPanel({
   if (!loadFailed && rows.length === 0 && !isAuthenticated && pending.length === 0) return null;
 
   return (
-    <section className="space-y-4 pt-6 border-t border-[#14171A]/[0.08]" id="project-listings">
+    <section className="space-y-4 pt-6 border-t border-line" id="project-listings">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Home className="w-5 h-5" />
-          <h2 className="text-section text-[#14171A]">{t('Квартиры в этом комплексе', 'Apartments in this complex')}</h2>
+          <h2 className="text-section text-ink">{t('Квартиры в этом комплексе', 'Apartments in this complex')}</h2>
         </div>
         {(!isOperator || (editing && showForm)) && (
           <button
             type="button"
             disabled={busy}
             onClick={() => !isAuthenticated ? onRequireAuth?.() : showForm ? setShowForm(false) : openEditor()}
-            className="px-4 py-2 rounded-lg text-sm bg-[#14171A] text-white cursor-pointer"
+            className="px-4 py-2 rounded-lg text-sm bg-ink text-white cursor-pointer"
           >
             {showForm ? t('Закрыть форму', 'Close form') : t('Разместить мою квартиру', 'List my apartment')}
           </button>
@@ -339,7 +339,7 @@ export default function ProjectListingsPanel({
       </div>}
       {notice && <p role="alert" className="text-sm text-red-800">{notice}</p>}
       {showForm && isAuthenticated && (!isOperator || editing) && (
-        <div ref={editor} tabIndex={-1} className="rounded-2xl border border-[#14171A]/[0.1] bg-white p-4 space-y-3">
+        <div ref={editor} tabIndex={-1} className="rounded-2xl border border-ink/[0.1] bg-white p-4 space-y-3">
           {editing && <p className="text-sm">{t('После сохранения объявление снова пройдёт проверку.', 'Editing this listing. Saving returns it to review.')}</p>}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {field(t('Номер квартиры', 'Unit number'), 'unitCode', { readOnly: !!editing })}
@@ -393,20 +393,20 @@ export default function ProjectListingsPanel({
           {editing && Number(f.salePrice) > 0 && !tenureOptions.includes(f.tenure) &&
             <p role="alert" className="text-xs text-red-800">{errorText.tenure_not_allowed}</p>}
           {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
-          <p className="text-[11px] text-[#5E666E]">
+          <p className="text-[11px] text-muted">
             {t(
               'Объявление появится в каталоге, если его одобрит управляющий проектом или администратор.',
               'The apartment goes live after the developer or an admin approves it.'
             )}
           </p>
-          <button type="button" disabled={busy} onClick={submit} className="px-4 py-2 rounded-lg text-sm bg-[#14171A] text-white disabled:opacity-40 cursor-pointer">
+          <button type="button" disabled={busy} onClick={submit} className="px-4 py-2 rounded-lg text-sm bg-ink text-white disabled:opacity-40 cursor-pointer">
             {busy ? '…' : t('Отправить на проверку', 'Submit for review')}
           </button>
         </div>
       )}
 
       {myListings.length > 0 && (
-        <div className="rounded-2xl border border-[#14171A]/[0.1] bg-white p-4 space-y-2">
+        <div className="rounded-2xl border border-ink/[0.1] bg-white p-4 space-y-2">
           <div className="text-sm font-semibold">{t('Мои объявления в этом комплексе', 'My apartments here')}</div>
           {myListings.map((l) => (
             <div key={l.id} className="space-y-2 text-xs">
@@ -478,9 +478,9 @@ export default function ProjectListingsPanel({
       )}
 
       {rows.length > 0 && (
-        <div className="rounded-2xl border border-[#14171A]/[0.1] bg-white overflow-x-auto">
+        <div className="rounded-2xl border border-ink/[0.1] bg-white overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="text-left text-[#5E666E]">
+            <thead className="text-left text-muted">
               <tr>
                 <th className="p-2">{t('Номер', 'Unit')}</th>
                 <th className="p-2">{t('Корпус', 'Building')}</th>
@@ -492,8 +492,8 @@ export default function ProjectListingsPanel({
             </thead>
             <tbody>
               {rows.slice(0, shown).map(({ unit, badge }) => (
-                <tr key={`${badge ?? 'p'}-${unit.id}`} className="border-t border-[#14171A]/[0.06]">
-                  <td className="p-2 font-medium">{unit.unitCode}{badge ? <span className="ml-2 text-[10px] text-[#5E666E]">{badge}</span> : null}</td>
+                <tr key={`${badge ?? 'p'}-${unit.id}`} className="border-t border-ink/[0.06]">
+                  <td className="p-2 font-medium">{unit.unitCode}{badge ? <span className="ml-2 text-[10px] text-muted">{badge}</span> : null}</td>
                   <td className="p-2">{buildings.find((b) => b.id === unit.buildingId)?.name ?? '—'}</td>
                   <td className="p-2">{unit.floor ?? '—'}</td>
                   <td className="p-2">{unit.bedrooms ?? '—'}</td>

@@ -79,10 +79,10 @@ export default function SettlementBanner({ onOpenHub }: { onOpenHub: () => void 
   const cash = quote?.paymentMethod === 'manager_invoice' && rails.managerInvoice;
   const copy: Record<string, { icon: React.ReactNode; title: string; body: string; tone: string }> = {
     escrow: {
-      icon: <CheckCircle2 className="w-5 h-5 text-[#157F56]" />,
+      icon: <CheckCircle2 className="w-5 h-5 text-confirmed" />,
       title: t('Оплата получена', 'Payment received'),
       body: t('Проверьте статус брони в кабинете.', 'Check booking status in your account.'),
-      tone: 'border-[#157F56]/25 bg-[#ECF7F2]',
+      tone: 'border-confirmed/25 bg-[#ECF7F2]',
     },
     pending: {
       icon: <Clock className="w-5 h-5" />,
@@ -91,10 +91,10 @@ export default function SettlementBanner({ onOpenHub }: { onOpenHub: () => void 
       tone: 'border-amber-300 bg-amber-50',
     },
     awaiting_payment: {
-      icon: <CreditCard className="w-5 h-5 text-[#0F4C4C]" />,
+      icon: <CreditCard className="w-5 h-5 text-brand" />,
       title: t('Ожидается оплата', 'Payment pending'),
       body: rails.card ? t('Оплата картой на странице Stripe.', 'Card payment via Stripe.') : t('Проверьте счёт в кабинете.', 'Check the invoice in your account.'),
-      tone: 'border-[#0F4C4C]/20 bg-white',
+      tone: 'border-brand/20 bg-white',
     },
     awaiting_transfer: {
       icon: <Clock className="w-5 h-5 text-[#B7791F]" />,
@@ -124,10 +124,10 @@ export default function SettlementBanner({ onOpenHub }: { onOpenHub: () => void 
       <div className={`rounded-2xl border shadow-[0_12px_36px_rgba(20,23,26,0.12)] p-4 flex gap-3 items-start ${view.tone}`}>
         <div className="mt-0.5 shrink-0">{view.icon}</div>
         <div className="flex-1 min-w-0 space-y-1">
-          <p className="text-subhead text-[#14171A]">{view.title}</p>
-          <p className="text-sm text-[#5E666E]">{view.body}</p>
+          <p className="text-subhead text-ink">{view.title}</p>
+          <p className="text-sm text-muted">{view.body}</p>
           {state === 'awaiting_transfer' && (
-            <div className="break-all text-sm text-[#14171A]">
+            <div className="break-all text-sm text-ink">
               {quote && <strong>{quote.netAmountUsd} USD</strong>}
               <p>{t('Код счёта', 'Reference')} <code className="select-all">{current.sessionId}</code></p>
               {wire && bank && !rails.demo && (
@@ -156,7 +156,7 @@ export default function SettlementBanner({ onOpenHub }: { onOpenHub: () => void 
                     setBusy(false);
                   }
                 }}
-                className="px-4 py-2 rounded-[10px] bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white text-sm font-semibold disabled:opacity-60"
+                className="px-4 py-2 rounded-[10px] bg-brand hover:bg-brand-hover text-white text-sm font-semibold disabled:opacity-60"
               >
                 {busy ? t('Открываем…', 'Opening…') : t('Оплатить', 'Pay now')}
               </button>
@@ -167,13 +167,13 @@ export default function SettlementBanner({ onOpenHub }: { onOpenHub: () => void 
                 setCurrent(null);
                 onOpenHub();
               }}
-              className="px-4 py-2 rounded-[10px] border border-[#14171A]/[0.12] bg-white text-sm font-semibold text-[#14171A] hover:border-[#0F4C4C]/40"
+              className="px-4 py-2 rounded-[10px] border border-line bg-white text-sm font-semibold text-ink hover:border-brand/40"
             >
               {t('Мои бронирования', 'My bookings')}
             </button>
           </div>
         </div>
-        <button type="button" aria-label={t('Закрыть', 'Close')} onClick={() => setCurrent(null)} className="p-1 text-[#8A929A] hover:text-[#14171A]">
+        <button type="button" aria-label={t('Закрыть', 'Close')} onClick={() => setCurrent(null)} className="p-1 text-[#8A929A] hover:text-ink">
           <X className="w-4 h-4" />
         </button>
       </div>

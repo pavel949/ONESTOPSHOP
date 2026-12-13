@@ -283,7 +283,7 @@ export default function FirstScreenConcierge({
                       className={`min-h-11 px-2 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                         selected
                           ? 'bg-[#075E59] text-white'
-                          : 'text-[#5E666E] hover:text-[#14171A] hover:bg-[#FAF8F4]'
+                          : 'text-muted hover:text-ink hover:bg-mist'
                       }`}
                     >
                       {tab.label}
@@ -307,15 +307,15 @@ export default function FirstScreenConcierge({
                 className={'min-h-11 px-4 rounded-xl text-sm font-medium '+(marketMode===mode?'bg-teal-100 text-teal-950':'text-stone-600')}
                 onClick={()=>setMarketMode(mode)}>{mode==='rent'?t('Арендовать','Rent'):t('Купить','Buy')}</button>)}
             </div>}
-            <div className="intro-fields grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-2 items-center pt-1 border-t border-[#14171A]/[0.06]">
+            <div className="intro-fields grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-2 items-center pt-1 border-t border-ink/[0.06]">
               {/* 1. Destination + Google Places Autocomplete */}
-              <div className={`${querySpan} flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[#FAF8F4] transition-colors`}>
+              <div className={`${querySpan} flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-mist transition-colors`}>
                 <MapPin className="w-4 h-4 text-[#075E59] shrink-0" strokeWidth={1.75} />
                 <div className="intro-query min-w-0 flex-1">
                   <div className="flex items-center gap-2 mb-0.5">
                     <label
                       htmlFor="hero-search-query"
-                      className="text-[11px] font-semibold text-[#5E666E] block"
+                      className="text-[11px] font-semibold text-muted block"
                     >
                       {copy.label}
                     </label>
@@ -324,7 +324,7 @@ export default function FirstScreenConcierge({
                         aria-label={t('Выбрать направление', 'Choose destination')}
                         value={destId}
                         onChange={(e) => onDestinationSelect(e.target.value)}
-                        className="text-[11px] font-semibold text-[#075E59] bg-[#F2EFE9] rounded px-1.5 py-0.5 cursor-pointer focus-visible:ring-2 focus-visible:ring-[#075E59]"
+                        className="text-[11px] font-semibold text-[#075E59] bg-wash rounded px-1.5 py-0.5 cursor-pointer focus-visible:ring-2 focus-visible:ring-[#075E59]"
                       >
                         {destinations.map((d) => (
                           <option key={d.id} value={d.id}>
@@ -349,7 +349,7 @@ export default function FirstScreenConcierge({
                     leadingIcon="none"
                     tone="light"
                     placeholder={marketMode==='all'?t('Что вы ищете?', 'What are you looking for?'):copy.placeholder}
-                    inputClassName="w-full bg-transparent text-sm font-medium text-[#14171A] placeholder:text-[#596966] focus-visible:ring-2 focus-visible:ring-[#075E59] focus-visible:ring-2 focus-visible:ring-[#075E59] rounded pr-7"
+                    inputClassName="w-full bg-transparent text-sm font-medium text-ink placeholder:text-[#596966] focus-visible:ring-2 focus-visible:ring-[#075E59] focus-visible:ring-2 focus-visible:ring-[#075E59] rounded pr-7"
                   />
                 </div>
               </div>
@@ -361,10 +361,10 @@ export default function FirstScreenConcierge({
                   t('Даты','Dates')+' · '+checkInDate.slice(5).split('-').reverse().join('.')+' – '+checkOutDate.slice(5).split('-').reverse().join('.')+' · '+t('Гостей','Guests')+' '+guests}
               </button>}
               {ui.dates && (
-              <div className="intro-extra xl:col-span-3 flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[#FAF8F4] transition-colors xl:border-l xl:border-[#14171A]/[0.08]">
+              <div className="intro-extra xl:col-span-3 flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-mist transition-colors xl:border-l xl:border-line">
                 <Calendar className="w-4 h-4 text-[#075E59] shrink-0" strokeWidth={1.75} />
                 <div className="min-w-0 flex-1">
-                  <span className="text-[11px] font-semibold text-[#5E666E] block">
+                  <span className="text-[11px] font-semibold text-muted block">
                     {t('Заезд и выезд', 'Dates')}
                   </span>
                   <div className="flex items-center gap-1 mt-0.5">
@@ -381,7 +381,7 @@ export default function FirstScreenConcierge({
                           setCheckOutDate(nextDay(next, 5));
                         }
                       }}
-                      className="w-full min-w-0 bg-transparent text-xs font-mono font-medium text-[#14171A] focus-visible:ring-2 focus-visible:ring-[#075E59]"
+                      className="w-full min-w-0 bg-transparent text-xs font-mono font-medium text-ink focus-visible:ring-2 focus-visible:ring-[#075E59]"
                     />
                     <span className="text-[#596966] text-xs">–</span>
                     <input
@@ -391,7 +391,7 @@ export default function FirstScreenConcierge({
                       required
                       min={nextDay(checkInDate)}
                       onChange={(e) => setCheckOutDate(e.target.value)}
-                      className="w-full min-w-0 bg-transparent text-xs font-mono font-medium text-[#14171A] focus-visible:ring-2 focus-visible:ring-[#075E59]"
+                      className="w-full min-w-0 bg-transparent text-xs font-mono font-medium text-ink focus-visible:ring-2 focus-visible:ring-[#075E59]"
                     />
                   </div>
                 </div>
@@ -399,10 +399,10 @@ export default function FirstScreenConcierge({
               )}
 
               {ui.date && (
-                <div className="intro-extra xl:col-span-3 flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[#FAF8F4] transition-colors xl:border-l xl:border-[#14171A]/[0.08]">
+                <div className="intro-extra xl:col-span-3 flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-mist transition-colors xl:border-l xl:border-line">
                   <Calendar className="w-4 h-4 text-[#075E59] shrink-0" strokeWidth={1.75} />
                   <div className="min-w-0 flex-1">
-                    <label htmlFor="hero-exp-date" className="text-[11px] font-semibold text-[#5E666E] block">
+                    <label htmlFor="hero-exp-date" className="text-[11px] font-semibold text-muted block">
                       {t('Желаемая дата', 'Preferred date')}
                     </label>
                     <input
@@ -416,19 +416,19 @@ export default function FirstScreenConcierge({
                         setCheckInDate(next);
                         if (next && checkOutDate <= next) setCheckOutDate(nextDay(next, 5));
                       }}
-                      className="w-full min-w-0 bg-transparent text-xs font-mono font-medium text-[#14171A] focus-visible:ring-2 focus-visible:ring-[#075E59] mt-0.5"
+                      className="w-full min-w-0 bg-transparent text-xs font-mono font-medium text-ink focus-visible:ring-2 focus-visible:ring-[#075E59] mt-0.5"
                     />
                   </div>
                 </div>
               )}
 
               {ui.guests && (
-              <div className="intro-extra xl:col-span-2 flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[#FAF8F4] transition-colors xl:border-l xl:border-[#14171A]/[0.08]">
+              <div className="intro-extra xl:col-span-2 flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-mist transition-colors xl:border-l xl:border-line">
                 <Users className="w-4 h-4 text-[#075E59] shrink-0" strokeWidth={1.75} />
                 <div className="min-w-0 flex-1">
                   <label
                     htmlFor="hero-guests"
-                    className="text-[11px] font-semibold text-[#5E666E] block"
+                    className="text-[11px] font-semibold text-muted block"
                   >
                     {t('Гости', 'Guests')}
                   </label>
@@ -436,7 +436,7 @@ export default function FirstScreenConcierge({
                     id="hero-guests"
                     value={guests}
                     onChange={(e) => setGuests(Number(e.target.value))}
-                    className="w-full bg-transparent text-sm font-medium text-[#14171A] focus-visible:ring-2 focus-visible:ring-[#075E59] mt-0.5 cursor-pointer"
+                    className="w-full bg-transparent text-sm font-medium text-ink focus-visible:ring-2 focus-visible:ring-[#075E59] mt-0.5 cursor-pointer"
                   >
                     {[1, 2, 3, 4, 6, 8, 10].map((num) => (
                       <option key={num} value={num}>
@@ -464,7 +464,7 @@ export default function FirstScreenConcierge({
               </div>
             </div>
             {marketMode === 'buy' && (
-              <div className="border-t border-[#14171A]/[0.06] px-2 pt-3 pb-2 space-y-3">
+              <div className="border-t border-ink/[0.06] px-2 pt-3 pb-2 space-y-3">
                 {([
                   {
                     label: t('Район', 'Area'),
@@ -496,7 +496,7 @@ export default function FirstScreenConcierge({
                   },
                 ]).filter((row) => row.items.length > 0).map((row) => (
                   <div key={row.label} className="flex flex-wrap items-center gap-1.5">
-                    <span className="w-24 shrink-0 text-[11px] font-semibold text-[#5E666E]">{row.label}</span>
+                    <span className="w-24 shrink-0 text-[11px] font-semibold text-muted">{row.label}</span>
                     {row.items.map((item) => (
                       <button
                         key={item.id}
@@ -504,7 +504,7 @@ export default function FirstScreenConcierge({
                         aria-pressed={item.on}
                         onClick={item.flip}
                         className={`px-3 py-1 rounded-full border text-xs font-medium cursor-pointer transition-colors ${
-                          item.on ? 'bg-[#075E59] border-[#075E59] text-white' : 'bg-white border-[#14171A]/[0.14] text-[#14171A] hover:border-[#075E59]'
+                          item.on ? 'bg-[#075E59] border-[#075E59] text-white' : 'bg-white border-ink/[0.14] text-ink hover:border-[#075E59]'
                         } ${buy.advise ? 'opacity-50' : ''}`}
                       >
                         {item.label}
@@ -518,7 +518,7 @@ export default function FirstScreenConcierge({
                     aria-pressed={buy.installment}
                     onClick={() => setBuyField({ installment: !buy.installment })}
                     className={`px-3 py-1 rounded-full border text-xs font-semibold cursor-pointer ${
-                      buy.installment ? 'bg-[#075E59] border-[#075E59] text-white' : 'bg-white border-[#14171A]/[0.14] text-[#14171A] hover:border-[#075E59]'
+                      buy.installment ? 'bg-[#075E59] border-[#075E59] text-white' : 'bg-white border-ink/[0.14] text-ink hover:border-[#075E59]'
                     }`}
                   >
                     {t('Рассрочка от застройщика', 'Developer payment plan')}
@@ -534,7 +534,7 @@ export default function FirstScreenConcierge({
                     {t('Помогите выбрать', 'Not sure — recommend for me')}
                   </button>
                   {(buyCount > 0 || buy.advise) && (
-                    <button type="button" onClick={() => setBuy(EMPTY_BUY_CRITERIA)} className="text-xs font-semibold text-[#5E666E] hover:text-[#14171A] cursor-pointer ml-auto">
+                    <button type="button" onClick={() => setBuy(EMPTY_BUY_CRITERIA)} className="text-xs font-semibold text-muted hover:text-ink cursor-pointer ml-auto">
                       {t('Сбросить', 'Clear')}
                     </button>
                   )}
@@ -543,8 +543,8 @@ export default function FirstScreenConcierge({
             )}
 
             {marketMode === 'services' && (
-              <div className="border-t border-[#14171A]/[0.06] px-2 pt-3 pb-2 flex flex-wrap items-center gap-1.5">
-                <span className="w-24 shrink-0 text-[11px] font-semibold text-[#5E666E]">{t('Быстрый выбор', 'Quick pick')}</span>
+              <div className="border-t border-ink/[0.06] px-2 pt-3 pb-2 flex flex-wrap items-center gap-1.5">
+                <span className="w-24 shrink-0 text-[11px] font-semibold text-muted">{t('Быстрый выбор', 'Quick pick')}</span>
                 {SERVICE_GROUPS_META.map((g) => (
                   <button
                     key={g.id}
@@ -552,7 +552,7 @@ export default function FirstScreenConcierge({
                     onClick={() =>
                       onHeroSearch?.({ query: query.trim(), checkInDate, checkOutDate, guests, marketMode: 'services', timestamp: Date.now(), serviceGroup: g.id })
                     }
-                    className="px-3 py-1 rounded-full border border-[#14171A]/[0.14] bg-white text-xs font-medium text-[#14171A] hover:border-[#075E59] hover:text-[#075E59] cursor-pointer"
+                    className="px-3 py-1 rounded-full border border-ink/[0.14] bg-white text-xs font-medium text-ink hover:border-[#075E59] hover:text-[#075E59] cursor-pointer"
                   >
                     {t(g.labelRu, g.labelEn)}
                   </button>
@@ -564,14 +564,14 @@ export default function FirstScreenConcierge({
             <button
               type="button"
               onClick={openMarket}
-              className="mt-2 w-full flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/95 border border-[#14171A]/[0.08] px-5 py-3 text-left text-sm text-[#14171A] hover:bg-white cursor-pointer"
+              className="mt-2 w-full flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/95 border border-line px-5 py-3 text-left text-sm text-ink hover:bg-white cursor-pointer"
             >
               <span>
                 {stat.priced !== undefined ? t('Объекты и комплексы', 'Properties and complexes') : t('В каталоге', 'Catalog entries')}{' '}
                 <strong className="font-semibold">{stat.count}</strong>
                 {stat.priced !== undefined && <span className="block text-xs text-slate-600">{stat.priced ? t('С указанной ценой', 'With a price') + ' · ' + stat.priced : t('Уточните условия у менеджера', 'Ask us for details')}</span>}
                 {stat.unit !== 'item' && stat.fromUsd ? (
-                  <span className="text-[#5E666E]">
+                  <span className="text-muted">
                     {' · '}
                     {t('от', 'from')} ${Math.round(stat.fromUsd).toLocaleString('en-US')}
                     {stat.unit === 'night' ? t(' / ночь', ' / night') : ''}

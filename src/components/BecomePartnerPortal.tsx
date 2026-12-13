@@ -100,7 +100,7 @@ export default function BecomePartnerPortal({
   }[] = [
     {
       id: 'property_owner',
-      icon: <Building2 className="w-5 h-5 text-[#0F4C4C]" />,
+      icon: <Building2 className="w-5 h-5 text-brand" />,
       title: t('Собственники, управляющие и застройщики', 'Property Owners, Managers & Developers'),
       subtitle: t(
         'Квартиры, виллы, жилые и курортные комплексы для аренды и продажи',
@@ -127,7 +127,7 @@ export default function BecomePartnerPortal({
     },
     {
       id: 'service_provider',
-      icon: <Briefcase className="w-5 h-5 text-[#0F4C4C]" />,
+      icon: <Briefcase className="w-5 h-5 text-brand" />,
       title: t('Местные услуги', 'Local Service Providers'),
       subtitle: t(
         'Помощь с визами, юридические консультации, уборка, ремонт и трансферы',
@@ -154,7 +154,7 @@ export default function BecomePartnerPortal({
     },
     {
       id: 'experience_operator',
-      icon: <Compass className="w-5 h-5 text-[#0F4C4C]" />,
+      icon: <Compass className="w-5 h-5 text-brand" />,
       title: t('Впечатления и яхты', 'Experiences & Charter Operators'),
       subtitle: t(
         'Аренда яхт, морские прогулки, спа, гастрономические туры и индивидуальные экскурсии',
@@ -282,20 +282,20 @@ export default function BecomePartnerPortal({
   const waDirectUrl = buildWhatsAppUrl(enquiry);
 
   return (
-    <div className="space-y-10 text-[#14171A]">
+    <div className="space-y-10 text-ink">
       {/* Editorial Hero */}
-      <div className="border-b border-[#14171A]/[0.08] pb-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+      <div className="border-b border-line pb-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
         <div className="lg:col-span-8 space-y-3">
-          <p className="text-xs font-semibold text-[#A57A22] uppercase tracking-[0.14em]">
+          <p className="text-xs font-semibold text-ochre uppercase tracking-[0.14em]">
             {t('Партнёрам One-Stop Abroad', 'One-Stop Abroad Supply Ecosystem')}
           </p>
-          <h1 className="text-page text-[#14171A]">
+          <h1 className="text-page text-ink">
             {t(
               'Разместите своё предложение',
               'List your property, service or experience'
             )}
           </h1>
-          <p className="text-sm text-[#5E666E] max-w-2xl leading-relaxed">
+          <p className="text-sm text-muted max-w-2xl leading-relaxed">
             {t(
               'Выберите направление и заполните анкету. Когда заявку одобрят, добавьте предложение в кабинете партнёра и отправьте его на проверку. После публикации клиенты смогут найти его в поиске.',
               'Choose a category and apply. Once approved, open your workspace, add a listing and submit it for review. Published listings appear in search.'
@@ -312,12 +312,12 @@ export default function BecomePartnerPortal({
           </div>
         </div>
 
-        <div className="lg:col-span-4 bg-white border border-[#14171A]/[0.08] rounded-2xl p-5 space-y-3 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#0F4C4C]">
-            <ShieldCheck className="w-4 h-4 shrink-0 text-[#157F56]" />
+        <div className="lg:col-span-4 bg-white border border-line rounded-2xl p-5 space-y-3 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
+          <div className="flex items-center gap-2 text-xs font-semibold text-brand">
+            <ShieldCheck className="w-4 h-4 shrink-0 text-confirmed" />
             <span>{t('Как подтверждать бронирования', 'How bookings work')}</span>
           </div>
-          <p className="text-xs text-[#5E666E] leading-relaxed">
+          <p className="text-xs text-muted leading-relaxed">
             {t(
               `Если вы ведёте календарь на платформе, гости могут сразу забронировать свободные даты. Если используете свой календарь, ответьте на запрос в течение ${registries.commissions.defaultPartnerSlaHours} ч.`,
               `Supports both Platform-Owned Calendars (Instant Book) and Partner-Managed Calendars (${registries.commissions.defaultPartnerSlaHours}h confirmation SLA).`
@@ -328,17 +328,17 @@ export default function BecomePartnerPortal({
               href={waDirectUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-[#157F56] hover:text-[#0F4C4C] font-semibold transition-colors"
+              className="inline-flex items-center gap-1.5 text-confirmed hover:text-brand font-semibold transition-colors"
             >
               <MessageCircle className="w-3.5 h-3.5" />
               <span>{ADMIN_WHATSAPP_DISPLAY}</span>
             </a>
-            <span className="text-[#14171A]/20">·</span>
+            <span className="text-ink/20">·</span>
             <a
               href={buildMailtoUrl(t('Условия сотрудничества', 'Partner onboarding'), enquiry)}
-              className="inline-flex items-center gap-1.5 text-[#14171A] hover:text-[#0F4C4C] font-medium transition-colors"
+              className="inline-flex items-center gap-1.5 text-ink hover:text-brand font-medium transition-colors"
             >
-              <Mail className="w-3.5 h-3.5 text-[#0F4C4C]" />
+              <Mail className="w-3.5 h-3.5 text-brand" />
               <span>{ADMIN_CONTACT_EMAIL}</span>
             </a>
           </div>
@@ -350,10 +350,10 @@ export default function BecomePartnerPortal({
         <div className="bg-white border border-[#C89B3C]/35 rounded-2xl p-5 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-panel text-[#14171A]">
+              <h2 className="text-panel text-ink">
                 {t('Ваши профили и заявки', 'Your Partner Applications & Accounts')}
               </h2>
-              <p className="text-xs text-[#5E666E]">
+              <p className="text-xs text-muted">
                 {t(
                   'Здесь указаны статус заявки, уровень проверки и размер комиссии.',
                   'Live approval status, verification tier, and agreed commission terms.'
@@ -366,33 +366,33 @@ export default function BecomePartnerPortal({
             {myPartnerAccounts.map((acc) => (
               <div
                 key={acc.id}
-                className="bg-[#FAF8F4] border border-[#14171A]/[0.08] rounded-xl p-4 space-y-2 text-xs"
+                className="bg-mist border border-line rounded-xl p-4 space-y-2 text-xs"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-sm text-[#14171A]">{acc.companyName}</span>
+                  <span className="font-semibold text-sm text-ink">{acc.companyName}</span>
                   <span
                     className={`font-mono uppercase text-[11px] font-semibold ${
                       acc.status === 'approved'
-                        ? 'text-[#157F56]'
+                        ? 'text-confirmed'
                         : acc.status === 'rejected' || acc.status === 'suspended'
                           ? 'text-[#C53030]'
-                          : 'text-[#A57A22]'
+                          : 'text-ochre'
                     }`}
                   >
                     {enumLabel(acc.status, t)}
                   </span>
                 </div>
-                <div className="text-[#5E666E]">
+                <div className="text-muted">
                   {enumLabel(acc.track, t)} · {acc.destinationId} ·{' '}
                   {acc.calendarPreference === 'platform_owned'
                     ? t('Календарь платформы (бронирование сразу)', 'Platform Calendar (Instant Book)')
                     : t('Свой календарь (по запросу)', 'Partner Calendar (SLA)')}
                 </div>
-                <div className="flex items-center justify-between pt-2 border-t border-[#14171A]/[0.08] font-mono tabular-nums">
-                  <span className="text-[#5E666E]">
+                <div className="flex items-center justify-between pt-2 border-t border-line font-mono tabular-nums">
+                  <span className="text-muted">
                     {t('Уровень', 'Tier')}: {enumLabel(acc.verificationTier, t)}
                   </span>
-                  <span className="text-[#A57A22] font-semibold">
+                  <span className="text-ochre font-semibold">
                     {typeof acc.commissionOverridePct === 'number'
                       ? t(
                           `Ваша комиссия ${acc.commissionOverridePct}%`,
@@ -405,7 +405,7 @@ export default function BecomePartnerPortal({
               <button
                 type="button"
                 onClick={() => onOpenPartnerConsole(acc)}
-                className="px-4 py-2 bg-[#0F4C4C] hover:bg-[#0B3A3A] text-white text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <span>{t('Открыть кабинет партнёра', 'Open Partner Console')}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -439,8 +439,8 @@ export default function BecomePartnerPortal({
               }}
               className={`text-left p-6 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-5 ${
                 isSelected
-                  ? 'bg-white border-[#0F4C4C] ring-2 ring-[#0F4C4C]/15 shadow-[0_6px_22px_rgba(15,76,76,0.08)]'
-                  : 'bg-white/90 border-[#14171A]/[0.08] hover:border-[#0F4C4C]/40 shadow-[0_2px_10px_rgba(20,23,26,0.03)]'
+                  ? 'bg-white border-brand ring-2 ring-brand/15 shadow-[0_6px_22px_rgba(15,76,76,0.08)]'
+                  : 'bg-white/90 border-line hover:border-brand/40 shadow-[0_2px_10px_rgba(20,23,26,0.03)]'
               }`}
             >
               <div className="space-y-3">
@@ -448,19 +448,19 @@ export default function BecomePartnerPortal({
                   {track.icon}
                   <span
                     className={`text-[11px] font-mono uppercase tracking-wider font-semibold ${
-                      isSelected ? 'text-[#0F4C4C]' : 'text-[#5E666E]'
+                      isSelected ? 'text-brand' : 'text-muted'
                     }`}
                   >
                     {isSelected ? t('Выбрано', 'Selected') : t('Выбрать', 'Select track')}
                   </span>
                 </div>
                 <div>
-                  <h3 className="text-card text-[#14171A]">
+                  <h3 className="text-card text-ink">
                     {track.title}
                   </h3>
-                  <p className="text-xs text-[#5E666E] mt-1">{track.subtitle}</p>
+                  <p className="text-xs text-muted mt-1">{track.subtitle}</p>
                 </div>
-                <div className="text-xs font-mono font-semibold text-[#A57A22] tabular-nums pt-2 border-t border-[#14171A]/[0.08]">
+                <div className="text-xs font-mono font-semibold text-ochre tabular-nums pt-2 border-t border-line">
                   {track.rateSummary}
                 </div>
               </div>
@@ -468,7 +468,7 @@ export default function BecomePartnerPortal({
               <ul className="space-y-2 text-xs text-[#424950]">
                 {track.benefits.map((b, i) => (
                   <li key={i} className="flex items-start gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#157F56] shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-confirmed shrink-0 mt-0.5" />
                     <span>{b}</span>
                   </li>
                 ))}
@@ -483,14 +483,14 @@ export default function BecomePartnerPortal({
         <form
           id="partner-form" style={{scrollMarginTop:150}}
           onSubmit={handleSubmit}
-          className="lg:col-span-8 bg-white border border-[#14171A]/[0.08] rounded-2xl p-6 space-y-6 shadow-[0_2px_14px_rgba(20,23,26,0.04)]"
+          className="lg:col-span-8 bg-white border border-line rounded-2xl p-6 space-y-6 shadow-[0_2px_14px_rgba(20,23,26,0.04)]"
         >
-          <div className="border-b border-[#14171A]/[0.08] pb-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="border-b border-line pb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-panel text-[#14171A]">
+              <h2 className="text-panel text-ink">
                 {t('Анкета партнёра', 'Partner Onboarding Application')}
               </h2>
-              <p className="text-xs text-[#5E666E] mt-0.5">
+              <p className="text-xs text-muted mt-0.5">
                 {t(
                   'Администратор проверит заявку. Если её одобрят, вы сможете согласовать условия.',
                   'Applications route directly into the Admin Partner CRM for tier verification and commission terms.'
@@ -513,7 +513,7 @@ export default function BecomePartnerPortal({
             <p>{t('Не прикладывайте паспортные и банковские данные.', 'Leave out identity documents and bank details.')}</p>
           </aside>
           {submittedNotice && (
-            <div role="status" className="p-3.5 rounded-xl bg-[#ECF7F2] border border-[#157F56]/25 text-xs text-[#157F56] flex items-center gap-2 font-medium">
+            <div role="status" className="p-3.5 rounded-xl bg-[#ECF7F2] border border-confirmed/25 text-xs text-confirmed flex items-center gap-2 font-medium">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{submittedNotice}</span>
             </div>
@@ -530,7 +530,7 @@ export default function BecomePartnerPortal({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
             <label className="space-y-1.5">
-              <span className="text-[#5E666E] font-medium block">
+              <span className="text-muted font-medium block">
                 {t('Название компании, бренд или имя собственника *', 'Company / Brand / Owner Name *')}
               </span>
               <input
@@ -539,12 +539,12 @@ export default function BecomePartnerPortal({
                 autoComplete="organization" minLength={2} maxLength={160} value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
                 placeholder={t('Например, Andaman Luxury Villas', 'e.g. Andaman Luxury Villas')}
-                className="w-full bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl px-3 py-2 text-[#14171A] placeholder:text-[#7C848D] focus:border-[#0F4C4C] outline-none"
+                className="w-full bg-mist border border-ink/[0.14] rounded-xl px-3 py-2 text-ink placeholder:text-[#7C848D] focus:border-brand outline-none"
               />
             </label>
 
             <label className="space-y-1.5">
-              <span className="text-[#5E666E] font-medium block">
+              <span className="text-muted font-medium block">
                 {t('Контактное лицо *', 'Primary Contact Name *')}
               </span>
               <input
@@ -553,24 +553,24 @@ export default function BecomePartnerPortal({
                 autoComplete="name" maxLength={120} value={contactName}
                 onChange={(e) => setContactName(e.target.value)}
                 placeholder={t('Имя и фамилия', 'Full name')}
-                className="w-full bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl px-3 py-2 text-[#14171A] placeholder:text-[#7C848D] focus:border-[#0F4C4C] outline-none"
+                className="w-full bg-mist border border-ink/[0.14] rounded-xl px-3 py-2 text-ink placeholder:text-[#7C848D] focus:border-brand outline-none"
               />
             </label>
 
             <label className="space-y-1.5">
-              <span className="text-[#5E666E] font-medium block">Email *</span>
+              <span className="text-muted font-medium block">Email *</span>
               <input
                 type="email"
                 required
                 autoComplete="email" maxLength={160} value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="partner@domain.com"
-                className="w-full bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl px-3 py-2 text-[#14171A] placeholder:text-[#7C848D] focus:border-[#0F4C4C] outline-none"
+                className="w-full bg-mist border border-ink/[0.14] rounded-xl px-3 py-2 text-ink placeholder:text-[#7C848D] focus:border-brand outline-none"
               />
             </label>
 
             <label className="space-y-1.5">
-              <span className="text-[#5E666E] font-medium block">
+              <span className="text-muted font-medium block">
                 {t('Телефон или номер WhatsApp *', 'Phone / WhatsApp *')}
               </span>
               <input
@@ -582,12 +582,12 @@ export default function BecomePartnerPortal({
 
                 }}
                 placeholder="+66 80 000 0000"
-                className="w-full bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl px-3 py-2 text-[#14171A] placeholder:text-[#7C848D] font-mono focus:border-[#0F4C4C] outline-none"
+                className="w-full bg-mist border border-ink/[0.14] rounded-xl px-3 py-2 text-ink placeholder:text-[#7C848D] font-mono focus:border-brand outline-none"
               />
             </label>
 
             <label className="space-y-1.5">
-              <span className="text-[#5E666E] font-medium block">
+              <span className="text-muted font-medium block">
                 {t('Регион работы', 'Destination Market')}
               </span>
               <select
@@ -596,10 +596,10 @@ export default function BecomePartnerPortal({
                   setDestinationId(e.target.value);
                   setSelectedDistricts([]);
                 }}
-                className="w-full bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl px-3 py-2 text-[#14171A] focus:border-[#0F4C4C] outline-none"
+                className="w-full bg-mist border border-ink/[0.14] rounded-xl px-3 py-2 text-ink focus:border-brand outline-none"
               >
                 {destinations.map((dest) => (
-                  <option key={dest.id} value={dest.id} className="bg-white text-[#14171A]">
+                  <option key={dest.id} value={dest.id} className="bg-white text-ink">
                     {localizeDestinationName(dest.id, dest.name, lang)} ({dest.country})
                   </option>
                 ))}
@@ -607,7 +607,7 @@ export default function BecomePartnerPortal({
             </label>
 
             <label className="space-y-1.5">
-              <span className="text-[#5E666E] font-medium block">
+              <span className="text-muted font-medium block">
                 {selectedTrack === 'property_owner'
                   ? t('Количество объектов недвижимости', 'Number of Properties / Units')
                   : t('Количество услуг или программ', 'Number of Services / Experiences')}
@@ -618,7 +618,7 @@ export default function BecomePartnerPortal({
                 max={5000}
                 value={unitOrServiceCount}
                 onChange={(e) => setUnitOrServiceCount(Math.max(1, Number(e.target.value) || 1))}
-                className="w-full bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl px-3 py-2 text-[#14171A] font-mono tabular-nums focus:border-[#0F4C4C] outline-none"
+                className="w-full bg-mist border border-ink/[0.14] rounded-xl px-3 py-2 text-ink font-mono tabular-nums focus:border-brand outline-none"
               />
             </label>
           </div>
@@ -626,7 +626,7 @@ export default function BecomePartnerPortal({
           {/* Canonical Districts Selector */}
           {selectedDest && selectedDest.neighborhoods.length > 0 && (
             <div className="space-y-2 text-xs">
-              <span className="text-[#5E666E] font-medium block">
+              <span className="text-muted font-medium block">
                 {t('Районы работы (необязательно)', 'Districts served (optional)')}
               </span>
               <div className="flex flex-wrap gap-2">
@@ -641,8 +641,8 @@ export default function BecomePartnerPortal({
                       onClick={() => toggleDistrict(n.name)}
                       className={`px-3 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer ${
                         active
-                          ? 'bg-[#0F4C4C]/10 border-[#0F4C4C] text-[#0F4C4C] font-semibold'
-                          : 'bg-[#FAF8F4] border-[#14171A]/[0.1] text-[#5E666E] hover:text-[#14171A] hover:border-[#0F4C4C]/40'
+                          ? 'bg-brand/10 border-brand text-brand font-semibold'
+                          : 'bg-mist border-ink/[0.1] text-muted hover:text-ink hover:border-brand/40'
                       }`}
                     >
                       {n.name}
@@ -655,7 +655,7 @@ export default function BecomePartnerPortal({
 
           {/* Calendar Ownership Model Selection */}
           <div className="space-y-2.5 text-xs">
-            <span className="text-[#5E666E] font-medium block">
+            <span className="text-muted font-medium block">
               {t('Как вы будете подтверждать бронирования', 'Calendar Ownership & Booking Model')}
             </span>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -665,15 +665,15 @@ export default function BecomePartnerPortal({
                 onClick={() => setCalendarPreference('platform_owned')}
                 className={`p-3.5 rounded-xl border text-left space-y-1 transition-colors cursor-pointer ${
                   calendarPreference === 'platform_owned'
-                    ? 'bg-[#ECF7F2]/60 border-[#0F4C4C] text-[#14171A]'
-                    : 'bg-[#FAF8F4] border-[#14171A]/[0.1] text-[#5E666E] hover:border-[#0F4C4C]/35'
+                    ? 'bg-[#ECF7F2]/60 border-brand text-ink'
+                    : 'bg-mist border-ink/[0.1] text-muted hover:border-brand/35'
                 }`}
               >
-                <div className="flex items-center gap-2 font-semibold text-[#14171A]">
-                  <CalendarCheck2 className="w-4 h-4 text-[#157F56]" />
+                <div className="flex items-center gap-2 font-semibold text-ink">
+                  <CalendarCheck2 className="w-4 h-4 text-confirmed" />
                   <span>{t('Календарь платформы', 'Platform calendar')}</span>
                 </div>
-                <p className="text-[11px] text-[#5E666E]">
+                <p className="text-[11px] text-muted">
                   {t(
                     'Обновляйте свободные даты на платформе. Возможность мгновенной брони зависит от настроек предложения.',
                     'Manage availability on the platform. Instant booking depends on the listing settings.'
@@ -687,12 +687,12 @@ export default function BecomePartnerPortal({
                 onClick={() => setCalendarPreference('partner_external')}
                 className={`p-3.5 rounded-xl border text-left space-y-1 transition-colors cursor-pointer ${
                   calendarPreference === 'partner_external'
-                    ? 'bg-[#FDF6E9]/70 border-[#A57A22] text-[#14171A]'
-                    : 'bg-[#FAF8F4] border-[#14171A]/[0.1] text-[#5E666E] hover:border-[#A57A22]/40'
+                    ? 'bg-[#FDF6E9]/70 border-ochre text-ink'
+                    : 'bg-mist border-ink/[0.1] text-muted hover:border-ochre/40'
                 }`}
               >
-                <div className="flex items-center gap-2 font-semibold text-[#14171A]">
-                  <Clock className="w-4 h-4 text-[#A57A22]" />
+                <div className="flex items-center gap-2 font-semibold text-ink">
+                  <Clock className="w-4 h-4 text-ochre" />
                   <span>
                     {t(
                       `Свой календарь · срок ответа до ${registries.commissions.defaultPartnerSlaHours} ч`,
@@ -700,7 +700,7 @@ export default function BecomePartnerPortal({
                     )}
                   </span>
                 </div>
-                <p className="text-[11px] text-[#5E666E]">
+                <p className="text-[11px] text-muted">
                   {t(
                     'Проверяйте даты в своём календаре и отвечайте на каждый запрос. Если даты заняты, сообщите об этом гостю.',
                     'You confirm availability on request; if the dates are taken, we find the guest a replacement.'
@@ -715,7 +715,7 @@ export default function BecomePartnerPortal({
             document.getElementById('partner-description')?.focus();
           }}>{t('Вставить шаблон описания', 'Use an outline')}</button>}
           <label className="space-y-1.5 text-xs block">
-            <span className="text-[#5E666E] font-medium block">
+            <span className="text-muted font-medium block">
               {t('Предложения, цены и условия *', 'Portfolio Details, Rates & Key Highlights *')}
             </span>
             <textarea
@@ -724,12 +724,12 @@ export default function BecomePartnerPortal({
               id="partner-description" minLength={2} maxLength={1500} value={portfolioSummary}
               onChange={(e) => setPortfolioSummary(e.target.value)}
               placeholder={guide}
-              className="w-full bg-[#FAF8F4] border border-[#14171A]/[0.14] rounded-xl px-3 py-2 text-[#14171A] placeholder:text-[#7C848D] focus:border-[#0F4C4C] outline-none"
+              className="w-full bg-mist border border-ink/[0.14] rounded-xl px-3 py-2 text-ink placeholder:text-[#7C848D] focus:border-brand outline-none"
             />
           </label>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-[#14171A]/[0.08]">
-            <div className="text-[11px] text-[#5E666E]">
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-line">
+            <div className="text-[11px] text-muted">
               {!isAuthenticated
                 ? t(
                     'Для сохранения заявки в личном кабинете потребуется вход через Google.',
@@ -743,7 +743,7 @@ export default function BecomePartnerPortal({
             <button
               type="submit"
               disabled={submitting || !!same}
-              className="px-5 py-2.5 bg-[#0F4C4C] hover:bg-[#0B3A3A] disabled:opacity-50 text-white text-xs font-semibold rounded-xl inline-flex items-center gap-2 cursor-pointer transition-colors"
+              className="px-5 py-2.5 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white text-xs font-semibold rounded-xl inline-flex items-center gap-2 cursor-pointer transition-colors"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>
@@ -759,8 +759,8 @@ export default function BecomePartnerPortal({
 
         {/* Right Column: Commercial Terms & Guest Protection Preview */}
         <div className="lg:col-span-4 space-y-5">
-          <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-5 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
-            <h3 className="text-subhead text-[#14171A]">
+          <div className="bg-white border border-line rounded-2xl p-5 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
+            <h3 className="text-subhead text-ink">
               {t('Комиссии', 'Canonical Commission Schedule')}
             </h3>
             <div className="space-y-2 text-xs">
@@ -775,16 +775,16 @@ export default function BecomePartnerPortal({
               ).map(([key, label]) => (
                 <div
                   key={key}
-                  className="flex items-center justify-between py-2 border-b border-[#14171A]/[0.06] last:border-none"
+                  className="flex items-center justify-between py-2 border-b border-ink/[0.06] last:border-none"
                 >
                   <span className="text-[#424950]">{label}</span>
-                  <span className="font-mono font-semibold text-[#A57A22] tabular-nums">
+                  <span className="font-mono font-semibold text-ochre tabular-nums">
                     {vDefaults[key]}%
                   </span>
                 </div>
               ))}
             </div>
-            <p className="text-[11px] text-[#5E666E] leading-relaxed">
+            <p className="text-[11px] text-muted leading-relaxed">
               {t(
                 'Для эксклюзивных объектов, застройщиков и крупных операторов можем согласовать особую комиссию.',
                 'Exclusive portfolios, developers, and volume operators can receive custom partner-level or listing-level commission overrides.'
@@ -792,16 +792,16 @@ export default function BecomePartnerPortal({
             </p>
           </div>
 
-          <div className="bg-white border border-[#14171A]/[0.08] rounded-2xl p-5 space-y-3 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
-            <div className="flex items-center gap-2 text-sm font-display font-semibold text-[#14171A]">
-              <ShieldCheck className="w-4 h-4 text-[#157F56]" />
+          <div className="bg-white border border-line rounded-2xl p-5 space-y-3 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
+            <div className="flex items-center gap-2 text-sm font-display font-semibold text-ink">
+              <ShieldCheck className="w-4 h-4 text-confirmed" />
               <span>{t('Как защищаем интересы клиентов', 'Customer Protection Standard')}</span>
             </div>
             <div className="space-y-3 text-xs">
               {registries.taxonomies.protectionHighlights.map((item, idx) => (
                 <div key={idx} className="space-y-0.5">
-                  <div className="font-semibold text-[#14171A]">{t(item.titleRu, item.titleEn)}</div>
-                  <div className="text-[#5E666E] leading-relaxed">
+                  <div className="font-semibold text-ink">{t(item.titleRu, item.titleEn)}</div>
+                  <div className="text-muted leading-relaxed">
                     {t(item.detailRu, item.detailEn)}
                   </div>
                 </div>

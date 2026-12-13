@@ -17,11 +17,11 @@ export default function MarketplacePageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 border-b border-[#14171A]/[0.08] pb-4">
+    <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 border-b border-line pb-4">
       <div className="space-y-2 max-w-3xl">
         <p className="text-sm font-semibold text-teal-900">{eyebrow}</p>
-        <h1 className="text-2xl font-semibold tracking-tight text-[#14171A]">{title}</h1>
-        {description && <p className="text-sm text-[#5E666E] leading-relaxed max-w-2xl">{description}</p>}
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">{title}</h1>
+        {description && <p className="text-sm text-muted leading-relaxed max-w-2xl">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2.5 shrink-0">{actions}</div>}
     </header>

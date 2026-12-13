@@ -1,6 +1,17 @@
 @import "tailwindcss";
 
 @theme {
+  --color-ink: #172321;
+  --color-muted: #596966;
+  --color-mist: #F7F8F6;
+  --color-wash: #EFF2EE;
+  --color-brand: #075E59;
+  --color-brand-hover: #064D49;
+  --color-confirmed: #16734A;
+  --color-ochre: #946000;
+  --color-line: #E2E8E5;
+  --color-teal-50: #EAF5F2;
+  --color-teal-900: #075E59;
   --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-display: "Manrope", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Cormorant Garamond", Georgia, serif;
@@ -42,16 +53,16 @@
 }
 
 :root {
-  --bg-canvas: #FAF8F4;
+  --bg-canvas: var(--color-white);
   --bg-surface: #FFFFFF;
-  --bg-subtle: #F2EFE9;
-  --text-primary: #14171A;
-  --text-secondary: #5E666E;
-  --text-muted: #7C848D;
-  --accent-teal: #0F4C4C;
-  --accent-teal-hover: #0B3A3A;
+  --bg-subtle: var(--color-mist);
+  --text-primary: var(--color-ink);
+  --text-secondary: var(--color-muted);
+  --text-muted: var(--color-muted);
+  --accent-teal: var(--color-brand);
+  --accent-teal-hover: var(--color-brand-hover);
   --accent-gold: #C89B3C;
-  --border-hairline: rgba(20, 23, 26, 0.08);
+  --border-hairline: var(--color-line);
 }
 
 @layer base {
@@ -92,7 +103,7 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid #0F4C4C;
+    outline: 2px solid #075E59;
     outline-offset: 2px;
   }
 }
@@ -133,7 +144,7 @@
 /* Accessible copy on the light surfaces used by catalogue cards and the footer.
    Preserve decorative borders, icons and badges in the original palette. */
 @layer utilities {
-  .text-\[\#A57A22\]:not(svg) { color: #80601b; }
+  .text-\[\#946000\]:not(svg) { color: #80601b; }
   .text-\[\#8A929A\]:not(svg),
   .text-\[\#7C848D\]:not(svg) { color: var(--text-secondary); }
 }
@@ -174,4 +185,66 @@
   .intro-search[data-compact=true] .intro-fields > div:first-child { gap: 0; }
   .intro-search[data-compact=true] .intro-fields > div:first-child > svg { display:none; }
   .intro-query input::placeholder { font-size: 14px; }
+}
+
+/* Shared booking, enquiry and publishing surfaces. */
+.order-sheet {
+  background: white;
+  color: var(--color-ink);
+  width: min(100%, 34rem);
+  max-width: 34rem;
+  border-radius: 20px;
+  overscroll-behavior: contain;
+  scroll-padding-block: 5rem;
+  overflow-wrap: anywhere;
+  box-shadow: 0 12px 42px rgb(23 35 33 / 14%);
+}
+.order-sheet > :first-child:has(> button[aria-label]) {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: white;
+  gap: 12px;
+  align-items: center;
+}
+.order-sheet > :first-child > :is(span,h2,h3) {
+  color: var(--color-ink);
+  font: 700 19px/1.3 var(--font-sans);
+}
+.order-sheet > :first-child > button[aria-label] {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--color-mist);
+}
+.order-sheet :where(label,legend) { font-size: 14px; line-height: 1.45 }
+.order-sheet :is(input:not([type=checkbox],[type=radio],[type=range],[type=hidden],[type=file]),select,textarea) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 46px;
+  font-size: 16px;
+  line-height: 1.4;
+  border-radius: 12px;
+  accent-color: var(--color-brand);
+}
+.order-sheet :is(input,select,textarea):focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+.order-sheet button:is(.bg-brand,.bg-teal-900,[type=submit]) {
+  min-height: 48px;
+  font-size: 15px;
+  border-radius: 12px;
+  white-space: normal;
+}
+@media (max-width: 480px) {
+  .order-sheet { max-height: 92dvh; padding-bottom: env(safe-area-inset-bottom) }
+  .order-sheet:is(.p-5,.p-6), .order-sheet > .p-6 { padding: 16px }
+  .order-sheet > .px-6 { padding-inline: 16px }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto }
 }
