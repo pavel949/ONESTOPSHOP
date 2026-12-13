@@ -1,3 +1,4 @@
+import './storefront.css';
 import {AccountShelf} from './AccountShelf';
 import {useContext} from 'react';
 import {photoFor} from '../data/photos';
@@ -64,11 +65,11 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
     {service&&date&&<p role="status">{locks?.date!==date?t('Проверяем даты…','Checking dates…'):!locks.busy?t('Календарь недоступен','Calendar unavailable'):t('На эту дату нет отметок о занятости. Точное время согласуйте с исполнителем.','No closure recorded. Supplier confirms time.')}</p>}
     {warning&&<p role="status">{t('После обновления страницы избранное может не сохраниться','Saved items available until reload only')}</p>}
   </div>;
-  function header(destination:string){
+  function header(destination:string,title?:string){
     return <header className="space-y-1">
       <div className="flex items-center justify-between"><span className="inline-flex items-center gap-1 text-sm font-semibold text-teal-900"><MapPin size={17}/>{destination}</span>
         <button type="button" className="min-h-11 min-w-11 grid place-items-center" aria-pressed={only} aria-label={t('Избранное','Saved listings')} onClick={()=>filter(!only)}><Heart fill={only?'currentColor':'none'}/></button></div>
-      <h1 className="text-2xl font-semibold tracking-tight">{t('Что вы ищете?','What are you looking for?')}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{title??t('Что вы ищете?','What are you looking for?')}</h1>
     </header>
   }
   function heart(row:Listing){
@@ -108,7 +109,7 @@ export function Picks({rows,reviews,ids,service=false}:{rows:Listing[];reviews:R
 import {useLanguage} from '../i18n';
 import {type Path,label,services,formats,under} from '../domain/marketTree';
 
-export function MarketTree({paths,trail,choose,roots=primaryServices,scope='services'}:{scope?:'services'|'experiences';roots?:Branch[];paths:Path[];trail:string[];choose:(value:string[])=>void}){
+export function MarketTree({compact=false,paths,trail,choose,roots=primaryServices,scope='services'}:{compact?:boolean;scope?:'services'|'experiences';roots?:Branch[];paths:Path[];trail:string[];choose:(value:string[])=>void}){
   const {lang,t}=useLanguage();
   const shelf=useShelf();
   const [expanded,expand]=useState(false);
@@ -120,24 +121,26 @@ export function MarketTree({paths,trail,choose,roots=primaryServices,scope='serv
       const nodes=new Map<string,Branch>();
       if(!i)for(const n of roots)if(rows.some(p=>p[0].id===n.id))nodes.set(n.id,n);
       for(const p of rows)nodes.set(p[i].id,p[i]);
-      const visible=[...nodes.values()].sort((a,b)=>(shelf.find(scope,i,a)?.rank??50)-(shelf.find(scope,i,b)?.rank??50)).filter((n,index)=>i||expanded||index<6||n.id===trail[i]);
-      if(!nodes.size)return null;
+      const limit=scope==="services"?9:6;
+      const visible=[...nodes.values()].sort((a,b)=>(shelf.find(scope,i,a)?.rank??50)-(shelf.find(scope,i,b)?.rank??50)).filter((n,index)=>i||expanded||index<limit||n.id===trail[i]);
+      if(!nodes.size||(compact&&!i&&nodes.size===1&&!trail.length&&rows.every(p=>p[1].id===rows[0][1].id&&p[2].id===rows[0][2].id)))return null;
       return <div key={i} role="group" aria-label={name}>
-        <div className="flex items-center justify-between text-sm font-semibold mb-2">{i?name:t('Категории','Categories')}
+        <div className="flex items-center justify-between text-sm font-semibold mb-2">{i?name:scope==='services'?t('Категории услуг','Service categories'):t('Категории','Categories')}
+        {!i&&nodes.size>limit&&<button className="min-h-11 text-sm font-semibold text-teal-900" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?t('Свернуть','Show less'):t('Все категории','All categories')}</button>}
           {trail[i]&&<button className="min-h-11 text-teal-900 underline" onClick={()=>choose(prefix)}>{t('Все','All')}</button>}</div>
-        <div className={i?'flex flex-wrap gap-2':'grid grid-cols-3 sm:grid-cols-6 gap-2'}>
+        <div className={i||compact?'flex flex-wrap gap-2':'market-photos grid grid-cols-3 gap-2 '+(scope==='services'?'md:grid-cols-5':'sm:grid-cols-6')}>
           {visible.map(n=>{
             const active=trail[i]===n.id;
             const caption=shelf.find(scope,i,n);
             return <button type="button" key={n.id} aria-pressed={active}
               onClick={()=>choose(active?prefix:[...prefix,n.id])}
               className={'min-h-11 min-w-0 break-words rounded-2xl border p-1.5 pb-2 text-xs font-semibold transition-colors sm:text-sm focus-visible:outline-offset-2 '+(active?'border-teal-900 bg-teal-900 text-white':'bg-white border-stone-200 text-slate-800 hover:border-teal-700')}>
-              <CategoryArt small={!!i} id={caption?.art||(i?photoFor(n.id,trail[0]):n.id)}/>
-              {caption?(lang==='ru'?caption.ru:caption.en):!i&&lang==='ru'?(({home:'Уборка',cars:'Авто',law:'Юристы'} as Record<string,string>)[n.id]||n.ru):label(n,lang)}
+              <CategoryArt small={!!i||compact} id={caption?.art||(i?photoFor(n.id,trail[0]):n.id)}/>
+              <span className="px-1">{caption?(lang==='ru'?caption.ru:caption.en):!i&&lang==='ru'?(({home:'Уборка',cars:'Авто',law:'Юристы'} as Record<string,string>)[n.id]||n.ru):label(n,lang)}</span>
             </button>
           })}
         </div>
-        {!i&&nodes.size>6&&<button className="min-h-11 text-sm font-semibold text-teal-900" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?t('Свернуть','Show less'):t('Все категории →','All categories →')}</button>}
+
       </div>
     })}
   </nav>

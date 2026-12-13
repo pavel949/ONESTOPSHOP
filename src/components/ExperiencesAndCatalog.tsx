@@ -693,14 +693,14 @@ export default function ExperiencesAndCatalog({
 
   return (
     <section className="space-y-4 text-[#14171A]" aria-label={t('Экскурсии, развлечения и аренда яхт', 'Curated Experiences and Charters')}>
-      {browse.header(destinationName)}
-      {selectedVerticalId==='restaurants'&&<div className="rounded-xl bg-teal-50 p-4"><h2 className="font-bold text-lg">{t('Рестораны','Restaurants')}</h2><p>{t('Выберите кухню, район и число гостей. Средний чек указан для ориентира. Дождитесь, пока ресторан подтвердит бронирование.','Choose cuisine, area and party size. Spend is indicative. The restaurant must confirm your table.')}</p></div>}
+      {browse.header(destinationName,restaurantNiche?t('Рестораны','Restaurants'):selectedVerticalId==='hub:yachts'?t('Яхты и катамараны','Yachts and catamarans'):undefined)}
+      {selectedVerticalId==='restaurants'&&<div className="text-sm text-slate-600"><p>{t('Выберите кухню, район и число гостей. Средний чек указан для ориентира. Дождитесь, пока ресторан подтвердит бронирование.','Choose cuisine, area and party size. Spend is indicative. The restaurant must confirm your table.')}</p></div>}
       {selectedVerticalId!=='all'&&<button className="min-h-11 underline" onClick={()=>resetAllFilters()}>
         {t('Все впечатления','All experiences')} · {activeVertical?getVerticalTitle(activeVertical):selectedVerticalId==='hub:yachts'?t('Яхты и катамараны','Yachts & catamarans'):selectedVerticalId==='hub:tours'?t('Экскурсии','Tours'):selectedVerticalId==='restaurants'?t('Рестораны','Restaurants'):selectedVerticalId} ×
       </button>}
 
       <>
-      <div className="relative text-xs">
+      <div className="market-search relative text-xs">
         <Search className="w-3.5 h-3.5 text-[#8A929A] absolute left-3 top-1/2 -translate-y-1/2" />
         <input
           type="text" aria-label={t('Поиск впечатлений', 'Search experiences')}
@@ -860,8 +860,8 @@ export default function ExperiencesAndCatalog({
       </div>
 
       </MobileFilters>
-          {restaurantNiche&&activeCriteria===Number(!!searchQuery.trim())&&<BangGuide destinationId={destinationId} section="dining" query={searchQuery}/>}
       {browse.options}
+          {restaurantNiche&&activeCriteria===Number(!!searchQuery.trim())&&<BangGuide destinationId={destinationId} section="dining" query={searchQuery}/>}
       <Picks rows={[...filteredOfferings,...(showChartersSection?scopedCharters:[])]} ids={browse.ids} reviews={reviews}/>
       {canPublish && (
           <button
@@ -912,13 +912,13 @@ export default function ExperiencesAndCatalog({
       </>
       {/* Unified Experiences Grid */}
       {filteredOfferings.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className={restaurantNiche?"grid grid-cols-1 gap-6":"grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"}>
           {filteredOfferings.map((off) => {
             const vert = verticals.find((v) => v.id === off.verticalId);
             const isPerGuest = off.pricingUnit === 'per_person';
             return (
               <article
-                key={off.id} id={'offer-'+off.id} tabIndex={-1}
+                data-layout={restaurantNiche?"dining":undefined} key={off.id} id={'offer-'+off.id} tabIndex={-1}
                 className="bg-white border border-[#14171A]/[0.08] hover:border-[#0F4C4C]/35 rounded-2xl overflow-visible flex flex-col justify-between transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_28px_rgba(20,23,26,0.07)] group"
               >
                   {browse.heart(off)}
@@ -1056,10 +1056,10 @@ export default function ExperiencesAndCatalog({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className={selectedVerticalId==='hub:yachts'?"grid grid-cols-1 gap-6":"grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"}>
             {scopedCharters.map((ch) => (
               <article
-                key={ch.id} id={'fleet-'+ch.id} tabIndex={-1}
+                data-layout={selectedVerticalId==='hub:yachts'?"marine":undefined} key={ch.id} id={'fleet-'+ch.id} tabIndex={-1}
                 className="bg-white border border-[#14171A]/[0.08] hover:border-[#0F4C4C]/35 rounded-2xl overflow-visible flex flex-col justify-between transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_28px_rgba(20,23,26,0.07)] group"
               >
                   {browse.heart(ch)}

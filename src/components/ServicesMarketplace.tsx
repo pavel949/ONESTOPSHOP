@@ -910,7 +910,7 @@ export default function ServicesMarketplace({
 
   return (
     <div className="space-y-4">
-      {browse.header(destinationName)}
+      {browse.header(destinationName,selectedCategory==='flowers'?t('Цветы и подарки','Flowers and gifts'):selectedCategory==='auto_rental'?t('Аренда транспорта','Vehicle rental'):t('Какая услуга вам нужна?','Which service do you need?'))}
       {selectedCategory!=='All'&&<button className="min-h-11 underline" onClick={()=>{resetCategory?.();setSelectedCategory('All');resetFilters()}}>
         {t('Все услуги','All services')} · {selectedCategory==='flowers'?t('Цветы','Flowers'):canonicalServiceCategories.find(c=>c.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']||SERVICE_GROUPS_META.find(g=>'group:'+g.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']} ×
       </button>}
@@ -919,7 +919,7 @@ export default function ServicesMarketplace({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-8 space-y-4">
           <>
-          <div className="relative text-xs">
+          <div className="market-search relative text-xs">
             <Search className="w-3.5 h-3.5 text-[#8A929A] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text" aria-label={t('Поиск услуг', 'Search services')}
@@ -932,9 +932,6 @@ export default function ServicesMarketplace({
               className="w-full min-h-11 pl-8 pr-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.12] rounded-xl text-[#14171A] placeholder-[#8A929A] focus:outline-none focus:border-[#0F4C4C]"
             />
           </div>
-          <MarketTree scope="services" paths={paths} roots={primaryServices.filter(r=>paths.some(p=>p[0].id===r.id))} trail={browse.trail} choose={trail=>{
-            browse.choose(trail);setCarCapacityFilter('all');
-          }}/>
           <MobileFilters quick={browse.quick} inventoryLabel={destinationId==='phuket'&&selectedCategory==='flowers'}
             activeCount={browse.count+[sortBy!=='featured', teamFilter !== 'all', billingFilter !== 'all',
               carCapacityFilter !== 'all'].filter(Boolean).length}
@@ -1029,9 +1026,12 @@ export default function ServicesMarketplace({
           </div>
 
           </MobileFilters>
+          {browse.options}
+          <MarketTree compact={selectedCategory!=='All'} scope="services" paths={paths} roots={primaryServices.filter(r=>paths.some(p=>p[0].id===r.id))} trail={browse.trail} choose={trail=>{
+            browse.choose(trail);setCarCapacityFilter('all');
+          }}/>
           {selectedCategory==='flowers'&&!browse.count&&teamFilter==='all'&&billingFilter==='all'&&<BangGuide destinationId={destinationId} section="flowers" query={searchQuery}/>}
           </>
-          {browse.options}
           {localRows.length > 0 && (
             <p className="text-sm text-stone-700" role="status">
               {supplierCount
@@ -1160,10 +1160,10 @@ export default function ServicesMarketplace({
                     {scopedCars.length} {t('авто', 'vehicles')}
                   </span>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4">
                   {scopedCars.map((car) => (
                     <div
-                      key={car.id} id={'fleet-'+car.id} tabIndex={-1}
+                      key={car.id} data-layout="vehicle" id={'fleet-'+car.id} tabIndex={-1}
                       className="bg-white border border-[#14171A]/[0.08] rounded-2xl overflow-hidden hover:border-[#0F4C4C]/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] flex flex-col justify-between group"
                     >
                   {browse.heart(car)}

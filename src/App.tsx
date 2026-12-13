@@ -2774,7 +2774,7 @@ function AppContent() {
                 setReading(false)
               }}/>
             </Suspense>}
-          {(activeTab==='services'||activeTab==='experiences')&&<a className="block w-fit mb-3 text-sm text-teal-900 underline py-2" href={'?tab='+activeTab+'&lang='+lang+(demo?'':'&demo=1')}>{demo?t('Вернуться к предложениям поставщиков','Return to supplier offers'):t('Посмотреть демокаталог','Explore demo catalog')}</a>}
+          {(activeTab==='services'||activeTab==='experiences')&&demo&&<a className="block w-fit mb-3 text-sm text-teal-900 underline py-2" href={'?tab='+activeTab+'&lang='+lang+(demo?'':'&demo=1')}>{t('Вернуться к предложениям поставщиков','Return to supplier offers')}</a>}
            {['stays','services','experiences','investments','situations','transport','mobility','home'].includes(activeTab)&&(
             <aside aria-label={t('Связь с командой','Contact the team')} className="mb-3 flex flex-wrap items-center justify-between gap-x-1 sm:gap-x-3 rounded-xl bg-[#EAF5F2] px-2 sm:px-4 text-xs sm:text-sm text-[#075E59]">
               {activeDestinationId==='phuket'&&<button type="button" className="min-h-11 font-semibold px-2" onClick={()=>openGuide('all')}>{t('Гиды по Пхукету','Phuket guides · RU')}</button>}
@@ -3421,6 +3421,7 @@ function AppContent() {
               <GeoKnowledgeSection destination={activeDestination} />
             )}
           </div>
+          {!demo&&(activeTab==='services'||activeTab==='experiences')&&<a className="block w-fit my-4 text-sm text-teal-900 underline py-3" href={'?tab='+activeTab+'&lang='+lang+'&demo=1'}>{t('Посмотреть демокаталог','Explore demo catalog')}</a>}
         </main></ShelfProvider></GuideContact.Provider></AccountShelf.Provider>
 
         {activeTab==='home' && !reading && !bundleDrawerOpen && !bundleStarted && (

@@ -358,7 +358,7 @@ export function BangGuide({
       <div
         className={
           'grid gap-4 sm:grid-cols-2 ' +
-          (section !== 'homes' ? 'xl:grid-cols-3' : '')
+          (section === 'flowers' ? 'xl:grid-cols-2' : '')
         }
       >
         {rows.map((row) => (

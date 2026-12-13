@@ -23,8 +23,8 @@ export function MobileFilters({ activeCount, resultCount, onClear, quick, invent
 
   return (
     <div className="space-y-3 md:space-y-0">
-      <div className="hidden md:flex gap-2 mb-3">{quick}</div>
-      <div className="flex items-center flex-wrap gap-1 md:hidden text-xs">{quick}
+
+      <div className={"flex items-center flex-wrap gap-1 text-xs "+(quick?"market-quick":"md:hidden")}>{quick}
         <button type="button" ref={trigger} aria-expanded={open} aria-controls={id}
           className="min-h-11 inline-flex items-center gap-2 rounded-xl border px-2 text-[#0F4C4C] font-semibold"
           onClick={() => setOpen(!open)}>
@@ -39,12 +39,12 @@ export function MobileFilters({ activeCount, resultCount, onClear, quick, invent
         )}
         <span role="status" className="ml-auto">{inventoryLabel?t('Для заказа','Bookable'):t('Найдено', 'Results')}: {resultCount}</span>
       </div>
-      <div id={id} className={open ? 'space-y-3' : 'hidden md:block md:space-y-3'}
+      <div id={id} className={open ? 'space-y-3' : quick ? 'hidden' : 'hidden md:block md:space-y-3'}
         onKeyDown={event => {
           if (event.key === 'Escape' && open && trigger.current?.offsetWidth) close();
         }}>
         {children}
-        <button type="button" className="md:hidden min-h-11 w-full rounded-xl bg-[#0F4C4C] text-white text-sm" onClick={close}>
+        <button type="button" className={"min-h-11 w-full rounded-xl bg-[#0F4C4C] text-white text-sm "+(quick?"":"md:hidden")} onClick={close}>
           {t('К результатам', 'View results')} ({resultCount})
         </button>
       </div>
