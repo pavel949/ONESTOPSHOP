@@ -1,3 +1,4 @@
+import DailyInbox, { type QuickReply } from './DailyInbox';
 import React, { useState, useEffect } from 'react';
 import {
   collection,
@@ -249,6 +250,8 @@ export function Portfolio({
   );
 }
 export function Operations({
+  reply,
+  uid,
   destination,
   go,
   bookings,
@@ -262,6 +265,8 @@ export function Operations({
   settings,
 }: {
   destination: string;
+  reply?: QuickReply;
+  uid: string;
   go: (s: Target) => void;
   bookings: BookingRecord[];
   invoices: Invoice[];
@@ -363,6 +368,7 @@ export function Operations({
           ))}
         </div>
       </div>
+      {ready && <DailyInbox key={JSON.stringify([destination, uid])} destination={destination} rows={enquiries} reply={reply} open={()=>go('admin')}/>}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
         {(
           [

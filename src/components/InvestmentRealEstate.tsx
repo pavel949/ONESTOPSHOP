@@ -1,3 +1,4 @@
+import { SearchAssistance } from './SearchAssistance';
 import { inventoryCount } from '../domain/projectInventory';
 import {findCards,homes} from '../data/bangGuide';
 import {BangGuide, GuideContact} from './BangGuide';
@@ -740,6 +741,13 @@ export default function InvestmentRealEstate({
               >
                 {t('Сбросить фильтры', 'Reset Filters')}
               </button>
+              <SearchAssistance destinationId={destinationId} key={JSON.stringify([destinationId,activeSection,isAuthenticated])}
+                type="purchase_inquiry" topic={t('Подбор недвижимости для покупки','Home purchase')+' · '+destinationName}
+                criteria={[activeSection === 'new_builds' ? t('Новостройки','New developments') :
+                  activeSection === 'resale' ? t('Вторичное жильё','Resale') : '',
+                  effectiveSelectedArea === 'All' ? '' : effectiveSelectedArea,
+                  selectedDeveloperFilter === 'All' ? '' : selectedDeveloperFilter, searchIdOrTitle.trim(), ...criteriaChips]}
+                authenticated={isAuthenticated} login={onRequireAuth} send={onCreateEnquiry}/>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

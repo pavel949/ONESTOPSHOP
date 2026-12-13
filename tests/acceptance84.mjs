@@ -57,6 +57,11 @@ Object.assign(process.env, {
   STRIPE_SECRET_KEY: '',
   STRIPE_WEBHOOK_SECRET: '',
   GEMINI_API_KEY: '',
+  GOOGLE_MAPS_API_KEY: '',
+  BANK_WIRE_BANK_NAME: '',
+  BANK_WIRE_ACCOUNT_NUMBER: '',
+  BANK_WIRE_ACCOUNT_NAME: '',
+  BANK_WIRE_SWIFT: '',
 });
 const synthetic = (code) =>
   code.replace(
@@ -142,6 +147,28 @@ const vite = await createServer({
         });
       },
       transform(code, id) {
+        if (id.endsWith('/src/components/CheckoutSettlementPanel.tsx'))
+          return (
+            code +
+            `
+            import {createRoot} from 'react-dom/client';
+            import {LanguageProvider} from '../i18n';
+            import {CurrencyProvider} from '../currency';
+            export function mountQuote(price) {
+              const root = document.getElementById('crm');
+              function Panel() {
+                const [method,setMethod] = React.useState('card');
+                return <CheckoutSettlementPanel grossAmountUsd={price}
+                  paymentMethod={method} onChangePaymentMethod={setMethod}
+                  onReadyChange={ready => root.dataset.ready = String(ready)}
+                />;
+              }
+              createRoot(root).render(<LanguageProvider><CurrencyProvider>
+                <Panel/>
+              </CurrencyProvider></LanguageProvider>);
+            }
+          `
+          );
         if (id.endsWith('/src/components/BusinessResults.tsx'))
           return (
             code +
@@ -180,6 +207,8 @@ try {
   async function page(email, admin) {
     const p = await browser.newPage({
       viewport: { width: 360, height: 740 },
+      isMobile: true,
+      hasTouch: true,
       serviceWorkers: 'block',
     });
     p.setDefaultTimeout(45000);
@@ -262,25 +291,54 @@ try {
       throw Error('duplicate lead');
     return id;
   }, provider);
-  const { sessionId } = await call(buyer, 'payments/session', {
-    paymentMethod: 'manager_invoice',
-    amountUsd: 100,
+  await buyer.evaluate(async (price) => {
+    const checkout =
+      await import('/src/components/CheckoutSettlementPanel.tsx');
+    checkout.mountQuote(price);
+  }, provider.priceAmount);
+  const cashier = buyer.getByRole('button', {
+    name: /Через менеджера|Via manager/,
   });
-  await buyer.evaluate(
-    async ({ provider, sessionId }) => {
-      const { auth } = await import('/src/firebase.ts');
-      const api = await import('/src/services/firestoreService.ts');
-      await api.createServiceOrder({
-        provider,
-        profile: window.profile84,
-        userId: auth.currentUser.uid,
-        dateScheduled: '2032-02-01',
-        paymentReference: sessionId,
-        paymentMethod: 'manager_invoice',
-      });
-    },
-    { provider, sessionId },
+  await buyer.locator('#crm[data-ready="true"]').waitFor();
+  await cashier.tap();
+  assert.equal(await cashier.getAttribute('aria-pressed'), 'true');
+  assert.equal(await buyer.locator('button[aria-pressed]').count(), 1);
+  assert.ok(
+    await buyer.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
   );
+  console.log(
+    'PASS mobile checkout offered manager invoice only, touch selection enabled',
+  );
+  // Run the same quote and confirmation client used by ServicesMarketplace.
+  const quote = await buyer.evaluate(async (provider) => {
+    const { auth } = await import('/src/firebase.ts');
+    const { verifyAndConfirmPayment } =
+      await import('/src/components/CheckoutSettlementPanel.tsx');
+    const api = await import('/src/services/firestoreService.ts');
+    const payment = await verifyAndConfirmPayment({
+      grossAmountUsd: provider.priceAmount,
+      paymentMethod: 'manager_invoice',
+      itemTitle: provider.name,
+      customerEmail: window.profile84.email,
+      referenceType: 'service_order',
+    });
+    await api.createServiceOrder({
+      provider,
+      profile: window.profile84,
+      userId: auth.currentUser.uid,
+      dateScheduled: '2032-02-01',
+      paymentReference: payment.paymentReference,
+      paymentMethod: payment.paymentMethod,
+      receiptNumber: payment.receiptNumber,
+    });
+    return payment;
+  }, provider);
+  assert.equal(quote.invoiceStatus, 'unpaid');
+  assert.equal(quote.netAmountUsd, 100);
+  assert.ok(quote.receiptNumber);
+  const sessionId = quote.paymentReference;
   const invoices = await db
     .collection('invoices')
     .where('paymentReference', '==', sessionId)
@@ -293,6 +351,8 @@ try {
     ticket = await load('serviceTickets/' + order);
   assert.equal(enquiry.userId, customer.uid);
   assert.equal(ticket.userId, customer.uid);
+  assert.equal(ticket.receiptNumber, quote.receiptNumber);
+  assert.equal(invoices.docs[0].get('receiptNumber'), quote.receiptNumber);
   assert.equal(ticket.providerOwnerId, worker.uid);
   assert.match(ticket.touch, /^partner:qa84:agency7:[a-f0-9]{32}$/);
   assert.equal(ticket.touch, enquiry.touch);

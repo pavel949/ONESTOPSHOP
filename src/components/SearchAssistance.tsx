@@ -1,3 +1,4 @@
+import { buildAdminWhatsAppUrl } from '../utils/contactRouting';
 import React, { useRef, useState } from 'react';
 import { useLanguage } from '../i18n';
 import type { EnquiryType } from '../types';
@@ -8,6 +9,7 @@ type Request = {
   message: string;
 };
 export function SearchAssistance({
+  destinationId,
   topic,
   criteria,
   type,
@@ -16,6 +18,7 @@ export function SearchAssistance({
   send,
 }: {
   key?: string;
+  destinationId: string;
   topic: string;
   criteria: string[];
   type: EnquiryType;
@@ -23,12 +26,14 @@ export function SearchAssistance({
   login: () => void;
   send?: (request: Request) => Promise<void>;
 }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [state, set] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [message, edit] = useState('');
   const lock = useRef(false);
   if (!send) return null;
   const context = criteria.filter(Boolean).join(' · ').slice(0, 450);
+  const hub = '/?' + new URLSearchParams({tab:'crm-profile', dest:destinationId, lang});
+  const suggestion = t('Подберите несколько вариантов и уточните итоговую стоимость.', 'Please suggest a few options and confirm the total price.');
   if (state === 'sent')
     return (
       <p
@@ -39,6 +44,9 @@ export function SearchAssistance({
           'Заявка на подбор отправлена. Ответ появится в личном кабинете. Бронирование не оформлено.',
           'Request sent. Check your account for a reply. No booking has been made.',
         )}
+        <a className="flex items-center min-h-11 underline font-semibold" href={hub}>
+          {t('Открыть личный кабинет','Open my account')}
+        </a>
       </p>
     );
   return (
@@ -57,6 +65,13 @@ export function SearchAssistance({
           'Our team will receive these search details and your preferences. No payment or reservation is made.',
         )}
       </p>
+      <a href={buildAdminWhatsAppUrl([topic,context,suggestion].filter(Boolean).join('\n'))}
+        className="flex items-center justify-center min-h-11 rounded-xl bg-teal-900 text-white font-semibold px-3 my-2"
+        target="_blank" rel="noopener noreferrer">
+        {t('Спросить в WhatsApp', 'Ask on WhatsApp')}
+      </a>
+      <p className="text-xs mb-3">{t('Откроется черновик с параметрами поиска. Отправьте его в WhatsApp или оставьте заявку здесь.',
+        'Send the draft with your search details on WhatsApp or submit a request here.')}</p>
       {!authenticated ? (
         <button className="min-h-11 underline" type="button" onClick={login}>
           {t('Войти, чтобы оставить заявку', 'Sign in to request help')}
@@ -81,10 +96,13 @@ export function SearchAssistance({
             }
           }}
         >
+          {!message && <button type="button" className="min-h-11 underline text-left"
+            onClick={() => edit(suggestion)}>{t('Вставить запрос вариантов и цен','Insert a request for options and prices')}</button>}
           <label>
             {t('Что важно учесть?', 'What matters to you?')}
             <textarea
               className="block mt-1 p-3 rounded-xl border w-full bg-white"
+              disabled={state === 'sending'}
               value={message}
               onChange={(e) => edit(e.target.value)}
               required
@@ -99,6 +117,7 @@ export function SearchAssistance({
                 'Не удалось подтвердить отправку. Проверьте заявки в личном кабинете перед повторной попыткой.',
                 'Could not confirm submission. Check your account before trying again.',
               )}
+              <a href={hub} className="flex min-h-11 items-center underline">{t('Проверить заявки','Check requests')}</a>
             </p>
           )}
           <button

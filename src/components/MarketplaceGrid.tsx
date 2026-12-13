@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { useLanguage } from '../i18n';
 import {
   hubs,
@@ -47,7 +48,7 @@ export function NicheLinks({
         menu
           ? 'grid gap-1'
           : hub
-            ? 'flex gap-2 mb-3 overflow-x-auto py-1 sm:flex-wrap'
+            ? 'flex gap-2 mb-3 overflow-x-auto snap-x py-1 sm:flex-wrap'
             : 'grid grid-cols-3 md:grid-cols-6 gap-2'
       }
     >
@@ -58,18 +59,18 @@ export function NicheLinks({
           aria-pressed={active === n[1]}
           onClick={() => open(n)}
           className={
-            'min-h-11 text-xs sm:text-sm font-semibold rounded-xl overflow-hidden ' +
-            (hub ? 'px-3 border shrink-0 ' : 'pb-2 ') +
+            'min-h-11 text-xs sm:text-sm font-semibold rounded-xl overflow-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-600 ' +
+            (hub ? 'flex items-center gap-2 px-2 border shrink-0 snap-center ' : 'pb-2 border flex flex-col items-center ') +
             (active === n[1]
               ? 'bg-teal-900 text-white'
               : 'bg-white text-teal-950 border-stone-200 hover:bg-teal-50')
           }
         >
-          {!hub && (
+          {!menu && (
             <img
               src={'/demo/' + n[6] + '.webp'}
               alt=""
-              className="w-full aspect-[5/3] object-cover mb-2"
+              className={hub ? "size-8 rounded-lg object-cover" : "w-full aspect-[5/3] object-cover mb-2"}
             />
           )}
           {t(n[2], n[3])}
@@ -87,7 +88,7 @@ export default function MarketplaceGrid({
   return (
     <section className="space-y-5 my-5">
       <nav
-        className="grid grid-cols-3 gap-2 sm:gap-4"
+        className="grid sm:grid-cols-3 gap-2 sm:gap-4"
         aria-label={t('Маркетплейсы', 'Marketplaces')}
       >
         {hubs.map((h) => (
@@ -95,15 +96,22 @@ export default function MarketplaceGrid({
             key={h.id}
             type="button"
             onClick={() => open(h.id)}
-            className="group min-w-0 rounded-2xl bg-white border border-stone-200 overflow-hidden hover:border-teal-700"
+            aria-label={t(h.ru, h.en)}
+            className="group flex sm:flex-col text-left min-w-0 rounded-2xl bg-white border border-stone-200 overflow-hidden hover:border-teal-700 focus-visible:outline-teal-700"
           >
             <img
-              className="w-full object-cover aspect-square sm:aspect-[2/1]"
+              className="w-20 h-20 sm:h-auto self-center shrink-0 object-cover sm:w-full sm:aspect-[2/1]"
               src={'/demo/' + h.photo + '.webp'}
               alt=""
             />
-            <span className="block text-[clamp(10px,2.85vw,20px)] py-3 font-bold text-teal-950">
-              {t(h.ru, h.en)}
+            <span className="flex items-center justify-between gap-1 w-full p-3 lg:p-4">
+              <span className="min-w-0">
+                <span className="block font-bold text-teal-950 lg:text-lg">{t(h.ru, h.en)}</span>
+                <span className="block mt-1 text-xs leading-4 text-stone-600 lg:text-sm">
+                  {niches.filter(n => parentHub(n[0]) === h).slice(0, 3).map(n => t(n[2], n[3])).join(' · ')}
+                </span>
+              </span>
+              <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-teal-700 sm:hidden lg:block" />
             </span>
           </button>
         ))}

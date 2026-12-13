@@ -1,3 +1,5 @@
+import {ListingSteps} from './ListingSteps87';
+import {listingSteps} from '../domain/listingSteps87';
 import {SlotIncidents} from './SlotIncidents';
 import { purchaseNotes } from '../domain/purchaseNotes';
 import { DeliveryPointLink } from './DeliveryPointLink';
@@ -815,7 +817,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
           </div>
 
         {isAdmin&&currentUid&&<React.Suspense fallback={<p>Загрузка…</p>}>
-          {consoleView==='overview'&&<Operations ready={synced} destination={activeDestinationId} owner={platformOwner} go={setConsoleView} settings={settings}
+          {consoleView==='overview'&&<Operations uid={currentUid} reply={onAppendEnquiryMessage} ready={synced} destination={activeDestinationId} owner={platformOwner} go={setConsoleView} settings={settings}
             pending={[...pendingProviders,...pendingStays,...pendingProperties,...pendingComplexes,...pendingCharters,...pendingOfferings].filter(r=>r.destinationId===activeDestinationId).length}
             {...{bookings,enquiries,emergencyRequests,invoices,partnerAccounts}}/>}
           {consoleView==='tasks'&&isAdmin&&<SlotIncidents key={activeDestinationId} destination={activeDestinationId}/>}
@@ -2338,18 +2340,18 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       <h3 className="text-card text-[#14171A] flex items-center gap-2">
                         <MessageSquare className="w-4 h-4 text-[#0F4C4C]" />
                         <span>
-                          Customer Enquiries &amp; 2-Way Concierge Threads ({enquiries.length})
+                          {t('Обращения и переписка с клиентами','Customer enquiries and replies')} ({enquiries.length})
                         </span>
                       </h3>
                       <p className="text-xs text-[#5E666E] mt-0.5">
-                        Direct enquiries, life-situation requests &amp; booking questions routed to {ADMIN_CONTACT_EMAIL} &amp; WhatsApp {ADMIN_WHATSAPP_DISPLAY}.
+                        {t('Проверьте историю переписки перед ответом.','Read the conversation before replying.')}
                       </p>
                     </div>
                   </div>
 
                   {enquiries.length === 0 ? (
                     <p className="text-xs text-[#5E666E] py-6 text-center border border-dashed border-[#14171A]/[0.1] rounded-lg">
-                      No customer enquiries received yet.
+                      {t('Пока нет обращений.','No customer enquiries yet.')}
                     </p>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
@@ -2653,10 +2655,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
           >
             <div>
               <h3 className="text-card text-[#14171A]">
-                Expat &amp; Investor Pipeline
+                {t('Этапы работы с клиентами','Customer pipeline')}
               </h3>
               <p className="text-xs text-[#5E666E] mt-0.5">
-                Live CRM lead records synced to client sign-ups, bookings, and investment inquiries.
+                {t('Перемещайте карточку на следующий этап после разговора с клиентом.','Advance the record after contacting the customer.')}
               </p>
             </div>
 
@@ -3633,6 +3635,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     <PublisherTools scope="service" draft={serviceDraft} summary={[serviceForm.name,destinationName,serviceForm.area,serviceTypes.find(s=>s.category===serviceForm.category&&(!serviceForm.offerType||s.path[2].id===serviceForm.offerType))?.path.map(n=>label(n,lang)).join(' › '),`USD ${serviceForm.priceAmount} / ${serviceForm.priceUnit}`,serviceForm.description].filter(Boolean).join('\n')}/>
                   </fieldset>
                   <fieldset hidden={serviceDraft.review} disabled={serviceDraft.busy||savingService} className="space-y-3 min-w-0">
+                  <ListingSteps steps={listingSteps(serviceForm, !registries?.taxonomies?.serviceCategories?.length || registries.taxonomies.serviceCategories.some(c=>c.id===serviceForm.category))}/>
                   <CatalogIntake admin={isAdmin} service apply={({title,...rest})=>setServiceForm({...serviceForm,...rest,name:title!})}/>
                   <div>
                     <label>{t('Район','Area')}<input id="service-area" maxLength={80} className="w-full border rounded p-2" value={serviceForm.area} onChange={e=>setServiceForm({...serviceForm,area:e.target.value})}/></label>
@@ -3649,8 +3652,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label htmlFor="service-category" className="text-[#5E666E] block mb-1">{t('Категория', 'Category')}</label>
-                      <select id="service-category"
-                        value={serviceForm.category}
+                      <select id="service-category" required
+                        value={!registries?.taxonomies?.serviceCategories?.length || registries.taxonomies.serviceCategories.some(c=>c.id===serviceForm.category) ? serviceForm.category : ''}
                         onChange={(e) =>
                           setServiceForm({
                             ...serviceForm,
@@ -3659,6 +3662,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         }
                         className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                       >
+                        <option value="" disabled>{t('Выберите категорию','Choose category')}</option>
                         {registries?.taxonomies?.serviceCategories &&
                         registries.taxonomies.serviceCategories.length > 0 ? (
                           registries.taxonomies.serviceCategories.map((cat) => (
@@ -3819,6 +3823,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     {expForm.verticalId==='restaurants'&&<p>{t('Укажите название ресторана, средний чек на человека в долларах США и число мест за столом. Добавьте в описание адрес, часы работы и меню.','Enter restaurant name, average USD spend per guest and party limit. Include address, opening hours and menu in description.')}</p>}
                     {expForm.verticalId==='flowers'&&<p>{t('Укажите состав букета, зону и срок доставки. Включите доставку в цену.','Describe stems, delivery area and lead time. Include delivery in price.')}</p>}
                   <fieldset hidden={expDraft.review} disabled={savingExp || expDraft.busy || !experienceOptions.length} className="min-w-0 space-y-3.5">
+                    <ListingSteps steps={listingSteps(expForm,!!selectedExperience,subcategories)}/>
                     <CatalogIntake admin={isAdmin} apply={d=>setExpForm({...expForm,...d})}/>
                     <div>
                       <label htmlFor="quick-title" className="text-[#5E666E] block mb-1">{catalogService?t('Название услуги *','Service name *'):t('Название впечатления *', 'Experience Title *')}</label>
@@ -3837,8 +3842,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         <select
                           required
                           aria-label={t('Направление', 'Vertical')}
+                          id="quick-direction"
                           value={selectedExperience?.id ?? ''}
-                          onChange={(e) => setExpForm({ ...expForm, verticalId: e.target.value, subcategory: '', pricingUnit:e.target.value==='restaurants'?'per_person':e.target.value==='flowers'?'per_visit':'' })}
+                          onChange={(e) => setExpForm({ ...expForm, verticalId: e.target.value, subcategory: '', offerType:'', pricingUnit:e.target.value==='restaurants'?'per_person':e.target.value==='flowers'?'per_visit':'' })}
                           className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#14171A]/[0.1] rounded-md text-[#14171A]"
                         >
                           <option value="" disabled>{t('Выберите', 'Choose')}</option>
@@ -3852,6 +3858,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         <GooglePlacesSearchInput
                           destinationId={activeDestinationId}
                           required
+                          id="quick-area"
                           ariaLabel={t('Район / марина', 'Area / Marina')} value={expForm.area}
                           onChange={(v) => setExpForm({ ...expForm, area: v })}
                           onSelectPlace={(place) => setExpForm({ ...expForm, area: place.area || place.name })}
@@ -3861,7 +3868,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <label>{t('Подкатегория', 'Subcategory')}
-                        <select required disabled={!selectedExperience}
+                        <select id="quick-sub" required disabled={!selectedExperience}
                           value={subcategories.includes(expForm.subcategory) ? expForm.subcategory : ''}
                           onChange={e => setExpForm({ ...expForm, subcategory: e.target.value })}
                           className="block w-full rounded-md border bg-[#FAF8F4] px-3 py-2 mt-1">
@@ -3870,7 +3877,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         </select>
                       </label>
                       <label>{t('Единица цены', 'Pricing unit')}
-                        <select disabled={['restaurants','flowers'].includes(expForm.verticalId)} required value={expForm.pricingUnit}
+                        <select id="quick-unit" disabled={['restaurants','flowers'].includes(expForm.verticalId)} required value={expForm.pricingUnit}
                           onChange={e => setExpForm({ ...expForm, pricingUnit: e.target.value as OfferingPricingUnit })}
                           className="block w-full rounded-md border bg-[#FAF8F4] px-3 py-2 mt-1">
                           <option value="" disabled>{t('Выберите', 'Choose')}</option>
