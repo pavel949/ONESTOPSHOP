@@ -52,27 +52,25 @@ try {
       'scheduled',
       'closed',
     ].entries()) {
-      await db
-        .doc('enquiries/OSS-C-104' + i)
-        .set({
-          destinationId,
-          userId: 'guest' + i,
-          clientName: ['Анна', 'Виктор', 'Елена', 'Мария', 'Иван'][i],
-          clientEmail: 'demo@example.test',
-          clientPhone: '',
-          subjectTitle: [
-            'Вилла и трансфер',
-            'Доставка букета',
-            'Яхта на 10 гостей',
-            'Просмотр квартиры',
-            'Аренда автомобиля',
-          ][i],
-          enquiryType: 'service_enquiry',
-          message: 'Тестовая заявка ' + i,
-          status,
-          urgency: i === 0 ? 'urgent' : 'normal',
-          createdAtText: '2026-12-13',
-        });
+      await db.doc('enquiries/OSS-C-104' + i).set({
+        destinationId,
+        userId: 'guest' + i,
+        clientName: ['Анна', 'Виктор', 'Елена', 'Мария', 'Иван'][i],
+        clientEmail: 'demo@example.test',
+        clientPhone: '',
+        subjectTitle: [
+          'Вилла и трансфер',
+          'Доставка букета',
+          'Яхта на 10 гостей',
+          'Просмотр квартиры',
+          'Аренда автомобиля',
+        ][i],
+        enquiryType: 'service_enquiry',
+        message: 'Тестовая заявка ' + i,
+        status,
+        urgency: i === 0 ? 'urgent' : 'normal',
+        createdAtText: '2026-12-13',
+      });
     }
     await open('consoles&role=admin');
     const menu = p.getByLabel('Выберите раздел консоли');
@@ -94,6 +92,31 @@ try {
     await p.getByText('Сбросить фильтры', { exact: true }).click();
     await p.getByRole('button', { name: 'Срочные', exact: true }).click();
     await p.getByText('Найдено · 1', { exact: true }).waitFor();
+    const click = async (name) =>
+      p.getByRole('button', { name, exact: true }).click();
+    await click('Создать сделку');
+    await p.getByLabel('Сумма предложения').fill('15000,25');
+    await p.getByLabel('Следующий шаг').fill('Уточнить даты поездки');
+    await p.getByLabel('Этап сделки').selectOption('b');
+    await click('Сохранить');
+    await p.getByText('Сделки · 1', { exact: true }).waitFor();
+    await click('Настроить воронку');
+    await p.getByLabel('Этап 2').fill('Подбор виллы');
+    await click('Сохранить');
+    await p.getByText('Подбор виллы · 1', { exact: true }).waitFor();
+    await click('Контакты');
+    await click('Добавить контакт');
+    await p.getByLabel('Имя или название').fill('Тестовое агентство');
+    await p
+      .getByLabel('Электронная почта', { exact: true })
+      .fill('hello@example.test');
+    await click('Агент');
+    await click('Сохранить');
+    await p.getByText('Тестовое агентство', { exact: true }).waitFor();
+    await click('Обращения');
+    await click('Срочные');
+    await p.getByText('Открыть сделку', { exact: true }).waitFor();
+    console.log('PASS deal, pipeline, contact');
     await p
       .getByRole('button', { name: 'Открыть и ответить', exact: true })
       .click();

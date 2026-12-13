@@ -82,7 +82,7 @@ async function page(source: Index | Source, cursor?: string, uid?: string) {
   return { rows, cursor: snap.size > 30 ? rows[29].id : null };
 }
 
-export default function OwnerCustomers() {
+export default function OwnerCustomers({initialUid=''}:{initialUid?:string}) {
   const [actor, gate] = useState('');
   useEffect(() => {
     let stop = () => {};
@@ -112,7 +112,7 @@ export default function OwnerCustomers() {
     };
   }, []);
   return actor ? (
-    <Workspace key={actor} actor={actor} />
+    <Workspace initialUid={initialUid} key={actor} actor={actor} />
   ) : (
     <p role="status">
       Для просмотра клиентов нужен подтверждённый доступ владельца платформы и
@@ -120,9 +120,9 @@ export default function OwnerCustomers() {
     </p>
   );
 }
-function Workspace({ actor }: { actor: string; key?: string }) {
+function Workspace({ actor,initialUid }: { initialUid:string;actor: string; key?: string }) {
   const [source, choose] = useState<Index>('users');
-  const [uid, open] = useState('');
+  const [uid, open] = useState(initialUid);
   const [refresh, reload] = useState(0);
   return (
     <section
@@ -581,7 +581,7 @@ function EventCard({
         <div className="flex flex-wrap gap-2">
           <select
             className={field}
-            aria-label="Этап продажи"
+            aria-label="Этап отношений"
             value={next}
             disabled={busy}
             onChange={(e) => choose(e.target.value)}
@@ -597,7 +597,7 @@ function EventCard({
             disabled={busy || next === current}
             onClick={submit}
           >
-            Сохранить этап
+            Сохранить этап отношений
           </button>
         </div>
       )}

@@ -1,4 +1,4 @@
-import CrmCases from './CrmCases';
+import CommercialCRM from './CommercialCRM';
 import PortfolioRates from "./PortfolioRates";
 import {destinationDay} from '../domain/destinationClock';
 import {ListingSteps} from './ListingSteps87';
@@ -323,6 +323,7 @@ export default function Consoles({
 }: ConsolesProps) {
   const { t, lang } = useLanguage();
   const { formatPrice, currency } = useCurrency();
+  const [clientFocus, focusClient] = useState('');
   const [caseFocus, focusCase] = useState('');
   const [sectionQuery, setSectionQuery] = useState('');
   const [propertyBusy, setPropertyBusy] = useState(false);
@@ -869,7 +870,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
           {consoleView==='access'&&platformOwner&&<OperatorAccess destination={activeDestinationId}/>}
           {consoleView==='portfolio'&&<Portfolio key={activeDestinationId} destination={activeDestinationId} uid={currentUid} {...{propertyComplexes,stays,charters,properties}}/>}
           {consoleView==='access'&&<StaffAccess uid={currentUid} admin={isAdmin}/>}
-          {consoleView==='customers'&&platformOwner&&<OwnerCustomers/>}
+          {consoleView==='customers'&&platformOwner&&<OwnerCustomers initialUid={clientFocus}/>}
           {(consoleView==='overview'||consoleView==='content')&&activeDestinationId==='phuket'&&<Library editor uid={currentUid} login={onRequireAuth} close={()=>setConsoleView('overview')}/>}
         </React.Suspense>}
         {currentUid && (consoleView==='owner'||consoleView==='provider') && (
@@ -2724,88 +2725,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
             transition={{ duration: 0.16 }}
             className="bg-white border border-line p-6 rounded-xl space-y-5"
           >
-            {isAdmin && <CrmCases key={activeDestinationId} ready={queueReady}
-              rows={enquiries.filter(r=>r.destinationId===activeDestinationId)}
+            {isAdmin && currentUid && <CommercialCRM key={activeDestinationId+':'+currentUid} actor={currentUid}
+              region={activeDestinationId} ready={queueReady} ops={synced}
+              rows={enquiries} bookings={journal} invoices={invoices} leads={leads}
+              profile={platformOwner?uid=>{focusClient(uid);setConsoleView('customers')}:undefined}
               open={id=>{focusCase(id);setConsoleView('admin')}}
-              bookingIds={new Set(journal.map(b=>b.id))}
               showBooking={id=>{setConsoleView('owner');showBookings('','arrival');setBookingFilter(id)}}/>}
-            <details open={!isAdmin} className="space-y-4">
-            <summary className="text-base font-semibold cursor-pointer py-3">{t('Профили клиентов','Customer profiles')}</summary>
-            <div>
-              <h3 className="text-card text-ink">
-                {t('Этапы работы с клиентами','Customer pipeline')}
-              </h3>
-              <p className="text-xs text-muted mt-0.5">
-                {t('Перемещайте карточку на следующий этап после разговора с клиентом.','Advance the record after contacting the customer.')}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-3">
-              {[
-                { stage: 'lead' as const, next: 'contacted' as const, title: t('Новые профили', 'New Leads') },
-                { stage: 'contacted' as const, next: 'negotiation' as const, title: t('Связались', 'Contacted') },
-                { stage: 'negotiation' as const, next: 'closed' as const, title: t('Переговоры', 'Negotiation') },
-                { stage: 'closed' as const, next: null, title: t('Активный клиент', 'Active Client') },
-              ].map((col) => {
-                const stageLeads = leads.filter((l) => l.pipelineStage === col.stage);
-                return (
-                  <div
-                    key={col.stage}
-                    className="min-w-0 p-3 rounded-2xl border border-line bg-mist flex flex-col gap-3"
-                  >
-                    <div className="flex justify-between items-center border-b border-ink/[0.06] pb-2 text-xs">
-                      <span className="font-semibold text-sm text-ink">{col.title}</span>
-                      <span className="rounded-full bg-brand px-2 py-1 text-white tabular-nums">{stageLeads.length}</span>
-                    </div>
-
-                    <div className="h-1 rounded-full bg-line" aria-hidden>
-                      <div className="h-full rounded-full bg-brand" style={{width:(100*stageLeads.length/Math.max(1,leads.length))+'%'}} />
-                    </div>
-                    <div className="space-y-2.5 flex-1">
-                      {!stageLeads.length && <p className="text-sm text-muted">{t('Здесь пока нет клиентов','No customers at this stage')}</p>}
-                      {stageLeads.map((lead) => (
-                        <div
-                          key={lead.id}
-                          className="bg-white p-3.5 rounded-lg border border-ink/[0.06] text-xs space-y-2"
-                        >
-                          <div className="flex justify-between items-center gap-2">
-                            <span className="font-semibold text-sm text-ink break-words min-w-0">{lead.name}</span>
-                            {lead.nationality && lead.nationality !== 'Unspecified' && (
-                              <span className="text-brand min-w-0 break-words">{lead.nationality}</span>
-                            )}
-                          </div>
-                          <span className="text-muted block truncate">{lead.email}</span>
-                          <div className="flex justify-between items-center pt-1.5 border-t border-ink/[0.05] text-[11px]">
-                            <span className="text-muted">
-                              {{
-                                new_tourist: t('Новый гость', 'New guest'),
-                                engaged_long_stayer: t('Длительное проживание', 'Long stay'),
-                                prospect_investor: t('Интерес к покупке', 'Potential buyer'),
-                                active_owner: t('Собственник', 'Owner'),
-                              }[lead.lifecycleStage]}
-                            </span>
-                            <span className="font-mono font-semibold text-ink tabular-nums">
-                              ${lead.dealSize.toLocaleString()}
-                            </span>
-                          </div>
-                          {isAdmin && col.next && (
-                            <button
-                              type="button"
-                              onClick={() => onUpdateLeadStage(lead.id, col.next!)}
-                              className="w-full py-1.5 bg-wash hover:bg-[#E9E4DA] text-ink rounded text-[11px] font-medium inline-flex items-center justify-center gap-1 cursor-pointer"
-                            >
-                              <span>{t('Следующий этап', 'Advance Stage')}</span>
-                              <ArrowRight className="w-3 h-3" />
-                            </button>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            </details>
           </motion.div>
         )}
 

@@ -203,8 +203,8 @@ try {
   await p.getByText('Example directOrders', { exact: true }).waitFor();
   await p.getByText('Example slotReservations', { exact: true }).waitFor();
   assert.equal(await p.getByText('Excluded').count(), 0);
-  await p.getByLabel('Этап продажи').selectOption('contacted');
-  await p.getByRole('button', { name: 'Сохранить этап' }).click();
+  await p.getByLabel('Этап отношений').selectOption('contacted');
+  await p.getByRole('button', { name: 'Сохранить этап отношений' }).click();
   await p.getByText('Этап сохранён.').waitFor();
   assert.equal(
     (await db.doc('crmLeads/' + leadId).get()).get('pipelineStage'),

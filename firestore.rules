@@ -3,6 +3,71 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // Global Safety Net: Default-deny all unmatched paths
+    // Commercial records stay private. Enquiry, booking and ledger states are independent.
+    function crmRevision(d) {
+      return d.editor == request.auth.uid && d.updated == request.time &&
+        d.rev is int && d.rev == (resource == null ? 1 : resource.data.rev + 1);
+    }
+    function crmText(s,n) { return s is string && s.size() <= n; }
+    function crmPhase(s) {
+      return s.keys().hasOnly(['title','chance']) && crmText(s.title,36) && s.title.matches('.*[^ ].*')
+        && s.chance is int && s.chance >= 0 && s.chance <= 100;
+    }
+    match /crmPipelines/{region} {
+      allow get: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(region) && crmRevision(incoming())
+        && incoming().keys().hasOnly(['rev','editor','updated','order','a','b','c','d'])
+        && incoming().order is list && incoming().order.size()==4
+        && incoming().order.hasAll(['a','b','c','d'])
+        && crmPhase(incoming().a) && crmPhase(incoming().b)
+        && crmPhase(incoming().c) && crmPhase(incoming().d);
+    }
+    match /crmContactKeys/{hash} {
+      allow get: if isAdmin();
+      allow create: if isAdmin() && hash.matches('^[a-f0-9]{64}$')
+        && incoming().keys().hasOnly(['contact']) && isValidId(incoming().contact)
+        && getAfter(/databases/$(database)/documents/crmClients/$(incoming().contact)).data.updated==request.time;
+      allow delete: if isAdmin() && getAfter(/databases/$(database)/documents/crmClients/$(resource.data.contact)).data.updated==request.time;
+    }
+    match /crmClients/{id} {
+      function validContact(d) {
+        return d.keys().hasOnly(['rev','editor','updated','tags','preferences','contact','kind','name','phone','email','company','roles','uid'])
+          && d.kind in ['person','company'] && crmText(d.name,140) && (d.uid!="" || d.name.size()>0)
+          && crmText(d.phone,50) && crmText(d.email,160)
+          && ((d.uid=='' && id.matches('^m_[a-zA-Z0-9]{20}$')) ||
+            (d.kind=='person' && isValidId(d.uid) && id=='u_'+d.uid))
+          && (d.company=='' || (d.kind=='person' && isValidId(d.company)
+            && get(/databases/$(database)/documents/crmClients/$(d.company)).data.kind=='company'))
+          && d.roles is list && d.roles.size()<=8 && d.roles.hasOnly(['Гость','Собственник','Агент','Поставщик','Туроператор','Покупатель','Застройщик','Сотрудник'])
+          && crmText(d.tags,120) && crmText(d.preferences,1200) && crmText(d.contact,120);
+      }
+      allow read: if isAdmin();
+      allow create, update: if isAdmin() && crmRevision(incoming()) && validContact(incoming())
+        && (resource==null || (existing().kind==incoming().kind && existing().uid==incoming().uid));
+    }
+    match /crmOpportunities/{id} {
+      function validOpportunity(d) {
+        let source = get(/databases/$(database)/documents/enquiries/$(id)).data;
+        return d.keys().hasOnly(['rev','editor','updated','userId','destinationId','stage','assigned','source','amount','currency','action','due','note','reason','event'])
+          && d.userId == source.userId && d.destinationId == source.destinationId
+          && d.stage in ['a','b','c','d','won','lost']
+          && (d.assigned == '' || d.assigned == request.auth.uid ||
+            (isValidId(d.assigned) && get(/databases/$(database)/documents/admins/$(d.assigned)).data.get('active',true) != false))
+          && crmText(d.source,100) && crmText(d.action,240) && crmText(d.note,1600)
+          && crmText(d.reason,240) && (d.stage != 'lost' || d.reason.size()>0)
+          && (d.due == '' || (d.action.size()>0 && d.due.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
+          && d.amount is int && d.amount>=0 && d.amount<=1000000000000 && d.currency in ['THB','USD']
+          && isValidId(d.event) && !exists(/databases/$(database)/documents/crmOpportunities/$(id)/history/$(d.event))
+          && getAfter(/databases/$(database)/documents/crmOpportunities/$(id)/history/$(d.event)).data == d;
+      }
+      allow read: if isAdmin();
+      allow create,update: if isAdmin() && crmRevision(incoming()) && validOpportunity(incoming());
+      match /history/{key} {
+        allow read: if isAdmin();
+        allow create: if isAdmin() && key == incoming().event && incoming().updated==request.time
+          && getAfter(/databases/$(database)/documents/crmOpportunities/$(id)).data == incoming();
+      }
+    }
     match /{document=**} {
       allow read, write: if false;
     }

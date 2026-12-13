@@ -1,0 +1,974 @@
+import React, { useState, useEffect } from 'react';
+import {
+  collection,
+  doc,
+  onSnapshot,
+  query,
+  where,
+  limit,
+  orderBy,
+} from 'firebase/firestore';
+import { db } from '../firebase';
+import type {
+  CustomerEnquiry as Case,
+  BookingRecord,
+  Invoice,
+  CrmLead,
+} from '../types';
+import { destinationDay } from '../domain/destinationClock';
+import {
+  financialSummary,
+  invoiceUsd,
+  reportableInvoice,
+} from '../domain/financialSummary';
+import {
+  active,
+  initial,
+  linked,
+  stages,
+  title,
+  totals,
+  draft,
+  type Opportunity,
+  type Pipeline,
+  type Stage,
+} from '../domain/crm106';
+import { persist } from '../services/crm106';
+import CrmCases from './CrmCases';
+
+type Contact = {
+  rev: number;
+  uid: string;
+  name: string;
+  email: string;
+  phone: string;
+  roles: string[];
+  kind: string;
+  company: string;
+  tags: string;
+  preferences: string;
+  contact: string;
+};
+type Props = {
+  key?:string;
+  actor: string;
+  region: string;
+  leads: CrmLead[];
+  bookings: BookingRecord[];
+  invoices: Invoice[];
+  ready: boolean;
+  ops: boolean;
+  rows: Case[];
+  open: (id: string) => void;
+  showBooking: (id: string) => void;
+  profile?: (id: string) => void;
+};
+const btn =
+  'min-h-11 px-3 rounded-xl text-sm font-medium border border-line bg-white aria-pressed:bg-brand aria-pressed:text-white disabled:opacity-50';
+const field =
+  'w-full min-w-0 rounded-xl bg-white border border-line px-3 py-2 min-h-11 mt-1';
+const grid = 'grid sm:grid-cols-2 gap-4';
+const box = 'rounded-2xl border border-line p-4 space-y-3 min-w-0 bg-white';
+const money = (n: number, c: string) =>
+  new Intl.NumberFormat('ru-RU', { style: 'currency', currency: c }).format(
+    n / 100,
+  );
+const roles = [
+  'Гость',
+  'Собственник',
+  'Агент',
+  'Поставщик',
+  'Туроператор',
+  'Покупатель',
+  'Застройщик',
+  'Сотрудник',
+];
+const clean = (v: string) => v.toLowerCase().trim();
+const phone = (v: string) => v.replace(/\D/g, '');
+const blank = (uid = '', name = '', email = '', tel = ''): Contact => ({
+  uid,
+  name,
+  email,
+  phone: tel,
+  roles: [],
+  kind: 'person',
+  company: '',
+  tags: '',
+  preferences: '',
+  contact: '',
+  rev: 0,
+});
+const groupNames = {
+  property_question: 'Недвижимость',
+  booking_inquiry: 'Бронирование',
+  rental_booking: 'Аренда',
+  purchase_inquiry: 'Покупка',
+  service_enquiry: 'Услуги',
+  experience_enquiry: 'Впечатления',
+  life_situation: 'Помощь',
+  partner_application: 'Партнёрство',
+};
+function Input({
+  label,
+  value,
+  set,
+  max = 120,
+  type = 'text',
+  required = false,
+}: {
+  label: string;
+  value: string;
+  set: (s: string) => void;
+  max?: number;
+  type?: string;
+  required?: boolean;
+}) {
+  return (
+    <label className="block min-w-0">
+      {label}
+      <input
+        className={field}
+        type={type}
+        required={required}
+        value={value}
+        maxLength={max}
+        onChange={(e) => set(e.target.value)}
+      />
+    </label>
+  );
+}
+function Editor({
+  save,
+  close,
+  children,
+}: {
+  save: () => Promise<void>;
+  close: () => void;
+  children: React.ReactNode;
+}) {
+  const [busy, wait] = useState(false),
+    [error, say] = useState('');
+  return (
+    <form
+      className={box}
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (busy) return;
+        wait(true);
+        say('');
+        try {
+          await save();
+          close();
+        } catch (err) {
+          const msg = (err as Error).message;
+          say(
+            msg === 'conflict'
+              ? 'Запись уже изменена. Закройте карточку и откройте её снова.'
+              : msg.startsWith('Проверьте')
+                ? msg
+                : 'Не удалось сохранить. Проверьте доступ и соединение.',
+          );
+        } finally {
+          wait(false);
+        }
+      }}
+    >
+      <fieldset disabled={busy} className="min-w-0 space-y-4">
+        {children}
+      </fieldset>
+      {error && (
+        <p role="alert" className="text-red-800">
+          {error}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button className={btn} aria-pressed="true" disabled={busy}>
+          {busy ? 'Сохраняем…' : 'Сохранить'}
+        </button>
+        <button type="button" className={btn} disabled={busy} onClick={close}>
+          Отмена
+        </button>
+      </div>
+    </form>
+  );
+}
+function History({ id, p }: { id: string; p: Pipeline }) {
+  const [rows, set] = useState<
+    (Opportunity & { editor: string; updated: { toDate(): Date } })[]
+  >([]);
+  const [error, fail] = useState(false);
+  useEffect(
+    () =>
+      onSnapshot(
+        query(
+          collection(db, 'crmOpportunities', id, 'history'),
+          orderBy('rev', 'desc'),
+          limit(15),
+        ),
+        (s) => {
+          if (!s.metadata.hasPendingWrites)
+            set(s.docs.map((d) => d.data() as (typeof rows)[number]));
+        },
+        () => fail(true),
+      ),
+    [id],
+  );
+  return (
+    <details>
+      <summary className="cursor-pointer">
+        Последние изменения · {rows.length}
+      </summary>
+      {error && 'История недоступна'}
+      {rows.map((d) => (
+        <p className="border-t py-2" key={d.rev}>
+          {d.updated?.toDate().toLocaleString('ru-RU')} · {title(p, d.stage)} ·{' '}
+          {money(d.amount, d.currency)} · {d.action} · {d.reason} · Автор{' '}
+          {d.editor}
+        </p>
+      ))}
+    </details>
+  );
+}
+export default function CommercialCRM(props: Props) {
+  const {
+    actor,
+    region,
+    ready,
+    open,
+    showBooking,
+    profile,
+    bookings,
+    invoices,
+    leads,
+  } = props;
+  const rows = props.rows.filter((r) => r.destinationId === region);
+  const [tab, select] = useState('Обращения'),
+    [q, search] = useState(''),
+    [filter, choose] = useState('Все');
+  const [p, config] = useState<Pipeline>(initial),
+    [options, edit] = useState<Pipeline | null>(null);
+  const [deals, index] = useState<Record<string, Opportunity>>({}),
+    [people, directory] = useState<Record<string, Contact>>({});
+  const [team, staff] = useState<Record<string, string>>({}),
+    [loaded, mark] = useState(0),
+    [failed, fail] = useState(false);
+  const [deal, setDeal] = useState<{ id: string; data: Opportunity } | null>(
+      null,
+    ),
+    [person, setPerson] = useState<{ id: string; data: Contact } | null>(null);
+  const [sum, price] = useState('');
+  useEffect(() => {
+    const error = () => fail(true);
+    const done = (n: number, cache: boolean) =>
+      mark((old) => (cache ? old & ~n : old | n));
+    const opts = { includeMetadataChanges: true };
+    const stops = [
+      onSnapshot(
+        doc(db, 'crmPipelines', region),
+        opts,
+        (s) => {
+          config(s.exists() ? (s.data() as Pipeline) : initial);
+          done(1, s.metadata.fromCache);
+        },
+        error,
+      ),
+      onSnapshot(
+        query(
+          collection(db, 'crmOpportunities'),
+          where('destinationId', '==', region),
+        ),
+        opts,
+        (s) => {
+          index(
+            Object.fromEntries(
+              s.docs.map((d) => [d.id, d.data() as Opportunity]),
+            ),
+          );
+          done(2, s.metadata.fromCache);
+        },
+        error,
+      ),
+      onSnapshot(
+        collection(db, 'crmClients'),
+        opts,
+        (s) => {
+          directory(
+            Object.fromEntries(s.docs.map((d) => [d.id, d.data() as Contact])),
+          );
+          done(4, s.metadata.fromCache);
+        },
+        error,
+      ),
+      onSnapshot(
+        collection(db, 'admins'),
+        opts,
+        (s) => {
+          staff(
+            Object.fromEntries([
+              [actor, 'Я'],
+              ...s.docs
+                .filter((d) => d.id !== actor && d.get('active') !== false)
+                .map((d) => [d.id, d.get('email') || d.id]),
+            ]),
+          );
+          done(8, s.metadata.fromCache);
+        },
+        error,
+      ),
+    ];
+    return () => stops.forEach((f) => f());
+  }, [actor, region]);
+  const clients = new Map<string, Contact>();
+  for (const l of leads)
+    if (l.userId)
+      clients.set('u_' + l.userId, blank(l.userId, l.name, l.email));
+  for (const r of rows)
+    if (r.userId) {
+      const k = 'u_' + r.userId;
+      const old = clients.get(k);
+      clients.set(
+        k,
+        blank(
+          r.userId,
+          old?.name || r.clientName,
+          old?.email || r.clientEmail,
+          old?.phone || r.clientPhone,
+        ),
+      );
+    }
+  for (const [k, c] of Object.entries(people as Record<string,Contact>)) {
+    const u = clients.get(k);
+    clients.set(
+      k,
+      u ? { ...c, name: u.name, email: u.email, phone: u.phone } : c,
+    );
+  }
+  const change = (t: string) => {
+    select(t);
+    choose('Все');
+    search('');
+    setDeal(null);
+    edit(null);
+    setPerson(null);
+  };
+  const close = () => {
+    setPerson(null);
+    setDeal(null);
+    edit(null);
+  };
+  const contact = (id: string) => {
+    change('Контакты');
+    setPerson({ id, data: clients.get(id) ?? blank() });
+  };
+  const opportunity = (r: Case) => {
+    change('Сделки');
+    const data = deals[r.id] ?? draft(r, p);
+    price(data.amount ? (data.amount / 100).toFixed(2) : '');
+    setDeal({ id: r.id, data });
+  };
+  const today = destinationDay(region);
+  const match = (...values: (string | undefined)[]) =>
+    values.some((x) => x?.toLowerCase().includes(clean(q)));
+  const found = rows.filter((r) => {
+    const d = deals[r.id];
+    return (
+      d &&
+      match(
+        r.id,
+        r.clientName,
+        r.subjectTitle,
+        d.source,
+        d.action,
+        team[d.assigned],
+      ) &&
+      (filter === 'Все' ||
+        (filter === 'Мои' && d.assigned === actor) ||
+        (filter === 'Без менеджера' && !d.assigned) ||
+        (filter === 'На сегодня' && active(d.stage) && d.due === today) ||
+        (filter === 'Просрочены' && active(d.stage) && d.due && d.due < today))
+    );
+  });
+  const list = [...clients].filter(
+    ([id, c]) =>
+      match(
+        id,
+        c.name,
+        c.phone,
+        c.email,
+        c.tags,
+        clients.get(c.company)?.name,
+      ) &&
+      (filter === 'Все' ||
+        c.roles.includes(filter) ||
+        (filter === 'Компании' && c.kind === 'company')),
+  );
+  const toolbar = (items: string[]) => (
+    <div className={grid}>
+      <Input label="Поиск" type="search" value={q} set={search} />
+      <label>
+        Фильтр
+        <select
+          className={field}
+          value={filter}
+          onChange={(e) => choose(e.target.value)}
+        >
+          {['Все', ...items].map((v) => (
+            <option key={v}>{v}</option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+  const body = () => {
+    if (tab === 'Обращения')
+      return (
+        <CrmCases
+          rows={rows}
+          ready={ready}
+          open={open}
+          bookingIds={new Set(bookings.map((b) => b.id))}
+          showBooking={showBooking}
+          deal={loaded === 15 && !failed ? opportunity : undefined}
+          saved={deals}
+        />
+      );
+    if (!ready || loaded !== 15 || failed)
+      return (
+        <p role="status">
+          {failed
+            ? 'CRM недоступна. Проверьте права и правила Firestore.'
+            : 'Сверяем данные с сервером…'}
+        </p>
+      );
+    if (options)
+      return (
+        <Editor
+          close={close}
+          save={async () => {
+            if (
+              new Set(options.order.map((k) => clean(options[k].title)))
+                .size !== 4
+            )
+              throw Error('Проверьте названия этапов. Они должны различаться.');
+            await persist(db, actor, 'crmPipelines', region, options);
+          }}
+        >
+          <h3 className="text-lg font-semibold">Воронка · {region}</h3>
+          <p>
+            Изменения действуют для всей команды. Вероятность влияет только на
+            прогноз. Выигранные и отклонённые сделки в него не входят.
+          </p>
+          {options.order.map((k, i) => (
+            <div key={k} className="flex items-end gap-2 flex-wrap">
+              <Input
+                label={'Этап ' + (i + 1)}
+                required
+                max={36}
+                value={options[k].title}
+                set={(title) =>
+                  edit({ ...options, [k]: { ...options[k], title } })
+                }
+              />
+              <label>
+                Вероятность, %
+                <input
+                  required
+                  min={0}
+                  max={100}
+                  type="number"
+                  className={field}
+                  value={options[k].chance}
+                  onChange={(e) =>
+                    edit({
+                      ...options,
+                      [k]: { ...options[k], chance: Number(e.target.value) },
+                    })
+                  }
+                />
+              </label>
+              <button
+                disabled={!i}
+                type="button"
+                className={btn}
+                onClick={() => {
+                  const order = options.order.slice();
+                  order.splice(i, 1);
+                  order.splice(i - 1, 0, k);
+                  edit({ ...options, order });
+                }}
+              >
+                Выше
+              </button>
+            </div>
+          ))}
+        </Editor>
+      );
+    if (person) {
+      const { id, data: c } = person;
+      const patch = (x: Partial<Contact>) =>
+        setPerson({ id, data: { ...c, ...x } });
+      const related = rows.filter((r) => c.uid && r.userId === c.uid);
+      const duplicate = [...clients].find(
+        ([k, b]) =>
+          k !== id &&
+          ((clean(c.email) && clean(c.email) === clean(b.email)) ||
+            (phone(c.phone) && phone(c.phone) === phone(b.phone))),
+      );
+      return (
+        <Editor
+          close={close}
+          save={async () => {
+            if (!c.name.trim() || (!c.uid && duplicate))
+              throw Error('Проверьте имя и совпадающие контакты.');
+            await persist(
+              db,
+              actor,
+              'crmClients',
+              id,
+              c.uid ? { ...c, name: '', phone: '', email: '' } : c,
+            );
+          }}
+        >
+          <h3 className="text-lg font-semibold">{c.name || 'Новый контакт'}</h3>
+          {c.uid ? (
+            <p>
+              {c.email} · {c.phone} · ID {c.uid}
+            </p>
+          ) : (
+            <>
+              {!c.rev && (
+                <label>
+                  Тип
+                  <select
+                    className={field}
+                    value={c.kind}
+                    onChange={(e) =>
+                      patch({ kind: e.target.value, company: '' })
+                    }
+                  >
+                    <option value="person">Человек</option>
+                    <option value="company">Компания</option>
+                  </select>
+                </label>
+              )}
+              <Input
+                label="Имя или название"
+                required
+                value={c.name}
+                max={140}
+                set={(name) => patch({ name })}
+              />
+              <div className={grid}>
+                <Input
+                  label="Телефон"
+                  max={50}
+                  type="tel"
+                  value={c.phone}
+                  set={(phone) => patch({ phone })}
+                />
+                <Input
+                  label="Электронная почта"
+                  type="email"
+                  max={160}
+                  value={c.email}
+                  set={(email) => patch({ email })}
+                />
+              </div>
+              {duplicate && (
+                <p role="alert">
+                  Совпадение с карточкой «{duplicate[1].name}». Откройте её
+                  вместо повторного создания.
+                </p>
+              )}
+            </>
+          )}
+          {c.kind === 'person' ? (
+            <label className="block">
+              Компания
+              <select
+                className={field}
+                value={c.company}
+                onChange={(e) => patch({ company: e.target.value })}
+              >
+                <option value="">Нет связи</option>
+                {[...clients]
+                  .filter(([, v]) => v.kind === 'company')
+                  .map(([key, v]) => (
+                    <option key={key} value={key}>
+                      {v.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          ) : (
+            <p>
+              Представители ·{' '}
+              {[...clients.values()]
+                .filter((v) => v.company === id)
+                .map((v) => v.name)
+                .join(', ') || 'Пока нет'}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {roles.map((v) => (
+              <button
+                type="button"
+                className={btn}
+                key={v}
+                aria-pressed={c.roles.includes(v)}
+                onClick={() =>
+                  patch({
+                    roles: c.roles.includes(v)
+                      ? c.roles.filter((x) => x !== v)
+                      : [...c.roles, v],
+                  })
+                }
+              >
+                {v}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-muted">
+            Роли описывают отношения с клиентом и не меняют права доступа.
+          </p>
+          <Input label="Метки" value={c.tags} set={(tags) => patch({ tags })} />
+          <Input
+            label="Как и когда связаться"
+            value={c.contact}
+            set={(contact) => patch({ contact })}
+          />
+          <label className="block">
+            Предпочтения и заметки команды
+            <textarea
+              className={field}
+              maxLength={1200}
+              value={c.preferences}
+              onChange={(e) => patch({ preferences: e.target.value })}
+            />
+          </label>
+          {c.uid && (
+            <>
+              <h4>Обращения в регионе · {related.length}</h4>
+              {related.map((r) => (
+                <button
+                  type="button"
+                  key={r.id}
+                  className={btn + ' block'}
+                  onClick={() => opportunity(r)}
+                >
+                  {r.subjectTitle} ·{' '}
+                  {deals[r.id] ? title(p, deals[r.id].stage) : 'Без сделки'}
+                </button>
+              ))}
+              {profile && (
+                <button
+                  type="button"
+                  className={btn}
+                  onClick={() => profile(c.uid)}
+                >
+                  Полная история клиента и заказов
+                </button>
+              )}
+            </>
+          )}
+        </Editor>
+      );
+    }
+    if (deal) {
+      const { id, data: d } = deal,
+        r = rows.find((x) => x.id === id && x.userId === d.userId);
+      if (!r)
+        return (
+          <button className={btn} onClick={close}>
+            Обращение недоступно. Вернуться
+          </button>
+        );
+      const patch = (x: Partial<Opportunity>) =>
+        setDeal({ id, data: { ...d, ...x } });
+      const { booking, bills } = linked(r, bookings, invoices);
+      const cash = financialSummary(bills);
+      return (
+        <Editor
+          close={close}
+          save={async () => {
+            const value = sum.trim().replace(',', '.');
+            if (value && !/^\d{1,10}(\.\d{1,2})?$/.test(value))
+              throw Error(
+                'Проверьте сумму. Допустимо два знака после запятой.',
+              );
+            if (d.due && !d.action.trim())
+              throw Error('Проверьте следующий шаг. Для даты нужна задача.');
+            if (d.stage === 'lost' && !d.reason.trim())
+              throw Error('Проверьте причину отказа.');
+            await persist(db, actor, 'crmOpportunities', id, {
+              ...d,
+              amount: Math.round(Number(value) * 100),
+              reason: d.stage === 'lost' ? d.reason : '',
+            });
+          }}
+        >
+          <p className="text-xs text-muted">
+            {groupNames[r.enquiryType]} · {id}
+          </p>
+          <h3 className="text-xl font-semibold">{r.subjectTitle}</h3>
+          <p>
+            {r.clientName} · {r.clientPhone || r.clientEmail}
+          </p>
+          <p>{r.message}</p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={btn}
+              onClick={() => contact('u_' + r.userId)}
+            >
+              Карточка клиента
+            </button>
+            <button type="button" className={btn} onClick={() => open(id)}>
+              Переписка по заявке
+            </button>
+          </div>
+          <div className={grid}>
+            <label>
+              Этап сделки
+              <select
+                className={field}
+                value={d.stage}
+                onChange={(e) => patch({ stage: e.target.value as Stage })}
+              >
+                {stages(p).map((k) => (
+                  <option value={k} key={k}>
+                    {title(p, k)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Ответственный
+              <select
+                className={field}
+                value={d.assigned}
+                onChange={(e) => patch({ assigned: e.target.value })}
+              >
+                <option value="">Не назначен</option>
+                {Object.entries(team).map(([uid, name]) => (
+                  <option key={uid} value={uid}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Input label="Сумма предложения" value={sum} set={price} />
+            <label>
+              Валюта
+              <select
+                className={field}
+                value={d.currency}
+                onChange={(e) =>
+                  patch({ currency: e.target.value as 'USD' | 'THB' })
+                }
+              >
+                <option>THB</option>
+                <option>USD</option>
+              </select>
+            </label>
+            <Input
+              label="Канал или партнёр"
+              max={100}
+              value={d.source}
+              set={(source) => patch({ source })}
+            />
+            {d.stage === 'lost' ? (
+              <Input
+                label="Причина отказа"
+                required
+                max={240}
+                value={d.reason}
+                set={(reason) => patch({ reason })}
+              />
+            ) : (
+              <>
+                <Input
+                  label="Следующий шаг"
+                  max={240}
+                  value={d.action}
+                  set={(action) => patch({ action })}
+                />
+                <Input
+                  label="Срок"
+                  type="date"
+                  value={d.due}
+                  set={(due) => patch({ due })}
+                />
+              </>
+            )}
+          </div>
+          <label className="block">
+            Заметки команды
+            <textarea
+              className={field}
+              value={d.note}
+              maxLength={1600}
+              onChange={(e) => patch({ note: e.target.value })}
+            />
+          </label>
+          <div className="bg-mist rounded-xl p-3 space-y-2">
+            <p>Этап сделки не меняет бронь и оплату.</p>
+            {!props.ops ? (
+              'Ждём подтверждения данных заказов.'
+            ) : booking ? (
+              <>
+                <button
+                  className={btn}
+                  type="button"
+                  onClick={() => showBooking(booking.id)}
+                >
+                  {booking.stayTitle} · {booking.id}
+                </button>
+                <p>Исполнитель · {booking.stayOwnerId}</p>
+                {bills.length && bills.every(reportableInvoice) ? (
+                  <p>
+                    Получено за вычетом возвратов · {invoiceUsd(cash.paid)} ·
+                    Комиссия {invoiceUsd(cash.commission)} · Возвращено{' '}
+                    {invoiceUsd(cash.refunded)} · В резерве{' '}
+                    {invoiceUsd(cash.escrow)}
+                  </p>
+                ) : (
+                  <p>Проверенных счетов пока нет.</p>
+                )}
+              </>
+            ) : r.relatedBookingId ? (
+              'Связанная бронь недоступна'
+            ) : (
+              'Нет связанной брони'
+            )}
+          </div>
+          {d.rev > 0 && <History id={id} p={p} />}
+        </Editor>
+      );
+    }
+    if (tab === 'Контакты')
+      return (
+        <>
+          <button
+            className={btn}
+            onClick={() => contact('m_' + doc(collection(db, 'crmClients')).id)}
+          >
+            Добавить контакт
+          </button>
+          {toolbar(['Компании', ...roles])}
+          <div className={grid}>
+            {list.map(([id, c]) => (
+              <button
+                key={id}
+                className={box + ' text-left'}
+                onClick={() => contact(id)}
+              >
+                <strong>{c.name || c.uid}</strong>
+                <p>
+                  {c.kind === 'company'
+                    ? 'Компания'
+                    : clients.get(c.company)?.name}{' '}
+                  {c.roles.join(' · ')}
+                </p>
+                <p className="text-muted">{c.phone || c.email}</p>
+              </button>
+            ))}
+          </div>
+          {!list.length && <p>Нет контактов по выбранным условиям.</p>}
+        </>
+      );
+    return (
+      <>
+        <div className="flex justify-between gap-2 flex-wrap">
+          <h3 className="font-semibold text-lg">Сделки · {found.length}</h3>
+          <button className={btn} onClick={() => edit(p)}>
+            Настроить воронку
+          </button>
+        </div>
+        {toolbar(['Мои', 'Без менеджера', 'На сегодня', 'Просрочены'])}
+        <div className={grid}>
+          {['THB', 'USD'].map((c) => {
+            const v = totals(
+              found.map((r) => deals[r.id]),
+              p,
+              c,
+            );
+            return (
+              <div key={c} className="bg-mist rounded-xl p-4">
+                В работе · {money(v.pipeline, c)}
+                <p className="font-semibold">
+                  Прогноз · {money(v.forecast, c)}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+        {!found.length ? (
+          <p>
+            Сделок по этим условиям нет. Откройте обращение и выберите «Создать
+            сделку».
+          </p>
+        ) : (
+          <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
+            {stages(p).map((k) => {
+              const items = found.filter((r) => deals[r.id].stage === k);
+              return (
+                <section key={k} className="bg-mist p-3 rounded-xl space-y-3">
+                  <h3 className="font-semibold">
+                    {title(p, k)} · {items.length}
+                  </h3>
+                  {items.map((r) => {
+                    const d = deals[r.id];
+                    return (
+                      <button
+                        className={box + ' w-full text-left'}
+                        key={r.id}
+                        onClick={() => opportunity(r)}
+                      >
+                        <strong>{r.subjectTitle}</strong>
+                        <p>
+                          {r.clientName} · {money(d.amount, d.currency)}
+                        </p>
+                        <p>{team[d.assigned] || 'Без менеджера'}</p>
+                        {active(k) && (
+                          <p
+                            className={
+                              d.due && d.due < today ? 'text-red-800' : ''
+                            }
+                          >
+                            {d.due && d.due < today ? 'Просрочено · ' : ''}
+                            {d.due} {d.action}
+                          </p>
+                        )}
+                      </button>
+                    );
+                  })}
+                </section>
+              );
+            })}
+          </div>
+        )}
+      </>
+    );
+  };
+  return (
+    <section data-desk className="space-y-4 text-sm [overflow-wrap:anywhere]">
+      <nav aria-label="CRM" className="flex flex-wrap gap-2">
+        {['Обращения', 'Сделки', 'Контакты'].map((v) => (
+          <button
+            key={v}
+            className={btn}
+            aria-pressed={tab === v}
+            onClick={() => change(v)}
+          >
+            {v}
+          </button>
+        ))}
+      </nav>
+      {failed && (
+        <p role="alert">Данные сделок не загружены. Проверьте доступ к CRM.</p>
+      )}
+      {body()}
+    </section>
+  );
+}

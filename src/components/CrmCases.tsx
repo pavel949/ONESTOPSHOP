@@ -8,12 +8,16 @@ export default function CrmCases({
   open,
   ready,
   bookingIds,
+  deal,
+  saved,
   showBooking,
 }: {
   rows: CustomerEnquiry[];
   open: (id: string) => void;
   ready: boolean;
   bookingIds: Set<string>;
+  deal?: (r: CustomerEnquiry) => void;
+  saved: Record<string, unknown>;
   showBooking: (id: string) => void;
 }) {
   const { t } = useLanguage();
@@ -61,6 +65,15 @@ export default function CrmCases({
       )}
       <h4 className="font-semibold">{r.subjectTitle}</h4>
       <p>{r.clientName}</p>
+      {deal && (
+        <button
+          type="button"
+          className="min-h-11 w-full rounded-xl border border-line"
+          onClick={() => deal(r)}
+        >
+          {saved[r.id] ? 'Открыть сделку' : 'Создать сделку'}
+        </button>
+      )}
       <p className="text-xs text-muted">
         {[r.propertyCode, r.unitName, r.checkInDate, r.createdAtText]
           .filter(Boolean)

@@ -1,7 +1,7 @@
 import { enumLabel } from '../utils/enumLabels';
 export const sources = {
   enquiries: 'Обращения',
-  crmLeads: 'Воронка продаж',
+  crmLeads: 'Этап отношений',
   bookings: 'Бронирования',
   directOrders: 'Заказы у поставщиков',
   slotReservations: 'Запись по времени',

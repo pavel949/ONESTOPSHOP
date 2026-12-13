@@ -36,6 +36,8 @@ jobs:
           node scripts/launch85.mjs --template
           node --import tsx --test tests/{trips90,guideCoverage83,areas80,guides79,crmRequests,crmThread,catalog85,dailyInbox87}.test.ts tests/{launch85,checkSettlement,checkStripe}.test.mjs
       - run: npm run test:rules
+      - name: Check CRM privacy, concurrent edits and contact uniqueness
+        run: npx -y firebase-tools@14 emulators:exec --config firebase.direct-test.json --only firestore --project demo-crm106 "node --import tsx --test tests/crm106.test.ts"
       - name: Exercise bookings with a dedicated Auth and Firestore project
         run: npx -y firebase-tools@14 emulators:exec --config firebase.direct-test.json --only firestore,auth --project demo-bookings51 "node --test tests/bookings51.test.mjs"
       - uses: google-github-actions/auth@v3
