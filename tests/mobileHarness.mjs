@@ -2,7 +2,7 @@ import {createServer} from 'vite';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 const base='http://127.0.0.1:5385';
-export async function mobileRun(check, localPort){
+export async function mobileRun(check, localPort, {desktop=false}={}){
 if(localPort!==undefined)assert.ok(Number.isInteger(localPort)&&localPort>0&&localPort<65536);
 const vite=await createServer({
   cacheDir:'/tmp/oss-mobile55',
@@ -38,7 +38,7 @@ const vite=await createServer({
 await vite.listen();
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
 try {
-const ctx=await browser.newContext({isMobile:true,hasTouch:true,viewport:{width:360,height:740},locale:'ru-RU',serviceWorkers:'block'});
+const ctx=await browser.newContext({isMobile:!desktop,hasTouch:!desktop,viewport:desktop?{width:1440,height:950}:{width:360,height:740},locale:'ru-RU',serviceWorkers:'block'});
 await ctx.route('**/*',r=>[base,'http://127.0.0.1:8585','http://127.0.0.1:9595'].includes(new URL(r.request().url()).origin)?r.continue():r.abort());
 const p=await ctx.newPage();
 await check(p,base);

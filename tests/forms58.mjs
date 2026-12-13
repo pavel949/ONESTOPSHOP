@@ -6,6 +6,8 @@ import {getAuth} from 'firebase-admin/auth';
 import assert from 'node:assert/strict';
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8585');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:9595');
+const desktop=process.argv.includes('--desktop');
+const action=desktop?'click':'tap';
 const app=initializeApp({projectId:'demo-onestop'});
 try {
   const db=getFirestore(app);
@@ -48,28 +50,36 @@ try {
       catch(e){process.exitCode=1;console.log('FAIL',name,e.message.slice(0,280), await p.locator('[role=alert]').allTextContents())}
     };
     const menu=p.locator('select[aria-label*="консоли"]');
-    const consoleTab=async value=>{await open('consoles&role=admin');await menu.locator('option[value=developers]').waitFor({state:'attached'});await menu.selectOption(value)};
+    const consoleTab=async value=>{
+      await open('consoles&role=admin');
+      await menu.locator('option[value=developers]').waitFor({state:'attached'});
+      if(!desktop) return menu.selectOption(value);
+      const label=(await menu.locator('option[value='+value+']').textContent()).replace(/\s+\(\d+\)$/,'').trim();
+      const button=p.locator('aside nav button').filter({has:p.getByText(label,{exact:true})});
+      await button.click();
+      await p.locator('aside nav button[aria-current=page]').filter({has:p.getByText(label,{exact:true})}).waitFor();
+    };
     await run('situations',async()=>{
       await open('situations');
-      await btn('Оставить заявку').last().tap();
+      await btn('Оставить заявку').last()[action]();
       const form=p.locator('form').filter({has:p.locator('input[type=email]')});
       await form.locator('input[type=text]').first().fill('Test Guest');
       await form.locator('input[type=email]').fill(email);
       await form.locator('textarea').fill('Synthetic relocation question');
-      await form.locator('button[type=submit]').tap();
+      await form.locator('button[type=submit]')[action]();
       await p.getByText('Заявка отправлена',{exact:true}).waitFor();
       const rows=await db.collection('enquiries').where('userId','==',uid).get();
       assert.equal(rows.docs.filter(d=>d.get('enquiryType')==='life_situation').length,1);
     });
     await run('dispatch',async()=>{
       await open('home');
-      await btn('SOS').last().tap();
+      await btn('SOS').last()[action]();
       const address='Synthetic '+uid;
       await p.getByPlaceholder('+66 8X XXX XXXX').fill('+12025550123');
       await p.getByPlaceholder(/Адрес, название отеля/).fill(address);
       const form=p.locator('form').filter({has:p.getByPlaceholder('+66 8X XXX XXXX')});
       await form.locator('textarea').fill('Synthetic check only');
-      await form.locator('button[type=submit]').tap();
+      await form.locator('button[type=submit]')[action]();
       await p.getByText(/Обращение отправлено/).waitFor();
       const rows=await db.collection('emergencyRequests').where('userId','==',uid).get();
       assert.equal(rows.size,1);
@@ -78,22 +88,22 @@ try {
     });
     for (const tab of ['stays','investments']) await run(tab,async()=>{
       await open(tab);
-      await btn(tab==='stays'?'Разместить объект':'Добавить объект').first().tap();
+      await btn(tab==='stays'?'Разместить объект':'Добавить объект').first()[action]();
       const submit=btn('Опубликовать на витрину');
-      await submit.tap();
+      await submit[action]();
       await p.getByText(/Укажите название проекта/).waitFor();
       const title=tab+' '+uid;
       await p.getByLabel('Название объекта',{exact:true}).fill(title);
       await p.getByLabel('Код объекта',{exact:true}).fill(tab+Date.now());
       await p.getByLabel('Описание объекта',{exact:true}).fill('Synthetic project for mobile QA');
-      if(tab==='investments')await btn('Продажа (Вторичка)').tap();
-      await p.getByRole('button',{name:/3\. Правила/}).tap();
-      await btn('Добавить фазу').tap();
-      await btn('Добавить корпус').tap();
-      await p.getByRole('button',{name:/4\. (Юниты|Категории номеров)/}).tap();
+      if(tab==='investments')await btn('Продажа (Вторичка)')[action]();
+      await p.getByRole('button',{name:/3\. Правила/})[action]();
+      await btn('Добавить фазу')[action]();
+      await btn('Добавить корпус')[action]();
+      await p.getByRole('button',{name:/4\. (Юниты|Категории номеров)/})[action]();
       const qty=p.getByLabel('Количество',{exact:true}).first();
       await qty.fill('0');
-      await submit.tap();
+      await submit[action]();
       await p.getByText(/Новый объект опубликован/).waitFor();
       const rows=await db.collection('properties').where('title','==',title).get();
       assert.equal(rows.size,1);
@@ -106,24 +116,24 @@ try {
     });
     await run('developer',async()=>{
       await consoleTab('developers');
-      await btn('+ Застройщик').tap();
+      await btn('+ Застройщик')[action]();
       const name='Builder '+Date.now();
       await p.getByLabel('Название',{exact:true}).fill(name);
-      await btn('Сохранить').tap();
+      await btn('Сохранить')[action]();
       await p.getByText(name,{exact:true}).waitFor();
       const rows=await db.collection('developers').where('name','==',name).get();
       assert.equal(rows.size,1);
     });
     await run('deals',async()=>{
       await consoleTab('developers');
-      await btn('Сделки').tap();
+      await btn('Сделки')[action]();
       await p.getByText('deal58inquiry',{exact:true}).waitFor();
       for(const all of [false,true]){
-        if(all)await btn('Все').tap();
+        if(all)await btn('Все')[action]();
         const counts=await p.locator('[data-stage] > p:first-child').allTextContents();
         assert.deepEqual(counts,stages.map((s,i)=>all||i<6?'1':'0'));
         if(all){
-          await p.getByText('deal58inquiry',{exact:true}).locator('../../..').getByRole('button',{name:/Комната сделки/}).tap();
+          await p.getByText('deal58inquiry',{exact:true}).locator('../../..').getByRole('button',{name:/Комната сделки/})[action]();
           await p.getByText(/Оплачено .*25.*25%.*график .*100.*просрочено: 1/).waitFor();
         }
       }
@@ -144,7 +154,7 @@ try {
       await dates.last().fill('2027-01-02');
       assert.equal(await dates.last().evaluate(e=>e.validity.rangeUnderflow),true);
       await dates.last().fill('2027-01-15');
-      await form.locator('button[type=submit]').tap();
+      await form.locator('button[type=submit]')[action]();
       await p.getByText(title,{exact:true}).first().waitFor();
       assert.equal((await db.collection('promotions').where('title','==',title).get()).size,1);
     });
@@ -158,7 +168,7 @@ try {
       const fields=form.locator('input[type=text][required]');
       for(const [i,v] of ['Company QA','Demo QA','+12025550123'].entries())await fields.nth(i).fill(v);
       await form.locator('textarea').fill('Test partner service for mobile publication');
-      await form.locator('[type=submit]').tap();
+      await form.locator('[type=submit]')[action]();
       await p.getByText(/Заявка отправлена\. Мы/).waitFor();
       const rows=await db.collection('partnerAccounts').where('userId','==',partner.uid).get();
       assert.equal(rows.size,1); assert.equal(rows.docs[0].get('status'),'pending');
@@ -172,10 +182,10 @@ try {
       const pending=await db.collection('partnerAccounts').where('status','==','pending').get();
       assert.ok((await menu.locator('option[value=partners]').innerText()).includes('('+pending.size+')'));
       await rate.fill('51');
-      await btn('Одобрить').tap();
+      await btn('Одобрить')[action]();
       await p.getByText(/Укажите комиссию/).waitFor();
       await rate.fill('12.5');
-      await btn('Одобрить').tap();
+      await btn('Одобрить')[action]();
       await btn('Сохранить').waitFor();
       const ref=rows.docs[0].ref;
       const saved=await ref.get();
@@ -184,21 +194,21 @@ try {
       const note=db.doc('users/'+partner.uid+'/notifications/partner_'+ref.id+'_approved');
       const created=(await note.get()).createTime.toMillis();
       await rate.fill('');
-      await btn('Сохранить').tap();
+      await btn('Сохранить')[action]();
       for(let i=0;i<20 && (await ref.get()).get('commissionOverridePct')!==undefined;i++)await p.waitForTimeout(200);
       assert.equal((await ref.get()).get('commissionOverridePct'),undefined);
       assert.equal((await note.get()).createTime.toMillis(),created);
     });
     await run('concierge',async()=>{
       await open('services');
-      await btn('Оставить заявку').first().tap();
+      await btn('Оставить заявку').first()[action]();
       const form=p.locator('form').filter({has:p.locator('input[type=email]')});
       const topic='Concierge '+uid;
       await form.locator('input[type=text]').first().fill(topic);
       await form.locator('input[type=text]').nth(1).fill('Test Guest');
       await form.locator('input[type=email]').fill(email);
       await form.locator('textarea').fill('Synthetic enquiry for verification');
-      await form.locator('button[type=submit]').tap();
+      await form.locator('button[type=submit]')[action]();
       await p.getByText('Запрос отправлен',{exact:true}).waitFor();
       const rows=await db.collection('enquiries').where('subjectTitle','==',topic).get();
       assert.equal(rows.size,1);assert.equal(rows.docs[0].get('userId'),uid);
@@ -209,7 +219,7 @@ try {
     for(const tour of [true,false])await run(tour?'tour':'service',async()=>{
       const title=(tour?'Kayak ':'Cleaning ')+uid;
       await open(tour?'experiences':'services');
-      await btn(tour?'Добавить программу / яхту':'Добавить сервис').tap();
+      await btn(tour?'Добавить программу / яхту':'Добавить сервис')[action]();
       const form=p.getByRole('dialog').locator('form');
       await form.waitFor();
       const select=form.locator('select');
@@ -224,11 +234,11 @@ try {
       await form.locator('input[type=text]').first().fill(title);
       await form.locator('input[type=number]').first().fill('125');
       await form.locator('textarea').fill('Synthetic service with equipment included');
-      await form.locator('button[type=submit]').tap();
+      await form.locator('button[type=submit]')[action]();
       await form.waitFor({state:'hidden'});
       const rows=await db.collection(tour?'catalogOfferings':'serviceProviders').where(tour?'title':'name','==',title).get();
       assert.equal(rows.size,1);
       assert.deepEqual([rows.docs[0].get('approvalStatus'),rows.docs[0].get('priceAmount')],['approved',125]);
     });
-  });
+  },undefined,{desktop});
 }finally{await deleteApp(app)}
