@@ -1,3 +1,4 @@
+import {basketInWindow} from './basketQuote';
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 
 export interface StripeEvent {
@@ -82,7 +83,8 @@ function applyEvent(db: Firestore, event: StripeEvent) {
     }
     if (!sessionId || !/^chk_[a-zA-Z0-9_]{6,60}$/.test(sessionId) || !uid) return record('ignored');
     const sessionRef = db.collection('paymentSessions').doc(sessionId);
-    const session = (await tx.get(sessionRef)).data();
+    const sessionDoc = await tx.get(sessionRef);
+    const session = sessionDoc.data();
     if (!session || session.uid !== uid || !['card','apple_pay'].includes(session.paymentMethod) ||
         !obj.id || obj.id !== session.stripeSessionId) return record('session_mismatch');
     if (expired && session.status !== 'open') return record('nothing_to_release');
@@ -136,6 +138,7 @@ function applyEvent(db: Firestore, event: StripeEvent) {
         (i.currencyCode && i.currencyCode !== 'USD') || !['service','rental'].includes(i.billingType) ||
         typeof i.referenceId !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(i.referenceId);
     })) return held('held_for_review');
+    if (!expired && !failed && !basketInWindow(sessionDoc, rows)) return held('quote_expired');
     const ids = rows.map(row => row.id).sort();
     if (!Array.isArray(session.stripeInvoiceIds) ||
         JSON.stringify(ids) !== JSON.stringify(session.stripeInvoiceIds)) return held('invoice_mismatch');

@@ -168,3 +168,18 @@ test('OSS-25 payment after partner refusal requires review, never confirms the r
   assert.equal((await booking.get()).get('status'),'pending');
   assert.equal((await db.doc('stripeReviews/'+event.id).get()).get('status'),'open');
 });
+
+test('R16 receipt for a basket created outside the quote window requires review', async () => {
+  const { session, invoice, event } = await setup();
+  const second = db.collection('invoices').doc();
+  await second.create({ ...(await invoice.get()).data(), id: second.id, amount: 25 });
+  await session.update({ expiresAt: new Date(0), netAmountUsd: 50, stripeInvoiceIds: [invoice.id, second.id].sort() });
+  event.data.object.amount_total = 5000;
+  assert.equal(await reconcileStripe(db, event), 'quote_expired');
+  assert.equal((await session.get()).get('reviewReason'), 'quote_expired');
+  for (const row of [invoice, second]) {
+    const snapshot = await row.get();
+    assert.equal(snapshot.get('reviewRequired'), true);
+    assert.equal(snapshot.get('status'), 'unpaid');
+  }
+});

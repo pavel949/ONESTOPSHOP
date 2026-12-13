@@ -423,3 +423,45 @@ it('isolates regional favorites and rejects unknown fields',async()=>{
   await assert.rejects(updateDoc(ref('favB'),{homes:[]}), {code:'permission-denied'});
   await assert.rejects(updateDoc(mine,{extra:true}), {code:'permission-denied'});
 });
+
+it('R26 verifies the stored attachment and audits its generation', {
+  skip: !process.env.FIREBASE_STORAGE_EMULATOR_HOST,
+}, async () => {
+  const user = 'attachment_' + tag;
+  const client = await api(user);
+  const path = 'users/' + user;
+  const profile = path + '/private/profile';
+  await client.ensureUserAccount(
+    { uid:user, email:user + '@example.test', displayName:'Attachment', emailVerified:true },
+    destinationId, 'Phuket',
+  );
+  const host = process.env.FIREBASE_STORAGE_EMULATOR_HOST;
+  assert.match(host, /^(localhost|127\.0\.0\.1):\d+$/);
+  assert.ok(!process.env.STORAGE_EMULATOR_HOST || process.env.STORAGE_EMULATOR_HOST === 'http://' + host);
+  const { getStorage } = await import('firebase-admin/storage');
+  const { storageBucket } = JSON.parse(readFileSync('firebase-applet-config.json', 'utf8'));
+  const storagePath = path + '/kyc/contract/' + tag + '.pdf';
+  const file = getStorage(getApp('ledger')).bucket(storageBucket).file(storagePath);
+  const downloadUrl = 'https://firebasestorage.googleapis.com/v0/b/' + storageBucket + '/o/' + encodeURIComponent(storagePath);
+  await client.uploadKycDoc(user, 'contract', 'test.pdf', '1 KB', 'Synthetic', {
+    storagePath, downloadUrl, contentType: 'application/pdf',
+  });
+  try {
+    const save = contentType => file.save(Buffer.from('%PDF-1.4\n% synthetic\n%%EOF'), {
+      resumable: false, metadata: { contentType },
+    });
+    await save('image/jpeg');
+    assert.equal(await decide(user, 'doc_contract', 'attachment'), 409);
+    assert.equal((await read(path + '/kycDocuments/doc_contract', client)).status, 'uploaded');
+    await save('application/pdf');
+    const [meta] = await file.getMetadata();
+    assert.equal(await decide(user, 'doc_contract', 'attachment'), 200);
+    assert.equal((await read(profile, client)).kycStatus, 'verified');
+    const events = await ledgerDb().collection('kycReviews').where('uid', '==', user).get();
+    const approvals = events.docs.filter(d => d.get('method') === 'attachment');
+    assert.equal(approvals.length, 1);
+    assert.equal(approvals[0].get('generation'), String(meta.generation));
+  } finally {
+    await file.delete({ignoreNotFound:true});
+  }
+});

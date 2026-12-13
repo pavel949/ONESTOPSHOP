@@ -1,3 +1,4 @@
+import {basketInWindow} from './basketQuote';
 import {arrivalTerms,bookingNotice} from '../src/domain/residenceTerms';
 import {addDaysToIso} from '../src/utils/pricingCalendar';
 import {fullDuring,rentalProblem} from '../src/domain/rentalGuard';
@@ -146,6 +147,7 @@ function simulatedPaymentsAllowed(): boolean {
 
 /** Called by /api/payments/session when the ledger is active: the server keeps the quote. */
 export async function recordPaymentSession(session: {
+  expiresAt: Date;
   settlementCurrency: 'USD';
   thbPerUsd: number;
   thbAmount: number;
@@ -336,13 +338,17 @@ async function bookingRuleViolation(inv: InvoiceDoc, tx?: FirebaseFirestore.Tran
 
 type SettleState = 'escrow' | 'awaiting_payment' | 'awaiting_transfer' | 'incomplete' | 'review' | 'not_found';
 
-async function loadSessionInvoices(sessionId: string, uid: string) {
+async function invoiceRows(sessionId: string, uid: string) {
   const snap = await adminDb!
     .collection('invoices')
     .where('paymentReference', '==', sessionId)
     .where('userId', '==', uid)
     .get();
-  return snap.docs.map((d) => d.data() as InvoiceDoc);
+  return snap.docs;
+}
+
+async function loadSessionInvoices(sessionId: string, uid: string) {
+  return (await invoiceRows(sessionId, uid)).map(d => d.data() as InvoiceDoc);
 }
 
 async function moveToEscrow(invoices: InvoiceDoc[], sessionId: string, via: string, sessionExtra: Record<string, unknown> = {}): Promise<void> {
@@ -459,11 +465,13 @@ async function settle(sessionId: string, uid: string): Promise<{ state: SettleSt
   };
   if (session.uid && session.uid !== uid) return { state: 'not_found' };
   if (session.status === 'cancelled') return { state: 'review', message: 'Session cancelled' };
-  const invoices = await loadSessionInvoices(sessionId, uid);
+  const rows = await invoiceRows(sessionId, uid);
+  const invoices = rows.map(row => row.data() as InvoiceDoc);
   if (invoices.some(i => i.cancelledAt || i.status === 'refunded')) {
     return { state: 'review', message: 'Order cancelled or refunded' };
   }
   if (session.status === 'paid') return { state: 'escrow' };
+  if (!basketInWindow(sessionSnap, rows)) return { state: 'review', message: 'Basket outside quote window' };
   if (!invoices.length) return { state: 'incomplete', message: 'Waiting for invoices' };
   if (invoices.some(i => i.status !== 'unpaid' || !Number.isFinite(i.amount) || i.amount <= 0)) {
     return { state: 'review', message: 'Check invoice amounts and statuses before settlement' };
@@ -697,6 +705,7 @@ async function confirmTransfer(req: Request, res: Response) {
       const invoices = await tx.get(db.collection('invoices').where('paymentReference', '==', sessionId)
         .where('userId', '==', session.uid));
       checkTransfer(!invoices.empty, 'Waiting for invoices');
+      checkTransfer(basketInWindow(sessionDoc, invoices.docs), 'Basket outside quote window');
       const registry = (await tx.get(db.doc('platformRegistries/commissions'))).data();
       const rates = { ...DEFAULT_COMMISSIONS_REGISTRY.verticalDefaults, ...registry?.verticalDefaults };
       const orders = new Set<string>();

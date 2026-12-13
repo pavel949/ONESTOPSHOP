@@ -2,6 +2,7 @@
  * End-to-end check of the server settlement ledger against the Firebase emulators.
  * Run: npm run test:ledger
  */
+import { request } from 'node:http';
 import { createHmac } from 'node:crypto';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { after, before, describe, it } from 'node:test';
@@ -1024,6 +1025,42 @@ describe('R16 mixed basket receipts', () => {
     assert.equal((await session.get()).get('status'), 'open');
     for (const { invoice } of entries) assert.equal((await invoice.get()).get('status'), 'unpaid');
     assert.equal((await db.collection('auditLog').where('sessionId', '==', session.id).get()).size, 0);
+  });
+
+  it('rejects a mixed basket recorded after quote expiry even with backdated client fields', async () => {
+    const { proof, session, entries } = await basket(true);
+    const quote = await session.get();
+    const start = Number(session.id.split('_')[1]);
+    assert.equal(quote.get('expiresAt').toMillis(), start + 900_000);
+    await session.update({ expiresAt: new Date(start - 1000) });
+    assert.equal((await post('/api/ledger/settle', { sessionId: session.id })).json.message, 'Basket outside quote window');
+    for (const entry of entries) await entry.invoice.update({ createdAt: new Date(start - 2000) });
+    await account(confirm, proof, 409);
+    for (const entry of entries) assert.equal((await entry.invoice.get()).get('status'), 'unpaid');
+    assert.equal((await session.get()).get('status'), 'open');
+  });
+
+  it('recovers after an interrupted receipt upload before the transaction', async () => {
+    const { proof, session, entries } = await basket(true);
+    const payload = JSON.stringify(proof);
+    await new Promise<void>((resolve, reject) => {
+      const req = request(BASE + confirm, {
+        method: 'POST', agent: false,
+        headers: { Authorization: 'Bearer ' + adminToken, 'Content-Type': 'application/json',
+          'Content-Length': Buffer.byteLength(payload) },
+      });
+      let sent = false;
+      req.on('error', error => {
+        if (!sent || (error as NodeJS.ErrnoException).code !== 'ECONNRESET') reject(error);
+      });
+      req.once('close', () => sent ? resolve() : reject(Error('Upload never started')));
+      req.write(payload.slice(0, -1), () => { sent = true; req.destroy(); });
+    });
+    assert.equal((await session.get()).get('status'), 'open');
+    for (const entry of entries) assert.equal((await entry.invoice.get()).get('status'), 'unpaid');
+    await account(confirm, proof);
+    assert.equal((await account(confirm, proof)).duplicate, true);
+    assert.equal((await db.collection('auditLog').where('sessionId', '==', session.id).get()).size, 1);
   });
 
   it('reconciles one discounted receipt after response loss and credits just the selected line once', async () => {

@@ -6,6 +6,23 @@ import firebaseConfig from '../firebase-applet-config.json';
 import { isLedgerAdmin, ledgerDb, requireUser } from './ledger';
 import { clientIp, createRateLimiter } from './security';
 
+// Avoid two local reviewers contending for the same profile and document query.
+// Firestore transactions and version checks remain authoritative across instances.
+const pendingReviews = new Map<string, Promise<void>>();
+async function inProfileOrder<T>(uid: string, action: () => Promise<T>) {
+  const previous = pendingReviews.get(uid);
+  let release!: () => void;
+  const current = new Promise<void>(resolve => { release = resolve; });
+  pendingReviews.set(uid, current);
+  try {
+    await previous;
+    return await action();
+  } finally {
+    release();
+    if (pendingReviews.get(uid) === current) pendingReviews.delete(uid);
+  }
+}
+
 const validId = (s: unknown): s is string =>
   typeof s === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(s);
 export async function decideKyc(
@@ -39,7 +56,7 @@ export async function decideKyc(
   const documents = user.collection('kycDocuments'),
     target = documents.doc(id);
   const audit = db.collection('kycReviews').doc();
-  return db.runTransaction(async (tx) => {
+  return inProfileOrder(uid, () => db.runTransaction(async (tx) => {
     if (!(await isLedgerAdmin(actor, tx))) return 403;
     const [parent, privateProfile] = await tx.getAll(user, profile);
     const all = await tx.get(documents);
@@ -71,7 +88,8 @@ export async function decideKyc(
       // Never use a client-supplied URL as an HTTP target or contact live storage from an isolated test.
       if (
         process.env.FIRESTORE_EMULATOR_HOST &&
-        !process.env.STORAGE_EMULATOR_HOST
+        !process.env.STORAGE_EMULATOR_HOST &&
+        !process.env.FIREBASE_STORAGE_EMULATOR_HOST
       )
         return 503;
       const bucket = getStorage(getApp('ledger')).bucket(
@@ -125,7 +143,7 @@ export async function decideKyc(
     tx.update(user, { kycStatus, updatedAt });
     tx.update(profile, { kycStatus, updatedAt });
     return 200;
-  });
+  }));
 }
 
 export function registerKyc(app: Express) {

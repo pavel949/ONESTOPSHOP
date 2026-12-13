@@ -1,3 +1,4 @@
+import {quoteLifetimeMs} from './server/basketQuote';
 import { registerKyc } from './server/kyc';
 import { BUILTIN_PROMO_RATES, checkoutTotals, MAX_CHECKOUT_PERCENT, validCheckoutPromo } from './src/domain/checkoutPricing';
 import {linkContact} from './server/crmContactLink';
@@ -383,6 +384,7 @@ app.post('/api/payments/session', async (req, res) => {
     return res.status(409).json({error:'The quoted and settlement rates differ. No payment was taken.'});
   const {thbAmount}=fx;
   const issuedAt = Date.now();
+  const expiresAt = new Date(issuedAt + quoteLifetimeMs);
   const sessionId = `chk_${issuedAt}_${crypto.randomBytes(4).toString('hex')}`;
   const intentToken = signPaymentIntentPayload({
     sessionId,
@@ -397,6 +399,7 @@ app.post('/api/payments/session', async (req, res) => {
   }
   if (ledgerActive()) {
     await recordPaymentSession({
+      expiresAt,
       sessionId,
       uid,
       ...fx,
@@ -430,7 +433,7 @@ app.post('/api/payments/session', async (req, res) => {
       method === 'bank_wire' && bankDetails
         ? { ...bankDetails, referenceCode: sessionId }
         : undefined,
-    expiresAt: new Date(issuedAt + 15 * 60 * 1000).toISOString(),
+    expiresAt: expiresAt.toISOString(),
   });
 });
 
@@ -461,7 +464,7 @@ app.post('/api/payments/confirm', async (req, res) => {
   if (!getPaymentSigningSecret()) {
     return res.status(503).json({ error: 'Payments are not configured on this server' });
   }
-  if (ts > Date.now() || Date.now() - ts >= 15 * 60_000) {
+  if (ts > Date.now() || Date.now() - ts >= quoteLifetimeMs) {
     return res.status(400).json({ error: 'Payment session expired. Please refresh quote.' });
   }
 

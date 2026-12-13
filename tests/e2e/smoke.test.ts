@@ -75,16 +75,17 @@ describe('public pages', () => {
         const menu=page.locator('nav[aria-label] button:visible');
         assert.ok(await menu.count()>=5);
         const form=page.locator('form:has(#hero-search-query)');
-        const mode=form.getByRole('button',{name,exact:true});
-        await mode.click();
-        assert.equal(await mode.getAttribute('aria-pressed'),'true');
+        const mode=form.getByRole('combobox',{name:'Область поиска'});
+        await mode.selectOption({label:name});
+        assert.equal(await mode.inputValue(),tab==='stays'?'rent':tab);
         const box=await mode.boundingBox();
         assert.ok(box && box.x>=0 && box.x+box.width<=width+1 && box.height>=43.5);
         await form.locator('button[type=submit]').click();
         await page.waitForURL(url=>url.searchParams.get('tab')===tab,{timeout:10000});
         await page.locator('h1').first().waitFor({state:'attached'});
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-        // Scrollable category strips may be wider than the screen. Every button must be reachable.
+        await page.locator('main aside summary').filter({hasText:'Разделы'}).click();
+        await page.getByRole('navigation',{name:'Разделы каталога'}).waitFor();
         const buttons=page.locator('nav[aria-label] button:visible');
         await buttons.first().waitFor({state:'visible'});
         const checked=await buttons.evaluateAll(nodes=>nodes.map(el=>{
