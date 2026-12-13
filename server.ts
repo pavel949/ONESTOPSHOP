@@ -1,3 +1,8 @@
+import { BUILTIN_PROMO_RATES, checkoutTotals, MAX_CHECKOUT_PERCENT, validCheckoutPromo } from './src/domain/checkoutPricing';
+import {linkContact} from './server/crmContactLink';
+import {requireUser as verifiedActor} from './server/ledger';
+import {runCampaignQueue} from './server/campaignQueue';
+import {expireCarts} from './server/cartRetention';
 import { registerCatalogPdf } from './server/catalogPdf';
 import {registerJourney} from './server/journey';
 import {registerMarketSignals} from './server/marketSignals';
@@ -84,6 +89,18 @@ app.use(['/api/payments', '/api/ledger'], async (req, res, next) => {
   next();
 });
 registerLedgerRoutes(app);
+app.post('/api/crm/link-contact',async(req,res)=>{
+  const database=ledgerDb();
+  if(!database)return res.sendStatus(503);
+  const actor=await verifiedActor(req);
+  if(!actor)return res.sendStatus(401);
+  try{
+    const count=await linkContact(database,actor.uid,req.body);
+    return res.json({count});
+  }catch(e){
+    return res.sendStatus((e as Error).message==='forbidden'?403:409);
+  }
+});
 registerCatalogPdf(app);
 app.get('/api/admin/readiness',async(req,res)=>{
   res.set('Cache-Control','no-store')
@@ -142,14 +159,6 @@ const ALLOWED_PAYMENT_METHODS = new Set([
   'manager_invoice',
 ]);
 
-const BUILTIN_PROMO_RATES: Record<string, number> = {
-  PHUKET12: 12,
-  YACHT10: 10,
-  BALI10: 10,
-  VIP5: 5,
-  RESIDENT8: 8,
-};
-
 // Never derive the HMAC key from public values (APP_URL) or a constant baked into the repo.
 // Without PAYMENT_SIGNING_SECRET a random per-process key is used: intents stay verifiable
 // for this process only, and production refuses to sign at all.
@@ -173,13 +182,13 @@ registerSeoRoutes(app, listApprovedProjectIds, process.env.APP_URL, () => guideI
 const promoCache = new Map<string, { pct: number; at: number }>();
 const BUNDLE_TOKEN = 'BUNDLE5';
 const BUNDLE_PCT = 5;
-const MAX_TOTAL_DISCOUNT_PCT = 40;
 
 async function resolveSinglePromoPct(code: string): Promise<number> {
   if (!code) return 0;
-  if (BUILTIN_PROMO_RATES[code]) return BUILTIN_PROMO_RATES[code];
+  if (Object.hasOwn(BUILTIN_PROMO_RATES, code)) return BUILTIN_PROMO_RATES[code];
   const cached = promoCache.get(code);
-  if (cached && Date.now() - cached.at < 60_000) return cached.pct;
+  const today = new Date().toISOString().slice(0, 10);
+  if (cached && Date.now() - cached.at < 60_000 && new Date(cached.at).toISOString().slice(0, 10) === today) return cached.pct;
   let pct = 0;
   try {
     const snap = await liteGetDocs(
@@ -190,12 +199,11 @@ async function resolveSinglePromoPct(code: string): Promise<number> {
         liteLimit(5)
       )
     );
-    const today = new Date().toISOString().slice(0, 10);
     snap.docs.forEach((d) => {
       const data = d.data() as { discountPct?: number; startDate?: string; endDate?: string };
       const inWindow =
         (!data.startDate || data.startDate <= today) && (!data.endDate || data.endDate >= today);
-      if (inWindow && typeof data.discountPct === 'number') {
+      if (inWindow && typeof data.discountPct === 'number' && Number.isFinite(data.discountPct)) {
         pct = Math.max(pct, Math.min(80, Math.max(0, data.discountPct)));
       }
     });
@@ -209,13 +217,13 @@ async function resolveSinglePromoPct(code: string): Promise<number> {
 /** Accepts "CODE", "BUNDLE5" or "BUNDLE5+CODE". Returns the validated total percentage. */
 async function resolvePromoDiscountPct(normalized: string): Promise<number> {
   if (!normalized) return 0;
-  const tokens = normalized.split('+').filter(Boolean).slice(0, 2);
+  const tokens = normalized.split('+');
   let total = 0;
   for (const token of tokens) {
     // Quote only. The ledger validates distinct listing categories before settlement.
     total += token === BUNDLE_TOKEN ? BUNDLE_PCT : await resolveSinglePromoPct(token);
   }
-  return Math.min(MAX_TOTAL_DISCOUNT_PCT, Math.round(total));
+  return Math.min(MAX_CHECKOUT_PERCENT, Math.round(total));
 }
 
 function signPaymentIntentPayload(payload: {
@@ -337,7 +345,8 @@ app.post('/api/payments/session', async (req, res) => {
   const grossUsd = referenceType==='booking_short_stay'
     ? Math.round(Number(amountUsd)*100)/100
     : Math.round(Number(amountUsd) || 0);
-  if (!Number.isFinite(grossUsd) || grossUsd <= 0 || grossUsd > 50_000_000) {
+  if (!Number.isFinite(grossUsd) || grossUsd < 1 || grossUsd > 50_000_000 ||
+      (referenceType === 'booking_short_stay' && grossUsd !== amountUsd)) {
     return res.status(400).json({ error: 'Invalid checkout amountUsd' });
   }
 
@@ -361,19 +370,12 @@ app.post('/api/payments/session', async (req, res) => {
     return res.status(400).json({ error: 'PromptPay is not available yet' });
   }
 
-  const normalizedPromo = String(promoCode || '')
-    .trim()
-    .toUpperCase()
-    .replace(/[^A-Z0-9_+-]/g, '')
-    .slice(0, 48);
-
+  const normalizedPromo = String(promoCode || '').trim().toUpperCase();
+  if (!validCheckoutPromo(normalizedPromo)) {
+    return res.status(400).json({error:'Invalid promo code combination'});
+  }
   const appliedDiscountPct = await resolvePromoDiscountPct(normalizedPromo);
-
-  const discountUsd =
-    appliedDiscountPct > 0
-      ? Math.min(Math.round((grossUsd * appliedDiscountPct) / 100), Math.max(0, grossUsd - 1))
-      : 0;
-  const netAmountUsd = Math.max(1, Math.round((grossUsd - discountUsd)*100)/100);
+  const { discountUsd, netAmountUsd } = checkoutTotals(grossUsd, appliedDiscountPct);
   const fx = checkoutFx(netAmountUsd,referenceType==='booking_short_stay');
   if(method==='promptpay_qr' && fx.thbPerUsd!==thbPerUsd())
     return res.status(409).json({error:'The quoted and settlement rates differ. No payment was taken.'});
@@ -396,6 +398,7 @@ app.post('/api/payments/session', async (req, res) => {
       sessionId,
       uid,
       ...fx,
+      settlementCurrency: 'USD',
       grossAmountUsd: grossUsd,
       netAmountUsd,
       discountPct: appliedDiscountPct,
@@ -410,6 +413,7 @@ app.post('/api/payments/session', async (req, res) => {
     issuedAt,
     intentToken,
     settlement: ledgerActive() ? 'server' : 'client',
+    settlementCurrency: 'USD',
     paymentMethod: method,
     referenceType: String(referenceType || 'booking').slice(0, 32),
     grossAmountUsd: grossUsd,
@@ -746,7 +750,17 @@ async function startServer() {
   });
 }
 
-if (process.argv[2] === '--guest-messages-once') {
+if (process.argv[2] === '--deliver-inbox') {
+  const db=ledgerDb();
+  if (!db || process.env.CRM_INBOX_ENABLED !== 'true') throw Error('Inbox worker requires explicit enablement');
+  runCampaignQueue(db).then(result=>{console.log(JSON.stringify(result));if(result.errors)process.exitCode=1})
+    .catch(()=>{console.error('Inbox job failed');process.exitCode=1}).finally(()=>db.terminate());
+} else if (process.argv[2] === '--expire-carts') {
+  const db=ledgerDb();
+  if (!db || process.env.CART_CLEANUP_ENABLED !== 'true') throw Error('Cart cleanup requires explicit enablement');
+  expireCarts(db).then(result=>console.log(JSON.stringify(result)))
+    .catch(()=>{console.error('Cart cleanup failed');process.exitCode=1}).finally(()=>db.terminate());
+} else if (process.argv[2] === '--guest-messages-once') {
   const db=ledgerDb();
   if (!db || process.env.GUEST_MESSAGES_ENABLED !== 'true') throw Error('Guest job requires configured database and explicit enablement');
   deliverGuestMessages(db).then(result=>{

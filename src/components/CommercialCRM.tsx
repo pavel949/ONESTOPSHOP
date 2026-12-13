@@ -1,3 +1,4 @@
+import {authHeaders} from '../services/ledgerClient';
 import CrmMarketing from './CrmMarketing';
 import { lifecycle, states, tags } from '../domain/crmMarketing';
 import CrmReport from './CrmReport';
@@ -88,6 +89,25 @@ const roles = [
 ];
 const clean = (v: string) => v.toLowerCase().trim();
 const phone = (v: string) => v.replace(/\D/g, '');
+function LinkContact({source,account,sourceRev,close}:{source:string;account:Contact;sourceRev:number;close:()=>void}){
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  async function submit(){
+    if(!window.confirm('Перенести сделки и данные контакта в аккаунт '+account.email+' ('+account.uid+')? Отдельная карточка будет удалена. Согласие на рассылки не меняется.'))return;
+    setBusy(true);
+    try{
+      const result=await fetch('/api/crm/link-contact',{method:'POST',headers:{...await authHeaders(),'Content-Type':'application/json'},
+        body:JSON.stringify({source,sourceRev,uid:account.uid,targetRev:account.rev})});
+      if(!result.ok||!Number.isInteger((await result.json()).count))throw Error();
+      close();
+    }catch{
+      setError('Не удалось подтвердить перенос. Проверьте права, подтверждение почты и расхождения полей. Перечитайте карточки перед повтором.');
+      setBusy(false);
+    }
+  }
+  return <div><button type="button" disabled={busy} className={btn} onClick={submit}>Связать с подтверждённым аккаунтом · {account.email}</button>
+    {error&&<p role="alert">{error}</p>}</div>
+}
 const blank = (uid = '', name = '', email = '', tel = ''): Contact => ({
   uid,
   name,
@@ -610,6 +630,7 @@ export default function CommercialCRM(props: Props) {
       const patch = (x: Partial<Contact>) =>
         setPerson({ id, data: { ...c, ...x } });
       const related = rows.filter((r) => c.uid && r.userId === c.uid);
+      const registered=[...clients.values()].filter(b=>b.uid && clean(c.email) && clean(c.email)===clean(b.email));
       const duplicate = [...clients].find(
         ([k, b]) =>
           k !== id &&
@@ -674,6 +695,9 @@ export default function CommercialCRM(props: Props) {
                   set={(email) => patch({ email })}
                 />
               </div>
+              {id.startsWith('m_') && c.kind==='person' && c.rev>0 && registered.length===1 &&
+                JSON.stringify(c)===JSON.stringify(clients.get(id)) &&
+                <LinkContact source={id} account={registered[0]} sourceRev={c.rev} close={close}/>}
               {duplicate && (
                 <p role="alert">
                   Совпадение с карточкой «{duplicate[1].name}». Откройте её

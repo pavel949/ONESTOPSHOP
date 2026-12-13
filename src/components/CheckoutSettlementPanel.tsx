@@ -1,3 +1,5 @@
+import { checkoutBaht, checkoutTotals, promoForDisplay as resolvePromoDiscountPct } from '../domain/checkoutPricing';
+import { formatThb, THB_PER_USD } from '../domain/seasonRules';
 import { buildAdminWhatsAppUrl } from '../utils/contactRouting';
 import { authHeaders } from '../services/ledgerClient';
 import { usePaymentRails, type BankWireDetails } from '../services/paymentRails';
@@ -26,28 +28,7 @@ export interface VerifiedCheckoutResult {
   bankWireDetails?: BankWireDetails;
 }
 
-const KNOWN_PROMO_RATES: Record<string, number> = {
-  PHUKET12: 12,
-  YACHT10: 10,
-  BALI10: 10,
-  VIP5: 5,
-  RESIDENT8: 8,
-};
-
-export function resolvePromoDiscountPct(
-  rawCode: string,
-  promotions: PlatformPromotion[] = []
-): number {
-  const code = rawCode.trim().toUpperCase();
-  if (!code) return 0;
-  const matchedPromo = promotions.find(
-    (p) => p.isActive && (p.promoCode || '').trim().toUpperCase() === code
-  );
-  if (matchedPromo?.discountPct && matchedPromo.discountPct > 0) {
-    return Math.min(50, Math.round(matchedPromo.discountPct));
-  }
-  return KNOWN_PROMO_RATES[code] || 0;
-}
+export { promoForDisplay as resolvePromoDiscountPct } from '../domain/checkoutPricing';
 
 export async function verifyAndConfirmPayment(params: {
   grossAmountUsd: number;
@@ -64,7 +45,7 @@ export async function verifyAndConfirmPayment(params: {
   const gross = params.referenceType==='booking_short_stay'
     ? Math.round(params.grossAmountUsd*100)/100
     : Math.round(params.grossAmountUsd);
-  const expectedDiscount = Math.min(Math.round(gross * (params.promoDiscountPct || 0) / 100), gross - 1);
+  const expected = checkoutTotals(gross, params.promoDiscountPct || 0);
   const sessionRes = await fetch('/api/payments/session', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
@@ -91,6 +72,10 @@ export async function verifyAndConfirmPayment(params: {
   const sessionData = (await sessionRes.json()) as {
     sessionId: string;
     settlement: string;
+    settlementCurrency: string;
+    thbAmount: number;
+    thbPerUsd: number;
+    grossAmountUsd: number;
     bankWireDetails?: BankWireDetails & { referenceCode: string };
     issuedAt: number;
     intentToken: string;
@@ -103,7 +88,11 @@ export async function verifyAndConfirmPayment(params: {
 
   if (sessionData.settlement !== 'server' || !sessionData.sessionId?.startsWith('chk_') ||
       sessionData.paymentMethod !== params.paymentMethod || !sessionData.intentToken ||
-      sessionData.netAmountUsd !== Math.round((gross - expectedDiscount)*100)/100 || sessionData.discountUsd !== expectedDiscount ||
+      sessionData.settlementCurrency !== 'USD' || sessionData.grossAmountUsd !== gross ||
+      sessionData.netAmountUsd !== expected.netAmountUsd || sessionData.discountUsd !== expected.discountUsd ||
+      !Number.isFinite(sessionData.thbPerUsd) || sessionData.thbPerUsd <= 0 ||
+      (params.referenceType === 'booking_short_stay' && sessionData.thbPerUsd !== THB_PER_USD) ||
+      sessionData.thbAmount !== checkoutBaht(expected.netAmountUsd, sessionData.thbPerUsd) ||
       (params.paymentMethod === 'bank_wire' && sessionData.bankWireDetails?.referenceCode !== sessionData.sessionId)) {
     throw new Error('Cannot verify the price or payment method. Please review the order.');
   }
@@ -203,8 +192,14 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
   );
 
   const gross = Math.round(grossAmountUsd*100)/100;
-  const discountUsd = Math.min(Math.round(gross * appliedPct / 100), Math.max(0, gross - 1));
-  const netUsd = bundleNetUsd ?? (gross - discountUsd);
+  const { discountUsd, netAmountUsd } = checkoutTotals(gross, appliedPct);
+  const netUsd = bundleNetUsd ?? netAmountUsd;
+  // Only fractional stays unambiguously use the fixed accommodation rate here.
+  // For whole USD totals the configured rail and stay rates can differ.
+  const knownThbRate = paymentRails.thbPerUsd === THB_PER_USD || !Number.isInteger(gross);
+  const estimate = (usd: number) => currency === 'THB'
+    ? formatThb(checkoutBaht(usd, THB_PER_USD))
+    : formatPrice(usd, undefined, { exact: true });
   const allRails: Array<{
     id: PaymentMethodId;
     label: string;
@@ -283,7 +278,8 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
           }`}
         >
           {validPrice ? `${netUsd} USD` : t('Не удалось узнать цену', 'Price unavailable')}
-          {validPrice && currency !== 'USD' && <small className="block">≈ {formatPrice(netUsd)} {currency}</small>}
+          {validPrice && currency !== 'USD' && (currency !== 'THB' || knownThbRate) &&
+            <small className="block">≈ {estimate(netUsd)} {currency}</small>}
         </span>
       </div>
 
@@ -402,7 +398,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
               <span>
                 {t(`Промокод ${promoCode} (-${appliedPct}%)`, `Promo ${promoCode} (-${appliedPct}%)`)}
               </span>
-              <span className="font-mono tabular-nums">-{formatPrice(discountUsd)} {currency}</span>
+              <span className="font-mono tabular-nums">-{discountUsd} USD</span>
             </div>
           )}
           {promoError && <p className="text-[11px] text-rose-500">{promoError}</p>}

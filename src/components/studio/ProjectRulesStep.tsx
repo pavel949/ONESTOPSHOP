@@ -3,7 +3,7 @@ import { AlertTriangle, BadgeCheck, Building2, Layers, Plus, Scale, Trash2 } fro
 import { useLanguage } from '../../i18n';
 import {
   THAI_RULES,
-  minAllowedStayDays,
+  verifiedReview, minAllowedStayDays,
   quotaRemainingSqm,
   quotaUsedPct,
 } from '../../domain/realEstate';
@@ -45,7 +45,7 @@ export function ProjectRulesStep(props: ProjectRulesStepProps) {
   const showStructure = props.listingScope !== 'standalone' && props.listingScope !== 'single_unit_in_project';
   const showQuota = !isVilla;
   const minDays = minAllowedStayDays(legal);
-  const verified = Boolean(legal.reviewedAt);
+  const verified = verifiedReview(legal.reviewedAt);
 
   const stageLabel: Record<ConstructionStage, string> = {
     presale: t('Старт продаж', 'Pre-sale'),
@@ -116,7 +116,7 @@ export function ProjectRulesStep(props: ProjectRulesStepProps) {
                 className={field}
                 disabled={legalLocked}
                 value={legal.landTitle || 'unknown'}
-                onChange={(e) => props.onLegal({ ...legal, landTitle: e.target.value as LandTitle })}
+                onChange={(e) => props.onLegal({ ...legal, reviewedAt: undefined, landTitle: e.target.value as LandTitle })}
               >
                 {titleOptions.map((o) => (
                   <option key={o.id} value={o.id}>{o.label}</option>
@@ -131,7 +131,7 @@ export function ProjectRulesStep(props: ProjectRulesStepProps) {
                 disabled={legalLocked}
                 maxLength={60}
                 value={legal.condoRegistrationNo || ''}
-                onChange={(e) => props.onLegal({ ...legal, condoRegistrationNo: e.target.value })}
+                onChange={(e) => props.onLegal({ ...legal, reviewedAt: undefined, condoRegistrationNo: e.target.value })}
               />
             </label>
           )}
@@ -157,9 +157,12 @@ export function ProjectRulesStep(props: ProjectRulesStepProps) {
           </p>
         )}
         {isAdmin && (
-          <p className="mt-2 text-[11px] text-muted">
-            {t('При сохранении администратором факты считаются проверенными.', 'Saving as admin marks these facts as verified.')}
-          </p>
+          <label className="mt-3 flex min-h-11 items-center gap-3 text-sm">
+            <input type="checkbox" checked={verified} onChange={event=>props.onLegal({
+              ...legal, reviewedAt:event.target.checked ? new Date().toISOString().slice(0,10) : undefined,
+            })}/>
+            {t('Я проверил документы и право на указанный вид аренды', 'I have verified the documents and permission for this rental type')}
+          </label>
         )}
       </section>
 

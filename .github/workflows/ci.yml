@@ -18,6 +18,16 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: npm ci --no-audit --no-fund
+      - name: Report release switch without credentials
+        if: github.event_name == 'push'
+        env:
+          ENABLED: ${{ vars.OSS_AUTO_RELEASE == 'true' }}
+        run: |
+          if [[ "$ENABLED" == true ]]; then
+            echo 'Auto-release enabled. Successful CI and current main are required.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Auto-release disabled. Repository or organization variable OSS_AUTO_RELEASE must be true. An environment-only variable cannot enable the job.' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Typecheck
         run: npm run lint
       - name: Build

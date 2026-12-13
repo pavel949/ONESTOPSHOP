@@ -1,3 +1,5 @@
+import {CatalogState} from '../domain/catalogState';
+import {publishedPrice} from '../domain/catalogPresentation';
 import {useShelf} from './Shelf';
 import { hitCriteria, nextDay } from '../domain/heroNavigation';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -111,6 +113,7 @@ export default function FirstScreenConcierge({
   const [marketMode, setMarketMode] = useState<MarketMode>(initialSearch?.marketMode ?? 'all');
   const ui = MODE_UI[marketMode];
   const { formatPrice } = useCurrency();
+  const catalogState=React.useContext(CatalogState);
   const [buy, setBuy] = useState<BuyCriteria>(initialSearch?.buy ?? EMPTY_BUY_CRITERIA);
   const [hint, setHint] = useState(false);
   const toggle = <T,>(list: T[], v: T): T[] => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -132,10 +135,10 @@ export default function FirstScreenConcierge({
   const shelf=useShelf();
   const federated = useMemo(
     () =>
-      searchSources
+      catalogState==='ready'&&searchSources
         ? federatedSearch(query, {...searchSources,shelfText:shelf.text}, { destinationId: destId, isRu: lang === 'ru', guests, buy: marketMode === 'buy' ? buy : undefined })
         : null,
-    [query, searchSources, destId, lang, guests, marketMode, buy,shelf.text]
+    [catalogState,query, searchSources, destId, lang, guests, marketMode, buy,shelf.text]
   );
 
   const mode = rentalIntent(checkInDate, checkOutDate, federated?.groups.rentals || []);
@@ -560,7 +563,11 @@ export default function FirstScreenConcierge({
               </div>
             )}
           </form>
-          {marketMode !== 'all' && query.trim().length < 2 && stat && stat.count > 0 && (
+          {catalogState==='loading' && <p role="status" className="mt-2 p-3 bg-white rounded-xl text-sm">{t('Обновляем каталог…','Updating the catalogue…')}</p>}
+          {catalogState==='error' && <p role="status" className="mt-2 p-3 bg-white rounded-xl text-sm">{t('Не удалось обновить предложения. Проверьте подключение.','Could not refresh offers. Check your connection.')}</p>}
+          {catalogState==='ready' && ((stat?.count===0) || (!stat && marketStats && Object.values(marketStats).every(s=>!s?.count))) &&
+            <p role="status" className="mt-2 p-3 bg-white rounded-xl text-sm">{t('Здесь пока нет опубликованных предложений. Выберите другое направление или обратитесь к нам.','No offers published here yet. Try a different destination or contact us.')}</p>}
+          {catalogState==='ready' && marketMode !== 'all' && query.trim().length < 2 && stat && stat.count > 0 && (
             <button
               type="button"
               onClick={openMarket}
@@ -570,10 +577,10 @@ export default function FirstScreenConcierge({
                 {stat.priced !== undefined ? t('Объекты и комплексы', 'Properties and complexes') : t('В каталоге', 'Catalog entries')}{' '}
                 <strong className="font-semibold">{stat.count}</strong>
                 {stat.priced !== undefined && <span className="block text-xs text-slate-600">{stat.priced ? t('С указанной ценой', 'With a price') + ' · ' + stat.priced : t('Уточните условия у менеджера', 'Ask us for details')}</span>}
-                {stat.unit !== 'item' && stat.fromUsd ? (
+                {stat.unit !== 'item' && publishedPrice(stat.fromUsd) ? (
                   <span className="text-muted">
                     {' · '}
-                    {t('от', 'from')} ${Math.round(stat.fromUsd).toLocaleString('en-US')}
+                    {t('от', 'from')} {formatPrice(stat.fromUsd,undefined,{exact:true})}
                     {stat.unit === 'night' ? t(' / ночь', ' / night') : ''}
                   </span>
                 ) : null}

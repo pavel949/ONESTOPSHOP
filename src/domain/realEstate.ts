@@ -43,9 +43,15 @@ export function stayBand(minStayDays: number): StayBand {
 }
 
 /** Shortest stay the platform allows for this project. */
+export function verifiedReview(value?:string):boolean {
+  if(!value || !/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+  const ms=Date.parse(value+'T00:00:00Z');
+  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0,10)===value && ms<=Date.now();
+}
+
 export function minAllowedStayDays(legal?: LegalProfile): number {
   // A licence only counts once an admin has verified it (reviewedAt), as in the Firestore rules.
-  return legal?.rentalLicense === 'hotel_licensed' && legal.reviewedAt ? 1 : THAI_RULES.hotelActMinStayDays;
+  return legal?.rentalLicense === 'hotel_licensed' && verifiedReview(legal.reviewedAt) ? 1 : THAI_RULES.hotelActMinStayDays;
 }
 
 /** [start, end) of a booking in ISO dates. Clamp a calendar month to its last valid day. */

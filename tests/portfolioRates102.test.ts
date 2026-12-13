@@ -60,6 +60,28 @@ test('portfolio edit is atomic, owner-scoped, conflict-aware and preserves block
       updatedAt: serverTimestamp(),
     });
     assert.deepEqual((await getDocFromServer(preset)).get('rules'), [rule]);
+    const complete = {
+      name: 'Deluxe',
+      rules: [],
+      bahtRate: { nightly: 4123.45, weekend: 5000 },
+      bookingPolicy: { shortCancellation: 'moderate', longCancellation: 'strict', noticeDays: 0, cutoff: '14:30' },
+      updatedAt: serverTimestamp(),
+    };
+    await setDoc(preset, complete);
+    const stored = await getDocFromServer(preset);
+    assert.deepEqual(stored.get('bahtRate'), complete.bahtRate);
+    assert.deepEqual(stored.get('bookingPolicy'), complete.bookingPolicy);
+    for (const key of ['bahtRate', 'bookingPolicy'] as const) {
+      await assert.rejects(
+        setDoc(preset, { ...complete, [key]: { ...complete[key], unitId: 'other' } }),
+        /permission/i,
+      );
+    }
+    await assert.rejects(
+      setDoc(preset, { name: 'empty', rules: [], updatedAt: serverTimestamp() }),
+      /permission/i,
+    );
+
     await assert.rejects(
       getDocFromServer(doc(api, 'users', 'other', 'rateSets', 'winter')),
       /permission/i,

@@ -1,3 +1,4 @@
+import {validPoint,landmarkDetails,mapRoute} from '../domain/catalogPresentation';
 import RentalCheckout from './RentalCheckout';
 import {destinationDay} from '../domain/destinationClock';
 import {formatThb} from '../domain/seasonRules';
@@ -1139,7 +1140,7 @@ export default function ProjectProfilePage({
       </section>
 
       {/* SECTION 3: INTERACTIVE LOCATION MAP & DISTANCE MATRIX CARDS */}
-      {project.coordinates && <section className="space-y-4 pt-6 border-t border-line">
+      {validPoint(project.coordinates) && <section className="space-y-4 pt-6 border-t border-line">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
             <h2 className="text-panel text-ink">
@@ -1148,8 +1149,8 @@ export default function ProjectProfilePage({
             <span id="residence-location" className="scroll-mt-32"/>
             {!!project.distances?.length && <p className="text-xs text-muted mt-1">
               {t(
-                'Нажмите на карточку — место появится на карте.',
-                'Click any distance card to highlight and focus that landmark on the interactive map.'
+                'Нажмите на место с координатами, чтобы увидеть его на карте.',
+                'Select a place with coordinates to locate it on the map.'
               )}
             </p>}
           </div>
@@ -1185,6 +1186,7 @@ export default function ProjectProfilePage({
               return (
                 <button
                   key={dist.label}
+                  disabled={!validPoint(dist)}
                   type="button"
                   onClick={() =>
                     setActiveLandmarkLabel(isSelected ? null : dist.label)
@@ -1210,12 +1212,7 @@ export default function ProjectProfilePage({
                   </div>
                   <div className="text-right shrink-0">
                     <span className="font-mono font-bold text-xs text-ink tabular-nums block">
-                      {dist.distanceKm} {t('км', 'km')}
-                    </span>
-                    <span className="text-[11px] font-mono text-brand tabular-nums block">
-                      {dist.walkMinutes
-                        ? `${dist.walkMinutes} ${t('мин пешком', 'm walk')}`
-                        : `${dist.driveMinutes} ${t('мин на машине', 'min drive')}`}
+                      {landmarkDetails(dist,lang==='ru')}
                     </span>
                   </div>
                 </button>
@@ -1232,9 +1229,9 @@ export default function ProjectProfilePage({
             <h2 className="text-panel text-ink">
               {t('Инфраструктура, охрана и доступ для гостей', 'Project-Level Facilities, Security & Visitor Access')}
             </h2>
-            {project.googleMapsUri && (
+            {mapRoute(project) && (
               <a
-                href={project.googleMapsUri}
+                href={mapRoute(project)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-3 py-1.5 rounded-lg bg-white border border-line hover:border-brand text-xs text-brand inline-flex items-center gap-1.5"

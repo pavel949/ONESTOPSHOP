@@ -146,6 +146,7 @@ function simulatedPaymentsAllowed(): boolean {
 
 /** Called by /api/payments/session when the ledger is active: the server keeps the quote. */
 export async function recordPaymentSession(session: {
+  settlementCurrency: 'USD';
   thbPerUsd: number;
   thbAmount: number;
   sessionId: string;
@@ -488,21 +489,24 @@ async function settle(sessionId: string, uid: string): Promise<{ state: SettleSt
     }
     if(groups.size<2)return {state:'review',message:'Bundle requires two distinct categories'};
   }
-  const total = invoices.reduce((s, i) => s + (Number(i.amount) || 0), 0);
+  const totalCents = invoices.reduce((s, i) => s + cents(i.amount), 0);
+  const quotedCents = cents(session.netAmountUsd);
+  if (!Number.isSafeInteger(totalCents) || !Number.isSafeInteger(quotedCents))
+    return { state: 'review', message: 'Invalid invoice or quote precision' };
   // Bundles write one invoice per item; settle only once the whole quote is present.
-  if (Math.abs(total - session.netAmountUsd) > invoices.length + 1) {
-    return { state: total < session.netAmountUsd ? 'incomplete' : 'review', message: 'Invoice total does not match the payment quote' };
+  if (totalCents !== quotedCents) {
+    return { state: totalCents < quotedCents ? 'incomplete' : 'review', message: 'Invoice total does not match the payment quote' };
   }
   if (
     !discountWithinSession({
       sessionGrossUsd: Number(session.grossAmountUsd) || 0,
       sessionNetUsd: Number(session.netAmountUsd) || 0,
-      invoiceDiscounts: invoices.map((i) => Number(i.discountAmount) || 0),
+      invoiceDiscounts: invoices.map((i) => i.discountAmount ?? 0),
       invoiceCount: invoices.length,
     })
   ) {
     await flagForReview(invoices);
-    return { state: 'review', message: 'Discount is larger than the promo code allows; sent to manual review' };
+    return { state: 'review', message: 'Discounts do not match the payment session; sent to manual review' };
   }
   const badSplit = invoices.find((i) => !splitIsConsistent({ amount: Number(i.amount) || 0, platformCommission: i.platformCommission, providerPayout: i.providerPayout }));
   if (badSplit) {

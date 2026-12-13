@@ -6,6 +6,7 @@ import {
   query,
   where,
   runTransaction,
+  writeBatch,
   serverTimestamp,
   type Timestamp,
 } from 'firebase/firestore';
@@ -166,6 +167,22 @@ export default function CrmMarketing({
     )
       return;
     lock(true);
+    try {
+      // Persist the complete selection before attempting any delivery in this tab.
+      const batch=writeBatch(db);
+      for(let i=0;i<recipients.length;i+=100){
+        const group=recipients.slice(i,i+100).map(({uid,caseId})=>({uid,caseId,consent:subs.get(uid)}));
+        batch.set(doc(collection(db,'crmInboxJobs')),{
+          editor:actor,campaign:id,rev:c.rev,state:'pending',created:serverTimestamp(),recipients:group,count:group.length
+        });
+      }
+      await batch.commit();
+      say('Список получателей сохранён. Проверяем подписки…');
+    }catch{
+      say('Не удалось подтвердить запись очереди. Проверьте состояние кампании перед повтором.');
+      lock(false);
+      return;
+    }
     let sent = 0,
       skipped = 0,
       errors = 0;
@@ -307,9 +324,10 @@ export default function CrmMarketing({
                   onFocus={(e) => e.target.select()}
                 />
               </label>
+              {recipients.length>1000&&<p role="alert">Выберите сегмент до 1 000 подписчиков за один запуск.</p>}
               <button
                 className={primary}
-                disabled={busy || !recipients.length}
+                disabled={busy || !recipients.length || recipients.length>1000}
                 onClick={deliver}
               >
                 Разместить у подписчиков

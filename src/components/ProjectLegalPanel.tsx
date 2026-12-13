@@ -1,3 +1,4 @@
+import {verifiedReview} from '../domain/realEstate';
 import React, { useMemo, useState } from 'react';
 import { Scale, ShieldCheck, ShieldAlert, Building2 } from 'lucide-react';
 import type { PropertyComplex, ProjectBuilding, ProjectPhase, Tenure } from '../types';
@@ -35,7 +36,7 @@ export default function ProjectLegalPanel({
   const [tenure, setTenure] = useState<Tenure | null>(null);
 
   const legal = project.legal;
-  const verified = Boolean(legal?.reviewedAt);
+  const verified = verifiedReview(legal?.reviewedAt);
   const minDays = minAllowedStayDays(legal);
   const quota = buildings.find((b) => b.foreignQuota)?.foreignQuota;
   const sqm = referenceSqm && referenceSqm > 0 ? referenceSqm : 60;

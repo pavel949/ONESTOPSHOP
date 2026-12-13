@@ -33,6 +33,9 @@ before(async () => {
   const {outputFiles} = await build({
     stdin: { resolveDir:process.cwd(), contents:`
       export * from './src/services/inventory';
+      export {shortStayMatch} from './src/domain/shortStaySearch';
+      export {destinationDay} from './src/domain/destinationClock';
+      export {createPropertyComplex, moderateListing, updatePropertyComplex} from './src/services/firestoreService';
       export {calculateAirbnbStayQuote} from './src/utils/pricingCalendar';
       export {savedBundleItems} from './src/services/bundleRecovery85';
       export {stageBundle} from './src/domain/bundle83';
@@ -88,16 +91,24 @@ after(async () => {
   await deleteApp(app);
 });
 
-async function call(actor,path,body,status=200) {
+async function call(actor,path,body,status=200,waitForQuota=true) {
   const res = await fetch(origin+'/api/'+path,{ method:'POST', headers:{
     'Content-Type':'application/json',Authorization:'Bearer '+await actor.user.getIdToken(),
   },body:JSON.stringify(body)});
   const text = await res.text();
+  // The full suite uses one loopback IP. Respect the production payment quota
+  // once, only for an explicitly rate-limited session that was never created.
+  if (waitForQuota && path==='payments/session' && status===200 && res.status===429) {
+    const seconds=Number(res.headers.get('Retry-After'));
+    assert.ok(Number.isInteger(seconds) && seconds>0 && seconds<=60);
+    await new Promise(resolve=>setTimeout(resolve,seconds*1000+100));
+    return call(actor,path,body,status,false);
+  }
   assert.equal(res.status,status,path+' '+text.slice(0,140));
   return res.ok ? JSON.parse(text) : null;
 }
-async function reserve(collection, item, amount, writer) {
-  await db.doc(collection+'/'+item.id).set(item);
+async function reserve(collection, item, amount, writer, existing=false) {
+  if(!existing) await db.doc(collection+'/'+item.id).set(item);
   const paymentMethod='manager_invoice';
   const session = await call(buyer,'payments/session',{paymentMethod,amountUsd:amount,...(collection==='properties'?{referenceType:'booking_short_stay'}:{})});
   const {sessionId}=session;
@@ -183,7 +194,7 @@ test('70 admin refunds with a unique receipt, client and replay rejected',async(
 });
 
 async function property(capacity,arrival=date,managedByTeam=false) {
-  const complex=listing('prop'+capacity,{managedByTeam,minPricePerNight:50, legal:{rentalLicense:'hotel_licensed', reviewedAt:'2029-01-01'},
+  const complex=listing('prop'+capacity,{managedByTeam,minPricePerNight:50, legal:{rentalLicense:'hotel_licensed', reviewedAt:'2026-01-01'},
     unitSummaries:[{unitId:'room1',name:'Room',availableCount:capacity}]});
   await db.doc('properties/'+complex.id+'/unitTypes/room1').set({pricePerNight:50,availableCount:capacity});
   return reserve('properties',complex,150,p=>buyer.bookPropertyUnitRental({...p,complex,unitName:'Room',
@@ -459,7 +470,7 @@ test('87 remove a single unpaid trip item, release locks and reprice remaining s
 test('103 Thai seasonal quote reaches guest, locks, invoice and host without early completion',async()=>{
  const unit={unitId:'suite',name:'Suite',availableCount:1,maxGuests:3,pricePerNight:140};
  const rateCard={bahtRates:[{unitId:'suite',nightly:5500.25}],bookingPolicies:[{unitId:'suite',shortCancellation:'moderate'}],dateOverrides:[{id:'peak',unitId:'suite',nightlyThb:6000,startDate:'2030-02-02',endDate:'2030-02-04',annual:true}]};
- const complex=listing('suite103',{managedByTeam:true,minPricePerNight:140,dealModes:['rent_short'],legal:{rentalLicense:'hotel_licensed',reviewedAt:'2029-01-01'},unitSummaries:[unit],rateCard});
+ const complex=listing('suite103',{managedByTeam:true,minPricePerNight:140,dealModes:['rent_short'],legal:{rentalLicense:'hotel_licensed',reviewedAt:'2026-01-01'},unitSummaries:[unit],rateCard});
  await db.doc('properties/'+complex.id+'/unitTypes/suite').set(unit);
  const quote=buyer.calculateAirbnbStayQuote({baseNightlyRate:140,rateCard,checkInDate:date,nights:3,guestsCount:3,unitId:'suite',destinationId:'phuket'});
  assert.equal(quote.totalThb,17500.25);
@@ -473,4 +484,138 @@ test('103 Thai seasonal quote reaches guest, locks, invoice and host without ear
  await call(owner,'ledger/complete-stay',{bookingId:booking.id},409);
  await assert.rejects(writer(params));
  assert.equal((await lookup('bookings/'+booking.id)).status,'escrow');
+});
+
+// R11/R22. Use the same client writers as Property Studio, with three independent
+// Auth sessions. Do not replace a published document with a fixture at checkout.
+async function publishStay(propertyClass,capacity) {
+  const unit={name:propertyClass==='hotel'?'Deluxe':'Poolside',availableCount:capacity,
+    bedrooms:1,bathrooms:1,areaSqm:58,maxGuests:2,pricePerNight:0,pricePerMonth:900,salePrice:0};
+  const propertyId=await owner.createPropertyComplex({
+    userId:owner.uid,isAdmin:false,units:[unit],
+    complex:{propertyClass,listingScope:propertyClass==='hotel'?'hotel':'standalone',
+      title:'QA '+propertyClass+' '+suffix,area:'Kata',destinationId:'phuket',
+      ownershipType:'freehold',amenities:['Pool'],dealModes:['rent_long'],
+      legal:{rentalLicense:'unknown'},galleryImages:['https://example.test/qa.jpg']}
+  });
+  const path='properties/'+propertyId;
+  const draft=(await getDocFromServer(doc(owner.store,path))).data();
+  assert.equal(draft.approvalStatus,'pending');
+  await assert.rejects(getDocFromServer(doc(buyer.store,path)),/permission/i);
+  await assert.rejects(owner.moderateListing('properties',propertyId,'approved'),/permission/i);
+  const unitId=draft.unitSummaries[0].unitId;
+  await admin.updatePropertyComplex({propertyId,isAdmin:true,userId:admin.uid,
+    units:[{...unit,id:unitId,pricePerNight:100}],
+    patch:{dealModes:['rent_short','rent_long'],minPricePerNight:100,
+      legal:{rentalLicense:'hotel_licensed',reviewedAt:'2026-01-01'},
+      rateCard:{minNights:2,guestMessages:{beforeDays:1,afterDeparture:true}}}});
+  await admin.moderateListing('properties',propertyId,'approved');
+  const live=(await getDocFromServer(doc(buyer.store,path))).data();
+  assert.equal(live.approvalStatus,'approved');
+  assert.equal(live.ownerId,owner.uid);
+  assert.equal(live.propertyClass,propertyClass);
+  const publishedUnit=(await getDocFromServer(doc(buyer.store,path+'/unitTypes/'+unitId))).data();
+  assert.equal(publishedUnit.kind,propertyClass==='hotel'?'room_category':'layout');
+  assert.equal(publishedUnit.availableCount,capacity);
+  assert.equal(publishedUnit.ownerId,owner.uid);
+  assert.equal(publishedUnit.minRentStayDays,1);
+  assert.equal(live.unitSummaries[0].unitId,unitId);
+  return live;
+}
+
+for(const [propertyClass,capacity] of [['hotel',2],['condo',1],['villa',1]]){
+  test('R22 '+propertyClass+' studio publication, search, exhaustion, cancellation and resale',async()=>{
+    const complex=await publishStay(propertyClass,capacity);
+    const unit=complex.unitSummaries[0];
+    const base=buyer.inventoryResourceId(complex.id,unit.unitId);
+    const nights=buyer.nightsFor(date,3,'days');
+    const search=(bookings=[],guests=2,start=date,end='2032-02-04')=>
+      buyer.shortStayMatch(complex,start,end,guests,1,true,bookings);
+    const quote=search();
+    assert.equal(quote.unitId,unit.unitId);
+    assert.equal(quote.totalUsd,300);
+    assert.equal(search([],3),undefined);
+    assert.equal(search([],2,date,'2032-02-02'),undefined);
+    const book=()=>reserve('properties',complex,quote.totalUsd,p=>buyer.bookPropertyUnitRental({
+      ...p,complex,unitId:unit.unitId,unitName:unit.name,durationCount:3,durationUnit:'days',
+      checkInDate:date,guestsCount:2,unitRate:100,totalAmountOverride:quote.totalUsd
+    }),true);
+    const held=[];
+    for(let i=0;i<capacity;i++){
+      const row=await book();
+      assert.equal(row.booking.unitId,unit.unitId);
+      assert.equal(row.booking.guestsCount,2);
+      assert.equal(await locks(row.booking.id),3);
+      held.push(row);
+      const full=await buyer.fetchFullyBookedNights(base,capacity);
+      assert.deepEqual([...full].sort(),i+1===capacity?nights:[]);
+      assert.equal(!!search(held.map(h=>h.booking)),i+1<capacity);
+    }
+    assert.ok(search(held.map(h=>h.booking),2,'2032-02-04','2032-02-06'));
+    const count=async()=>Promise.all([
+      db.collection('bookings').where('stayId','==',complex.id).get(),
+      db.collection('invoices').where('payeeId','==',owner.uid).get()
+    ]).then(rows=>rows.map(r=>r.size));
+    const before=await count();
+    await assert.rejects(book(),/dates no longer available/i);
+    assert.deepEqual(await count(),before);
+    async function cancel(row){
+      await buyer.cancelBookingAndProcessRefund({booking:row.booking,invoice:row.invoice,actingUid:buyer.uid});
+      assert.equal((await lookup(row.orderPath)).status,'cancelled');
+      assert.ok((await lookup('invoices/'+row.invoice.id)).cancelledAt);
+      assert.equal(await locks(row.booking.id),0);
+      assert.equal(await lookup('payouts/'+row.invoice.id),undefined);
+    }
+    const cancelled=held.pop();
+    await cancel(cancelled);
+    assert.equal((await buyer.fetchFullyBookedNights(base,capacity)).size,0);
+    assert.ok(search(await Promise.all([...held,cancelled].map(r=>lookup(r.orderPath)))));
+    for(const other of held)assert.equal(await locks(other.booking.id),3);
+    held.push(await book());
+    assert.deepEqual([...(await buyer.fetchFullyBookedNights(base,capacity))].sort(),nights);
+    for(const row of held)await cancel(row);
+    assert.equal((await buyer.fetchFullyBookedNights(base,capacity)).size,0);
+  });
+}
+
+test('R11 hotel search through stay, guest inbox and payout, with a parallel cancellation',async()=>{
+  const {tsImport}=await import('tsx/esm/api');
+  const {deliverGuestMessages}=await tsImport('../server/guestMessages.ts',import.meta.url);
+  const complex=await publishStay('hotel',2);
+  const arrival=buyer.destinationDay('phuket'),end=buyer.nightsFor(arrival,4,'days')[3];
+  const quote=buyer.shortStayMatch(complex,arrival,end,2,1,true,[]);
+  const unit=complex.unitSummaries[0];
+  const book=()=>reserve('properties',complex,quote.totalUsd,p=>buyer.bookPropertyUnitRental({
+    ...p,complex,unitId:unit.unitId,unitName:unit.name,durationCount:3,durationUnit:'days',
+    checkInDate:arrival,guestsCount:2,unitRate:100,totalAmountOverride:quote.totalUsd
+  }),true);
+  const {booking,confirm,orderPath}=await book(), spare=await book();
+  assert.equal((await getDocFromServer(doc(owner.store,orderPath))).get('unitId'),unit.unitId);
+  await buyer.cancelBookingAndProcessRefund({booking:spare.booking,invoice:spare.invoice,actingUid:buyer.uid});
+  assert.equal(await locks(spare.booking.id),0);
+  assert.equal(await locks(booking.id),3);
+  const visit=(actor,action,status=200)=>call(actor,'ledger/stay-visit',{bookingId:booking.id,action},status);
+  await visit(owner,'arrival',409);
+  assert.equal(booking.calendarOwnership,'partner_external');
+  await owner.confirmPartnerCalendarBooking({bookingId:booking.id,decision:'available'});
+  assert.equal((await getDocFromServer(doc(buyer.store,orderPath))).get('calendarDecision'),'available');
+  const paid=await confirm();
+  await visit(buyer,'arrival',409);
+  await visit(owner,'departure',409);
+  await visit(owner,'arrival');
+  await call(owner,'ledger/complete-stay',{bookingId:booking.id},409);
+  await visit(owner,'departure');
+  await deliverGuestMessages(db,new Date(Date.now()+1000));
+  await deliverGuestMessages(db,new Date(Date.now()+1500));
+  const inbox=await db.collection('users/'+buyer.uid+'/notifications').where('referenceId','==',booking.id).get();
+  const messages=inbox.docs.filter(d=>d.get('kind')==='stay_departure');
+  assert.equal(messages.length,1);
+  assert.equal((await getDocFromServer(doc(buyer.store,messages[0].ref.path))).get('kind'),'stay_departure');
+  await assert.rejects(getDocFromServer(doc(owner.store,messages[0].ref.path)),/permission/i);
+  await call(owner,'ledger/complete-stay',{bookingId:booking.id});
+  await buyer.releaseBookingEscrow(booking,paid,buyer.uid);
+  assert.equal((await lookup('invoices/'+paid.id)).status,'paid');
+  const payout=await lookup('payouts/'+paid.id);
+  assert.equal(payout.status,'queued');
+  assert.equal(payout.amountUsd,paid.providerPayout);
 });

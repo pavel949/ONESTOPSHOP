@@ -1,0 +1,259 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { basename } from 'node:path';
+import { createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { LanguageProvider } from '../src/i18n';
+import ResidenceLanding from '../src/components/ResidenceLanding';
+import { GuideContact } from '../src/components/GuideContact';
+import { homes, findCards, directions } from '../src/data/bangGuide';
+
+// Columns A–C of OneStopShop-acceptance.xlsx / Комплексы, rows 4–9, 2026-12-13.
+// Remaining fields are independent local observations. No workbook or live Firestore needed to rerun.
+const checks = [
+  ['Oceanstone Phuket', 84, 6, 'oceanstone', 6, 4, []],
+  ['Capri Residence Bang Tao', 231, 8, 'capri', 6, 4, [850]],
+  ['Layantara Villa Resort', 25, 8, 'layantara', 7, 3, []],
+  ['The Title Heritage Bang-Tao', 789, 8, 'heritage', 12, 5, []],
+  ['The Title Legendary Bang-Tao', 637, 8, 'legendary', 12, 5, [700]],
+  ['THE BASE Cherngtalay', 341, 8, 'base', 9, 5, [700, 2600, 3600, 4800]],
+] as const;
+const root = 'public/bang/homes/';
+const originals = {
+  ...JSON.parse(readFileSync(root + 'sources.json', 'utf8')).images,
+  ...JSON.parse(readFileSync(root + 'sources78.json', 'utf8')),
+};
+function metres(text: string) {
+  const values = Array.from(
+    text.matchAll(/(\d+(?:[.,]\d+)?)\s*(km|км|m|м)(?=[\s,.]|$)/gu),
+    (m) =>
+      Math.round(
+        Number(m[1].replace(',', '.')) * (m[2].length === 2 ? 1000 : 1),
+      ),
+  );
+  return [...new Set(values)].sort((a, b) => a - b);
+}
+function https(url: string) {
+  const parsed = new URL(url);
+  assert.equal(parsed.protocol, 'https:');
+  assert.ok(parsed.hostname.includes('.'));
+}
+
+function render(
+  item: (typeof homes)[number],
+  lang: string,
+  authenticated: boolean,
+) {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  try {
+    Object.defineProperty(globalThis, 'window', {
+      value: {
+        location: { search: '?lang=' + lang },
+        localStorage: { getItem: () => (lang === 'en' ? 'ru' : 'en') },
+      },
+      configurable: true,
+    });
+    const fail = async () => {
+      throw Error('Rendering must not submit an enquiry');
+    };
+    const children = h(
+      GuideContact.Provider,
+      { value: { authenticated, signIn: fail, send: fail } },
+      h(ResidenceLanding, { item, back: () => {} }),
+    );
+    return renderToStaticMarkup(h(LanguageProvider, { children }))
+      .replaceAll('&amp;', '&')
+      .replaceAll('&#x27;', "'");
+  } finally {
+    if (previous) Object.defineProperty(globalThis, 'window', previous);
+    else Reflect.deleteProperty(globalThis, 'window');
+  }
+}
+for (const [name, total, n, prefix, amenities, nearby, distances] of checks) {
+  test(name + ' / registry, maps, sources and localized discovery', () => {
+    const items = homes.filter((x) => x.name === name);
+    assert.equal(items.length, 1);
+    const card = items[0],
+      p = card.project;
+    assert.equal(p.specifications.totalUnits, total);
+    if (p.buildingLabels)
+      assert.equal(new Set(p.buildingLabels).size, p.specifications.buildings);
+    assert.ok(p.minAreaSqm > 0 && p.minAreaSqm <= p.maxAreaSqm);
+    assert.ok(
+      card.lat! > 7.7 &&
+        card.lat! < 8.2 &&
+        card.lng! > 98.2 &&
+        card.lng! < 98.5,
+    );
+    const url = new URL(directions(card));
+    assert.equal(url.origin, 'https://www.google.com');
+    assert.equal(url.searchParams.get('query'), card.lat + ',' + card.lng);
+    assert.match(card.address, /Phuket/);
+    const sources = new Set([
+      card.source,
+      ...(card.sources ?? []),
+      p.developerWebsite,
+      ...p.sources,
+    ]);
+    assert.ok(sources.size >= 4);
+    sources.forEach(https);
+    assert.equal(p.amenities.length, amenities);
+    assert.equal(p.amenitiesEn.length, amenities);
+    assert.equal(p.nearby.length, nearby);
+    assert.equal(p.nearbyEn.length, nearby);
+    assert.equal(card.tags.length, card.tagsEn.length);
+    const area = prefix === 'layantara' ? 'Thep Krasattri' : 'Bangtao';
+    assert.equal(card.area, area);
+    for (const q of [
+      card.name,
+      p.amenities[0],
+      p.amenitiesEn[0],
+      p.nearby[0],
+      p.nearbyEn[0],
+    ]) {
+      assert.ok(
+        findCards('homes', q, area, p.propertyClass ?? 'condo').some(
+          (c) => c.id === card.id,
+        ),
+        q,
+      );
+    }
+    assert.deepEqual(
+      metres([card.description, ...p.nearby].join(' ')),
+      distances,
+    );
+    assert.deepEqual(metres([card.en, ...p.nearbyEn].join(' ')), distances);
+  });
+  test(name + ' / RU and EN landing, guest and signed-in states', () => {
+    const card = homes.find((c) => c.name === name)!,
+      p = card.project;
+    for (const lang of ['ru', 'en']) {
+      const ru = lang === 'ru';
+      const values = ru
+        ? [
+            card.description,
+            p.developerDescription,
+            ...p.amenities,
+            ...p.nearby,
+            ...card.tags,
+          ]
+        : [
+            card.en,
+            p.developerDescriptionEn,
+            ...p.amenitiesEn,
+            ...p.nearbyEn,
+            ...card.tagsEn,
+          ];
+      for (const authenticated of [false, true]) {
+        const html = render(card, lang, authenticated);
+        for (const value of [
+          ...values,
+          ...(p.details ?? []).map((d) => (ru ? d.ru : d.en)),
+          card.address,
+          directions(card),
+          p.developerWebsite,
+          ...card.images.slice(0, 5),
+          ru ? 'Правила проживания' : 'House rules',
+          ru
+            ? 'Пока нет опубликованных вариантов аренды'
+            : 'No rentals listed yet',
+          ru ? '>Покупка<' : '>Buy<',
+          authenticated
+            ? ru
+              ? 'Отправить запрос'
+              : 'Send enquiry'
+            : ru
+              ? 'Войти для отправки запроса'
+              : 'Sign in to enquire',
+        ])
+          assert.ok(value.trim() && html.includes(value), value);
+        assert.ok(!html.includes(ru ? card.en : card.description));
+        assert.equal(
+          html.split('?lang=' + lang + '&tab=stays&view=projects&project=')
+            .length - 1,
+          3,
+        );
+      }
+    }
+  });
+  test(name + ' / local WebP container and individual provenance', () => {
+    const card = homes.find((c) => c.name === name)!;
+    assert.equal(new Set(card.images).size, n);
+    for (const [i, path] of card.images.entries()) {
+      assert.equal(path, '/bang/homes/' + prefix + '-' + (i + 1) + '.webp');
+      https(originals[basename(path)]);
+      const b = readFileSync('public' + path);
+      assert.equal(b.toString('ascii', 0, 4), 'RIFF');
+      assert.equal(b.readUInt32LE(4) + 8, b.length);
+      assert.equal(b.toString('ascii', 8, 12), 'WEBP');
+    }
+  });
+}
+test('46 unique gallery files and 6 distinct reference pins', () => {
+  const cards = homes.filter((h) => checks.some(([name]) => name === h.name));
+  assert.equal(new Set(cards.map(directions)).size, 6);
+  const paths = cards.flatMap((c) => c.images);
+  assert.equal(paths.length, 46);
+  assert.equal(
+    new Set(
+      paths.map((path) =>
+        createHash('sha256')
+          .update(readFileSync('public' + path))
+          .digest('hex'),
+      ),
+    ).size,
+    46,
+  );
+});
+
+test('Layantara can be found by Layan text search independently of the administrative district', () => {
+  for (const q of [
+    'Лаян',
+    'Layan',
+    'Банг-Тао / Лаян',
+    'Bang Tao / Layan',
+    'Layantara',
+  ]) {
+    const withName = findCards('homes', q, 'all', 'villa');
+    assert.ok(withName.some((c) => c.id === 'layantara-villa-resort'));
+  }
+});
+
+test('Layantara is selectable from both districts without duplicating or relocating villas', () => {
+  const id = 'layantara-villa-resort';
+  for (const area of ['all', 'Bangtao', 'Thep Krasattri']) {
+    for (const query of [
+      '',
+      'Layan',
+      'Лаян',
+      'Layantara',
+      'Банг-Тао / Лаян',
+      'Bang Tao / Layan',
+    ]) {
+      const found = findCards('homes', query, area, 'villa').filter(
+        (row) => row.id === id,
+      );
+      assert.equal(found.length, 1);
+      assert.equal(found[0].area, 'Thep Krasattri');
+      assert.equal(
+        found[0].address,
+        '215 Moo 4, Thep Krasattri, Thalang, Phuket 83110',
+      );
+      assert.equal(
+        new URL(directions(found[0])).searchParams.get('query'),
+        '8.019282,98.317673',
+      );
+    }
+  }
+  for (const other of ['Surin', 'Nai Yang'])
+    assert.ok(!findCards('homes', '', other).some((c) => c.id === id));
+  assert.ok(
+    !findCards('homes', '', 'Bangtao', 'condo').some((c) => c.id === id),
+  );
+  assert.deepEqual(
+    findCards('homes', '', 'Thep Krasattri').map((c) => c.id),
+    [id],
+  );
+});

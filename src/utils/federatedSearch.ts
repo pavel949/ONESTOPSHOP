@@ -1,3 +1,4 @@
+import {publishedPrice} from '../domain/catalogPresentation';
 import type {CatalogVertical} from '../types';
 import {catalogServicePath,catalogTourRoot,matchesStorefront,matchesVesselType} from '../domain/storefrontSearch';
 import {servicePath,carPath,yachtPath,pathText,branch,experienceFormat,type Path} from '../domain/marketTree';
@@ -86,7 +87,7 @@ export function federatedSearch(
   const push = (hit: Omit<SearchHit, 'score'>, rest: string) => {
     const s = score(q, hit.title, rest) ||
       ((hit.group==='services'||hit.group==='experiences') && matchesStorefront(hit.title+' '+rest,q)?1:0);
-    if (s > 0) groups[hit.group].push({ ...hit, score: s });
+    if(s>0)groups[hit.group].push({...hit,priceUsd:publishedPrice(hit.priceUsd)?hit.priceUsd:undefined,score:s});
   };
 
   for (const c of src.complexes) {
@@ -101,8 +102,8 @@ export function federatedSearch(
         );
       }
     }
-    const nightly = c.minPricePerNight > 0 && (!c.dealModes || c.dealModes.includes('rent_short'));
-    const monthly = c.minPricePerMonth > 0 && (!c.dealModes || c.dealModes.includes('rent_long'));
+    const nightly = publishedPrice(c.minPricePerNight) && (!c.dealModes || c.dealModes.includes('rent_short'));
+    const monthly = publishedPrice(c.minPricePerMonth) && (!c.dealModes || c.dealModes.includes('rent_long'));
     if (!nightly && !monthly) continue;
     const maxGuests = c.maxGuests ?? Math.max(2, (c.bedrooms ?? c.unitSummaries?.[0]?.bedrooms ?? 2) * 2);
     if (opts.guests && maxGuests < opts.guests) continue;

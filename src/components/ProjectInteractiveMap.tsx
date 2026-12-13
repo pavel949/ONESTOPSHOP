@@ -1,3 +1,4 @@
+import {validPoint,landmarkDetails,mapRoute} from '../domain/catalogPresentation';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   APIProvider,
@@ -141,26 +142,10 @@ function MapViewportController({
   return null;
 }
 
-function getLandmarkCoords(
-  base: { lat: number; lng: number },
-  item: ProjectDistanceItem,
-  idx: number
-): { lat: number; lng: number } {
-  if (typeof item.lat === 'number' && typeof item.lng === 'number') {
-    return { lat: item.lat, lng: item.lng };
-  }
-  const angle = (idx * 65 * Math.PI) / 180;
-  const degOffset = Math.min(0.06, Math.max(0.004, (item.distanceKm || 1.5) * 0.008));
-  return {
-    lat: base.lat + Math.sin(angle) * degOffset,
-    lng: base.lng + Math.cos(angle) * degOffset,
-  };
-}
-
 export default function ProjectInteractiveMap({
   mode,
   destinationId,
-  projects = [],
+  projects: allProjects = [],
   markerLabel,
   project,
   selectedProjectId = null,
@@ -172,6 +157,7 @@ export default function ProjectInteractiveMap({
   heightClassName = 'h-[460px]',
   tone = 'light',
 }: ProjectInteractiveMapProps) {
+  const projects=useMemo(()=>allProjects.filter(p=>validPoint(p.coordinates)),[allProjects]);
   const MAPS_API_KEY = useMapsApiKey();
   const { lang, t } = useLanguage();
   const [mapsError, setMapsError] = useState(false);
@@ -195,12 +181,8 @@ export default function ProjectInteractiveMap({
 
   const singleLandmarks = useMemo(() => {
     if (mode !== 'single' || !project) return [];
-    const base = project.coordinates || { lat: fallbackCenter.lat, lng: fallbackCenter.lng };
-    return (project.distances || []).map((d, idx) => ({
-      ...d,
-      coords: getLandmarkCoords(base, d, idx),
-    }));
-  }, [mode, project, fallbackCenter]);
+    return (project.distances||[]).flatMap(d=>validPoint(d)?[{...d,coords:{lat:d.lat,lng:d.lng}}]:[]);
+  }, [mode, project]);
 
   const activeLandmark = useMemo(
     () => singleLandmarks.find((l) => l.label === activeLandmarkLabel) || null,
@@ -230,6 +212,14 @@ export default function ProjectInteractiveMap({
     return activeDirectoryProject ? 13 : undefined;
   }, [mode, activeLandmark, activeDirectoryProject]);
 
+  const [mapReady,setMapReady]=useState(false);
+  useEffect(()=>{
+    if(!MAPS_API_KEY||mapsError||mapReady)return;
+    const timer=window.setTimeout(()=>setMapsError(true),10000);
+    return ()=>window.clearTimeout(timer);
+  },[MAPS_API_KEY,mapsError,mapReady]);
+  if(mode==='single'?!validPoint(project?.coordinates):!projects.length)
+    return <p role="status">{t('Точные координаты пока не указаны.','Exact coordinates have not been supplied yet.')}</p>;
   const canRenderGoogleMap = Boolean(MAPS_API_KEY && !mapsError);
 
   // Clean coordinate-based architectural fallback when Maps API key is unavailable or blocked
@@ -261,7 +251,7 @@ export default function ProjectInteractiveMap({
             ...singleLandmarks.map((l) => ({
               id: l.label,
               label: l.label,
-              sub: `${l.distanceKm} km · ${l.driveMinutes} min`,
+              sub: landmarkDetails(l,lang==='ru'),
               coords: l.coords,
               price: 0,
               isMonth: false,
@@ -291,6 +281,7 @@ export default function ProjectInteractiveMap({
         <div className="absolute top-3 left-3 z-10 px-3 py-1.5 rounded-lg bg-mist/90 border border-ink/[0.1] text-[11px] text-muted flex items-center gap-2">
           <Compass className="w-3.5 h-3.5 text-brand" />
           <span>{t('Схема по координатам', 'Coordinate view')}</span>
+          {mode==='single'&&project&&<a href={mapRoute(project)} target="_blank" rel="noopener noreferrer" className="underline">{t('Маршрут','Directions')}</a>}
         </div>
 
         <div className="relative w-full h-full">
@@ -342,7 +333,7 @@ export default function ProjectInteractiveMap({
                 {activeDirectoryProject.title}
               </div>
               <div className="text-[11px] text-muted truncate">
-                {activeDirectoryProject.area}
+                {activeDirectoryProject.area}{markerLabel&&' · '+markerLabel(activeDirectoryProject)}
               </div>
             </div>
             {onOpenProject && (
@@ -376,6 +367,7 @@ export default function ProjectInteractiveMap({
         onError={() => setMapsError(true)}
       >
         <GoogleMap
+          onTilesLoaded={()=>setMapReady(true)}
           mapId="DEMO_MAP_ID"
           internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
           defaultCenter={projectCoords}
@@ -423,7 +415,7 @@ export default function ProjectInteractiveMap({
                     <span className="text-[11px] font-mono font-bold tabular-nums whitespace-nowrap">
                       <span className="block max-w-32 truncate">{markerLabel?.(proj) || proj.title}</span>
                     </span>
-                    {availableUnitsTotal > 0 && (
+                    {!markerLabel && availableUnitsTotal > 0 && (
                       <span
                         className={`text-[10px] font-mono px-1 rounded ${
                           isHighlighted
@@ -476,8 +468,8 @@ export default function ProjectInteractiveMap({
                 <div className="px-1.5 pb-1.5 space-y-1.5">
                   <div className={`text-[11px] ${isLight ? 'text-muted' : 'text-muted'}`}>
                     {activeDirectoryProject.area} ·{' '}
-                    {activeDirectoryProject.distances?.find((d) => d.category === 'beach')
-                      ? `${activeDirectoryProject.distances.find((d) => d.category === 'beach')?.distanceKm} km ${t('до пляжа', 'to beach')}`
+                    {activeDirectoryProject.distances?.find((d) => d.category === 'beach' && Number.isFinite(d.distanceKm) && d.distanceKm>=0)
+                      ? `${activeDirectoryProject.distances.find((d) => d.category === 'beach' && Number.isFinite(d.distanceKm) && d.distanceKm>=0)?.distanceKm} ${t('км','km')} ${t('до пляжа', 'to beach')}`
                       : activeDirectoryProject.developerOrBrand || ''}
                   </div>
                   <div
@@ -493,7 +485,7 @@ export default function ProjectInteractiveMap({
                         isLight ? 'text-brand' : 'text-brand'
                       }`}
                     >
-                      {activeDirectoryProject.area}
+                      {markerLabel?.(activeDirectoryProject)}
                     </span>
                     {onOpenProject && (
                       <button
@@ -568,19 +560,15 @@ export default function ProjectInteractiveMap({
                   <div className="bg-white text-ink p-2.5 rounded-lg min-w-[200px] space-y-1">
                     <div className="text-[10px] font-mono uppercase tracking-wider text-brand">
                       {t(
-                        CATEGORY_STYLE[activeLandmark.category].labelRu,
-                        CATEGORY_STYLE[activeLandmark.category].labelEn
+                        CATEGORY_STYLE[activeLandmark.category]?.labelRu??activeLandmark.label,
+                        CATEGORY_STYLE[activeLandmark.category]?.labelEn??activeLandmark.label
                       )}
                     </div>
                     <div className="text-xs font-semibold text-ink">
                       {activeLandmark.label}
                     </div>
                     <div className="text-[11px] font-mono text-muted tabular-nums">
-                      {activeLandmark.distanceKm} {t('км', 'km')} · {activeLandmark.driveMinutes}{' '}
-                      {t('мин на авто', 'min drive')}
-                      {activeLandmark.walkMinutes
-                        ? ` · ${activeLandmark.walkMinutes} ${t('мин пешком', 'min walk')}`
-                        : ''}
+                      {landmarkDetails(activeLandmark,lang==='ru')}
                     </div>
                   </div>
                 </InfoWindow>

@@ -1,5 +1,5 @@
 import {Discover} from './Discover';
-import {findCards, homes} from '../data/bangGuide';
+import {findCards, homes, includesDistrict, districtKeywords} from '../data/bangGuide';
 import {BangGuide, GuideContact} from './BangGuide';
 import React, { useMemo, useState } from 'react';
 import {
@@ -110,14 +110,25 @@ export default function ProjectsDirectoryView({
   const directoryRows = destinationId==='phuket' && dealFilter==='all' && minBeds==='any' && !maxMonthlyUsd && !petFriendlyOnly && !walkToBeachOnly && !hasVideoOnly ? findCards('homes',query,districtFilter,classFilter) : [];
   const linkedIds = new Set(directoryRows.map(h=>contact?.linkedProject?.(h.id)?.propertyId));
   const matchingProjects = useMemo(() => {
+    // Keep linked listings discoverable when inventory filters hide the reference cards.
+    const references = new Map<string, (typeof homes)[number]>();
+    if (destinationId === 'phuket') {
+      for (const home of homes) {
+        const propertyId = contact?.linkedProject?.(home.id)?.propertyId;
+        if (propertyId) references.set(propertyId, home);
+      }
+    }
     return enrichedProjects.filter((proj) => {
+      const reference = references.get(proj.id);
       if (query.trim()) {
         const code = getPropertyDisplayCode(proj);
         const hay = `${code} ${proj.id} ${proj.title} ${proj.area} ${proj.address || ''} ${proj.developerOrBrand || ''} ${proj.description} ${proj.amenities.join(' ')}`;
-        if (!matchesBilingualQuery(hay, query)) return false;
+        const keywords = reference ? ' ' + districtKeywords(reference) : '';
+        if (!matchesBilingualQuery(hay + keywords, reference ? query.replaceAll('/', ' ') : query)) return false;
       }
 
-      if (districtFilter !== 'all' && proj.area !== districtFilter) return false;
+      if (districtFilter !== 'all' && proj.area !== districtFilter &&
+          !(reference && includesDistrict(reference, districtFilter))) return false;
       if (classFilter !== 'all' && proj.propertyClass !== classFilter) return false;
       if (dealFilter !== 'all' && !proj.dealModes.includes(dealFilter)) return false;
 
@@ -145,6 +156,8 @@ export default function ProjectsDirectoryView({
     });
   }, [
     enrichedProjects,
+    contact,
+    destinationId,
     query,
     districtFilter,
     classFilter,
@@ -415,7 +428,7 @@ export default function ProjectsDirectoryView({
               <option value="all">{t('Все районы', 'All districts')}</option>
               {districts.map((d) => (
                 <option key={d} value={d}>
-                  {d}
+                  {d === 'Bangtao' && destinationId === 'phuket' ? t('Банг-Тао / Лаян', 'Bang Tao / Layan') : d}
                 </option>
               ))}
             </select>

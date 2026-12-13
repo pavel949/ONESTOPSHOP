@@ -995,7 +995,7 @@ export default function AdminPropertyStudioModal({
   const isStandalone = listingScope === 'standalone';
   const isHotelScope = listingScope === 'hotel' || listingScope === 'full_resort';
   // An admin's save stamps the licence as verified, so for them the declared licence is enough.
-  const nightlyAllowed = isAdmin ? legal.rentalLicense === 'hotel_licensed' : minAllowedStayDays(legal) <= 1;
+  const nightlyAllowed = minAllowedStayDays(legal) <= 1;
   // Without a verified hotel licence a stay under 30 days is not allowed: nightly rent becomes monthly.
   const effectiveDealModes: DealMode[] = nightlyAllowed
     ? dealModes
@@ -3572,7 +3572,7 @@ export default function AdminPropertyStudioModal({
                 )}
 
                 {/* LIVE CANONICAL PLATFORM CALENDAR */}
-                {supportsNightly&&<RateLibrary rules={dateOverrides} unitId={calendarScopeUnitId==='all'?undefined:calendarScopeUnitId} scope={activeCalendarUnit?.name||t('Весь объект','Whole property')} change={setDateOverrides}/>}
+                {supportsNightly&&<RateLibrary rows={{rules:dateOverrides,bahtRates,bookingPolicies}} unitId={calendarScopeUnitId==='all'?undefined:calendarScopeUnitId} scope={activeCalendarUnit?.name||t('Весь объект','Whole property')} change={next=>{setDateOverrides(next.rules);setBahtRates(next.bahtRates);setBookingPolicies(next.bookingPolicies)}}/>}
                 <CanonicalCalendar
                   mode="host"
                   propertyId={initialComplex?.id}

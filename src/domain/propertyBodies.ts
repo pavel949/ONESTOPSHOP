@@ -1,4 +1,4 @@
-import { offersFromPrices, minRentStayDays, unitKindFor } from './realEstate';
+import { verifiedReview, offersFromPrices, minRentStayDays, unitKindFor } from './realEstate';
 import type {
   DealMode,
   ForeignQuota,
@@ -31,18 +31,14 @@ const clamp = (v: unknown, max: number, fallback = ''): string => {
 
 const cleanId = (raw: string): string => raw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
 
-/**
- * Only an admin can mark legal facts as verified. Owners declare them; the stamp is added when an
- * admin saves, which is what the Firestore rules and the ledger look for.
- */
+// Saving unrelated edits never creates a legal verification.
 export function cleanLegal(legal: LegalProfile, isAdmin: boolean): LegalProfile {
-  const today = new Date().toISOString().slice(0, 10);
   return {
     rentalLicense: legal.rentalLicense,
     ...(legal.landTitle ? { landTitle: legal.landTitle } : {}),
     ...(legal.condoRegistrationNo ? { condoRegistrationNo: clamp(legal.condoRegistrationNo, 60) } : {}),
     ...(legal.notes ? { notes: clamp(legal.notes, 400) } : {}),
-    ...(isAdmin ? { reviewedAt: legal.reviewedAt || today } : {}),
+    ...(isAdmin && verifiedReview(legal.reviewedAt) ? { reviewedAt: legal.reviewedAt } : {}),
   };
 }
 

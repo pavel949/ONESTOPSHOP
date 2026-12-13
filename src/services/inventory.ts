@@ -1,3 +1,4 @@
+import { allocateRoom, roomBase, roomPages, type Occupancy } from '../domain/roomCapacity124';
 import { stayRange } from '../domain/realEstate';
 import {
   collection,
@@ -42,10 +43,6 @@ export function inventoryResourceId(listingId: string, unitName?: string): strin
   return unitName ? `${safeKey(listingId)}_${safeKey(unitName).slice(0, 30)}` : safeKey(listingId);
 }
 
-function unitSeries(base: string, capacity: number): string[] {
-  return capacity <= 1 ? [base] : Array.from({ length: Math.min(capacity, 20) }, (_, i) => `${base}_u${i + 1}`);
-}
-
 /** Nights covered by a stay: [checkIn, checkIn + duration). Months are expanded to calendar days. */
 export function nightsFor(checkInDate: string, count: number, unit: 'days' | 'months'): string[] {
   const range = stayRange(checkInDate, count, unit);
@@ -64,7 +61,7 @@ async function lockedNights(resourceId: string, from: string, through = '9999-12
   const nights = new Set<string>();
   let cursor: string | undefined;
   for (;;) {
-    const snap = await getDocs(query(
+    const snap = await getDocsFromServer(query(
       collection(db, 'inventoryLocks'),
       orderBy(documentId()),
       cursor ? startAfter(cursor) : startAt(prefix + from),
@@ -80,13 +77,16 @@ async function lockedNights(resourceId: string, from: string, through = '9999-12
 /** Nights on which every physical unit of the resource is taken — for calendars. */
 export async function fetchFullyBookedNights(base: string, capacity = 1): Promise<Set<string>> {
   const today = new Date().toISOString().slice(0, 10);
-  const series = unitSeries(base, capacity);
-  const sets = await Promise.all(series.map((r) => lockedNights(r, today)));
-  const full = new Set<string>();
-  sets[0]?.forEach((night) => {
-    if (sets.every((s) => s.has(night))) full.add(night);
-  });
-  return full;
+  let full: Set<string> | undefined;
+  for (const page of roomPages(base, capacity)) {
+    const sets = await Promise.all(page.map(resource => lockedNights(resource, today)));
+    for (const nights of sets) {
+      if (!full) full = nights;
+      else for (const night of full) if (!nights.has(night)) full.delete(night);
+      if (!full.size) return full;
+    }
+  }
+  return full ?? new Set<string>();
 }
 
 /**
@@ -104,18 +104,19 @@ export async function stageInventoryLocks(params: {
 }): Promise<void> {
   const { batch, base, nights, bookingId, userId } = params;
   if (nights.length === 0) return;
-  const series = unitSeries(base, params.capacity ?? 1);
   const sorted = [...nights].sort();
-  const taken = await Promise.all(series.map((r) => lockedNights(r, sorted[0], sorted[sorted.length - 1])));
-  const unavailable: string[] = [];
-  for (const night of nights) {
-    const idx = taken.findIndex((set,i) => !set.has(night) && !params.reserved?.has(series[i]+'__'+night));
-    if (idx === -1) {
-      unavailable.push(night);
-      continue;
+  const resourceId = await allocateRoom(base, params.capacity ?? 1, async resource => {
+    const taken = await lockedNights(resource, sorted[0], sorted[sorted.length - 1]);
+    const busy: Occupancy = new Map();
+    for (const night of nights) {
+      const id = resource + '__' + night;
+      if (taken.has(night) || params.reserved?.has(id)) busy.set(night, new Set([id]));
     }
-    const resourceId = series[idx];
-    params.reserved?.add(resourceId+'__'+night);
+    return busy;
+  });
+  if (!resourceId) throw new InventoryUnavailableError(nights);
+  for (const night of nights) {
+    params.reserved?.add(resourceId + '__' + night);
     batch.set(doc(db, 'inventoryLocks', `${resourceId}__${night}`), {
       resourceId,
       slot: night,
@@ -124,7 +125,6 @@ export async function stageInventoryLocks(params: {
       createdAt: serverTimestamp(),
     });
   }
-  if (unavailable.length) throw new InventoryUnavailableError(unavailable);
 }
 
 /** Frees the nights of a cancelled booking. Best effort: the server sweeper also cleans up. */
@@ -149,7 +149,7 @@ export function isPermissionConflict(err: unknown): boolean {
 export async function fetchResourcesLockedOn(date: string): Promise<Set<string>> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return new Set();
   const snap = await getDocsFromServer(query(collection(db, 'inventoryLocks'), where('slot', '==', date)));
-  return new Set(snap.docs.map((d) => String(d.data().resourceId).replace(/_u\d+$/, '')));
+  return new Set(snap.docs.map((d) => roomBase(String(d.data().resourceId))));
 }
 
 /** Live calendar for an open catalog. Cached snapshots cannot confirm availability. */
@@ -169,7 +169,7 @@ export function watchResourcesLockedOn(
         receive(null);
         return;
       }
-      receive(new Set(snapshot.docs.map(row => String(row.data().resourceId).replace(/_u\d+$/, ''))));
+      receive(new Set(snapshot.docs.map(row => roomBase(String(row.data().resourceId)))));
     },
     () => receive(null)
   );

@@ -108,7 +108,7 @@ try {
       await consoleTab('developers');
       await btn('+ Застройщик').tap();
       const name='Builder '+Date.now();
-      await p.getByPlaceholder('Название',{exact:true}).fill(name);
+      await p.getByLabel('Название',{exact:true}).fill(name);
       await btn('Сохранить').tap();
       await p.getByText(name,{exact:true}).waitFor();
       const rows=await db.collection('developers').where('name','==',name).get();

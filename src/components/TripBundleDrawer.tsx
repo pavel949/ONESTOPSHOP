@@ -1,4 +1,4 @@
-import {syncCart} from '../cartSync';
+import {CartConflict,syncCart} from '../cartSync';
 import {charterGrossUsd} from '../domain/checkoutPrice';
 import {destinationDay} from '../domain/destinationClock';
 import {doc,getDocFromServer,writeBatch} from 'firebase/firestore';
@@ -305,7 +305,11 @@ export default function TripBundleDrawer({
         netUsd: payment.netAmountUsd,
         invoiceStatus: status.state==='escrow'?'escrow':['awaiting_transfer','awaiting_payment'].includes(status.state)?'unpaid':'review',
       });
-    } catch {
+    } catch (err) {
+      if(err instanceof CartConflict){
+        setErrorMsg(t('Корзина изменилась на другом устройстве или истёк срок хранения. Обновите страницу.','Basket changed elsewhere or expired. Reload the page.'));
+        return;
+      }
       setErrorMsg(t('Не удалось подтвердить маршрут. Перед повтором проверьте счета в личном кабинете. Если заказ уже есть, не оформляйте его заново.', 'Unable to confirm trip. Check invoices before retrying. Do not rebook an existing order.'));
     } finally {
       busy.current=false;
@@ -381,6 +385,8 @@ export default function TripBundleDrawer({
                       <button type="button" className="underline block min-h-11" onClick={()=>{setDrawerOpen(false);onGoToMyHub()}}>{t('Проверить заказы','Check orders')}</button>
                     </div>
                   )}
+              {storage==='conflict'&&<p role="alert">{t('Корзина изменилась на другом устройстве или истёк срок хранения. Оформление остановлено.', 'Basket changed elsewhere or expired. Checkout paused.')} <button type="button" className="underline" onClick={()=>window.location.reload()}>{t('Загрузить актуальную корзину','Reload basket')}</button></p>}
+              {!!items.length&&<p className="text-xs text-muted">{t('Корзина и адрес доставки хранятся 30 дней после изменения.', 'Basket and delivery address expire 30 days after editing.')}</p>}
               {storage==='error'&&<p role="alert">{t('Не удалось синхронизировать корзину. Обновите страницу и проверьте заказы в профиле.','Basket sync failed. Reload and check existing orders before checkout.')}</p>}
               {storage==='saving'&&<p role="status">{t('Сохраняем корзину…','Saving basket…')}</p>}
               {receiptInfo ? (

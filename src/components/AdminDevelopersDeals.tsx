@@ -109,7 +109,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
           </button>
         ))}
       </div>
-      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
       {tab === 'developers' && (
         <div className="space-y-4">
@@ -181,6 +181,10 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
                   'Чтобы привязать проект к застройщику, укажите его в студии проекта (поле «Застройщик»).',
                   'To link a project to a developer, pick the developer in the project studio.'
                 )}
+              </p>
+            </div>
+          )}
+
           {developers.length>1&&<label className="block text-sm">{t('Поиск по названию, району или сайту','Search name, area or website')}
             <input type="search" className={field} value={developerQuery} onChange={e=>queryDevelopers(e.target.value)}/>
             <span role="status">{t('Найдено','Found')} · {visibleDevelopers.length}</span>
@@ -225,11 +229,6 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
               );
             })}
           </div>
-
-
-              </p>
-            </div>
-          )}
         </div>
       )}
 

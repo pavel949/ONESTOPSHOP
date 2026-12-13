@@ -16,6 +16,19 @@ export const homes = [
 export const bangGuide = { homes, dining, flowers };
 export type Section = keyof typeof bangGuide;
 export const reviewedOn = '2026-12-13';
+export function includesDistrict(card: BangCard, district: string) {
+  return district === 'all' || (card.area ?? 'Bangtao') === district ||
+    !!card.searchAreas?.includes(district);
+}
+
+export function districtKeywords(card: BangCard) {
+  return [
+    card.area,
+    ...(card.searchAreas ?? []),
+    includesDistrict(card, 'Bangtao') ? 'Банг Тао Банг-Тао Bang Tao Bangtao Бангтао Лаян Layan' : '',
+  ].filter(Boolean).join(' ');
+}
+
 export function findCards(
   section: Section,
   query = '',
@@ -25,10 +38,10 @@ export function findCards(
   const words = query
     .toLowerCase()
     .normalize('NFKC')
-    .split(/[\s,.-]+/)
+    .split(/[\s,.\/-]+/)
     .filter(Boolean);
   return bangGuide[section].filter((r) => {
-    if (district !== 'all' && (r.area ?? 'Bangtao') !== district) return false;
+    if (!includesDistrict(r, district)) return false;
     if (kind !== 'all' && (r.project?.propertyClass ?? 'condo') !== kind)
       return false;
     const content = [
@@ -36,9 +49,7 @@ export function findCards(
       r.project?.developerId,
       ...(r.project?.buildingLabels ?? []),
       'Phuket Пхукет',
-      r.area && r.area !== 'Bangtao'
-        ? r.area
-        : 'Банг Тао Bang Tao Bangtao Бангтао Лаян Layan',
+      districtKeywords(r),
       r.name,
       r.address,
       r.supplier,

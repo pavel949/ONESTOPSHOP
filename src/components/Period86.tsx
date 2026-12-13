@@ -1,3 +1,4 @@
+import { cashPeriodLabel } from '../domain/ownerFinance123';
 import React from 'react';
 import type { cashCheck } from '../../server/cashCheck';
 type Report = Awaited<ReturnType<typeof cashCheck>>;
@@ -57,6 +58,8 @@ export function Period86({ report, month }: { report: Report; month: string }) {
   return (
     <div className="space-y-2">
       <h3 className="font-semibold">Управленческий отчёт за {month}</h3>
+      <p role="status">{cashPeriodLabel(month, report)}</p>
+      {!rows.length && <p>За этот месяц нет движений и открытых остатков.</p>}
       <p>
         Начисленные комиссии · {usd(s.income)}. Согласованные расходы ·{' '}
         {usd(s.expense)}. Разница · {usd(s.margin)}.
@@ -68,8 +71,9 @@ export function Period86({ report, month }: { report: Report; month: string }) {
       </p>
       <p>
         Сторно и корректировки учитываются в месяце возврата по UTC. Расчёт
-        ограничен книгами платформы в USD. Вознаграждения агентов и туроператоров учитываются отдельно от журнала
-        расходов. Не дублируйте их в расходах.
+        ограничен книгами платформы в USD. Вознаграждения агентов и
+        туроператоров учитываются отдельно от журнала расходов. Не дублируйте их
+        в расходах.
       </p>
       <button
         type="button"
@@ -79,11 +83,23 @@ export function Period86({ report, month }: { report: Report; month: string }) {
         Скачать расшифровку CSV · {rows.length}
       </button>
       <details>
+        <summary>Документы месяца · {rows.length}</summary>
+        {rows.map((r) => (
+          <p key={r.id} className="border-b py-2">
+            {r.id} · {r.partner || 'Без контрагента'} · Начислено{' '}
+            {usd(r.income)} · Расход {usd(r.expense)} · Изменение остатка{' '}
+            {usd(r.cash)} · К выплате {usd(r.payable)} · К получению{' '}
+            {usd(r.due)}
+          </p>
+        ))}
+      </details>
+      <details>
         <summary>По контрагентам · {partners.length}</summary>
         {partners.map((p) => (
           <p key={p.id} className="border-b py-2">
             {p.id || 'Без контрагента'} · Выплатить {usd(p.payable)} · Получить{' '}
-            {usd(p.due)} · Не оплачено расходов {usd(p.unpaid)} · Изменение остатка {usd(p.cash)}
+            {usd(p.due)} · Не оплачено расходов {usd(p.unpaid)} · Изменение
+            остатка {usd(p.cash)}
           </p>
         ))}
       </details>

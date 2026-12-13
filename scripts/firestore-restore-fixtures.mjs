@@ -1,3 +1,5 @@
+import {initializeTestEnvironment,assertFails} from '@firebase/rules-unit-testing';
+import {getBytes,uploadBytes,ref} from 'firebase/storage';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { initializeApp, deleteApp } from 'firebase-admin/app';
@@ -7,6 +9,12 @@ const stage = process.env.DRILL_STAGE;
 const port = { seed: 18740, restore: 18750, repeat: 18760 }[stage];
 assert.ok(Number.isInteger(port));
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:' + port);
+assert.equal(process.env.FIREBASE_STORAGE_EMULATOR_HOST,'127.0.0.1:'+(port+4));
+const env=await initializeTestEnvironment({projectId:'demo-onestop',storage:{host:'127.0.0.1',port:port+4}});
+const owner=env.authenticatedContext('alice',{email_verified:true}).storage();
+const other=env.authenticatedContext('bob',{email_verified:true}).storage();
+const anon=env.unauthenticatedContext().storage();
+const file='users/alice/kyc/passport/1_pass.pdf', photo='listings/alice/prop1/1_cover.jpg';
 const app = initializeApp({ projectId: 'demo-onestop' });
 const db = getFirestore(app);
 const at = Timestamp.fromMillis(Date.UTC(2026, 0, 2));
@@ -69,6 +77,17 @@ async function readAll(parent, result) {
 }
 
 try {
+  const privateBytes=Buffer.from('%PDF-1.4 TEST ONLY'),photoBytes=Buffer.from([255,216,255,217]);
+  if(stage==='seed'){
+    await uploadBytes(ref(owner,file),privateBytes,{contentType:'application/pdf'});
+    await uploadBytes(ref(owner,photo),photoBytes,{contentType:'image/jpeg'});
+  }
+  assert.equal(digest(Buffer.from(await getBytes(ref(owner,file)))),digest(privateBytes));
+  assert.equal(digest(Buffer.from(await getBytes(ref(anon,photo)))),digest(photoBytes));
+  await assertFails(getBytes(ref(other,file)));
+  await assertFails(getBytes(ref(anon,file)));
+  await assertFails(uploadBytes(ref(other,photo),photoBytes,{contentType:'image/jpeg'}));
+  console.log(stage,'PASS Storage byte digests, private owner access, public photo, forbidden reads and overwrite');
   if (stage === 'seed') {
     assert.equal((await db.listCollections()).length, 0, 'Source emulator must be empty');
     const batch = db.batch();
@@ -98,5 +117,6 @@ try {
     console.log('PASS post-snapshot marker written only to first recovered database');
   }
 } finally {
+  await env.cleanup();
   await deleteApp(app);
 }

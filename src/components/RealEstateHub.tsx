@@ -1,3 +1,5 @@
+import {CatalogState} from '../domain/catalogState';
+import {validPoint,mapRoute,publishedPrice,stayDisplayPrice} from '../domain/catalogPresentation';
 import {shortStayMatch,hasPool} from '../domain/shortStaySearch';
 import {destinationDay} from '../domain/destinationClock';
 import {formatThb} from '../domain/seasonRules';
@@ -364,6 +366,7 @@ export default function RealEstateHub({
   onOpenInvestments,
 }: RealEstateHubProps) {
   const { lang, t } = useLanguage();
+  const catalogState=React.useContext(CatalogState);
   const { currency, formatPrice } = useCurrency();
 
   const [internalHubView, setInternalHubView] = useState<'listings' | 'projects'>('listings');
@@ -520,9 +523,9 @@ export default function RealEstateHub({
           dealModes: c.dealModes,
           ownershipType: c.ownershipType,
           completionQuarter: c.completionQuarter,
-          minPricePerNight: c.minPricePerNight,
-          minPricePerMonth: c.minPricePerMonth,
-          minSalePrice: c.minSalePrice,
+          minPricePerNight: Number.isFinite(c.minPricePerNight) && c.minPricePerNight>0?c.minPricePerNight:0,
+          minPricePerMonth: Number.isFinite(c.minPricePerMonth) && c.minPricePerMonth>0?c.minPricePerMonth:0,
+          minSalePrice: Number.isFinite(c.minSalePrice) && c.minSalePrice>0?c.minSalePrice:0,
           rating: c.rating || 0,
           bedrooms: defaultBeds,
           bathrooms: c.bathrooms ?? 0,
@@ -675,8 +678,7 @@ export default function RealEstateHub({
   const mapped = useMemo(()=>filteredItems.flatMap(item=>{
     if(item.kind!=='complex')return [];
     const point=item.complex.coordinates;
-    return point && Number.isFinite(point.lat) && Number.isFinite(point.lng)
-      && Math.abs(point.lat)<=90 && Math.abs(point.lng)<=180 && (point.lat!==0 || point.lng!==0)
+    return validPoint(point)
       ? [item.complex] : [];
   }),[filteredItems]);
   const split = (mapVisible ?? wide) && mapped.length>0;
@@ -1583,6 +1585,7 @@ export default function RealEstateHub({
         </div>
       )}
 
+      {catalogState!=='ready'?<div className="rounded-xl border p-4" role="status">{catalogState==='loading'?t('Загружаем жильё…','Loading homes…'):t('Не удалось проверить цены и наличие. Повторите загрузку каталога.','Prices and availability could not be checked. Retry loading the catalogue.')}</div>:<>
       <div
         id="real-estate-results"
         className="flex flex-wrap items-center justify-between gap-1 text-xs text-[#596966] scroll-mt-24"
@@ -1634,18 +1637,18 @@ export default function RealEstateHub({
         <div className="bg-white border border-dashed border-ink/[0.16] rounded-2xl p-3 sm:p-8 text-center space-y-3">
           <Building2 className="w-8 h-8 text-[#8A929A] mx-auto" strokeWidth={1.5} />
           <p className="text-sm font-semibold text-ink">
-            {t(
+            {!unifiedItems.length?t(`${destinationName} — здесь пока нет опубликованных объектов. Вы можете оставить заявку на подбор жилья.`,`No homes published in ${destinationName} yet. You can request a home search.`):t(
               `${destinationName} — подходящих объектов нет. Попробуйте изменить даты или снять часть фильтров.`,
               `No homes match your current search in ${destinationName}.`
             )}
           </p>
-          <button
+          {!!unifiedItems.length&&<button
             type="button"
             onClick={resetAllFilters}
             className="px-4 py-2 bg-[#075E59] hover:bg-brand-hover text-white text-xs font-semibold rounded-lg cursor-pointer transition-colors"
           >
             {t('Показать все объекты', 'Show All Listings')}
-          </button>
+          </button>}
 
           <Discover initial="homes"/>
           <SearchAssistance destinationId={destinationId} key={JSON.stringify([profile?.userId, destinationId, marketMode])} type={marketMode==='buy'?'purchase_inquiry':'booking_inquiry'} topic={t('Подбор жилья','Home search')+' · '+destinationName}
@@ -1658,11 +1661,11 @@ export default function RealEstateHub({
             <ProjectInteractiveMap mode="directory" destinationId={destinationId} projects={mapped}
               markerLabel={p=>{
                 const quote=stayMatches.get(p.id);
-                if(quote)return (currency==='THB'&&quote.totalThb!=null?formatThb(quote.totalThb):formatPrice(quote.totalUsd,undefined,{exact:true}))+t(' за период',' total');
+                if(quote)return (stayDisplayPrice(quote,currency,usd=>formatPrice(usd,undefined,{exact:true})))+t(' за период',' total');
                 if(marketMode==='buy' || categoryTab==='buy_new' || categoryTab==='buy_resale' || (!p.minPricePerMonth && !p.minPricePerNight))
-                  return p.minSalePrice>0?formatPrice(p.minSalePrice):p.title;
-                if(marketMode!=='rent_long' && p.minPricePerNight>0 && !p.rateCard)return formatPrice(p.minPricePerNight)+t('/ночь','/night');
-                if((marketMode==='rent_long'||!p.minPricePerNight) && p.minPricePerMonth>0)return formatPrice(p.minPricePerMonth)+t('/мес','/mo');
+                  return publishedPrice(p.minSalePrice)?formatPrice(p.minSalePrice):p.title;
+                if(marketMode!=='rent_long' && publishedPrice(p.minPricePerNight) && !p.rateCard)return formatPrice(p.minPricePerNight)+t('/ночь','/night');
+                if((marketMode==='rent_long'||!p.minPricePerNight) && publishedPrice(p.minPricePerMonth))return formatPrice(p.minPricePerMonth)+t('/мес','/mo');
                 return p.title;
               }}
               selectedProjectId={pin} onSelectProject={setPin}
@@ -1897,7 +1900,7 @@ export default function RealEstateHub({
                 <div className="px-4 pb-4 pt-3 border-t border-ink/[0.06] flex flex-wrap items-end justify-between gap-2">
                   <div>
                     {match ? <div className="space-y-1">
-                      <strong>{currency==='THB'&&match.totalThb!=null?formatThb(match.totalThb):formatPrice(match.totalUsd,undefined,{exact:true})}</strong>
+                      <strong>{stayDisplayPrice(match,currency,usd=>formatPrice(usd,undefined,{exact:true}))}</strong>
                       <p className="text-xs text-muted">{t('За весь период','Entire stay')} · {match.nights} {t('ноч.','nights')}</p>
                     </div> : selling && !showSalePrice ? <span>{offerLabel}</span> : !showSalePrice && !(item.minPricePerMonth > 0 || (marketMode !== 'rent_long' && item.minPricePerNight > 0)) ? (
                       <span>{t('О комплексе', 'Project details')}</span>
@@ -1952,6 +1955,7 @@ export default function RealEstateHub({
           </div>
         </div>
       )}
+      </>}
         </>
       )}
 
@@ -2287,9 +2291,9 @@ export default function RealEstateHub({
                             <h3 className="text-card text-ink">
                               {t('Территория, охрана и доступ для гостей', 'Project-Level Access, Security & Visitor Policy')}
                             </h3>
-                            {activeComplex.googleMapsUri && (
+                            {mapRoute(activeComplex) && (
                               <a
-                                href={activeComplex.googleMapsUri}
+                                href={mapRoute(activeComplex)}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="text-[11px] font-semibold text-[#075E59] hover:underline inline-flex items-center gap-1"

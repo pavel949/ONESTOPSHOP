@@ -43,25 +43,30 @@ export function minimumShortStayTotal(params: {
   return Math.max(0, Math.round(afterPromo + quote.cleaningFee) - ROUNDING_TOLERANCE_USD);
 }
 
-/** Discount an invoice may carry: what the server-resolved promo on the payment session allows. */
+function cents(n: number): number {
+  const value = Math.round(n * 100);
+  return n >= 0 && Number.isSafeInteger(value) && value / 100 === n ? value : NaN;
+}
+
+/** With every invoice present, discounts must reconcile to the gross-to-net difference. */
 export function discountWithinSession(params: {
   sessionGrossUsd: number;
   sessionNetUsd: number;
   invoiceDiscounts: number[];
   invoiceCount: number;
 }): boolean {
-  const allowed = Math.max(0, params.sessionGrossUsd - params.sessionNetUsd);
-  const claimed = params.invoiceDiscounts.reduce((s, d) => s + Math.max(0, Number(d) || 0), 0);
-  return claimed <= allowed + params.invoiceCount; // one dollar of rounding per invoice
+  const allowed = cents(params.sessionGrossUsd) - cents(params.sessionNetUsd);
+  const claimed = params.invoiceDiscounts.reduce((s, d) => s + cents(d), 0);
+  return params.invoiceCount === params.invoiceDiscounts.length &&
+    params.invoiceCount > 0 && Number.isSafeInteger(claimed) && claimed === allowed;
 }
 
 /** Commission and payout must add up to the amount, and the partner never receives more than was paid. */
 export function splitIsConsistent(inv: { amount: number; platformCommission?: number; providerPayout?: number }): boolean {
-  if (inv.platformCommission === undefined || inv.providerPayout === undefined) return true;
+  if (inv.platformCommission === undefined || inv.providerPayout === undefined)
+    return inv.platformCommission === undefined && inv.providerPayout === undefined;
   const { amount, platformCommission: fee, providerPayout: payout } = inv;
-  if (![amount, fee, payout].every((n) => Number.isFinite(Number(n)))) return false;
-  if (fee < 0 || payout < 0 || payout > amount) return false;
-  return Math.abs(fee + payout - amount) <= 0.05;
+  return cents(fee) + cents(payout) === cents(amount);
 }
 
 /** The vertical a rental booking belongs to; mirrors how the browser classifies it. */
@@ -80,8 +85,10 @@ export function expectedCommissionPct(p: { registryDefaultPct: number; partnerOv
   return Math.min(50, Math.max(0, pct));
 }
 
-/** The platform may not take less than the rate it is owed (1 USD of rounding allowed). */
+/** Match the whole-dollar fee and two-decimal rate used by resolveCommission. */
 export function commissionIsSufficient(p: { amount: number; platformCommission: number | undefined; ratePct: number }): boolean {
   if (p.platformCommission === undefined) return true; // legacy invoice without a split
-  return p.platformCommission >= Math.round((p.amount * p.ratePct) / 100) - 1;
+  if (!Number.isFinite(p.ratePct) || p.ratePct < 0 || p.ratePct > 50 || !Number.isSafeInteger(cents(p.amount))) return false;
+  const fee = Math.round(p.amount * (Number(p.ratePct.toFixed(2)) / 100));
+  return cents(p.platformCommission) >= cents(fee);
 }

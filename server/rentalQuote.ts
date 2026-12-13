@@ -1,3 +1,4 @@
+import {allocateRoom,type Occupancy} from '../src/domain/roomCapacity124';
 import {bookingNotice} from '../src/domain/residenceTerms';
 import { dayGroup } from './physicalCalendar';
 import { isDemoDocument } from '../src/data/seedPaths';
@@ -37,30 +38,8 @@ async function availableLocks(
   dates: string[],
   buffer: number,
 ) {
-  const series =
-    capacity === 1 ? [base] : Array.from({ length: Math.min(20, capacity) }, (_, i) => base + '_u' + (i + 1));
   const from = addDaysToIso(dates[0], -buffer);
   const through = addDaysToIso(dates[dates.length - 1], buffer);
-  const occupied = new Map<string, Map<string, string>>();
-  // Range reads avoid issuing a separate request per empty room-night.
-  const locks = await Promise.all(
-    series.map((resource) =>
-      tx.get(
-        db
-          .collection('inventoryLocks')
-          .orderBy(FieldPath.documentId())
-          .startAt(resource + '__' + from)
-          .endAt(resource + '__' + through),
-      ),
-    ),
-  );
-  for (const [i, snapshot] of locks.entries()) {
-    const slots = new Map<string, string>();
-    for (const row of snapshot.docs)
-      slots.set(row.id.slice(series[i].length + 2), row.get('bookingId') || row.id);
-    occupied.set(series[i], slots);
-  }
-
   // Older reservations may predate locks. Count each active booking only once
   // even when it is represented both in bookings and in inventoryLocks.
   const bookings = await tx.get(
@@ -80,25 +59,32 @@ async function availableLocks(
     check(range, 'Invalid existing booking');
     return [{ id: row.id, from: addDaysToIso(range.start, -buffer), until: addDaysToIso(range.end, buffer) }];
   });
-  // A multi-night stay must fit one physical unit for the whole interval.
-  const candidates = new Set(series);
+  const legacy: Occupancy = new Map();
   for (const date of dates) {
-    const used = new Set(active.filter((row) => row.from <= date && row.until > date).map((row) => row.id));
-
-    for (const [resource, slots] of occupied) {
-      let taken = false;
-      for (let offset = -buffer; offset <= buffer; offset++) {
-        const id = slots.get(offset ? addDaysToIso(date, offset) : date);
-        if (id) {
-          used.add(id);
-          taken = true;
-        }
-      }
-      if (taken) candidates.delete(resource);
-    }
-    check(candidates.size > 0 && used.size < capacity, 'Dates unavailable');
+    const ids = new Set(active.filter((row) => row.from <= date && row.until > date).map((row) => row.id));
+    if (ids.size) legacy.set(date, ids);
   }
-  const resource = [...candidates][0];
+  const resource = await allocateRoom(base, capacity, async key => {
+    const prefix = key + '__';
+    const snapshot = await tx.get(
+      db.collection('inventoryLocks').orderBy(FieldPath.documentId())
+        .startAt(prefix + from).endAt(prefix + through).select('bookingId'),
+    );
+    const occupied: Occupancy = new Map();
+    for (const row of snapshot.docs) {
+      const slot = row.id.slice(prefix.length);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(slot)) continue;
+      for (let offset = -buffer; offset <= buffer; offset++) {
+        const date = offset ? addDaysToIso(slot, offset) : slot;
+        if (date < dates[0] || date > dates[dates.length - 1]) continue;
+        const ids = occupied.get(date) ?? new Set<string>();
+        ids.add(row.get('bookingId') || row.id);
+        occupied.set(date, ids);
+      }
+    }
+    return occupied;
+  }, legacy);
+  check(resource, 'Dates unavailable');
   return dates.map(date => resource + '__' + date);
 }
 

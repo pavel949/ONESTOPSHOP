@@ -1,3 +1,4 @@
+import {cleanLegal} from '../src/domain/propertyBodies';
 import assert from 'node:assert/strict';
 import { generateBulkUnits, parseUnitsCsv } from '../src/domain/bulkUnits';
 import { buildListingBody } from '../src/domain/unitListing';
@@ -40,6 +41,11 @@ test('only a hotel-licensed project may rent under 30 days', () => {
   assert.equal(minAllowedStayDays({ rentalLicense: 'hotel_licensed' }), 30, 'unverified licence does not count');
   assert.equal(minAllowedStayDays({ rentalLicense: 'residential_only' }), 30);
   assert.equal(minAllowedStayDays(undefined), 30);
+  assert.equal(minAllowedStayDays(cleanLegal({rentalLicense:'hotel_licensed'},true)),30);
+  assert.equal(minAllowedStayDays(cleanLegal({rentalLicense:'hotel_licensed',reviewedAt:'2026-01-01'},false)),30);
+  for(const reviewedAt of ['unknown','2026-02-30','2999-01-01']){
+    assert.equal(minAllowedStayDays({rentalLicense:'hotel_licensed',reviewedAt}),30);
+  }
   const daily = { mode: 'rent' as const, minStayDays: 3, pricePerNight: 100 };
   assert.equal(checkRentOffer(daily, { rentalLicense: 'residential_only' }).code, 'below_hotel_act_minimum');
   assert.equal(checkRentOffer(daily, { rentalLicense: 'hotel_licensed', reviewedAt: '2026-12-11' }).ok, true);

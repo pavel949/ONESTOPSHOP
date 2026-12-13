@@ -220,6 +220,7 @@ export const phuketHomes: (BangCard & { project: ProjectFacts })[] = [
     id: 'layantara-villa-resort',
     name: 'Layantara Villa Resort',
     area: 'Thep Krasattri',
+    searchAreas: ['Bangtao'],
     address: '215 Moo 4, Thep Krasattri, Thalang, Phuket 83110',
     lat: 8.019282,
     lng: 98.317673,

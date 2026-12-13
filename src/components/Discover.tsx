@@ -1,3 +1,5 @@
+import {CatalogState} from '../domain/catalogState';
+import {publishedPrice,recommendationShelf} from '../domain/catalogPresentation';
 import { useCurrency } from '../currency';
 import type { CatalogOffering, CharterListing } from '../types';
 import { createContext, lazy, Suspense, useContext, useState } from 'react';
@@ -32,6 +34,7 @@ export function Discover({
       ({ listing: o }) =>
         o.destinationId === ctx.region &&
         o.approvalStatus === 'approved' &&
+        publishedPrice('priceAmount' in o?o.priceAmount:o.pricePerDay) &&
         /^(https:\/\/|\/(?!\/))/.test(o.image),
     )
     .slice(0, 3);
@@ -163,26 +166,10 @@ export function Suggestions({
 }) {
   const { t, lang } = useLanguage();
   const { formatPrice } = useCurrency();
-  const eligible = [...services, ...tours].filter(
-    (o) => o.priceAmount > 0 && /^(https:\/\/|\/(?!\/))/.test(o.image),
-  );
-  const saved = new Set([...items.services, ...items.experiences]);
-  const interests = new Set(
-    eligible.filter((o) => saved.has('offer-' + o.id)).map((o) => o.verticalId),
-  );
-  const ranked = eligible
-    .filter((o) => !saved.has('offer-' + o.id))
-    .sort(
-      (a, b) =>
-        Number(interests.has(b.verticalId)) -
-          Number(interests.has(a.verticalId)) ||
-        (b.featuredPriority || 0) - (a.featuredPriority || 0),
-    );
-  const picks = ranked
-    .filter(
-      (o, i) => ranked.findIndex((x) => x.verticalId === o.verticalId) === i,
-    )
-    .slice(0, 3);
+  const ctx=useContext(BrowseContext);
+  const state=useContext(CatalogState);
+  if(state!=='ready'||!ctx)return null;
+  const {picks,interests}=recommendationShelf([...services,...tours],[...items.services,...items.experiences],ctx.region);
   if (!picks.length) return null;
   return (
     <section className="mt-6">

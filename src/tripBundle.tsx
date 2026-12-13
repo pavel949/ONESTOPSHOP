@@ -1,6 +1,6 @@
 import {charterGrossUsd} from './domain/checkoutPrice';
-import {doc,getDocFromServer,} from 'firebase/firestore';
-import {syncCart} from './cartSync';
+
+import {CartConflict,restoreCart,syncCart} from './cartSync';
 import {db,auth} from './firebase';
 import {useLanguage} from './i18n';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
@@ -156,7 +156,7 @@ export interface TripBundleDispatchHandlers {
 }
 
 interface TripBundleContextValue {
-  storage:'loading'|'ready'|'error'|'saving';
+  storage:'loading'|'ready'|'error'|'saving'|'conflict';
   items: TripBundleItem[];
   drawerOpen: boolean;
   setDrawerOpen: React.Dispatch<React.SetStateAction<boolean>>;
@@ -196,9 +196,8 @@ export const TripBundleProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       if(!user?.emailVerified){status('ready');return;}
       const uid=user.uid;
       try {
-        const snapshot=await getDocFromServer(doc(db,'users',uid,'cart','current'));
+        const lines=await restoreCart(db,uid);
         if(!current || epoch!==generation.current || auth.currentUser?.uid!==uid)return;
-        const lines=snapshot.data()?.lines ?? [];
         if(!Array.isArray(lines)||lines.length>10||!lines.every(validDraft))throw Error('Invalid draft');
         restored.current=lines;
         setItems(lines);
@@ -222,7 +221,7 @@ export const TripBundleProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         restored.current=items;
         if(current)status('ready');
       }
-    }).catch(()=>{if(current && epoch===generation.current)status('error')});
+    }).catch(err=>{if(current && epoch===generation.current)status(err instanceof CartConflict?'conflict':'error')});
     return ()=>{current=false};
   },[items,scope]);
 
@@ -335,7 +334,7 @@ export function AddToTrip({pillar,payload,disabled,close}:{
   const grossUsd=payload.kind==='charter'?charterGrossUsd(payload.charter,participants):Math.round(payload.offering.priceAmount*participants);
   if(!cart || !auth.currentUser?.emailVerified || !Number.isSafeInteger(grossUsd) || grossUsd<1) return null;
   const exists=cart.items.some(row=>sameOffer(row,payload));
-  const review=exists || cart.items.length>=10 || cart.items.some(i=>i.destinationId!==o.destinationId);
+  const review=cart.storage==='conflict' || cart.storage==='error' || exists || cart.items.length>=10 || cart.items.some(i=>i.destinationId!==o.destinationId);
   return <button type="button" className="w-full min-h-12 rounded-xl border border-teal-800 text-teal-900 font-semibold disabled:opacity-50"
     disabled={disabled||cart.storage==='loading'}
     onClick={()=>{

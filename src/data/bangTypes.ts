@@ -1,6 +1,8 @@
 // Source records are editorial only. They have no inventory, owner, payout or booking IDs.
 export interface BangCard {
   area?: string;
+  /** Extra discovery filters only. Never change the address, map pin or delivery district. */
+  searchAreas?: string[];
   id: string;
   name: string;
   address: string;

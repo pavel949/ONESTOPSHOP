@@ -19,6 +19,8 @@ export type BusinessRow = {
   firstReceiptAt?: string;
   originalFeeCents?: number;
   payoutBlocked?: boolean;
+  dueAt?: string;
+  disputed?: boolean;
   feeUsd: number;
   receivedUsd: number;
   dueUsd: number;
@@ -92,6 +94,14 @@ const proofPath = (r: unknown) => {
     ? 'auditLog/offline_' + createHash('sha256').update(normalized.replace(/ /g, '')).digest('hex')
     : '';
 };
+
+// Only expose dispute presence, never free text or customer details.
+export function directReportFlags(r:DocumentData):Pick<BusinessRow,'disputed'|'dueAt'> {
+  return {
+    ...(r.dispute ? {disputed:true} : {}),
+    ...(r.status==='approved' ? {dueAt:new Date(r.dueAt).toISOString()} : {}),
+  };
+}
 
 function directValid(id: string, r: DocumentData, refs: Map<string, DocumentData>) {
   const created = refs.get('auditLog/create_' + id);
@@ -316,6 +326,7 @@ export async function readBooks(db:Firestore,destination:string,tx:Transaction,m
         };
         if (!review) {
           row.grossUsd = r.amountUsd;
+          Object.assign(row, directReportFlags(r));
           if (r.status === 'approved') {
             for(const p of r.payments)add(p.reference,p.at,Math.round(p.amountUsd*100),'collection',d.id);
             if (r.payments.length) row.firstReceiptAt = r.payments.map((p:{at:string})=>new Date(p.at).toISOString()).sort()[0];

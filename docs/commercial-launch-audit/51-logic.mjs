@@ -146,7 +146,7 @@ test('OSS-08 project monthly checkout uses the server minimum and calendar night
   for(const date of ['2030-01-31','2030-02-01','2032-02-01']){
     assert.equal(quote(date).belowMinNights,true);
     assert.equal(quote(date,{rentalLicense:'hotel_licensed'}).belowMinNights,true);
-    assert.equal(quote(date,{rentalLicense:'hotel_licensed',reviewedAt:'2029-03-03'}).belowMinNights,false);
+    assert.equal(quote(date,{rentalLicense:'hotel_licensed',reviewedAt:'2026-03-03'}).belowMinNights,false);
   }
   for(const date of ['2030-03-01','2030-04-01']){
     assert.equal(quote(date).belowMinNights,false);

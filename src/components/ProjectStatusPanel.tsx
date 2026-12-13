@@ -1,3 +1,4 @@
+import {verifiedReview} from '../domain/realEstate';
 import { useMemo, useState } from 'react';
 import { Building2, CalendarClock, HardHat, ShieldCheck } from 'lucide-react';
 import { deriveProjectStatus, unitsLeft } from '../domain/deals';
@@ -257,7 +258,7 @@ export default function ProjectStatusPanel({
                 {t('в стройке', 'building')}: {developer.activeProjectsCount} · {t('гарантия', 'warranty')}: {developer.warrantyYears} {t('лет', 'yrs')}
               </p>
               <p className="text-[#424950]">{lang === 'ru' ? developer.trackRecordSummaryRu || developer.trackRecordSummary : developer.trackRecordSummary || developer.trackRecordSummaryRu}</p>
-              {project.legal?.reviewedAt && (
+              {verifiedReview(project.legal?.reviewedAt) && (
                 <p className="inline-flex items-center gap-1 text-xs text-confirmed">
                   <ShieldCheck className="h-3.5 w-3.5" />
                   {t('Юридические данные проверены', 'Legal facts verified')}

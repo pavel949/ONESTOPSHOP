@@ -1,3 +1,4 @@
+import {CatalogState} from './domain/catalogState';
 import {TripRequest} from './components/TripRequest';
 import DestinationDiscovery from './components/DestinationDiscovery';
 import {AccountShelf,useAccountShelf} from './components/AccountShelf';
@@ -1716,13 +1717,13 @@ function AppContent() {
   const marketplaceStats = useMemo(() => {
     const {projects, sales, tours, services, providers, cars, yachts} = market;
     const min = (values: number[]) => values.reduce<number | undefined>(
-      (best, n) => n > 0 && (best === undefined || n < best) ? n : best, undefined);
+      (best, n) => Number.isFinite(n) && n > 0 && (best === undefined || n < best) ? n : best, undefined);
     return {
-      stays: { count: projects.length, priced: projects.filter(p => p.minPricePerNight > 0 || p.minPricePerMonth > 0).length, fromUsd: min(projects.map(c => c.minPricePerNight)), unit: 'night' as const },
+      stays: { count: projects.length, priced: projects.filter(p => (Number.isFinite(p.minPricePerNight) && p.minPricePerNight > 0) || (Number.isFinite(p.minPricePerMonth) && p.minPricePerMonth > 0)).length, fromUsd: min(projects.map(c => c.minPricePerNight)), unit: 'night' as const },
       experiences: { count: tours.length + yachts.length, fromUsd: min([...tours.map(o => o.priceAmount), ...yachts.map(c => c.pricePerDay)]), unit: 'item' as const },
       services: { count: services.length + providers.length + cars.length, fromUsd: min([...services.map(o => o.priceAmount), ...providers.map(p => p.priceAmount), ...cars.map(c => c.pricePerDay)]), unit: 'item' as const },
       situations: { count: LIFE_SITUATIONS_CATALOG.length },
-      investments: { count: sales.length, priced: sales.filter(p => p.minSalePrice > 0).length, fromUsd: min(sales.map(c => c.minSalePrice)), unit: 'total' as const },
+      investments: { count: sales.length, priced: sales.filter(p => Number.isFinite(p.minSalePrice) && p.minSalePrice > 0).length, fromUsd: min(sales.map(c => c.minSalePrice)), unit: 'total' as const },
     };
   }, [market]);
 
@@ -2108,6 +2109,7 @@ function AppContent() {
     .toUpperCase();
 
   return (
+    <CatalogState.Provider value={dbLoading ? 'loading' : catalogError && !(preview && catalogVerticals.length) ? 'error' : 'ready'}>
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-white text-[#172321] font-sans flex flex-col overflow-x-clip">
         {/* SINGLE UNIFIED STICKY HEADER (3-Zone Contract with Structured Submenus) */}
@@ -3741,6 +3743,7 @@ function AppContent() {
         </footer>
       </div>
     </MotionConfig>
+    </CatalogState.Provider>
   );
 }
 

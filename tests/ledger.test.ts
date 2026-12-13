@@ -151,9 +151,15 @@ describe('server ledger', () => {
   });
 
   it('does not settle invoices that do not add up to the quoted amount', async () => {
-    const { sessionId } = await reserve(1000, 400);
+    const { sessionId, bookingId } = await reserve(1000, 400);
     const settled = await post('/api/ledger/settle', { sessionId });
     assert.equal(settled.json.state, 'incomplete');
+    const invoice=db.doc('invoices/inv_'+bookingId);
+    for (const [amount,state] of [[999.99,'incomplete'],[1000.01,'review'],[1000.001,'review']] as const) {
+      await invoice.update({amount});
+      assert.equal((await post('/api/ledger/settle',{sessionId})).json.state,state);
+      assert.equal((await invoice.get()).get('status'),'unpaid');
+    }
   });
 
   it("will not settle another user's session", async () => {
@@ -256,6 +262,7 @@ describe('server pricing checks', () => {
     assert.equal((await post('/api/ledger/settle', { sessionId: low })).json.state, 'review');
     const ok = await reserveProject({ id: 'short_ok', unitId: 'ut_a', count: 5, unit: 'days', checkInDate: '2027-06-07', amount: 700.25 });
     const row=await db.doc('paymentSessions/'+ok).get();
+    assert.equal(row.get('settlementCurrency'),'USD');
     assert.equal(row.get('thbAmount'),24158.63);
     assert.equal(row.get('thbPerUsd'),34.5);
     const r = await post('/api/ledger/settle', { sessionId: ok });

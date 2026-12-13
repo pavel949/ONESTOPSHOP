@@ -18,21 +18,22 @@ trap 'rm -rf -- "$work"' EXIT
 cd "$work"
 export TMPDIR="$work"
 unset GOOGLE_APPLICATION_CREDENTIALS FIREBASE_SERVICE_ACCOUNT_JSON FIREBASE_TOKEN FIREBASE_CONFIG FIRESTORE_EMULATOR_HOST
-cp "$root/firestore.rules" .
+cp "$root/firestore.rules" "$root/storage.rules" .
 run() {
   local stage="$1" port="$2"
   shift 2
   export DRILL_STAGE="$stage" DRILL_PORT="$port"
   cat >firebase.json <<JSON
-{"firestore":{"rules":"firestore.rules"},"emulators":{
+{"storage":{"rules":"storage.rules"},"firestore":{"rules":"firestore.rules"},"emulators":{
 "ui":{"enabled":false},
+"storage":{"host":"127.0.0.1","port":$((port+4))},
 "hub":{"host":"127.0.0.1","port":$((port+1))},
 "logging":{"host":"127.0.0.1","port":$((port+2))},
 "firestore":{"host":"127.0.0.1","port":$port,"websocketPort":$((port+3))}
 }}
 JSON
   local start=$SECONDS
-  firebase emulators:exec --only firestore --project demo-onestop "$@" 'node "$DRILL_SCRIPT"'
+  firebase emulators:exec --only firestore,storage --project demo-onestop "$@" 'node "$DRILL_SCRIPT"'
   echo "$stage wall time including CLI startup and shutdown: $((SECONDS-start)) s"
 }
 run seed 18740 --export-on-exit "$work/snapshot"
@@ -40,4 +41,4 @@ test -s snapshot/firebase-export-metadata.json
 test -s snapshot/firestore_export/firestore_export.overall_export_metadata
 run restore 18750 --import "$work/snapshot"
 run repeat 18760 --import "$work/snapshot"
-echo 'PASS: isolated Firestore backup and repeat recovery'
+echo 'PASS: isolated Firestore and Storage backup and repeat recovery'

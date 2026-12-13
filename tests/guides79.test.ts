@@ -29,7 +29,10 @@ test('Article identifiers, dates, links and service references', () => {
   assert.equal(safeLink('javascript:void(0)'), false);
 });
 test('Location matching and subscriptions', () => {
-  assert.equal(findCards('homes', '', beaches.bang[2]).length, 6);
+  const bang = findCards('homes', '', beaches.bang[2]);
+  assert.equal(bang.filter(c => (c.area ?? 'Bangtao') === 'Bangtao').length, 6);
+  assert.deepEqual(bang.filter(c => c.area === 'Thep Krasattri').map(c => c.id), ['layantara-villa-resort']);
+  assert.equal(bang.length, 7);
   assert.equal(findCards('homes', '', beaches.nai[2]).length, 1);
   assert.equal(findCards('homes', '', beaches.surin[2]).length, 0);
   for (const query of ['Лаян', 'Банг Тао', 'бангтао'])
