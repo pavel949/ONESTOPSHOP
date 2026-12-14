@@ -23,10 +23,18 @@ git diff --quiet HEAD -- || stop 'Local changes found.'
 db=$(node -p 'require("./firebase.target.json").firestore.database')
 [[ $(g firestore databases describe --database="$db" --format='value(locationId)') == "$r" ]] || stop 'Wrong database region'
 g iam service-accounts describe "$reader" >/dev/null
+installerDir=$PWD/scripts
 work=$(mktemp -d)
 git archive "$release" | tar -x -C "$work"
 cd "$work"
+finish=false
 resume=false
+if [[ ${1:-} == --finish ]]; then
+  [[ $# == 2 && $2 == --public ]] || stop 'Expected --finish --public'
+  finish=true
+  resume=true
+  shift
+fi
 if [[ ${1:-} == --resume ]]; then resume=true; shift; fi
 if [[ $# -gt 1 || ( $# -eq 1 && $1 != --public ) ]]; then stop 'Usage: [--resume] [--public]'; fi
 if $resume; then
@@ -101,6 +109,9 @@ api calendar '{}' > "$work/calendar.json"
 jq -e '(.units|length)==39 and (.dates|length)>=5 and any(.units[].nights[];type=="number" and .>0)' calendar.json >/dev/null || stop 'Calendar check failed'
 api search "$(jq -c '{from:.dates[0],until:.dates[4]}' calendar.json)" | jq -e '.options|type=="array"' >/dev/null
 unset token
+if $finish; then
+  [[ $(g scheduler jobs describe "$clock" --location="$r" --format='value(state)') == ENABLED ]] || stop 'Scheduler is not enabled'
+else
 echo '5/5 First import and 15-minute schedule'
 run jobs deploy "$job" "${opts[@]}" --image="$image" --service-account="$sa" --command=node --args=dist/sync.cjs,--apply --set-env-vars="LAYANTARA_ENABLED=true,LAYANTARA_READER=$reader,LAYANTARA_CRM_SYNC=true" --labels=layantara=direct --tasks=1 --max-retries=0 --task-timeout=540s --memory=1Gi
 run jobs execute "$job" --wait
@@ -114,8 +125,13 @@ fi
 g scheduler jobs "$mode" http "$clock" --location="$r" --schedule='*/15 * * * *' --time-zone=Asia/Bangkok --uri="$uri" --http-method=POST --message-body='{}' --oauth-service-account-email="$timer" >/dev/null
 [[ $(g scheduler jobs describe "$clock" --location="$r" --format='value(state)') == ENABLED ]] || stop 'Scheduler not enabled'
 echo "LAYANTARA OK | 39 villas | first CRM import completed | every 15 minutes | private $url"
+fi
 if [[ ${1:-} == --public ]]; then
   g services enable firebaserules.googleapis.com
+  if $finish; then
+    cp "$installerDir/finish-layantara.mjs" scripts/
+    CLOUD_URL="$url" node scripts/finish-layantara.mjs
+  fi
   CLOUD_URL="$url" node --input-type=module <<'NODE'
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
