@@ -1,3 +1,4 @@
+import {usePage} from './Storefront'
 import {PhuketHelp} from './PhuketHelp';
 import {CategoryArt} from './CategoryArt';
 import {destinationDay} from '../domain/destinationClock';
@@ -630,6 +631,7 @@ export default function LifeSituationsHub({
   onCreateEnquiry,
 }: LifeSituationsHubProps) {
   const { lang, t } = useLanguage();
+  const quickIds=usePage('situations').enabled;
   const userBookings = bookings.filter(b => b.userId === profile?.userId && b.status !== 'cancelled'
     && b.status !== 'completed' && b.verticalKey !== 'experience_charter'
     && (!destinationId || b.destinationId === destinationId));
@@ -825,7 +827,7 @@ export default function LifeSituationsHub({
                 { id: 'planned', ru: 'По плану', en: 'Planned / Event' },
                 { id: 'relocation', ru: 'Переезд', en: 'Relocation / Long' },
               ] as const
-            ).map((opt) => (
+            ).filter(opt=>opt.id==="all"||quickIds.includes(opt.id)||urgencyFilter===opt.id).map((opt) => (
               <button
                 key={opt.id}
                 aria-pressed={urgencyFilter===opt.id}

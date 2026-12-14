@@ -818,10 +818,19 @@ export default function ProjectProfilePage({
     [t('Охрана', 'Security'), specs?.securityLevel],
   ].filter(([,value]) => Boolean(value));
 
-  const totalAvailableUnits = units.reduce(
-    (sum, u) => sum + (u.availabilityStatus==="available"?Math.max(0, u.availableCount || 0):0),
-    0
-  );
+  const unitModes = (['rent_short','rent_long','buy'] as const).map(mode=>({
+    mode,
+    label:mode==='buy'?t('Купить','Buy'):mode==='rent_short'?t('Посуточно','Nightly'):t('Помесячно','Monthly'),
+    count:units.filter(u=>u.propertyId===project.id&&(mode==='buy'?u.salePrice:mode==='rent_short'?u.pricePerNight:u.pricePerMonth)>0).length
+  })).filter(item=>item.count>0);
+  const enquiry=buildAdminWhatsAppUrl(t('Подскажите, какие варианты есть в комплексе ','Please share options at ')+project.title+' ['+projectCode+']');
+  const hasOptions=unitModes.length>0;
+  const resetOptions=()=>{
+    setPhaseFilter('all');
+    setBuildingFilter('all');
+    setUnitBedFilter('all');
+    setUnitFloorTier('all');
+  };
 
   return (
     <div className="space-y-10 pb-24 md:pb-0">
@@ -901,10 +910,7 @@ export default function ProjectProfilePage({
               </span>)}
               <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-brand">
                 <Layers className="w-3.5 h-3.5" />
-                {t(
-                  `Доступно по данным каталога — ${totalAvailableUnits}`,
-                  `${totalAvailableUnits} available units on platform`
-                )}
+                {loadingUnits?t('Загружаем варианты…','Loading options…'):hasOptions?t('Наличие на даты уточняйте отдельно','Check availability for your dates'):t('Наличие по запросу','Availability on request')}
               </span>
               {project.managedByTeam && (
                 <span className="inline-flex items-center gap-1.5 text-confirmed">
@@ -917,18 +923,25 @@ export default function ProjectProfilePage({
 
           <div className="flex items-center gap-3 shrink-0">
             <a
-              href="#project-available-units"
+              href={hasOptions?'#project-available-units':enquiry}
               className="px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl inline-flex items-center gap-2 transition-colors"
             >
               <KeyRound className="w-4 h-4" />
-              <span>{t('Выбрать квартиру', 'Select & Book a Unit')}</span>
+              <span>{hasOptions?t('Сравнить варианты','Compare options'):t('Уточнить в WhatsApp','Ask on WhatsApp')}</span>
             </a>
           </div>
         </div>
       </div>
 
       <nav className="flex gap-2 flex-wrap" aria-label={t('Разделы комплекса','Residence sections')}>
-        {[[ "project-available-units", t('Выбрать жильё','Choose a unit') ],['residence-info',t('О комплексе','Overview')],['residence-rules',t('Правила','House rules')],['residence-location',t('Расположение','Location')]].map(([id,label])=><button type="button" key={id} className="rounded-full bg-teal-50 text-teal-900 px-4 py-2 min-h-11 text-sm" onClick={()=>document.getElementById(id)?.scrollIntoView({block:'start'})}>{label}</button>)}
+        {unitModes.map(({mode,label,count})=><button key={mode} type="button"
+          className="rounded-full border border-line px-4 min-h-11 text-sm whitespace-nowrap"
+          onClick={()=>{
+            setUnitTermView(mode);
+            resetOptions();
+            document.getElementById('project-available-units')?.scrollIntoView();
+          }}>{label} · {count}</button>)}
+        {[["residence-info",t('О комплексе','Overview')],['residence-rules',t('Правила','House rules')],['residence-location',t('Расположение','Location')]].map(([id,label])=><button type="button" key={id} className="rounded-full bg-teal-50 text-teal-900 px-4 py-2 min-h-11 text-sm" onClick={()=>document.getElementById(id)?.scrollIntoView({block:'start'})}>{label}</button>)}
       </nav>
       {/* SECTION 1: HERO MEDIA HUB (Photos + Video Walkthroughs) */}
       {(gallery.length > 0 || videos.length > 0) && <section className="space-y-3" aria-label={t('Фото и видео проекта', 'Project Media Hub')}>
@@ -1375,7 +1388,7 @@ export default function ProjectProfilePage({
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
             <h2 className="text-section text-ink">
-              {t('Свободные квартиры', 'Available Units in This Project')}
+              {t('Варианты аренды и покупки', 'Rental and purchase options')}
             </h2>
             <p className="text-xs text-muted mt-1">
               {t(
@@ -1547,22 +1560,15 @@ export default function ProjectProfilePage({
               <div className="bg-white border border-dashed border-ink/[0.1] rounded-2xl p-8 text-center space-y-2">
                 <p className="text-sm text-ink">
                   {t(
-                    'По выбранным условиям свободных квартир нет.',
+                    'По этим условиям вариантов в каталоге нет.',
                     'No units match your current unit filters.'
                   )}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setUnitBedFilter('all');
-                    setUnitFloorTier('all');
-                    setPhaseFilter('all');
-                    setBuildingFilter('all');
-                  }}
-                  className="text-xs text-brand hover:underline cursor-pointer"
-                >
-                  {t('Показать все квартиры', 'Show all units in this project')}
-                </button>
+                {hasOptions&&<button type="button" className="px-3 min-h-11 text-brand underline" onClick={()=>{
+                  resetOptions();
+                  if(!unitModes.some(item=>item.mode===unitTermView))setUnitTermView(unitModes[0].mode);
+                }}>{t('Сбросить фильтры и показать варианты','Reset filters and see options')}</button>}
+                <a className="block min-h-11 text-brand underline" href={enquiry}>{t('Запросить подбор в WhatsApp','Request options on WhatsApp')}</a>
               </div>
             ) : (
               filteredUnits.map((unit) => {

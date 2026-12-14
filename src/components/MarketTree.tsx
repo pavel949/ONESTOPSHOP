@@ -1,3 +1,4 @@
+import {usePage} from './Storefront'
 import {publishedPrice} from '../domain/catalogPresentation';
 import './storefront.css';
 import {AccountShelf} from './AccountShelf';
@@ -27,6 +28,7 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
   const [only,filter]=useState(false);
   const shelf=useContext(AccountShelf);
   const kind=service?'services':'experiences';
+  const quickIds=usePage(kind).enabled;
   const ids=shelf.items[kind];
   const toggle=(key:string)=>shelf.toggle(kind,key);
   const warning=shelf.warning;
@@ -46,7 +48,7 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
   }
   function reset(){choose([]);setNear('');setLimit('');filter(false);show('');setDate('')}
   const count=[near,limit,only,trail.length,service&&date].filter(Boolean).length;
-  const quick=<>{[['today',t('Сегодня','Today')],['near',t('Район','Area')],['price',t('Цена до','Max price')]].map(([id,title])=>{
+  const quick=<>{[['today',t('Сегодня','Today')],['near',t('Район','Area')],['price',t('Цена до','Max price')]].filter(([id])=>quickIds.includes(id)|| (id==='today'?date===today:id==='near'?near:limit)||panel===id).map(([id,title])=>{
     const active=id==='today'?date===today:panel===id||Boolean(id==='near'?near:limit);
     return <button key={id} type="button" aria-pressed={id==='today'?active:undefined} aria-expanded={id==='today'?undefined:panel===id} data-active={active} className={'min-h-11 rounded-xl border border-stone-200 px-2 text-xs font-medium '+(active?'bg-teal-900 text-white':'bg-white')}
       onClick={()=>id==='today'?setDate(active?'':today):show(panel===id?'':id)}>{title}</button>

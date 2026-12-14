@@ -1,3 +1,5 @@
+import {Pages,usePages} from './components/Storefront'
+import {normalize,type Market} from './domain/storefront'
 import MarketAdvice from './components/MarketAdvice';
 import {marketFooter} from './domain/marketCopy';
 import {marketNames} from './domain/marketCopy';
@@ -521,6 +523,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const [queueRetry, setQueueRetry] = useState(0);
   const liveUid = isAuthenticated ? firebaseUser!.uid : null;
 
+  const pages=usePages(activeDestinationId);
   const shelf=useAccountShelf(liveUid,activeDestinationId);
   const savedPropertyIds=shelf.items.homes;
   const handleToggleSaveProperty=(id:string)=>shelf.toggle('homes',id);
@@ -2631,6 +2634,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         </select>
                       </div>
 
+                      <div className="flex sm:hidden items-center justify-between text-xs">{t('Валюта','Currency')}<HeaderCurrencySelect destination={activeDestination}/></div>
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[11px] font-semibold text-muted inline-flex items-center gap-1.5">
                           <Globe className="w-3.5 h-3.5 text-brand" strokeWidth={1.6} />
@@ -2639,7 +2643,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         <div className="inline-flex items-center bg-wash p-0.5 rounded-lg border border-line">
                           {(['ru', 'en'] as const).map((code) => (
                             <button
-                              key={code}
+                              key={code} aria-pressed={lang===code}
                               type="button"
                               onClick={() => setLang(code)}
                               className={`px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold uppercase transition-colors cursor-pointer ${
@@ -2821,7 +2825,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             const link = guideLinks[id];
             return link && market.projects.some(p=>p.id===link.propertyId) ? link : undefined;
           },
-          openProject: pid => {setActiveTab('stays');setRealEstateView('projects');setActiveProjectId(pid);window.scrollTo(0,0);}}}><ShelfProvider><BrowseContext.Provider value={{region:activeDestinationId,open:openMarket}}><main className="flex-1 max-w-[1360px] mx-auto px-4 sm:px-8 pb-6 w-full" style={{paddingTop:activeHub||activeTab==="home"?0:24}}>
+          openProject: pid => {setActiveTab('stays');setRealEstateView('projects');setActiveProjectId(pid);window.scrollTo(0,0);}}}><Pages.Provider value={pages}><ShelfProvider><BrowseContext.Provider value={{region:activeDestinationId,open:openMarket}}><main className="flex-1 max-w-[1360px] mx-auto px-4 sm:px-8 pb-6 w-full" style={{paddingTop:activeHub||activeTab==="home"?0:24}}>
           {!online && (activeHub||activeTab==='home') && <div role="status" className="my-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-950">
             <strong>{t('Нет подключения к интернету','No internet connection')}</strong>
             <p>{t('Цены и доступность могут измениться. Перед заказом восстановите соединение.', 'Prices and availability may change. Reconnect before placing an order.')}</p>
@@ -2846,13 +2850,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   <NicheLinks menu hub={activeHub.id} active={currentNiche?.[1]} open={openMarket}/>
                 </div>
               </details>}
-              {activeDestinationId==='phuket'&&<button type="button" className="min-h-11 font-semibold px-2" onClick={()=>openGuide('all')}>{t('Гиды','Guides')}<span className="max-[350px]:sr-only">{t(' по Пхукету',' to Phuket · RU')}</span></button>}
+              {activeDestinationId==='phuket'&&<button type="button" className="min-h-11 font-semibold px-2" onClick={()=>openGuide('all')}>{t('Всё','Explore')}<span className="inline">{t(' о Пхукете',' Phuket · RU')}</span></button>}
               <button type="button" className="font-bold min-h-11 px-2 text-[#AA3524]"  onClick={()=>setShowSosModal(true)}>SOS</button>
               <a className="inline-flex items-center justify-center gap-2 min-w-11 min-h-11 font-medium" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18}/><span className="sr-only sm:not-sr-only">{t('Написать в WhatsApp','Message us on WhatsApp')}</span></a>
               <button type="button" className="hidden sm:block min-h-11 underline underline-offset-4" onClick={()=>{openSituation('emergency_24_7')}}>{t('Экстренные контакты','Emergency contacts')} →</button>
             </aside>
           )}
 
+            <MarketAdvice before current={currentNiche?.[1]} tab={activeTab} open={openMarket} urgent={situationCategoryFilter==='emergency_24_7' && activeTab==='situations'}/>
           {/* Onboarding Wizard Modal */}
           <AnimatePresence>
             {showQuiz && (
@@ -3475,7 +3480,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 {t('Стать поставщиком →','Become a supplier →')}
               </a>}
 
-            <MarketAdvice tab={activeTab} open={openMarket} urgent={situationCategoryFilter==='emergency_24_7' && activeTab==='situations'}/>
+            <MarketAdvice current={currentNiche?.[1]} tab={activeTab} open={openMarket} urgent={situationCategoryFilter==='emergency_24_7' && activeTab==='situations'}/>
             {['home','relocation','investments'].includes(activeTab) && (
               <details className="my-6 border-y border-line">
                 <summary className="cursor-pointer py-4 font-semibold">{t('Жильё, визы и местные правила','Housing, visas and local rules')} · {activeDestinationName}</summary>
@@ -3484,7 +3489,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             )}
           </div>
           {!demo&&(activeTab==='services'||activeTab==='experiences')&&<a className="block w-fit my-4 text-sm text-teal-900 underline py-3" href={'?tab='+activeTab+'&lang='+lang+'&demo=1'}>{t('Посмотреть демокаталог','Explore demo catalog')}</a>}
-        </main></BrowseContext.Provider></ShelfProvider></GuideContact.Provider></AccountShelf.Provider>
+        </main></BrowseContext.Provider></ShelfProvider></Pages.Provider></GuideContact.Provider></AccountShelf.Provider>
 
         {activeTab==='home' && !reading && !bundleDrawerOpen && !bundleStarted && (
           <div className="sm:hidden h-[calc(68px+env(safe-area-inset-bottom))]">
@@ -3578,7 +3583,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   OneStopShop
                 </div>
                 <p className="text-xs text-muted mt-1.5 leading-relaxed max-w-sm">
-                  {t(...marketFooter(activeTab))}
+                  {Object.hasOwn(marketNames,activeTab)?normalize(activeTab as Market,pages.data[activeTab as Market]).footer[lang]:t(...marketFooter(activeTab))}
                 </p>
               </div>
 

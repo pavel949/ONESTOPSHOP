@@ -68,7 +68,7 @@ try {
     await open('services');
     await shot('services', p.locator('[data-service-reference]'));
     await p
-      .getByRole('button', { name: 'Гиды по Пхукету', exact: true })
+      .getByRole('button', { name: 'Всё о Пхукете', exact: true })
       .first()
       .click();
     const search = p.getByLabel('Поиск по гидам');

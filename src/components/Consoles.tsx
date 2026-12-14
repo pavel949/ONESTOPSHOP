@@ -1,3 +1,4 @@
+import {StorefrontEditor} from './Storefront'
 import { KycReview, type KycReviewAction } from './KycReview';
 import { savedCancellation } from '../domain/savedCancellation';
 import type {CrmEntry} from './CrmOverview';
@@ -3216,6 +3217,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               <div className="space-y-3">
                 {isAdmin&&<CategorySales destination={activeDestinationId} {...{providers,catalogOfferings,catalogVerticals,charters,bookings,tickets,invoices}}/>}
                 {isAdmin&&onUpsertVertical&&<LocalMarkets rows={catalogVerticals} save={onUpsertVertical}/>}
+                {isAdmin&&<StorefrontEditor/>}
                 {isAdmin&&<ShelfEditor verticals={catalogVerticals}/>}
                 {isAdmin&&<ShowcaseEditor/>}
                 {catalogButton}

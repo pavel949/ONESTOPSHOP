@@ -73,7 +73,7 @@ try {
     assert.equal((await draft.ref.get()).exists, false);
     console.log('PASS draft and publish');
     await open('home');
-    await btn('Гиды по Пхукету').first().click();
+    await btn('Всё о Пхукете').first().click();
     const dialog = p.locator('dialog[open]').first();
     await dialog.getByText('Проверка публикации').click();
     await btn('Подписаться · Переезд').click();

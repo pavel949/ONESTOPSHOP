@@ -151,7 +151,7 @@ export default function IslandLibrary({
   return (
     <dialog
       ref={modal}
-      aria-label="Гиды по Пхукету"
+      aria-label="Всё о Пхукете"
       onCancel={close}
       className="m-auto p-0 guide-library bg-mist text-ink w-full max-w-5xl h-[94dvh] rounded-2xl backdrop:bg-black/50 overflow-y-auto"
     >
@@ -161,7 +161,7 @@ export default function IslandLibrary({
             ← Все гиды
           </button>
         ) : (
-          <h2 className="font-semibold">Гиды по Пхукету</h2>
+          <h2 className="font-semibold">Всё о Пхукете</h2>
         )}
         <button className="min-h-11 underline" onClick={close}>
           Закрыть
@@ -193,7 +193,7 @@ export default function IslandLibrary({
           <>
             <h3 className="text-2xl font-semibold">Что вы хотите узнать?</h3>
             <div className="flex flex-wrap gap-2">
-              {['Район', 'Справочник', 'Новость', 'Изменение правил'].map(
+              {['Район', 'Справочник', 'Новость', 'Изменение правил', ...['Статья','Видео','Подборка','Планы развития'].filter(format=>rows.some(g=>g.kind===format))].map(
                 (k) => (
                   <button
                     className={button + ' aria-pressed:bg-brand aria-pressed:text-white'}

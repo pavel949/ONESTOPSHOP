@@ -230,7 +230,7 @@ export default function ExperiencesAndCatalog({
   bookingLoading,
   externalSearchQuery,
 }: ExperiencesAndCatalogProps) {
-  const { currency, formatPrice } = useCurrency();
+  const { currency, formatPrice, ratesPerUsd } = useCurrency();
   const { lang, t } = useLanguage();
   const PRICING_LABELS = lang === 'ru' ? PRICING_LABELS_RU : PRICING_LABELS_EN;
 
@@ -1168,7 +1168,7 @@ export default function ExperiencesAndCatalog({
             <div className="flex flex-col gap-3 p-4 grow">
               <h3 className="text-lg font-semibold">{t(r.ru,r.en)}</h3>
               <p className="text-sm text-stone-600 grow">{t(r.detailRu,r.detailEn)}</p>
-              <strong>{r.price?t('От ','From ')+r.price.toLocaleString(lang==='ru'?'ru-RU':'en-US')+' ฿':t('Цена по запросу','Price on request')}</strong>
+              <strong>{r.price?t('От ','From ')+formatPrice(r.price / ratesPerUsd.THB):t('Цена по запросу','Price on request')}</strong>
               <SearchAssistance destinationId={destinationId} key={JSON.stringify([profile?.userId,r.id])}
                 type="experience_enquiry" topic={t(r.ru,r.en)+' · '+r.id} criteria={[destinationName]}
                 specific authenticated={isAuthenticated} login={onRequireAuth} send={onCreateEnquiry}/>

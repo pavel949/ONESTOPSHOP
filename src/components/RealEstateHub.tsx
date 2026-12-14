@@ -1,3 +1,4 @@
+import {usePage} from './Storefront'
 import {CatalogState} from '../domain/catalogState';
 import {validPoint,mapRoute,publishedPrice,stayDisplayPrice} from '../domain/catalogPresentation';
 import {shortStayMatch,hasPool} from '../domain/shortStaySearch';
@@ -366,6 +367,7 @@ export default function RealEstateHub({
   onOpenInvestments,
 }: RealEstateHubProps) {
   const { lang, t } = useLanguage();
+  const quickIds=usePage('stays').enabled;
   const catalogState=React.useContext(CatalogState);
   const { currency, formatPrice, ratesPerUsd } = useCurrency();
 
@@ -1419,10 +1421,10 @@ export default function RealEstateHub({
             </span>
           </button>
 
-          <button type="button" aria-pressed={poolOnly} onClick={()=>setPoolOnly(!poolOnly)}
-            className="min-h-11 rounded-full px-3 border border-[#E2E8E5] aria-pressed:bg-[#075E59] aria-pressed:text-white">{t('Бассейн','Pool')}</button>
-          <button type="button" aria-pressed={minBedrooms>=2} onClick={()=>setMinBedrooms(minBedrooms>=2?0:2)}
-            className="min-h-11 rounded-full px-3 border border-[#E2E8E5] aria-pressed:bg-[#075E59] aria-pressed:text-white">{t('2+ спальни','2+ bedrooms')}</button>
+          {(quickIds.includes('pool')||poolOnly)&&<button type="button" aria-pressed={poolOnly} onClick={()=>setPoolOnly(!poolOnly)}
+            className="min-h-11 rounded-full px-3 border border-[#E2E8E5] aria-pressed:bg-[#075E59] aria-pressed:text-white">{t('Бассейн','Pool')}</button>}
+          {(quickIds.includes('bedrooms')||minBedrooms>=2)&&<button type="button" aria-pressed={minBedrooms>=2} onClick={()=>setMinBedrooms(minBedrooms>=2?0:2)}
+            className="min-h-11 rounded-full px-3 border border-[#E2E8E5] aria-pressed:bg-[#075E59] aria-pressed:text-white">{t('2+ спальни','2+ bedrooms')}</button>}
         </div>
         <div id="stay-criteria" hidden={!editingStay||marketMode==='buy'}>
           {marketMode!=='rent_short'&&<p className="px-2 pt-2 text-xs text-muted">{t('При выборе дат покажем посуточные варианты на весь срок.','Choosing dates shows nightly stays for the entire period.')}</p>}
