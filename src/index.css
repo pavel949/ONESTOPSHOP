@@ -13,6 +13,10 @@
   --color-line: #E2E8E5;
   --color-teal-50: #EAF5F2;
   --color-teal-900: #075E59;
+  --color-danger: #C53030;
+  --color-gold: #C89B3C;
+  --color-body: #424950;
+  --color-subtle: #8A929A;
   --font-sans: "Golos Text Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-display: "Golos Text Variable", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Cormorant Garamond", Georgia, serif;

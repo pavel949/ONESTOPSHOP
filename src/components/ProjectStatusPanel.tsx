@@ -170,7 +170,7 @@ export default function ProjectStatusPanel({
               return (
                 <li key={u.id} className="rounded-xl border border-[#E5B84B]/60 bg-[#FFF9E8] p-3 text-sm">
                   <p className="font-semibold text-ink">{text.title}</p>
-                  {text.body && <p className="whitespace-pre-line text-[#424950]">{text.body}</p>}
+                  {text.body && <p className="whitespace-pre-line text-body">{text.body}</p>}
                   {u.validUntil && (
                     <p className="mt-1 text-xs text-[#8A5A00]">
                       {t('Действует до', 'Valid until')} {u.validUntil}
@@ -198,7 +198,7 @@ export default function ProjectStatusPanel({
                     {u.audience === 'owners' ? ` · ${t('для владельцев', 'owners only')}` : ''}
                   </p>
                   <p className="font-semibold text-ink">{text.title}</p>
-                  {text.body && <p className="whitespace-pre-line text-[#424950]">{text.body}</p>}
+                  {text.body && <p className="whitespace-pre-line text-body">{text.body}</p>}
                   {u.photos && u.photos.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-2">
                       {u.photos.slice(0, 4).map((src) => (
@@ -260,7 +260,7 @@ export default function ProjectStatusPanel({
                 {t('С', 'Since')} {developer.foundedYear} · {t('сдано проектов', 'projects delivered')}: {developer.completedProjectsCount} ·{' '}
                 {t('в стройке', 'building')}: {developer.activeProjectsCount} · {t('гарантия', 'warranty')}: {developer.warrantyYears} {t('лет', 'yrs')}
               </p>
-              <p className="text-[#424950]">{lang === 'ru' ? developer.trackRecordSummaryRu || developer.trackRecordSummary : developer.trackRecordSummary || developer.trackRecordSummaryRu}</p>
+              <p className="text-body">{lang === 'ru' ? developer.trackRecordSummaryRu || developer.trackRecordSummary : developer.trackRecordSummary || developer.trackRecordSummaryRu}</p>
               {verifiedReview(project.legal?.reviewedAt) && (
                 <p className="inline-flex items-center gap-1 text-xs text-confirmed">
                   <ShieldCheck className="h-3.5 w-3.5" />

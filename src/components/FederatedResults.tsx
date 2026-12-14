@@ -73,7 +73,7 @@ export default function FederatedResults({ browse, query, groups, totals, onOpen
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
                   <Icon className="w-3.5 h-3.5 text-brand" strokeWidth={1.75} />
                   {t(meta.ru, meta.en)}
-                  <span className="text-[#8A929A] font-mono tabular-nums">{totals[g]}</span>
+                  <span className="text-subtle font-mono tabular-nums">{totals[g]}</span>
                 </span>
                 <button
                   type="button"

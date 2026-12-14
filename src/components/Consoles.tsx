@@ -738,7 +738,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold shrink-0 tabular-nums ${
                               active
                                 ? 'bg-brand text-white'
-                                : 'bg-ink/[0.08] text-[#424950]'
+                                : 'bg-ink/[0.08] text-body'
                             }`}
                           >
                             {item.badge}
@@ -1223,7 +1223,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                   ? 'bg-emerald-500/15 text-confirmed'
                                   : prop.approvalStatus === 'pending'
                                     ? 'bg-amber-500/15 text-ochre'
-                                    : 'bg-rose-500/15 text-[#C53030]'
+                                    : 'bg-rose-500/15 text-danger'
                               }`}
                             >
                               {statusNames[prop.approvalStatus]??prop.approvalStatus}
@@ -1344,7 +1344,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 bk.status === 'active' || bk.status === 'completed'
                                   ? 'bg-emerald-500/15 text-confirmed'
                                   : bk.status === 'cancelled'
-                                    ? 'bg-rose-500/15 text-[#C53030]'
+                                    ? 'bg-rose-500/15 text-danger'
                                     : bk.status === 'pending'
                                       ? 'bg-amber-500/15 text-ochre'
                                       : 'bg-brand/15 text-brand'
@@ -1540,7 +1540,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 key={`${enq.id}_o_${i}`}
                                 className={`p-2 rounded-lg border ${
                                   m.senderRole === 'client'
-                                    ? 'bg-mist border-line text-[#424950]'
+                                    ? 'bg-mist border-line text-body'
                                     : 'bg-emerald-500/10 border-emerald-500/25 text-confirmed'
                                 }`}
                               >
@@ -1764,7 +1764,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 key={`${enq.id}_p_${i}`}
                                 className={`p-2 rounded-lg border ${
                                   m.senderRole === 'client'
-                                    ? 'bg-mist border-line text-[#424950]'
+                                    ? 'bg-mist border-line text-body'
                                     : 'bg-emerald-500/10 border-emerald-500/25 text-confirmed'
                                 }`}
                               >
@@ -2001,7 +2001,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <button
                               type="button"
                               onClick={() => onModerateListing('stays', s.id, 'rejected')}
-                              className="px-3 py-1.5 border border-rose-500/40 text-[#C53030] hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 border border-rose-500/40 text-danger hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
                             >
                               Reject
                             </button>
@@ -2033,7 +2033,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <button
                               type="button"
                               onClick={() => onModerateListing('investmentProperties', prop.id, 'rejected')}
-                              className="px-3 py-1.5 border border-rose-500/40 text-[#C53030] hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 border border-rose-500/40 text-danger hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
                             >
                               Reject
                             </button>
@@ -2063,7 +2063,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <button
                               type="button"
                               onClick={() => onModerateListing('charters', ch.id, 'rejected')}
-                              className="px-3 py-1.5 border border-rose-500/40 text-[#C53030] hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 border border-rose-500/40 text-danger hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
                             >
                               Reject
                             </button>
@@ -2100,7 +2100,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <button
                               type="button"
                               onClick={() => onModerateListing('properties', prop.id, 'rejected')}
-                              className="px-3 py-1.5 border border-rose-500/40 text-[#C53030] hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 border border-rose-500/40 text-danger hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
                             >
                               Reject
                             </button>
@@ -2192,7 +2192,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               {enumLabel(inq.status, t)}
                             </span>
                           </div>
-                          <div className="font-mono text-[#424950] tabular-nums">
+                          <div className="font-mono text-body tabular-nums">
                             {t('Бюджет', 'Budget')} {formatPrice(inq.customBudget)}
                           </div>
                           {purchaseNotes(inq.notes) && <p className="text-muted italic">{purchaseNotes(inq.notes)}</p>}
@@ -2270,7 +2270,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               <span className="text-muted">
                                 {item.email} · {item.nationality}
                               </span>
-                              <span className="text-[11px] font-mono text-[#424950] block mt-0.5">
+                              <span className="text-[11px] font-mono text-body block mt-0.5">
                                 Roles: {item.activeRoles.join(' / ')}
                               </span>
                             </div>
@@ -2447,7 +2447,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             </div>
 
                             {(enq.unitName || enq.checkInDate || enq.relatedBookingId) && (
-                              <div className="text-[11px] font-mono text-[#424950] bg-mist px-2.5 py-1.5 rounded border border-ink/[0.06]">
+                              <div className="text-[11px] font-mono text-body bg-mist px-2.5 py-1.5 rounded border border-ink/[0.06]">
                                 {enq.unitName ? `Unit: ${enq.unitName}` : ''}
                                 {enq.checkInDate
                                   ? `${enq.unitName ? ' · ' : ''}Dates: ${enq.checkInDate}${enq.checkOutDate ? ` → ${enq.checkOutDate}` : ''}`
@@ -2463,7 +2463,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                   key={`${enq.id}_ad_${idx}`}
                                   className={`p-2 rounded-lg border ${
                                     msg.senderRole === 'client'
-                                      ? 'bg-mist border-line text-[#424950]'
+                                      ? 'bg-mist border-line text-body'
                                       : 'bg-emerald-500/10 border-emerald-500/25 text-confirmed'
                                   }`}
                                 >
@@ -2780,7 +2780,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 </p>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs text-[#424950]">
+                  <table className="w-full text-left text-xs text-body">
                     <thead>
                       <tr className="border-b border-line text-muted">
                         <th className="py-3 pr-4 font-medium">{t('Счёт / чек', 'Invoice / Receipt')}</th>
@@ -2832,7 +2832,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                       ? 'text-brand'
                                       : inv.status === 'refunded'
                                         ? 'text-[#1D5FA8]'
-                                        : 'text-[#C53030]'
+                                        : 'text-danger'
                                 }`}
                               >
                                 {enumLabel(invoiceReportingStatus(inv), t)}
@@ -2930,7 +2930,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                         setBusyInvoiceId(null);
                                       }
                                     }}
-                                    className="px-2 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-[#C53030] text-[11px] font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
+                                    className="px-2 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-danger text-[11px] font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
                                   >
                                     {inv.status==='unpaid'?t('Отменить весь платёж','Cancel entire checkout'):t('Возврат','Refund')}
                                   </button>
@@ -2971,7 +2971,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-card text-ink flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4 text-[#C53030]" />
+                    <AlertTriangle className="w-4 h-4 text-danger" />
                     <span>{t('Экстренные обращения', 'Emergency SOS Queue')} ({emergencyRequests.length})</span>
                   </h3>
                   <p className="text-xs text-muted mt-0.5">
@@ -3014,7 +3014,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               sos.status === 'resolved'
                                 ? 'bg-emerald-500/15 text-confirmed'
                                 : sos.status === 'new'
-                                  ? 'bg-rose-500/15 text-[#C53030]'
+                                  ? 'bg-rose-500/15 text-danger'
                                   : 'bg-brand/15 text-brand'
                             }`}
                           >
@@ -3022,7 +3022,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           </span>
                         </div>
 
-                        <p className="text-[#424950] leading-relaxed">{sos.description}</p>
+                        <p className="text-body leading-relaxed">{sos.description}</p>
 
                         {sos.assignedStaffName && (
                           <p className="text-confirmed">

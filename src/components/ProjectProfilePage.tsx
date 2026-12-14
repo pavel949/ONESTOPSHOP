@@ -180,7 +180,7 @@ function getCategoryMeta(cat: DistanceCategory, lang: AppLang) {
     airport: { label: lang === 'ru' ? 'Аэропорт' : 'Airport', color: 'text-indigo-400', icon: Plane },
     school: { label: lang === 'ru' ? 'Международная школа' : 'International School', color: 'text-confirmed', icon: GraduationCap },
     shopping: { label: lang === 'ru' ? 'Торговые центры и супермаркеты' : 'Shopping & Groceries', color: 'text-ochre', icon: ShoppingBag },
-    hospital: { label: lang === 'ru' ? 'Клиники и больницы' : 'Hospital & Clinic', color: 'text-[#C53030]', icon: Stethoscope },
+    hospital: { label: lang === 'ru' ? 'Клиники и больницы' : 'Hospital & Clinic', color: 'text-danger', icon: Stethoscope },
     dining: { label: lang === 'ru' ? 'Рестораны и клубы' : 'Dining & Lifestyle', color: 'text-orange-400', icon: Utensils },
   };
   return map[cat];
@@ -929,7 +929,7 @@ export default function ProjectProfilePage({
               {project.title}
             </h1>
 
-            <div className="flex flex-wrap items-center gap-4 text-xs text-[#424950]">
+            <div className="flex flex-wrap items-center gap-4 text-xs text-body">
               {project.rating > 0 && (<span className="inline-flex items-center gap-1 font-semibold tabular-nums">
                 <Star className="w-4 h-4 fill-[#E5B84B] text-brand" />
                 {project.rating.toFixed(2)}
@@ -1134,7 +1134,7 @@ export default function ProjectProfilePage({
             <h2 className="text-panel text-ink">
               <span id="residence-info" className="scroll-mt-32"/>{t('О комплексе и проживании', 'About This Project & Living Standards')}
             </h2>
-            <p className="text-sm text-[#424950] leading-relaxed mt-2">
+            <p className="text-sm text-body leading-relaxed mt-2">
               {project.description}<LocalTranslation text={project.description}/>
             </p>
           </div>
@@ -1298,7 +1298,7 @@ export default function ProjectProfilePage({
                     {project.projectDetails.visitorAccessPolicy}
                   </p>
                 )}
-                <div className="text-[11px] text-[#424950] pt-1 font-mono">
+                <div className="text-[11px] text-body pt-1 font-mono">
                   {t('Заезд:', 'Check-in:')} {project.projectDetails.checkInWindow || t('уточните время', 'ask for times')} ·{' '}
                   {t('Выезд:', 'Out:')} {project.projectDetails.checkOutTime || t('уточните время', 'ask for times')}
                 </div>
@@ -1312,7 +1312,7 @@ export default function ProjectProfilePage({
                   {(project.projectDetails.guestAmenities || []).map((am) => (
                     <span
                       key={am}
-                      className="px-2 py-1 rounded-md bg-mist border border-line text-[11px] text-[#424950]"
+                      className="px-2 py-1 rounded-md bg-mist border border-line text-[11px] text-body"
                     >
                       {translateAmenity(am, lang)}
                     </span>
@@ -1348,7 +1348,7 @@ export default function ProjectProfilePage({
                   <h3 className="text-eyebrow text-brand">
                     {enumLabel(group.category, t)}
                   </h3>
-                  <ul className="space-y-2 text-xs text-[#424950]">
+                  <ul className="space-y-2 text-xs text-body">
                     {group.items.map((item) => (
                       <li key={item} className="flex items-start gap-2">
                         <CheckCircle className="w-3.5 h-3.5 text-confirmed shrink-0 mt-0.5" />
@@ -1659,7 +1659,7 @@ export default function ProjectProfilePage({
                           {unit.name}
                         </h3>
 
-                        <div className="flex flex-wrap items-center gap-3 text-xs text-[#424950] tabular-nums">
+                        <div className="flex flex-wrap items-center gap-3 text-xs text-body tabular-nums">
                           <span className="inline-flex items-center gap-1">
                             <BedDouble className="w-3.5 h-3.5 text-brand" />
                             {unit.bedrooms === 0
@@ -1681,7 +1681,7 @@ export default function ProjectProfilePage({
                         {(unit.bedConfiguration || unit.wifiMbps || unit.checkInMethod || (unit.unitAmenities && unit.unitAmenities.length > 0)) && (
                           <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[10px]">
                             {unit.bedConfiguration && (
-                              <span className="px-2 py-0.5 rounded bg-mist border border-line text-[#424950]">
+                              <span className="px-2 py-0.5 rounded bg-mist border border-line text-body">
                                 {unit.bedConfiguration}
                               </span>
                             )}
@@ -1931,7 +1931,7 @@ export default function ProjectProfilePage({
                       />
                     </div>
                     {submitError && (
-                      <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[#C53030]">
+                      <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-danger">
                         {submitError}
                       </div>
                     )}
@@ -2144,7 +2144,7 @@ export default function ProjectProfilePage({
                 <div className="bg-mist border border-ink/[0.06] rounded-xl p-3.5 space-y-2">
                   {effectiveBookingMode === 'rent_short' ? (
                     <>
-                      <div className="flex justify-between text-[#424950] font-mono tabular-nums">
+                      <div className="flex justify-between text-body font-mono tabular-nums">
                         <span>
                           {formatPrice(bookingCalculation.perUnitUsd)} × {durationNights}{' '}
                           {t('ноч.', 'nights')}
@@ -2166,7 +2166,7 @@ export default function ProjectProfilePage({
                         </div>
                       )}
                       {bookingCalculation.extraGuestFeeTotal > 0 && (
-                        <div className="flex justify-between text-[#424950] font-mono tabular-nums">
+                        <div className="flex justify-between text-body font-mono tabular-nums">
                           <span>{t('Дополнительные гости', 'Extra guests fee')}</span>
                           <span>+{formatPrice(bookingCalculation.extraGuestFeeTotal)}</span>
                         </div>
@@ -2185,7 +2185,7 @@ export default function ProjectProfilePage({
                       )}
                     </>
                   ) : effectiveBookingMode === 'rent_long' ? (
-                    <div className="flex justify-between text-[#424950] font-mono tabular-nums">
+                    <div className="flex justify-between text-body font-mono tabular-nums">
                       <span>
                         {formatPrice(bookingCalculation.perUnitUsd)} × {durationMonths}{' '}
                         {t('мес.', 'mo')}
@@ -2193,7 +2193,7 @@ export default function ProjectProfilePage({
                       <span>{currency==='THB'&&bookingCalculation.totalThb!=null?formatThb(bookingCalculation.totalThb):formatPrice(bookingCalculation.totalUsd,undefined,{exact:true})}</span>
                     </div>
                   ) : (
-                    <div className="flex justify-between text-[#424950] font-mono tabular-nums">
+                    <div className="flex justify-between text-body font-mono tabular-nums">
                       <span>{t('Стоимость объекта', 'Acquisition Price')}</span>
                       <span>{currency==='THB'&&bookingCalculation.totalThb!=null?formatThb(bookingCalculation.totalThb):formatPrice(bookingCalculation.totalUsd,undefined,{exact:true})}</span>
                     </div>
@@ -2218,8 +2218,8 @@ export default function ProjectProfilePage({
                   </p>
                 )}
                 {effectiveBookingMode === 'rent_short' && bookingCalculation.unavailableDates.length > 0 && (
-                  <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/35 text-[#C53030] flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4 shrink-0 text-[#C53030]" />
+                  <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/35 text-danger flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 shrink-0 text-danger" />
                     <span>
                       {t(
                         `Даты заняты: ${bookingCalculation.unavailableDates.slice(0, 3).join(', ')}. Выберите свободный период.`,
@@ -2232,7 +2232,7 @@ export default function ProjectProfilePage({
                 {rentalWarning&&<p role="status" className="text-sm text-rose-800">{rentalWarning}</p>}
                 {/* Arrival Add-on & Notes */}
                 <div className="space-y-2.5">
-                  <label className="flex items-center gap-2 text-[#424950] cursor-pointer">
+                  <label className="flex items-center gap-2 text-body cursor-pointer">
                     <input
                       type="checkbox"
                       checked={includeTransfer}
@@ -2278,7 +2278,7 @@ export default function ProjectProfilePage({
                 )}
 
                 {submitError && (
-                  <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[#C53030] flex items-center gap-2">
+                  <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-danger flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 shrink-0" />
                     <span>{submitError}</span>
                   </div>

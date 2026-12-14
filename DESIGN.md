@@ -9,29 +9,29 @@
 
 ---
 
-## 2. Color System (Dual-Mode Architecture)
+## 2. Color System
 
-### A. Public Storefront & Guest Hub (Warm Editorial Light Mode)
-- **Primary Canvas (`--bg-canvas`):** `#FAF8F4` (Warm Alabaster / Limestone)
-- **Elevated Surface / Cards (`--bg-surface`):** `#FFFFFF` (Pure Crisp White)
-- **Subtle Surface / Inputs & Strips (`--bg-subtle`):** `#F2EFE9` (Warm Sand Tint)
-- **Primary Ink (`--text-primary`):** `#14171A` (Deep Coastal Charcoal — high legibility)
-- **Secondary Ink (`--text-secondary`):** `#5E666E` (Muted Slate)
-- **Muted / Captions (`--text-muted`):** `#8A929A`
-- **Primary Trust Accent (`--accent-primary`):** `#0F4C4C` (Deep Andaman Teal — primary CTAs, verified badges, active map pins)
-- **Primary Accent Hover:** `#0B3A3A`
-- **Luxury Highlight (`--accent-gold`):** `#C89B3C` (Brushed Champagne Gold — VIP tags, featured spotlights, ratings stars, promo accents)
-- **Escrow / Instant Book Success (`--status-success`):** `#157F56` (Emerald Leaf, soft tint `#ECF7F2`)
-- **Partner Request / SLA Notice (`--status-amber`):** `#B7791F` (Warm Ochre, soft tint `#FDF6E9`)
-- **24/7 SOS / Alert (`--status-danger`):** `#C53030` (Refined Terracotta Red, soft tint `#FDECEC`)
-- **Hairline Borders (`--border-subtle`):** `rgba(20, 23, 26, 0.08)`
-- **Focus Ring:** `2px solid #0F4C4C` with `2px` offset
+Source of truth: the `@theme` block in `src/index.css`. Use token classes (`bg-brand`, `text-ink`, `border-line`),
+never hex literals or arbitrary `bg-[#...]` values. A new colour is added to `@theme` first, then used.
 
-### B. Operations, Partner CRM & Admin OS (Clean Neutral SaaS)
-- **App Canvas:** `#F5F6F8`
-- **Sidebar:** `#111418` (Deep Slate Navigation Rail with `#FFFFFF` active text and `#E5B84B` accent dot)
-- **Cards & Tables:** `#FFFFFF` with `1px solid rgba(17, 20, 24, 0.08)`
-- **Data Highlights:** Tabular monospace metrics, muted semantic status tags (no neon glows)
+| Token | Value | Use |
+| --- | --- | --- |
+| `ink` | `#172321` | Primary text |
+| `muted` | `#596966` | Secondary text, captions |
+| `body` | `#424950` | Long-form body text on light surfaces |
+| `subtle` | `#8A929A` | Tertiary text, placeholders |
+| `mist` | `#F7F8F6` | Page canvas |
+| `wash` | `#EFF2EE` | Subtle surfaces, input and strip backgrounds |
+| `line` | `#E2E8E5` | Hairline borders |
+| `brand` / `brand-hover` | `#075E59` / `#064D49` | Primary actions, verified badges, focus |
+| `teal-50` / `teal-900` | `#EAF5F2` / `#075E59` | Brand tints |
+| `confirmed` | `#16734A` | Success, confirmed booking |
+| `ochre` | `#946000` | Notices, partner request, SLA |
+| `danger` | `#C53030` | Errors, SOS, destructive actions |
+| `gold` | `#C89B3C` | Featured and VIP accents |
+
+Focus ring: 2px solid `brand` with 2px offset. Operations and admin screens use the same tokens on white cards.
+Soft status tints (`#FDECEC`, `#ECF7F2`, `#FDF6E9`) are still literals in a few components and are the next tokens to add.
 
 ---
 

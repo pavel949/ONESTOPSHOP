@@ -22,11 +22,11 @@ export function UnitBoard({units,buildings,selected,choose}:Props){
     groups.get(key)!.push(unit);
   }
   return <section aria-label={t('Наличие по этажам','Floor availability')}
-    className="bg-[#F7F8F6] p-3 sm:p-4 rounded-2xl space-y-3 max-h-[420px] overflow-auto">
+    className="bg-mist p-3 sm:p-4 rounded-2xl space-y-3 max-h-[420px] overflow-auto">
     <h3 className="font-semibold">{t('Наличие по этажам','Floor availability')}</h3>
     {[...groups].sort(([a],[b])=>a.localeCompare(b,'ru',{numeric:true})).map(([label,rows])=>
       <div key={label} className="space-y-2">
-        <h4 className="text-sm text-[#596966] font-semibold">{label}</h4>
+        <h4 className="text-sm text-muted font-semibold">{label}</h4>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(132px,100%),1fr))] gap-2">
           {rows.map(u=>{
             const available=u.availabilityStatus==='available' && u.availableCount>0;
@@ -34,7 +34,7 @@ export function UnitBoard({units,buildings,selected,choose}:Props){
               u.availabilityStatus==='reserved'?t('Забронировано','Reserved'):t('Уточняется','Check availability');
             return <button type="button" key={u.id} disabled={!available} aria-pressed={u.id===selected}
               onClick={()=>choose(u.id)}
-              className="min-h-14 text-left rounded-xl p-2 border border-[#8ab9b3] bg-white text-[#075E59] aria-pressed:bg-[#075E59] aria-pressed:text-white disabled:text-stone-600 disabled:border-stone-200 disabled:bg-stone-100">
+              className="min-h-14 text-left rounded-xl p-2 border border-[#8ab9b3] bg-white text-brand aria-pressed:bg-brand aria-pressed:text-white disabled:text-stone-600 disabled:border-stone-200 disabled:bg-stone-100">
               <strong className="block text-sm break-words">{u.unitCode||u.name}</strong>
               <span className="text-xs">{status}{u.areaSqm>0?' · '+u.areaSqm+t(' м²',' m²'):''}</span>
             </button>

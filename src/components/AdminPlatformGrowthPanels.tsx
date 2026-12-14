@@ -319,7 +319,7 @@ export default function AdminPlatformGrowthPanels({
                               ? 'text-confirmed'
                               : acc.status === 'pending'
                                 ? 'text-ochre'
-                                : 'text-[#C53030]'
+                                : 'text-danger'
                           }`}
                         >
                           {enumLabel(acc.status, t)}
@@ -343,7 +343,7 @@ export default function AdminPlatformGrowthPanels({
                     </a>}
                   </div>
 
-                  <p className="text-xs text-[#424950] bg-white border border-ink/[0.06] rounded-lg p-3 leading-relaxed">
+                  <p className="text-xs text-body bg-white border border-ink/[0.06] rounded-lg p-3 leading-relaxed">
                     {acc.portfolioSummary}
                   </p>
 
@@ -457,7 +457,7 @@ export default function AdminPlatformGrowthPanels({
                           type="button"
                           disabled={isBusy}
                           onClick={() => handleSavePartnerDecision(acc, 'rejected')}
-                          className="px-3 py-2 border border-rose-500/30 text-[#C53030] hover:bg-rose-500/10 rounded-md cursor-pointer"
+                          className="px-3 py-2 border border-rose-500/30 text-danger hover:bg-rose-500/10 rounded-md cursor-pointer"
                         >
                           {t('Отклонить', 'Reject')}
                         </button>
@@ -693,7 +693,7 @@ export default function AdminPlatformGrowthPanels({
                 <button
                   type="button"
                   onClick={() => onDeletePromotion(promo.id)}
-                  className="p-1.5 rounded-md border border-ink/[0.1] text-muted hover:text-[#C53030] cursor-pointer"
+                  className="p-1.5 rounded-md border border-ink/[0.1] text-muted hover:text-danger cursor-pointer"
                   aria-label={t('Удалить акцию', 'Delete promotion')}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -845,7 +845,7 @@ export default function AdminPlatformGrowthPanels({
                       <span>{b.stayTitle}</span>
                       <span className="font-mono text-brand">{formatPrice(b.totalAmount)}</span>
                       {isSlaEscalated && (
-                        <span className="text-[11px] font-semibold text-[#C53030]">
+                        <span className="text-[11px] font-semibold text-danger">
                           · {t(`Срок ответа истёк. Прошло ${ageHours} ч при сроке ${slaHours} ч`, `SLA Escalation (${ageHours}h > ${slaHours}h)`)}
                         </span>
                       )}
@@ -879,7 +879,7 @@ export default function AdminPlatformGrowthPanels({
                         type="button"
                         disabled={busyId !== null}
                         onClick={() => reviewDates(b.id, 'unavailable')}
-                        className="px-3 py-1.5 border border-rose-500/30 text-[#C53030] hover:bg-rose-500/10 rounded-md cursor-pointer whitespace-nowrap"
+                        className="px-3 py-1.5 border border-rose-500/30 text-danger hover:bg-rose-500/10 rounded-md cursor-pointer whitespace-nowrap"
                       >
                         {t('Даты недоступны', 'Dates unavailable')}
                       </button>
@@ -934,7 +934,7 @@ export default function AdminPlatformGrowthPanels({
                         <div className="font-medium text-ink">{inv.clientName}</div>
                         <div className="text-[11px] font-mono text-muted">{inv[monthBasis]} · {inv.referenceId}</div>
                       </td>
-                      <td className="py-2.5 px-4 font-mono text-[#424950]">
+                      <td className="py-2.5 px-4 font-mono text-body">
                         {(inv.verticalKey || inv.billingType).replace(/_/g, ' ')}
                       </td>
                       <td className="py-2.5 px-4 text-muted">

@@ -435,8 +435,8 @@ function GooglePlacesSearchInputInner({
               enableGps || enableMiniMap ? 'pr-20' : 'pr-8'
             } py-2 rounded-xl border text-xs outline-none transition-colors ${
               isDark
-                ? 'bg-mist border-line focus:border-brand text-ink placeholder-[#8A929A]'
-                : 'bg-mist border-line focus:border-brand text-ink placeholder-[#8A929A]'
+                ? 'bg-mist border-line focus:border-brand text-ink placeholder-subtle'
+                : 'bg-mist border-line focus:border-brand text-ink placeholder-subtle'
             }`
           }
         />
@@ -452,7 +452,7 @@ function GooglePlacesSearchInputInner({
               }}
               aria-label={t('Очистить', 'Clear')}
               className={`p-1 rounded cursor-pointer ${
-                isDark ? 'text-muted hover:text-white' : 'text-[#8A929A] hover:text-ink'
+                isDark ? 'text-muted hover:text-white' : 'text-subtle hover:text-ink'
               }`}
             >
               <X className="w-3.5 h-3.5" />
