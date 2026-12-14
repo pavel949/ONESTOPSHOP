@@ -66,7 +66,7 @@ export function LayantaraHero({ gallery }: { gallery: () => void }) {
             )}
           </p>
           <div className="flex gap-2 flex-wrap">
-            <button
+            <button type="button"
               className="rounded-xl min-h-12 bg-white text-teal-950 font-semibold px-5"
               onClick={() => jump("villa-dates")}
             >
@@ -88,7 +88,7 @@ export function LayantaraHero({ gallery }: { gallery: () => void }) {
             >
               ▷ {t("Смотреть фильм", "Watch the film")}
             </button>
-            <button
+            <button type="button"
               className="rounded-xl min-h-12 border border-white/70 px-4"
               onClick={gallery}
             >

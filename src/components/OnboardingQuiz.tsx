@@ -268,7 +268,7 @@ export default function OnboardingQuiz({
       {/* BODY */}
       <div className="p-6 md:p-8 min-h-[380px] flex flex-col justify-between">
         {formError && (
-          <div className="mb-4 p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[#C53030] text-xs flex items-center gap-2">
+          <div className="mb-4 p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-danger text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{formError}</span>
           </div>

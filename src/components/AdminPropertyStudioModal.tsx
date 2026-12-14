@@ -1645,7 +1645,7 @@ export default function AdminPropertyStudioModal({
             </div>
 
             {formError && (
-              <div role="alert" ref={node => { if (node) node.scrollIntoView({block: "nearest"}); }} className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/35 text-[#C53030] font-medium">
+              <div role="alert" ref={node => { if (node) node.scrollIntoView({block: "nearest"}); }} className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/35 text-danger font-medium">
                 {formError}
               </div>
             )}
@@ -2125,7 +2125,7 @@ export default function AdminPropertyStudioModal({
                                     prev.length > 1 ? prev.filter((_, idx) => idx !== sIdx) : prev
                                   )
                                 }
-                                className="col-span-1 text-muted hover:text-[#C53030] flex justify-center cursor-pointer"
+                                className="col-span-1 text-muted hover:text-danger flex justify-center cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -2538,7 +2538,7 @@ export default function AdminPropertyStudioModal({
                           <button
                             type="button"
                             onClick={() => setDistances((prev) => prev.filter((_, i) => i !== dIdx))}
-                            className="col-span-1 text-[#C53030] hover:text-[#C53030] flex justify-center cursor-pointer"
+                            className="col-span-1 text-danger hover:text-danger flex justify-center cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -2603,7 +2603,7 @@ export default function AdminPropertyStudioModal({
                       <button
                         type="button"
                         onClick={() => copySpecsToAllUnits(expandedUnitIdx)}
-                        className="px-3 py-1.5 rounded-lg bg-wash hover:bg-[#E9E4DA] text-[#424950] text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg bg-wash hover:bg-[#E9E4DA] text-body text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <Sparkles className="w-3.5 h-3.5 text-brand" />
                         <span>{t('Скопировать удобства во все варианты', 'Copy Specs to All Units')}</span>
@@ -2669,7 +2669,7 @@ export default function AdminPropertyStudioModal({
                                 type="button"
                                 onClick={() => removeUnitRow(idx)}
                                 title={t('Удалить вариант', 'Remove unit')}
-                                className="p-1.5 rounded bg-white hover:bg-rose-500/20 text-[#C53030] cursor-pointer"
+                                className="p-1.5 rounded bg-white hover:bg-rose-500/20 text-danger cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -3092,7 +3092,7 @@ export default function AdminPropertyStudioModal({
                                           photos: (unit.photos || []).filter((_, i) => i !== pIdx),
                                         })
                                       }
-                                      className="absolute top-0.5 right-0.5 p-0.5 rounded bg-black/75 text-[#C53030] cursor-pointer"
+                                      className="absolute top-0.5 right-0.5 p-0.5 rounded bg-black/75 text-danger cursor-pointer"
                                     >
                                       <X className="w-2.5 h-2.5" />
                                     </button>
@@ -3688,7 +3688,7 @@ export default function AdminPropertyStudioModal({
                             <button
                               type="button"
                               onClick={() => setGalleryImages((prev) => prev.filter((_, i) => i !== idx))}
-                              className="p-1 rounded bg-black/75 text-[#C53030] hover:bg-black cursor-pointer"
+                              className="p-1 rounded bg-black/75 text-danger hover:bg-black cursor-pointer"
                             >
                               <Trash2 className="w-3 h-3" />
                             </button>
@@ -3858,7 +3858,7 @@ export default function AdminPropertyStudioModal({
                           <button
                             type="button"
                             onClick={() => setVideoTours((prev) => prev.filter((item) => item.id !== v.id))}
-                            className="text-[#C53030] hover:text-[#C53030] cursor-pointer shrink-0"
+                            className="text-danger hover:text-danger cursor-pointer shrink-0"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>

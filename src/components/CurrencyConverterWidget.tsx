@@ -304,7 +304,7 @@ export const InstantPriceConverter: React.FC<InstantPriceConverterProps> = ({
                         ? 'bg-brand/15 text-ink border-brand/40'
                         : 'bg-brand/[0.08] text-ink border-brand/30'
                       : isDark
-                        ? 'text-[#424950] hover:bg-ink/[0.05] border-transparent'
+                        ? 'text-body hover:bg-ink/[0.05] border-transparent'
                         : 'text-ink hover:bg-mist border-transparent'
                   }`}
                 >

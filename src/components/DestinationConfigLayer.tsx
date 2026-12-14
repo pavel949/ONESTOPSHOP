@@ -456,7 +456,7 @@ export default function DestinationConfigLayer({
                   className={`p-3.5 rounded-lg border text-xs flex items-center gap-2 ${
                     saveStatus.type === 'success'
                       ? 'bg-emerald-500/10 border-emerald-500/30 text-confirmed'
-                      : 'bg-rose-500/10 border-rose-500/30 text-[#C53030]'
+                      : 'bg-rose-500/10 border-rose-500/30 text-danger'
                   }`}
                 >
                   {saveStatus.type === 'success' ? (
@@ -535,7 +535,7 @@ export default function DestinationConfigLayer({
                         <button
                           type="button"
                           onClick={() => setVisas(visas.filter((_, i) => i !== idx))}
-                          className="text-muted hover:text-[#C53030] transition-colors cursor-pointer"
+                          className="text-muted hover:text-danger transition-colors cursor-pointer"
                           aria-label={`Remove ${rule.label}`}
                         >
                           <Trash2 className="w-4 h-4" />
@@ -744,7 +744,7 @@ export default function DestinationConfigLayer({
                           <button
                             type="button"
                             onClick={() => setNeighborhoods(neighborhoods.filter((item) => item.name !== n.name))}
-                            className="text-muted hover:text-[#C53030] cursor-pointer"
+                            className="text-muted hover:text-danger cursor-pointer"
                             aria-label={`Remove ${n.name}`}
                           >
                             ×
@@ -788,7 +788,7 @@ export default function DestinationConfigLayer({
                           <button
                             type="button"
                             onClick={() => setPointsOfInterest(pointsOfInterest.filter((p) => p !== poi))}
-                            className="text-muted hover:text-[#C53030] cursor-pointer"
+                            className="text-muted hover:text-danger cursor-pointer"
                             aria-label={`Remove ${poi}`}
                           >
                             ×
@@ -881,7 +881,7 @@ export default function DestinationConfigLayer({
                     <button
                       type="button"
                       onClick={() => setPaymentMethods(paymentMethods.filter((p) => p.id !== method.id))}
-                      className="text-muted hover:text-[#C53030] cursor-pointer"
+                      className="text-muted hover:text-danger cursor-pointer"
                       aria-label={`Remove ${method.name}`}
                     >
                       ×
@@ -928,7 +928,7 @@ export default function DestinationConfigLayer({
                     <button
                       type="button"
                       onClick={() => setLanguages(languages.filter((l) => l !== lang))}
-                      className="text-muted hover:text-[#C53030] cursor-pointer"
+                      className="text-muted hover:text-danger cursor-pointer"
                       aria-label={`Remove ${lang}`}
                     >
                       ×

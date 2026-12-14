@@ -131,7 +131,7 @@ function Workspace({ actor,initialUid }: { initialUid:string;actor: string; key?
     >
       <div className="flex flex-wrap gap-3 items-center justify-between">
         <h2 className="text-xl font-semibold">Клиенты и история</h2>
-        <button className={field} onClick={() => reload((n) => n + 1)}>
+        <button type="button" className={field} onClick={() => reload((n) => n + 1)}>
           Обновить данные
         </button>
       </div>
@@ -166,7 +166,7 @@ function Workspace({ actor,initialUid }: { initialUid:string;actor: string; key?
         </div>
         {uid ? (
           <div className="min-w-0">
-            <button className="underline min-h-11" onClick={() => open('')}>
+            <button type="button" className="underline min-h-11" onClick={() => open('')}>
               ← К списку клиентов
             </button>
             <Customer key={uid + ':' + refresh} uid={uid} />
@@ -244,7 +244,7 @@ function Directory({
         поиска контактов выберите обращения или воронку.
       </p>
       {validId(text.trim()) && (
-        <button className={field} onClick={() => open(text.trim())}>
+        <button type="button" className={field} onClick={() => open(text.trim())}>
           Открыть по точному ID клиента
         </button>
       )}
@@ -254,7 +254,7 @@ function Directory({
       )}
       <div className="max-h-[65dvh] overflow-auto space-y-2">
         {found.map((r) => (
-          <button
+          <button type="button"
             key={r.id}
             disabled={!validId(clientKey(r))}
             aria-pressed={uid === clientKey(r)}
@@ -271,7 +271,7 @@ function Directory({
         ))}
       </div>
       {(cursor || error) && (
-        <button className={field} onClick={load} disabled={busy}>
+        <button type="button" className={field} onClick={load} disabled={busy}>
           {error ? 'Повторить' : 'Загрузить ещё'}
         </button>
       )}
@@ -392,7 +392,7 @@ function Customer({ uid }: { uid: string; key?: string }) {
           (g) => (!filter || filter === g.source) && (g.error || g.cursor),
         )
         .map((g) => (
-          <button
+          <button type="button"
             key={g.source}
             className={field}
             disabled={busy}
@@ -566,7 +566,7 @@ function EventCard({
                 disabled={busy}
                 onChange={(e) => edit(e.target.value)}
               />
-              <button
+              <button type="button"
                 className={action}
                 disabled={!text.trim() || busy}
                 onClick={submit}
@@ -592,7 +592,7 @@ function EventCard({
               </option>
             ))}
           </select>
-          <button
+          <button type="button"
             className={action}
             disabled={busy || next === current}
             onClick={submit}

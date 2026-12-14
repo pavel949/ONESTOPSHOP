@@ -2236,7 +2236,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     <CatalogState.Provider value={dbLoading || retryingCatalog ? 'loading' : catalogError && !(preview && catalogVerticals.length) ? 'error' : 'ready'}>
     <MotionConfig reducedMotion="user">
       <DatePicker/>
-      <div className="min-h-screen bg-white text-[#172321] font-sans flex flex-col overflow-x-clip">
+      <div className="min-h-screen bg-white text-ink font-sans flex flex-col overflow-x-clip">
         {/* SINGLE UNIFIED STICKY HEADER (3-Zone Contract with Structured Submenus) */}
         <header className="site-header sticky top-0 z-40 bg-white border-b border-line">
           <div className="max-w-[1360px] mx-auto px-4 sm:px-8 h-14 sm:h-[72px] flex items-center justify-between gap-1 sm:gap-6">
@@ -2249,7 +2249,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 setOpenNavMenu(null);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="font-display font-extrabold text-sm min-[380px]:text-base sm:text-xl tracking-tight text-[#075E59] hover:text-[#064D49] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="font-display font-extrabold text-sm min-[380px]:text-base sm:text-xl tracking-tight text-brand hover:text-brand-hover transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               OneStopShop
             </button>
@@ -2572,7 +2572,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             : 'text-ink hover:bg-mist'
                         }`}
                       >
-                        <Briefcase className="w-4 h-4 text-[#C89B3C]" strokeWidth={1.6} />
+                        <Briefcase className="w-4 h-4 text-gold" strokeWidth={1.6} />
                         <span>{t('Стать партнёром', 'Become a Partner')}</span>
                       </button>
 
@@ -2584,7 +2584,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         }}
                         className="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left font-medium text-ink hover:bg-mist transition-colors cursor-pointer"
                       >
-                        <Sparkles className="w-4 h-4 text-[#C89B3C]" strokeWidth={1.6} />
+                        <Sparkles className="w-4 h-4 text-gold" strokeWidth={1.6} />
                         <span>{t('Составить план переезда', 'Plan Your Move Quiz')}</span>
                       </button>
 
@@ -2598,7 +2598,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           setAccountMenuOpen(false);
                           setShowSosModal(true);
                         }}
-                        className="w-full px-3 py-2 rounded-xl flex items-center justify-between text-left font-semibold text-[#C53030] bg-[#FDECEC]/70 hover:bg-[#FDECEC] transition-colors cursor-pointer mt-1"
+                        className="w-full px-3 py-2 rounded-xl flex items-center justify-between text-left font-semibold text-danger bg-[#FDECEC]/70 hover:bg-[#FDECEC] transition-colors cursor-pointer mt-1"
                       >
                         <span className="inline-flex items-center gap-2">
                           <AlertTriangle className="w-4 h-4" strokeWidth={1.75} />
@@ -2699,7 +2699,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
         {/* ADMIN INITIALIZATION / AUTH ALERT BANNERS */}
         {authError && (
-          <div role="alert" className="fixed bottom-3 left-0 right-0 z-[100] gap-2 rounded-xl shadow-lg bg-[#FDECEC] border-b border-[#C53030]/25 px-6 py-2.5 text-xs text-[#9B2C2C] flex items-center justify-between max-w-7xl mx-auto w-full">
+          <div role="alert" className="fixed bottom-3 left-0 right-0 z-[100] gap-2 rounded-xl shadow-lg bg-[#FDECEC] border-b border-danger/25 px-6 py-2.5 text-xs text-[#9B2C2C] flex items-center justify-between max-w-7xl mx-auto w-full">
             <span>
               {authError}{' '}
               <button type="button" className="min-h-11 underline font-semibold mr-2" onClick={handleSignIn}>{t('Повторить вход', 'Retry sign-in')}</button>
@@ -2723,7 +2723,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
         )}
 
         {preview && isAdmin && (!catalogSeeded || fleetNeedsSync) && (
-          <div className="bg-[#FDF6E9] border-b border-[#C89B3C]/30 px-6 py-3">
+          <div className="bg-[#FDF6E9] border-b border-gold/30 px-6 py-3">
             <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-2.5 text-ink">
                 <ShieldCheck className="w-4 h-4 text-ochre shrink-0" strokeWidth={1.75} />
@@ -2763,7 +2763,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 type="button"
                 disabled={purgingDemo}
                 onClick={handlePurgeDemo}
-                className="px-4 py-1.5 bg-white border border-[#C53030]/40 text-[#9B2C2C] hover:bg-[#FDECEC] font-semibold rounded-lg shrink-0 cursor-pointer transition-colors disabled:opacity-50"
+                className="px-4 py-1.5 bg-white border border-danger/40 text-[#9B2C2C] hover:bg-[#FDECEC] font-semibold rounded-lg shrink-0 cursor-pointer transition-colors disabled:opacity-50"
               >
                 {purgingDemo ? t('Удаляю…', 'Removing…') : t('Удалить демо-каталог', 'Remove demo catalog')}
               </button>
@@ -2821,7 +2821,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             </Suspense>}
           {(activeTab==='services'||activeTab==='experiences')&&demo&&<a className="block w-fit mb-3 text-sm text-teal-900 underline py-2" href={'?tab='+activeTab+'&lang='+locale+(demo?'':'&demo=1')}>{t('Вернуться к предложениям поставщиков','Return to supplier offers')}</a>}
            {['stays','services','experiences','investments','situations','transport','mobility','home'].includes(activeTab)&&(
-            <aside aria-label={t('Связь с командой','Contact the team')} className="flex flex-wrap items-center justify-between sm:justify-end gap-x-1 sm:gap-x-4 text-xs sm:text-sm text-[#075E59] mb-1">
+            <aside aria-label={t('Связь с командой','Contact the team')} className="flex flex-wrap items-center justify-between sm:justify-end gap-x-1 sm:gap-x-4 text-xs sm:text-sm text-brand mb-1">
               {(activeHub||activeTab==='situations')&&!demo&&<details key={activeTab} className="relative mr-auto">
                 <summary className="cursor-pointer min-h-11 content-center font-semibold">{t('Разделы','Categories')}</summary>
                 <div className="absolute z-30 top-full left-0 bg-white p-2 shadow-xl rounded-2xl border border-line w-64 max-h-[55vh] overflow-y-auto"
@@ -3479,7 +3479,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
         {activeTab==='home' && !reading && !bundleDrawerOpen && !bundleStarted && (
           <div className="sm:hidden">
             <nav aria-label={t('Быстрая навигация','Quick navigation')}
-              className="fixed inset-x-0 bottom-0 z-30 flex justify-around bg-white border-t border-[#E2E8E5] pb-[env(safe-area-inset-bottom)] text-[#596966]">
+              className="fixed inset-x-0 bottom-0 z-30 flex justify-around bg-white border-t border-line pb-[env(safe-area-inset-bottom)] text-muted">
               {([
                 [House,t('Главная','Home'),'home'],
                 [Search,t('Поиск','Search'),'search'],
@@ -3488,7 +3488,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 [UserRound,t('Профиль','Profile'),'documents'],
               ] as const).map(([Icon,label,target])=>(
                 <button key={target} type="button" aria-current={target==='home'?'page':undefined}
-                  className="min-h-16 flex-1 flex flex-col items-center justify-center gap-1 text-[10px] font-semibold aria-[current=page]:text-[#075E59]"
+                  className="min-h-16 flex-1 flex flex-col items-center justify-center gap-1 text-[10px] font-semibold aria-[current=page]:text-brand"
                   onClick={()=>{
                     if(target==='search'){
                       const field=document.getElementById('hero-search-query');
@@ -3658,7 +3658,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 <button
                   type="button"
                   onClick={() => setShowSosModal(true)}
-                  className="px-3.5 py-2 rounded-xl bg-[#FFF5F5] border border-[#C53030]/30 hover:bg-[#C53030] text-[#C53030] hover:text-white font-semibold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl bg-[#FFF5F5] border border-danger/30 hover:bg-danger text-danger hover:text-white font-semibold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <AlertTriangle className="w-3.5 h-3.5" />
                   <span>{t('SOS', 'Emergency SOS')}</span>
@@ -3670,7 +3670,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     type="button"
                     disabled={seedingCatalog}
                     onClick={handleSeedCatalog}
-                    className="px-3 py-2 rounded-xl border border-[#C89B3C]/50 text-[#9A6B17] hover:bg-[#FDF6E9] transition-colors text-xs font-semibold cursor-pointer"
+                    className="px-3 py-2 rounded-xl border border-gold/50 text-[#9A6B17] hover:bg-[#FDF6E9] transition-colors text-xs font-semibold cursor-pointer"
                   >
                     {seedingCatalog
                       ? t('Обновляем…', 'Syncing...')

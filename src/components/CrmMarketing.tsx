@@ -104,7 +104,7 @@ export default function CrmMarketing({
   if (!form)
     return (
       <div className="space-y-3">
-        <button
+        <button type="button"
           className={primary}
           onClick={() =>
             edit(doc(collection(db, 'crmCampaigns')).id.toLowerCase(), {
@@ -120,7 +120,7 @@ export default function CrmMarketing({
           обращением в регионе.
         </p>
         {Object.entries<Campaign>(items).map(([key, c]) => (
-          <button
+          <button type="button"
             key={key}
             className={field + ' text-left'}
             onClick={() => edit(key, c)}
@@ -230,7 +230,7 @@ export default function CrmMarketing({
     location.origin + c.path + '?utm_source=social&utm_campaign=' + id;
   return (
     <section className="space-y-4 max-w-3xl">
-      <button disabled={busy} className={btn} onClick={() => edit('', null)}>
+      <button type="button" disabled={busy} className={btn} onClick={() => edit('', null)}>
         ← Все кампании
       </button>
       <h3 className="text-xl font-semibold">
@@ -312,10 +312,10 @@ export default function CrmMarketing({
           }
           className="flex gap-2 flex-wrap"
         >
-          <button className={btn} onClick={() => save('draft')}>
+          <button type="button" className={btn} onClick={() => save('draft')}>
             Сохранить черновик
           </button>
-          <button className={primary} onClick={() => save('active')}>
+          <button type="button" className={primary} onClick={() => save('active')}>
             Утвердить без отправки
           </button>
         </fieldset>
@@ -333,14 +333,14 @@ export default function CrmMarketing({
                 />
               </label>
               {recipients.length>1000&&<p role="alert">Выберите сегмент до 1 000 подписчиков за один запуск.</p>}
-              <button
+              <button type="button"
                 className={primary}
                 disabled={busy || !recipients.length || recipients.length>1000}
                 onClick={deliver}
               >
                 Разместить у подписчиков
               </button>{' '}
-              <button
+              <button type="button"
                 className={btn}
                 disabled={busy}
                 onClick={() => save('closed')}
@@ -359,7 +359,7 @@ export default function CrmMarketing({
             {sales.filter((x) => x.stage === 'won').length}
           </p>
           {related.map((r) => (
-            <button key={r.id} className={field} onClick={() => open(r.id)}>
+            <button type="button" key={r.id} className={field} onClick={() => open(r.id)}>
               {r.clientName} · {r.subjectTitle}
             </button>
           ))}

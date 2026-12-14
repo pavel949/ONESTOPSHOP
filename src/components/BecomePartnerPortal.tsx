@@ -347,7 +347,7 @@ export default function BecomePartnerPortal({
 
       {/* Existing Partner Applications Status (if any) */}
       {myPartnerAccounts.length > 0 && (
-        <div className="bg-white border border-[#C89B3C]/35 rounded-2xl p-5 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
+        <div className="bg-white border border-gold/35 rounded-2xl p-5 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-panel text-ink">
@@ -375,7 +375,7 @@ export default function BecomePartnerPortal({
                       acc.status === 'approved'
                         ? 'text-confirmed'
                         : acc.status === 'rejected' || acc.status === 'suspended'
-                          ? 'text-[#C53030]'
+                          ? 'text-danger'
                           : 'text-ochre'
                     }`}
                   >
@@ -412,7 +412,7 @@ export default function BecomePartnerPortal({
               </button>
             )}
                 {acc.adminNotes && (
-                  <p className="text-[11px] text-[#424950] pt-1">
+                  <p className="text-[11px] text-body pt-1">
                     {t('Комментарий администратора', 'Admin note')}: {acc.adminNotes}
                   </p>
                 )}
@@ -525,7 +525,7 @@ export default function BecomePartnerPortal({
             ? t('Мы уже получили вашу заявку по этому направлению. Повторно отправлять её не нужно.', 'We have your application for this category. No need to reapply.')
             : t('Заявка уже одобрена. Откройте кабинет партнёра в списке заявок выше.', 'Already approved. Open the partner workspace above.')}</p>}
           {errorMsg && (
-            <div role="alert" className="p-3.5 rounded-xl bg-[#FDECEC] border border-[#C53030]/25 text-xs text-[#C53030] font-medium">
+            <div role="alert" className="p-3.5 rounded-xl bg-[#FDECEC] border border-danger/25 text-xs text-danger font-medium">
               {errorMsg}
             </div>
           )}
@@ -779,7 +779,7 @@ export default function BecomePartnerPortal({
                   key={key}
                   className="flex items-center justify-between py-2 border-b border-ink/[0.06] last:border-none"
                 >
-                  <span className="text-[#424950]">{label}</span>
+                  <span className="text-body">{label}</span>
                   <span className="font-mono font-semibold text-ochre tabular-nums">
                     {vDefaults[key]}%
                   </span>

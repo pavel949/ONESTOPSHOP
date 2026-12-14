@@ -172,7 +172,7 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
           </div>
           <div
             className={`flex items-center gap-1.5 text-[11px] ${
-              isDark ? 'text-[#424950]' : 'text-ink'
+              isDark ? 'text-body' : 'text-ink'
             }`}
           >
             <ShieldCheck

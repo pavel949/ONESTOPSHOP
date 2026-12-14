@@ -387,7 +387,7 @@ export default function CanonicalCalendar({
           <span
             className={
               isLight
-                ? 'w-2.5 h-2.5 rounded-sm bg-[#C89B3C]/20 border border-ochre'
+                ? 'w-2.5 h-2.5 rounded-sm bg-gold/20 border border-ochre'
                 : 'w-2.5 h-2.5 rounded-sm bg-brand/25 border border-brand'
             }
           />
@@ -407,7 +407,7 @@ export default function CanonicalCalendar({
           <span
             className={
               isLight
-                ? 'w-2.5 h-2.5 rounded-sm bg-[#FDECEC] border border-[#C53030]/60'
+                ? 'w-2.5 h-2.5 rounded-sm bg-[#FDECEC] border border-danger/60'
                 : 'w-2.5 h-2.5 rounded-sm bg-rose-500/20 border border-rose-400/60'
             }
           />
@@ -472,11 +472,11 @@ export default function CanonicalCalendar({
               : 'bg-emerald-500/15 border-emerald-500/40 text-confirmed';
           } else if (info.status === 'blocked') {
             cellStyle = isLight
-              ? 'bg-[#FDECEC] border-[#C53030]/30 text-[#C53030]/85 line-through'
-              : 'bg-rose-500/12 border-rose-500/35 text-[#C53030]/80 line-through';
+              ? 'bg-[#FDECEC] border-danger/30 text-danger/85 line-through'
+              : 'bg-rose-500/12 border-rose-500/35 text-danger/80 line-through';
           } else if (info.source === 'override') {
             cellStyle = isLight
-              ? 'bg-[#C89B3C]/12 border-ochre/45 text-ink'
+              ? 'bg-gold/12 border-ochre/45 text-ink'
               : 'bg-brand/15 border-brand/50 text-ink';
           } else if (info.source === 'weekend') {
             cellStyle = isLight
@@ -532,8 +532,8 @@ export default function CanonicalCalendar({
                         : 'text-confirmed'
                       : info.status === 'blocked'
                         ? isLight
-                          ? 'text-[#C53030]'
-                          : 'text-[#C53030]'
+                          ? 'text-danger'
+                          : 'text-danger'
                         : info.source === 'override'
                           ? isLight
                             ? 'text-ochre font-semibold'
@@ -650,8 +650,8 @@ export default function CanonicalCalendar({
                 onClick={() => applyHostOverride('block')}
                 className={
                   isLight
-                    ? 'px-2.5 py-1.5 bg-[#FDECEC] hover:bg-[#FBD8D8] border border-[#C53030]/35 text-[#C53030] font-semibold rounded-lg inline-flex items-center gap-1 cursor-pointer'
-                    : 'px-2.5 py-1.5 bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-[#C53030] font-semibold rounded-lg inline-flex items-center gap-1 cursor-pointer'
+                    ? 'px-2.5 py-1.5 bg-[#FDECEC] hover:bg-[#FBD8D8] border border-danger/35 text-danger font-semibold rounded-lg inline-flex items-center gap-1 cursor-pointer'
+                    : 'px-2.5 py-1.5 bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-danger font-semibold rounded-lg inline-flex items-center gap-1 cursor-pointer'
                 }
               >
                 <Lock className="w-3 h-3" />
@@ -664,7 +664,7 @@ export default function CanonicalCalendar({
                 className={
                   isLight
                     ? 'p-1.5 bg-wash hover:bg-[#E7E2D8] text-ink rounded-lg cursor-pointer'
-                    : 'p-1.5 bg-wash hover:bg-[#E9E4DA] text-[#424950] rounded-lg cursor-pointer'
+                    : 'p-1.5 bg-wash hover:bg-[#E9E4DA] text-body rounded-lg cursor-pointer'
                 }
               >
                 <Unlock className="w-3.5 h-3.5" />
@@ -695,7 +695,7 @@ export default function CanonicalCalendar({
                     {ov.startDate} → {ov.endDate} {ov.annual&&t('ежегодно','yearly')}
                   </span>
                   {ov.blocked ? (
-                    <span className={`font-semibold ${isLight ? 'text-[#C53030]' : 'text-[#C53030]'}`}>
+                    <span className={`font-semibold ${isLight ? 'text-danger' : 'text-danger'}`}>
                       {t('Закрыто', 'Blocked')}
                     </span>
                   ) : (
@@ -723,7 +723,7 @@ export default function CanonicalCalendar({
                     if (ov.id.startsWith('ical_') && !window.confirm(t('Снять блокировку внешнего календаря?', 'Remove this external calendar block?'))) return;
                     onChangeOverrides(overridesList.filter((item) => item.id !== ov.id));
                   }}
-                  className={isLight ? 'text-[#C53030] hover:opacity-75 cursor-pointer shrink-0' : 'text-[#C53030] hover:text-[#C53030] cursor-pointer shrink-0'}
+                  className={isLight ? 'text-danger hover:opacity-75 cursor-pointer shrink-0' : 'text-danger hover:text-danger cursor-pointer shrink-0'}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>

@@ -300,7 +300,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
                     ? 'border-brand bg-brand/15 text-ink'
                     : 'border-brand bg-brand text-white'
                   : isDark
-                    ? 'border-line bg-white text-[#424950] hover:border-ink/25'
+                    ? 'border-line bg-white text-body hover:border-ink/25'
                     : 'border-line bg-white text-ink hover:border-brand/40'
               }`}
             >
@@ -347,7 +347,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
             <div className="relative flex-1">
               <Tag
                 className={`w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 ${
-                  isDark ? 'text-muted' : 'text-[#8A929A]'
+                  isDark ? 'text-muted' : 'text-subtle'
                 }`}
               />
               <input

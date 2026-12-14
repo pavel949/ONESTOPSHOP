@@ -111,10 +111,10 @@ export default function SettlementBanner({ onOpenHub }: { onOpenHub: () => void 
       tone: 'border-[#B7791F]/25 bg-[#FDF6E9]',
     },
     review: {
-      icon: <ShieldAlert className="w-5 h-5 text-[#C53030]" />,
+      icon: <ShieldAlert className="w-5 h-5 text-danger" />,
       title: t('Заказ на проверке у менеджера', 'Order is under manager review'),
       body: t('Проверьте статус в кабинете перед повторной заявкой или оплатой.', 'Check your account before submitting again or paying.'),
-      tone: 'border-[#C53030]/20 bg-[#FDECEC]',
+      tone: 'border-danger/20 bg-[#FDECEC]',
     },
   };
   const view = copy[state] || copy.review;
@@ -140,7 +140,7 @@ export default function SettlementBanner({ onOpenHub }: { onOpenHub: () => void 
               )}
             </div>
           )}
-          {error && <p className="text-sm text-[#C53030]">{error}</p>}
+          {error && <p className="text-sm text-danger">{error}</p>}
           <div className="flex flex-wrap gap-2 pt-2">
             {state === 'awaiting_payment' && rails.card && (
               <button
@@ -173,7 +173,7 @@ export default function SettlementBanner({ onOpenHub }: { onOpenHub: () => void 
             </button>
           </div>
         </div>
-        <button type="button" aria-label={t('Закрыть', 'Close')} onClick={() => setCurrent(null)} className="p-1 text-[#8A929A] hover:text-ink">
+        <button type="button" aria-label={t('Закрыть', 'Close')} onClick={() => setCurrent(null)} className="p-1 text-subtle hover:text-ink">
           <X className="w-4 h-4" />
         </button>
       </div>

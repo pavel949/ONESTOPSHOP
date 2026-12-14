@@ -979,7 +979,7 @@ export default function ServicesMarketplace({
         <div className="space-y-4">
           <>
           <div className="market-search relative text-xs">
-            <Search className="w-3.5 h-3.5 text-[#8A929A] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-subtle absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text" aria-label={t('Поиск услуг', 'Search services')}
               value={searchQuery}
@@ -988,7 +988,7 @@ export default function ServicesMarketplace({
                 'Найти услугу или предложение',
                 'Find a service or offer'
               )}
-              className="w-full min-h-11 pl-8 pr-3 py-2 bg-mist border border-line rounded-xl text-ink placeholder-[#8A929A] focus:outline-none focus:border-brand"
+              className="w-full min-h-11 pl-8 pr-3 py-2 bg-mist border border-line rounded-xl text-ink placeholder-subtle focus:outline-none focus:border-brand"
             />
           </div>
           <MobileFilters quick={browse.quick} inventoryLabel={destinationId==='phuket'&&selectedCategory==='flowers'}
@@ -1163,7 +1163,7 @@ export default function ServicesMarketplace({
 
                   {vehicleCard(offerKey(off),off.capacity)}
                   {off.highlights && off.highlights.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-xs text-[#424950]">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-xs text-body">
                       {off.highlights.slice(0, 3).map((hl) => (
                         <span key={hl} className="inline-flex items-center gap-1.5">
                           <CheckCircle className="w-3.5 h-3.5 text-confirmed shrink-0" />
@@ -1322,7 +1322,7 @@ export default function ServicesMarketplace({
                       <span aria-hidden="true">·</span>
                       <span className="tabular-nums text-ink font-medium">
                         {avgReview === null ? t('Пока нет отзывов', 'No reviews yet') : (
-                          <><span className="text-[#C89B3C]">★</span> {avgReview} ({provReviews.length})</>
+                          <><span className="text-gold">★</span> {avgReview} ({provReviews.length})</>
                         )}
                       </span>
                       {provider.verifiedBadge && (
@@ -1623,7 +1623,7 @@ export default function ServicesMarketplace({
                           : `${bookingForProvider?.category} · ${bookingForProvider?.priceRate}`}
                     </p>
                     {bookingForOffering?.highlights && bookingForOffering.highlights.length > 0 && (
-                      <div className="mt-2.5 bg-mist border border-line rounded-xl p-3 space-y-1 text-xs text-[#424950]">
+                      <div className="mt-2.5 bg-mist border border-line rounded-xl p-3 space-y-1 text-xs text-body">
                         <span className="text-[11px] font-semibold text-ink block mb-1">
                           {t('Что входит в услугу', 'Included in service')}
                         </span>
@@ -1638,7 +1638,7 @@ export default function ServicesMarketplace({
                   </div>
 
                   {bookingError && (
-                    <div role="alert" className="p-2.5 rounded-lg bg-[#FDECEC] border border-[#C53030]/35 text-[#C53030] text-xs flex items-center gap-2">
+                    <div role="alert" className="p-2.5 rounded-lg bg-[#FDECEC] border border-danger/35 text-danger text-xs flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       <span>{bookingError}</span>
                     </div>
@@ -1910,7 +1910,7 @@ export default function ServicesMarketplace({
                 <form onSubmit={handleSubmitEnquiry} className="p-6 space-y-3.5 text-xs">
                   <p>{t('Уточним стоимость и доступность. Заявка не требует оплаты и не означает подтверждение заказа.','We will check pricing and availability. This is not a paid or confirmed order.')}</p>
                   {enquiryError && (
-                    <div className="p-2.5 rounded-lg bg-[#FDECEC] border border-[#C53030]/35 text-[#C53030] flex items-center gap-2">
+                    <div className="p-2.5 rounded-lg bg-[#FDECEC] border border-danger/35 text-danger flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       <span role="alert">{enquiryError}</span>
                     </div>
@@ -2107,7 +2107,7 @@ export default function ServicesMarketplace({
               ) : (
                 <form onSubmit={handleSubmitProvider} className="p-6 space-y-4 text-xs">
                   {createError && (
-                    <div className="p-2.5 rounded-lg bg-[#FDECEC] border border-[#C53030]/35 text-[#C53030] flex items-center gap-2">
+                    <div className="p-2.5 rounded-lg bg-[#FDECEC] border border-danger/35 text-danger flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       <span>{createError}</span>
                     </div>
@@ -2117,7 +2117,7 @@ export default function ServicesMarketplace({
                     className={`p-2.5 rounded-lg border text-[11px] ${
                       isAdmin
                         ? 'bg-[#ECF7F2] border-confirmed/30 text-confirmed'
-                        : 'bg-[#FAF3E3] border-[#C89B3C]/35 text-[#8F6818]'
+                        : 'bg-[#FAF3E3] border-gold/35 text-[#8F6818]'
                     }`}
                   >
                     {isAdmin

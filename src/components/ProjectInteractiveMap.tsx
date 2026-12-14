@@ -268,7 +268,7 @@ export default function ProjectInteractiveMap({
 
     return (
       <div
-        className={`relative w-full ${heightClassName} rounded-2xl overflow-hidden bg-[#EAF5F2] border border-ink/[0.1]`}
+        className={`relative w-full ${heightClassName} rounded-2xl overflow-hidden bg-teal-50 border border-ink/[0.1]`}
       >
         <div
           className="absolute inset-0 opacity-20"
@@ -356,7 +356,7 @@ export default function ProjectInteractiveMap({
       className={`relative w-full ${heightClassName} rounded-2xl overflow-hidden border ${
         isLight
           ? 'bg-wash border-ink/[0.1]'
-          : 'bg-[#EAF5F2] border-ink/[0.1]'
+          : 'bg-teal-50 border-ink/[0.1]'
       }`}
     >
       <APIProvider

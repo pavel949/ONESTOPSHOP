@@ -287,7 +287,7 @@ export default function FirstScreenConcierge({
   const compact = marketMode === 'all';
   return (
     <section aria-label={t('Главный экран и поиск', 'Hero & Search')} className="destination-intro">
-      <div className="relative sm:bg-[#172321] sm:rounded-[20px]">
+      <div className="relative sm:bg-ink sm:rounded-[20px]">
         <div className="absolute inset-x-0 top-0 h-44 sm:h-full rounded-[20px] overflow-hidden">
           <img src={heroPhoto} fetchPriority="high" alt="" referrerPolicy="no-referrer"
             className="w-full h-full object-cover object-center" />
@@ -342,7 +342,7 @@ export default function FirstScreenConcierge({
                       onClick={() => setMarketMode(selected?marketMode:tab.id)}
                       className={`min-h-11 px-1.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                         selected
-                          ? 'bg-[#075E59] text-white'
+                          ? 'bg-brand text-white'
                           : 'text-muted hover:text-ink hover:bg-mist'
                       }`}
                     >
@@ -355,7 +355,7 @@ export default function FirstScreenConcierge({
               <button
                 type="button"
                 onClick={onOpenQuiz}
-                className="hidden sm:inline-flex items-center gap-1 text-sm font-semibold text-[#075E59] hover:text-[#075E59] transition-colors cursor-pointer whitespace-nowrap"
+                className="hidden sm:inline-flex items-center gap-1 text-sm font-semibold text-brand hover:text-brand transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span>{t('Помогите выбрать', 'Help me choose')}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -367,7 +367,7 @@ export default function FirstScreenConcierge({
             <div className="intro-fields grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-2 items-center pt-1 border-t border-ink/[0.06]">
               {/* 1. Destination + Google Places Autocomplete */}
               <div className={`${querySpan} flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-mist transition-colors`}>
-                <MapPin className="w-4 h-4 text-[#075E59] shrink-0" strokeWidth={1.75} />
+                <MapPin className="w-4 h-4 text-brand shrink-0" strokeWidth={1.75} />
                 <div className="intro-query min-w-0 flex-1">
                   <div className="flex items-center gap-2 mb-0.5">
                     <label
@@ -378,7 +378,7 @@ export default function FirstScreenConcierge({
                     </label>
 
                   </div>
-                  {hint && <p id="hero-query-hint" role="status" className="px-3 py-2 text-sm text-[#075E59]">
+                  {hint && <p id="hero-query-hint" role="status" className="px-3 py-2 text-sm text-brand">
                     {t('Введите хотя бы два символа. Чтобы посмотреть все предложения, выберите раздел.', 'Enter at least two characters or select a category to see all options.')}
                   </p>}
                   {marketMode==='all'?<input type="search" id="hero-search-query" aria-label={copy.label} aria-describedby={hint?'hero-query-hint':undefined}
@@ -395,7 +395,7 @@ export default function FirstScreenConcierge({
                     leadingIcon="none"
                     tone="light"
                     placeholder={copy.placeholder}
-                    inputClassName="w-full bg-transparent text-sm font-medium text-ink placeholder:text-[#596966] focus-visible:ring-2 focus-visible:ring-[#075E59] focus-visible:ring-2 focus-visible:ring-[#075E59] rounded pr-7"
+                    inputClassName="w-full bg-transparent text-sm font-medium text-ink placeholder:text-muted focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-2 focus-visible:ring-brand rounded pr-7"
                   />}
                 </div>
               </div>
@@ -405,7 +405,7 @@ export default function FirstScreenConcierge({
                 onDeparture={setCheckOutDate} onGuests={n=>setGuests(Number(n))}/>}</>
               {ui.date && (
                 <div className="intro-extra xl:col-span-3 flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-mist transition-colors xl:border-l xl:border-line">
-                  <Calendar className="w-4 h-4 text-[#075E59] shrink-0" strokeWidth={1.75} />
+                  <Calendar className="w-4 h-4 text-brand shrink-0" strokeWidth={1.75} />
                   <div className="min-w-0 flex-1">
                     <label htmlFor="hero-exp-date" className="text-[11px] font-semibold text-muted block">
                       {t('Желаемая дата', 'Preferred date')}
@@ -421,7 +421,7 @@ export default function FirstScreenConcierge({
                         setCheckInDate(next);
                         if (next && checkOutDate <= next) setCheckOutDate(nextDay(next, 5));
                       }}
-                      className="w-full min-w-0 bg-transparent text-sm font-medium text-ink focus-visible:ring-2 focus-visible:ring-[#075E59] mt-0.5"
+                      className="w-full min-w-0 bg-transparent text-sm font-medium text-ink focus-visible:ring-2 focus-visible:ring-brand mt-0.5"
                     />
                   </div>
                 </div>
@@ -429,7 +429,7 @@ export default function FirstScreenConcierge({
 
               {ui.guests && !ui.dates && (
               <div className="intro-extra xl:col-span-2 flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-mist transition-colors xl:border-l xl:border-line">
-                <Users className="w-4 h-4 text-[#075E59] shrink-0" strokeWidth={1.75} />
+                <Users className="w-4 h-4 text-brand shrink-0" strokeWidth={1.75} />
                 <div className="min-w-0 flex-1">
                   <label
                     htmlFor="hero-guests"
@@ -441,7 +441,7 @@ export default function FirstScreenConcierge({
                     id="hero-guests"
                     value={guests}
                     onChange={(e) => setGuests(Number(e.target.value))}
-                    className="w-full bg-transparent text-sm font-medium text-ink focus-visible:ring-2 focus-visible:ring-[#075E59] mt-0.5 cursor-pointer"
+                    className="w-full bg-transparent text-sm font-medium text-ink focus-visible:ring-2 focus-visible:ring-brand mt-0.5 cursor-pointer"
                   >
                     {Array.from({length:16},(_,i)=>i+1).map((num) => (
                       <option key={num} value={num}>
@@ -461,7 +461,7 @@ export default function FirstScreenConcierge({
               <div className="intro-submit xl:col-span-2 flex items-center justify-end pl-1">
                 <button
                   type="submit"
-                  className="w-full px-3 py-3.5 bg-[#075E59] hover:bg-[#064D49] active:translate-y-px text-white text-sm font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-normal shadow-sm"
+                  className="w-full px-3 py-3.5 bg-brand hover:bg-brand-hover active:translate-y-px text-white text-sm font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-normal shadow-sm"
                 >
                   <Search className="w-4 h-4" strokeWidth={2} />
                   <span>{copy.cta}</span>
@@ -514,7 +514,7 @@ export default function FirstScreenConcierge({
                         aria-pressed={item.on}
                         onClick={item.flip}
                         className={`min-h-11 px-3 py-1.5 rounded-full border text-sm leading-snug font-semibold cursor-pointer transition-colors ${
-                          item.on ? 'bg-[#075E59] border-[#075E59] text-white' : 'bg-white border-ink/[0.14] text-ink hover:border-[#075E59]'
+                          item.on ? 'bg-brand border-brand text-white' : 'bg-white border-ink/[0.14] text-ink hover:border-brand'
                         } ${buy.advise ? 'opacity-50' : ''}`}
                       >
                         {item.label}
@@ -528,7 +528,7 @@ export default function FirstScreenConcierge({
                     aria-pressed={buy.installment}
                     onClick={() => setBuyField({ installment: !buy.installment })}
                     className={`min-h-11 px-3 py-1.5 rounded-full border text-sm leading-snug font-semibold cursor-pointer ${
-                      buy.installment ? 'bg-[#075E59] border-[#075E59] text-white' : 'bg-white border-ink/[0.14] text-ink hover:border-[#075E59]'
+                      buy.installment ? 'bg-brand border-brand text-white' : 'bg-white border-ink/[0.14] text-ink hover:border-brand'
                     }`}
                   >
                     {t('Рассрочка от застройщика', 'Developer payment plan')}
@@ -600,7 +600,7 @@ export default function FirstScreenConcierge({
                   </span>
                 ) : null}
               </span>
-              <span className="inline-flex items-center gap-1 font-semibold text-[#075E59] whitespace-nowrap">
+              <span className="inline-flex items-center gap-1 font-semibold text-brand whitespace-nowrap">
                 {t('Открыть раздел', 'Open section')} <ArrowRight className="w-3.5 h-3.5" />
               </span>
             </button>

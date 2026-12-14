@@ -202,7 +202,7 @@ export default function CrmCases({
       ) : !found.length ? (
         <div className="text-sm">
           {t('Обращений по этим условиям нет.', 'No matching enquiries.')}{' '}
-          <button
+          <button type="button"
             className="underline min-h-11"
             onClick={() => {
               search('');

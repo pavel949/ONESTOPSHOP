@@ -445,7 +445,7 @@ export default function InvestmentRealEstate({
           select={id=>{setActiveSection(id as typeof activeSection);setSelectedDeveloperFilter('All');setCriteria({...criteria,kinds:[]})}}/>
 
         {selectedDeveloperFilter !== 'All' && activeSection !== 'developers' && (
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#FDF6E9] border border-[#C89B3C]/35 text-xs text-[#9A6B17]">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#FDF6E9] border border-gold/35 text-xs text-[#9A6B17]">
             <span>
               {t('Застройщик:', 'Developer:')} <strong>{selectedDeveloperFilter}</strong>
             </span>
@@ -510,7 +510,7 @@ export default function InvestmentRealEstate({
               value={searchIdOrTitle}
               onChange={(e) => setSearchIdOrTitle(e.target.value)}
               placeholder={t('Название или ID', 'Name or ID')}
-              className="min-w-0 flex-1 px-3 bg-[#F7F8F6] border border-line rounded-xl text-base text-ink focus:border-brand min-h-12"
+              className="min-w-0 flex-1 px-3 bg-mist border border-line rounded-xl text-base text-ink focus:border-brand min-h-12"
             />
           </div>
           <div className="flex flex-wrap gap-2 items-start">
@@ -876,7 +876,7 @@ export default function InvestmentRealEstate({
                 </div>
 
                 {selectedComplex.newDevelopmentSpecs && (
-                  <div className="bg-[#FDF6E9] border border-[#C89B3C]/30 p-3.5 rounded-xl space-y-2 text-xs">
+                  <div className="bg-[#FDF6E9] border border-gold/30 p-3.5 rounded-xl space-y-2 text-xs">
                     <div className="flex items-center justify-between font-semibold text-[#9A6B17]">
                       <span>{t('График платежей застройщику', 'Developer Payment Plan')}</span>
                       <span>
@@ -886,7 +886,7 @@ export default function InvestmentRealEstate({
                     </div>
                     <div className="space-y-1">
                       {selectedComplex.newDevelopmentSpecs.paymentPlanSteps.map((step, i) => (
-                        <div key={`${step.stage}_${i}`} className="flex justify-between text-[11px] text-[#424950]">
+                        <div key={`${step.stage}_${i}`} className="flex justify-between text-[11px] text-body">
                           <span>
                             {step.stage} ({step.dueTiming})
                           </span>
@@ -896,7 +896,7 @@ export default function InvestmentRealEstate({
                     </div>
                     {(selectedComplex.newDevelopmentSpecs.sinkingFundThbPerSqm ||
                       selectedComplex.newDevelopmentSpecs.camFeeUsdPerSqmMonth) && (
-                      <div className="pt-1.5 border-t border-[#C89B3C]/25 flex flex-wrap gap-3 text-[11px] text-muted">
+                      <div className="pt-1.5 border-t border-gold/25 flex flex-wrap gap-3 text-[11px] text-muted">
                         {selectedComplex.newDevelopmentSpecs.sinkingFundThbPerSqm && (
                           <span>
                             Sinking Fund: ฿{selectedComplex.newDevelopmentSpecs.sinkingFundThbPerSqm}/m²
@@ -949,7 +949,7 @@ export default function InvestmentRealEstate({
                   </div>
 
                   {inquiryError && (
-                    <div className="p-2.5 rounded-xl bg-[#FDECEC] border border-[#C53030]/25 text-[#C53030] text-xs flex items-center gap-2">
+                    <div className="p-2.5 rounded-xl bg-[#FDECEC] border border-danger/25 text-danger text-xs flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       <span>{inquiryError}</span>
                     </div>

@@ -154,7 +154,7 @@ export default function EmergencySosModal({
             {/* Header */}
             <div className="px-6 py-4 bg-[#FDECEC] border-b border-rose-500/20 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <AlertTriangle className="w-5 h-5 text-[#C53030] shrink-0" />
+                <AlertTriangle className="w-5 h-5 text-danger shrink-0" />
                 <div>
                   <h2 className="text-panel text-ink">
                     {t(
@@ -191,7 +191,7 @@ export default function EmergencySosModal({
                         <span className="font-semibold text-ink">
                           {getCategoryLabel(req.category, lang)}
                         </span>
-                        <span className="px-2 py-0.5 rounded bg-rose-500/15 text-[#C53030] font-medium capitalize">
+                        <span className="px-2 py-0.5 rounded bg-rose-500/15 text-danger font-medium capitalize">
                           {enumLabel(req.status, t)}
                         </span>
                       </div>
@@ -209,7 +209,7 @@ export default function EmergencySosModal({
                           <button
                             type="button"
                             onClick={() => void onCancelRequest(req.id)}
-                            className="text-[#C53030] hover:underline cursor-pointer"
+                            className="text-danger hover:underline cursor-pointer"
                           >
                             {t('Отменить', 'Cancel Request')}
                           </button>
@@ -238,7 +238,7 @@ export default function EmergencySosModal({
               )}
 
               {submitErr && (
-                <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[#C53030]">
+                <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-danger">
                   {submitErr}
                 </div>
               )}
@@ -379,7 +379,7 @@ export default function EmergencySosModal({
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-line">
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="text-muted inline-flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5 text-[#C53030]" />
+                        <Clock className="w-3.5 h-3.5 text-danger" />
                         {t('Обращение получит наша команда. Чтобы вызвать скорую, полицию или пожарных, позвоните им напрямую.','Requests do not dispatch emergency services')}
                       </span>
                       <a

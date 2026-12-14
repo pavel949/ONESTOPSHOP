@@ -162,7 +162,7 @@ export default function IslandLibrary({
   const searchable=entries.map(g=>({...g,body:[g.body,label(g.topic),label(g.kind),label(g.area)].join(' ')}))
   const found=selectGuides(searchable.filter(g=>!category||(g.article&&'category' in g.article&&g.article.category===category)),text,topic,area,kind,sort,following) as IndexEntry[];
   const sub = (key: string) => (
-    <button
+    <button type="button"
       className={button}
       key={key}
       disabled={busy}
@@ -181,13 +181,13 @@ export default function IslandLibrary({
     >
       <header className="sticky top-0 z-10 bg-white border-b flex items-center justify-between gap-2 px-4 py-2">
         {id && id !== 'all' ? (
-          <button className={button} onClick={() => open('')}>
+          <button type="button" className={button} onClick={() => open('')}>
             {t('← Все гиды','← All guides')}
           </button>
         ) : (
           <h2 className="font-semibold">{t('Всё о Пхукете','Explore Phuket')}</h2>
         )}
-        <button className="min-h-11 underline" onClick={close}>
+        <button type="button" className="min-h-11 underline" onClick={close}>
           {t('Закрыть','Close')}
         </button>
       </header>
@@ -221,7 +221,7 @@ export default function IslandLibrary({
             <div className="flex flex-wrap gap-2">
               {[['areas','Районы','Areas'],['move','Переезд','Moving'],['living','Быт','Daily life']].map(([key,ru,en])=>{
                 const active=key==='areas'?kind==='Район':category===key
-                return <button key={key} className={button+' aria-pressed:bg-brand aria-pressed:text-white'} aria-pressed={active}
+                return <button type="button" key={key} className={button+' aria-pressed:bg-brand aria-pressed:text-white'} aria-pressed={active}
                   onClick={()=>{show(!active&&key==='areas'?'Район':'');choose(!active&&key!=='areas'?key:'');filter('');locate('');order('По обновлению')}}>{t(ru,en)}</button>
               })}
               <a className="p-3 underline" href="/phuket/guides">
@@ -272,10 +272,10 @@ export default function IslandLibrary({
             <div className="flex gap-2 flex-wrap">
               {topic && sub(topic)}
               {area && sub(area)}
-              <button className={button} onClick={() => order('Подписки')}>
+              <button type="button" className={button} onClick={() => order('Подписки')}>
                 {t('Подписки ·','Following ·')} {following.length}
               </button>
-              <button
+              <button type="button"
                 className="underline p-2"
                 onClick={() => {
                   say('');
@@ -314,7 +314,7 @@ export default function IslandLibrary({
             <p role="status" className="font-semibold text-base">{t('Материалы ·','Results ·')} {found.length}</p>
             <div className="grid sm:grid-cols-2 gap-4">
               {found.map((g) => (
-                <button
+                <button type="button"
                   key={g.id}
                   onClick={() => open(g.id)}
                   className="text-left bg-white rounded-2xl overflow-hidden border border-line hover:border-brand flex flex-col"
@@ -345,7 +345,7 @@ export default function IslandLibrary({
                 </button>
               ))}
             </div>
-            {situation&&<div className="flex flex-wrap gap-2">{([['arrival_everyday','По прибытии','Arrival services'],['relocation_pmzh','Переезд','Moving services'],['events_celebrations','Праздники','Event services'],['emergency_24_7','Срочная помощь','Urgent help']] as const).map(([key,ru,en])=><button key={key} className={button} onClick={()=>{close();situation(key)}}>{t(ru,en)} →</button>)}</div>}
+            {situation&&<div className="flex flex-wrap gap-2">{([['arrival_everyday','По прибытии','Arrival services'],['relocation_pmzh','Переезд','Moving services'],['events_celebrations','Праздники','Event services'],['emergency_24_7','Срочная помощь','Urgent help']] as const).map(([key,ru,en])=><button type="button" key={key} className={button} onClick={()=>{close();situation(key)}}>{t(ru,en)} →</button>)}</div>}
           </>
         ))}
       </div>

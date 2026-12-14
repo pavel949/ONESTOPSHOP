@@ -442,14 +442,14 @@ export default function TripBundleDrawer({
                   <div
                     className={`rounded-xl px-4 py-3 border flex items-center justify-between gap-3 ${
                       bundleDiscountPct > 0
-                        ? 'bg-[#FDF6E9] border-[#C89B3C]/45 text-ink'
+                        ? 'bg-[#FDF6E9] border-gold/45 text-ink'
                         : 'bg-white border-ink/[0.1] text-muted'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <Sparkles
                         className={`w-4 h-4 shrink-0 ${
-                          bundleDiscountPct > 0 ? 'text-ochre' : 'text-[#8A929A]'
+                          bundleDiscountPct > 0 ? 'text-ochre' : 'text-subtle'
                         }`}
                       />
                       <span className="leading-snug">

@@ -854,13 +854,13 @@ export default function ExperiencesAndCatalog({
 
       <>
       <div className="market-search relative text-xs">
-        <Search className="w-3.5 h-3.5 text-[#8A929A] absolute left-3 top-1/2 -translate-y-1/2" />
+        <Search className="w-3.5 h-3.5 text-subtle absolute left-3 top-1/2 -translate-y-1/2" />
         <input
           type="text" aria-label={t('Поиск впечатлений', 'Search experiences')}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder={searchHint}
-          className="w-full min-h-11 pl-8 pr-3 py-2 bg-mist border border-line rounded-xl text-ink placeholder-[#8A929A] focus:outline-none focus:border-brand"
+          className="w-full min-h-11 pl-8 pr-3 py-2 bg-mist border border-line rounded-xl text-ink placeholder-subtle focus:outline-none focus:border-brand"
         />
       </div>
       {(dateFilter||minGuests>0)&&<p className="md:hidden text-sm font-semibold text-teal-900">{[dateFilter,minGuests>0?t('Гости','Guests')+' · '+minGuests:''].filter(Boolean).join(' · ')}</p>}
@@ -898,7 +898,7 @@ export default function ExperiencesAndCatalog({
                 className="bg-transparent font-mono outline-none min-w-0 flex-1"
               />
               {dateFilter && (
-                <button type="button" onClick={() => setDateFilter('')} className="text-[#8A929A] hover:text-ink cursor-pointer" aria-label={t('Сбросить дату', 'Clear date')}>×</button>
+                <button type="button" onClick={() => setDateFilter('')} className="text-subtle hover:text-ink cursor-pointer" aria-label={t('Сбросить дату', 'Clear date')}>×</button>
               )}
             </label>
 
@@ -1149,7 +1149,7 @@ export default function ExperiencesAndCatalog({
                       {pickText(lang, off.description, off.descriptionRu)}<LocalTranslation text={pickText(lang, off.description, off.descriptionRu)}/>
                     </p>
                     {off.highlights && off.highlights.length > 0 && (
-                      <ul className="space-y-1 pt-0.5 text-[11px] text-[#424950]">
+                      <ul className="space-y-1 pt-0.5 text-[11px] text-body">
                         {pickList(lang, off.highlights, off.highlightsRu).slice(0, 3).map((hl) => (
                           <li key={hl} className="flex items-start gap-1.5">
                             <CheckCircle className="w-3 h-3 text-confirmed shrink-0 mt-0.5" />
@@ -1438,7 +1438,7 @@ export default function ExperiencesAndCatalog({
                           <span className="text-[11px] font-semibold text-ink block">
                             {t('Что включено в программу', "What's Included")}
                           </span>
-                          <div className="grid grid-cols-1 gap-1 text-[11px] text-[#424950]">
+                          <div className="grid grid-cols-1 gap-1 text-[11px] text-body">
                             {bookingOffering.highlights.map((hl) => (
                               <span key={hl} className="inline-flex items-start gap-1.5">
                                 <CheckCircle className="w-3 h-3 text-confirmed shrink-0 mt-0.5" />
@@ -1452,7 +1452,7 @@ export default function ExperiencesAndCatalog({
                         <div className="pt-1.5 border-t border-ink/[0.06] flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted">
                           {Object.entries(bookingOffering.customAttributes).map(([k, v]) => (
                             <span key={k} className="font-mono">
-                              <span className="text-[#8A929A]">{k.replace(/_/g, ' ')}:</span>{' '}
+                              <span className="text-subtle">{k.replace(/_/g, ' ')}:</span>{' '}
                               <span className="text-ink font-medium">
                                 {typeof v === 'boolean' ? (v ? t('Да', 'Yes') : t('Нет', 'No')) : String(v)}
                               </span>
@@ -1497,7 +1497,7 @@ export default function ExperiencesAndCatalog({
                   )}
 
                   {bookError && (
-                    <div className="p-2.5 rounded-xl bg-[#FDECEC] border border-[#C53030]/25 text-[#C53030] flex items-center gap-2 font-medium">
+                    <div className="p-2.5 rounded-xl bg-[#FDECEC] border border-danger/25 text-danger flex items-center gap-2 font-medium">
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       <span>{bookError}</span>
                     </div>
@@ -1772,7 +1772,7 @@ export default function ExperiencesAndCatalog({
               ) : (
                 <>
                   {charterError && (
-                    <div className="p-2.5 rounded-xl bg-[#FDECEC] border border-[#C53030]/25 text-[#C53030] flex items-center gap-2 font-medium">
+                    <div className="p-2.5 rounded-xl bg-[#FDECEC] border border-danger/25 text-danger flex items-center gap-2 font-medium">
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       <span>{charterError}</span>
                     </div>
@@ -1938,7 +1938,7 @@ export default function ExperiencesAndCatalog({
               ) : (
                 <form onSubmit={handleSubmitNewOffering} className="p-6 space-y-4 text-xs">
                   {publishError && (
-                    <div className="p-2.5 rounded-xl bg-[#FDECEC] border border-[#C53030]/25 text-[#C53030] flex items-center gap-2 font-medium">
+                    <div className="p-2.5 rounded-xl bg-[#FDECEC] border border-danger/25 text-danger flex items-center gap-2 font-medium">
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       <span role="alert">{publishError}</span>
                     </div>
@@ -1947,7 +1947,7 @@ export default function ExperiencesAndCatalog({
                     className={`p-3 rounded-xl border text-[11px] font-medium ${
                       isAdmin
                         ? 'bg-[#ECF7F2] border-confirmed/25 text-confirmed'
-                        : 'bg-[#FDF6E9] border-[#C89B3C]/35 text-[#9A6B17]'
+                        : 'bg-[#FDF6E9] border-gold/35 text-[#9A6B17]'
                     }`}
                   >
                     {isAdmin
