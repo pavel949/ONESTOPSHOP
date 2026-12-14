@@ -9,9 +9,9 @@ import charterCarSuv from './images/charter_car_suv_1796784005386.webp';
 import resortHotelPhuket from './images/resort_hotel_phuket_1796785059075.webp';
 import experienceSeaCatamaran from './images/experience_sea_catamaran_1796785057326.webp';
 import experienceWellnessCulinary from './images/experience_wellness_culinary_1796785060099.webp';
-import floorplan1BrCondo from './images/floorplan_1br_condo_1796788396200.jpg';
-import floorplan2BrResort from './images/floorplan_2br_resort_1796788396618.jpg';
-import floorplan3BrVilla from './images/floorplan_3br_villa_1796788399321.jpg';
+import floorplan1BrCondo from './images/floorplan_1br_condo_1796788396200.webp';
+import floorplan2BrResort from './images/floorplan_2br_resort_1796788396618.webp';
+import floorplan3BrVilla from './images/floorplan_3br_villa_1796788399321.webp';
 
 export const DESTINATION_HERO_MEDIA: Record<string, string> = {
   phuket: heroPhuketVilla,
