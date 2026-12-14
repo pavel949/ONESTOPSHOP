@@ -18,6 +18,8 @@ const next: Record<string, string[]> = {
   review: ["working"],
   offer: ["review"],
   accept: ["offered"],
+  withdraw: ["requested", "working", "review", "offered", "accepted", "payment", "confirmed"],
+  cancel: ["cancelling"],
   deposit: ["accepted"],
   confirm: ["payment"],
   reject: ["requested", "working", "review", "offered", "accepted", "payment"],
@@ -27,6 +29,8 @@ const stages: Record<string, string> = {
   review: "review",
   offer: "offered",
   accept: "accepted",
+  withdraw: "cancelling",
+  cancel: "cancelled",
   deposit: "payment",
   confirm: "confirmed",
   reject: "declined",
@@ -61,7 +65,7 @@ export async function resortStep(
     price: q.quote?.grossSatang ?? null,
     deposit: q.deposit,
     terms: q.terms,
-    voucher: q.voucher,
+    voucher: q.state === "confirmed" ? q.voucher : undefined,
     guests: row.guests,
     category: q.units
       .split(", ")
@@ -98,14 +102,14 @@ export async function resortStep(
     revision !== rev
   )
     throw Error();
-  const accepting = step === "accept";
+  const accepting = step === "accept" || step === "withdraw";
   if (
     accepting
       ? uid !== row.userId
       : !admin || uid === row.userId || (q.manager && q.manager !== uid)
   )
     throw Error();
-  const manager = accepting ? q.manager : uid;
+  const manager = accepting ? (q.manager || "") : uid;
   const patch: any = { rev: rev + 1, state: stages[step], manager };
   const changes: any = {};
   const units: string[] = q.units.split(", ");
@@ -282,18 +286,34 @@ export async function resortStep(
       changes.status = "scheduled";
     }
   }
-  if (step === "reject") {
+  if (step === "withdraw") {
+    if (q.state === "confirmed" && q.from <= todayIso) throw Error();
+    patch.cancelFrom = q.state;
+    if (q.state === "requested" && !q.reference) {
+      patch.state = "cancelled";
+      changes.status = "closed";
+      message = "Гость отозвал заявку / Guest withdrew the request";
+    } else {
+      message = "Гость запросил отмену. Ожидаем ответа курорта / Guest requested cancellation. Awaiting resort confirmation";
+    }
+  }
+  if (step === "reject" || step === "cancel") {
+    if (step === "cancel" && input.verified !== true) throw Error();
+    if (step === "cancel" && q.cancelFrom === "confirmed" && !q.reference) throw Error();
     if (!note) throw Error();
     if (q.reference) {
       const { inventory } = await readSource();
       if (
         !inventory.bookings.some(
-          (b) => b.id === q.reference && b.status === "Cancelled",
+          (b) => b.id === q.reference && b.status === "Cancelled" &&
+            b.arrival === q.from && b.departure === q.until &&
+            b.units.length === units.length && units.every(u=>b.units.includes(u)),
         )
       )
         throw Error();
     }
-    message = "Заявка отклонена / Request declined · " + note;
+    message = (step === "cancel" ? "Отмена подтверждена / Cancellation confirmed · " : "Заявка отклонена / Request declined · ") + note;
+    if (step === "cancel") patch.voucher = FieldValue.delete();
     changes.status = "closed";
   }
   const owner = await ownerUid();
@@ -302,7 +322,7 @@ export async function resortStep(
     const [current, e, d] = await tx.getAll(ref, thread, deal);
     if (
       !snap.updateTime?.isEqual(current.updateTime!) ||
-      !e.exists ||
+      !e.exists || !caseSnap.updateTime?.isEqual(e.updateTime!) ||
       !d.exists ||
       e.get("status") === "closed"
     )
@@ -313,6 +333,14 @@ export async function resortStep(
         tariffRevision
     )
       throw Error();
+    if (step === "cancel" && q.cancelFrom === "confirmed") {
+      const booking = db.doc("bookings/stay_" + id);
+      const [stay, link] = await tx.getAll(booking,db.doc("resortLinks/"+q.reference));
+      if(!stay.exists || stay.get("status")!=="active" || stay.get("arrivedAt") ||
+        stay.get("sourceEnquiry")!==id || stay.get("externalReservation")!==q.reference ||
+        stay.get("userId")!==row.userId || link.get("id")!==id || link.get("uid")!==row.userId) throw Error();
+      tx.update(booking,{status:"cancelled",cancellationReason:note,updatedAt:stamp});
+    }
     if (reference) {
       const link = db.doc("resortLinks/" + reference);
       const prior = await tx.get(link);
@@ -338,13 +366,15 @@ export async function resortStep(
           accepted: "Запросить предоплату",
           payment: "Проверить поступление оплаты",
           confirmed: "Подготовить заезд",
+          cancelling: "Сверить отмену и расчёты с курортом",
+          cancelled: "",
           declined: "",
         } as Record<string, string>
       )[patch.state],
       ...(step === "confirm"
         ? { stage: "won" }
-        : step === "reject"
-          ? { stage: "lost", due: "", reason: note.slice(0, 240) }
+        : step === "reject" || patch.state === "cancelled"
+          ? { stage: "lost", due: "", reason: note.slice(0, 240) || "Гость отозвал заявку" }
           : {}),
     };
     tx.set(deal, value);

@@ -104,7 +104,7 @@ import { useCurrency } from '../currency';
 import { enumLabel } from '../utils/enumLabels';
 
 interface ProjectProfilePageProps {
-  initialStay?: {from:string;until:string;guests:number;update?:(from:string,until:string,guests:number)=>void};
+  initialStay?: {nightly?:boolean;unitId?:string;from:string;until:string;guests:number;update?:(from:string,until:string,guests:number)=>void};
   project: PropertyComplex;
   bookings?: BookingRecord[];
   destinationName: string;
@@ -330,6 +330,7 @@ export default function ProjectProfilePage({
   const [unitFloorTier, setUnitFloorTier] = useState<'all' | 'low' | 'mid' | 'high'>('all');
   const [unitSort, setUnitSort] = useState<'price_asc' | 'area_desc' | 'floor_desc'>('price_asc');
   const [unitTermView, setUnitTermView] = useState<'rent_long' | 'rent_short' | 'buy'>(() =>
+    initialStay?.nightly&&project.dealModes?.includes('rent_short')?'rent_short':
     project.dealModes?.includes('rent_long')
       ? 'rent_long'
       : project.dealModes?.includes('rent_short')
@@ -338,7 +339,7 @@ export default function ProjectProfilePage({
   );
 
   // Selected unit for Booking + Inspection Drawer
-  const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
+  const [selectedUnitId, setSelectedUnitId] = useState<string | null>(initialStay?.unitId??null);
   const [inspectingUnit, setInspectingUnit] = useState<PropertyUnit | null>(null);
   const [inspectTab, setInspectTab] = useState<'photos' | 'floorplan'>('photos');
   const [inspectPhotoIdx, setInspectPhotoIdx] = useState(0);
@@ -391,9 +392,10 @@ export default function ProjectProfilePage({
     setUnitError(false);
     setFetchedUnits([]);
     setInspectingUnit(null);
-    setUnitTermView(project.dealModes?.includes('rent_long') ? 'rent_long' :
+    setUnitTermView(initialStay?.nightly&&project.dealModes?.includes('rent_short')?'rent_short':
+      project.dealModes?.includes('rent_long') ? 'rent_long' :
       project.dealModes?.includes('rent_short') ? 'rent_short' : 'buy');
-    setSelectedUnitId(null);
+    setSelectedUnitId(initialStay?.unitId??null);
     setSubmitSuccess(null);
     setSubmitError(null);
     setActiveLandmarkLabel(null);
@@ -604,6 +606,8 @@ export default function ProjectProfilePage({
   const guestLimit = selectedUnit?.maxGuests ?? project.maxGuests;
   const transferNote = includeTransfer ? t('Нужна помощь с трансфером и регистрацией TM30','Airport pickup and TM30 assistance requested') : '';
   const rentalWarning = effectiveBookingMode==='buy' ? '' :
+    selectedUnitId&&selectedUnitId===initialStay?.unitId&&unitTermView==='rent_short'&&selectedUnit?.id!==selectedUnitId ?
+      t('Выбранный вариант отсутствует. Выберите доступное жильё из списка.','Your selection is unavailable. Choose another unit from the list.') :
     !rentalRange ? t('Проверьте даты','Check dates') :
     guestLimit!=null && guestsCount>guestLimit ? t('Максимальное число гостей','Maximum guests')+' · '+guestLimit :
     effectiveBookingMode==='rent_short'&&durationNights>(bookingCalculation.maxNightsAllowed??180) ? t('Максимум ночей','Maximum nights')+' · '+(bookingCalculation.maxNightsAllowed??180) :

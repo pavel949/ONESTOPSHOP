@@ -1,3 +1,4 @@
+import {stayAvailability} from './stayAvailability'
 import {childTotal} from '../src/domain/tourPrograms'
 import {parseTerms,validateRoute} from '../src/domain/yachtOptions'
 import {poolUsage} from './marketPool'
@@ -9,12 +10,18 @@ import {addDaysToIso} from '../src/utils/pricingCalendar'
 // released hold cannot race the transition to escrow.
 export async function marketAvailability(db:Firestore, order:FirebaseFirestore.DocumentSnapshot, tx?:FirebaseFirestore.Transaction){
  const service=order.ref.parent.id==='serviceTickets'
+ if(order.get('calendarDecision')==='unavailable')return 'Partner reported unavailable dates'
+ if(order.id.startsWith('prbk_')&&!service&&!order.get('stayId'))return 'Missing property'
  const id=order.get(service?'providerId':'stayId')
  if(!id)return service?'Missing provider':null
  const read=(ref:FirebaseFirestore.DocumentReference)=>tx?tx.get(ref):ref.get()
  const [direct,catalog]=await Promise.all([service?'serviceProviders':'charters','catalogOfferings'].map(c=>read(db.collection(c).doc(id))))
  if(!direct.exists&&!catalog.exists){
-   // Lodging is checked separately by the stay rules.
+   if(!service){
+     const property=await read(db.collection('properties').doc(id))
+     if(property.exists)return stayAvailability(db,order,property,tx)
+     if(order.id.startsWith('prbk_'))return 'Property withdrawn'
+   }
    return service||order.get('verticalKey')==='experience_charter'?'Listing withdrawn':null
  }
  const listing=direct.exists?direct:catalog

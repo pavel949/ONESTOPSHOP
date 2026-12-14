@@ -23,9 +23,11 @@ export function shortStayMatch(
   pool: boolean,
   bookings: BookingRecord[],
 ) {
+  if (!Number.isInteger(guests) || guests < 1 || !Number.isInteger(beds) || beds < 0 ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end)) return;
   const nights = diffDaysIso(start, end);
   if (
-    !property.dealModes.includes('rent_short') ||
+    !Number.isInteger(nights) || nights < 1 || !property.dealModes.includes('rent_short') ||
     nights < minAllowedStayDays(property.legal) ||
     nights > 180 ||
     stayRange(start, nights, 'days')?.end !== end
@@ -83,6 +85,7 @@ export function shortStayMatch(
       bookings,
     });
     if (
+      !Number.isFinite(quote.totalUsd) || quote.totalUsd <= 0 ||
       quote.aboveMaxNights ||
       quote.belowMinNights ||
       quote.violatesAdvanceNotice ||

@@ -83,7 +83,7 @@ try {
       waitUntil: 'domcontentloaded',
     });
     await p
-      .getByRole('group', { name: 'Тип сделки' })
+      .getByRole('group', { name: 'Срок аренды' })
       .getByText('Посуточно', { exact: true })
       .tap();
     const card = p
@@ -104,24 +104,22 @@ try {
       'PASS eligible villa only, THB 27501.25, no unsupported card claim',
     );
     await card.scrollIntoViewIfNeeded();
-    await p.screenshot({ path: '/tmp/search103.png' });
+    await p.screenshot({ path: (process.env.TMPDIR ?? '/tmp') + '/search103.png' });
     await card.getByText('Вилла у моря', { exact: true }).first().tap();
     await p.waitForTimeout(1300);
-    await p.screenshot({ path: '/tmp/detail103.png' });
+    await p.screenshot({ path: (process.env.TMPDIR ?? '/tmp') + '/detail103.png' });
     const dialog = p.getByRole('dialog', { name: 'Вилла у моря' });
     await dialog.waitFor();
     const total = dialog.getByText(/27,501.25 ฿/).last();
     await total.scrollIntoViewIfNeeded();
     assert.match(await dialog.innerText(), /Условия тестовой брони/);
-    await p.screenshot({ path: '/tmp/quote103.png' });
-    for (let i = 0; i < 3; i++)
-      await dialog.getByLabel('Увеличить число гостей').tap();
+    await p.screenshot({ path: (process.env.TMPDIR ?? '/tmp') + '/quote103.png' });
+    await dialog.getByRole('combobox',{name:'Гости'}).selectOption('5');
     assert.match(
       await dialog.innerText(),
       /Здесь могут остановиться до 4 гостей/,
     );
-    for (let i = 0; i < 3; i++)
-      await dialog.getByLabel('Уменьшить число гостей').tap();
+    await dialog.getByRole('combobox',{name:'Гости'}).selectOption('2');
     await total.scrollIntoViewIfNeeded();
     console.log('PASS price + cancellation in details');
     for (const width of [360, 390, 430, 768, 1024, 1280, 1440, 1920]) {
@@ -133,7 +131,7 @@ try {
         ),
       );
     }
-    await p.screenshot({ path: '/tmp/wide103.png' });
+    await p.screenshot({ path: (process.env.TMPDIR ?? '/tmp') + '/wide103.png' });
     console.log('PASS 8 widths');
   });
 } finally {

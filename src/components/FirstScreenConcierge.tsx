@@ -6,7 +6,7 @@ import {Facet} from './Facet';
 import {CatalogState} from '../domain/catalogState';
 import {publishedPrice} from '../domain/catalogPresentation';
 import {useShelf} from './Shelf';
-import { hitCriteria, nextDay } from '../domain/heroNavigation';
+import { hitCriteria, nextDay, stayDefaults } from '../domain/heroNavigation';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Search,
@@ -94,9 +94,6 @@ const QUERY_SPAN: Record<number, string> = {
   10: 'xl:col-span-10',
 };
 
-function getDefaultIsoOffset(daysAhead: number): string {
-  return new Date(Date.now() + daysAhead * 86400000).toISOString().split('T')[0];
-}
 
 export default function FirstScreenConcierge({
   activeDestination,
@@ -122,8 +119,9 @@ export default function FirstScreenConcierge({
   const heroPhoto = DESTINATION_HERO_MEDIA[destId] || DESTINATION_HERO_MEDIA.phuket;
 
   const [query, setQuery] = useState(initialSearch?.query ?? '');
-  const [checkInDate, setCheckInDate] = useState(() => initialSearch?.checkInDate || getDefaultIsoOffset(14));
-  const [checkOutDate, setCheckOutDate] = useState(() => initialSearch?.checkOutDate || getDefaultIsoOffset(21));
+  const defaults = stayDefaults(destId, initialSearch?.checkInDate, initialSearch?.checkOutDate);
+  const [checkInDate, setCheckInDate] = useState(() => defaults.from);
+  const [checkOutDate, setCheckOutDate] = useState(() => defaults.until);
   const [guests, setGuests] = useState(initialSearch?.guests ?? 2);
   const [marketMode, setMarketMode] = useState<MarketMode>(initialSearch?.marketMode ?? 'all');
   const [rental,setRental]=useState(initialSearch?.rental??emptyRental);
@@ -401,7 +399,7 @@ export default function FirstScreenConcierge({
                 </div>
               </div>
 
-              <>{ui.dates&&<StayFields hero t={t} min={getDefaultIsoOffset(0)} from={checkInDate} until={checkOutDate} guests={guests} maxNights={180}
+              <>{ui.dates&&<StayFields hero t={t} min={defaults.today} from={checkInDate} until={checkOutDate} guests={guests} maxNights={180}
                 onArrival={next=>{setCheckInDate(next);if(checkOutDate<=next||checkOutDate>nextDay(next,180))setCheckOutDate(nextDay(next,5))}}
                 onDeparture={setCheckOutDate} onGuests={n=>setGuests(Number(n))}/>}</>
               {ui.date && (
@@ -416,7 +414,7 @@ export default function FirstScreenConcierge({
                       type="date"
                       value={checkInDate}
                       required
-                      min={getDefaultIsoOffset(0)}
+                      min={defaults.today}
                       onChange={(e) => {
                         const next = e.target.value;
                         setCheckInDate(next);

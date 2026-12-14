@@ -397,7 +397,9 @@ export default function RealEstateHub({
     setCurrentHubView('projects');
     window.scrollTo(0,0);
   }
+  const [profileChoice,setProfileChoice]=useState<{id:string;unitId:string}|null>(null)
   const openProjectProfile = (projectId: string) => {
+    setProfileChoice(activeComplex?.id===projectId&&selectedUnit&&modalActionMode==='rent_short'?{id:projectId,unitId:selectedUnit.id}:null)
     setActiveComplex(null);
     setActiveStay(null);
     setCurrentHubView('projects');
@@ -753,8 +755,9 @@ export default function RealEstateHub({
       if(request===unitRequest.current){
         const matchedId=stayMatches.get(complex.id)?.unitId;
         if(matchedId){
-          const idx=units.filter(u=>u.availabilityStatus==='available'&&u.availableCount>0).findIndex(u=>u.id===matchedId);
+          const idx=units.filter(u=>u.propertyId===complex.id&&u.availabilityStatus==='available'&&u.availableCount>0).findIndex(u=>u.id===matchedId);
           if(idx>=0)setSelectedUnitIdx(idx);
+          else setActionError(t('Выбранный вариант больше не доступен. Проверьте другие варианты и цену.','The selected unit is no longer available. Check alternatives and prices.'));
         }
         setLoadedUnits(units);
         setUnitReadFailed(!units.length&&!!complex.unitSummaries?.length);
@@ -1207,7 +1210,8 @@ export default function RealEstateHub({
         aria-label={t('О жилом комплексе', 'Residential Project Profile')}
         className="bg-white text-ink rounded-3xl p-5 md:p-7 border border-line shadow-[0_8px_30px_rgba(20,23,26,0.08)]"
       >
-        <ProjectProfilePage initialStay={dates}
+        <ProjectProfilePage initialStay={{...dates,nightly:marketMode==='rent_short'||profileChoice?.id===selectedFullProject.id,
+          unitId:profileChoice?.id===selectedFullProject.id?profileChoice.unitId:stayMatches.get(selectedFullProject.id)?.unitId}}
           project={selectedFullProject}
           bookings={bookings}
           destinationName={destinationName}
@@ -1768,7 +1772,7 @@ export default function RealEstateHub({
                     <div>
                       {match ? <div className="space-y-1">
                         <strong>{stayDisplayPrice(match,currency,usd=>formatPrice(usd,undefined,{exact:true}))}</strong>
-                        <p className="text-xs text-muted">{t('За весь период','Entire stay')} · {match.nights} {t('ноч.','nights')}</p>
+                        <p className="text-xs text-muted">{t('За весь период','Entire stay')} · {match.nights} {t('ноч.','nights')} · {t('Гостей','Guests')} {guestsCount}</p>
                       </div> : selling && !showSalePrice ? <span>{offerLabel}</span> : !showSalePrice && !(item.minPricePerMonth > 0 || (marketMode !== 'rent_long' && item.minPricePerNight > 0)) ? (
                         <span>{t('О комплексе', 'Project details')}</span>
                       ) : showSalePrice ? (

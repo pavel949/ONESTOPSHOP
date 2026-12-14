@@ -8,6 +8,8 @@ const labels: Record<string, string[]> = {
   accepted: ["Предложение принято", "Accepted"],
   payment: ["Ожидаем предоплату", "Awaiting deposit"],
   confirmed: ["Подтверждено", "Confirmed"],
+  cancelling: ["Запрошена отмена", "Cancellation requested"],
+  cancelled: ["Отменено", "Cancelled"],
   declined: ["Отклонено", "Declined"],
 };
 const money = (n: number) => (n == null ? "—" : (n / 100).toFixed(2) + " THB");
@@ -32,6 +34,7 @@ export function ResortRequest({
     return null;
   async function run(step: string) {
     if (busy) return;
+    if(step==="withdraw"&&!window.confirm(t("Запросить отмену? Если заявка уже в работе, дождитесь ответа курорта. Возврат средств рассматривается отдельно.","Request cancellation? If already in progress, wait for the resort to confirm. Refunds are handled separately.")))return;
     lock(true);
     warn(false);
     try {
@@ -159,6 +162,9 @@ export function ResortRequest({
               "accept",
               t("Принимаю предложение и условия", "Accept offer and terms"),
             )}
+          {!admin && !["cancelled","declined","cancelling"].includes(s) &&
+            action("withdraw",s==="requested"?t("Отозвать заявку","Withdraw request"):t("Запросить отмену","Request cancellation"))}
+          {s==="cancelling"&&<p>{t("Ждём подтверждения курорта. Возврат средств рассматривается отдельно.","Awaiting resort confirmation. Refunds are handled separately.")}</p>}
           {admin && (
             <div className="space-y-2">
               <p>
@@ -242,7 +248,12 @@ export function ResortRequest({
                   {action("confirm", "Сверить с Reyaa и подтвердить")}
                 </>
               )}
-              {!["confirmed", "declined"].includes(s) && (
+              {s==="cancelling"&&<>
+                {field("note","Решение курорта и условия возврата для гостя")}
+                <label className="block"><input type="checkbox" checked={fields.verified==="yes"} onChange={e=>change({...fields,verified:e.target.checked?"yes":""})}/> Отмена согласована с курортом, условия расчётов проверены. Это действие не переводит деньги.</label>
+                {action("cancel","Сверить с Reyaa и подтвердить отмену")}
+              </>}
+              {!["confirmed", "declined","cancelling","cancelled"].includes(s) && (
                 <details>
                   <summary>Отклонить заявку</summary>
                   <p>Сначала отмените связанную запись у Reyaa.</p>

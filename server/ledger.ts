@@ -4,9 +4,6 @@ import {childTotal} from '../src/domain/tourPrograms'
 import {marketAvailability} from './marketAvailability';
 import {registerIncoming,ownerUid,drainInbox} from "./resortInbox";
 import {basketInWindow} from './basketQuote';
-import {arrivalTerms,bookingNotice} from '../src/domain/residenceTerms';
-import {addDaysToIso} from '../src/utils/pricingCalendar';
-import {fullDuring,rentalProblem} from '../src/domain/rentalGuard';
 import { isDemoDocument } from '../src/data/seedPaths';
 import { paymentReference as normalizeReceipt } from '../src/domain/paymentReference';
 /**
@@ -30,7 +27,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, FieldPath, FieldValue, type Firestore } from 'firebase-admin/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 import { fetchImportSource, ImportFetchError } from './importFetch';
-import { minAllowedStayDays, rangesOverlap, stayRange } from '../src/domain/realEstate';
+import { stayRange } from '../src/domain/realEstate';
 import { DEFAULT_COMMISSIONS_REGISTRY } from '../src/utils/platformRegistries';
 import { commissionIsSufficient, discountWithinSession, expectedCommissionPct, minimumLongStayTotal, minimumShortStayTotal, rentalVertical, splitIsConsistent } from '../src/domain/pricing';
 
@@ -293,66 +290,7 @@ async function bookingRuleViolation(inv: InvoiceDoc, tx?: FirebaseFirestore.Tran
   const read = (ref: FirebaseFirestore.DocumentReference) => tx ? tx.get(ref) : ref.get();
   const service = inv.billingType === 'service';
   const snap = await read(db.collection(service?'serviceTickets':'bookings').doc(inv.referenceId));
-  const unavailable = await marketAvailability(db,snap,tx);
-  if(service||unavailable)return unavailable;
-  if (!snap.exists) return null;
-  const b = snap.data() as {
-    stayId?: string;
-    unitId?: string;
-    checkInDate?: string;
-    durationMonths?: number;
-    durationUnit?: 'months' | 'days';
-  };
-  if (snap.get('calendarDecision') === 'unavailable') return 'Partner reported unavailable dates';
-  if (!b.stayId) return null;
-  const propertySnap = await read(db.collection('properties').doc(b.stayId));
-  if (!propertySnap.exists) {
-    const item = await read(db.collection('catalogOfferings').doc(b.stayId));
-    if (item.get('verticalId') === 'sea_programs' && item.get('pricingUnit') === 'per_trip') {
-      if (!b.checkInDate || !/^\d{4}-\d{2}-\d{2}$/.test(b.checkInDate)) return 'Invalid trip date';
-      const resource = b.stayId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80);
-      const lock = await read(db.collection('inventoryLocks').doc(resource + '__' + b.checkInDate));
-      if (lock.get('bookingId') !== inv.referenceId || lock.get('slot') !== b.checkInDate ||
-          lock.get('resourceId') !== resource) return 'Private trip reservation requires review';
-    }
-    return null;
-  }
-
-  const range = stayRange(b.checkInDate || '', Number(b.durationMonths) || 0, b.durationUnit === 'days' ? 'days' : 'months');
-  if (!range) return 'Invalid booking interval';
-  if(rentalProblem(range.start,Number(b.durationMonths),b.durationUnit??'months',b.unitId,undefined,propertySnap.get('rateCard')?.dateOverrides))
-    return 'Calendar closed or invalid interval';
-  // Evaluate notice when the request was made, even if money arrives later.
-  const requestedAt=snap.get('createdAt')?.toDate?.();
-  if(requestedAt && bookingNotice(propertySnap.get('rateCard'),range.start,b.unitId,propertySnap.get('destinationId'),requestedAt).closed)return 'Booking deadline passed';
-  if(b.durationUnit==='days' && range.days<arrivalTerms(propertySnap.get('rateCard'),range.start,b.unitId).minNights)return 'Below arrival minimum';
-  const minDays = minAllowedStayDays(propertySnap.data()!.legal);
-  if (range.days < minDays) return `Stay is shorter than the ${minDays}-day minimum for this property`;
-
-  if (b.unitId) {
-    const unitSnap = await read(db.collection('properties').doc(b.stayId).collection('unitTypes').doc(b.unitId));
-    const capacity = unitSnap.data()?.availableCount;
-    const guests=snap.get('guestsCount')??1;
-    if(guests>(unitSnap.get('maxGuests')??propertySnap.get('maxGuests')??100))return 'Too many guests';
-    const buffer=Math.max(0,Math.min(3,Math.floor(propertySnap.get('rateCard')?.prepBufferDays??0)));
-    if (!Number.isSafeInteger(capacity) || capacity < 1) return 'No units left for these dates';
-    if(rentalProblem(range.start,Number(b.durationMonths),b.durationUnit??'months',b.unitId,unitSnap.data()))
-      return 'Unit unavailable for this interval';
-    const othersQuery = db
-      .collection('bookings')
-      .where('stayId', '==', b.stayId)
-      .where('unitId', '==', b.unitId)
-      .where('status', 'in', ['pending', 'escrow', 'active']);
-    const others = await (tx ? tx.get(othersQuery) : othersQuery.get());
-    const overlapping = others.docs.flatMap((d) => {
-      if (d.id === inv.referenceId) return [];
-      const o = d.data() as { checkInDate?: string; durationMonths?: number; durationUnit?: 'months' | 'days' };
-      const r = stayRange(o.checkInDate || '', Number(o.durationMonths) || 0, o.durationUnit === 'days' ? 'days' : 'months');
-      return r ? [{start:addDaysToIso(r.start,-buffer),end:addDaysToIso(r.end,buffer)}] : [];
-    });
-    if (fullDuring(range,capacity,overlapping)) return 'No units left for these dates';
-  }
-  return null;
+  return marketAvailability(db,snap,tx);
 }
 
 type SettleState = 'escrow' | 'awaiting_payment' | 'awaiting_transfer' | 'incomplete' | 'review' | 'not_found';

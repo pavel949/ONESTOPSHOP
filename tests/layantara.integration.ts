@@ -120,3 +120,32 @@ test("Resort request creates one CRM trail, keeps net private and rejects stale 
     await deleteApp(app);
   }
 });
+
+test('Guest withdrawals are scoped, auditable and require staff reconciliation after claim',async()=>{
+ assert.match(process.env.FIRESTORE_EMULATOR_HOST || "", /^127\.0\.0\.1:/);
+ const app=initializeApp({projectId:'demo-resort-flow'},'withdraw')
+ try{
+  const db=getFirestore(app)
+  for(const claimed of [false,true]){
+   const id='enq_'+randomBytes(20).toString('hex')
+   const row={id,userId:id,destinationId:'phuket',clientName:'Test',clientEmail:'',clientPhone:'',subjectTitle:'Layantara',message:'Request',status:'new',guests:2}
+   await db.doc('enquiries/'+id).create(row)
+   await db.doc('layantaraQuotes/'+id).create({units:'B27',state:'requested',from:'2030-05-01',until:'2030-05-04'})
+   await db.runTransaction(tx=>intake(db,tx,id,row,'manager'))
+   if(claimed)await resortStep(db,'manager',true,{id,step:'claim',revision:0})
+   const req={id,step:'withdraw',revision:Number(claimed)}
+   await assert.rejects(resortStep(db,'other',false,req))
+   await resortStep(db,id,false,req)
+   await assert.rejects(resortStep(db,id,false,req))
+   if(claimed){
+    const cancel={id,step:'cancel',revision:2,note:'Resort accepted'}
+    await assert.rejects(resortStep(db,'manager',true,cancel))
+    await assert.rejects(resortStep(db,id,false,{...cancel,verified:true}))
+    await resortStep(db,'manager',true,{...cancel,verified:true})
+   }
+   assert.equal((await db.doc('enquiries/'+id).get()).get('status'),'closed')
+   assert.equal((await db.doc('layantaraQuotes/'+id).get()).get('state'),'cancelled')
+   assert.equal((await db.doc('crmOpportunities/'+id).get()).get('stage'),'lost')
+  }
+ }finally{await deleteApp(app)}
+})
