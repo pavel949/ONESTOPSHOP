@@ -324,7 +324,7 @@ export default function TripBundleDrawer({
   };
 
   const getPillarLabel = (pillar: string) => {
-    if (pillar === 'stays') return t('Жильё', 'Residence');
+    if (pillar === 'stays') return t('Аренда жилья', 'Stays');
     if (pillar === 'experiences') return t('Впечатление / Яхта', 'Experience');
     return t('Услуга / Трансфер', 'Service / Auto');
   };

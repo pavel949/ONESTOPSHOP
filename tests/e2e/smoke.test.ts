@@ -70,7 +70,7 @@ describe('public pages', () => {
     const page = await ctx.newPage();
     for (const width of [360,390]) {
       await page.setViewportSize({width,height:844});
-      for (const [name,tab] of [['Недвижимость','stays'],['Впечатления','experiences'],['Услуги','services']]) {
+      for (const [name,tab] of [['Аренда жилья','stays'],['Впечатления','experiences'],['Услуги','services']]) {
         await open(page,'tab=home&lang=ru');
         const menu=page.locator('nav[aria-label] button:visible');
         assert.ok(await menu.count()>=5);

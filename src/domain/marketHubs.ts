@@ -1,24 +1,22 @@
 // Stable public links reuse the existing catalogues, booking flows and query keys.
+import {marketNames} from './marketCopy';
 export const hubs = [
   {
     id: 'stays',
     slug: 'real-estate',
-    ru: 'Недвижимость',
-    en: 'Real estate',
+    ...marketNames.stays,
     photo: 'c15',
   },
   {
     id: 'experiences',
     slug: 'experiences',
-    ru: 'Впечатления',
-    en: 'Experiences',
+    ...marketNames.experiences,
     photo: 'p08',
   },
   {
     id: 'services',
     slug: 'services',
-    ru: 'Услуги',
-    en: 'Services',
+    ...marketNames.services,
     photo: 'p00',
   },
 ] as const;

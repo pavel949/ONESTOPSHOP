@@ -62,7 +62,14 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
     {panel==='price' && <label className="block">{t('Максимальная цена за единицу, ','Maximum unit price, ')+currency}
       <input type="number" min="0" step="any" className="block w-full border rounded-lg p-2" value={limit} onChange={e=>setLimit(e.target.valueAsNumber<0?'':e.target.value)}/>
     </label>}
-    {(near||limit||only)&&<p>{[near,limit&&'≤ '+limit+' '+currency,only&&t('Избранное','Saved')].filter(Boolean).join(' · ')}</p>}
+    <div className="flex flex-wrap gap-2 empty:hidden">
+      {[
+        {label:near,clear:()=>setNear('')},
+        {label:limit&&t('До ','Up to ')+limit+' '+currency,clear:()=>setLimit('')},
+        {label:only&&t('Только избранное','Saved only'),clear:()=>filter(false)},
+        {label:date&&date.split('-').reverse().join('.'),clear:()=>setDate('')},
+      ].map(({label,clear},i)=>label&&<button key={i} type="button" className="min-h-11 px-3 rounded-xl bg-teal-50 text-brand" aria-label={t('Убрать фильтр','Remove filter')+' '+label} onClick={clear}>{label} ×</button>)}
+    </div>
     {service&&date&&<p role="status">{locks?.date!==date?t('Проверяем даты…','Checking dates…'):!locks.busy?t('Календарь недоступен','Calendar unavailable'):t('На эту дату нет отметок о занятости. Точное время согласуйте с исполнителем.','No closure recorded. Supplier confirms time.')}</p>}
     {warning&&<p role="status">{t('После обновления страницы избранное может не сохраниться','Saved items available until reload only')}</p>}
   </div>;

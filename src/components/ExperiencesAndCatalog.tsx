@@ -13,7 +13,7 @@ import CustomerSlots from './CustomerSlots';
 import {cuisines,tableRequest} from '../domain/localMarkets';
 import {destinationDay,destinationZone} from '../domain/destinationClock';
 import {useShelf} from './Shelf';
-import {activeFleet,catalogTourRoot,groupMinimum,matchesVesselType,matchesStorefront,sameFleetQuote,verticalBranch} from '../domain/storefrontSearch';
+import {sortPrices,activeFleet,catalogTourRoot,groupMinimum,matchesVesselType,matchesStorefront,sameFleetQuote,verticalBranch} from '../domain/storefrontSearch';
 import {useListingClosed} from '../services/useListingClosed';
 import {MarketTree, OfferType, Picks, useBrowse} from './MarketTree';
 import {branch, tourRoots, type Branch, experienceFormat, pathText, privateYacht, yachtPath, type Path} from '../domain/marketTree';
@@ -427,8 +427,7 @@ export default function ExperiencesAndCatalog({
       return true;
     });
 
-    if (sortBy === 'price_asc') return [...list].sort((a, b) => a.priceAmount - b.priceAmount);
-    if (sortBy === 'price_desc') return [...list].sort((a, b) => b.priceAmount - a.priceAmount);
+    if (sortBy === 'price_asc'||sortBy==='price_desc') return sortPrices(list,sortBy);
     if (sortBy === 'capacity_desc') return [...list].sort((a, b) => b.capacity - a.capacity);
     return list;
   }, [
@@ -462,8 +461,7 @@ export default function ExperiencesAndCatalog({
       }
       return true;
     });
-    if (sortBy === 'price_asc') return fleet.sort((a, b) => a.pricePerDay - b.pricePerDay);
-    if (sortBy === 'price_desc') return fleet.sort((a, b) => b.pricePerDay - a.pricePerDay);
+    if (sortBy === 'price_asc'||sortBy==='price_desc') return sortPrices(fleet,sortBy);
     if (sortBy === 'capacity_desc') return fleet.sort((a, b) => b.capacity - a.capacity);
     return fleet;
   }, [browse,charters, sortBy, destinationId, capacityFilter, minGuests, pricingScopeFilter, searchQuery, dateFilter,
@@ -746,7 +744,7 @@ export default function ExperiencesAndCatalog({
   }
   return (
     <section className="space-y-4 text-ink" aria-label={t('Экскурсии, развлечения и аренда яхт', 'Curated Experiences and Charters')}>
-      {browse.header(destinationName,restaurantNiche?t('Рестораны','Restaurants'):selectedVerticalId==='hub:yachts'?t('Яхты и катамараны','Yachts and catamarans'):selectedVerticalId==='hub:tours'?t('Экскурсии','Tours'):t('Чем хотите заняться?', 'What would you like to do?'))}
+      {browse.header(destinationName,restaurantNiche?t('Рестораны','Restaurants'):selectedVerticalId==='hub:yachts'?t('Яхты и катамараны','Yachts and catamarans'):selectedVerticalId==='hub:tours'?t('Экскурсии','Tours'):t('Впечатления','Experiences'))}
       {selectedVerticalId==='restaurants'&&<div className="text-sm text-slate-600"><p>{t('Выберите кухню, район и число гостей. Средний чек указан для ориентира. Дождитесь, пока ресторан подтвердит бронирование.','Choose cuisine, area and party size. Spend is indicative. The restaurant must confirm your table.')}</p></div>}
       {selectedVerticalId!=='all'&&<button className="min-h-11 underline" onClick={()=>resetAllFilters()}>
         {t('Все впечатления','All experiences')} · {activeVertical?getVerticalTitle(activeVertical):selectedVerticalId==='hub:yachts'?t('Яхты и катамараны','Yachts & catamarans'):selectedVerticalId==='hub:tours'?t('Экскурсии','Tours'):selectedVerticalId==='restaurants'?t('Рестораны','Restaurants'):selectedVerticalId} ×

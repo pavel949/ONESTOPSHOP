@@ -95,3 +95,10 @@ test('reference enquiry cards respect search, favorites, price, destination and 
     assert.equal(localMatches(local,{...base,...filter}).length,0);
   }
 });
+
+test('price on request follows priced results in either sort direction',()=>{
+  for(const order of ['price_asc','price_desc'] as const){
+    const rows=sortPrices([{priceAmount:0},{priceAmount:15},{priceAmount:7}],order);
+    assert.deepEqual(rows.map(row=>row.priceAmount),order==='price_asc'?[7,15,0]:[15,7,0]);
+  }
+});

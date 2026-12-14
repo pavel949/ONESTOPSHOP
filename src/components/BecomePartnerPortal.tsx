@@ -103,8 +103,8 @@ export default function BecomePartnerPortal({
       icon: <Building2 className="w-5 h-5 text-brand" />,
       title: t('Собственники, управляющие и застройщики', 'Property Owners, Managers & Developers'),
       subtitle: t(
-        'Квартиры, виллы, жилые и курортные комплексы для аренды и продажи',
-        'Villas, condominiums, projects & resorts for short-term rent, long-term rent & sales'
+        'Квартиры, виллы, отели, жилые и курортные комплексы для аренды и продажи',
+        'Villas, condominiums, hotels, projects & resorts for short-term rent, long-term rent & sales'
       ),
       rateSummary: t(
         `Краткосрочная аренда ${vDefaults.short_term_rental}% · Долгосрочная аренда ${vDefaults.long_term_rental}% · Продажа ${vDefaults.property_sale}%`,
@@ -128,7 +128,7 @@ export default function BecomePartnerPortal({
     {
       id: 'service_provider',
       icon: <Briefcase className="w-5 h-5 text-brand" />,
-      title: t('Местные услуги', 'Local Service Providers'),
+      title: t('Услуги', 'Local Service Providers'),
       subtitle: t(
         'Помощь с визами, юридические консультации, уборка, ремонт и трансферы',
         'Visas, legal conveyancing, transfers, villa care, drivers, tutors & repairs'
@@ -155,7 +155,7 @@ export default function BecomePartnerPortal({
     {
       id: 'experience_operator',
       icon: <Compass className="w-5 h-5 text-brand" />,
-      title: t('Впечатления и яхты', 'Experiences & Charter Operators'),
+      title: t('Впечатления', 'Experiences & Charter Operators'),
       subtitle: t(
         'Аренда яхт, морские прогулки, спа, гастрономические туры и индивидуальные экскурсии',
         'Private yacht charters, island expeditions, wellness retreats & curated tours'
@@ -771,8 +771,8 @@ export default function BecomePartnerPortal({
                   ['short_term_rental', t('Краткосрочная аренда', 'Short-Term Rentals')],
                   ['long_term_rental', t('Долгосрочная аренда', 'Long-Term Rentals')],
                   ['property_sale', t('Продажа недвижимости', 'Property Sales')],
-                  ['local_service', t('Местные услуги', 'Local Services')],
-                  ['experience_charter', t('Впечатления и яхты', 'Experiences & Charters')],
+                  ['local_service', t('Услуги', 'Local Services')],
+                  ['experience_charter', t('Впечатления', 'Experiences & Charters')],
                 ] as const
               ).map(([key, label]) => (
                 <div

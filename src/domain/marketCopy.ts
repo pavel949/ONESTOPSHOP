@@ -1,0 +1,38 @@
+// Shared by search, navigation, metadata and storefronts. Stable route IDs stay untranslated.
+export const marketNames = {
+  stays: { ru: 'Аренда жилья', en: 'Stays' },
+  experiences: { ru: 'Впечатления', en: 'Experiences' },
+  services: { ru: 'Услуги', en: 'Services' },
+  situations: { ru: 'Особенные ситуации', en: 'Special situations' },
+} as const;
+
+const footers: Record<string, [string, string]> = {
+  stays: [
+    'Сравните квартиры, виллы и отели по датам, району и условиям проживания.',
+    'Compare apartments, villas and hotels by date, area and stay terms.',
+  ],
+  services: [
+    'Найдите исполнителя в своём районе. Уточните время визита и стоимость работ до заказа.',
+    'Find a local provider. Confirm the visit time and cost before ordering.',
+  ],
+  experiences: [
+    'Выберите маршрут, ресторан или морскую прогулку под размер вашей группы.',
+    'Choose a tour, restaurant or boat trip for your group.',
+  ],
+  situations: [
+    'Выберите тему обращения или опишите свою задачу координатору.',
+    'Choose a topic or explain your needs to a coordinator.',
+  ],
+  investments: [
+    'Сравните застройщиков, сроки сдачи и условия покупки.',
+    'Compare developers, completion dates and purchase terms.',
+  ],
+};
+export function marketFooter(tab: string): [string, string] {
+  return Object.hasOwn(footers, tab)
+    ? footers[tab]
+    : [
+        'Жильё, впечатления и местные услуги для поездки или переезда.',
+        'Stays, experiences and local services for travel or relocation.',
+      ];
+}

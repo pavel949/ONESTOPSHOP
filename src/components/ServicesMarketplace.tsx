@@ -925,7 +925,7 @@ export default function ServicesMarketplace({
 
   return (
     <div className="space-y-4">
-      {browse.header(destinationName,selectedCategory==='flowers'?t('Цветы и подарки','Flowers and gifts'):selectedCategory==='auto_rental'?t('Аренда транспорта','Vehicle rental'):t('Какая услуга вам нужна?','Which service do you need?'))}
+      {browse.header(destinationName,selectedCategory==='flowers'?t('Цветы и подарки','Flowers and gifts'):selectedCategory==='auto_rental'?t('Аренда транспорта','Vehicle rental'):t('Услуги','Services'))}
       {selectedCategory!=='All'&&<button className="min-h-11 underline" onClick={()=>{resetCategory?.();setSelectedCategory('All');resetFilters()}}>
         {t('Все услуги','All services')} · {selectedCategory==='flowers'?t('Цветы','Flowers'):canonicalServiceCategories.find(c=>c.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']||SERVICE_GROUPS_META.find(g=>'group:'+g.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']} ×
       </button>}

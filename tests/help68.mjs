@@ -45,7 +45,7 @@ try {
     await hero.getByRole("button",{name:"Купить",pressed:true,exact:true}).waitFor();
     await hero.getByRole("button",{name:"Арендовать",exact:true}).tap();
     await scope.selectOption("all");
-    assert.equal(await hubs.getByRole('button').count(),3);
+    assert.equal(await hubs.getByRole('button').count(),4);
     await hubs.locator('img').evaluateAll(images=>Promise.all(images.map(i=>i.decode())));
     await hubs.locator('..').screenshot({path:'/tmp/hub70.png'});
     for(const width of [360,390,430,768,1024,1280,1440,1920]){
@@ -62,7 +62,7 @@ try {
       console.log('PASS routing',value);
     }
     const categories=p.getByRole('navigation',{name:'Разделы каталога'});
-    for(const [hub,name,param,value] of [['Недвижимость','Посуточная аренда','reMode','rent_short'],['Недвижимость','Новостройки','inv','new_builds'],['Недвижимость','Вторичное жильё','inv','resale'],['Впечатления','Экскурсии','exp','hub:tours'],['Услуги','Юристы','svc','legal']]){
+    for(const [hub,name,param,value] of [['Аренда жилья','Посуточная аренда','reMode','rent_short'],['Аренда жилья','Новостройки','inv','new_builds'],['Аренда жилья','Вторичное жильё','inv','resale'],['Впечатления','Экскурсии','exp','hub:tours'],['Услуги','Юристы','svc','legal']]){
       await hubs.getByRole('button',{name:hub,exact:true}).tap();
       await p.locator('main aside summary').first().tap();
       await categories.getByRole('button',{name,exact:true}).tap();

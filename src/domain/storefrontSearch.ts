@@ -1,3 +1,4 @@
+import {publishedPrice} from './catalogPresentation';
 import type { CatalogOffering, CatalogVertical, CharterListing } from '../types';
 import { matchesBilingualQuery } from '../i18n';
 import { branch, serviceNode, servicePath, tourRoot, type Path } from './marketTree';
@@ -57,7 +58,11 @@ export type ServiceSort='featured'|'price_asc'|'price_desc';
 export function sortPrices<T extends {pricePerDay:number}|{priceAmount:number}>(rows:T[],order:ServiceSort) {
   if(order==='featured')return rows;
   const price=(row:T)=>'pricePerDay' in row?row.pricePerDay:row.priceAmount;
-  return [...rows].sort((a,b)=>(order==='price_asc'?1:-1)*(price(a)-price(b)));
+  return [...rows].sort((a,b)=>{
+    const left=price(a), right=price(b);
+    if (!publishedPrice(left)||!publishedPrice(right)) return Number(publishedPrice(right))-Number(publishedPrice(left));
+    return (order==='price_asc'?1:-1)*(left-right);
+  });
 }
 
 // A parent category can advertise several kinds of vessel. A specific hull type

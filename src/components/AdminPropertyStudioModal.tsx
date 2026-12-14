@@ -1009,7 +1009,7 @@ export default function AdminPropertyStudioModal({
         setPropertyClass('resort');
       }
     } else if (nextScope === 'single_unit_in_project' || nextScope === 'portfolio_in_project') {
-      if (propertyClass === 'hotel' || propertyClass === 'land') {
+      if (propertyClass === 'hotel' || propertyClass === 'resort' || propertyClass === 'land') {
         setPropertyClass('condo');
       }
     }
@@ -1674,7 +1674,7 @@ export default function AdminPropertyStudioModal({
                         id: 'full_resort' as ListingScope,
                         icon: Building2,
                         title: t('Жилой или курортный комплекс', 'Complex / Resort'),
-                        desc: t('Очереди строительства, корпуса, планировки и квартиры', 'Phases, buildings, layouts and units'),
+                        desc: t('Корпуса, виллы, квартиры и категории номеров', 'Buildings, villas, apartments and room categories'),
                       },
                       {
                         id: 'hotel' as ListingScope,
@@ -1780,7 +1780,16 @@ export default function AdminPropertyStudioModal({
                     </label>
                     <select
                       value={propertyClass}
-                      onChange={(e) => setPropertyClass(e.target.value as PropertyClass)}
+                      aria-label={t('Тип недвижимости','Property Class')}
+                      onChange={(e) => {
+                        const type=e.target.value as PropertyClass;
+                        if(type==='hotel' && listingScope!=='hotel') handleSelectScope('hotel');
+                        else if(type==='resort' && listingScope!=='full_resort') handleSelectScope('full_resort');
+                        else {
+                          if(listingScope==='hotel' && type!=='hotel') setListingScope('full_resort');
+                          setPropertyClass(type);
+                        }
+                      }}
                       className="w-full px-3.5 py-2.5 bg-mist border border-line rounded-lg text-ink"
                     >
                       {taxonomies?.propertyClasses?.length ? ['hotel','condo','villa','resort'].filter(id=>!taxonomies.propertyClasses.some(c=>c.id===id)).map(id=><option key={id} value={id}>{({hotel:t('Отель','Hotel'),villa:t('Вилла','Villa'),condo:t('Квартира','Condo'),resort:t('Курорт','Resort')} as Record<string,string>)[id]}</option>):null}

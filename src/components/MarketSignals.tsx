@@ -3,7 +3,7 @@ import { authHeaders } from '../services/ledgerClient';
 import type { marketSnapshot } from '../../server/marketSignals';
 type Snapshot = Awaited<ReturnType<typeof marketSnapshot>>;
 const titles: Record<string, string> = {
-  stays: 'Жильё',
+  stays: 'Аренда жилья',
   properties: 'Объекты недвижимости',
   serviceProviders: 'Поставщики услуг',
   charters: 'Яхты и транспорт',

@@ -242,7 +242,7 @@ export default function FirstScreenConcierge({
   const [expanded, setExpanded] = useState(false);
   const searchModes = [
                   { id: 'all' as const, label: t('Везде', 'Everything') },
-                  { id: 'rent' as const, label: t('Недвижимость', 'Real estate') },
+                  { id: 'rent' as const, label: t('Аренда жилья', 'Stays') },
 
                   { id: 'experiences' as const, label: t('Впечатления', 'Experiences') },
                   { id: 'services' as const, label: t('Услуги', 'Services') },

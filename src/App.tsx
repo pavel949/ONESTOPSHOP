@@ -1,3 +1,6 @@
+import MarketAdvice from './components/MarketAdvice';
+import {marketFooter} from './domain/marketCopy';
+import {marketNames} from './domain/marketCopy';
 import {withPreviewMedia} from './assets/media';
 import { savedCancellation } from './domain/savedCancellation';
 import {CatalogState} from './domain/catalogState';
@@ -2053,7 +2056,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       )
     );
 
-  const primaryNavItems=hubs.map(h=>({id:h.id,label:t(h.ru,h.en),hasSubmenu:h.id}));
+  const primaryNavItems=[...hubs.map(h=>({id:h.id,label:t(h.ru,h.en),hasSubmenu:h.id})),
+    {id:'situations' as const,label:t(marketNames.situations.ru,marketNames.situations.en),hasSubmenu:null}];
   const activeHub=parentHub(activeTab);
   const currentNiche=niches.find(n=>n[0]===activeTab&&n[5]===(
     activeTab==='services'?serviceCategoryFilter:activeTab==='experiences'?experienceVerticalFilter:
@@ -2166,11 +2170,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             {/* Zone 2: Clean single-line navigation links + structured dropdown submenus */}
             <nav
               ref={navMenuRef}
-              className="hidden lg:flex items-center gap-5"
+              className="hidden lg:flex items-center gap-2 xl:gap-5"
               aria-label={t('Основная навигация', 'Primary navigation')}
             >
               {primaryNavItems.map((item) => {
-              const isActive=activeHub?.id===item.id;
+              const isActive=(activeHub?.id??activeTab)===item.id;
                 const menuKey = item.hasSubmenu;
                 const isMenuOpen = Boolean(menuKey && openNavMenu === menuKey);
 
@@ -2187,7 +2191,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   >
                     <button
                       type="button"
-                      onClick={()=>openMarket(item.id)}
+                      onClick={()=>item.id==='situations'?openSituation('all'):openMarket(item.id)}
                       className={`relative py-6 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1 ${
                         isActive ? 'text-brand font-semibold' : 'text-muted hover:text-ink'
                       }`}
@@ -2492,7 +2496,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         }`}
                       >
                         <LifeBuoy className="w-4 h-4 text-brand" strokeWidth={1.6} />
-                        <span>{t('Помощь в разных ситуациях', 'Local help and advice')}</span>
+                        <span>{t(marketNames.situations.ru,marketNames.situations.en)}</span>
                       </button>
 
                       <button
@@ -2690,16 +2694,16 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
           {/* Mobile compact nav row */}
           <nav
-            className={(activeTab==="home"||activeHub)?"hidden":"grid lg:hidden grid-cols-3 gap-1 px-2 pb-1 border-t border-ink/[0.06]"}
+            className={(activeTab==="home"||activeHub)?"hidden":"grid lg:hidden grid-cols-2 gap-1 px-2 pb-1 border-t border-ink/[0.06]"}
             aria-label={t('Мобильная навигация', 'Mobile navigation')}
           >
             {primaryNavItems.map((item) => {
-              const isActive=activeHub?.id===item.id;
+              const isActive=(activeHub?.id??activeTab)===item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={()=>openMarket(item.id)}
+                  onClick={()=>item.id==='situations'?openSituation('all'):openMarket(item.id)}
                   className={`flex min-h-[44px] items-center justify-center px-1 text-center text-[11px] leading-tight font-medium border-b-2 transition-colors cursor-pointer ${
                     isActive
                       ? 'border-brand text-brand font-semibold'
@@ -3185,7 +3189,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 >
                   <LifeSituationsHub destinationId={activeDestinationId}
                     destinationName={activeDestinationName}
-                    initialCategory={situationCategoryFilter}
+                    initialCategory={situationCategoryFilter} onCategoryChange={setSituationCategoryFilter}
                     isAuthenticated={isAuthenticated}
                     profile={profile}
                     userBookings={bookings}
@@ -3471,13 +3475,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 {t('Стать поставщиком →','Become a supplier →')}
               </a>}
 
-            {(activeTab === 'home' ||
-              activeTab === 'stays' ||
-              activeTab === 'experiences' ||
-              activeTab === 'relocation' ||
-              activeTab === 'services' ||
-              activeTab === 'situations' ||
-              activeTab === 'investments') && (
+            <MarketAdvice tab={activeTab} open={openMarket} urgent={situationCategoryFilter==='emergency_24_7' && activeTab==='situations'}/>
+            {['home','relocation','investments'].includes(activeTab) && (
               <details className="my-6 border-y border-line">
                 <summary className="cursor-pointer py-4 font-semibold">{t('Жильё, визы и местные правила','Housing, visas and local rules')} · {activeDestinationName}</summary>
                 <GeoKnowledgeSection destination={activeDestination} />
@@ -3579,10 +3578,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   OneStopShop
                 </div>
                 <p className="text-xs text-muted mt-1.5 leading-relaxed max-w-sm">
-                  {t(
-                    'Поможем снять или купить жильё, найти местных специалистов и спланировать отдых.',
-                    'Managed living, curated stays, home care, private charters, and real estate advisory abroad — backed by our on-island team.'
-                  )}
+                  {t(...marketFooter(activeTab))}
                 </p>
               </div>
 
@@ -3595,7 +3591,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 </span>
                 <span className="text-[11px] font-semibold text-confirmed bg-[#ECF7F2] border border-confirmed/20 rounded-lg px-2.5 py-1.5 inline-flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>{t('По вопросам бронирования напишите нашей команде', 'On-island team · Bookings confirmed by hand')}</span>
+                  <span>{t('Вопросы по заявке? Напишите нам', 'Questions about your request? Contact us')}</span>
                 </span>
               </div>
             </div>
@@ -3607,35 +3603,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               </div>
               <ul className="space-y-2">
                 {[
-                  {
-                    label: t('Недвижимость', 'Real estate'),
-                    onClick: () => {
-                      setActiveTab('stays');
-                      setActiveProjectId(null);
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    },
-                  },
-                  {
-                    label: t('Впечатления', 'Experiences'),
-                    onClick: () => {
-                      setActiveTab('experiences');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    },
-                  },
-                  {
-                    label: t('Услуги', 'Services'),
-                    onClick: () => {
-                      setActiveTab('services');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    },
-                  },
-                  {
-                    label: t('Консьерж', 'Concierge'),
-                    onClick: () => {
-                      setActiveTab('situations');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    },
-                  },
+                  ...primaryNavItems.map(({id,label})=>({label,onClick:()=>id==='situations'?openSituation('all'):openMarket(id)})),
                   {
                     label: t('Покупка недвижимости', 'Homes for sale'),
                     onClick: () => {

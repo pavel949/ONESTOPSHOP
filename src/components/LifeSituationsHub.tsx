@@ -589,6 +589,7 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
 interface LifeSituationsHubProps {
   destinationId?: string;
   destinationName: string;
+  onCategoryChange?:(id:LifeSituationCategoryId|'all')=>void;
   initialCategory?: LifeSituationCategoryId | 'all';
   isAuthenticated: boolean;
   profile: UnifiedUserProfile | null;
@@ -618,6 +619,7 @@ interface LifeSituationsHubProps {
 export default function LifeSituationsHub({
   destinationId,
   destinationName,
+  onCategoryChange,
   initialCategory = 'all',
   isAuthenticated,
   profile,
@@ -631,14 +633,18 @@ export default function LifeSituationsHub({
   const userBookings = bookings.filter(b => b.userId === profile?.userId && b.status !== 'cancelled'
     && b.status !== 'completed' && b.verticalKey !== 'experience_charter'
     && (!destinationId || b.destinationId === destinationId));
-  const [selectedCategory, setSelectedCategory] = useState<LifeSituationCategoryId | 'all'>(
+  const [selectedCategory, selectCategory] = useState<LifeSituationCategoryId | 'all'>(
     initialCategory
   );
+  function setSelectedCategory(id:LifeSituationCategoryId|'all'){
+    selectCategory(id);
+    onCategoryChange?.(id);
+  }
   const [urgencyFilter, setUrgencyFilter] = useState<'all' | SituationUrgency>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
-    setSelectedCategory(initialCategory || 'all');
+    selectCategory(initialCategory || 'all');
   }, [initialCategory]);
 
   // Situation Request Modal
@@ -662,10 +668,10 @@ export default function LifeSituationsHub({
     }
   }, [profile]);
 
-  const filteredSituations = useMemo(() => {
+  const matchingSituations = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return LIFE_SITUATIONS_CATALOG.filter((item) => {
-      if (selectedCategory !== 'all' && item.category !== selectedCategory) return false;
+
       if (urgencyFilter !== 'all' && item.urgency !== urgencyFilter) return false;
       if (!q) return true;
       const haystack = [
@@ -682,7 +688,8 @@ export default function LifeSituationsHub({
         .toLowerCase();
       return matchesSituation(haystack, q);
     });
-  }, [selectedCategory, urgencyFilter, searchQuery]);
+  }, [urgencyFilter, searchQuery]);
+  const filteredSituations=matchingSituations.filter(item=>selectedCategory==='all'||item.category===selectedCategory);
 
   const openRequestModal = (item: LifeSituationItem) => {
     setActiveSituation(item);
@@ -750,20 +757,20 @@ export default function LifeSituationsHub({
   </a>;
 
   return (
-    <section className="space-y-8 text-ink" aria-label={t('Помощь в разных ситуациях', 'Life situations')}>
+    <section className="space-y-4 text-ink" aria-label={t('Особенные ситуации', 'Life situations')}>
       {destinationId==='phuket'&&selectedCategory==='emergency_24_7'&&<PhuketHelp/>}
       <MarketplacePageHeader
-        eyebrow={<>{destinationName} ·{' '}
+        eyebrow={<>{destinationName}{activeCategoryMeta&&' · '}
             {t(
-              'Помощь в разных ситуациях',
-              'Expat Life Situations Marketplace'
+              activeCategoryMeta?'Особенные ситуации':'',
+              activeCategoryMeta?'Special situations':''
             )}</>}
         title={<>{activeCategoryMeta
               ? lang === 'ru'
                 ? activeCategoryMeta.labelRu
                 : activeCategoryMeta.labelEn
               : t(
-                  'С чем вам помочь?',
+                  'Особенные ситуации',
                   'Planning, local services and urgent help'
                 )}</>}
         description={<>{activeCategoryMeta
@@ -792,20 +799,6 @@ export default function LifeSituationsHub({
           </button></>}
       />
 
-      <aside className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-teal-50 p-4 text-teal-950">
-        <div className="max-w-xl space-y-1">
-          <h2 className="font-semibold">{t('Возникли вопросы на границе?', 'At the border?')}</h2>
-          <p className="text-xs">{t('Можно запросить переводчика или контакты юриста. Решение о въезде принимает пограничная служба. Мы не гарантируем въезд или быстрый ответ. Не отправляйте паспорт и его копии.', 'Request interpreting or legal contacts. Admission and immediate response are not guaranteed. Do not send your passport.')}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {call}
-          <a className="p-3 rounded-xl bg-white border border-teal-900/20 text-xs font-semibold" href={buildAdminWhatsAppUrl(t('Нужна помощь с переводом на границе.', 'I need an interpreter at the border.'))} target="_blank" rel="noreferrer">WhatsApp</a>
-        </div>
-      </aside>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {renderCategories()}
-      </div>
-
       {/* Search & Urgency Filter Bar */}
       <div className="bg-white border border-line p-3.5 rounded-2xl shadow-[0_2px_12px_rgba(20,23,26,0.03)] flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
@@ -819,7 +812,7 @@ export default function LifeSituationsHub({
               'Школа, няня, день рождения, TM30, кондиционер, залог…',
               'Search situation: school, nanny, birthday, TM30, AC leak, deposit...'
             )}
-            className="w-full pl-9 pr-3 py-2 bg-mist border border-line rounded-xl text-xs text-ink placeholder-[#8A929A] focus:outline-none focus:border-brand"
+            className="w-full pl-9 pr-3 py-2 bg-mist border border-line rounded-xl text-base text-ink placeholder-muted focus:outline-none focus:border-brand"
           />
         </div>
 
@@ -838,7 +831,7 @@ export default function LifeSituationsHub({
                 aria-pressed={urgencyFilter===opt.id}
                 type="button"
                 onClick={() => setUrgencyFilter(opt.id)}
-                className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                className={`px-3 min-h-11 rounded-lg font-medium transition-colors cursor-pointer whitespace-nowrap ${
                   urgencyFilter === opt.id
                     ? 'bg-brand text-white font-semibold shadow-xs'
                     : 'text-muted hover:text-ink'
@@ -855,13 +848,31 @@ export default function LifeSituationsHub({
               onClick={() => setSelectedCategory('all')}
               className="px-3 py-1.5 rounded-xl bg-[#FDF6E9] border border-[#C89B3C]/35 text-xs font-semibold text-[#9A6B17] cursor-pointer hover:bg-[#FAECD2]"
             >
-              {t('Показать все 8 тем', 'Show All 8 Topics')}
+              {t('Все темы', 'All topics')}
             </button>
           )}
         </div>
       </div>
 
       {/* Situations Cards Grid */}
+      <div className="flex items-center justify-between gap-2 text-sm">
+        <span role="status">{t('Найдено', 'Results')} · {filteredSituations.length}</span>
+        {filteredSituations.length>0&&(selectedCategory!=='all'||urgencyFilter!=='all'||searchQuery.trim()) && <button type="button" className="min-h-11 text-brand underline" onClick={()=>{setSearchQuery('');setUrgencyFilter('all');setSelectedCategory('all')}}>{t('Сбросить поиск и фильтры','Clear search and filters')}</button>}
+      </div>
+      {(selectedCategory==='emergency_24_7'||(selectedCategory==='all' && !searchQuery.trim() && (urgencyFilter==='all'||urgencyFilter==='urgent'))) && <aside className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-teal-50 p-4 text-teal-950">
+        <div className="max-w-xl space-y-1">
+          <h2 className="font-semibold">{t('Возникли вопросы на границе?', 'At the border?')}</h2>
+          <p className="text-xs">{t('Можно запросить переводчика или контакты юриста. Решение о въезде принимает пограничная служба. Мы не гарантируем въезд или быстрый ответ. Не отправляйте паспорт и его копии.', 'Request interpreting or legal contacts. Admission and immediate response are not guaranteed. Do not send your passport.')}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {call}
+          <a className="p-3 rounded-xl bg-white border border-teal-900/20 text-xs font-semibold" href={buildAdminWhatsAppUrl(t('Нужна помощь с переводом на границе.', 'I need an interpreter at the border.'))} target="_blank" rel="noreferrer">WhatsApp</a>
+        </div>
+      </aside>}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {renderCategories()}
+      </div>
+
       {filteredSituations.length === 0 ? (
         <div className="bg-white border border-dashed border-ink/[0.14] rounded-2xl p-10 text-center space-y-3">
           <p className="text-sm font-semibold text-ink">
@@ -1274,7 +1285,7 @@ export default function LifeSituationsHub({
     return LIFE_SITUATIONS_CATEGORY_ORDER.map((cat) => {
       const Icon = cat.icon;
       const isActive = selectedCategory === cat.id;
-      const count = LIFE_SITUATIONS_CATALOG.filter((s) => s.category === cat.id).length;
+      const count = matchingSituations.filter((s) => s.category === cat.id).length;
       const isSosCat = cat.id === 'emergency_24_7';
       return (
         <button

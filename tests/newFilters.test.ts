@@ -80,7 +80,11 @@ const rentals = catalog('RealEstateHub', ['stayMatches','filteredItems'], {
   marketMode:'rent_long', searchArea:'', categoryTab:'all', guestsCount:1, minBedrooms:0,
   maxMonthlyBudget:0, ownershipFilter:'all', instantBookOnly:false, poolOnly:false, sortBy:'featured',
 });
+const lodgings = ['hotel','resort','villa'].map(propertyClass=>({...home,id:propertyClass,propertyClass}));
 cases('rentals', rentals, [
+  ['rental overview excludes sale-only properties',{marketMode:'all'},['a','b','c']],
+  ['hotels exclude resorts',{unifiedItems:lodgings,categoryTab:'hotel'},['hotel']],
+  ['resorts exclude hotels',{unifiedItems:lodgings,categoryTab:'resort'},['resort']],
   ['pool and two bedrooms',{poolOnly:true,minBedrooms:2},['a']],
   ['monthly ascending uses monthly price',{sortBy:'price_asc'},['a','b']],
   ['monthly descending uses monthly price',{sortBy:'price_desc'},['b','a']],
@@ -178,7 +182,7 @@ cases('buy',sales,[
 ]);
 
 const situation={titleEn:'Help',titleRu:'Помощь',problemRu:'',problemEn:'',deliverablesRu:['План'],deliverablesEn:['Plan']};
-const situations = catalog('LifeSituationsHub',['filteredSituations'],{
+const situations = catalog('LifeSituationsHub',['matchingSituations','filteredSituations'],{
   matchesSituation, LIFE_SITUATIONS_CATEGORY_LOOKUP:Object.fromEntries(LIFE_SITUATION_CATEGORIES.map(c=>[c.id,c])),
   LIFE_SITUATIONS_CATALOG:[{...situation,id:'family',category:'family_kids',urgency:'planned'},
     {...situation,id:'sos',category:'health_safety',urgency:'urgent'}],

@@ -233,7 +233,6 @@ function getOwnershipLabel(own: OwnershipType, lang: AppLang): string {
 
 type CategoryTab =
   | 'all'
-  | 'hotel_resort'
   | 'villa'
   | 'condo'
   | 'buy_new'
@@ -368,7 +367,7 @@ export default function RealEstateHub({
 }: RealEstateHubProps) {
   const { lang, t } = useLanguage();
   const catalogState=React.useContext(CatalogState);
-  const { currency, formatPrice } = useCurrency();
+  const { currency, formatPrice, ratesPerUsd } = useCurrency();
 
   const [internalHubView, setInternalHubView] = useState<'listings' | 'projects'>('listings');
   const [internalProjectId, setInternalProjectId] = useState<string | null>(null);
@@ -440,7 +439,9 @@ export default function RealEstateHub({
   const [poolOnly,setPoolOnly] = useState(false);
   const [showFiltersPanel, setShowFiltersPanel] = useState(false);
   const [minBedrooms, setMinBedrooms] = useState(0);
-  const [maxMonthlyBudget, setMaxMonthlyBudget] = useState<number>(0);
+  const [budgetInput, setBudgetInput] = useState('');
+  const maxMonthlyBudget = Number(budgetInput) / (ratesPerUsd[currency] || 1);
+  useEffect(() => setBudgetInput(''), [currency]);
   const [ownershipFilter, setOwnershipFilter] = useState<'all' | 'freehold' | 'leasehold'>('all');
   const [instantBookOnly, setInstantBookOnly] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>('recommended');
@@ -481,13 +482,13 @@ export default function RealEstateHub({
   useEffect(() => {
     if (!externalDealIntent) return;
     setMarketMode(externalDealIntent);
-    setMaxMonthlyBudget(0);setOwnershipFilter('all');
+    setBudgetInput('');setOwnershipFilter('all');
   }, [externalDealIntent]);
 
   useEffect(() => {
     if (!externalSearch) return;
     setSearchArea(externalSearch.query);
-    setMaxMonthlyBudget(0);setOwnershipFilter('all');
+    setBudgetInput('');setOwnershipFilter('all');
     setCheckInDate(externalSearch.checkInDate);
     setCheckOutDate(externalSearch.checkOutDate);
     setDurationCount(diffDays(externalSearch.checkInDate, externalSearch.checkOutDate));
@@ -573,6 +574,7 @@ export default function RealEstateHub({
         if (!matchesBilingualQuery(hay, searchArea)) return false;
       }
 
+      if (marketMode === 'all' && !item.dealModes.some(m=>m==='rent_short'||m==='rent_long')) return false;
       if (marketMode === 'rent_short') {
         if (!stayMatches.has(item.id)) return false;
       } else if (marketMode === 'rent_long') {
@@ -583,9 +585,7 @@ export default function RealEstateHub({
         if (!isForSale(item.dealModes) || !readyHome) return false;
       }
 
-      if (categoryTab === 'hotel_resort') {
-        if (item.propertyClass !== 'hotel' && item.propertyClass !== 'resort') return false;
-      } else if (categoryTab === 'villa') {
+      if (categoryTab === 'villa') {
         if (item.propertyClass !== 'villa') return false;
       } else if (categoryTab === 'condo') {
         if (item.propertyClass !== 'condo' && item.propertyClass !== 'serviced_apartment') {
@@ -684,6 +684,13 @@ export default function RealEstateHub({
   }),[filteredItems]);
   const split = (mapVisible ?? wide) && mapped.length>0;
 
+  function useNightlyDates() {
+    if(marketMode==='rent_short')return;
+    setMarketMode('rent_short');
+    onModeChange?.('rent_short');
+    setBudgetInput('');
+    setOwnershipFilter('all');
+  }
   const handleCheckInChange = (nextIn: string) => {
     setCheckInDate(nextIn);
     const currentNights = diffDays(nextIn, checkOutDate);
@@ -1128,7 +1135,7 @@ export default function RealEstateHub({
     setCheckOutDate(defaultCheckOut);
     setGuestsCount(2);
     setMinBedrooms(0);
-    setMaxMonthlyBudget(0);
+    setBudgetInput('');
     setOwnershipFilter('all');
     setInstantBookOnly(false);
     setSortBy('recommended');
@@ -1145,7 +1152,7 @@ export default function RealEstateHub({
     ownershipFilter !== 'all' ||
     instantBookOnly;
 
-  const activeFiltersCount = Number(poolOnly) +
+  const activeFiltersCount = Number(categoryTab!=='all') + Number(poolOnly) +
     (minBedrooms > 0 ? 1 : 0) +
     (maxMonthlyBudget > 0 ? 1 : 0) +
     (ownershipFilter !== 'all' ? 1 : 0) +
@@ -1227,7 +1234,7 @@ export default function RealEstateHub({
       aria-label={t('Каталог недвижимости', 'Real Estate Marketplace')}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight">{t('Недвижимость','Real estate')}
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight">{marketMode==='buy'?t('Покупка недвижимости','Homes for sale'):t('Аренда жилья','Stays')}
           <span className="block sm:inline sm:ml-3 text-sm font-normal text-[#596966]">{destinationName}</span>
         </h1>
         <button type="button" className="min-h-11 px-3 rounded-xl text-[#075E59] bg-[#EAF5F2] text-sm font-semibold"
@@ -1256,7 +1263,7 @@ export default function RealEstateHub({
         className="flex gap-1 rounded-xl bg-[#F3F6F5] p-1 text-xs sm:text-sm font-semibold lg:max-w-2xl">
         {(['all','rent_short','rent_long','buy'] as const).map((id,i)=>(
           <button type="button" key={id} aria-pressed={marketMode===id}
-            onClick={()=>{setMarketMode(id);onModeChange?.(id);setCategoryTab('all');setMaxMonthlyBudget(0);setOwnershipFilter('all');setInstantBookOnly(false)}}
+            onClick={()=>{setEditingStay(false);setMarketMode(id);onModeChange?.(id);setCategoryTab('all');setBudgetInput('');setOwnershipFilter('all');setInstantBookOnly(false)}}
             className="flex-1 min-h-10 rounded-lg text-[#596966] aria-pressed:bg-white aria-pressed:shadow-sm aria-pressed:text-[#075E59]">
             {t(['Все','Посуточно','Помесячно','Купить'][i],['All','Nightly','Monthly','Buy'][i])}
           </button>))}
@@ -1284,12 +1291,14 @@ export default function RealEstateHub({
       {/* Compact District & Filter Toolbar (Hero owns the primary search capsule) */}
       <div className="space-y-1 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-3 lg:space-y-0 lg:[&>*]:col-span-full">
       {showFiltersPanel && <div id="stay-categories">
-      <div className="flex items-center gap-1 overflow-x-auto border-b border-line">
+      <div className="flex flex-wrap items-center gap-1 border-b border-line">
         {[
           { id: 'all' as CategoryTab, label: t('Все объекты', 'All Homes'), icon: Sparkles },
           {
-            id: 'hotel_resort' as CategoryTab,
-            label: t('Отели и курорты', 'Hotels & Resorts'),
+            id: 'hotel' as CategoryTab, label: t('Отели','Hotels'), icon: Building2,
+          },
+          {
+            id: 'resort' as CategoryTab, label: t('Курорты','Resorts'),
             icon: Building2,
           },
           { id: 'villa' as CategoryTab, label: t('Виллы', 'Private Villas'), icon: Palmtree },
@@ -1323,10 +1332,10 @@ export default function RealEstateHub({
               aria-pressed={active}
               onClick={() => {
                 if(cat.id==='buy_new' && onOpenInvestments){onOpenInvestments();return}
-                if(cat.id==='buy_resale'){setMarketMode('buy');onModeChange?.('buy')}
-                setCategoryTab(cat.id)
+                if(cat.id==='buy_resale'){setMarketMode('buy');onModeChange?.('buy');setInstantBookOnly(false);setBudgetInput('')}
+                setCategoryTab(active?'all':cat.id)
               }}
-              className={`px-3.5 py-2.5 flex items-center gap-2 text-xs font-semibold whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
+              className={`min-h-11 px-2 flex items-center gap-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
                 active
                   ? 'border-[#075E59] text-ink'
                   : 'border-transparent text-muted hover:text-ink'
@@ -1390,19 +1399,19 @@ export default function RealEstateHub({
           </button>
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto sm:flex-wrap text-xs font-semibold [&>button]:shrink-0 lg:!col-span-1">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 text-xs font-semibold lg:!col-span-1">
           {/* Keep the active criteria visible even when the home search is unmounted. */}
           <button
             type="button"
-            onClick={() => setEditingStay(open => !open)}
+            hidden={marketMode==='buy'} onClick={() => setEditingStay(open => !open)}
             aria-expanded={editingStay}
             aria-controls="stay-criteria"
-            className="min-w-max flex-1 justify-center sm:flex-none min-h-11 inline-flex items-center gap-1.5 px-2 py-2 rounded-xl bg-[#F7F8F6] border border-line hover:border-[#075E59]/40 text-xs text-ink cursor-pointer transition-colors"
+            className="col-span-2 min-w-0 justify-center sm:flex-none min-h-11 inline-flex items-center gap-1.5 px-2 py-2 rounded-xl bg-[#F7F8F6] border border-line hover:border-[#075E59]/40 text-xs text-ink cursor-pointer transition-colors"
             title={t('Изменить даты и число гостей', 'Edit dates and guests')}
           >
             <Calendar className="w-3.5 h-3.5 text-[#075E59]" strokeWidth={1.75} />
             <span className="tabular-nums">
-              {checkInDate.slice(5).split('-').reverse().join('.')} → {checkOutDate.slice(5).split('-').reverse().join('.')}
+              {marketMode==='rent_short'?<>{checkInDate.slice(5).split('-').reverse().join('.')} → {checkOutDate.slice(5).split('-').reverse().join('.')}</>:t('Проверить даты','Check dates')}
             </span>
             <span className="text-muted">·</span>
             <span className="tabular-nums">
@@ -1413,15 +1422,16 @@ export default function RealEstateHub({
           <button type="button" aria-pressed={poolOnly} onClick={()=>setPoolOnly(!poolOnly)}
             className="min-h-11 rounded-full px-3 border border-[#E2E8E5] aria-pressed:bg-[#075E59] aria-pressed:text-white">{t('Бассейн','Pool')}</button>
           <button type="button" aria-pressed={minBedrooms>=2} onClick={()=>setMinBedrooms(minBedrooms>=2?0:2)}
-            className="min-h-11 rounded-full px-3 border border-[#E2E8E5] aria-pressed:bg-[#075E59] aria-pressed:text-white">{t('2+ спальни','2+ beds')}</button>
+            className="min-h-11 rounded-full px-3 border border-[#E2E8E5] aria-pressed:bg-[#075E59] aria-pressed:text-white">{t('2+ спальни','2+ bedrooms')}</button>
         </div>
-        <div id="stay-criteria" hidden={!editingStay}>
+        <div id="stay-criteria" hidden={!editingStay||marketMode==='buy'}>
+          {marketMode!=='rent_short'&&<p className="px-2 pt-2 text-xs text-muted">{t('При выборе дат покажем посуточные варианты на весь срок.','Choosing dates shows nightly stays for the entire period.')}</p>}
           <div className="grid gap-2 p-2 text-xs sm:grid-cols-3">
             <label>
               {t('Заезд', 'Check-in')}
               <input className="block w-full min-w-0 rounded-lg border p-2" type="date" value={checkInDate}
                 min={destinationDay(destinationId)}
-                onChange={e => { if (e.target.value && e.target.validity.valid) handleCheckInChange(e.target.value); }} />
+                onChange={e => { if (e.target.value && e.target.validity.valid) {useNightlyDates();handleCheckInChange(e.target.value);} }} />
             </label>
             <label>
               {t('Выезд', 'Check-out')}
@@ -1430,7 +1440,7 @@ export default function RealEstateHub({
                 onChange={e => {
                   const end = e.target.value;
                   if (!end || !e.target.validity.valid) return;
-                  setCheckOutDate(end);
+                  useNightlyDates();setCheckOutDate(end);
                   if (modalActionMode === 'rent_short') setDurationCount(diffDays(checkInDate, end));
                 }} />
             </label>
@@ -1501,23 +1511,15 @@ export default function RealEstateHub({
                   </div>
                 </div>
 
-                <div>
-                  <span className="text-muted font-medium block mb-2">
-                    {marketMode==='rent_short'?t('Средняя цена за ночь','Average nightly cost'):t('Бюджет в месяц','Monthly budget')} ({currency})
-                  </span>
-                  <select
-                    aria-label={marketMode==='rent_short'?t('Средняя цена за ночь','Average nightly cost'):t('Бюджет в месяц','Monthly budget')}
-                    value={maxMonthlyBudget}
-                    onChange={(e) => setMaxMonthlyBudget(Number(e.target.value))}
-                    className="w-full px-3 py-2 bg-white border border-line rounded-lg text-ink"
-                  >
-                    <option value={0}>{t('Любой бюджет', 'Any budget')}</option>
-                    {(marketMode==='rent_short'?[50,100,200,350,500,1000]:[2500,4500,8000,15000]).map(amount=>
-                      <option key={amount} value={amount}>{t('До ','Up to ')}{formatPrice(amount)}</option>)}
-                  </select>
-                </div>
+                {marketMode!=='buy' && <label className="block text-muted font-medium">
+                  {marketMode==='rent_short'?t('Средняя цена за ночь до','Max average nightly cost'):t('Цена за месяц до','Max monthly price')} ({currency})
+                  <input type="number" min="0" step="any" inputMode="decimal"
+                    value={budgetInput} placeholder={t('Любой бюджет','Any budget')}
+                    onChange={e=>setBudgetInput(e.target.valueAsNumber<0?'':e.target.value)}
+                    className="block w-full min-h-11 mt-2 px-3 py-2 bg-white border border-line rounded-lg text-base text-ink" />
+                </label>}
 
-                {(marketMode==='buy'||marketMode==='all')&&<div>
+                {marketMode==='buy'&&<div>
                   <span className="text-muted font-medium block mb-2">
                     {t('Форма владения', 'Ownership Structure')}
                   </span>

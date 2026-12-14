@@ -7,11 +7,12 @@ import { enumLabel } from '../utils/enumLabels';
 import { resolveListingImage } from '../assets/media';
 import { GROUP_ORDER, type MarketGroup, type SearchHit } from '../utils/federatedSearch';
 
+import {marketNames} from '../domain/marketCopy';
 const GROUP_META: Record<MarketGroup, { ru: string; en: string; icon: typeof BedDouble }> = {
-  rentals: { ru: 'Аренда', en: 'Rentals', icon: BedDouble },
-  experiences: { ru: 'Впечатления и яхты', en: 'Experiences & yachts', icon: Sailboat },
-  services: { ru: 'Услуги', en: 'Services', icon: Briefcase },
-  situations: { ru: 'Особые ситуации', en: 'Life situations', icon: LifeBuoy },
+  rentals: { ...marketNames.stays, icon: BedDouble },
+  experiences: { ...marketNames.experiences, icon: Sailboat },
+  services: { ...marketNames.services, icon: Briefcase },
+  situations: { ...marketNames.situations, icon: LifeBuoy },
   buy: { ru: 'Покупка недвижимости', en: 'Property for sale', icon: TrendingUp },
 };
 

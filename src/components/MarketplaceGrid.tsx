@@ -1,3 +1,4 @@
+import {marketNames} from '../domain/marketCopy';
 import type { ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
 import { ChevronRight } from 'lucide-react';
@@ -90,28 +91,28 @@ export default function MarketplaceGrid({
   return (
     <section className="space-y-4 mt-5 sm:mt-7">
       <nav
-        className="grid grid-cols-3 gap-2 sm:gap-4"
+        className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4"
         aria-label={t('Маркетплейсы', 'Marketplaces')}
       >
-        {hubs.map((h) => (
+        {[...hubs,{id:'situations',photo:'c24',...marketNames.situations} as const].map((h) => (
           <button
             key={h.id}
             type="button"
-            onClick={() => open(h.id)}
+            onClick={() => h.id==='situations'?concierge():open(h.id)}
             aria-label={t(h.ru, h.en)}
             className="group flex flex-col text-left min-w-0 rounded-2xl bg-white border border-stone-200 overflow-hidden hover:border-teal-700 focus-visible:outline-teal-700"
           >
             <img
-              className="w-full aspect-[5/4] sm:aspect-[2.8/1] object-cover"
+              className="w-full aspect-[2/1] sm:aspect-[2.8/1] object-cover"
               src={'/demo/' + h.photo + '.webp'}
               alt=""
             />
-            <span className="flex items-center justify-between gap-1 flex-1 min-w-0 w-full justify-center sm:justify-between py-2 sm:p-3">
+            <span className="flex items-center gap-1 flex-1 min-w-0 w-full justify-center text-center sm:text-left sm:justify-between py-2 sm:p-3">
               <span className="min-w-0">
-                <span className="block font-semibold text-teal-950 text-xs sm:text-base"><span className="sm:hidden">{h.id==='stays'?t('Жильё','Homes'):t(h.ru,h.en)}</span><span className="hidden sm:inline">{t(h.ru,h.en)}</span></span>
+                <span className="block font-semibold text-teal-950 text-xs sm:text-base">{t(h.ru,h.en)}</span>
                 <span className="hidden sm:block mt-1 text-xs leading-4 text-stone-600 lg:text-sm">
-                  {h.id==='stays'?t('Снять или купить жильё','Rent or buy a home'):
-                    h.id==='services'?t('От трансфера до уборки','From transfers to cleaning'):
+                  {h.id==='stays'?t('Отели, квартиры и виллы','Hotels, apartments and villas'):
+                    h.id==='situations'?t('Переезд и срочная помощь','Moving and urgent help'):h.id==='services'?t('От трансфера до уборки','From transfers to cleaning'):
                     t('Яхты, экскурсии и рестораны','Yachts, tours and dining')}
                 </span>
               </span>
@@ -125,19 +126,6 @@ export default function MarketplaceGrid({
         {t('Популярные категории', 'Popular categories')}
       </h2>
       <NicheLinks open={open} />
-      <button
-        type="button"
-        onClick={concierge}
-        className="text-left w-full p-4 rounded-2xl bg-[#EAF5F2] text-[#075E59]"
-      >
-        <strong>{t('Персональный консьерж', 'Personal concierge')} →</strong>
-        <span className="block text-sm mt-1">
-          {t(
-            'Планируете приезд, переезд или праздник? Соберите услуги по ситуации.',
-            'Plan your arrival, move or celebration with services for your situation.',
-          )}
-        </span>
-      </button>
     </section>
   );
 }

@@ -494,7 +494,7 @@ async function publishStay(propertyClass,capacity) {
     bedrooms:1,bathrooms:1,areaSqm:58,maxGuests:2,pricePerNight:0,pricePerMonth:900,salePrice:0};
   const propertyId=await owner.createPropertyComplex({
     userId:owner.uid,isAdmin:false,units:[unit],
-    complex:{propertyClass,listingScope:propertyClass==='hotel'?'hotel':'standalone',
+    complex:{propertyClass,listingScope:propertyClass==='hotel'?'hotel':propertyClass==='resort'?'full_resort':'standalone',
       title:'QA '+propertyClass+' '+suffix,area:'Kata',destinationId:'phuket',
       ownershipType:'freehold',amenities:['Pool'],dealModes:['rent_long'],
       legal:{rentalLicense:'unknown'},galleryImages:['https://example.test/qa.jpg']}
@@ -516,7 +516,7 @@ async function publishStay(propertyClass,capacity) {
   assert.equal(live.ownerId,owner.uid);
   assert.equal(live.propertyClass,propertyClass);
   const publishedUnit=(await getDocFromServer(doc(buyer.store,path+'/unitTypes/'+unitId))).data();
-  assert.equal(publishedUnit.kind,propertyClass==='hotel'?'room_category':'layout');
+  assert.equal(publishedUnit.kind,['hotel','resort'].includes(propertyClass)?'room_category':'layout');
   assert.equal(publishedUnit.availableCount,capacity);
   assert.equal(publishedUnit.ownerId,owner.uid);
   assert.equal(publishedUnit.minRentStayDays,1);
@@ -524,7 +524,7 @@ async function publishStay(propertyClass,capacity) {
   return live;
 }
 
-for(const [propertyClass,capacity] of [['hotel',2],['condo',1],['villa',1]]){
+for(const [propertyClass,capacity] of [['hotel',2],['resort',2],['condo',1],['villa',1]]){
   test('R22 '+propertyClass+' studio publication, search, exhaustion, cancellation and resale',async()=>{
     const complex=await publishStay(propertyClass,capacity);
     const unit=complex.unitSummaries[0];
