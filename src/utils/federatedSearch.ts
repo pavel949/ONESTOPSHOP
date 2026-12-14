@@ -76,16 +76,16 @@ export function rentalIntent(start: string, end: string, hits: SearchHit[]) {
 export function federatedSearch(
   query: string,
   src: SearchSources,
-  opts: { destinationId?: string; isRu: boolean; perGroup?: number; guests?: number; buy?: BuyCriteria }
+  opts: { destinationId?: string; isRu: boolean; browse?: boolean; perGroup?: number; guests?: number; buy?: BuyCriteria }
 ): { groups: Record<MarketGroup, SearchHit[]>; totals: Record<MarketGroup, number> } {
   const q = query.trim();
   const groups: Record<MarketGroup, SearchHit[]> = { rentals: [], experiences: [], services: [], situations: [], buy: [] };
-  if (q.length < 2) return { groups, totals: { rentals: 0, experiences: 0, services: 0, situations: 0, buy: 0 } };
+  if (q.length < 2 && !(opts.browse&&!q)) return { groups, totals: { rentals: 0, experiences: 0, services: 0, situations: 0, buy: 0 } };
   const inDest = (d?: string) => !opts.destinationId || !d || d === opts.destinationId;
   const verticals=new Map(src.verticals?.map(v=>[v.id,v]));
   const labels=(scope:'services'|'experiences',path:Path)=>[pathText(path),src.shelfText?.(scope,path)].join(' ');
   const push = (hit: Omit<SearchHit, 'score'>, rest: string) => {
-    const s = score(q, hit.title, rest) ||
+    const s = opts.browse&&!q ? 1 : score(q, hit.title, rest) ||
       ((hit.group==='services'||hit.group==='experiences') && matchesStorefront(hit.title+' '+rest,q)?1:0);
     if(s>0)groups[hit.group].push({...hit,priceUsd:publishedPrice(hit.priceUsd)?hit.priceUsd:undefined,score:s});
   };

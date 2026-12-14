@@ -1,3 +1,4 @@
+import {Facet} from './Facet';
 import {CatalogState} from '../domain/catalogState';
 import {publishedPrice} from '../domain/catalogPresentation';
 import {useShelf} from './Shelf';
@@ -59,6 +60,7 @@ interface FirstScreenConciergeProps {
   onOpenSos: () => void;
   onHeroSearch?: (payload: HeroSearchPayload) => void;
   /** Catalogue to search across all marketplaces as the user types. */
+  regionalSources?: Map<string,SearchSources>;
   searchSources?: SearchSources;
   onOpenSearchHit?: (hit: SearchHit, criteria: HeroSearchPayload) => void;
   onSeeAllInGroup?: (group: MarketGroup, criteria: HeroSearchPayload) => void;
@@ -97,7 +99,7 @@ export default function FirstScreenConcierge({
   onOpenSos,
   initialSearch,
   onHeroSearch,
-  searchSources,
+  regionalSources,searchSources,
   onOpenSearchHit,
   onSeeAllInGroup,
   marketStats,
@@ -105,6 +107,10 @@ export default function FirstScreenConcierge({
   const { lang, t } = useLanguage();
   const destId = activeDestination?.id || 'phuket';
   const destName = localizeDestinationName(destId, activeDestination?.name || 'Phuket', lang);
+  const [regions,setRegions]=useState<string[]>([destId]);
+  useEffect(()=>setRegions([destId]),[destId]);
+  const multi=regions.length>1;
+  const regionNames=destinations.map(d=>[d.id,localizeDestinationName(d.id,d.name,lang)] as [string,string]);
   const heroPhoto = DESTINATION_HERO_MEDIA[destId] || DESTINATION_HERO_MEDIA.phuket;
 
   const [query, setQuery] = useState(initialSearch?.query ?? '');
@@ -125,12 +131,12 @@ export default function FirstScreenConcierge({
     () =>
       Array.from(
         new Set(
-          (searchSources?.complexes || [])
-            .filter((c) => (!c.destinationId || c.destinationId === destId) && isForSale(c.dealModes))
+          (multi?regions.flatMap(id=>regionalSources?.get(id)?.complexes||[]):searchSources?.complexes || [])
+            .filter((c) => (multi || !c.destinationId || c.destinationId === destId) && isForSale(c.dealModes))
             .map((c) => String(c.area))
         )
       ).sort(),
-    [searchSources, destId]
+    [searchSources, destId, multi, regions, regionalSources]
   );
   const buyCount = buy.areas.length + buy.kinds.length + buy.homeTypes.length + buy.priceBands.length + (buy.installment ? 1 : 0);
   const shelf=useShelf();
@@ -142,6 +148,25 @@ export default function FirstScreenConcierge({
     [catalogState,query, searchSources, destId, lang, guests, marketMode, buy,shelf.text]
   );
 
+  const comparisons=useMemo(()=>!multi||catalogState!=='ready'?[]:regions.flatMap(id=>{
+    const source=regionalSources?.get(id);
+    if(!source)return [];
+    const {groups,totals}=federatedSearch(query,{...source,shelfText:shelf.text},{destinationId:id,isRu:lang==='ru',guests,
+      buy:marketMode==='buy'?buy:undefined,browse:true});
+    for(const key of Object.keys(totals) as MarketGroup[]){
+      if(ui.group&&key!==ui.group){groups[key]=[];totals[key]=0}
+    }
+    return [{id,groups,totals}];
+  }),[multi,catalogState,regions,regionalSources,shelf.text,query,lang,guests,buy,marketMode,ui.group]);
+  const switching=React.useRef(false);
+  async function inRegion(id:string,open:()=>void){
+    if(switching.current)return;
+    switching.current=true;
+    try{
+      if(id!==destId)await onDestinationSelect?.(id);
+      open();
+    }finally{switching.current=false}
+  }
   const mode = rentalIntent(checkInDate, checkOutDate, federated?.groups.rentals || []);
   const criteria = (): HeroSearchPayload => ({
     query: query.trim(), checkInDate, checkOutDate, guests, marketMode, rentalMode: mode,
@@ -156,11 +181,11 @@ export default function FirstScreenConcierge({
   // One event per finished search: fired after the visitor stops typing, with the number of hits.
   useEffect(() => {
     const text = query.trim();
-    if (text.length < 2 || !federated) return undefined;
+    if (multi || text.length < 2 || !federated) return undefined;
     const total = ui.group ? federated.totals[ui.group] : (Object.values(federated.totals) as number[]).reduce((sum, n) => sum + n, 0);
     const timer = window.setTimeout(() => track('search_submit', { results: total }), 1200);
     return () => window.clearTimeout(timer);
-  }, [query, federated, ui.group]);
+  }, [query, federated, ui.group,multi]);
 
   // A tab narrows the instant results to its own marketplace.
   const scoped = useMemo(() => {
@@ -177,7 +202,11 @@ export default function FirstScreenConcierge({
 
   const handleSubmitSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    if (marketMode === 'all' && query.trim().length < 2) {
+    if(multi&&query.trim().length!==1){
+      document.getElementById('regional-matches')?.scrollIntoView({block:'start',behavior:'smooth'});
+      return;
+    }
+    if ((multi||marketMode === 'all') && query.trim().length < 2) {
       setHint(true);
       document.getElementById('hero-search-query')?.focus();
       return;
@@ -233,7 +262,7 @@ export default function FirstScreenConcierge({
     },
   };
   const copy = MODE_COPY[marketMode];
-  const stat = marketMode === 'all'||marketMode==='situations' ? undefined : marketStats?.[marketMode];
+  const stat = multi||marketMode === 'all'||marketMode==='situations' ? undefined : marketStats?.[marketMode];
   const searchForm = React.useRef<HTMLFormElement>(null);
   const validFor = (group: MarketGroup) =>
     (group !== 'rentals' && group !== 'experiences') || searchForm.current?.reportValidity();
@@ -262,7 +291,7 @@ export default function FirstScreenConcierge({
         <div className="relative z-20 sm:p-7 lg:p-9 space-y-0 sm:space-y-6">
           <div className="text-white px-5 sm:px-0 min-h-36 sm:min-h-0 flex flex-col justify-center pb-2 sm:pb-0">
             <h1 className="text-[28px] leading-[1.2] font-bold tracking-tight text-balance sm:text-4xl lg:text-[44px] max-w-[620px]">
-              {destId==='phuket'
+              {multi?regionNames.filter(([id])=>regions.includes(id)).map(([,name])=>name).join(' · '):destId==='phuket'
                 ? t('Всё для отдыха и жизни на Пхукете','Everything for your stay in Phuket')
                 : t('Отдых и жизнь · ','Explore ')+destName}
             </h1>
@@ -278,23 +307,16 @@ export default function FirstScreenConcierge({
           >
             {/* Top Mini Intent Switcher inside Capsule */}
             <div className="grid grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] sm:flex sm:flex-wrap items-center gap-2 p-2 sm:p-0">
-              <div className="relative min-w-0">
-                <span aria-hidden="true" className="flex items-center justify-between gap-1 bg-teal-50 rounded-xl min-h-11 px-2 font-semibold text-brand text-xs break-words"><span className="min-w-0">{destName}</span>{destinations.length>1&&onDestinationSelect&&'⌄'}</span>
-                    {destinations.length > 1 && onDestinationSelect && (
-                      <select
-                        aria-label={t('Выбрать направление', 'Choose destination')}
-                        value={destId}
-                        onChange={(e) => onDestinationSelect(e.target.value)}
-                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                      >
-                        {destinations.map((d) => (
-                          <option key={d.id} value={d.id}>
-                            {localizeDestinationName(d.id, d.name, lang)}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-              </div>
+              {destinations.length>1&&onDestinationSelect&&regionalSources?
+                <div className="region-picker min-w-0">
+                  <Facet hideSingle title={multi?t('Направления','Destinations'):destName} items={regionNames} values={regions}
+                    change={ids=>{
+                      const next=ids.length?ids:[destId];
+                      setBuy(b=>({...b,areas:[]}));
+                      setRegions(next);
+                      if(next.length===1&&next[0]!==destId)void onDestinationSelect(next[0]);
+                    }}/>
+                </div>:<span className="text-sm font-semibold text-brand px-2">{destName}</span>}
               <div className="relative min-w-0 sm:hidden">
                 <span aria-hidden="true" className="flex items-center justify-between gap-1 bg-teal-50 rounded-xl min-h-11 px-2 font-semibold text-brand text-xs"><span className="min-w-0 break-words">{searchModes.find(m=>m.id===(marketMode==='buy'?'rent':marketMode))?.label}</span>⌄</span>
                 <select aria-label={t('Область поиска','Search category')}
@@ -562,7 +584,7 @@ export default function FirstScreenConcierge({
               </div>
             )}
 
-            {marketMode === 'services' && (
+            {!multi && marketMode === 'services' && (
               <div className="border-t border-ink/[0.06] px-2 pt-3 pb-2 flex flex-wrap items-center gap-1.5">
                 <span className="w-24 shrink-0 text-[11px] font-semibold text-muted">{t('Быстрый выбор', 'Quick pick')}</span>
                 {SERVICE_GROUPS_META.map((g) => (
@@ -607,7 +629,18 @@ export default function FirstScreenConcierge({
               </span>
             </button>
           )}
-          {scoped && (
+          {multi&&<div id="regional-matches" className="space-y-4 mt-4 scroll-mt-28">
+            {comparisons.map(({id,groups,totals})=>{
+              const draft:HeroSearchPayload={...criteria(),rentalMode:rentalIntent(checkInDate,checkOutDate,groups.rentals)};
+              return <section key={id} className="rounded-2xl bg-white border border-line p-3">
+                <h2 className="text-lg font-semibold">{regionNames.find(([key])=>key===id)?.[1]} · {(Object.values(totals) as number[]).reduce((sum,n)=>sum+n,0)}</h2>
+                <FederatedResults browse query={query} groups={groups} totals={totals}
+                  onOpenHit={hit=>validFor(hit.group)&&inRegion(id,()=>onOpenSearchHit?.(hit,hitCriteria(draft,hit)))}
+                  onSeeAll={group=>validFor(group)&&inRegion(id,()=>onSeeAllInGroup?.(group,draft))}/>
+              </section>
+            })}
+          </div>}
+          {!multi && scoped && (
             <FederatedResults
               query={query}
               groups={scoped.groups}

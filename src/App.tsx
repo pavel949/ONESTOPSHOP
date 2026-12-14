@@ -1,3 +1,4 @@
+import {DatePicker} from "./components/DatePicker";
 import {languages,type Locale} from './locales';
 import Resolution from './components/Resolution';
 import {openCenter} from './domain/resolution';
@@ -1756,6 +1757,20 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     charters: market.fleet, providers: market.providers, situations: LIFE_SITUATIONS_CATALOG,
   }), [market,catalogVerticals]);
 
+  // Read only approved listings. Keep booking and account state in the active region.
+  const regionalSources=useMemo(()=>new Map(destinations.map(({id})=>{
+    if(id===activeDestinationId)return [id,searchSources] as const;
+    const visible=(r:{destinationId:string;approvalStatus:string})=>r.destinationId===id&&r.approvalStatus==='approved';
+    const complexes=propertyComplexes.filter(visible).map(c=>projectForMarket(c));
+    const rows=catalogOfferings.filter(visible);
+    const services=serviceOfferings(rows,catalogVerticals,id);
+    const tours=new Set(catalogVerticals.filter(experienceVertical).map(v=>v.id));
+    const source:SearchSources={...searchSources,complexes,saleIds:new Set(complexes.filter(saleProject).map(c=>c.id)),
+      offerings:[...rows.filter(o=>tours.has(o.verticalId)),...services],serviceIds:new Set(services.map(o=>o.id)),
+      charters:charters.filter(visible),providers:uniqueProviders(serviceProviders.filter(visible),services,id)};
+    return [id,source] as const;
+  })),[destinations,activeDestinationId,searchSources,propertyComplexes,catalogOfferings,catalogVerticals,charters,serviceProviders]);
+
   const marketplaceStats = useMemo(() => {
     const {projects, sales, tours, services, providers, cars, yachts} = market;
     const rentals=projects.filter(p=>p.dealModes.some(mode=>mode==="rent_short"||mode==="rent_long"));
@@ -2163,6 +2178,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   return (
     <CatalogState.Provider value={dbLoading || retryingCatalog ? 'loading' : catalogError && !(preview && catalogVerticals.length) ? 'error' : 'ready'}>
     <MotionConfig reducedMotion="user">
+      <DatePicker/>
       <div className="min-h-screen bg-white text-[#172321] font-sans flex flex-col overflow-x-clip">
         {/* SINGLE UNIFIED STICKY HEADER (3-Zone Contract with Structured Submenus) */}
         <header className="site-header sticky top-0 z-40 bg-white border-b border-line">
@@ -2957,6 +2973,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         onOpenQuiz={() => setShowQuiz(true)}
                         onOpenSos={() => setShowSosModal(true)}
                         onHeroSearch={routeHeroSearch}
+                        regionalSources={regionalSources}
                         searchSources={searchSources}
                         marketStats={{
                           rent: marketplaceStats.stays,

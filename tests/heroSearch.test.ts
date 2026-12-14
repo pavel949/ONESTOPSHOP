@@ -75,3 +75,20 @@ test('resale search retains unpriced projects but never invents a budget match f
   const units = [{salePrice:210000}, {salePrice:0}, {salePrice:170000}] as typeof resale.unitSummaries;
   assert.equal(publishedSalePrice({...resale,unitSummaries:units}), 170000);
 });
+
+test('Regional browsing without a query is opt-in and excludes other regions',()=>{
+  const sources={...catalog,complexes:[...catalog.complexes,{...catalog.complexes[1],id:'bali-home',destinationId:'bali'}]}
+  const options={destinationId:'bali',isRu:true}
+  assert.equal(federatedSearch('',sources,options).totals.rentals,0)
+  const results=federatedSearch('',sources,{...options,browse:true})
+  assert.deepEqual(results.groups.rentals.map(hit=>hit.id),['bali-home'])
+  assert.equal(federatedSearch('absent',sources,{...options,browse:true}).totals.rentals,0)
+})
+
+test('Purchase criteria combine developer alternatives with area and budget',()=>{
+  const criteria={...EMPTY_BUY_CRITERIA,areas:['Kamala','Kata'],developers:['A','B'],priceBands:['b2','b3']}
+  const item={...catalog.complexes[0],developerOrBrand:'B'}
+  assert.ok(matchesSaleSearch(item,criteria))
+  assert.ok(!matchesSaleSearch({...item,developerOrBrand:'C'},criteria))
+  assert.ok(!matchesSaleSearch({...item,area:'Layan'},criteria))
+})

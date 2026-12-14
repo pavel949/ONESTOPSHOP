@@ -1,3 +1,4 @@
+import {Facet} from './Facet';
 import {Discover} from './Discover';
 import { SearchAssistance } from './SearchAssistance';
 import { inventoryCount } from '../domain/projectInventory';
@@ -258,7 +259,7 @@ export default function InvestmentRealEstate({
     handover: ['близится срок сдачи', 'handover soon'],
   };
   const criteriaChips = [
-    ...criteria.areas,
+    ...criteria.areas, ...(criteria.developers||[]),
     ...criteria.kinds.map((k) => t(KIND_LABEL[k][0], KIND_LABEL[k][1])),
     ...criteria.homeTypes.map((k) => t(KIND_LABEL[k][0], KIND_LABEL[k][1])),
     ...criteria.priceBands.map((id) => {
@@ -441,7 +442,7 @@ export default function InvestmentRealEstate({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <PropertyMenu scope="investments" active={activeSection}
           counts={{...(destinationId==='phuket'?{}:{new_builds:newBuildCount}),resale:resaleCount,developers:developerDirectory.length+companies.length}}
-          select={id=>{setActiveSection(id as typeof activeSection);setSelectedDeveloperFilter('All')}}/>
+          select={id=>{setActiveSection(id as typeof activeSection);setSelectedDeveloperFilter('All');setCriteria({...criteria,kinds:[]})}}/>
 
         {selectedDeveloperFilter !== 'All' && activeSection !== 'developers' && (
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#FDF6E9] border border-[#C89B3C]/35 text-xs text-[#9A6B17]">
@@ -670,18 +671,18 @@ export default function InvestmentRealEstate({
               placeholder={t('Название или ID', 'Name or ID')}
               className="min-w-0 flex-1 px-3 bg-white border border-line rounded-xl text-sm text-ink focus:border-brand min-h-11"
             />
-            {areaOptions.length > 1 && (
-              <select
-                className="min-w-0 w-2/5 max-w-56 min-h-11 rounded-xl border border-line bg-white px-2 text-sm"
-                aria-label={t('Район', 'District')}
-                value={effectiveSelectedArea}
-                onChange={(event) => setSelectedArea(event.target.value)}
-              >
-                {areaOptions.map((area) => (
-                  <option key={area} value={area}>{area === 'All' ? t('Все районы', 'All districts') : area}</option>
-                ))}
-              </select>
-            )}
+          </div>
+          <div className="flex flex-wrap gap-2 items-start">
+            <Facet title={t('Район','Area')} items={areaOptions.slice(1).filter(Boolean).map(a=>[a,a])}
+              values={criteria.areas} change={areas=>setCriteria({...criteria,areas,advise:false})}/>
+            <Facet title={t('Тип жилья','Property type')} items={(['villa','condo'] as const).map(id=>[id,t(...KIND_LABEL[id])])}
+              values={criteria.homeTypes} change={v=>setCriteria({...criteria,homeTypes:v as BuyCriteria['homeTypes'],advise:false})}/>
+            <Facet title={t('Тип сделки','Sale type')} items={(['new_build','assignment','resale'] as const).map(id=>[id,t(...KIND_LABEL[id])])}
+              values={criteria.kinds} change={v=>{setActiveSection('all');setCriteria({...criteria,kinds:v as BuyCriteria['kinds'],advise:false})}}/>
+            <Facet title={t('Застройщик','Developer')} items={saleComplexes.flatMap(p=>{const name=p.developerOrBrand?.trim();return name?[[name,name] as [string,string]]:[]})}
+              values={criteria.developers||[]} change={developers=>{setSelectedDeveloperFilter('All');setCriteria({...criteria,developers,advise:false})}}/>
+            <Facet title={t('Бюджет','Budget')} items={PRICE_BANDS.map(b=>[b.id,Number.isFinite(b.maxUsd)?formatPrice(b.minUsd)+' – '+formatPrice(b.maxUsd):formatPrice(b.minUsd)+'+'])}
+              values={criteria.priceBands} change={priceBands=>setCriteria({...criteria,priceBands,advise:false})}/>
           </div>
           <div role="status" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm tabular-nums">
             <span className="font-semibold text-ink">

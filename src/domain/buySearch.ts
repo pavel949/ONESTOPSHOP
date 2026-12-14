@@ -25,6 +25,7 @@ export const PRICE_BANDS: PriceBand[] = [
 
 export interface BuyCriteria {
   areas: string[];
+  developers?: string[];
   kinds: BuyKind[];
   homeTypes: BuyHomeType[];
   priceBands: string[];
@@ -43,7 +44,7 @@ export const EMPTY_BUY_CRITERIA: BuyCriteria = {
 };
 
 export function isBuyCriteriaEmpty(c: BuyCriteria): boolean {
-  return !c.areas.length && !c.kinds.length && !c.homeTypes.length && !c.priceBands.length && !c.installment && !c.advise;
+  return !c.developers?.length && !c.areas.length && !c.kinds.length && !c.homeTypes.length && !c.priceBands.length && !c.installment && !c.advise;
 }
 
 export const SALE_MODES: DealMode[] = ['buy_new', 'buy_resale', 'buy_assignment'];
@@ -86,6 +87,7 @@ export function matchesBuyCriteria(
   salePriceUsd: number
 ): boolean {
   if (crit.advise) return isForSale(c.dealModes);
+  if (crit.developers?.length && !crit.developers.includes(c.developerOrBrand?.trim() || "")) return false;
   if (crit.areas.length && !crit.areas.includes(String(c.area))) return false;
   if (crit.kinds.length) {
     const kinds = buyKindsOf(c);
