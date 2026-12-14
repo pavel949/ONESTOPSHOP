@@ -60,7 +60,7 @@ export default function MarketSignals({
     <section className="space-y-4 text-sm">
       <div className="flex gap-2 flex-wrap">
         {[7, 30, 90].map((d) => (
-          <button
+          <button type="button"
             className="py-3 px-4 border rounded-xl aria-pressed:bg-teal-950 aria-pressed:text-white"
             aria-pressed={d === days}
             key={d}
@@ -69,7 +69,7 @@ export default function MarketSignals({
             {d} дней
           </button>
         ))}
-        <button className="p-2 underline" onClick={() => retry((n) => n + 1)}>
+        <button type="button" className="p-2 underline" onClick={() => retry((n) => n + 1)}>
           Обновить
         </button>
       </div>

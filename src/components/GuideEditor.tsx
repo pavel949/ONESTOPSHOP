@@ -186,13 +186,13 @@ export function GuideEditor({
       <fieldset disabled={busy} className="space-y-3 min-w-0 mt-4 text-sm">
         {!value ? (
           <>
-            <button
+            <button type="button"
               onClick={() => choose({ ...blankGuide, id: crypto.randomUUID() })}
               className="bg-teal-900 text-white rounded-xl p-3"
             >
               Новый материал
             </button>
-            <button className="p-3 underline" onClick={load}>
+            <button type="button" className="p-3 underline" onClick={load}>
               Обновить черновики
             </button>
             <label className="flex items-center gap-2 rounded-xl bg-stone-100 p-3">
@@ -210,7 +210,7 @@ export function GuideEditor({
               (g) => {
                 const draft = drafts.includes(g);
                 return (
-                  <button
+                  <button type="button"
                     className="block text-left p-2 border-b w-full"
                     key={String(draft) + g.id}
                     onClick={() => choose(g, draft)}
@@ -320,11 +320,11 @@ export function GuideEditor({
               <h2 className="font-bold">{value.title}</h2>
               <p className="whitespace-pre-line break-words">{value.body}</p>
             </details>
-            <button className="p-3" onClick={() => save(value, 'draft')}>
+            <button type="button" className="p-3" onClick={() => save(value, 'draft')}>
               Сохранить черновик
             </button>
             {!draftsOnly && (
-              <button
+              <button type="button"
                 className="p-3 bg-teal-900 text-white rounded-lg"
                 onClick={() => save(value, 'publish')}
               >
@@ -332,11 +332,11 @@ export function GuideEditor({
               </button>
             )}
             {!draftsOnly && !!value.published && !revision && (
-              <button className="p-3" onClick={() => save(value, 'archive')}>
+              <button type="button" className="p-3" onClick={() => save(value, 'archive')}>
                 Снять с публикации
               </button>
             )}
-            <button
+            <button type="button"
               className="p-3"
               onClick={() => {
                 if (confirm('Закрыть без сохранения?')) set(undefined);

@@ -83,7 +83,7 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[]}:{key
  const dev=developers.find(d=>d.id===company)
  function pick(id:string){select(id);search('');choose('');coast('');filter('');mark([])}
  return <section className="space-y-4">
- {company&&<><button className={btn} onClick={()=>pick('')}>← {t('Все застройщики','All developers')}</button>
+ {company&&<><button type="button" className={btn} onClick={()=>pick('')}>← {t('Все застройщики','All developers')}</button>
  <h2 className="text-2xl font-semibold">{name(company)}</h2>
  <p>{dev?t(dev.trackRecordSummaryRu||dev.trackRecordSummary,dev.trackRecordSummary):list[0]?.h?.project?.developerDescriptionEn&&t(list[0].h.project.developerDescription,list[0].h.project.developerDescriptionEn)}</p>
  <a className="text-brand font-semibold" href={buildAdminWhatsAppUrl(t('Интересуют проекты компании ','I am interested in projects by ')+name(company))}>WhatsApp →</a></>}
@@ -95,7 +95,7 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[]}:{key
  <select className={btn} aria-label={t('Статус и предложения','Status and offers')} value={stock} onChange={e=>filter(e.target.value)}>
  <option value="">{t('Все статусы','All statuses')}</option><option value="operating">{t('Действует','Operating')}</option><option value="eligible">{t('Строится','Off-plan')}</option>
  <option value="rental">{t('Есть варианты аренды','Rental listings')}</option><option value="sale">{t('Есть в продаже','For sale')}</option><option value="assignment">{t('Переуступка','Assignment')}</option></select></>}
- {admin&&mode==='directory'&&<button className={btn} aria-pressed={edit} onClick={()=>manage(!edit)}>{edit?t('Закончить','Done'):t('Публикация и витрины','Manage publication')}</button>}
+ {admin&&mode==='directory'&&<button type="button" className={btn} aria-pressed={edit} onClick={()=>manage(!edit)}>{edit?t('Закончить','Done'):t('Публикация и витрины','Manage publication')}</button>}
  </div>
  {grid?<div className="grid gap-4 md:grid-cols-3">
  {companies.filter(id=>match(name(id))).map(id=>{
@@ -106,7 +106,7 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[]}:{key
  {!companies.some(id=>match(name(id)))&&<p>{t('Застройщиков не найдено','No matching developers')}</p>}</div>:<>
  {selected.length>0&&<div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead><tr>{['Проект','Район','Застройщик','Покупка от'].map((v,i)=><th key={v} className="p-2">{t(v,['Project','Area','Developer','Sale from'][i])}</th>)}</tr></thead><tbody>{selected.map(r=><tr key={r.id}>{[r.title,r.area,r.developer,r.p?.minSalePrice?formatPrice(r.p.minSalePrice):'—'].map((v,i)=><td className="border-t p-2" key={i}>{v}</td>)}</tr>)}</tbody></table></div>}
  <p role="status">{t('Проекты','Projects')} · {results.length}</p>
- {!results.length&&<button className={btn} onClick={()=>{search('');choose('');coast('');filter('')}}>{t('Нет совпадений. Сбросить фильтры','No matches. Clear filters')}</button>}
+ {!results.length&&<button type="button" className={btn} onClick={()=>{search('');choose('');coast('');filter('')}}>{t('Нет совпадений. Сбросить фильтры','No matches. Clear filters')}</button>}
  <div className={results.length===1?'':'grid sm:grid-cols-2 lg:grid-cols-3 gap-4'}>
  {results.map(r=><article data-offer-card="" key={r.id} className="overflow-hidden flex flex-col">
  <button type="button" className="text-left" onClick={()=>open(r.id)}>
@@ -118,7 +118,7 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[]}:{key
  {!!r.p?.minSalePrice&&<span className="block">{t('Покупка от ','Sale from ')}{formatPrice(r.p.minSalePrice)}</span>}
  {!!r.p?.minPricePerNight&&<span className="block">{t('За ночь от ','Nightly from ')}{formatPrice(r.p.minPricePerNight)}</span>}</span></button>
  <div className="p-4 pt-0 mt-auto flex flex-wrap items-center gap-2">
- <button className={btn+' text-brand'} onClick={()=>open(r.id)}>{t('О проекте','Explore project')} →</button>
+ <button type="button" className={btn+' text-brand'} onClick={()=>open(r.id)}>{t('О проекте','Explore project')} →</button>
  <label><input type="checkbox" checked={compare.includes(r.id)} disabled={compare.length>=3&&!compare.includes(r.id)} onChange={()=>mark(compare.includes(r.id)?compare.filter(k=>k!==r.id):[...compare,r.id])}/> {t('Сравнить','Compare')}</label>
  {r.offPlan&&<a className="text-brand text-sm font-semibold" href={buildAdminWhatsAppUrl(t('Пришлите актуальный прайс и доступные квартиры в ','Please send current prices and availability for ')+r.title)}>{t('Запросить прайс','Request price list')} →</a>}
  </div>

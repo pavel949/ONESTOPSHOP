@@ -204,7 +204,7 @@ export function Portfolio({
       />
       <div className="flex flex-wrap gap-2">
         {['', ...Object.keys(modes)].map((k) => (
-          <button
+          <button type="button"
             key={k}
             aria-pressed={filter === k}
             className={button + ' aria-pressed:bg-teal-50'}
@@ -245,7 +245,7 @@ export function Portfolio({
         </div>
       ))}
       {size < shown.length && (
-        <button className={button} onClick={() => limit(size + 25)}>
+        <button type="button" className={button} onClick={() => limit(size + 25)}>
           Показать ещё
         </button>
       )}
@@ -355,7 +355,7 @@ export function Operations({
         </h3>
         <div className="grid sm:grid-cols-2 gap-x-5 mt-2">
           {jobs.map(([caption, count, target], i) => (
-            <button
+            <button type="button"
               key={caption}
               className="border-t border-white/15 py-3 flex items-center gap-3 text-left hover:underline"
               onClick={() => target==='crm'?enterCrm('Новые'):go(target)}
@@ -392,7 +392,7 @@ export function Operations({
             'access',
           ] as const
         ).map((k) => (
-          <button key={k} className={button} onClick={() => go(k)}>
+          <button type="button" key={k} className={button} onClick={() => go(k)}>
             {
               {
                 customers: 'Клиенты',
@@ -437,7 +437,7 @@ export function Operations({
           <p>На выбранную дату нет ожидаемых заездов и выездов.</p>
         ) : (
           events.map(({ b, event }) => (
-            <button
+            <button type="button"
               className={button + ' block w-full'}
               key={b.id}
               onClick={() => openStay(b)}
@@ -460,7 +460,7 @@ export function Operations({
             value={month}
             onChange={(e) => period(e.target.value)}
           />
-          <button className="underline" onClick={() => period('')}>
+          <button type="button" className="underline" onClick={() => period('')}>
             Всё время
           </button>
         </div>
@@ -510,14 +510,14 @@ export function Operations({
             </details>
           </>
         )}
-        <button
+        <button type="button"
           className="font-semibold text-teal-900 underline"
           onClick={() => go('finance')}
         >
           Открыть финансовый реестр
         </button>
       </div>
-      <button
+      <button type="button"
         className={button + ' flex gap-2 items-center w-full'}
         onClick={settings}
       >
@@ -560,7 +560,7 @@ function Connections() {
       <p className="my-3">
         Ключи меняются в хранилище секретов сервера. Их значения здесь скрыты.
       </p>
-      <button className={button + ' flex gap-2 items-center'} onClick={inspect}>
+      <button type="button" className={button + ' flex gap-2 items-center'} onClick={inspect}>
         <ShieldCheck size={16} /> Проверить настройки
       </button>
       <p role="status">{status}</p>

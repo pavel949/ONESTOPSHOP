@@ -75,7 +75,7 @@ export function CrmOverview({
       <h3 className="font-semibold mb-2">Сделки CRM</h3>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
         {cards.map(([filter, title, count]) => (
-          <button
+          <button type="button"
             key={filter}
             onClick={() => open(filter)}
             className="rounded-xl border border-line bg-white p-3 text-left hover:border-brand"

@@ -22,7 +22,7 @@ function Preview() {
     <main className="mx-auto max-w-6xl px-4 sm:px-8 py-6 text-stone-900">
       <header className="flex items-center justify-between text-teal-950">
         <strong className="text-lg tracking-tight">One-Stop Abroad</strong>
-        <button
+        <button type="button"
           className="border rounded-full px-4 min-h-11"
           onClick={() => setLang(lang === 'ru' ? 'en' : 'ru')}
         >

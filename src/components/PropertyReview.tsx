@@ -137,7 +137,7 @@ export function PropertyReview({ data }: { data: Results }) {
             Без распределения или начисления в регионе, включая записи без
             региона — {s.missing}. Расходы без договора — {s.unmatched}.
           </p>
-          <button
+          <button type="button"
             disabled={!selected || (!s.lines.length && !s.costs.length)}
             className="underline"
             onClick={() => {
@@ -219,7 +219,7 @@ function Review({ region }: { region: string }) {
           }}
         />
       </label>
-      <button
+      <button type="button"
         className="underline py-2"
         disabled={busy || !id.trim()}
         onClick={() => refresh()}
@@ -234,7 +234,7 @@ function Review({ region }: { region: string }) {
             {c.listing.unitCode} · объявление {c.listing.id}
           </p>
           {c.unit ? (
-            <button
+            <button type="button"
               className="underline min-h-11"
               disabled={busy}
               onClick={() => {
