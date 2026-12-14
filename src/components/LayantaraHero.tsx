@@ -1,0 +1,246 @@
+import React, { useState, useEffect, useRef } from "react";
+import { useLanguage } from "../i18n";
+import { buildAdminWhatsAppUrl } from "../utils/contactRouting";
+import villas from "../data/layantara.json";
+const total = villas.reduce((n, c) => n + c.units.length, 0);
+const rooms = villas.reduce((n, c) => n + c.bedrooms * c.units.length, 0);
+function jump(id: string) {
+  const el = document.getElementById(id);
+  if (el instanceof HTMLDetailsElement) el.open = true;
+  el?.scrollIntoView({ block: "start" });
+}
+export function LayantaraHero({ gallery }: { gallery: () => void }) {
+  const { t } = useLanguage();
+  const ref = useRef<HTMLVideoElement>(null);
+  const [playing, set] = useState(false);
+  const [failed, fail] = useState(false);
+  useEffect(() => {
+    if (
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
+      !(navigator as Navigator & { connection?: { saveData: boolean } })
+        .connection?.saveData
+    )
+      void ref.current?.play().catch(() => {});
+  }, []);
+  return (
+    <div className="space-y-4">
+      <div className="relative isolate overflow-hidden rounded-3xl bg-teal-950 text-white">
+        <video
+          ref={ref}
+          className="absolute inset-0 w-full h-full object-cover"
+          preload="none"
+          muted
+          playsInline
+          loop
+          poster="/bang/layantara/hero.jpg"
+          src="/bang/layantara/pool.mp4"
+          onPlay={() => set(true)}
+          onPause={() => set(false)}
+          onError={() => fail(true)}
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(0deg,rgba(3,29,25,.86),transparent 90%),linear-gradient(90deg,rgba(3,29,25,.48),transparent)",
+          }}
+        />
+        <div className="relative flex flex-col justify-end items-start min-h-[420px] md:min-h-[510px] p-6 md:p-12 gap-4">
+          <p className="text-sm font-medium">
+            {t("Лаян · Пхукет · Таиланд", "Layan · Phuket · Thailand")}
+          </p>
+          <h1 className="font-semibold tracking-tight text-4xl md:text-6xl leading-tight">
+            Layantara
+            <br />
+            Villa Resort
+          </h1>
+          <p className="max-w-md text-base md:text-lg">
+            {t(
+              "Виллы с двумя или тремя спальнями, собственной кухней и личным бассейном. До пляжа Лаян — около 7 минут на шаттле.",
+              "Two or three bedrooms, a full kitchen and your own pool. Layan Beach is about seven minutes away by shuttle.",
+            )}
+          </p>
+          <div className="flex gap-2 flex-wrap">
+            <button
+              className="rounded-xl min-h-12 bg-white text-teal-950 font-semibold px-5"
+              onClick={() => jump("layantara")}
+            >
+              {t("Выбрать виллу", "Choose a villa")}
+            </button>
+            <button
+              className="rounded-xl min-h-12 border border-white/70 px-4"
+              onClick={gallery}
+            >
+              {t("Все фото", "All photos")}
+            </button>
+          </div>
+        </div>
+        {!failed && (
+          <button
+            type="button"
+            aria-label={
+              playing ? t("Пауза", "Pause") : t("Смотреть видео", "Play video")
+            }
+            className="absolute top-4 right-4 rounded-full bg-black/50 w-11 h-11"
+            onClick={() =>
+              playing
+                ? ref.current?.pause()
+                : ref.current?.play().catch(() => {})
+            }
+          >
+            {playing ? "Ⅱ" : "▶"}
+          </button>
+        )}
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 rounded-2xl p-5 bg-mist">
+        {[
+          [total, t("вилл с бассейном", "pool villas")],
+          [rooms, t("спальни", "bedrooms")],
+          [villas.length, t("категорий", "villa types")],
+          [t("24/7", "24/7"), t("консьерж", "concierge")],
+        ].map(([n, s]) => (
+          <div key={s}>
+            <strong className="block text-2xl font-semibold text-brand">
+              {n}
+            </strong>
+            {s}
+          </div>
+        ))}
+      </div>
+      <nav className="flex gap-2 flex-wrap">
+        {[
+          ["layantara", t("Даты и цены", "Dates and rates")],
+          ["villa-types", t("Категории вилл", "Villa types")],
+          ["villa-terms", t("Условия", "Policies")],
+          ["mice", t("Группы и MICE", "Groups & MICE")],
+          ["location", t("На карте", "Location")],
+          ["consult", t("Задать вопрос", "Ask a question")],
+        ].map(([id, s]) => (
+          <button
+            type="button"
+            className="min-h-11 rounded-full px-4 border border-line text-sm font-medium hover:bg-mist"
+            key={id}
+            onClick={() => jump(id)}
+          >
+            {s}
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}
+export function ResortGroups({ dates }: { dates: string }) {
+  const { t } = useLanguage();
+  const [count, change] = useState("");
+  const [single, update] = useState("");
+  const valid =
+    Number(count) > 0 &&
+    Number(single) <= Number(count) &&
+    Number.isInteger(+count) &&
+    Number.isInteger(+single) &&
+    +single >= 0;
+  const needed = +single + Math.ceil((+count - Number(single)) / 2);
+  const msg = [
+    t("Layantara · Запрос для группы", "Layantara · Group enquiry"),
+    dates,
+    valid
+      ? [
+          t("Участников", "Guests"),
+          count,
+          t("Отдельных спален", "Single occupancy"),
+          single || 0,
+        ].join(" ")
+      : "",
+    t(
+      "Пожалуйста, уточните наличие вилл, питание и трансферы.",
+      "Please check villas, catering and transfers.",
+    ),
+  ]
+    .filter(Boolean)
+    .join("\n");
+  return (
+    <section
+      id="mice"
+      className="scroll-mt-36 space-y-3 rounded-2xl bg-mist p-5"
+    >
+      <h2 className="font-semibold text-xl">
+        {t("Группы и MICE", "Groups & MICE")}
+      </h2>
+      <p>
+        {t(
+          "Для корпоративной поездки, ретрита или семейного праздника можно запросить несколько вилл рядом или весь курорт. В ресторане можно организовать общие завтраки и ужины. До аэропорта около 25 минут на машине.",
+          "Request neighbouring villas or the whole resort for a team trip, retreat or family celebration. The restaurant can arrange group breakfasts and dinners. The airport is about 25 minutes away by car.",
+        )}
+      </p>
+      <p>
+        {dates ||
+          t(
+            "Даты можно выбрать в календаре выше.",
+            "Choose dates in the calendar above.",
+          )}
+      </p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {[
+          [t("Всего участников", "Guests"), count, change],
+          [
+            t("Нужна отдельная спальня", "Guests needing a private bedroom"),
+            single,
+            update,
+          ],
+        ].map(([name, value, fn]) => (
+          <label key={String(name)}>
+            {String(name)}
+            <input
+              className="block min-h-11 rounded-xl px-3 w-full"
+              type="number"
+              min="0"
+              value={String(value)}
+              onChange={(e) => (fn as typeof change)(e.target.value)}
+            />
+          </label>
+        ))}
+      </div>
+      {count && (
+        <p role="status">
+          {!valid
+            ? t(
+                "Проверьте число участников и отдельных спален.",
+                "Check guest and bedroom counts.",
+              )
+            : needed > rooms
+              ? t(
+                  "Для такого размещения потребуется больше спален, чем есть на курорте.",
+                  "This arrangement exceeds the resort bedroom count.",
+                )
+              : t(
+                  "Потребуется спален при размещении остальных по двое",
+                  "Bedrooms needed if other guests share in pairs",
+                ) +
+                " · " +
+                needed +
+                " / " +
+                rooms}
+        </p>
+      )}
+      <p className="text-sm">
+        {t(
+          "Состав вилл, вместимость и стоимость подтвердит команда курорта.",
+          "The resort team will confirm villa allocation, capacity and price.",
+        )}
+      </p>
+      {(!count || valid) && (
+        <a
+          href={buildAdminWhatsAppUrl(msg)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center rounded-xl px-4 min-h-11 bg-brand text-white font-semibold"
+        >
+          {t(
+            "Запросить расчёт в WhatsApp",
+            "Request a group quote on WhatsApp",
+          )}
+        </a>
+      )}
+    </section>
+  );
+}

@@ -238,9 +238,9 @@ export const phuketHomes: (BangCard & { project: ProjectFacts })[] = [
       developerOrBrand: 'Layantara Resort',
       developerWebsite: lay,
       developerDescription:
-        'На сайте курорта есть виллы категорий Garden Retreat, Superior и Grand Deluxe с двумя или тремя спальнями. Подтвердить, кто построил комплекс, пока не удалось.',
+        'На сайте курорта есть виллы категорий Garden Retreat, Superior и Grand Deluxe с двумя или тремя спальнями. Все виллы сдаются целиком.',
       developerDescriptionEn:
-        'The resort lists Garden Retreat, Superior and Grand Deluxe villas with two or three bedrooms. The original developer has not been verified.',
+        'The resort lists Garden Retreat, Superior and Grand Deluxe villas with two or three bedrooms. Each villa is booked as a whole.',
       specifications: { totalUnits: 39, buildings: 25, floors: 1 },
       minAreaSqm: 115.75,
       maxAreaSqm: 402.6,

@@ -1,3 +1,4 @@
+import { ResortGroups } from "./LayantaraHero";
 import React, { useContext, useEffect, useState } from "react";
 import { GuideContact } from "./GuideContact";
 import { useLanguage } from "../i18n";
@@ -50,6 +51,14 @@ export function Layantara() {
     }).format(v / 100);
   const duration = (Date.parse(until) - Date.parse(from)) / 86400000;
   const dates = from >= min && duration > 0;
+  const nights =
+    dates && duration < 30
+      ? Array.from({ length: duration }, (_, i) =>
+          new Date(Date.parse(from) + 86400000 * i).toISOString().slice(5, 10),
+        )
+      : [];
+  const full = nights.some((md) => md >= "12-17" || md <= "01-10");
+  const flexible = nights.every((md) => md >= "05-01" && md < "10-01");
   const reset = () => {
     warn("");
     show(undefined);
@@ -150,289 +159,379 @@ export function Layantara() {
     }
   }
   return (
-    <form
-      onSubmit={request}
-      className="rounded-2xl border border-line p-4 space-y-4"
-      id="layantara"
-      style={{ scrollMarginTop: 144 }}
-    >
-      <h2 className="text-lg font-semibold">
-        {t("Выберите одну или несколько вилл", "Choose one or more villas")}
-      </h2>
-      <p>
-        {t(
-          "39 вилл с собственными бассейнами и кухнями. До пляжа Лаян около 7 минут на шаттле, до аэропорта — около 25 минут на машине. Консьерж доступен круглосуточно.",
-          "39 villas with private pools and kitchens. Allow about 7 minutes by shuttle to Layan Beach and 25 minutes by car to the airport. The concierge is available around the clock.",
-        )}
-      </p>
-      <NightBoard
-        disabled={busy}
-        onSelect={(d, code) => {
-          prefer(code);
-          filter(0);
-          reset();
-          start(d);
-          if (until <= d) end("");
-          document
-            .getElementById("villa-dates")
-            ?.scrollIntoView({ block: "center" });
-        }}
-      />
-      <details className="bg-mist rounded-xl p-4 space-y-2">
-        <summary className="font-semibold cursor-pointer">
-          {t(
-            "Что входит в стоимость и как отменить бронь",
-            "Inclusions and cancellation terms",
-          )}
-        </summary>
+    <>
+      {" "}
+      <form
+        onSubmit={request}
+        className="rounded-2xl border border-line p-4 space-y-4"
+        id="layantara"
+        style={{ scrollMarginTop: 144 }}
+      >
+        <h2 className="text-lg font-semibold">
+          {t("Выберите одну или несколько вилл", "Choose one or more villas")}
+        </h2>
         <p>
           {t(
-            "До 29 ночей включены завтрак, ежедневная уборка, вода и электричество. От 30 ночей условия согласуются отдельно. Дополнительная кровать — 1 000 THB за ночь по согласованию.",
-            "For up to 29 nights, breakfast, daily housekeeping, water and electricity are included. Longer stays are quoted separately. An extra bed costs THB 1,000 per night, subject to approval.",
+            "39 вилл с собственными бассейнами и кухнями. До пляжа Лаян около 7 минут на шаттле, до аэропорта — около 25 минут на машине. Консьерж доступен круглосуточно.",
+            "39 villas with private pools and kitchens. Allow about 7 minutes by shuttle to Layan Beach and 25 minutes by car to the airport. The concierge is available around the clock.",
           )}
         </p>
-        <p>
-          {t(
-            "С мая по сентябрь отмена бесплатна не позднее чем за 14 дней. В остальные сезоны предоплата не возвращается. С 17 декабря по 10 января требуется полная оплата, перенос дат невозможен. При смене сезонов действуют более строгие условия.",
-            "For stays entirely within May–September, cancel at least 14 days before arrival for a full refund. Prepayments in other seasons are non-refundable. From 17 December to 10 January, full payment is required and dates cannot change. The strictest applicable terms govern the stay.",
-          )}
-        </p>
-        <p>
-          {t(
-            "Для посуточной аренды депозит — 3 000 THB или 100 USD. До оплаты дождитесь письменного подтверждения.",
-            "Nightly stays require a security deposit of THB 3,000 or USD 100. Wait for written confirmation before paying.",
-          )}
-        </p>
-      </details>
-      <div id="villa-dates" className="grid grid-cols-2 gap-2">
-        <label>
-          {t("Заезд", "Check-in")}
-          <input
-            className={field}
-            type="date"
-            min={min}
-            disabled={busy}
-            value={from}
-            onChange={(e) => {
-              reset();
-              prefer("");
-              if (until <= e.target.value) end("");
-              start(e.target.value);
-            }}
-          />
-        </label>
-        <label>
-          {t("Выезд", "Check-out")}
-          <input
-            className={field}
-            type="date"
-            min={
-              from && from >= min
-                ? new Date(Date.parse(from) + 86400000)
-                    .toISOString()
-                    .slice(0, 10)
-                : min
-            }
-            disabled={busy}
-            value={until}
-            onChange={(e) => {
-              reset();
-              end(e.target.value);
-            }}
-          />
-        </label>
-      </div>
-      <p>
-        {t(
-          "Заезд с 15:00, выезд до 12:00. Стоимость за весь период проживания. Размещение и дополнительные услуги подтвердит курорт.",
-          "Check in from 15:00 and check out by 12:00. Prices cover the whole stay. The resort confirms capacity and extras.",
-        )}
-      </p>
-      {from && until && !dates && (
-        <p role="alert">{t("Проверьте даты", "Check your dates")}</p>
-      )}
-      {dates && !result && !note && (
-        <p>{t("Проверяем наличие…", "Checking availability…")}</p>
-      )}
-      {preferred && !until && (
-        <p role="status">
-          {preferred} · {t("Укажите дату выезда", "Choose your checkout date")}
-        </p>
-      )}
-      {dates && !result && !note && !sent && (
-        <p role="status">
-          {t("Проверяем свободные виллы…", "Checking availability…")}
-        </p>
-      )}
-      {problem && <p role="alert">{problem}</p>}
-      {note && (
-        <p role="status" className="font-semibold text-brand">
-          {note}
-        </p>
-      )}
-      <div className="flex flex-wrap gap-2">
-        {[0, 2, 3].map((n) => (
-          <button
-            key={n}
-            type="button"
-            className="min-h-11 rounded-full px-4 bg-mist aria-pressed:bg-brand aria-pressed:text-white"
-            aria-pressed={beds === n}
-            onClick={() => filter(n)}
-          >
-            {n
-              ? n + " " + t("спальни", "bedrooms")
-              : t("Все виллы", "All villas")}
-          </button>
-        ))}
-      </div>
-      {available && !sent && !note && (
-        <div className="rounded-xl bg-mist p-3 space-y-2">
-          <p role="status">
-            {t("Свободно на весь срок", "Available for the entire stay")} ·{" "}
-            {available.length}
+        <NightBoard
+          disabled={busy}
+          onSelect={(d, code) => {
+            prefer(code);
+            filter(0);
+            reset();
+            start(d);
+            if (until <= d) end("");
+            document
+              .getElementById("villa-dates")
+              ?.scrollIntoView({ block: "center" });
+          }}
+        />
+        <details
+          id="villa-terms"
+          className="scroll-mt-36 bg-mist rounded-xl p-4 space-y-2"
+        >
+          <summary className="font-semibold cursor-pointer">
+            {t(
+              "Что входит в стоимость и как отменить бронь",
+              "Inclusions and cancellation terms",
+            )}
+          </summary>
+          <p>
+            {t(
+              "До 29 ночей включены завтрак, ежедневная уборка, вода и электричество. От 30 ночей условия согласуются отдельно. Дополнительная кровать — 1 000 THB за ночь по согласованию.",
+              "For up to 29 nights, breakfast, daily housekeeping, water and electricity are included. Longer stays are quoted separately. An extra bed costs THB 1,000 per night, subject to approval.",
+            )}
           </p>
-          {!available.length && (
-            <button type="button" className={button} onClick={() => filter(0)}>
-              {t("Все категории", "All categories")}
-            </button>
-          )}
-          {preferred && !featured && !beds && (
-            <p>
-              {preferred} ·{" "}
-              {t(
-                "Недоступна на весь срок. Ниже есть другие варианты.",
-                "Unavailable for the full stay. See alternatives below.",
-              )}
-            </p>
-          )}
-          {featured && !selected.some((o) => o.code === preferred) && (
-            <button
-              type="button"
-              className={button}
+          <p>
+            {t(
+              "С мая по сентябрь отмена бесплатна не позднее чем за 14 дней. В остальные сезоны предоплата не возвращается. С 17 декабря по 10 января требуется полная оплата, перенос дат невозможен. При смене сезонов действуют более строгие условия.",
+              "For stays entirely within May–September, cancel at least 14 days before arrival for a full refund. Prepayments in other seasons are non-refundable. From 17 December to 10 January, full payment is required and dates cannot change. The strictest applicable terms govern the stay.",
+            )}
+          </p>
+          <p>
+            {t(
+              "Для посуточной аренды депозит — 3 000 THB. Возвратный депозит за питомца — 10 000 THB, размещение согласуйте заранее. До оплаты дождитесь письменного подтверждения.",
+              "Nightly stays require a security deposit of THB 3,000. Pets require prior approval and a refundable THB 10,000 deposit. Wait for written confirmation before paying.",
+            )}
+          </p>
+          <p>
+            {t(
+              "От 30 до 89 ночей — 50% при бронировании, остаток до приезда. Предоплата невозвратная, депозит 35 000 THB. При помесячной аренде уборка и смена белья раз в неделю, завтрак не включён. Электричество и вода по счётчику — 8 и 50 THB за единицу соответственно.",
+              "For 30–89 nights, 50% is due at booking and the balance before arrival. The prepayment is non-refundable and the deposit is THB 35,000. Monthly stays include weekly cleaning and linen changes. Breakfast is excluded. Metered electricity and water cost THB 8 and 50 per unit respectively.",
+            )}
+          </p>
+          <p>
+            {t(
+              "От 3 месяцев первый месяц оплачивается заранее и не возвращается. Дальше оплата ежемесячная. При досрочном выезде предупредите за 30 дней. Депозит — 35 000 THB, от 6 месяцев — месячная аренда. При годовом договоре депозит — два месяца, отмена по договору.",
+              "For stays from three months, the first month is prepaid and non-refundable, then rent is paid monthly. Give 30 days’ notice for early departure. The deposit is THB 35,000, rising to one month’s rent from six months. Annual leases require two months’ deposit and contractual cancellation terms.",
+            )}
+          </p>
+        </details>
+        <div id="villa-dates" className="grid grid-cols-2 gap-2">
+          <label>
+            {t("Заезд", "Check-in")}
+            <input
+              className={field}
+              type="date"
+              min={min}
               disabled={busy}
-              onClick={() => choose([...selected, featured])}
-            >
-              {t("Добавить виллу", "Add villa")} {preferred} ·{" "}
-              {featured.total === null
-                ? t("По запросу", "On request")
-                : money(featured.total)}
-            </button>
+              value={from}
+              onChange={(e) => {
+                reset();
+                prefer("");
+                if (until <= e.target.value) end("");
+                start(e.target.value);
+              }}
+            />
+          </label>
+          <label>
+            {t("Выезд", "Check-out")}
+            <input
+              className={field}
+              type="date"
+              min={
+                from && from >= min
+                  ? new Date(Date.parse(from) + 86400000)
+                      .toISOString()
+                      .slice(0, 10)
+                  : min
+              }
+              disabled={busy}
+              value={until}
+              onChange={(e) => {
+                reset();
+                end(e.target.value);
+              }}
+            />
+          </label>
+        </div>
+        <p>
+          {t(
+            "Заезд с 15:00, выезд до 12:00. Стоимость за весь период проживания. Размещение и дополнительные услуги подтвердит курорт.",
+            "Check in from 15:00 and check out by 12:00. Prices cover the whole stay. The resort confirms capacity and extras.",
           )}
-          {!!selected.length && (
+        </p>
+        {from && until && !dates && (
+          <p role="alert">{t("Проверьте даты", "Check your dates")}</p>
+        )}
+        {dates && !result && !note && (
+          <p>{t("Проверяем наличие…", "Checking availability…")}</p>
+        )}
+        {preferred && !until && (
+          <p role="status">
+            {preferred} ·{" "}
+            {t("Укажите дату выезда", "Choose your checkout date")}
+          </p>
+        )}
+        {dates && !result && !note && !sent && (
+          <p role="status">
+            {t("Проверяем свободные виллы…", "Checking availability…")}
+          </p>
+        )}
+        {dates && !sent && (
+          <div className="p-3 bg-mist rounded-xl text-sm space-y-1">
+            <strong>
+              {t("Ночей", "Nights")} · {duration}
+            </strong>
+            <p>
+              {duration >= 30
+                ? t(
+                    "Длительное проживание — индивидуальный расчёт. Откройте условия выше.",
+                    "Long stays require a quote. See the terms above.",
+                  )
+                : full
+                  ? t(
+                      "100% для подтверждения. Возврат и перенос дат не предусмотрены.",
+                      "100% to confirm. No refunds or date changes.",
+                    )
+                  : t(
+                      "50% для подтверждения, остаток при заезде. ",
+                      "50% to confirm, balance at check-in. ",
+                    ) +
+                    (flexible
+                      ? t(
+                          "Бесплатная отмена не позднее чем за 14 дней до заезда.",
+                          "Free cancellation at least 14 days before arrival.",
+                        )
+                      : t(
+                          "Предоплата не возвращается.",
+                          "The prepayment is non-refundable.",
+                        ))}
+            </p>
+            {duration < 30 && (
+              <p>
+                {t(
+                  "Депозит 3 000 THB. Завтрак, уборка, вода и электричество включены.",
+                  "THB 3,000 deposit. Breakfast, housekeeping, water and electricity included.",
+                )}
+              </p>
+            )}
+          </div>
+        )}
+        {problem && <p role="alert">{problem}</p>}
+        {note && !sent && (
+          <button
+            type="button"
+            className="text-brand underline min-h-11"
+            onClick={() => document.getElementById("consult")?.scrollIntoView()}
+          >
+            {t("Уточнить даты у курорта", "Ask about dates")}
+          </button>
+        )}
+        {note && (
+          <p role="status" className="font-semibold text-brand">
+            {note}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          {[0, 2, 3].map((n) => (
             <button
+              key={n}
               type="button"
+              className="min-h-11 rounded-full px-4 bg-mist aria-pressed:bg-brand aria-pressed:text-white"
+              aria-pressed={beds === n}
+              onClick={() => filter(n)}
+            >
+              {n
+                ? n + " " + t("спальни", "bedrooms")
+                : t("Все виллы", "All villas")}
+            </button>
+          ))}
+        </div>
+        {available && !sent && !note && (
+          <div className="rounded-xl bg-mist p-3 space-y-2">
+            <p role="status">
+              {t("Свободно на весь срок", "Available for the entire stay")} ·{" "}
+              {available.length}
+            </p>
+            {!available.length && (
+              <button
+                type="button"
+                className={button}
+                onClick={() => filter(0)}
+              >
+                {t("Все категории", "All categories")}
+              </button>
+            )}
+            {preferred && !featured && !beds && (
+              <p>
+                {preferred} ·{" "}
+                {t(
+                  "Недоступна на весь срок. Ниже есть другие варианты.",
+                  "Unavailable for the full stay. See alternatives below.",
+                )}
+              </p>
+            )}
+            {featured && !selected.some((o) => o.code === preferred) && (
+              <button
+                type="button"
+                className={button}
+                disabled={busy}
+                onClick={() => choose([...selected, featured])}
+              >
+                {t("Добавить виллу", "Add villa")} {preferred} ·{" "}
+                {featured.total === null
+                  ? t("По запросу", "On request")
+                  : money(featured.total)}
+              </button>
+            )}
+            {!!selected.length && (
+              <button
+                type="button"
+                className={button}
+                onClick={() =>
+                  document
+                    .getElementById("villa-request")
+                    ?.scrollIntoView({ block: "center" })
+                }
+              >
+                {t("К заявке", "Review request")} · {selected.length}
+              </button>
+            )}
+          </div>
+        )}
+        <p className="text-xs text-muted">
+          {t(
+            "На фото — примеры вилл каждой категории. Обстановка выбранной виллы может отличаться.",
+            "Photos represent each category. Furnishings may vary by villa.",
+          )}
+        </p>
+        <div
+          id="villa-types"
+          className="scroll-mt-36 grid gap-4 md:grid-cols-2"
+        >
+          {!sent &&
+            villas.map((c, index) => {
+              if (beds && beds !== c.bedrooms) return null;
+              const rows = result?.options.filter((o) =>
+                c.units.includes(o.code),
+              );
+              if (available?.length && !rows?.length) return null;
+              return (
+                <div className="pt-3 border-t border-line" key={c.id}>
+                  <VillaPhotos index={index} />
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {rows?.map((o) => {
+                      const active = selected.some((s) => s.code === o.code);
+                      return (
+                        <button
+                          type="button"
+                          key={o.code}
+                          disabled={busy}
+                          aria-pressed={active}
+                          className="rounded-xl min-h-11 border border-line px-3 aria-pressed:bg-brand aria-pressed:text-white"
+                          onClick={() => {
+                            warn("");
+                            choose(
+                              active
+                                ? selected.filter((s) => s.code !== o.code)
+                                : [...selected, o],
+                            );
+                          }}
+                        >
+                          {o.code} ·{" "}
+                          {o.total === null
+                            ? t("По запросу", "On request")
+                            : money(o.total)}
+                        </button>
+                      );
+                    })}
+                    {rows && !rows.length && !!result?.options.length && (
+                      <span>
+                        {t("Нет на эти даты", "Unavailable for these dates")}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+        </div>
+        {selected.length > 0 && !sent && (
+          <>
+            <div id="villa-request" className="grid grid-cols-2 gap-2">
+              <label>
+                {t("Взрослые", "Adults")}
+                <input
+                  required
+                  min={1}
+                  max={500}
+                  type="number"
+                  className={field}
+                  value={adults}
+                  onChange={(e) => setAdults(e.target.value)}
+                />
+              </label>
+              <label>
+                {t("Дети", "Children")}
+                <input
+                  required
+                  min={0}
+                  max={499}
+                  type="number"
+                  className={field}
+                  value={children}
+                  onChange={(e) => setChildren(e.target.value)}
+                />
+              </label>
+            </div>
+            <p className="font-semibold">
+              {selected.map((s) => (
+                <button
+                  type="button"
+                  key={s.code}
+                  disabled={busy}
+                  aria-label={t("Убрать виллу ", "Remove villa ") + s.code}
+                  className="min-h-11 px-3 rounded-full bg-mist mr-2"
+                  onClick={() =>
+                    choose(selected.filter((x) => x.code !== s.code))
+                  }
+                >
+                  {s.code} ×
+                </button>
+              ))}{" "}
+              ·{" "}
+              {selected.some((o) => o.total === null)
+                ? t("По запросу", "On request")
+                : money(selected.reduce((n, o) => n + o.total!, 0))}
+            </p>
+            <button
               className={button}
-              onClick={() =>
-                document
-                  .getElementById("villa-request")
-                  ?.scrollIntoView({ block: "center" })
+              disabled={
+                busy || !contact || Number(adults) + Number(children) > 500
               }
             >
-              {t("К заявке", "Review request")} · {selected.length}
+              {contact?.authenticated
+                ? t("Запросить бронирование", "Request a booking")
+                : t("Войти для отправки запроса", "Sign in to request")}
             </button>
-          )}
-        </div>
-      )}
-      <p className="text-xs text-muted">
-        {t(
-          "На фото — примеры вилл каждой категории. Обстановка выбранной виллы может отличаться.",
-          "Photos represent each category. Furnishings may vary by villa.",
+          </>
         )}
-      </p>
-      <div className="grid gap-4 md:grid-cols-2">
-        {!sent &&
-          villas.map((c, index) => {
-            if (beds && beds !== c.bedrooms) return null;
-            const rows = result?.options.filter((o) =>
-              c.units.includes(o.code),
-            );
-            if (available?.length && !rows?.length) return null;
-            return (
-              <div className="pt-3 border-t border-line" key={c.id}>
-                <VillaPhotos index={index} />
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {rows?.map((o) => {
-                    const active = selected.some((s) => s.code === o.code);
-                    return (
-                      <button
-                        type="button"
-                        key={o.code}
-                        disabled={busy}
-                        aria-pressed={active}
-                        className="rounded-xl min-h-11 border border-line px-3 aria-pressed:bg-brand aria-pressed:text-white"
-                        onClick={() => {
-                          warn("");
-                          choose(
-                            active
-                              ? selected.filter((s) => s.code !== o.code)
-                              : [...selected, o],
-                          );
-                        }}
-                      >
-                        {o.code} ·{" "}
-                        {o.total === null
-                          ? t("По запросу", "On request")
-                          : money(o.total)}
-                      </button>
-                    );
-                  })}
-                  {rows && !rows.length && !!result?.options.length && (
-                    <span>
-                      {t("Нет на эти даты", "Unavailable for these dates")}
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-      </div>
-      {selected.length > 0 && !sent && (
-        <>
-          <div id="villa-request" className="grid grid-cols-2 gap-2">
-            <label>
-              {t("Взрослые", "Adults")}
-              <input
-                required
-                min={1}
-                max={500}
-                type="number"
-                className={field}
-                value={adults}
-                onChange={(e) => setAdults(e.target.value)}
-              />
-            </label>
-            <label>
-              {t("Дети", "Children")}
-              <input
-                required
-                min={0}
-                max={499}
-                type="number"
-                className={field}
-                value={children}
-                onChange={(e) => setChildren(e.target.value)}
-              />
-            </label>
-          </div>
-          <p className="font-semibold">
-            {selected.map((s) => s.code).join(", ")} ·{" "}
-            {selected.some((o) => o.total === null)
-              ? t("По запросу", "On request")
-              : money(selected.reduce((n, o) => n + o.total!, 0))}
-          </p>
-          <button
-            className={button}
-            disabled={
-              busy || !contact || Number(adults) + Number(children) > 500
-            }
-          >
-            {contact?.authenticated
-              ? t("Запросить бронирование", "Request a booking")
-              : t("Войти для отправки запроса", "Sign in to request")}
-          </button>
-        </>
-      )}
-    </form>
+      </form>
+      <ResortGroups dates={dates ? from + " — " + until : ""} />
+    </>
   );
 }
 
@@ -777,8 +876,8 @@ const details = [
   ],
   ["Обе спальни выходят к бассейну.", "Both bedrooms overlook the pool."],
   [
-    "Рядом с бассейном разбит сад. Самая просторная категория с двумя спальнями.",
-    "A garden runs beside the pool in the largest two-bedroom category.",
+    "Одноэтажная вилла с двумя спальнями и садом у бассейна.",
+    "A single-level two-bedroom villa with a garden beside the pool.",
   ],
   [
     "Три спальни с ванными комнатами. В отделке сочетаются тайские и колониальные мотивы.",

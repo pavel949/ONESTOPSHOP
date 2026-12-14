@@ -1,3 +1,4 @@
+import {LayantaraHero} from './LayantaraHero'
 import {DevelopmentSummary,DevelopmentContact} from './Development'
 import React, { useState } from 'react';
 import { useLanguage } from '../i18n';
@@ -40,6 +41,7 @@ export default function ResidenceLanding({
       <button type="button" onClick={catalog || back} className="text-teal-800 min-h-11">
         ← {catalog ? t('Новостройки','New developments') : t('Все комплексы', 'All residences')}
       </button>
+      {resort?<LayantaraHero gallery={()=>{show(0);expand(true)}}/>:<>
       <header>
         <p className="text-sm text-teal-800 mb-2">
           {t('Пхукет', 'Phuket')} ·{' '}
@@ -78,7 +80,7 @@ export default function ResidenceLanding({
           </button>
         ))}
       </section>
-      {resort&&<nav className="flex flex-wrap gap-2">{[['layantara',t('Выбрать виллу','Choose a villa')],['consult',t('Задать вопрос','Ask a question')]].map(([id,label])=><button key={id} type="button" onClick={()=>document.getElementById(id)?.scrollIntoView()} className="px-5 rounded-xl bg-mist text-brand first:bg-brand first:text-white min-h-12 font-semibold">{label}</button>)}</nav>}
+      </>}
       {item.development&&<nav className="flex gap-2 flex-wrap" aria-label={item.name}>
         {Object.entries({plans:t('Планировки','Floor plans'),prices:t('Цены','Prices'),broker:t('Сравнить предложения','Compare offers'),terms:t('Условия покупки','Purchase terms'),location:t('Построить маршрут','Directions'),media:t('Видео и 360°','Videos & 360°'),...(item.sourceDefaults?.construction?{progress:t('Ход строительства','Construction progress')}:{}),documents:t('Документы застройщика','Developer documents'),consult:t('Запросить просмотр','Request viewing')}).map(([id,label])=>
          <button key={id} type="button" className={'min-h-11 px-4 rounded-xl text-sm font-semibold '+(id==='consult'?'bg-brand text-white':'bg-mist text-brand')} onClick={()=>{
@@ -145,7 +147,7 @@ export default function ResidenceLanding({
             ))}
           </div>
           <a
-            id="location"
+            id="location" style={{scrollMarginTop:144}}
             href={directions(item)}
             target="_blank"
             rel="noreferrer"
@@ -156,6 +158,10 @@ export default function ResidenceLanding({
               {t('Построить маршрут', 'Directions')} ↗
             </span>
           </a>
+          {resort && <div className="grid grid-cols-5 gap-1.5">{item.images.slice(0,5).map((src,i)=>
+            <button type="button" key={src} className="rounded-lg overflow-hidden" onClick={()=>{show(i);expand(true)}}>
+              <img src={src} alt={item.name+' · '+(i+1)} loading="lazy" className="w-full aspect-square object-cover"/>
+            </button>)}</div>}
           <ProfileFields item={item} onChoice={setSelection} />
           {!item.development&&!resort&&<><h2 className="text-lg font-semibold">
             {t('Правила проживания', 'House rules')}
