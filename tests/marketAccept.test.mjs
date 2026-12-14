@@ -8,7 +8,7 @@ function fixture(path,override){
    if(path===url.pathname)return override
    switch(url.pathname){
      case '/api/admin/readiness':return new Response('',{status:401})
-     case '/healthz':return Response.json({ok:true})
+     case '/healthz/':return Response.json({ok:true})
      case '/readyz':return Response.json({ok:false},{status:503})
      case '/api/release':return Response.json({sourceId:'expected'})
      case '/api/public-config':return Response.json({paymentRails:{demo:false}})
@@ -24,6 +24,8 @@ test('guest release probe refuses stale clients, public admin endpoints, simulat
    ['/api/admin/readiness',new Response('private')],
    ['/phuket/services/car-rental',new Response('stale')],
    ['/api/public-config',Response.json({paymentRails:{demo:true}})],
+   ['/healthz/',new Response('',{status:404})],
+   ['/healthz/',Response.json({ok:false})],
    ['/api/release',new Response('',{status:403})]
  ])await assert.rejects(probe(path,response))
 })

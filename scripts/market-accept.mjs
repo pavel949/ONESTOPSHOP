@@ -12,7 +12,7 @@ export async function checkMarket(url,id,token='',request=fetch){
    return res;
  };
  assert.equal((await (await probe('/api/release')).json()).sourceId,id,'Wrong API build');
- assert.equal((await (await probe('/healthz')).json()).ok,true);
+ assert.equal((await (await probe('/healthz/')).json()).ok,true);
  for(const slug of ['','phuket/experiences/tours','phuket/experiences/restaurants','phuket/experiences/yachts','phuket/services/car-rental']){
    const html=await (await probe('/'+slug)).text();
    assert.ok(html.includes('<meta name="oss-release" content="'+id+'">'),'Wrong client build at /'+slug);

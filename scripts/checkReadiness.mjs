@@ -153,7 +153,7 @@ if (!settings) {
   process.exitCode = 2;
 } else {
   const checks = await Promise.all(
-    ['/healthz', '/readyz', '/api/public-config'].map((path) => probe(settings, path)),
+    [settings.url.hostname.endsWith('.run.app') ? '/healthz/' : '/healthz', '/readyz', '/api/public-config'].map((path) => probe(settings, path)),
   );
   const ok = checks.every((check) => check.result === 'ok');
   console.log(JSON.stringify({ ok, checks }));
