@@ -12,6 +12,8 @@ function jump(id: string) {
 export function LayantaraHero({ gallery }: { gallery: () => void }) {
   const { t } = useLanguage();
   const ref = useRef<HTMLVideoElement>(null);
+  const film = useRef<HTMLDialogElement>(null);
+  const resume = useRef(false);
   const [playing, set] = useState(false);
   const [failed, fail] = useState(false);
   useEffect(() => {
@@ -27,7 +29,10 @@ export function LayantaraHero({ gallery }: { gallery: () => void }) {
       <div className="relative isolate overflow-hidden rounded-3xl bg-teal-950 text-white">
         <video
           ref={ref}
-          className="absolute inset-0 w-full h-full object-cover"
+          className="absolute inset-0 w-full h-full object-cover scale-[1.24]"
+          onLoadedMetadata={(e) => {
+            e.currentTarget.playbackRate = 0.72;
+          }}
           preload="none"
           muted
           playsInline
@@ -42,14 +47,14 @@ export function LayantaraHero({ gallery }: { gallery: () => void }) {
           className="absolute inset-0"
           style={{
             background:
-              "linear-gradient(0deg,rgba(3,29,25,.86),transparent 90%),linear-gradient(90deg,rgba(3,29,25,.48),transparent)",
+              "linear-gradient(0deg,rgba(3,29,25,.88),rgba(3,29,25,.18) 90%),linear-gradient(90deg,rgba(3,29,25,.64),rgba(3,29,25,.36) 55%,transparent)",
           }}
         />
-        <div className="relative flex flex-col justify-end items-start min-h-[420px] md:min-h-[510px] p-6 md:p-12 gap-4">
-          <p className="text-sm font-medium">
+        <div className="relative flex flex-col justify-end items-start min-h-[420px] md:min-h-[570px] p-6 md:p-12 gap-4">
+          <p className="text-xs uppercase tracking-[.18em] font-medium text-amber-100">
             {t("Лаян · Пхукет · Таиланд", "Layan · Phuket · Thailand")}
           </p>
-          <h1 className="font-semibold tracking-tight text-4xl md:text-6xl leading-tight">
+          <h1 className="font-serif font-normal tracking-tight text-[2.75rem] md:text-7xl leading-none">
             Layantara
             <br />
             Villa Resort
@@ -63,9 +68,25 @@ export function LayantaraHero({ gallery }: { gallery: () => void }) {
           <div className="flex gap-2 flex-wrap">
             <button
               className="rounded-xl min-h-12 bg-white text-teal-950 font-semibold px-5"
-              onClick={() => jump("layantara")}
+              onClick={() => jump("villa-dates")}
             >
               {t("Выбрать виллу", "Choose a villa")}
+            </button>
+            <button
+              type="button"
+              className="rounded-xl min-h-12 border border-white/70 px-4 bg-black/20"
+              onClick={() => {
+                resume.current = playing;
+                ref.current?.pause();
+                film.current?.showModal();
+                const video = film.current?.querySelector("video");
+                if (video) {
+                  video.currentTime = 0;
+                  void video.play().catch(() => {});
+                }
+              }}
+            >
+              ▷ {t("Смотреть фильм", "Watch the film")}
             </button>
             <button
               className="rounded-xl min-h-12 border border-white/70 px-4"
@@ -91,25 +112,49 @@ export function LayantaraHero({ gallery }: { gallery: () => void }) {
             {playing ? "Ⅱ" : "▶"}
           </button>
         )}
+        <div className="relative grid grid-cols-2 sm:grid-cols-4 gap-4 mx-6 md:mx-12 py-5 border-t border-white/30 text-sm">
+          {[
+            [total, t("вилл с бассейном", "pool villas")],
+            [rooms, t("спальни", "bedrooms")],
+            [villas.length, t("категорий", "villa types")],
+            [t("24/7", "24/7"), t("консьерж", "concierge")],
+          ].map(([n, s]) => (
+            <div key={s}>
+              <strong className="block text-3xl font-serif font-normal text-white">
+                {n}
+              </strong>
+              {s}
+            </div>
+          ))}
+        </div>
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 rounded-2xl p-5 bg-mist">
-        {[
-          [total, t("вилл с бассейном", "pool villas")],
-          [rooms, t("спальни", "bedrooms")],
-          [villas.length, t("категорий", "villa types")],
-          [t("24/7", "24/7"), t("консьерж", "concierge")],
-        ].map(([n, s]) => (
-          <div key={s}>
-            <strong className="block text-2xl font-semibold text-brand">
-              {n}
-            </strong>
-            {s}
-          </div>
-        ))}
-      </div>
+      <dialog
+        ref={film}
+        className="m-auto bg-black text-white rounded-xl w-[94vw] max-w-5xl backdrop:bg-black/80"
+        onClose={() => {
+          film.current?.querySelector("video")?.pause();
+          if (resume.current) void ref.current?.play().catch(() => {});
+        }}
+      >
+        <button
+          type="button"
+          className="block ml-auto px-4 min-h-11"
+          onClick={() => film.current?.close()}
+        >
+          {t("Закрыть", "Close")} ×
+        </button>
+        <video
+          className="w-full max-h-[78vh]"
+          src="/bang/layantara/pool.mp4"
+          playsInline
+          controls
+          preload="none"
+        />
+      </dialog>
+      <div id="resort-search" />
       <nav className="flex gap-2 flex-wrap">
         {[
-          ["layantara", t("Даты и цены", "Dates and rates")],
+          ["layantara-calendar", t("Календарь", "Calendar")],
           ["villa-types", t("Категории вилл", "Villa types")],
           ["villa-terms", t("Условия", "Policies")],
           ["mice", t("Группы и MICE", "Groups & MICE")],

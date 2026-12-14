@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { ResortGroups } from "./LayantaraHero";
 import React, { useContext, useEffect, useState } from "react";
 import { GuideContact } from "./GuideContact";
@@ -27,9 +28,21 @@ async function call(action: string, body: unknown = {}) {
 export function Layantara() {
   const { t, locale } = useLanguage();
   const contact = useContext(GuideContact);
-  const [from, start] = useState(""),
-    [until, end] = useState("");
-  const [adults, setAdults] = useState(""),
+  const [mount, setMount] = useState<HTMLElement | null>(null);
+  useEffect(() => setMount(document.getElementById("resort-search")), []);
+  const [share, setShare] = useState("");
+  const initial = (k: string) => {
+    if (typeof window === "undefined") return "";
+    const value = new URLSearchParams(window.location.search).get(k) || "";
+    return /^20[0-9]{2}-[0-9]{2}-[0-9]{2}$/.test(value) &&
+      Number.isFinite(Date.parse(value)) &&
+      new Date(value).toISOString().slice(0, 10) === value
+      ? value
+      : "";
+  };
+  const [from, start] = useState(() => initial("villaIn")),
+    [until, end] = useState(() => initial("villaOut"));
+  const [adults, setAdults] = useState("2"),
     [children, setChildren] = useState("0");
   const [result, show] = useState<Search>(),
     [selection, choose] = useState<Option[]>([]);
@@ -60,6 +73,7 @@ export function Layantara() {
   const full = nights.some((md) => md >= "12-17" || md <= "01-10");
   const flexible = nights.every((md) => md >= "05-01" && md < "10-01");
   const reset = () => {
+    setShare("");
     warn("");
     show(undefined);
     choose([]);
@@ -158,9 +172,137 @@ export function Layantara() {
       lock(false);
     }
   }
+  const picker = (
+    <div
+      id="villa-dates"
+      className="scroll-mt-36 grid grid-cols-2 md:grid-cols-[1fr_1fr_.7fr_.7fr_auto] gap-3 p-4 border border-line rounded-2xl bg-white shadow-sm items-end text-sm font-medium"
+    >
+      <label className="min-w-0 grid gap-1">
+        {t("Заезд", "Check-in")}
+        <input
+          form="layantara"
+          className={field}
+          type="date"
+          required
+          min={min}
+          disabled={busy}
+          value={from}
+          onChange={(e) => {
+            reset();
+            prefer("");
+            if (until <= e.target.value) end("");
+            start(e.target.value);
+          }}
+        />
+      </label>
+      <label className="min-w-0 grid gap-1">
+        {t("Выезд", "Check-out")}
+        <input
+          form="layantara"
+          className={field}
+          type="date"
+          required
+          min={
+            from && from >= min
+              ? new Date(Date.parse(from) + 86400000).toISOString().slice(0, 10)
+              : min
+          }
+          disabled={busy}
+          value={until}
+          onChange={(e) => {
+            reset();
+            end(e.target.value);
+          }}
+        />
+      </label>
+      <label className="min-w-0 grid gap-1">
+        {t("Взрослые", "Adults")}
+        <input
+          form="layantara"
+          required
+          min={1}
+          max={500}
+          type="number"
+          disabled={busy}
+          className={field}
+          value={adults}
+          onChange={(e) => setAdults(e.target.value)}
+        />
+      </label>
+      <label className="min-w-0 grid gap-1">
+        {t("Дети", "Children")}
+        <input
+          form="layantara"
+          required
+          min={0}
+          max={499}
+          type="number"
+          disabled={busy}
+          className={field}
+          value={children}
+          onChange={(e) => setChildren(e.target.value)}
+        />
+      </label>
+
+      <button
+        type="button"
+        disabled={busy}
+        className={button + " col-span-2 md:col-span-1"}
+        onClick={() => {
+          const inputs = Array.from(
+            document.querySelectorAll<HTMLInputElement>("#villa-dates input"),
+          );
+          if (!inputs.every((i) => i.reportValidity())) return;
+          document
+            .getElementById("villa-results")
+            ?.scrollIntoView({ block: "start" });
+        }}
+      >
+        {t("Проверить наличие", "Check availability")}
+      </button>
+      {dates && (
+        <div className="col-span-full flex flex-wrap gap-2 items-center justify-between">
+          <span role="status">
+            {note ||
+              (result
+                ? t("Свободно на весь срок", "Available for the entire stay") +
+                  " · " +
+                  result.options.length
+                : t("Проверяем наличие…", "Checking availability…"))}
+          </span>
+          <button
+            type="button"
+            className="text-brand underline min-h-11"
+            onClick={async () => {
+              const url = new URL("/", window.location.origin);
+              url.search = new URLSearchParams({
+                tab: "stays",
+                project: "layantara-villa-resort",
+                lang: locale.split("-")[0],
+                villaIn: from,
+                villaOut: until,
+              }).toString();
+              try {
+                await navigator.clipboard.writeText(url.href);
+                setShare(t("Ссылка скопирована", "Link copied"));
+              } catch {
+                setShare(url.href);
+              }
+            }}
+          >
+            {t("Поделиться датами", "Share dates")}
+          </button>
+          {share && (
+            <span role="status" className="break-all">
+              {share}
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
   return (
     <>
-      {" "}
       <form
         onSubmit={request}
         className="rounded-2xl border border-line p-4 space-y-4"
@@ -176,6 +318,7 @@ export function Layantara() {
             "39 villas with private pools and kitchens. Allow about 7 minutes by shuttle to Layan Beach and 25 minutes by car to the airport. The concierge is available around the clock.",
           )}
         </p>
+        {mount ? createPortal(picker, mount) : picker}
         <NightBoard
           disabled={busy}
           onSelect={(d, code) => {
@@ -230,50 +373,13 @@ export function Layantara() {
             )}
           </p>
         </details>
-        <div id="villa-dates" className="grid grid-cols-2 gap-2">
-          <label>
-            {t("Заезд", "Check-in")}
-            <input
-              className={field}
-              type="date"
-              min={min}
-              disabled={busy}
-              value={from}
-              onChange={(e) => {
-                reset();
-                prefer("");
-                if (until <= e.target.value) end("");
-                start(e.target.value);
-              }}
-            />
-          </label>
-          <label>
-            {t("Выезд", "Check-out")}
-            <input
-              className={field}
-              type="date"
-              min={
-                from && from >= min
-                  ? new Date(Date.parse(from) + 86400000)
-                      .toISOString()
-                      .slice(0, 10)
-                  : min
-              }
-              disabled={busy}
-              value={until}
-              onChange={(e) => {
-                reset();
-                end(e.target.value);
-              }}
-            />
-          </label>
-        </div>
         <p>
           {t(
             "Заезд с 15:00, выезд до 12:00. Стоимость за весь период проживания. Размещение и дополнительные услуги подтвердит курорт.",
             "Check in from 15:00 and check out by 12:00. Prices cover the whole stay. The resort confirms capacity and extras.",
           )}
         </p>
+        <div id="villa-results" className="scroll-mt-36" />
         {from && until && !dates && (
           <p role="alert">{t("Проверьте даты", "Check your dates")}</p>
         )}
@@ -471,33 +577,10 @@ export function Layantara() {
         </div>
         {selected.length > 0 && !sent && (
           <>
-            <div id="villa-request" className="grid grid-cols-2 gap-2">
-              <label>
-                {t("Взрослые", "Adults")}
-                <input
-                  required
-                  min={1}
-                  max={500}
-                  type="number"
-                  className={field}
-                  value={adults}
-                  onChange={(e) => setAdults(e.target.value)}
-                />
-              </label>
-              <label>
-                {t("Дети", "Children")}
-                <input
-                  required
-                  min={0}
-                  max={499}
-                  type="number"
-                  className={field}
-                  value={children}
-                  onChange={(e) => setChildren(e.target.value)}
-                />
-              </label>
-            </div>
-            <p className="font-semibold">
+            <p id="villa-request" className="font-semibold">
+              {from} – {until} · {t("Гостей", "Guests")}{" "}
+              {Number(adults) + Number(children)}
+              <br />
               {selected.map((s) => (
                 <button
                   type="button"
