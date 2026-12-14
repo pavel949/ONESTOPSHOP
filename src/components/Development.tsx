@@ -1,7 +1,7 @@
 import {BuyerService} from './BrokerRequest'
 import {GuideContact} from './GuideContact'
 import React,{useContext} from 'react'
-import {developmentCosts} from '../domain/developmentCosts'
+import {developmentCosts,sourceReview} from '../domain/developmentCosts'
 import {useCurrency} from '../currency'
 import {useState} from 'react'
 import type {BangCard} from '../data/bangTypes'
@@ -25,7 +25,7 @@ export function Development({item,onChoice:notify,offers}:{item:BangCard;offers?
  const plans=kit.plans.filter(p=>p.block===block&&(!beds||p.bedrooms===beds))
  const [id,show]=useState('')
  const plan=plans.find(p=>p.id===id)||plans[0]
- const money=(value:number)=>value.toLocaleString(locale)+' ฿'
+ const money=(value:number)=>Number.isFinite(value)&&value>=0?value.toLocaleString(locale)+' ฿':t('Уточнить','On request')
  const area=t('м²','m²')
  const docs=kit.docs
  const ru=locale==='ru'
@@ -81,7 +81,9 @@ export function Development({item,onChoice:notify,offers}:{item:BangCard;offers?
   </div>
   <div className={box+' scroll-mt-36'} id="prices">
    <h3 className={heading}>{t('Цены застройщика','Developer prices')}</h3>
-   <p>{t('Прайс от','Price sheet dated')} {kit.termsDate}. {t('Площадь может включать террасу или сад.','Areas may include terraces or gardens.')}</p>
+   <p>{t('Прайс от','Price sheet dated')} {kit.asOf} · {t('Условия от','Terms dated')} {kit.termsDate}. {t('Площадь может включать террасу или сад.','Areas may include terraces or gardens.')}</p>
+   <p className="text-muted">{t('Примеры из прайса не подтверждают наличие. Запросите актуальную цену, статус квартиры и доступную форму собственности.', 'Price examples do not guarantee availability. Request the current quote, unit status and ownership options.')}</p>
+   {sourceReview(kit.asOf)!=='dated'&&<p className="text-amber-800">{t('Прайс требует повторной сверки.','This price sheet needs a fresh review.')}</p>}
    {kit.ranges.map(({beds:n,low,high,price})=><div key={n} className="flex flex-wrap justify-between gap-2 border-t border-line pt-3"><span>{n} {n===1?t('спальня','bedroom'):t('спальни','bedrooms')} · {low}–{high} {area}</span><strong>{t('от ','from ')}{money(price)}</strong></div>)}
    <details><summary className="cursor-pointer py-3 font-semibold text-brand">{t('Примеры квартир и стоимость комплектации','Sample homes and package costs')}</summary>
    <p>{t('Выдержка из прайса. Наличие и условия уточняйте перед покупкой. Мебель и предметы обихода указаны отдельно.','Price snapshot. Verify current availability and terms before purchase. Furniture and housewares are priced separately.')} · {kit.asOf}</p>
@@ -98,6 +100,7 @@ export function Development({item,onChoice:notify,offers}:{item:BangCard;offers?
       if(calc instanceof HTMLDetailsElement){calc.open=true;calc.scrollIntoView({block:'start'})}
     }}>{t('Рассчитать бюджет покупки','Estimate purchase costs')}</button>
    </div>)}</details>
+   {!cost&&<p>{t('Нет подтверждённых данных для расчёта. Запросите смету.', 'Budget details are incomplete. Request a quote.')}</p>}
    {cost&&<details className="scroll-mt-36 bg-mist rounded-xl p-3">
     <summary className="font-semibold cursor-pointer py-2">{t('Рассчитать бюджет покупки','Estimate purchase costs')}</summary>
     <select aria-label={t('Квартира','Unit')} className="w-full rounded-xl p-3 bg-white my-2" value={code} onChange={e=>chooseUnit(e.target.value)}>
@@ -112,10 +115,11 @@ export function Development({item,onChoice:notify,offers}:{item:BangCard;offers?
     <p className="mt-2">{t('Платежи после резерва','Payments after reservation')} · {cost.afterReservation.map(money).join(' → ')}</p>
     <a href={ask(code)} target="_blank" rel="noreferrer" className={link+' mt-3'}>{t('Уточнить цену','Check price')} · WhatsApp</a>
    </details>}
-   <a className={link} href={kit.pricing} target="_blank" rel="noreferrer">{t('Текущий прайс застройщика','Current developer price list')} ↗</a>
+   <a className={link} href={kit.pricing} target="_blank" rel="noreferrer">{t('Прайс застройщика','Developer price list')} ↗</a>
   </div>
   <div id="broker" className="scroll-mt-36 space-y-4">
     {offers}
+    {!offers&&<p className="text-muted">{t('Запросите проверку переуступок и вторичного жилья для выбранной планировки.', 'Ask about assignments and resales for your chosen layout.')}</p>}
     <BuyerService title={item.name} propertyId={propertyId} selection={choice} website={item.sourceDefaults?.website} salesKit={item.sourceDefaults?.salesKit}/>
   </div>
   <details className={box+" scroll-mt-36"} id="terms"><summary className="cursor-pointer py-2 font-semibold">{t('Как купить · Оплата и расходы','Buying process · Payments and fees')}</summary>
@@ -158,7 +162,7 @@ export function DevelopmentSummary({item}:{item:BangCard}) {
  const min=Math.min(...kit.ranges.map(r=>r.price))
  const span=(values:number[])=>[...new Set([Math.min(...values),Math.max(...values)])].join('–')
  return <dl className="grid grid-cols-2 lg:grid-cols-4 gap-4 p-4 rounded-2xl bg-mist text-sm">
-   <div><dt>{t('Цена от','Price from')}</dt>
+   <div><dt>{t('По прайсу от','Indicative price from')}</dt>
      <dd className="text-brand font-semibold text-lg">{min.toLocaleString(locale)} ฿</dd>
      {currency!=='THB'&&ratesPerUsd.THB>0&&<dd>≈ {formatPrice(min/ratesPerUsd.THB)}</dd>}
    </div>

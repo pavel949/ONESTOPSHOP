@@ -23,3 +23,13 @@ test('family totals require a configured rate, age and accompanying adult',()=>{
  for(const kids of [4,-1,2.5])assert.equal(childTotal(a,4,kids,cfg),undefined)
  assert.equal(childTotal(a,5,2,cfg),undefined)
 })
+
+import {parseDepartures,departureTimes} from '../src/domain/tourPrograms'
+test('departure date, withdrawal and local cutoff are enforced before a request',()=>{
+ const times=['2030-06-04 13:30','2030-06-04 07:30','2030-06-04 07:29']
+ const now=new Date('2030-06-04T00:30:01Z')
+ assert.deepEqual(departureTimes(tourInfo({departures:times}),'phuket','2030-06-04',now),['13:30'])
+ assert.deepEqual(departureTimes(tourInfo({departures:times.slice(1)}),'phuket','2030-06-04',now),[])
+ assert.deepEqual(departureTimes(tourInfo({departures:times}),'phuket','2030-06-05',now),[])
+ for(const invalid of [['2030-02-29 08:30'],['2028-02-29 24:00'],[times[0],times[0]]])assert.equal(parseDepartures(invalid),undefined)
+})

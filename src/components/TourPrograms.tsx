@@ -1,9 +1,13 @@
 import {useEffect,useState} from 'react'
-import {doc,onSnapshot,runTransaction,serverTimestamp} from 'firebase/firestore'
+import {doc,getDocFromServer,onSnapshot,runTransaction,serverTimestamp} from 'firebase/firestore'
 import {db} from '../firebase'
 import {useLanguage} from '../i18n'
-import {tourInfo,type TourMap,type TourInfo} from '../domain/tourPrograms'
+import {parseDepartures,tourInfo,type TourMap,type TourInfo} from '../domain/tourPrograms'
 const registry=(dest:string)=>'tour_programs_'+dest
+export async function latestProgram(dest:string,id:string){
+ const snap=await getDocFromServer(doc(db,'platformRegistries',registry(dest)))
+ return tourInfo(snap.data()?.payload?.programs?.[id])
+}
 export function useTourPrograms(dest:string):TourMap{
  const [state,set]=useState({dest:'',items:{} as TourMap})
  useEffect(()=>{
@@ -28,7 +32,9 @@ export function TourProgramEditor({dest,id,info,perPerson}:{perPerson:boolean;de
    if(raw&&!/^[a-z]{2}(\s*,\s*[a-z]{2}){0,11}$/i.test(raw)){set(t('Укажите коды через запятую','Enter comma-separated codes'));return}
    const child=form.get('child'),age=form.get('age')
    if(Boolean(child)!==Boolean(age)){set(t('Укажите и тариф, и возраст','Specify both child rate and age'));return}
-   const next=tourInfo({...(child&&age?{childUsd:Number(child),maxAge:Number(age)}:{}),program:form.get('program'),languages:raw.split(','),cancelHours:Number(form.get('hours'))})
+   const departures=parseDepartures(String(form.get('departures')).split('\n').map(x=>x.trim()).filter(Boolean))
+   if(!departures)return set(t('До 180 уникальных дат и времени в формате ГГГГ-ММ-ДД ЧЧ:ММ','Enter up to 180 unique departures in YYYY-MM-DD HH:MM format'))
+   const next=tourInfo({...(departures.length?{departures}:{}),...(child&&age?{childUsd:Number(child),maxAge:Number(age)}:{}),program:form.get('program'),languages:raw.split(','),cancelHours:Number(form.get('hours'))})
    set('…')
    try{
     const key=registry(dest)
@@ -42,6 +48,7 @@ export function TourProgramEditor({dest,id,info,perPerson}:{perPerson:boolean;de
    }catch{set(t('Не сохранено. Обновите страницу и проверьте права.','Save failed. Refresh and check access.'))}
   }}>
    <label>{t('Общий код для вариантов одной экскурсии','Shared program code for variants')}<input className={cls} name="program" maxLength={80} defaultValue={info?.program}/></label>
+   <label>{t('Выезды по запросу. По одному в строке, местное время ГГГГ-ММ-ДД ЧЧ:ММ. Оставьте пустым для обычной продажи.','Request-only departures. One local YYYY-MM-DD HH:MM per line. Leave blank for standard checkout.')}<textarea name="departures" className={cls} defaultValue={info?.departures?.join('\n')}/></label>
    <label>{t('Языки гида','Guide languages')}<input className={cls} name="langs" placeholder="RU, EN, TH" defaultValue={info?.languages.join(', ')}/></label>
    <label>{t('Бесплатная отмена за сколько часов до начала','Free cancellation deadline in hours before start')}<input className={cls} name="hours" type="number" min="1" max="720" defaultValue={info?.cancelHours}/></label>
    {perPerson&&<>

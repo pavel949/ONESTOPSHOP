@@ -85,6 +85,7 @@ export type CaseRow = {
   version: number;
   updated: number;
   nextUpdateAt?: number;
+  reminderDue?: number;
   assigned: string;
   mediated: boolean;
   author: string;

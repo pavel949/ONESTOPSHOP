@@ -28,3 +28,13 @@ test('Reservation is included once, fees and optional packages are separate',()=
 test('A, B and C match the separate 14 December price tables',()=>{
  assert.deepEqual(['A','B','C'].map(b=>kit.units.filter(u=>u.code.startsWith(b+'-')).length),[4,10,19])
 })
+import {sourceReview,quotedAreaRate} from '../src/domain/developmentCosts'
+test('dated sources age by Phuket day, while missing and invalid sources stay unknown',()=>{
+ const now=Date.parse('2026-12-14T17:00:00Z')
+ assert.equal(sourceReview('2026-12-01',now),'dated')
+ assert.equal(sourceReview('2026-11-30',now),'stale')
+ for(const v of [undefined,'2026-02-31','2026-12-16'])assert.equal(sourceReview(v,now),'unknown')
+ assert.equal(quotedAreaRate(7000000,100),70000)
+ assert.equal(quotedAreaRate(7000000,0),undefined)
+ assert.equal(developmentCosts({...kit,reservationTHB:NaN},kit.units[0].code,false,false),null)
+})

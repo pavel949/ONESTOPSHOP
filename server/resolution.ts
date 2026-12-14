@@ -1,3 +1,6 @@
+import {getApp} from 'firebase-admin/app';
+import {getAuth} from 'firebase-admin/auth';
+import { deliverResolutionReminders } from './resolutionReminders';
 import type { Express } from 'express';
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 import { ledgerDb, isLedgerAdmin, requireUser } from './ledger';
@@ -159,9 +162,13 @@ export async function resolveCommand(
       const deadline = updateDeadline(input.hours, time);
       if (!deadline || !text) throw new Invalid();
       c.nextUpdateAt = deadline;
+      c.reminderDue = deadline;
+    } else if (action === 'claim' && c.nextUpdateAt) {
+      c.reminderDue = c.nextUpdateAt;
     } else if (['done','close','reopen'].includes(action) ||
                (action === 'message' && c.assigned === uid)) {
       delete c.nextUpdateAt;
+      delete c.reminderDue;
     }
     tx.create(event, {
       ...(action === 'schedule' ? {nextUpdateAt:c.nextUpdateAt} : {}),
@@ -239,6 +246,22 @@ export async function readCase(
   return { row: c, events: events.sort((a, b) => a.time - b.time) };
 }
 export function registerResolution(app: Express) {
+  // A warm instance polls; authenticated admin visits also catch up after idle periods.
+  let busy=false;
+  async function tick(){
+    const db=ledgerDb();
+    if(!db||busy)return;
+    busy=true;
+    try{
+      const result=await deliverResolutionReminders(db,Date.now(),async uid=>{
+        const user=await getAuth(getApp('ledger')).getUser(uid);
+        return !user.disabled && user.emailVerified && isLedgerAdmin(user);
+      });
+      if(result.failed)console.warn('[resolution] reminder delivery failures',result.failed);
+    } catch {console.warn('[resolution] reminder queue unavailable')}
+    finally{busy=false}
+  }
+  setInterval(tick,5*60*1000).unref();
   app.post('/api/resolution', async (req, res) => {
     res.set('Cache-Control', 'private, no-store');
     try {
@@ -250,6 +273,7 @@ export function registerResolution(app: Express) {
         uid = user.uid,
         b = req.body;
       if (b?.action === 'list') {
+        if (admin) void tick();
         const all = db.collection('resolutionCases');
         const docs = await (
           admin ? all : all.where('members', 'array-contains', uid)

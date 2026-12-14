@@ -1,3 +1,4 @@
+import {afterFlowerCutoff,flowerStockKey} from './flowerCutoff';
 import {rentalSnapshot} from '../src/domain/residenceTerms';
 import {touchPattern} from '../src/domain/attribution';
 import { isDeliveryPoint } from '../src/domain/deliveryPoint';
@@ -119,6 +120,10 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
     );
     const flower = source === 'catalogOfferings' ? listing.verticalId === 'flowers'
       : source === 'serviceProviders' && listing.category === 'household' && ['bouquet', 'basket'].includes(listing.offerType);
+    if(flower && listing.destinationId){
+      const stock=await tx.get(db.collection('slotFlowerStock').doc(flowerStockKey(listing.ownerId,listing.destinationId,source,listingId)));
+      check(!afterFlowerCutoff(listing.destinationId,date,stock.get('cutoff')), 'Same-day delivery cutoff passed');
+    }
     check(!flower || deliveryAddress || deliveryPoint, 'Delivery destination required');
     check(!(deliveryPoint || deliveryAddress) || !rental || source === 'mobility' ||
       (source === 'charters' && ['car','yacht'].includes(listing.category)), 'Delivery unavailable for this rental');

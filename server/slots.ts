@@ -1,3 +1,4 @@
+import {afterFlowerCutoff,validCutoff} from './flowerCutoff';
 import {acceptsShift,validShifts,type DiningShifts} from '../src/domain/diningShifts';
 import {slotInvoice} from './slotInvoice87';
 import {touchPattern} from '../src/domain/attribution';
@@ -505,15 +506,17 @@ export async function slotCommand(
       check(manageStock && (uid===ownerId || await isLedgerAdmin(user,tx)),403);
       check(Number.isSafeInteger(quantity)&&quantity>=0&&quantity<=1000000&&text(body.note,160,3));
       check(version===(inventory?.version??0),409);
+      const cutoff=body.cutoff===undefined?(inventory?.cutoff??''):body.cutoff;
+      check(validCutoff(cutoff));
       const nextParts=recipe(body.parts===undefined&&!parts.length ? [] : body.parts);
       const active=await tx.get(bookings.where('activeKey','==',key));
       if(active.docs.some(d=>d.get('parts')?.length)) {
         check(parts.every(p=>nextParts.some(n=>n.name===p.name)),409);
       }
       const next=version+1;
-      tx.set(stockRef,{ownerId,listingId,source,destinationId,version:next,available:quantity,parts:nextParts,updatedAt:stamp()});
+      tx.set(stockRef,{cutoff,ownerId,listingId,source,destinationId,version:next,available:quantity,parts:nextParts,updatedAt:stamp()});
       tx.create(stockRef.collection('events').doc('count_'+next),{by:uid,previous:inventory?.available??null,
-        available:quantity,parts:nextParts,previousParts:parts,note:body.note.trim(),at:stamp()});
+        available:quantity,cutoff,previousCutoff:inventory?.cutoff??'',parts:nextParts,previousParts:parts,note:body.note.trim(),at:stamp()});
       return {version:next};
     }
     const current = config.data();
@@ -572,13 +575,14 @@ export async function slotCommand(
     const closed = (
       await tx.get(db.collection('inventoryLocks').doc(listingId + '__' + date))
     ).exists;
+    const pastCutoff=flower&&afterFlowerCutoff(destinationId,date,inventory?.cutoff);
     const nowHour = date === today ? localHour(zone) : -1;
     const lockRef = (id: string, h: number) =>
       locks.doc(hash(pool, id, date, h));
     const lockSet = (id:string,h:number) => groups.get(id)?.members.map(m =>
       locks.doc(hash(m.pool,m.resourceId,date,h))) ?? [lockRef(id,h)];
     if (action === 'read') {
-      const entries = closed
+      const entries = closed || pastCutoff
         ? []
         : resources.flatMap((r) =>
             r.hours
@@ -601,7 +605,8 @@ export async function slotCommand(
       const visibleResources=table && !admin && uid!==ownerId
         ? resources.map(({closedShifts,...row})=>row) : resources;
       return { resources:visibleResources, slots, zone, version: revision,
-        ...(manageStock?{stock:{available:inventory?.available??null,version:inventory?.version??0,...(parts.length?{parts}:{})}}:{}) };
+        ...(flower&&inventory?.cutoff?{cutoff:inventory.cutoff,pastCutoff}:{}),
+        ...(manageStock?{stock:{...(inventory?.cutoff?{cutoff:inventory.cutoff}:{}),available:inventory?.available??null,version:inventory?.version??0,...(parts.length?{parts}:{})}}:{}) };
     }
     check(
       action === 'reserve' &&
@@ -645,7 +650,7 @@ export async function slotCommand(
     }
     const r = resources.find((r) => r.id === resourceId);
     check(
-      !closed &&
+      !closed && !pastCutoff &&
         r &&
         version === revision &&
         acceptsShift(r,date,body.hour) &&

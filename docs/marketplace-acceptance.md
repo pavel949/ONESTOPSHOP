@@ -1,6 +1,6 @@
 # Marketplace acceptance register · 14 December 2026
 
-[Implementation specification](OneStopShop-AI-Studio-Implementation.md) · Continuation from main `b84a133ca123c5745c2c12fbc8b91ecc59bfcc7d`. This register travels with the candidate. No production data, credentials, traffic or active rules were changed.
+[Implementation specification](OneStopShop-AI-Studio-Implementation.md) · Continuation from main `9cc6534d8cd862513c71ee4b30d43286c68a37a5`. This register travels with the candidate. No production data, credentials, traffic or active rules were changed.
 
 **Decision: hold public release.** Four unauthenticated probes to the numeric Cloud Run service returned 403 from the audit network. No live revision, calendar freshness, external message receipt or payment readiness is certified. Local pass denotes the named test scope only. Partial includes work still possible without credentials. Blocked identifies missing operational access, authoritative data or an external decision.
 
@@ -27,14 +27,14 @@
 
 | ID | State | Delivered or verified | Remaining work |
 |---|---|---|---|
-| P1-01 | Partial | Dated category and villa capacity CSV with preview, source, revision and history. Shared partyFit on server and fit indicators in results. Multi-villa requests collect explicit allocation and check adults, children and dated limits per villa. Unknown capacity requires review. | Obtain verified policy rows, implement age bands, extra beds, full browser allocation tests and structured exception editor. |
+| P1-01 | Partial | Dated category and villa capacity CSV with preview, source, revision and history. Shared partyFit on server and fit indicators in results. Multi-villa requests collect explicit allocation and check adults, children and dated limits per villa. Unknown capacity requires review. | Obtain verified policy rows, implement age bands and extra beds. Staff editor and mobile party split implemented. Test staff changes against approved rows. |
 | P1-02 | Partial | Home and rental searches tested, party sent to availability API, guest-specific results, outside-calendar and quote-only messaging. | Nearest priced alternative within seven days for eligible Layantara short stays implemented. Remaining work includes full map/count parity, other properties, destination edge cases and live inventory comparison. |
 | P1-03 | Partial | Existing shared stay controls, date transfer and inventory flows tested. | Verify all policies, amendments, overrides above 30, FX and complete sign-in recovery across accommodation types. |
 | P1-04 | Partial | Unpriced and removed routes guarded, single private trip enforcement, dedicated yacht route and preserved search case. | Optional services now support quote requests. Complete marina pricing, contracts, calendar reconciliation and supplier confirmation. |
-| P1-05 | Partial | Family pricing accessible across experience paths. Group pricing and missing child rate tests. | Complete departure scheduling, operator-issued ticket classes, seat allocation and replay-safe redemption. |
+| P1-05 | Partial | Family pricing accessible across experience paths. Group pricing and missing child rate tests. | Dated departure selection and stale checks implemented for enquiries. Complete operator-issued ticket classes, seat allocation and replay-safe redemption. |
 | P1-06 | Partial | Seating preferences included in restaurant enquiry. Exact party/time filters tested. Managers can close dated shifts with server checks for active reservations. | Complete table planning, waitlist and live provider confirmation. |
 | P1-07 | Partial | Paired local pickup and return dates and times. Late return routed to supplier quote. | Timestamp-based tariff rules, inspections, driver documents and deposits. |
-| P1-08 | Partial | Flower occasion, substitution consent and photo preference. | Enforce actual supplier cutoff, stock, private photo delivery and proof of receipt. |
+| P1-08 | Partial | Flower occasion, substitution consent and photo preference. | Local supplier cutoff enforced when configured. Verify actual stock, private photo delivery and proof of receipt. |
 | P1-09 | Partial | Rate-limited POST /api/transfers/estimate returns public THB ranges only. Form falls back to enquiry on lookup failure. Bag count and independent quote for reverse leg with request fallback. 13 zones, overnight, seats, invalid inputs and missing tariff covered. | Add authoritative operator tariff registry, final server price on acceptance, baggage capacity and dispatch, driver confirmation and verified overnight terms. Historic net values remain in internal documentation and repository history. |
 | P1-10 | Partial | Service preferences captured in order/enquiry paths. | Versioned quote comparison, acceptance, expiry, provider matching and protected documents. |
 | P1-11 | Partial | Eligibility filters remove ambiguous and unavailable units. Inquiry checks live unit mode and price. Editing restores canonical record. | Reconcile Sudara units, media rights, construction reports and availability with approved sources. |
@@ -44,7 +44,7 @@
 | P1-15 | Partial | Locale-aware resort THB amount and explicit quote-only fallback. | Cross-currency checkout, receipt and rate timestamp reconciliation across all verticals. |
 | P1-16 | Partial | Manager-visible delivery state and authorized retry. CRM queue and privacy emulation. Recheck consent, region, account and revision at delivery. | Live receipts, two-way external messaging, assignment and consent automation, admin publish/rollback coverage. |
 | P1-17 | Partial | Official Phuket contacts prioritized, unsupported availability promises removed. | Five numbers checked against Thai Tourist Police directory on 14 December 2026. Verify on-call escalation and maintain review dates. |
-| P1-18 | Partial | Blocked stale agreement acceptance after escalation, separated agreement from financial refund. Assigned coordinator can set next update time. Overdue queue and deadline validation covered by focused tests. | Browser dispute flow, reminder delivery, failed refund and provider readback. |
+| P1-18 | Partial | Blocked stale agreement acceptance after escalation, separated agreement from financial refund. Assigned coordinator can set next update time. Overdue queue and deadline validation covered by focused tests. | Mobile submission passed. Verify idle delivery, legacy deadlines, failed refunds and provider readback. |
 | P1-19 | Partial | Phone and desktop Chromium checks and specialist navigation. | All eight widths on final build, keyboard, screen reader, hardware and complete card audit. |
 | P1-20 | Partial | Confirmed guest can explicitly open an editable arrival transfer draft. One-time session data expires in 60 seconds. No booking is placed. | Suppress already purchased transfers, consent-safe attribution and other cross-sell pairs. |
 
@@ -54,7 +54,22 @@
 - Capacity history and outbox fields are additive. No destructive migration. Keep the Sheets connector read-only. Retain the previous app and rules revisions together. A downgrade may stop enforcing the new capacity policy. Suspend affected confirmations during rollback and reconcile pending requests before resuming.
 - Client now requires the transfer estimate API. Publish API and client together. During outage a transfer request is an enquiry only. Keep demo payments disabled. The public sales site is not approved for checkout by this register.
 
-## Candidate evidence
+## Current acceptance evidence
+
+Candidate fingerprint `4e32650a5dc76c39d62080cb09b9b919cd46efd28d28ebba1c2942d76128fabf`. No live authorization, payment, supplier update or public rollout performed.
+
+| Scope | Local evidence | Still required |
+|---|---|---|
+| P0-03/13 | 184 rules and 33 booking tests passed. Zero expression-limit diagnostics. CI budget check rejects prior warning log and command failures. | Generic denial diagnostics, deployed rule size and authorization audit |
+| P0-04/06/08 and P1-16 | Concurrent import initially failed with a closed transaction. Same-reservation writes now run in sequence per worker. Transactions reject stale sync leases. Four focused emulator cases passed. The full rerun passed all 74 ledger, payment, slot, stay, resort and retention checks. Server recovers verified manager assignment without overwriting manual assignments. | Multi-worker live validation, scheduler, role assignment and receipts |
+| P1-01/19 | Dated per-category and villa exception editor with preview and draft undo. Mobile browser allocated 4 adults across V1 and V7 and removed one villa. Four search pages checked for overflow and visible search at eight widths. | Staff editor browser acceptance, hardware, screen reader and full card checks |
+| P0-09 and P1-05/08 | Tour selection checks current registry and requires confirmation for scheduled trips. Flower cutoff applies in destination time and is checked on reservation and financial paths. | Supplier data, ticket inventory, redemption and fulfillment |
+| P1-11 | Sudara price and terms freshness, comparison and assignment guidance. | Source reconciliation and rights |
+| P1-18 | Resolution Center emulator and 360px submission passed, including concurrent deadline workers producing one private reminder. | Warm-server polling and staff-list catchup cannot guarantee exact delivery during scale-to-zero. No legacy backfill. |
+
+Additional checks passed including TypeScript, production build, 105 focused tests, 14 release/SEO/recovery tests and 17 Chromium fixture tests. The browser run used isolated local APIs and preceded the server-only sync correction. Separate [authentication assessment](firebase-authentication.md) documents proposed email links, with no provider changes.
+
+## Prior candidate evidence
 
 Build fingerprint `0a4b0e75e60bc570fd098825b5ffc8685a9013abff14e478f212b49d6972e040`. Public release remains on hold. No Cloud Run traffic or active rules changed by these checks.
 

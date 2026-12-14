@@ -1,4 +1,5 @@
-import {allocationFor,parseCapacity} from '../domain/resortCapacity'
+import {ResortCapacityEditor} from './ResortCapacityEditor'
+import {allocationFor} from '../domain/resortCapacity'
 import {StayFields,BookingAction} from './StayFields'
 import {StayDates} from './ResortListing'
 import { buildAdminWhatsAppUrl } from "../utils/contactRouting";
@@ -703,8 +704,6 @@ export function ResortDesk({ open }: { open: (id: string) => void }) {
     [busy, lock] = useState(false),
     [message, say] = useState("");
   const [policy,changePolicy]=useState("")
-  let preview:string|null=null
-  try {preview=parseCapacity(policy).map(r=>r.key+' · '+r.start+' – '+r.end+' · '+r.people).join(' / ')}catch{}
   async function run(action: string) {
     if (busy) return;
     lock(true);
@@ -716,6 +715,8 @@ export function ResortDesk({ open }: { open: (id: string) => void }) {
             : {}),
         });
       const response: Management = await call("manage");
+      if(data && ((action!=="capacity"&&policy!==data.capacityCsv&&response.capacityCsv!==data.capacityCsv)||
+        (action!=="save"&&draft!==data.csv&&response.csv!==data.csv)))throw Error("stale draft")
       set(response);
       if(action==="capacity"||action==="manage")changePolicy(response.capacityCsv)
       if(action==="save"||action==="manage")edit(response.csv);
@@ -765,13 +766,7 @@ export function ResortDesk({ open }: { open: (id: string) => void }) {
           >
             {t("Обновить бронирования","Refresh bookings")}
           </button>
-          <details>
-            <summary className="cursor-pointer">{t("Подтверждённая вместимость","Verified occupancy limits")}</summary>
-            <label>{t("Код категории или виллы, с даты, до даты (исключая), всего, максимум взрослых, максимум детей, источник. Даты ГГГГ-ММ-ДД. Одна строка на период. Ограничения виллы только сужают лимиты. Сохранение заменяет весь список.","Enter category or villa code, start, exclusive end, total guests, adult limit, child limit and source. Use YYYY-MM-DD dates and one comma-separated row per period. Villa rules can only reduce capacity. Saving replaces the full list.")}
-            <textarea className={field} rows={6} disabled={busy} value={policy} onChange={e=>changePolicy(e.target.value)}/></label>
-            <p>{preview??t('Проверьте даты, код, источник, лимиты и пересечения.','Check dates, code, source, limits and overlapping periods.')}</p>
-            <button type="button" className={button} disabled={busy||preview===null||policy===data.capacityCsv} onClick={()=>run("capacity")}>{t("Сохранить вместимость","Save occupancy limits")}</button>
-          </details>
+          <ResortCapacityEditor csv={policy} saved={data.capacityCsv} busy={busy} change={changePolicy} save={()=>run("capacity")}/>
           <details>
             <summary className="cursor-pointer">
               {t("Нетто-тарифы · THB за ночь","Net rates · THB per night")}

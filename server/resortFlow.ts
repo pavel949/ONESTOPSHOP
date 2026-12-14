@@ -372,7 +372,7 @@ export async function resortStep(
     const event = "step" + patch.rev;
     const value = {
       ...d.data(),
-      assigned: manager,
+      assigned: manager || d.get("assigned") || "",
       currency: "THB",
       amount:
         (patch.quote === undefined ? q.quote : patch.quote)?.grossSatang ?? 0,

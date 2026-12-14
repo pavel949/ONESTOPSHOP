@@ -31,3 +31,15 @@ test('explicit occupancy per unit cannot be replaced by summed capacity',()=>{
  assert.equal(fit([{...valid[0],adults:2},{...valid[1],adults:0}]),'exceeds')
  assert.equal(allocationFit([],codes,'2030-02-01','2030-02-06',2,2,valid),'review')
 })
+
+import {editCapacity} from '../src/domain/resortCapacity'
+test('editor and CSV share one validator, adjacent periods allowed and corrections reversible',()=>{
+ const draft={key:'gr2',start:'2030-02-06',end:'2030-02-09',people:'3',adults:'3',children:'0',source:'fixture'}
+ const added=editCapacity(csv,1,draft)
+ assert.equal(parseCapacity(added).length,2)
+ assert.equal(editCapacity(added,1,null),csv)
+ assert.equal(parseCapacity(editCapacity(added,1,{...draft,people:'2',adults:'2'}))[1].people,2)
+ assert.throws(()=>editCapacity(added,1,{...draft,start:'2030-02-05'}))
+ assert.throws(()=>editCapacity(added,1,{...draft,source:'a\n'+csv}))
+ assert.throws(()=>editCapacity(added,1,{...draft,adults:'4'}))
+})

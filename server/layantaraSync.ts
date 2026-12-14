@@ -120,9 +120,30 @@ export function guestRecord({ i, ...stay }: Booking, data: GuestFields) {
   };
 }
 // Server-only CRM activity. No marketing consent, identity documents, medical or free-text notes.
-export async function importGuest(
+// Keep concurrent retries of one reservation in arrival order within a worker.
+// The Firestore transaction and sync lease remain authoritative across workers.
+const pendingImports = new WeakMap<Firestore, Map<string, Promise<void>>>();
+export async function importGuest(db: Firestore, r: ReturnType<typeof guestRecord>, token?: string) {
+  let pending = pendingImports.get(db);
+  if (!pending) pendingImports.set(db, pending = new Map());
+  const prior = pending.get(r.id);
+  const job = (prior || Promise.resolve()).then(
+    () => writeGuest(db, r, token),
+    () => writeGuest(db, r, token),
+  );
+  pending.set(r.id, job);
+  try { await job; }
+  finally { if (pending.get(r.id) === job) pending.delete(r.id); }
+}
+
+function requireLease(state: FirebaseFirestore.DocumentSnapshot, token: string) {
+  if (state.get("token") !== token || !(state.get("until") > Date.now())) throw Error("sync lease lost");
+}
+
+async function writeGuest(
   db: Firestore,
   r: ReturnType<typeof guestRecord>,
+  token?: string,
 ) {
   const ref = db.collection("layantaraStays").doc(r.id);
   const identifier = r.email
@@ -132,6 +153,7 @@ export async function importGuest(
       : "";
   const digest = hash(JSON.stringify(r));
   return db.runTransaction(async (tx) => {
+    if (token !== undefined) requireLease(await tx.get(db.doc("layantaraConfig/sync")), token);
     const previous = await tx.get(ref);
     if (previous.get("digest") === digest) return;
     let clientId = "";
@@ -209,7 +231,7 @@ export async function syncGuests(db: Firestore) {
       (r) => known.get(r.id) !== hash(JSON.stringify(r)),
     );
     for (let i = 0; i < changed.length; i += 6)
-      await Promise.all(changed.slice(i, i + 6).map((r) => importGuest(db, r)));
+      await Promise.all(changed.slice(i, i + 6).map((r) => importGuest(db, r, token)));
     const stats = {
       at: Date.now(),
       count: rows.length,
@@ -217,7 +239,10 @@ export async function syncGuests(db: Firestore) {
       missing: prior.docs.filter((d) => !rows.some((r) => r.id === d.id))
         .length,
     };
-    await lock.set(stats, { merge: true });
+    await db.runTransaction(async tx => {
+      requireLease(await tx.get(lock), token);
+      tx.set(lock, stats, { merge: true });
+    });
     return stats;
   } finally {
     await db.runTransaction(async (tx) => {

@@ -1,3 +1,4 @@
+import {quotedAreaRate} from '../domain/developmentCosts'
 import { BrokerRequest } from './BrokerRequest';
 import { sameUnit, unitSuggestions } from '../domain/unitRegistry';
 import { hasPublicOffer } from '../domain/projectInventory';
@@ -346,10 +347,13 @@ export default function ProjectListingsPanel({
           <div className="mt-3 grid gap-3 md:grid-cols-2">
           {rows.flatMap(({unit,badge})=>unit.offers.map((offer,i)=>{
             if(offer.mode!=='sale'||offer.kind==='new'||!(offer.price>0))return null
+            const perSqm=quotedAreaRate(offer.price,unit.areaSqm??0)
             const subtitle=[saleLabel(offer),buildings.find(b=>b.id===unit.buildingId)?.name,unit.unitCode,unit.areaSqm&&unit.areaSqm+' '+t('м²','m²')].filter(Boolean).join(' · ')
             return <article key={(badge?'listing':'registry')+unit.id+'-'+i} className="rounded-xl border border-line p-4 bg-white space-y-2">
               <h3 className="font-semibold">{subtitle}</h3>
               <p className="text-lg text-brand font-semibold">{salePrice(offer.price,!!badge)}</p>
+              {!!perSqm&&<p className="text-sm">{salePrice(perSqm,!!badge)} / {t('м²','m²')}</p>}
+              {offer.kind==='assignment'&&<p className="text-sm text-muted">{t('Уточните остаток платежей, согласие застройщика и сбор за переуступку.', 'Confirm the unpaid balance, developer consent and assignment fee.')}</p>}
               <BrokerRequest title={project.title} propertyId={project.id} selection={subtitle+' · '+salePrice(offer.price,!!badge)} />
             </article>
           }))}</div>

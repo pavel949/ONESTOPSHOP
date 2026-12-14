@@ -305,6 +305,15 @@ it('opens each vertical, filters and clears the query on mobile and desktop',asy
     await search.fill('')
     await page.waitForTimeout(500)
     assert.match(await main.innerText(),slug==='restaurants'?/В справочнике\s*·\s*5/:/Найдено:\s*[1-9]/)
+    if(width===1440){
+     for(const w of [360,390,430,768,1024,1280,1440,1920]){
+      await page.setViewportSize({width:w,height:900})
+      await page.waitForTimeout(180)
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),slug+' at '+w)
+      assert.ok(await search.isVisible(),slug+' search at '+w)
+     }
+     await page.setViewportSize({width,height:900})
+    }
     if(width===390)await main.getByRole('button',{name:/^Фильтры/}).first().click({timeout:3000})
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),slug)
     assert.deepEqual(errors,[])
@@ -318,8 +327,9 @@ it('finds Layantara by name from home and checks the full stay in rentals',async
   page.setDefaultTimeout(8000);
   try {
     await page.route('**/api/layantara/search',async route=>{
-      const {from,until}=route.request().postDataJSON();
-      await route.fulfill({json:{minimum:1,options:from && until>from?[{code:'V1',total:2750125,fit:'fits'}]:[]}});
+      const {from,until,nearby}=route.request().postDataJSON();
+      const codes=nearby?['V1','V7']:['V1']
+      await route.fulfill({json:{minimum:1,options:from && until>from?codes.map(code=>({code,total:2750125,fit:'fits'})):[]}});
     });
     await open(page,'tab=home&lang=ru');
     const input=page.locator('#hero-search-query');
@@ -339,6 +349,16 @@ it('finds Layantara by name from home and checks the full stay in rentals',async
     await card.getByText(/Свободных вилл.*1/).waitFor();
     await card.click();
     assert.equal(await page.locator('#villa-dates').getByLabel('Взрослые').inputValue(),'4');
+    for(const code of ['V1','V7'])await page.getByRole('button',{name:new RegExp('^'+code+' ·')}).first().click()
+    const allocation=page.getByRole('group',{name:'Распределите гостей по виллам'})
+    await allocation.getByText(/Распределите всех гостей/).waitFor()
+    await allocation.getByLabel('V1 Взрослые').fill('2')
+    await allocation.getByLabel('V7 Взрослые').fill('1')
+    await allocation.getByText(/Распределите всех гостей/).waitFor()
+    await allocation.getByLabel('V7 Взрослые').fill('2')
+    await allocation.getByText(/Распределение должен подтвердить курорт/).waitFor()
+    await page.getByLabel('Убрать виллу V7').click()
+    await allocation.waitFor({state:'detached'})
   } finally {await page.close()}
 });
 

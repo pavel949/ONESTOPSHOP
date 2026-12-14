@@ -80,6 +80,10 @@ export async function intake(
     db.doc("crmPipelines/" + row.destinationId),
   );
   if (done.exists) return;
+  // uid comes from the server's verified owner lookup, never a submitted
+  // targetOwnerId. Explicitly disabled admins may not receive new cases.
+  const owner = /^[a-zA-Z0-9_-]{1,128}$/.test(uid) && uid !== row.userId &&
+    (await tx.get(db.doc("admins/" + uid))).get("active") !== false ? uid : "";
   const stamp = { editor: "onestopshop", rev: 1, updated: now() };
   if (!person.exists) {
     const email = clean(row.clientEmail, 160).toLowerCase(),
@@ -112,6 +116,7 @@ export async function intake(
       ...draft(row as any, (pipe.data() as typeof initial) || initial),
       ...stamp,
       source: "OneStopShop",
+      assigned: owner,
       amount,
       action: "Проверить наличие и ответить гостю",
       note: clean(row.message, 1500),
@@ -125,7 +130,7 @@ export async function intake(
     db,
     tx,
     id,
-    uid,
+    owner,
     "Новая заявка · " + clean(row.subjectTitle, 120),
     [row.clientName, row.clientEmail, row.clientPhone, row.message, id]
       .filter(Boolean)
@@ -186,9 +191,20 @@ export async function drainInbox(db: Firestore, id?: string, retryBy?: string) {
       return true;
     });
     if (!r.bell && owner) {
-      await db
-        .doc("users/" + owner + "/notifications/" + task.id)
-        .create({
+      // Recover only untouched, unassigned intake deals after an Auth outage.
+      // Never overwrite a manual reassignment, a closed case or a claimed deal.
+      r.bell=await db.runTransaction(async tx=>{
+        const ref=db.doc("crmOpportunities/"+r.id);
+        const bell=db.doc("users/"+owner+"/notifications/"+task.id);
+        const [deal,staff,prior,current]=await tx.getAll(ref,db.doc("admins/"+owner),bell,task.ref);
+        if(staff.get("active")===false || current.get("lease")!==lease || deal.get("userId")===owner)return false;
+        if(deal.exists && !deal.get("assigned") && deal.get("rev")===1 &&
+           deal.get("event")==="intake" && !["lost","won"].includes(deal.get("stage"))){
+          const update={...deal.data(),assigned:owner,rev:2,event:"owner_recovered",updated:now()};
+          tx.update(ref,update);
+          tx.create(ref.collection("history").doc("owner_recovered"),update);
+        }
+        if(!prior.exists)tx.create(bell,{
           id: task.id,
           read: false,
           createdAt: now(),
@@ -198,12 +214,10 @@ export async function drainInbox(db: Firestore, id?: string, retryBy?: string) {
           titleEn: r.subject,
           bodyRu: "Открыть CRM",
           bodyEn: "Open CRM",
-        })
-        .catch((e) => {
-          if (e.code !== 6) throw e;
         });
-      if (!await checkpoint({ bell: true })) continue;
-      r.bell = true;
+        tx.update(task.ref,{bell:true});
+        return true;
+      });
     }
     const {
       BREVO_API_KEY,

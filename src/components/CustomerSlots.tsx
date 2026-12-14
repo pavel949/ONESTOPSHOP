@@ -26,6 +26,7 @@ type Props = {
   kind: 'restaurant' | 'flowers' | 'service';
 };
 type Availability = {
+  cutoff?:string;pastCutoff?:boolean;
   version: number;
   zone: string;
   resources: { id: string; name: string }[];
@@ -405,6 +406,7 @@ function Picker({
                 {[...new Set<number>(data.slots.map(s=>s.hour))].sort((a,b)=>a-b).map(h=><option value={h} key={h}>{clock(h)}</option>)}
               </select></label>
             </div>}
+            {data.cutoff&&<p role="status">{data.pastCutoff?t('Заказы на сегодня закрыты. Выберите другую дату.','Same-day orders are closed. Choose another day.'):t('Заказы на сегодня до','Same-day orders close at')} · {data.cutoff} {data.zone}</p>}
             {!data.resources.length ? (
               <p>
                 {t(

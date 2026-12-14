@@ -64,3 +64,19 @@ export function allocationFit(rules:Rule[],codes:string[],from:string,until:stri
  const states=units.map(row=>partyFit(rules,[row.code],from,until,row.adults,row.children))
  return states.includes('exceeds')?'exceeds':states.includes('review')?'review':'fits'
 }
+
+export type CapacityDraft = Record<keyof Rule,string>
+
+// Keep the editor, bulk import and API on the same format and validator.
+export function editCapacity(csv:string,index:number,next:CapacityDraft|null){
+ const rows=parseCapacity(csv).map(r=>[r.key,r.start,r.end,r.people,r.adults,r.children,r.source].join(','))
+ if(!Number.isInteger(index)||index<0||index>rows.length||(!next&&index===rows.length))throw Error()
+ if(next){
+   const cells=[next.key,next.start,next.end,next.people,next.adults,next.children,next.source]
+   if(cells.some(value=>/[,\r\n]/.test(value)))throw Error()
+   rows[index]=cells.map(v=>v.trim()).join(',')
+ }else rows.splice(index,1)
+ const updated=rows.join('\n')
+ parseCapacity(updated)
+ return updated
+}

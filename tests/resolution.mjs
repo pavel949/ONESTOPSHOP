@@ -1,3 +1,4 @@
+import {deliverResolutionReminders} from '../server/resolutionReminders.ts';
 import assert from 'node:assert/strict';
 import express from 'express';
 import { initializeApp, deleteApp, getApps } from 'firebase-admin/app';
@@ -57,15 +58,31 @@ try {
   await cmd('owner', 'accept', 3);
   await cmd('guest', 'escalate', 4);
   await cmd('staff', 'claim', 5);
-  await cmd('staff', 'note', 6);
+  await db.doc('admins/staff').set({active:true});
+  const schedule={id:base.id,action:'schedule',version:6,hours:1,text:'Coordinator follow-up'};
+  await assert.rejects(send('guest',schedule));
+  await send('staff',schedule);
+  const record=db.doc('resolutionCases/review');
+  const due=(await record.get()).get('reminderDue');
+  assert.ok(due>Date.now());
+  await deliverResolutionReminders(db,due-1);
+  assert.equal((await record.get()).get('reminderDue'),due);
+  await Promise.all([deliverResolutionReminders(db,due+1),deliverResolutionReminders(db,due+1)]);
+  const reminders=(await db.collection('users/staff/notifications').get()).docs.filter(d=>d.id.startsWith('resolution_due_'));
+  assert.equal(reminders.length,1);
+  assert.equal(reminders[0].get('referenceId'),base.id);
+  assert.equal((await record.get()).get('reminderDue'),undefined);
+  assert.equal((await record.get()).get('nextUpdateAt'),due);
+  console.log('PASS assigned deadline and concurrent reminder workers');
+  await cmd('staff', 'note', 7);
   assert.equal(
     (await read('staff')).events.length,
     (await read('owner')).events.length + 1,
   );
-  await assert.rejects(cmd('owner', 'done', 6));
-  await cmd('guest', 'done', 6);
+  await assert.rejects(cmd('owner', 'done', 7));
+  await cmd('guest', 'done', 7);
   assert.equal((await read('owner')).row.stage, 'done');
-  await cmd('guest', 'reopen', 7);
+  await cmd('guest', 'reopen', 8);
   assert.equal((await read('guest')).row.stage, 'review');
   await db
     .doc('serviceTickets/svc')

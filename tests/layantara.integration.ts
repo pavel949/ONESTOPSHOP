@@ -26,7 +26,14 @@ test("Sync is idempotent and links repeated stays without merging names or optin
         services: [],
       },
     );
-    await Promise.all([importGuest(db, first), importGuest(db, first)]);
+    const lock = db.doc("layantaraConfig/sync");
+    await lock.set({token:"expired",until:Date.now()-1});
+    await assert.rejects(importGuest(db, first, "expired"), /sync lease lost/);
+    await lock.set({token:"current",until:Date.now()+120000});
+    await assert.rejects(importGuest(db, first, "expired"), /sync lease lost/);
+    assert.equal((await db.collection("layantaraStays").get()).size, 0);
+    assert.equal((await db.collection("crmClients").get()).size, 0);
+    await Promise.all([importGuest(db, first, "current"), importGuest(db, first, "current")]);
     await importGuest(db, { ...first, id: "RES-2" });
     await importGuest(db, { ...first, status: "Cancelled" });
     await importGuest(db, { ...first, id: "RES-3", name: "Someone Else" });

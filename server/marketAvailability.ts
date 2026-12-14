@@ -1,3 +1,4 @@
+import {afterFlowerCutoff,flowerStockKey} from './flowerCutoff';
 import {stayAvailability} from './stayAvailability'
 import {childTotal} from '../src/domain/tourPrograms'
 import {parseTerms,validateRoute} from '../src/domain/yachtOptions'
@@ -29,6 +30,11 @@ export async function marketAvailability(db:Firestore, order:FirebaseFirestore.D
  const start=order.get(service?'dateScheduled':'checkInDate')
  const qty=order.get(service?'quantity':'durationMonths')??1
  if(!Number.isSafeInteger(qty)||qty<1||typeof start!=='string')return 'Invalid reservation'
+ if(service && (listing.get('verticalId')==='flowers'||(listing.get('category')==='household'&&['bouquet','basket'].includes(listing.get('offerType')))) && listing.get('destinationId')){
+   const destination=listing.get('destinationId')
+   const stock=await read(db.collection('slotFlowerStock').doc(flowerStockKey(listing.get('ownerId'),destination,listing.ref.parent.id,id)))
+   if(afterFlowerCutoff(destination,start,stock.get('cutoff')))return 'Same-day delivery cutoff passed'
+ }
  const route=order.get('yachtRoute')
  if(route){
    if(service||!direct.exists||listing.get('category')!=='yacht'||!order.get('guestsCount'))return 'Invalid vessel'
@@ -36,11 +42,15 @@ export async function marketAvailability(db:Firestore, order:FirebaseFirestore.D
    const gross=validateRoute(parseTerms(registry.data()?.payload?.boats?.[id]),route,qty)
    if(!gross||order.get('totalAmount')+(order.get('promoDiscountAmount')??0)!==gross)return 'Route price changed'
  }
+ const program=!service&&catalog.exists&&listing.get('destinationId')
+   ? (await read(db.collection('platformRegistries').doc('tour_programs_'+listing.get('destinationId')))).data()?.payload?.programs?.[id]
+   : undefined
+ // Dated programmes require operator confirmation. An old cart cannot claim a seat.
+ if(program?.departures!==undefined)return 'Scheduled departures require operator confirmation'
  const kids=order.get('childrenCount')
  if(kids!==undefined){
    if(service||!catalog.exists||!listing.get('destinationId')||order.get('guestsCount')!==qty)return 'Invalid family booking'
-   const registry=await read(db.collection('platformRegistries').doc('tour_programs_'+listing.get('destinationId')))
-   const info=registry.data()?.payload?.programs?.[id]
+   const info=program
    const total=childTotal({pricingUnit:listing.get('pricingUnit'),priceAmount:listing.get('priceAmount'),capacity:listing.get('capacity')},qty,kids,info)
    if(!total||info.childUsd!==order.get('childUsd')||info.maxAge!==order.get('childMaxAge')||
      order.get('totalAmount')+(order.get('promoDiscountAmount')??0)!==total)return 'Child tariff changed'

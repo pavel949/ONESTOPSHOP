@@ -1,11 +1,12 @@
 import type {CatalogOffering} from '../types'
 
-export type TourInfo={program:string;languages:string[];cancelHours?:number;childUsd?:number;maxAge?:number}
+export type TourInfo={departures?:string[];program:string;languages:string[];cancelHours?:number;childUsd?:number;maxAge?:number}
 export type TourMap=Record<string,TourInfo>
 
 export function tourInfo(value:unknown):TourInfo{
  const v=value as Partial<TourInfo>|null
  return {
+  ...(v?.departures!==undefined?{departures:parseDepartures(v.departures)??[]}:{}),
   ...(typeof v?.childUsd==='number'&&Number.isSafeInteger(v.childUsd)&&v.childUsd>=0&&v.childUsd<=100000&&typeof v.maxAge==='number'&&Number.isInteger(v.maxAge)&&v.maxAge>=1&&v.maxAge<18?{childUsd:v.childUsd,maxAge:v.maxAge}:{}),
   program:typeof v?.program==='string'?v.program.trim().slice(0,80):'',
   languages:Array.isArray(v?.languages)?Array.from(new Set(v.languages.filter(x=>typeof x==='string').map(x=>x.trim().toUpperCase()).filter(x=>/^[A-Z]{2}$/.test(x)))).slice(0,12):[],
@@ -26,4 +27,23 @@ export function childTotal(listing:{pricingUnit?:unknown;priceAmount?:unknown;ca
  if(listing.pricingUnit!=='per_person'||typeof listing.priceAmount!=='number'||!(listing.priceAmount>0)||typeof listing.capacity!=='number'||!Number.isSafeInteger(count)||count>60||count>listing.capacity||!Number.isSafeInteger(kids)||kids<1||kids>=count||info.childUsd===undefined)return
  const amount=Math.round((count-kids)*listing.priceAmount+kids*info.childUsd)
  return Number.isSafeInteger(amount)&&amount>0?amount:undefined
+}
+
+// A published departure is a request window. It does not imply verified seat availability.
+export function parseDepartures(value:unknown):string[]|undefined {
+ if(!Array.isArray(value)||value.length>180||new Set(value).size!==value.length)return
+ for(const d of value){
+  if(typeof d!=='string'||!/^\d{4}-\d\d-\d\d ([01]\d|2[0-3]):[0-5]\d$/.test(d))return
+  const day=d.slice(0,10)
+  if(!Number.isFinite(Date.parse(day))||new Date(day).toISOString().slice(0,10)!==day)return
+ }
+ return [...value].sort()
+}
+
+import {destinationDay,destinationZone} from './destinationClock'
+export function departureTimes(info:TourInfo|undefined,dest:string,date:string,now=new Date()){
+ const today=destinationDay(dest,now)
+ if(!info?.departures?.length||date<today)return []
+ const clock=new Intl.DateTimeFormat('en-GB',{timeZone:destinationZone(dest),hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now)
+ return info.departures.filter(x=>x.startsWith(date+' ')&&(date!==today||x.slice(11)>clock)).map(x=>x.slice(11))
 }

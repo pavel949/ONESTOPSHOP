@@ -14,6 +14,7 @@ export type BillRow = {
 type Part = { name: string; per: number; free: number };
 export type BouquetInventory = {
   version: number;
+  cutoff?: string;
   available: number | null;
   parts?: Part[];
 };
@@ -55,6 +56,7 @@ export function BouquetStock({
 }) {
   const { busy, error, send } = useRequest(saved);
   const { t } = useLanguage();
+  const [cutoff,setCutoff]=useState(stock.cutoff??'');
   const [amount, set] = useState(String(stock.available ?? ''));
   const [parts, change] = useState<Part[]>(stock.parts ?? []);
   const update = (index: number, patch: Partial<Part>) =>
@@ -73,6 +75,10 @@ export function BouquetStock({
             'Enter available stock for this offer excluding existing reservations. New bookings for any date reduce stock. Cancellation before delivery restores it.',
           )}
         </p>
+        <label className="block">
+          {t('Приём заказов на сегодня до (местное время, необязательно)','Same-day order cutoff (local time, optional)')}
+          <input type="time" className={input} value={cutoff} onChange={e=>setCutoff(e.target.value)}/>
+        </label>
         <label className="block">
           {t('В наличии, шт.', 'Available quantity')}
           <input
@@ -186,6 +192,7 @@ export function BouquetStock({
           onClick={() =>
             send('stock', {
               ...base,
+              cutoff,
               version: stock.version,
               quantity: +amount,
               parts,
