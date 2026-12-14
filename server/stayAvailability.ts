@@ -3,7 +3,7 @@ import {arrivalTerms,bookingNotice} from '../src/domain/residenceTerms'
 import {addDaysToIso} from '../src/utils/pricingCalendar'
 import {fullDuring,rentalProblem} from '../src/domain/rentalGuard'
 import {minAllowedStayDays,stayRange} from '../src/domain/realEstate'
-import {roomPages} from '../src/domain/roomCapacity124'
+import {roomPages} from '../src/domain/roomCapacity'
 
 export async function stayAvailability(db:Firestore,snap:FirebaseFirestore.DocumentSnapshot,
  propertySnap:FirebaseFirestore.DocumentSnapshot,tx?:FirebaseFirestore.Transaction){

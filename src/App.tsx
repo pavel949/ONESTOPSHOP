@@ -957,7 +957,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   };
 
   const handleBookStay = async (params: {
-    bundleLine?: import('./domain/bundle83').BundleLine;
+    bundleLine?: import('./domain/bundle').BundleLine;
     stay: StayListing;
     durationMonths: number;
     checkInDate: string;
@@ -1020,7 +1020,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   };
 
   const handleBookCharter = async (params: {
-    bundleLine?: import('./domain/bundle83').BundleLine;
+    bundleLine?: import('./domain/bundle').BundleLine;
     charter: CharterListing;
     yachtRoute?: {name:string;quotedThb:number};
     guestsCount?: number;
@@ -1069,7 +1069,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   };
 
   const handleBookComplexUnit = async (params: {
-    bundleLine?: import('./domain/bundle83').BundleLine;
+    bundleLine?: import('./domain/bundle').BundleLine;
     complex: PropertyComplex;
     unitName: string;
     unitId?:string;
@@ -1176,7 +1176,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
   const handleBookOffering = async (params: {
     childrenCount?:number; childUsd?:number; childMaxAge?:number;
-    bundleLine?: import('./domain/bundle83').BundleLine;
+    bundleLine?: import('./domain/bundle').BundleLine;
     offering: CatalogOffering;
     vertical?: CatalogVertical;
     quantity: number;
@@ -1282,7 +1282,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   };
 
   const handleBookService = async (params: {
-    bundleLine?: import('./domain/bundle83').BundleLine;
+    bundleLine?: import('./domain/bundle').BundleLine;
     provider: ServiceProvider;
     dateScheduled: string;
     notes?: string;

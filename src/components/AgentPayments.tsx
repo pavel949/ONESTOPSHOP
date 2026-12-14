@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { BusinessReport } from '../../server/businessReport';
 import { authHeaders } from '../services/ledgerClient';
-import { balanceInput } from '../domain/monthBooks86';
+import { balanceInput } from '../domain/monthBooks';
 const usd = (x: number) =>
   (x / 100).toLocaleString('ru-RU', { style: 'currency', currency: 'USD' });
 const field = 'p-2 rounded-xl border block w-full min-w-0';

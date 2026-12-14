@@ -1,4 +1,4 @@
-import {agentBooks,type Share87} from './agentBooks87';
+import {agentBooks,type Share87} from './agentBooks';
 import { createHash } from 'node:crypto';
 import type { Firestore, Transaction, DocumentData } from 'firebase-admin/firestore';
 import { paymentReference } from '../src/domain/paymentReference';

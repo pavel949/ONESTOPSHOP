@@ -11,7 +11,7 @@ import {
   type Timestamp,
 } from 'firebase/firestore';
 import { db } from '../firebase';
-import { persist } from '../services/crm106';
+import { persist } from '../services/crm';
 import {
   states,
   tags,
@@ -21,7 +21,7 @@ import {
   type Member,
 } from '../domain/crmMarketing';
 import type { CustomerEnquiry } from '../types';
-import type { Opportunity } from '../domain/crm106';
+import type { Opportunity } from '../domain/crm';
 const empty = {
   title: '',
   body: '',

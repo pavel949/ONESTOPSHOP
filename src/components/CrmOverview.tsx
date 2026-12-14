@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../firebase';
-import { active, type Opportunity } from '../domain/crm106';
+import { active, type Opportunity } from '../domain/crm';
 import type { CustomerEnquiry } from '../types';
 export type CrmEntry =
   'Новые' | 'Все' | 'Просрочены' | 'На сегодня' | 'Без следующего шага';

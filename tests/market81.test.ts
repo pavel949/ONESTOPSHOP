@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { BookingRecord } from '../src/types';
-import { customerStays } from '../src/domain/customerStay81';
+import { customerStays } from '../src/domain/customerStay';
 const stay = {
   id: 'mine',
   destinationId: 'phuket',

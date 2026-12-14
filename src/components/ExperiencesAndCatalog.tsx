@@ -12,7 +12,7 @@ import {Discover} from './Discover';
 import {AddToTrip} from '../tripBundle';
 import { findTrips } from '../data/phuketTrips';
 import {SearchAssistance} from './SearchAssistance';
-import {customerStays} from '../domain/customerStay81';
+import {customerStays} from '../domain/customerStay';
 import {findCards} from '../data/bangGuide';
 import {BangGuide,AddressPresets} from './BangGuide';
 import DeliveryPointPicker from './DeliveryPointPicker';

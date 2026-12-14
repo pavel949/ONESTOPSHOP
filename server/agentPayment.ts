@@ -8,7 +8,7 @@ import {
 } from './ledger';
 import { createRateLimiter, clientIp } from './security';
 import { readBooks } from './businessReport';
-import { fingerprint, hash87 } from './agentBooks87';
+import { fingerprint, hash87 } from './agentBooks';
 import { paymentReference } from '../src/domain/paymentReference';
 type Actor = { uid: string; email?: string };
 export async function agentPayment(db: Firestore, actor: Actor, body: any) {

@@ -4,7 +4,7 @@ import {
   emptyPreferences, invalidServiceTime,
   fulfilmentKind,
   supplierNotes,
-} from '../src/domain/serviceFulfilment71';
+} from '../src/domain/serviceFulfilment';
 
 const en = (_: string, english: string) => english;
 const ru = (russian: string) => russian;

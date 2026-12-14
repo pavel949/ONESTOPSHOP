@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { FieldValue } from 'firebase-admin/firestore';
 import type { Express } from 'express';
-import { splitDiscount } from '../src/domain/bundle83';
+import { splitDiscount } from '../src/domain/bundle';
 import { ledgerDb, requireUser, isLedgerAdmin } from './ledger';
 
 const valid = (s: unknown): s is string => typeof s === 'string' && /^[\w-]{1,128}$/.test(s);

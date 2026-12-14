@@ -1,4 +1,4 @@
-import { SaleCancellation86 } from './SaleCancellation86';
+import { SaleCancellation86 } from './SaleCancellation';
 import { authHeaders } from '../services/ledgerClient';
 import { fetchPropertyStructure } from '../services/propertyStructure';
 import { useCallback, useEffect, useMemo, useState } from 'react';

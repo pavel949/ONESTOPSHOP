@@ -6,7 +6,7 @@ import {
   type Transaction,
   type DocumentData,
 } from "firebase-admin/firestore";
-import { initial, draft } from "../src/domain/crm106";
+import { initial, draft } from "../src/domain/crm";
 import { createHash, randomUUID } from "node:crypto";
 import { getApps } from "firebase-admin/app";
 export const recipient = "pavel@ignatevestate.com";

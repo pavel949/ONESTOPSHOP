@@ -1,6 +1,6 @@
-import { routeAdvice } from './areaRoutes83';
-import { phuketPlaces } from './areas80';
-import { extraGuides } from './topics80';
+import { routeAdvice } from './areaRoutes';
+import { phuketPlaces } from './areas';
+import { extraGuides } from './topics';
 import { areas, type Guide } from '../domain/guides';
 export const beaches: Record<
   string,

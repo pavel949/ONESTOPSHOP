@@ -1,6 +1,6 @@
 import type { BusinessReport, Movement } from '../../server/businessReport';
 import type { Cost } from '../../server/businessCosts';
-import { validMonth } from './statement84';
+import { validMonth } from './statement';
 const safe = (n: number) => {
   if (!Number.isSafeInteger(n)) throw Error('overflow');
   return n;

@@ -1,5 +1,5 @@
 import type { Results } from './businessResults';
-import type { funnel } from './funnel83';
+import type { funnel } from './funnel';
 
 // A platform receipt may be a commission paid by a supplier. It does not prove
 // when the end customer paid the supplier. Count realized platform relationships.

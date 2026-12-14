@@ -18,8 +18,8 @@ import {
   deleteDoc,
   type Firestore,
 } from 'firebase/firestore';
-import { initial, draft, totals, linked } from '../src/domain/crm106';
-import { persist } from '../src/services/crm106';
+import { initial, draft, totals, linked } from '../src/domain/crm';
+import { persist } from '../src/services/crm';
 const row = {
   userId: 'guest',
   destinationId: 'phuket',

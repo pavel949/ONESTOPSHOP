@@ -1,4 +1,4 @@
-import {registerAgentPayment} from './agentPayment87';
+import {registerAgentPayment} from './agentPayment';
 import { createHash } from 'node:crypto';
 import type { Express } from 'express';
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
@@ -6,8 +6,8 @@ import {
   compareCash,
   validMonth,
   type StatementLine,
-} from '../src/domain/statement84';
-import { monthBooks, statementBalance } from '../src/domain/monthBooks86';
+} from '../src/domain/statement';
+import { monthBooks, statementBalance } from '../src/domain/monthBooks';
 import { readBooks, type Movement } from './businessReport';
 import { checkedCosts } from './businessCosts';
 import {

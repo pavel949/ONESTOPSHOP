@@ -36,8 +36,8 @@ import {
   type Opportunity,
   type Pipeline,
   type Stage,
-} from '../domain/crm106';
-import { persist } from '../services/crm106';
+} from '../domain/crm';
+import { persist } from '../services/crm';
 import CrmCases from './CrmCases';
 
 type Contact = {

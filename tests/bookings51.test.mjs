@@ -38,8 +38,8 @@ before(async () => {
       export {createPropertyComplex, moderateListing, updatePropertyComplex} from './src/services/firestoreService';
       export {calculateAirbnbStayQuote} from './src/utils/pricingCalendar';
       export {syncCart,restoreCart} from './src/cartSync';
-      export {savedBundleItems} from './src/services/bundleRecovery85';
-      export {stageBundle} from './src/domain/bundle83';
+      export {savedBundleItems} from './src/services/bundleRecovery';
+      export {stageBundle} from './src/domain/bundle';
       export {createStayBooking, createCharterBooking, createServiceOrder, completeServiceOrderAndReleaseEscrow,
         releaseBookingEscrow, settleUnpaidInvoice, cancelBookingAndProcessRefund, issueInvoiceRefundOrRelease,
         bookPropertyUnitRental, bookCatalogOffering, confirmPartnerCalendarBooking, ensureUserAccount}

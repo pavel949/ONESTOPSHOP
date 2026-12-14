@@ -4,7 +4,7 @@ import {
   monthBooks,
   balanceInput,
   statementBalance,
-} from '../src/domain/monthBooks86';
+} from '../src/domain/monthBooks';
 import type { BusinessReport, Movement } from '../server/businessReport';
 import type { Cost } from '../server/businessCosts';
 const move = (

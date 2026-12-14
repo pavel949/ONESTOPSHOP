@@ -1,5 +1,5 @@
 import { savedCancellation } from '../domain/savedCancellation';
-import {RentalRecords} from './RentalRecords86';
+import {RentalRecords} from './RentalRecords';
 import { incidentKinds } from '../domain/direct';
 import {DeliveryPointLink} from './DeliveryPointLink';
 import { paymentReference } from "../domain/paymentReference";
