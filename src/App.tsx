@@ -3019,7 +3019,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         }}
                       />
 
-                      <MarketplaceGrid open={openMarket} concierge={()=>openSituation('all')}>
+                      <MarketplaceGrid phuket={activeDestinationId==='phuket'} open={openMarket} concierge={()=>openSituation('all')}>
                         {catalogNotice}
                         {!dbLoading&&!catalogError&&<PromoSpotlightBand
                           promotions={getActivePromosForDestination(promotions,activeDestinationId).filter(p=>linkedPromotion(p,market))}
