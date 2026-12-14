@@ -1,5 +1,5 @@
 import {localizedJsx} from './scripts/localizeJsx';
-import { gzipSync } from 'node:zlib';
+import { brotliCompressSync, constants as zlibConstants, gzipSync } from 'node:zlib';
 import { writeFileSync } from 'node:fs';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
@@ -17,6 +17,9 @@ export default defineConfig(() => {
           if (!/^assets\/[^/]+\.(js|css)$/.test(name)) continue;
           const content = asset.type === 'chunk' ? asset.code : asset.source;
           writeFileSync(path.join(options.dir, name + '.gz'), gzipSync(content, { level: 9 }));
+          writeFileSync(path.join(options.dir, name + '.br'), brotliCompressSync(content, {
+            params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 11, [zlibConstants.BROTLI_PARAM_SIZE_HINT]: Buffer.byteLength(content) },
+          }));
         }
       },
     }],

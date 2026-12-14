@@ -779,11 +779,13 @@ async function startServer() {
     );
     app.get(/^\/assets\/[a-zA-Z0-9_.-]+\.(js|css)$/, (req, res, next) => {
       res.vary('Accept-Encoding');
-      const compressed = path.join(distPath, req.path + '.gz');
-      if (!req.acceptsEncodings('gzip') || !existsSync(compressed)) return next();
+      // Prefer Brotli (smaller), then gzip; both are written at build time and served as immutable.
+      const encoding = (['br', 'gzip'] as const).find(enc =>
+        req.acceptsEncodings(enc) && existsSync(path.join(distPath, req.path + (enc === 'br' ? '.br' : '.gz'))));
+      if (!encoding) return next();
       res.type(req.path.endsWith('.js') ? 'application/javascript' : 'text/css');
-      res.setHeader('Content-Encoding', 'gzip');
-      res.sendFile(compressed, { immutable: true, maxAge: '1y' });
+      res.setHeader('Content-Encoding', encoding);
+      res.sendFile(path.join(distPath, req.path + (encoding === 'br' ? '.br' : '.gz')), { immutable: true, maxAge: '1y' });
     });
     app.get(/^\/demo\/(c(0[0-9]|1[0-9]|2[0-4])|p(0[0-9]|1[0-5]))\.webp$/, (req,res)=>{
       res.sendFile(path.join(distPath,req.path),{maxAge:'1h'});
