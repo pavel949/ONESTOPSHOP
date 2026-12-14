@@ -312,7 +312,7 @@ test('OSS-25 an unavailable partner reservation cannot be confirmed via an offli
 });
 
 test('managed rental visits require paid dates, separate host from guest and preserve escrow',async()=>{
-  const {booking,confirm}=await property(3,new Date().toISOString().slice(0,10),true);
+  const {booking,confirm}=await property(3,buyer.destinationDay('phuket'),true);
   const visit=(actor,action,status=200)=>call(actor,'ledger/stay-visit',{bookingId:booking.id,action},status);
   await visit(admin,'arrival',409);
   const paid=await confirm();
