@@ -145,6 +145,15 @@ export default function InvestmentRealEstate({
   function setActiveSection(section:typeof activeSection){changeSection(section);onSectionChange?.(section)}
 
   useEffect(() => {
+    const saved = window.history.state?.purchaseFilters;
+    if (saved && window.history.state.destination===destinationId) {
+      setSearchIdOrTitle(saved.query);
+      setSelectedDeveloperFilter(saved.developer);
+      setSelectedArea(saved.area);
+      setCriteria(saved.criteria);
+      history.replaceState({...history.state,purchaseFilters:undefined},'');
+      return;
+    }
     if (!externalSearchQuery) return;
     setSearchIdOrTitle(externalSearchQuery.query || '');
     setSelectedArea('All');
@@ -162,6 +171,10 @@ export default function InvestmentRealEstate({
     }
   }, [externalSearchQuery]);
 
+  function viewProject(id:string){
+    history.replaceState({...history.state,purchaseFilters:{query:searchIdOrTitle,developer:selectedDeveloperFilter,area:selectedArea,criteria}},'');
+    onOpenProjectProfile?.(id);
+  }
   const [customPrice, setCustomPrice] = useState(0);
   const [modalActionMode, setModalActionMode] = useState<'reserve' | 'question'>('reserve');
   const [inquiryNotes, setInquiryNotes] = useState('');
@@ -184,7 +197,7 @@ export default function InvestmentRealEstate({
   const resaleCount = useMemo(
     () =>
       saleComplexes.filter(
-        (c) => c.dealModes.includes('buy_resale') || !c.dealModes.includes('buy_new')
+        (c) => c.dealModes.includes('buy_resale') || c.dealModes.includes('buy_assignment')
       ).length,
     [saleComplexes]
   );
@@ -218,7 +231,7 @@ export default function InvestmentRealEstate({
       if (
         activeSection === 'resale' &&
         !p.dealModes.includes('buy_resale') &&
-        p.dealModes.includes('buy_new')
+        !p.dealModes.includes('buy_assignment')
       ) {
         return false;
       }
@@ -582,7 +595,7 @@ export default function InvestmentRealEstate({
                               {onOpenProjectProfile && (
                                 <button
                                   type="button"
-                                  onClick={() => onOpenProjectProfile(proj.id)}
+                                  onClick={() => viewProject(proj.id)}
                                   className="px-2.5 py-1.5 rounded-lg bg-white border border-line hover:border-brand text-[11px] font-medium text-ink cursor-pointer"
                                 >
                                   {t('О проекте', 'Profile')}
@@ -678,7 +691,7 @@ export default function InvestmentRealEstate({
               value={searchIdOrTitle}
               onChange={(e) => setSearchIdOrTitle(e.target.value)}
               placeholder={t('Название или ID', 'Name or ID')}
-              className="min-w-0 flex-1 px-3 bg-white border border-line rounded-xl text-sm text-ink focus:border-brand min-h-11"
+              className="min-w-0 flex-1 px-3 bg-[#F7F8F6] border border-line rounded-xl text-base text-ink focus:border-brand min-h-12"
             />
           </div>
           <div className="flex flex-wrap gap-2 items-start">
@@ -805,7 +818,7 @@ export default function InvestmentRealEstate({
                             <>
                               <span aria-hidden="true">·</span>
                               <span className="text-confirmed font-medium">
-                                {t('Аренда и продажа', 'Rent & Sale')}
+                                {t('Также можно арендовать', 'Also available to rent')}
                               </span>
                             </>
                           )}
@@ -910,7 +923,7 @@ export default function InvestmentRealEstate({
                         {onOpenProjectProfile && (
                           <button
                             type="button"
-                            onClick={() => onOpenProjectProfile(p.id)}
+                            onClick={() => viewProject(p.id)}
                             className="px-3 py-2 bg-white border border-ink/[0.14] hover:border-brand text-ink hover:text-brand rounded-xl text-xs font-semibold cursor-pointer transition-colors"
                           >
                             {t('О проекте', 'Project Profile')}

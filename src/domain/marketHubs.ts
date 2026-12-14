@@ -20,9 +20,10 @@ export const hubs = [
     photo: 'p00',
   },
 ] as const;
-export type Hub = (typeof hubs)[number]['id'];
+export const salesHub = {id:'investments', slug:'real-estate', ru:'Покупка недвижимости', en:'Homes for sale'} as const;
+export type Hub = 'investments' | (typeof hubs)[number]['id'];
 export function parentHub(tab: string) {
-  return hubs.find((h) => h.id === (tab === 'investments' ? 'stays' : tab));
+  return tab === 'investments' ? salesHub : hubs.find(h => h.id === tab);
 }
 export const niches = [
   [
@@ -113,15 +114,16 @@ export const niches = [
   ['services', 'cleaning', 'Уборка', 'Cleaning', 'svc', 'cleaning', 'c00'],
   ['services', 'transfers', 'Трансферы', 'Transfers', 'svc', 'transfer', 'c01'],
 ] as const;
-export type Niche = (typeof niches)[number];
+export const monthly = ['stays','monthly','Помесячная аренда','Monthly rentals','reMode','rent_long','c16'] as const;
+export type Niche = (typeof niches)[number] | typeof monthly;
 const regions = ['phuket', 'chiang_mai', 'bali', 'bangkok'];
 export function marketRoute(path: string) {
   const [, dest, slug, leaf, extra] = path.replace(/\/$/, '').split('/');
   const hub = hubs.find((h) => h.slug === slug);
   if (!hub || !regions.includes(dest) || extra !== undefined) return;
-  const niche = niches.find((n) => n[1] === leaf && parentHub(n[0]) === hub);
+  const niche = niches.find((n) => n[1] === leaf && parentHub(n[0])?.slug === hub.slug);
   if (leaf && !niche) return;
-  return { dest, tab: niche?.[0] ?? hub.id, hub, niche };
+  return { dest, tab: niche?.[0] ?? hub.id, hub: niche ? parentHub(niche[0])! : hub, niche };
 }
 export function marketPath(p: URLSearchParams) {
   const tab = p.get('tab') || '';
@@ -167,6 +169,12 @@ export function marketParams(path: string, search: string) {
       )
         p.set(key, value);
     }
+  }
+  if (p.get('tab') === 'stays' && p.get('reMode') === 'buy' && !p.has('project')) {
+    p.set('tab','investments');
+    p.set('inv','resale');
+    p.delete('reMode');
+    p.delete('view');
   }
   return p;
 }

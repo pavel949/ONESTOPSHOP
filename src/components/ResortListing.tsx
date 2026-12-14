@@ -11,16 +11,19 @@ export const StayDates = createContext<Selection | null>(null);
 export function ResortListing({
   open,
   t,
-  dates,
+  dates, verify, selectionKey,
 }: {
   open: () => void;
   t: (a: string, b: string) => string;
   dates?: Selection;
+  verify?: (key:string)=>void;
+  selectionKey?:string;
 }) {
   const [summary, set] = useState("");
   const { from, until, bedrooms } = dates || {};
   useEffect(() => {
     set("");
+    verify?.("");
     if (!from || !until || until <= from) return;
     const c = new AbortController();
     const timer = setTimeout(async () => {
@@ -38,6 +41,7 @@ export function ResortListing({
             (v) => v.bedrooms >= (bedrooms || 0) && v.units.includes(o.code),
           ),
         );
+        if (!c.signal.aborted && matches.length) verify?.(selectionKey || "");
         const min = Math.min(
           ...matches.map((o: { total: number }) => o.total || Infinity),
         );
@@ -65,7 +69,7 @@ export function ResortListing({
       c.abort();
       clearTimeout(timer);
     };
-  }, [from, until, bedrooms, t]);
+  }, [from, until, bedrooms, t, verify, selectionKey]);
   return (
     <button
       type="button"

@@ -155,7 +155,7 @@ export function MarketTree({compact=false,paths,trail,choose,roots=primaryServic
         <div className="flex items-center justify-between text-sm font-semibold mb-2">{i?name:scope==='services'?t('Категории услуг','Service categories'):t('Категории впечатлений','Experience categories')}
         {!i&&nodes.size>limit&&<button className="min-h-11 text-sm font-semibold text-teal-900" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?t('Свернуть категории','Show fewer categories'):t('Все категории','All categories')}</button>}
           {trail[i]&&<button className="min-h-11 text-teal-900 underline" onClick={()=>choose(prefix)}>{t('Все','All')}</button>}</div>
-        <div className={i||compact?'flex flex-wrap gap-2':'market-photos grid grid-cols-3 gap-2 '+(visible.length===5?'market-five':'')}>
+        <div className={i||compact?'flex flex-wrap gap-2':'market-photos grid grid-cols-3 gap-2 '+(expanded?'':'market-strip ')+(visible.length===5?'market-five':'')}>
           {visible.map(n=>{
             const active=trail[i]===n.id;
             const caption=shelf.find(scope,i,n);

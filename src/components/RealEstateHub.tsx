@@ -389,6 +389,12 @@ export default function RealEstateHub({
     onSelectProjectId?.(next);
   };
 
+  function backToCatalogue(){
+    if(history.state?.fromCatalogue){history.back();return}
+    setCurrentProjectId(null);
+    setCurrentHubView('projects');
+    window.scrollTo(0,0);
+  }
   const openProjectProfile = (projectId: string) => {
     setActiveComplex(null);
     setActiveStay(null);
@@ -425,6 +431,7 @@ export default function RealEstateHub({
 
   // Airbnb top search & filters
   const [marketMode, setMarketMode] = useState<'all' | 'rent_short' | 'rent_long' | 'buy'>('all');
+  const [verifiedResort,setVerifiedResort]=useState('');
   const [areas,setAreas]=useState<string[]>([]);
   const [classes,setClasses]=useState<string[]>([]);
   useEffect(()=>{setAreas([]);setClasses([])},[destinationId]);
@@ -1186,8 +1193,10 @@ export default function RealEstateHub({
   }}
   const compatible=(v:string)=>/bang[ -]?tao|layan|thep krasattri|банг[ -]?тао|лаян/i.test(v)
   const showResort=destinationId==='phuket'&&['all','rent_short'].includes(marketMode)&&['all','villa','hotel','resort'].includes(categoryTab)&&!instantBookOnly&&!maxMonthlyBudget&&minBedrooms<=3&&(!areas.length||areas.some(compatible))&&(!classes.length||classes.some(c=>/villa|hotel|resort|вилл|отель/i.test(c)))&&(!searchArea.trim()||compatible(searchArea)||'layantara villa resort лайантара лаянтара виллы'.includes(searchArea.trim().toLowerCase()))&&!filteredItems.some(x=>x.kind==='complex'&&x.complex.id===resortId)
-  const resortCard=showResort?<ResortListing t={t} dates={dates} open={()=>openProjectProfile(resortId)}/>:null
-  if(reference&&(!selectedFullProject||currentProjectId===resortId))return <StayDates.Provider value={dates}><div key={reference.item.id}><ResidenceLanding item={reference.item} back={()=>{setCurrentProjectId(null);setCurrentHubView('projects');window.scrollTo(0,0)}}/></div></StayDates.Provider>;
+  const resortKey=JSON.stringify([dates.from,dates.until,minBedrooms,guestsCount]);
+  const countResort=showResort && (marketMode!=='rent_short'||verifiedResort===resortKey)
+  const resortCard=showResort?<ResortListing t={t} dates={dates} verify={setVerifiedResort} selectionKey={resortKey} open={()=>openProjectProfile(resortId)}/>:null
+  if(reference&&(!selectedFullProject||currentProjectId===resortId))return <StayDates.Provider value={dates}><div key={reference.item.id}><ResidenceLanding item={reference.item} back={backToCatalogue}/></div></StayDates.Provider>;
   if (selectedFullProject) {
     return (
       <section
@@ -1204,10 +1213,7 @@ export default function RealEstateHub({
           profile={profile}
           isSaved={savedIds.includes(selectedFullProject.id)}
           onToggleSave={onToggleSave ? () => onToggleSave(selectedFullProject.id) : undefined}
-          onBack={() => {
-            setCurrentProjectId(null);
-            setCurrentHubView('projects');
-          }}
+          onBack={backToCatalogue}
           onEditProject={(proj) => {
             setEditingComplex(proj);
             setStudioOpen(true);
@@ -1254,9 +1260,10 @@ export default function RealEstateHub({
       aria-label={t('Каталог недвижимости', 'Real Estate Marketplace')}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight">{marketMode==='buy'?t('Покупка недвижимости','Homes for sale'):t('Аренда жилья','Stays')}
-          <span className="block sm:inline sm:ml-3 text-sm font-normal text-[#596966]">{destinationName}</span>
-        </h1>
+        <div className="space-y-1">
+          <p className="text-sm font-semibold text-teal-900">{destinationName}</p>
+          <h1 className="text-2xl font-semibold tracking-tight">{t('Аренда жилья','Stays')}</h1>
+        </div>
         <button type="button" className="min-h-11 px-3 rounded-xl text-[#075E59] bg-[#EAF5F2] text-sm font-semibold"
           onClick={()=>{setCurrentProjectId(null);setCurrentHubView(currentHubView==='projects'?'listings':'projects')}}>
           {currentHubView==='projects'?t('Объявления','Listings'):t('Комплексы','Projects')}
@@ -1279,13 +1286,13 @@ export default function RealEstateHub({
           </button>
           )}
       </div>
-      {currentHubView==='listings' && <div role="group" aria-label={t('Тип сделки','Transaction')}
+      {currentHubView==='listings' && <div role="group" aria-label={t('Срок аренды','Rental period')}
         className="flex gap-1 rounded-xl bg-[#F3F6F5] p-1 text-xs sm:text-sm font-semibold lg:max-w-2xl">
-        {(['all','rent_short','rent_long','buy'] as const).map((id,i)=>(
+        {(['all','rent_short','rent_long'] as const).map((id,i)=>(
           <button type="button" key={id} aria-pressed={marketMode===id}
             onClick={()=>{setEditingStay(false);setMarketMode(id);onModeChange?.(id);setCategoryTab('all');setBudgetInput('');setOwnershipFilter('all');setInstantBookOnly(false)}}
             className="flex-1 min-h-10 rounded-lg text-[#596966] aria-pressed:bg-white aria-pressed:shadow-sm aria-pressed:text-[#075E59]">
-            {t(['Все','Посуточно','Помесячно','Купить'][i],['All','Nightly','Monthly','Buy'][i])}
+            {t(['Все','Посуточно','Помесячно'][i],['All','Nightly','Monthly'][i])}
           </button>))}
       </div>}
       {currentHubView === 'projects' ? (
@@ -1324,8 +1331,6 @@ export default function RealEstateHub({
           },
           { id: 'villa' as CategoryTab, label: t('Виллы', 'Private Villas'), icon: Palmtree },
           { id: 'condo' as CategoryTab, label: t('Кондоминиумы и апартаменты', 'Condos & Suites'), icon: Home },
-          { id: 'buy_new' as CategoryTab, label: t('Новостройки', 'New Builds'), icon: KeyRound },
-          { id: 'buy_resale' as CategoryTab, label: t('Вторичный рынок', 'Resale Homes'), icon: Landmark },
           {
             id: 'land_townhouse' as CategoryTab,
             label: t('Таунхаусы и участки', 'Townhouses & Land'),
@@ -1352,8 +1357,6 @@ export default function RealEstateHub({
               type="button"
               aria-pressed={active}
               onClick={() => {
-                if(cat.id==='buy_new' && onOpenInvestments){onOpenInvestments();return}
-                if(cat.id==='buy_resale'){setMarketMode('buy');onModeChange?.('buy');setInstantBookOnly(false);setBudgetInput('')}
                 setClasses([]);setCategoryTab(active?'all':cat.id)
               }}
               className={`min-h-11 px-2 flex items-center gap-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
@@ -1374,7 +1377,7 @@ export default function RealEstateHub({
 
         <div className="flex items-center gap-2 lg:!col-span-1">
           {/* Inline District / Keyword Filter */}
-          <div className="flex-1 min-w-0 min-h-11 flex items-center gap-2 px-3 py-2 rounded-xl bg-[#F7F8F6] border border-line focus-within:border-[#075E59] transition-colors">
+          <div className="flex-1 min-w-0 min-h-12 flex items-center gap-2 px-3 py-2 rounded-xl bg-[#F7F8F6] border border-line focus-within:border-[#075E59] transition-colors">
             <Search className="w-3.5 h-3.5 text-[#075E59] shrink-0" strokeWidth={1.75} />
             <input
               id="re-search-where"
@@ -1386,7 +1389,7 @@ export default function RealEstateHub({
               )}
               value={searchArea}
               onChange={(e) => setSearchArea(e.target.value)}
-              className="min-w-0 w-full bg-transparent text-base sm:text-sm text-ink placeholder-[#8A929A] outline-none"
+              className="min-w-0 w-full bg-transparent text-base text-ink placeholder-[#596966] outline-none"
             />
             {searchArea && (
               <button
@@ -1541,24 +1544,6 @@ export default function RealEstateHub({
       </div>
 
       {/* Results Toolbar: Count, Season Tag & Sort */}
-      {onOpenInvestments && (marketMode === 'buy' || categoryTab === 'buy_new') && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#075E59]/20 bg-[#075E59]/5 px-4 py-3 text-sm">
-          <span className="text-ink">
-            {t(
-              'Здесь собраны предложения готового жилья. В разделе покупки можно сравнить новостройки, застройщиков и графики платежей.',
-              'These homes are ready to move into. Explore new developments, developers and payment plans in the buying section.'
-            )}
-          </span>
-          <button
-            type="button"
-            onClick={onOpenInvestments}
-            className="rounded-lg bg-[#075E59] px-3 py-1.5 text-xs font-semibold text-white"
-          >
-            {t('Перейти к покупке недвижимости', 'Browse properties for sale')}
-          </button>
-        </div>
-      )}
-
       {catalogState!=='ready'?<div className="rounded-xl border p-4" role="status">{catalogState==='loading'?t('Загружаем жильё…','Loading homes…'):t('Не удалось проверить цены и наличие. Повторите загрузку каталога.','Prices and availability could not be checked. Retry loading the catalogue.')}</div>:<>
       <div
         id="real-estate-results"
@@ -1566,7 +1551,7 @@ export default function RealEstateHub({
       >
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-ink font-semibold tabular-nums">
-            {t('Найдено','Results')} · {filteredItems.length+Number(showResort)}
+            {t('Найдено','Results')} · {filteredItems.length+Number(countResort)}
           </span>
 
           {hasActiveFilters && (
@@ -1608,7 +1593,7 @@ export default function RealEstateHub({
 
       {/* Unified Warm Resort Listing Grid */}
       {resortCard}
-      {filteredItems.length === 0 && showResort?null:filteredItems.length === 0 ? (
+      {filteredItems.length === 0 && countResort?null:filteredItems.length === 0 ? (
         <div className="bg-mist border border-line rounded-[20px] p-5 sm:p-8 text-center space-y-3">
           <Building2 className="w-8 h-8 text-[#8A929A] mx-auto" strokeWidth={1.5} />
           <p className="text-sm font-semibold text-ink">

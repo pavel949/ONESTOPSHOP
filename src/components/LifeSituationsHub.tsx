@@ -786,7 +786,7 @@ export default function LifeSituationsHub({
                 ? activeCategoryMeta.subtitleRu
                 : activeCategoryMeta.subtitleEn
               : t(
-                  'Выберите тему, чтобы посмотреть предложения или отправить заявку координатору. Цены и сроки примерные. До заказа уточните стоимость и свободное время.',
+                  'Выберите тему или свяжитесь с координатором. Уточните стоимость и сроки до заказа.',
                   'Browse offers or contact a coordinator. Confirm availability, timing and prices before ordering.'
                 )}</>}
         actions={<><button
@@ -797,14 +797,7 @@ export default function LifeSituationsHub({
             <AlertTriangle className="w-3.5 h-3.5" />
             <span>{t('Срочная помощь', 'Urgent help')}</span>
           </button>
-          <button
-            type="button"
-            onClick={() => onNavigateMarketplace({ tab: 'relocation' })}
-            className="px-4 py-2.5 bg-white border border-ink/[0.14] hover:border-brand text-ink hover:text-brand rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <Compass className="w-3.5 h-3.5 text-brand" />
-            <span>{t('План переезда и ИИ-помощник', 'Relocation Checklist & AI')}</span>
-          </button></>}
+</>}
       />
 
       {!(destinationId==='phuket'&&(topics.includes('emergency_24_7')||selectedCategory==='emergency_24_7'))&&<TeamContact locale={locale}/>}
@@ -821,7 +814,7 @@ export default function LifeSituationsHub({
               'Школа, няня, день рождения, TM30, кондиционер, залог…',
               'Search situation: school, nanny, birthday, TM30, AC leak, deposit...'
             )}
-            className="w-full pl-9 pr-3 py-2 bg-mist border border-line rounded-xl text-base text-ink placeholder-muted focus:outline-none focus:border-brand"
+            className="w-full min-h-12 pl-9 pr-3 py-2 bg-mist border border-line rounded-xl text-base text-ink placeholder-muted focus:outline-none focus:border-brand"
           />
         </div>
 
@@ -863,6 +856,16 @@ export default function LifeSituationsHub({
         </div>
       </div>
 
+      {(urgencyFilter==='relocation'||selectedCategory==='relocation_pmzh'||topics.includes('relocation_pmzh')) && (
+          <button
+            type="button"
+            onClick={() => onNavigateMarketplace({ tab: 'relocation' })}
+            className="px-4 py-2.5 bg-white border border-ink/[0.14] hover:border-brand text-ink hover:text-brand rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <Compass className="w-3.5 h-3.5 text-brand" />
+            <span>{t('План переезда и ИИ-помощник', 'Relocation Checklist & AI')}</span>
+          </button>
+      )}
       {/* Situations Cards Grid */}
       <div className="flex items-center justify-between gap-2 text-sm">
         <span role="status">{t('Найдено', 'Results')} · {filteredSituations.length}</span>

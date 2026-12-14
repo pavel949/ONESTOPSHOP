@@ -89,3 +89,17 @@
   .service-result:not(:has(> img)) > button:first-child { top:16px; left:14px; right:auto }
   .service-result:not(:has(> img)) > div:nth-child(2) { padding:0 0 0 52px }
 }
+
+@media (max-width: 767px) {
+  .market-photos.market-strip {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding: 3px 2px 6px;
+  }
+  .market-photos.market-strip > button {
+    flex: 0 0 clamp(96px, 28vw, 152px);
+    scroll-snap-align: start;
+  }
+  .market-photos.market-strip > button > span:first-child { aspect-ratio: 1.3 }
+}

@@ -6,7 +6,7 @@ import { useLanguage } from '../i18n';
 import {
   hubs,
   niches,
-  parentHub,
+  monthly,
   type Hub,
   type Niche,
 } from '../domain/marketHubs';
@@ -28,7 +28,7 @@ export function NicheLinks({
     }
   }, [active, menu]);
   const rows = hub
-    ? niches.filter((n) => parentHub(n[0])?.id === hub)
+    ? [...niches.filter(n => n[0] === hub), ...(hub==='stays'?[monthly]:[])]
     : ['transfers','car-rental','cleaning','tours','fast-track','visas']
         .flatMap(slug=>niches.filter(n=>n[1]===slug));
   return (

@@ -242,7 +242,7 @@ import { subscribeUserOps, type AppNotification } from './services/realtime';
 import type { SearchSources } from './utils/federatedSearch';
 import {Discover,BrowseContext,Suggestions} from './components/Discover';
 import MarketplaceGrid,{NicheLinks} from './components/MarketplaceGrid';
-import {hubs,marketParams,marketPath,marketPageKey,marketRoute,parentHub,niches,type Hub,type Niche} from './domain/marketHubs';
+import {salesHub,hubs,marketParams,marketPath,marketPageKey,marketRoute,parentHub,niches,type Hub,type Niche} from './domain/marketHubs';
 import SettlementBanner from './components/SettlementBanner';
 import { loadLedgerMode } from './services/ledgerClient';
 import { hideMigrated } from './domain/legacyMigration';
@@ -893,7 +893,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       setActiveTab(next.tab);
       setActiveProjectId(next.project);
       setRealEstateView(next.view);
+      const y=history.state?.returnY || 0;
       window.scrollTo({ top: 0 });
+      if(y) {
+        const url=location.href;
+        setTimeout(()=>{if(location.href===url)window.scrollTo(0,y)},400);
+      }
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -1978,7 +1983,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
         pageKey,
         nextSearch.current
       );
-      window.history.pushState({ pageKey, destination: activeDestinationId, search }, '', nextUrl);
+      const fromCatalogue = activeProjectId && /^(stays|investments)\|/.test(previous?.pageKey || '') && !new URLSearchParams(location.search).has('project');
+      if (fromCatalogue) history.replaceState({...previous, returnY:window.scrollY},'');
+      window.history.pushState({ fromCatalogue, pageKey, destination: activeDestinationId, search }, '', nextUrl);
       // A fresh navigation must agree with a reload of the same history entry.
       if (search?.marketMode !== 'rent') setHeroSearchRequest(null);
       if (search?.marketMode !== 'buy') setHeroBuySearch(null);
@@ -2084,10 +2091,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       )
     );
 
-  const primaryNavItems=[...hubs.map(h=>({id:h.id,label:t(h.ru,h.en),hasSubmenu:h.id})),
+  const primaryNavItems=[...[...hubs,salesHub].map(h=>({id:h.id,label:t(h.ru,h.en),hasSubmenu:h.id})),
     {id:'situations' as const,label:t(marketNames.situations.ru,marketNames.situations.en),hasSubmenu:null}];
-  const activeHub=parentHub(activeTab);
+
   const viewingDevelopment=activeTab==='stays' && !!editorialDevelopment(activeProjectId);
+  const activeHub=viewingDevelopment?salesHub:parentHub(activeTab);
   const footerCopy=Object.hasOwn(marketNames,activeTab)?normalize(activeTab as Market,pages.data[activeTab as Market]).footer:null;
   const currentNiche=niches.find(n=>n[0]===activeTab&&n[5]===(
     activeTab==='services'?serviceCategoryFilter:activeTab==='experiences'?experienceVerticalFilter:
@@ -2110,7 +2118,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     setActiveProjectId(null);
     setHeroSearchRequest(null);setHeroBuySearch(null);setHeroServiceSearch(null);setHeroExpSearch(null);
     setRealEstateView('listings');
-    setRealEstateDealIntent(niche?.[4]==="reMode"?"rent_short":"all");
+    setRealEstateDealIntent(niche?.[4]==="reMode"?niche[5]:"all");
     setInvestmentSection(niche?.[4]==='inv'?niche[5]:'all');
     setExperienceVerticalFilter(niche?.[4]==='exp'?niche[5]:'all');
     setServiceCategoryFilter(niche?.[4]==='svc'?niche[5]:'All');
@@ -2202,11 +2210,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             <nav
               ref={navMenuRef}
               onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpenNavMenu(null)}}
-              className="hidden lg:flex items-center gap-2 xl:gap-5"
+              className="hidden xl:flex items-center gap-2 2xl:gap-5"
               aria-label={t('Основная навигация', 'Primary navigation')}
             >
               {primaryNavItems.map((item) => {
-              const isActive=!viewingDevelopment && (activeHub?.id??activeTab)===item.id;
+              const isActive=(activeHub?.id??activeTab)===item.id;
                 const menuKey = item.hasSubmenu;
                 const isMenuOpen = Boolean(menuKey && openNavMenu === menuKey);
 
@@ -2490,6 +2498,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       )}
                     </div>
 
+                    <div className="grid grid-cols-1 gap-1 xl:hidden">
+                      {primaryNavItems.map(({id,label})=><button key={id} type="button" aria-current={(activeHub?.id??activeTab)===id?'page':undefined}
+                        className="text-left rounded-xl hover:bg-mist min-h-11 px-3 font-medium aria-[current=page]:bg-teal-50"
+                        onClick={()=>{setAccountMenuOpen(false);id==='situations'?openSituation('all'):openMarket(id)}}>{label}</button>)}
+                    </div>
                     {/* Workspace Navigation Links */}
                     <div className="grid grid-cols-1 gap-1">
                       <button type="button" className="text-left rounded-xl hover:bg-mist min-h-11 px-3 font-medium" onClick={()=>{setAccountMenuOpen(false);openCenter()}}>{t('Решение спорных ситуаций','Resolution center')}</button>
@@ -2720,11 +2733,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
           {/* Mobile compact nav row */}
           <nav
-            className={(activeTab==="home"||activeHub)?"hidden":"grid lg:hidden grid-cols-2 gap-1 px-2 pb-1 border-t border-ink/[0.06]"}
+            className={(activeTab==="home"||activeTab==="situations"||activeHub)?"hidden":"grid xl:hidden grid-cols-2 gap-1 px-2 pb-1 border-t border-ink/[0.06]"}
             aria-label={t('Мобильная навигация', 'Mobile navigation')}
           >
             {primaryNavItems.map((item) => {
-              const isActive=!viewingDevelopment && (activeHub?.id??activeTab)===item.id;
+              const isActive=(activeHub?.id??activeTab)===item.id;
               return (
                 <button
                   key={item.id}
@@ -2870,7 +2883,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 <summary className="cursor-pointer min-h-11 content-center font-semibold">{t('Разделы','Categories')}</summary>
                 <div className="absolute z-30 top-full left-0 bg-white p-2 shadow-xl rounded-2xl border border-line w-64 max-h-[55vh] overflow-y-auto"
                   onClick={event=>{if ((event.target as HTMLElement).closest('button')) event.currentTarget.closest('details')?.removeAttribute('open')}}>
-                  <NicheLinks menu hub={activeHub.id} active={currentNiche?.[1]} open={openMarket}/>
+                  <NicheLinks menu hub={activeHub.id} active={activeTab==='stays'&&realEstateDealIntent==='rent_long'?'monthly':currentNiche?.[1]} open={openMarket}/>
                 </div>
               </details>}
               {activeDestinationId==='phuket'&&<button type="button" className="min-h-11 font-semibold px-2" onClick={()=>openGuide('all')}><span className="max-[374px]:hidden">{t('Всё о Пхукете','Explore Phuket · RU')}</span><span className="min-[375px]:hidden">{activeDestinationName}</span></button>}
@@ -3638,13 +3651,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               <ul className="space-y-2">
                 {[
                   ...primaryNavItems.map(({id,label})=>({label,onClick:()=>id==='situations'?openSituation('all'):openMarket(id)})),
-                  {
-                    label: t('Покупка недвижимости', 'Homes for sale'),
-                    onClick: () => {
-                      setActiveTab('investments');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    },
-                  },
                 ].map((link) => (
                   <li key={link.label}>
                     <button

@@ -64,3 +64,12 @@ test('regional history entries and project identities cannot collide', () => {
     '/phuket/real-estate',
   );
 });
+
+test('purchase navigation is independent and legacy purchase filters migrate safely', () => {
+  assert.equal(parentHub('investments')?.id,'investments');
+  assert.equal(marketRoute('/phuket/real-estate/developers')?.hub.id,'investments');
+  const legacy=marketParams('/','?tab=stays&reMode=buy&lang=ru&dest=bali');
+  assert.equal(marketPath(legacy),'/bali/real-estate/resale');
+  assert.equal(legacy.has('reMode'),false);
+  assert.equal(marketParams('/','?tab=stays&project=qa&reMode=buy').get('tab'),'stays');
+});
