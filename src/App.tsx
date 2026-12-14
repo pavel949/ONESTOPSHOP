@@ -454,6 +454,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const navMenuRef = useRef<HTMLElement>(null);
   const [heroSearchRequest, setHeroSearchRequest] = useState<HeroSearchPayload | null>(saved?.marketMode === 'rent' ? saved : null);
   const [heroBuySearch, setHeroBuySearch] = useState<{
+    unitId?:string; projectId?:string;
     query: string;
     timestamp: number;
     criteria?: BuyCriteria;
@@ -3019,17 +3020,19 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         }}
                       />
 
-                      <MarketplaceGrid phuket={activeDestinationId==='phuket'} open={openMarket} concierge={()=>openSituation('all')}>
+                      <MarketplaceGrid open={openMarket} concierge={()=>openSituation('all')}>
                         {catalogNotice}
                         {!dbLoading&&!catalogError&&<PromoSpotlightBand
                           promotions={getActivePromosForDestination(promotions,activeDestinationId).filter(p=>linkedPromotion(p,market))}
                           onSelectPromo={handleSelectPromo}
                         />}
-                        <HomeOffers projects={market.projects} region={activeDestinationId}
+                        <HomeOffers all={()=>routeHeroSearch({marketMode:'buy',query:'',checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()})} projects={market.projects} region={activeDestinationId}
                           more={lane=>openMarket(lane==='rentals'?'stays':niches.find(n=>n[1]===lane)!)}
-                          open={(p,lane)=>{
+                          open={(p,lane,unitId)=>{
                             if(lane==='rentals')return openHomeProject(p.id);
-                            routeHeroSearch({marketMode:'buy',query:getPropertyDisplayCode(p),checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()});
+                            const query=getPropertyDisplayCode(p)
+                            routeHeroSearch({marketMode:'buy',query,checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()});
+                            if(unitId)setHeroBuySearch({query,timestamp:Date.now(),unitId,projectId:p.id})
                           }}/>
                         <Suggestions items={shelf.items} services={market.services} tours={market.tours}
                           search={(marketMode,query)=>routeHeroSearch({marketMode,query,checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()})}/>

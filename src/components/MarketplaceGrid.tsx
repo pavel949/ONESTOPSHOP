@@ -1,4 +1,3 @@
-import {HomePurchase} from "./HomePurchase";
 import {marketNames} from '../domain/marketCopy';
 import type { ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
@@ -79,8 +78,7 @@ export default function MarketplaceGrid({
   open,
   children,
   concierge,
-  phuket,
-}: Props & { phuket:boolean; children?: ReactNode; concierge: () => void }) {
+}: Props & { children?: ReactNode; concierge: () => void }) {
   const { t } = useLanguage();
   return (
     <section className="home-sections flex flex-col gap-6 md:gap-8">
@@ -115,7 +113,6 @@ export default function MarketplaceGrid({
           </button>
         ))}
       </nav>
-      <HomePurchase open={open} phuket={phuket}/>
       <NicheLinks open={open} />
       {children}
     </section>

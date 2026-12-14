@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {homeOffers,linkedPromotion} from '../src/domain/homeOffers'
+import {homeOffers,linkedPromotion,saleCards} from '../src/domain/homeOffers'
 import {projectForMarket} from '../src/domain/projectInventory'
 import type {PropertyComplex, PlatformPromotion} from '../src/types'
 
@@ -17,4 +17,15 @@ test('Promotions need a matching published target in the right section',()=>{
   assert.ok(linkedPromotion(promo,market))
   assert.ok(!linkedPromotion({...promo,targetType:'service'},market))
   assert.ok(!linkedPromotion({...promo,targetId:'removed'},market))
+})
+
+test('Sales rail links available resale units and keeps exact prices separate from project minimums',()=>{
+  const listing={...base,id:'resale',dealModes:['buy_resale'],unitSummaries:[
+    {unitId:'sold',availableCount:0,salePrice:1},
+    {unitId:'a',availableCount:1,salePrice:110000},
+    {unitId:'b',availableCount:1,salePrice:130000},
+  ]} as PropertyComplex
+  const cards=saleCards([base,listing,{...listing,destinationId:'bali'}],'phuket')
+  assert.deepEqual(cards.map(c=>c.unit?.unitId),[undefined,'a','b'])
+  assert.equal(cards[2].unit?.salePrice,130000)
 })

@@ -1,32 +1,56 @@
 import {useLanguage} from '../i18n'
 import {useCurrency} from '../currency'
-import {homeOffers,type HomeLane} from '../domain/homeOffers'
+import {homeOffers,saleCards,type HomeLane} from '../domain/homeOffers'
 import type {PropertyComplex} from '../types'
-import {ArrowRight} from 'lucide-react'
-import {useContext} from 'react'
+import {ChevronLeft,ChevronRight} from 'lucide-react'
+import {useContext,useRef} from 'react'
 import {CatalogState} from '../domain/catalogState'
+import {HomePurchase} from './HomePurchase'
 
-export function HomeOffers({projects,region,open,more}:{projects:PropertyComplex[];region:string;open:(p:PropertyComplex,lane:HomeLane)=>void;more:(lane:HomeLane)=>void}){
-  const {t}=useLanguage()
-  const {formatPrice}=useCurrency()
-  const state=useContext(CatalogState)
-  const offers=homeOffers(projects,region)
-  if(!offers.length||state!=='ready')return null
-  const labels={rentals:t('Аренда жилья','Stays'),'new-developments':t('Новостройки','New developments'),resale:t('Вторичное жильё','Resale homes')}
-  return <section data-home-homes="">
-    <h2 className="text-xl font-semibold tracking-tight mb-3">{t('Недвижимость','Real estate')}</h2>
-    <div className="grid gap-3 md:grid-cols-3">
-      {offers.map(({p,photo,price,lane,night})=><article key={lane} className="min-w-0 overflow-hidden border border-line rounded-2xl">
-        <button type="button" onClick={()=>more(lane)} className="flex items-center justify-between w-full text-sm text-brand font-semibold px-3 min-h-11 hover:bg-teal-50">{labels[lane]}<ArrowRight size={16}/></button>
-        <button type="button" onClick={()=>open(p,lane)} className="text-left flex md:flex-col w-full hover:bg-mist">
-          {photo&&<img src={photo} alt="" className="w-28 h-28 md:w-full md:h-40 object-cover shrink-0" onError={e=>e.currentTarget.hidden=true}/>}
-          <span className="block p-3 min-w-0">
-            <strong className="block text-sm md:text-base leading-snug line-clamp-2 break-words">{p.title}</strong>
-            <span className="block text-sm text-muted">{p.area}</span>
-            <span className="block mt-1 text-brand text-sm font-bold tabular-nums">{t('от ','from ')}{formatPrice(price)}{lane==='rentals'?(night?t(' / ночь',' / night'):t(' / месяц',' / month')):''}</span>
-          </span>
-        </button>
-      </article>)}
-    </div>
-  </section>
+export function HomeOffers({projects,region,open,more,all}:{projects:PropertyComplex[];region:string;open:(p:PropertyComplex,lane:HomeLane,unitId?:string)=>void;more:(lane:HomeLane)=>void;all:()=>void}){
+ const {t,locale}=useLanguage()
+ const {formatPrice}=useCurrency()
+ const ready=useContext(CatalogState)==='ready'
+ const cards=ready?saleCards(projects,region):[]
+ const rental=ready?homeOffers(projects,region).find(row=>row.lane==='rentals'):undefined
+ const rail=useRef<HTMLDivElement>(null)
+ const labels={'new-developments':t('Новостройки','New developments'),resale:t('Вторичное жильё','Resale homes')}
+ const title={ru:'Покупка жилья',en:'Buy a home',de:'Immobilien kaufen',fr:'Acheter un logement',th:'ซื้อบ้าน',zh:'购房'}[locale]
+ const link='min-h-11 text-sm font-semibold text-brand hover:underline'
+ function move(direction:number){
+   const el=rail.current
+   if(el?.firstElementChild)el.scrollBy({left:direction*(el.firstElementChild.clientWidth+14)})
+ }
+ return <section data-home-homes="" aria-label={title}>
+  <div className="flex items-center gap-2 flex-wrap justify-between">
+   <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+   <button type="button" onClick={all} className={link+' inline-flex items-center'}>{t('Все объекты','All properties')}<ChevronRight size={16}/></button>
+  </div>
+  <div className="flex items-center flex-wrap gap-x-4 mb-2">
+   <button type="button" className={link} onClick={()=>more('new-developments')}>{labels['new-developments']}</button>
+   <button type="button" className={link} onClick={()=>more('resale')}>{locale==='ru'?'Вторичное жильё и ресейл':labels.resale}</button>
+   {cards.length>3&&<div className="hidden md:flex ml-auto gap-2">
+    {[-1,1].map(d=><button key={d} type="button" className="w-11 h-11 grid place-items-center rounded-full border border-line" aria-label={d<0?t('Назад','Back'):t('Далее','Next')} onClick={()=>move(d)}>{d<0?<ChevronLeft/>:<ChevronRight/>}</button>)}
+   </div>}
+  </div>
+  {cards.length>0&&<div ref={rail} key={region} className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 motion-safe:scroll-smooth">
+   {cards.map(({p,lane,unit})=>{
+     const photo=[...(p.galleryImages||[]),p.image].find(url=>/^(https:\/\/|\/(?!\/))/.test(url||''))
+     return <button key={lane+p.id+':'+(unit?.unitId||'')} type="button" onClick={()=>open(p,lane,unit?.unitId)}
+      className="snap-start shrink-0 w-[84%] sm:w-[calc((100%-12px)/2)] md:w-[calc((100%-24px)/3)] only:w-full text-left border border-line rounded-2xl overflow-hidden flex flex-col hover:bg-mist">
+      {photo&&<img src={photo} loading="lazy" alt="" className="w-full h-40 object-cover"/>}
+      <span className="p-3 flex flex-col gap-1 w-full grow">
+       <span className="text-xs text-brand font-semibold">{labels[lane]} · {p.area}</span>
+       <strong className="text-sm md:text-base line-clamp-2 break-words">{unit?unit.name:p.title}</strong>{unit&&<span className="text-xs text-muted line-clamp-2">{p.title}</span>}
+       <span className="mt-auto text-brand text-sm font-bold tabular-nums">{unit?formatPrice(unit.salePrice):t('от ','from ')+formatPrice(p.minSalePrice)}</span>
+      </span>
+     </button>
+   })}
+  </div>}
+  {region==='phuket'&&<HomePurchase/>}
+  {rental&&<button type="button" className="mt-6 flex items-center w-full gap-3 text-left rounded-2xl border border-line overflow-hidden pr-3" onClick={()=>open(rental.p,'rentals')}>
+    {rental.photo&&<img alt="" src={rental.photo} className="size-24 object-cover"/>}
+    <span className="flex-1 py-2 text-sm"><strong>{t('Аренда жилья','Stays')}</strong><span className="block line-clamp-2">{rental.p.title}</span>{t('от ','from ')}{formatPrice(rental.price)}{rental.night?t(' / ночь',' / night'):t(' / месяц',' / month')}</span><ChevronRight size={18}/>
+  </button>}
+ </section>
 }

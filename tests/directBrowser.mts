@@ -441,7 +441,7 @@ try {
     { status: 'received' },
     { amount: '200', reference: 'DEMO-' + stamp },
   );
-  await act('supplier', 'Отметить выполненным', { status: 'completed' });
+  await act('supplier', 'Отметить услугу как оказанную', { status: 'completed' });
   await act('buyer', 'Открыть спор', { dispute: 'Demo dispute' }, { reason: 'Demo dispute' });
   const frozen = await show('buyer');
   assert.equal(await frozen.getByRole('button', { name: 'Подтвердить получение услуги' }).count(), 0);

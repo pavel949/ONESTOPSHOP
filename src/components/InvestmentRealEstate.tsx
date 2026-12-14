@@ -102,7 +102,7 @@ interface InvestmentRealEstateProps {
     message: string;
   }) => Promise<void>;
   userContext: { name: string; email: string; phone?: string };
-  externalSearchQuery?: { query: string; timestamp: number; criteria?: BuyCriteria } | null;
+  externalSearchQuery?: { unitId?:string; projectId?:string; query: string; timestamp: number; criteria?: BuyCriteria } | null;
 }
 
 export default function InvestmentRealEstate({
@@ -151,6 +151,15 @@ export default function InvestmentRealEstate({
     setSelectedDeveloperFilter('All');
     setCriteria(externalSearchQuery.criteria || EMPTY_BUY_CRITERIA);
     setActiveSection('all');
+    if(externalSearchQuery.unitId){
+      const project=complexes.find(p=>p.id===externalSearchQuery.projectId)
+      const idx=project?.unitSummaries?.findIndex(u=>u.unitId===externalSearchQuery.unitId && u.availableCount>0 && u.salePrice>0) ?? -1
+      if(project && idx>=0){
+        openPurchaseInquiry(project)
+        setSelectedUnitIdx(idx)
+        setCustomPrice(project.unitSummaries[idx].salePrice)
+      }
+    }
   }, [externalSearchQuery]);
 
   const [customPrice, setCustomPrice] = useState(0);
