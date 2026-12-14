@@ -15,7 +15,7 @@
         const [rules, setRules] = React.useState([]),
           [scope, setScope] = React.useState('all');
         return React.createElement(Calendar, {
-          mode: 'host',
+          mode: location.search.includes('guest') ? 'guest' : 'host', lockedNights: new Set(),
           baseNightlyRate: 100,
           rateCard: { dateOverrides: rules, bahtRates }, onBahtRates,
           activeScopeUnitId: scope,

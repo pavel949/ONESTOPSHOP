@@ -36,8 +36,8 @@
 ---
 
 ## 3. Typography (Native Cyrillic + Latin Excellence)
-- **Display & Headings:** `Manrope` (700 / 800, letter-spacing `-0.025em`, line-height `1.12`) — crisp modern geometry with native Russian Cyrillic support. Optional editorial serif accent `Cormorant Garamond` (600, italic/regular) for hero sub-eyebrows or destination names.
-- **UI Body & Controls:** `Manrope` (400 / 500 / 600, line-height `1.5`, base `15px–16px`).
+- **Display & Headings:** `Golos Text` (700 / 800, letter-spacing `-0.025em`, line-height `1.12`) — crisp modern geometry with native Russian Cyrillic support. Optional editorial serif accent `Cormorant Garamond` (600, italic/regular) for hero sub-eyebrows or destination names.
+- **UI Body & Controls:** `Golos Text` (400 / 500 / 600, line-height `1.5`, base `15px–16px`).
 - **Prices, IDs, Rates & Tables:** `JetBrains Mono` (500 / 600, `font-variant-numeric: tabular-nums`) for property codes (`OSA-PKT-4021`), nightly/monthly rates, FX conversions, and commission splits.
 - **Type Scale:**
   - Hero H1: `44px–56px` desktop / `30px–34px` mobile

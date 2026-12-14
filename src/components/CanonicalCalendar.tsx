@@ -277,23 +277,19 @@ export default function CanonicalCalendar({
 
   return (
     <div
-      className={
-        isLight
-          ? 'bg-mist border border-ink/[0.1] rounded-2xl p-4 space-y-3.5 text-xs text-ink'
-          : 'bg-mist border border-ink/[0.1] rounded-xl p-4 space-y-3.5 text-xs'
-      }
+      className="stay-calendar min-w-0 rounded-2xl bg-mist border border-line text-ink text-sm space-y-3"
     >
       {mode==='guest'&&!lockedNights&&<p role="status">{t('Свободные даты пока не подтверждены','Availability not yet confirmed')}</p>}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <CalendarIcon className={`w-4 h-4 ${isLight ? 'text-brand' : 'text-brand'}`} />
+          <CalendarIcon className={`size-5 shrink-0 ${isLight ? 'text-brand' : 'text-brand'}`} />
           <div>
-            <span className={`font-semibold block ${isLight ? 'text-ink' : 'text-ink'}`}>
+            <span className={`font-semibold text-lg leading-snug block ${isLight ? 'text-ink' : 'text-ink'}`}>
               {mode === 'host'
-                ? t('Календарь цен и занятости', 'Canonical Platform Calendar')
+                ? t('Календарь цен и занятости', 'Rates and availability')
                 : t('Календарь доступности и цен', 'Live Availability & Nightly Rates')}
             </span>
-            <span className={`text-[11px] ${isLight ? 'text-muted' : 'text-muted'}`}>
+            <span className={`text-xs ${isLight ? 'text-muted' : 'text-muted'}`}>
               {mode === 'host'
                 ? t(
                     'Выберите день или период, чтобы задать особую цену или закрыть даты. Брони гостей появляются здесь сами.',
@@ -315,8 +311,8 @@ export default function CanonicalCalendar({
               onChange={(e) => {setRangeStart(null);setRangeEnd(null);onChangeScopeUnitId(e.target.value)}}
               className={
                 isLight
-                  ? 'px-2.5 py-1.5 bg-white border border-ink/[0.14] rounded-lg text-[11px] text-ink'
-                  : 'px-2.5 py-1.5 bg-white border border-line rounded-lg text-[11px] text-ink'
+                  ? 'px-2.5 py-1.5 bg-white border border-ink/[0.14] rounded-lg text-xs text-ink'
+                  : 'px-2.5 py-1.5 bg-white border border-line rounded-lg text-xs text-ink'
               }
             >
               <option value="all">{t('Весь объект', 'All Units (Property-wide)')}</option>
@@ -348,7 +344,7 @@ export default function CanonicalCalendar({
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
             <span
-              className={`px-2 font-medium min-w-0 grow text-center ${
+              className={`px-1 font-semibold min-w-0 grow text-center ${
                 isLight ? 'text-ink' : 'text-ink'
               }`}
             >
@@ -376,7 +372,7 @@ export default function CanonicalCalendar({
       </div>
 
       {/* Legend */}
-      <div className={`flex flex-wrap items-center gap-3 text-[10px] ${isLight ? 'text-muted' : 'text-muted'}`}>
+      <div className={`flex flex-wrap items-center gap-3 text-xs ${isLight ? 'text-muted' : 'text-muted'}`}>
         <span className="inline-flex items-center gap-1">
           <span
             className={
@@ -419,9 +415,15 @@ export default function CanonicalCalendar({
         </span>
       </div>
 
+      <div className="min-h-14 rounded-xl bg-white px-3 py-2 text-sm text-ink content-center" aria-live="polite">
+        {inspected && cells.includes(inspected) ? (() => {
+          const day = getCanonicalDayInfo(inspected, { baseNightlyRate, rateCard, unitId: effectiveUnitId, bookedMap, lockedNights, unitInventoryCount });
+          return <><time dateTime={inspected}>{inspected.split('-').reverse().join('.')}</time> · <strong>{day.status==='booked'?t('Забронировано','Booked'):day.status==='blocked'?t('Закрыто','Blocked'):(day.priceThb&&displayCurrency==='THB'?formatThb(day.priceThb):formatPrice(day.priceUsd,displayCurrency))+t(' за ночь',' per night')}</strong>{day.status==="available"&&day.label&&mode==="host"&&" · "+day.label}</>;
+        })() : t('Выберите дату, чтобы увидеть тариф','Select a date to see the rate')}
+      </div>
       {/* Weekday Header */}
       <div
-        className={`grid grid-cols-7 gap-1 text-center text-[10px] font-mono uppercase tracking-wider ${
+        className={`grid grid-cols-7 gap-1 text-center text-xs font-semibold ${
           isLight ? 'text-muted' : 'text-muted'
         }`}
       >
@@ -432,12 +434,6 @@ export default function CanonicalCalendar({
         ))}
       </div>
 
-      <div className="min-h-10 rounded-xl bg-white px-3 py-2 text-sm text-ink" aria-live="polite">
-        {inspected && cells.includes(inspected) ? (() => {
-          const day = getCanonicalDayInfo(inspected, { baseNightlyRate, rateCard, unitId: effectiveUnitId, bookedMap, lockedNights, unitInventoryCount });
-          return <><time dateTime={inspected}>{inspected.split('-').reverse().join('.')}</time> · <strong>{day.status==='booked'?t('Забронировано','Booked'):day.status==='blocked'?t('Закрыто','Blocked'):(day.priceThb&&(currency==='THB'||mode==='host')?formatThb(day.priceThb):formatPrice(day.priceUsd))+t(' за ночь',' per night')}</strong>{day.status==="available"&&day.label&&mode==="host"&&" · "+day.label}</>;
-        })() : t('Выберите дату, чтобы увидеть тариф','Select a date to see the rate')}
-      </div>
       {/* Day grid. The booking lane belongs to the week, not to a single day. */}
       <div className="grid gap-1">
         {Array.from({length:cells.length/7},(_,index)=>{
@@ -502,6 +498,7 @@ export default function CanonicalCalendar({
             <button
               key={iso}
               type="button"
+              aria-current={iso === todayIso ? "date" : undefined}
               aria-pressed={isRangeEdge || isSelectedRange}
               onFocus={() => inspect(iso)}
               onMouseEnter={() => inspect(iso)}
@@ -514,17 +511,17 @@ export default function CanonicalCalendar({
                     ? info.label || 'Blocked by host'
                     : `${displayCurrency==="THB"&&info.priceThb?formatThb(info.priceThb):formatPrice(info.priceUsd,displayCurrency)} / night (${info.source})`
               }
-              className={`min-w-0 h-14 rounded-xl border px-0.5 py-2 flex flex-col items-center justify-between transition-all ${cellStyle} ${
+              className={`min-w-0 min-h-16 rounded-xl border px-0.5 py-2 flex flex-col items-center justify-between ${cellStyle} ${
                 isPast && mode === 'guest'
-                  ? 'opacity-35 cursor-not-allowed'
+                  ? 'opacity-60 cursor-not-allowed'
                   : isDisabledGuest
                     ? 'opacity-70 cursor-not-allowed'
                     : 'cursor-pointer'
               }`}
             >
-              <span className="text-sm leading-none font-semibold tabular-nums">{dayNum}</span>
+              <span className="text-base leading-none font-semibold tabular-nums">{dayNum}</span>
               <span
-                className={`text-[10px] leading-tight tabular-nums max-w-full break-all ${
+                className={`calendar-rate leading-tight tabular-nums max-w-full break-all ${
                   isRangeEdge
                     ? isLight
                       ? 'text-white/95'
@@ -584,10 +581,10 @@ export default function CanonicalCalendar({
           }
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className={`font-semibold font-mono ${isLight ? 'text-brand' : 'text-brand'}`}>
-              {t('Выбрано:', 'Selected:')} {rangeStart}
+            <span className={`font-semibold tabular-nums ${isLight ? 'text-brand' : 'text-brand'}`}>
+              {t('Выбрано:', 'Selected:')} {lang==='ru'?rangeStart.split('-').reverse().join('.'):rangeStart}
               {rangeEnd && rangeEnd !== rangeStart
-                ? ` → ${rangeEnd} (${diffDaysIso(rangeStart, rangeEnd) + 1} ${t('дн.', 'days')})`
+                ? ` → ${lang==='ru'?rangeEnd.split('-').reverse().join('.'):rangeEnd} (${diffDaysIso(rangeStart, rangeEnd) + 1} ${t('дн.', 'days')})`
                 : ''}
             </span>
             <button
@@ -596,7 +593,7 @@ export default function CanonicalCalendar({
                 setRangeStart(null);
                 setRangeEnd(null);
               }}
-              className={`text-[11px] cursor-pointer ${
+              className={`text-xs cursor-pointer ${
                 isLight ? 'text-muted hover:text-ink' : 'text-muted hover:text-ink'
               }`}
             >
@@ -680,7 +677,7 @@ export default function CanonicalCalendar({
       {/* HOST ACTIVE OVERRIDES LIST */}
       {mode === 'host' && overridesList.length > 0 && onChangeOverrides && (
         <div className={`pt-2 border-t space-y-1.5 ${isLight ? 'border-line' : 'border-ink/[0.06]'}`}>
-          <span className={`text-[11px] font-medium block ${isLight ? 'text-muted' : 'text-muted'}`}>
+          <span className={`text-xs font-medium block ${isLight ? 'text-muted' : 'text-muted'}`}>
             {t('Активные правила и блокировки календаря', 'Active Calendar Rules & Blocks')} ({overridesList.length})
           </span>
           <div className="max-h-32 overflow-y-auto space-y-1">
@@ -689,12 +686,12 @@ export default function CanonicalCalendar({
                 key={ov.id}
                 className={
                   isLight
-                    ? 'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-line text-[11px]'
-                    : 'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-ink/[0.06] text-[11px]'
+                    ? 'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-line text-xs'
+                    : 'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-ink/[0.06] text-xs'
                 }
               >
                 <div className="flex flex-wrap items-center gap-2 min-w-0">
-                  <span className={`font-mono ${isLight ? 'text-ink' : 'text-ink'}`}>
+                  <span className={`tabular-nums ${isLight ? 'text-ink' : 'text-ink'}`}>
                     {ov.startDate} → {ov.endDate} {ov.annual&&t('ежегодно','yearly')}
                   </span>
                   {ov.blocked ? (
@@ -702,7 +699,7 @@ export default function CanonicalCalendar({
                       {t('Закрыто', 'Blocked')}
                     </span>
                   ) : (
-                    <span className={`font-mono font-semibold ${isLight ? 'text-ochre' : 'text-brand'}`}>
+                    <span className={`tabular-nums font-semibold ${isLight ? 'text-ochre' : 'text-brand'}`}>
                       {ov.nightlyThb!=null?ov.nightlyThb+' ฿':ov.adjustmentPct!=null?ov.adjustmentPct+'%':formatPrice(ov.nightlyRate??0)}
                       {ov.weeklyPct!=null&&' · 7+ −'+ov.weeklyPct+'%'}
                       {ov.monthlyPct!=null&&' · 28+ −'+ov.monthlyPct+'%'}
@@ -714,7 +711,7 @@ export default function CanonicalCalendar({
                     </span>
                   )}
                   {ov.unitId && (
-                    <span className={`text-[10px] font-mono ${isLight ? 'text-brand' : 'text-[#1D5FA8]'}`}>
+                    <span className={`text-xs tabular-nums ${isLight ? 'text-brand' : 'text-[#1D5FA8]'}`}>
                       [{unitOptions?.find((u) => u.id === ov.unitId)?.label || ov.unitId}]
                     </span>
                   )}

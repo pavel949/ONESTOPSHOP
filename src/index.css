@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./fonts/index.css";
 
 @theme {
   --color-ink: #172321;
@@ -12,8 +13,8 @@
   --color-line: #E2E8E5;
   --color-teal-50: #EAF5F2;
   --color-teal-900: #075E59;
-  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-display: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Golos Text Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Golos Text Variable", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Cormorant Garamond", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
@@ -318,4 +319,20 @@
     font-size: 16px;
   }
   [data-desk] :is(button,summary) { min-height: 44px }
+}
+
+/* Calendar width depends on the reservation panel, even on wide screens. */
+.stay-calendar {
+  container-type: inline-size;
+  padding: clamp(8px, 2vw, 16px);
+}
+.stay-calendar select { min-height: 44px; font-size: 1rem; }
+.stay-calendar .calendar-rate { font-size: clamp(11px, 3.6cqi, 14px); }
+.stay-calendar [aria-current="date"] { box-shadow: inset 0 0 0 2px var(--color-brand); }
+.stay-calendar [aria-current="date"][aria-pressed="true"] { box-shadow: inset 0 0 0 2px white; }
+.stay-calendar [aria-live="polite"] { overflow-wrap: anywhere; margin-bottom: 4px; }
+.stay-calendar [aria-live="polite"] + div { margin-bottom: 4px; }
+@container (max-width: 310px) {
+  .stay-calendar .grid-cols-7 { column-gap: 2px; }
+  .stay-calendar .grid-cols-7 > button { border-radius: 8px; }
 }

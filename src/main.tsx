@@ -11,7 +11,7 @@ import './index.css';
 // Fonts are optional. An unavailable font service must not block the first paint.
 const fonts = document.createElement('link');
 fonts.rel = 'stylesheet';
-fonts.href = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&display=swap';
+fonts.href = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=JetBrains+Mono:wght@400;500;600&display=swap';
 document.head.append(fonts);
 
 const root = document.getElementById('root')!;
