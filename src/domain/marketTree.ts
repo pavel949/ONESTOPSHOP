@@ -97,3 +97,9 @@ export function tourRoot(vertical:string,sub:string,configured:Branch){
   };
   return tourRoots.find(r=>r.id===(split[vertical+'/'+sub]||vertical))??configured;
 }
+
+export function districtFilter(rows: {area?:string}[], selected:string[]){
+  const options=[...new Set(rows.map(row=>row.area?.trim()||'').filter(Boolean))].sort()
+  const active=selected.filter(area=>options.includes(area))
+  return {options,active,matches:(row:{area?:string})=>!active.length||active.includes(row.area?.trim()||'')}
+}

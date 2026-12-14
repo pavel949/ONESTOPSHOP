@@ -432,7 +432,7 @@ export default function ExperiencesAndCatalog({
     if (sortBy === 'capacity_desc') return [...list].sort((a, b) => b.capacity - a.capacity);
     return list;
   }, [
-    nicheOfferings, dateFilter, busyOnDate,
+    browse, nicheOfferings, dateFilter, busyOnDate,
     selectedVerticalId,
     selectedSubcategory,
     inHouseOnly,
@@ -488,7 +488,7 @@ export default function ExperiencesAndCatalog({
   ].filter(Boolean).length;
   const tripCards=findTrips({destination:destinationId,niche:selectedVerticalId,query:searchQuery,sub:selectedSubcategory,
     trail:browse.trail,duration:durationFilter,pricing:pricingScopeFilter,limit:browse.maxTHB,order:sortBy,transfer:transferOnly,
-    blocked:!!dateFilter || minGuests>0 || capacityFilter!=='all' || inHouseOnly || browse.only || !!browse.near});
+    blocked:!!dateFilter || minGuests>0 || capacityFilter!=='all' || inHouseOnly || browse.only || !!browse.near}).filter(r=>browse.accepts(r.root,r.sub));
   const results=useMarketResults(JSON.stringify(['experiences',destinationId,selectedVerticalId,profile?.userId]),{
     browse:browse.criteria,searchQuery,selectedSubcategory,includeFleet,dateFilter,minGuests,
     capacityFilter,pricingScopeFilter,durationFilter,transferOnly,inHouseOnly,sortBy,
@@ -901,7 +901,8 @@ export default function ExperiencesAndCatalog({
         </div>
       </div>
 
-      </MobileFilters>
+        {browse.facets(paths)}
+        </MobileFilters>
       {browse.options}
       {restaurantNiche ? (nicheOfferings.length>0 && <div role="group" aria-label={t('Кухня','Cuisine')} className="flex flex-wrap gap-2">
         {['All',...new Set(nicheOfferings.map(o=>o.subcategory))].map(sub=><button key={sub} type="button"

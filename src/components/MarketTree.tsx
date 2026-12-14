@@ -1,14 +1,15 @@
+import {Facet} from './Facet';
 import {usePage} from './Storefront'
 import {publishedPrice} from '../domain/catalogPresentation';
 import './storefront.css';
 import {AccountShelf} from './AccountShelf';
-import {useContext} from 'react';
+import {Fragment,useContext} from 'react';
 import {photoFor} from '../data/photos';
 import {CategoryArt} from './CategoryArt';
 import {useShelf} from './Shelf';
 import {useEffect,useState} from 'react';
 import {Heart,MapPin} from 'lucide-react';
-import {primaryServices,type Branch} from '../domain/marketTree';
+import {districtFilter,primaryServices,type Branch} from '../domain/marketTree';
 import type {ServiceProvider,CatalogOffering,CharterListing,ReviewRecord} from '../types';
 import {inventoryResourceId,watchResourcesLockedOn} from '../services/inventory';
 import {useCurrency} from '../currency';
@@ -18,12 +19,28 @@ const keyOf=(r:Listing)=>('name' in r?'provider': 'verticalId' in r?'offer':'fle
 const price=(r:Listing)=>'pricePerDay' in r?r.pricePerDay:r.priceAmount;
 export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:string)=>void,today:string,service=false){
   const {t}=useLanguage();
-  const [trail,choose]=useState<string[]>([]);
+  const [trail,setTrail]=useState<string[]>([]);
   const {currency,ratesPerUsd}=useCurrency();
   const rate=ratesPerUsd[currency]||1;
   useEffect(()=>setLimit(''),[currency]);
   const [limit,setLimit]=useState('');
-  const [near,setNear]=useState('');
+  const [districts,setDistricts]=useState<string[]>([]);
+  const [categories,setCategories]=useState<string[]>([]);
+  const [types,setTypes]=useState<string[]>([]);
+  const {options:areas,active,matches:inDistrict}=districtFilter(rows,districts);
+  const near=active.join(', ');
+  useEffect(()=>{if(active.length!==districts.length)setDistricts(active)},[near,districts]);
+  function choose(path:string[]){setTrail(path);setCategories([]);setTypes([])}
+  function accepts(root:string,type:string){
+    return (!categories.length||categories.includes(root))&&(!types.length||types.includes(type))
+  }
+  function facets(paths:(readonly Branch[])[]){
+    const options=(i:number):[string,string][]=>paths.map(p=>[p[i].id,t(p[i].ru,p[i].en)]);
+    return <div className="flex flex-wrap items-start gap-2">
+      <Facet title={t('Категории','Categories')} items={options(0)} values={categories} change={v=>{setTrail([]);setCategories(v)}}/>
+      <Facet title={t('Тип','Type')} items={options(1)} values={types} change={v=>{setTrail([]);setTypes(v)}}/>
+    </div>
+  }
   const [panel,show]=useState('');
   const [only,filter]=useState(false);
   const shelf=useContext(AccountShelf);
@@ -37,36 +54,31 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
     if(service && date)return watchResourcesLockedOn(date,busy=>receive({date,busy}));
   },[service,date]);
   useEffect(()=>{
-    filter(false);choose([]);setNear('');setLimit('');show('');
+    filter(false);choose([]);setDistricts([]);setLimit('');show('');
   },[scope]);
 
-  const areas=[...new Set(rows.map(r=>r.area?.trim()).filter(Boolean))].sort();
-  useEffect(()=>{if(near&&!areas.includes(near))setNear('')},[areas,near]);
+
+  const areaPicker=<Facet title={t('Район','Area')} items={areas.map(a=>[a!,a!])} values={districts} change={setDistricts}/>;
   function matches(row:Listing,path:Path){
-    return under(path,trail) && (!only||ids.includes(keyOf(row))) && (!near||near===row.area?.trim()) &&
+    return accepts(path[0].id,path[1].id) && under(path,trail) && (!only||ids.includes(keyOf(row))) && inDistrict(row) &&
       (!limit||(publishedPrice(price(row))&&price(row)*rate<=Number(limit)+1e-8)) && (!service||!date||(locks?.date===date && !!locks.busy && !locks.busy.has(inventoryResourceId(row.id))));
   }
-  function reset(){choose([]);setNear('');setLimit('');filter(false);show('');setDate('')}
-  const count=[near,limit,only,trail.length,service&&date].filter(Boolean).length;
+  function reset(){choose([]);setDistricts([]);setLimit('');filter(false);show('');setDate('')}
+  const count=[categories.length,types.length,near,limit,only,trail.length,service&&date].filter(Boolean).length;
   const quick=<>{[['today',t('Сегодня','Today')],['near',t('Район','Area')],['price',t('Цена до','Max price')]].filter(([id])=>quickIds.includes(id)|| (id==='today'?date===today:id==='near'?near:limit)||panel===id).map(([id,title])=>{
+    if(id==='near'&&areas.length)return <Fragment key={id}>{areaPicker}</Fragment>;
     const active=id==='today'?date===today:panel===id||Boolean(id==='near'?near:limit);
     return <button key={id} type="button" aria-pressed={id==='today'?active:undefined} aria-expanded={id==='today'?undefined:panel===id} data-active={active} className={'min-h-11 rounded-xl border border-stone-200 px-2 text-xs font-medium '+(active?'bg-teal-900 text-white':'bg-white')}
       onClick={()=>id==='today'?setDate(active?'':today):show(panel===id?'':id)}>{title}</button>
   })}</>;
   const options=<div className="text-sm space-y-2">
-    {panel==='near' && <label className="block">{t('Выберите район','Choose an area')}
-      <select value={near} onChange={e=>setNear(e.target.value)} className="block w-full p-2 border rounded-lg">
-        <option value="">{t('Все районы','All areas')}</option>
-        {areas.map(a=><option key={a}>{a}</option>)}
-      </select>
-      {!areas.length&&t('В предложениях пока не указаны районы','No areas listed yet')}
-    </label>}
+    {panel==='near' && !areas.length && t('В предложениях пока не указаны районы','No areas listed yet')}
     {panel==='price' && <label className="block">{t('Максимальная цена за единицу, ','Maximum unit price, ')+currency}
       <input type="number" min="0" step="any" className="block w-full border rounded-lg p-2" value={limit} onChange={e=>setLimit(e.target.valueAsNumber<0?'':e.target.value)}/>
     </label>}
     <div className="flex flex-wrap gap-2 empty:hidden">
       {[
-        {label:near,clear:()=>setNear('')},
+        {label:near,clear:()=>setDistricts([])},
         {label:limit&&t('До ','Up to ')+limit+' '+currency,clear:()=>setLimit('')},
         {label:only&&t('Только избранное','Saved only'),clear:()=>filter(false)},
         {label:date&&date.split('-').reverse().join('.'),clear:()=>setDate('')},
@@ -87,12 +99,12 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
     return <button type="button" className="min-h-11 min-w-11 inline-grid place-items-center text-teal-900 self-end" aria-pressed={active}
       aria-label={(active?t('Убрать из избранного','Remove from saved'):t('В избранное','Save'))+' · '+('name' in row?row.name:row.title)} onClick={()=>toggle(key)}><Heart size={19} fill={active?'currentColor':'none'}/></button>
   }
-  const criteria={trail,near,only,limit,currency};
+  const criteria={trail,districts,categories,types,only,limit,currency};
   function restore(value:typeof criteria){
-    choose(value.trail);setNear(value.near);filter(value.only);
+    setTrail(value.trail);setDistricts(value.districts??[]);setCategories(value.categories??[]);setTypes(value.types??[]);filter(value.only);
     setLimit(currency===value.currency?value.limit:'');
   }
-  return {criteria,restore,maxTHB:limit?Number(limit)*ratesPerUsd.THB/rate:undefined,toggle,near,setNear,matches,trail,choose,count,quick,options,header,heart,reset,ids,only};
+  return {criteria,restore,maxTHB:limit?Number(limit)*ratesPerUsd.THB/rate:undefined,toggle,near,facets,accepts,matches,trail,choose,count,quick,options,header,heart,reset,ids,only};
 }
 
 export function Picks({rows,reviews,ids,service=false}:{rows:Listing[];reviews:ReviewRecord[];ids:string[];service?:boolean}){

@@ -2,7 +2,7 @@ import {hasPool,shortStayMatch} from '../src/domain/shortStaySearch';
 import { matchesSituation } from '../src/domain/arrivalSituations';
 import { LIFE_SITUATION_CATEGORIES } from '../src/components/LifeSituationsHub';
 import {activeFleet,groupMinimum,matchesVesselType,matchesStorefront,sortPrices,catalogServicePath} from '../src/domain/storefrontSearch';
-import {serviceNode,servicePath,carPath,privateYacht,yachtPath,pathText} from '../src/domain/marketTree';
+import {districtFilter,serviceNode,servicePath,carPath,privateYacht,yachtPath,pathText} from '../src/domain/marketTree';
 import { getBestPromoForTarget, SERVICE_GROUPS_META } from '../src/utils/platformRegistries';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -42,10 +42,12 @@ function catalog(component: string, names: string[], defaults: Inputs, extra = '
     {compilerOptions:{target: ts.ScriptTarget.ES2022}}).outputText;
   return (criteria: Inputs, target = names[names.length-1]) => {
     assert.ok(names.includes(target));
+    const input={...defaults,...criteria};
+    const districts=districtFilter([...(input.scopedProviders||[]) as any[],...(input.scopedOfferings||[]) as any[],...(input.carCharters||[]) as any[]],Array.isArray(input.areaFilter)?input.areaFilter:[String(input.areaFilter)]);
     const result = runInNewContext(code + '\n' + target, {
       activeFleet,groupMinimum,matchesVesselType,matchesStorefront,sortPrices,catalogServicePath,verticalById:new Map(),shelf:{text:()=>""},fleetPath:yachtPath,sortBy:"featured",
       SERVICE_GROUPS_META,serviceNode,servicePath,carPath,privateYacht,yachtPath,pathText,
-      browse:{matches:()=>true,count:0},tourPath:(o:any)=>[ {ru:o.subcategory,en:o.subcategory} ], promotions: [], destinationId:'phuket', useMemo: (compute: () => unknown) => compute(), matchesBilingualQuery,
+      topics:[],areas:[],classes:[],browse:{matches:districts.matches,count:0},tourPath:(o:any)=>[ {ru:o.subcategory,en:o.subcategory} ], promotions: [], destinationId:'phuket', useMemo: (compute: () => unknown) => compute(), matchesBilingualQuery,
       isForSale, matchesSaleSearch, getPropertyDisplayCode, adviseRank, getEffectiveSalePrice: publishedSalePrice, getBestPromoForTarget, ...defaults, ...criteria,
     }, { timeout: 1000, contextCodeGeneration: {strings:false, wasm:false} });
     if (typeof result === 'boolean') return [String(result)];
@@ -140,7 +142,7 @@ cases('experiences', tours, [
 ]);
 
 const services = catalog('ServicesMarketplace',
-  ['matchesOfferingFilter','matchesProviderFilter','q','offeringPath','localCars','nicheProviders','nicheOffers','nicheCars','areaOptions','effectiveAreaFilter','scopedCars','filteredProviders','filteredOfferings'], {
+  ['matchesOfferingFilter','matchesProviderFilter','q','offeringPath','localCars','nicheProviders','nicheOffers','nicheCars','effectiveAreaFilter','scopedCars','filteredProviders','filteredOfferings'], {
     scopedOfferings:[{...base,id:'care',subcategory:'Cleaning',verticalId:'property_care',pricingUnit:'monthly',titleRu:'Уборка'},
       {...base,id:'visa',area:'Rawai',subcategory:'Visa',managedByInHouseTeam:true,pricingUnit:'per_visit'}],
     scopedProviders:[{id:'move',area:' Chalong ',priceRate:'$40 per move'},{id:'month',priceRate:'$90 / mo'},{id:'ru',priceRate:'$120 / мес'}],
@@ -154,6 +156,8 @@ cases('services', services, [
   ['home category + partner + area + RU',{selectedCategory:'group:home_care',teamFilter:'partner',areaFilter:'Kata',searchQuery:'уборка'},['care']],
   ['visa + in-house + one off',{selectedCategory:'visa',teamFilter:'inhouse',billingFilter:'one_off'},['visa']],
   ['area + recurring mismatch',{areaFilter:'Rawai',billingFilter:'monthly'},[]],
+  ['multiple districts',{areaFilter:['Kata','Rawai']},['care','visa']],
+  ['multiple districts + team',{areaFilter:['Kata','Rawai'],teamFilter:'partner'},['care']],
   ['unknown area resets',{areaFilter:'missing'},['care','visa']],
   ['5 seats maximum',{carCapacityFilter:'up_to_5'},['sedan'],'scopedCars'],
   ['6 seats minimum + location',{carCapacityFilter:'mpv_6_plus',areaFilter:'Kata'},['van'],'scopedCars'],

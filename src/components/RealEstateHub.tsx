@@ -1,3 +1,4 @@
+import {Facet} from './Facet';
 import {usePage} from './Storefront'
 import {CatalogState} from '../domain/catalogState';
 import {validPoint,mapRoute,publishedPrice,stayDisplayPrice} from '../domain/catalogPresentation';
@@ -422,6 +423,9 @@ export default function RealEstateHub({
 
   // Airbnb top search & filters
   const [marketMode, setMarketMode] = useState<'all' | 'rent_short' | 'rent_long' | 'buy'>('all');
+  const [areas,setAreas]=useState<string[]>([]);
+  const [classes,setClasses]=useState<string[]>([]);
+  useEffect(()=>{setAreas([]);setClasses([])},[destinationId]);
   const [searchArea, setSearchArea] = useState('');
   const [checkInDate, setCheckInDate] = useState(defaultCheckIn);
   const [checkOutDate, setCheckOutDate] = useState(defaultCheckOut);
@@ -489,7 +493,7 @@ export default function RealEstateHub({
 
   useEffect(() => {
     if (!externalSearch) return;
-    setSearchArea(externalSearch.query);
+    setAreas([]);setClasses([]);setSearchArea(externalSearch.query);
     setBudgetInput('');setOwnershipFilter('all');
     setCheckInDate(externalSearch.checkInDate);
     setCheckOutDate(externalSearch.checkOutDate);
@@ -555,7 +559,7 @@ export default function RealEstateHub({
     unifiedItems.forEach((item) => {
       if (item.area) counts.set(item.area, (counts.get(item.area) || 0) + 1);
     });
-    return Array.from(counts.keys()).slice(0, 5);
+    return Array.from(counts.keys());
   }, [unifiedItems]);
 
 
@@ -571,6 +575,8 @@ export default function RealEstateHub({
   },[marketMode,unifiedItems,checkInDate,checkOutDate,guestsCount,minBedrooms,poolOnly,bookings]);
   const filteredItems = useMemo(() => {
     const list = unifiedItems.filter((item) => {
+      if(areas.length&&!areas.includes(item.area))return false;
+      if(classes.length&&!classes.includes(item.propertyClass))return false;
       if (searchArea.trim()) {
         const hay = `${item.propertyCode} ${item.id} ${item.title} ${item.area} ${item.developerOrBrand || ''} ${item.address || ''} ${item.propertyClass} ${item.ownershipType} ${item.description} ${item.amenities.join(' ')}`;
         if (!matchesBilingualQuery(hay, searchArea)) return false;
@@ -665,7 +671,7 @@ export default function RealEstateHub({
     unifiedItems,
     stayMatches,
     poolOnly,
-    searchArea,
+    searchArea,areas,classes,
     marketMode,
     categoryTab,
     guestsCount,
@@ -1132,7 +1138,7 @@ export default function RealEstateHub({
     setMarketMode('all');
     onModeChange?.('all');
     setCategoryTab('all');
-    setSearchArea('');
+    setAreas([]);setClasses([]);setSearchArea('');
     setCheckInDate(defaultCheckIn);
     setCheckOutDate(defaultCheckOut);
     setGuestsCount(2);
@@ -1144,7 +1150,7 @@ export default function RealEstateHub({
   };
 
   const hasActiveFilters = poolOnly || checkInDate!==defaultCheckIn || checkOutDate!==defaultCheckOut ||
-    Boolean(searchArea.trim()) ||
+    areas.length>0 || classes.length>0 || Boolean(searchArea.trim()) ||
     marketMode !== 'all' ||
     categoryTab !== 'all' ||
     guestsCount !== 2 ||
@@ -1154,7 +1160,7 @@ export default function RealEstateHub({
     ownershipFilter !== 'all' ||
     instantBookOnly;
 
-  const activeFiltersCount = Number(categoryTab!=='all') + Number(poolOnly) +
+  const activeFiltersCount = Number(areas.length>0)+Number(classes.length>0)+Number(categoryTab!=='all') + Number(poolOnly) +
     (minBedrooms > 0 ? 1 : 0) +
     (maxMonthlyBudget > 0 ? 1 : 0) +
     (ownershipFilter !== 'all' ? 1 : 0) +
@@ -1335,7 +1341,7 @@ export default function RealEstateHub({
               onClick={() => {
                 if(cat.id==='buy_new' && onOpenInvestments){onOpenInvestments();return}
                 if(cat.id==='buy_resale'){setMarketMode('buy');onModeChange?.('buy');setInstantBookOnly(false);setBudgetInput('')}
-                setCategoryTab(active?'all':cat.id)
+                setClasses([]);setCategoryTab(active?'all':cat.id)
               }}
               className={`min-h-11 px-2 flex items-center gap-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
                 active
@@ -1457,30 +1463,10 @@ export default function RealEstateHub({
         </div>
 
         <div id="stay-more-filters" className="contents">
-        {/* Neighborhood quick-chips */}
-        {showFiltersPanel && neighborhoodSuggestions.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
-            <span className="mr-1">{t('Популярные районы', 'Popular districts:')}</span>
-            {neighborhoodSuggestions.map((areaName) => {
-              const isSelected = searchArea.toLowerCase() === areaName.toLowerCase();
-              return (
-                <button
-                  key={areaName}
-                  type="button"
-                  onClick={() => setSearchArea(isSelected ? '' : areaName)}
-                  className={`px-2.5 py-1 rounded-full border transition-colors cursor-pointer ${
-                    isSelected
-                      ? 'border-[#075E59] bg-[#075E59]/10 text-[#075E59] font-semibold'
-                      : 'border-ink/[0.1] bg-[#F7F8F6] hover:border-ink/25 text-ink'
-                  }`}
-                >
-                  {areaName}
-                </button>
-              );
-            })}
-          </div>
-        )}
-
+        {(showFiltersPanel||areas.length>0||classes.length>0)&&<div className="flex flex-wrap items-start gap-2">
+          <Facet title={t('Район','Area')} items={neighborhoodSuggestions.map(a=>[a,a])} values={areas} change={setAreas}/>
+          <Facet title={t('Тип жилья','Property type')} items={unifiedItems.map(({propertyClass:c})=>[c,t(getClassLabel(c,'ru',taxonomies),getClassLabel(c,'en',taxonomies))])} values={classes} change={v=>{setCategoryTab('all');setClasses(v)}}/>
+        </div>}
         {/* Expandable Filters Drawer */}
         <AnimatePresence>
           {showFiltersPanel && (

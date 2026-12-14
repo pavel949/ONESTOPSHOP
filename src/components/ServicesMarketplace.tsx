@@ -464,21 +464,11 @@ export default function ServicesMarketplace({
     trail:browse.trail,query:q,billing:billingFilter,team:teamFilter,car:carCapacityFilter,
     maxTHB:browse.maxTHB,date:quickDate,area:browse.near,order:sortBy,only:browse.only,ids:browse.ids,
     captions:path=>shelf.text('services',path),
-  });
+  }).filter(r=>browse.accepts(r.path[0].id,r.path[1].id));
   const paths=[...directory.map(s=>s.path),...nicheProviders.map(servicePath),...nicheOffers.map(offeringPath),...nicheCars.map(()=>carPath)];
-  const areaOptions = Array.from(
-    new Set([
-      ...nicheProviders.map(p => p.area?.trim() || '').filter(Boolean),
-      ...nicheOffers.map(o=>o.area?.trim()).filter(Boolean),
-      ...nicheCars.map(c=>c.area?.trim()).filter(Boolean),
-    ])
-  );
-  const effectiveAreaFilter = areaOptions.includes(areaFilter) ? areaFilter : 'All';
-
-
+  const effectiveAreaFilter=areaFilter;
   const filteredOfferings = sortPrices(scopedOfferings.filter((o) => {
     if(carCapacityFilter!=='all')return false;
-    if(effectiveAreaFilter!=='All' && o.area?.trim()!==effectiveAreaFilter)return false;
     if(!browse.matches(o,offeringPath(o)))return false;
     if (!matchesOfferingFilter(o)) return false;
     if (teamFilter === 'inhouse' && !o.managedByInHouseTeam) return false;
@@ -522,7 +512,6 @@ export default function ServicesMarketplace({
 
   const filteredProviders = sortPrices(scopedProviders.filter((prov) => {
     if(carCapacityFilter!=='all')return false;
-    if(effectiveAreaFilter!=='All' && prov.area?.trim()!==effectiveAreaFilter)return false;
     if(!browse.matches(prov,servicePath(prov)))return false;
     if (teamFilter === 'inhouse') return false;
 
@@ -543,7 +532,6 @@ export default function ServicesMarketplace({
 
 
   const scopedCars = sortPrices(localCars.filter((c) => {
-    if(effectiveAreaFilter!=='All' && c.area?.trim()!==effectiveAreaFilter)return false;
     if(!browse.matches(c,carPath))return false;
     if (c.destinationId !== destinationId || c.category !== 'car') return false;
     if (teamFilter === 'inhouse' || billingFilter === 'monthly') return false;
@@ -994,24 +982,6 @@ export default function ServicesMarketplace({
 
             <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1 border-t border-ink/[0.06]">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 text-muted font-medium">
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-brand" />
-                  <span>{t('Район:', 'District:')}</span>
-                </span>
-                <select
-                  aria-label={t('Район', 'District')}
-                  value={effectiveAreaFilter}
-                  onChange={(e) => browse.setNear(e.target.value==='All'?'':e.target.value)}
-                  className="px-2.5 py-1 bg-mist border border-line rounded-lg text-ink cursor-pointer"
-                >
-                  <option value="All">{t('Все районы', 'All areas')}</option>
-                  {areaOptions.map((a) => (
-                    <option key={a} value={a}>
-                      {a}
-                    </option>
-                  ))}
-                </select>
-
                 {effectiveAreaFilter !== 'All' && nicheProviders.some(p => !p.area?.trim()) && (
                   <span>{t('Услуги без указанного района скрыты.', 'Services without a district are hidden.')}</span>
                 )}
@@ -1041,7 +1011,8 @@ export default function ServicesMarketplace({
             </div>
           </div>
 
-          </MobileFilters>
+            {browse.facets(paths)}
+        </MobileFilters>
           {browse.options}
           <MarketTree compact={selectedCategory!=='All'} scope="services" paths={paths} roots={primaryServices.filter(r=>paths.some(p=>p[0].id===r.id))} trail={browse.trail} choose={trail=>{
             browse.choose(trail);setCarCapacityFilter('all');

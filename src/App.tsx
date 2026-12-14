@@ -1758,10 +1758,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
   const marketplaceStats = useMemo(() => {
     const {projects, sales, tours, services, providers, cars, yachts} = market;
+    const rentals=projects.filter(p=>p.dealModes.some(mode=>mode==="rent_short"||mode==="rent_long"));
     const min = (values: number[]) => values.reduce<number | undefined>(
       (best, n) => Number.isFinite(n) && n > 0 && (best === undefined || n < best) ? n : best, undefined);
     return {
-      stays: { count: projects.length, priced: projects.filter(p => (Number.isFinite(p.minPricePerNight) && p.minPricePerNight > 0) || (Number.isFinite(p.minPricePerMonth) && p.minPricePerMonth > 0)).length, fromUsd: min(projects.map(c => c.minPricePerNight)), unit: 'night' as const },
+      stays: { count: rentals.length, priced: rentals.filter(p => (Number.isFinite(p.minPricePerNight) && p.minPricePerNight > 0) || (Number.isFinite(p.minPricePerMonth) && p.minPricePerMonth > 0)).length, fromUsd: min(rentals.map(c => c.minPricePerNight)), unit: 'night' as const },
       experiences: { count: tours.length + yachts.length, fromUsd: min([...tours.map(o => o.priceAmount), ...yachts.map(c => c.pricePerDay)]), unit: 'item' as const },
       services: { count: services.length + providers.length + cars.length, fromUsd: min([...services.map(o => o.priceAmount), ...providers.map(p => p.priceAmount), ...cars.map(c => c.pricePerDay)]), unit: 'item' as const },
       situations: { count: LIFE_SITUATIONS_CATALOG.length },
@@ -2164,7 +2165,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-white text-[#172321] font-sans flex flex-col overflow-x-clip">
         {/* SINGLE UNIFIED STICKY HEADER (3-Zone Contract with Structured Submenus) */}
-        <header className="sticky top-0 z-40 bg-white border-b border-line">
+        <header className="site-header sticky top-0 z-40 bg-white border-b border-line">
           <div className="max-w-[1360px] mx-auto px-4 sm:px-8 h-14 sm:h-[72px] flex items-center justify-between gap-1 sm:gap-6">
             {/* Zone 1: Clean single-line brand wordmark */}
             <button
@@ -2183,6 +2184,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             {/* Zone 2: Clean single-line navigation links + structured dropdown submenus */}
             <nav
               ref={navMenuRef}
+              onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpenNavMenu(null)}}
               className="hidden lg:flex items-center gap-2 xl:gap-5"
               aria-label={t('Основная навигация', 'Primary navigation')}
             >
@@ -2204,6 +2206,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   >
                     <button
                       type="button"
+                      aria-current={isActive?'page':undefined}
+                      aria-expanded={menuKey?isMenuOpen:undefined}
+                      onKeyDown={e=>{if(menuKey&&e.key==='ArrowDown'){e.preventDefault();setOpenNavMenu(menuKey)}}}
                       onClick={()=>item.id==='situations'?openSituation('all'):openMarket(item.id)}
                       className={`relative py-6 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1 ${
                         isActive ? 'text-brand font-semibold' : 'text-muted hover:text-ink'
@@ -2232,7 +2237,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           animate={{ opacity: 1, y: 0, scale: 1 }}
                           exit={{ opacity: 0, y: 4, scale: 0.98 }}
                           transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-                          className={`absolute top-full -mt-1 bg-white border border-ink/[0.1] rounded-2xl shadow-[0_20px_48px_rgba(20,23,26,0.14)] p-2 z-50 text-xs ${
+                          className={`site-submenu absolute top-full -mt-1 bg-white border border-ink/[0.1] rounded-2xl shadow-[0_20px_48px_rgba(20,23,26,0.14)] p-2 z-50 text-xs ${
                             'left-0 w-72 max-h-[75vh] overflow-y-auto'
                           }`}
                         >
@@ -3574,7 +3579,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
         )}
 
         {/* COHESIVE 4-COLUMN EDITORIAL FOOTER */}
-        <footer className="border-t border-line bg-white mt-16 shrink-0">
+        <footer className="site-footer border-t border-line bg-mist mt-16 shrink-0">
           <div className="max-w-7xl mx-auto px-6 py-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 text-xs text-muted">
             {/* Col 1: Brand & Destination Proof */}
             <div className="lg:col-span-4 space-y-4">

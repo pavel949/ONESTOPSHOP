@@ -127,7 +127,7 @@ function extract(file, names) {
     const context = {
       projectForMarket, guideLinks: {}, ...selectors, ...storefront, ...treeNodes, cuisines,
       // No extra quick filters or local label overrides in this fixture.
-      browse: {matches:()=>true,count:0}, shelf:{text:()=>''},
+      areas:[],classes:[],browse: {matches:()=>true,count:0}, shelf:{text:()=>''},
       useMemo: (fn) => fn(),
       getPropertyDisplayCode,
       matchesBilingualQuery,
@@ -159,7 +159,6 @@ const service = extract('ServicesMarketplace', [
   'scopedOfferings','scopedProviders',
   'matchesOfferingFilter','matchesProviderFilter','nicheProviders','nicheOffers','nicheCars',
   'q',
-  'areaOptions',
   'effectiveAreaFilter',
   'filteredOfferings',
   'filteredProviders',
@@ -271,7 +270,8 @@ for (const [dest, [homes, experiences, services, prices]] of Object.entries(city
   test('OSS-18 ' + dest + ' catalog IDs, counts and positive USD minima', () => {
     const v = view(dest);
     for (const [i, k] of ['stays', 'investments', 'experiences', 'services'].entries()) {
-      const expected = [homes, homes, experiences, services][i].split(' ').filter(Boolean).sort();
+      const rentalIds = homes.split(' ').filter(id=>!['prop_phuket_newbuild_2','prop_bali_newbuild_1'].includes(id)).join(' ');
+      const expected = [rentalIds, homes, experiences, services][i].split(' ').filter(Boolean).sort();
       assert.deepEqual(ids(v[k]), expected, k);
       assert.equal(v.marketplaceStats[k].count, expected.length, k);
       assert.equal(v.marketplaceStats[k].fromUsd, prices[i], k);
