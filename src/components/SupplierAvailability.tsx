@@ -1,4 +1,4 @@
-import {isDemoDocument} from '../data/seedPaths';
+import {isDemoDocument} from '../data/demoIds';
 import { SlotManager } from './SlotManager';
 import { useEffect, useState } from 'react';
 import { collection, documentId, endAt, onSnapshot, orderBy, query, startAt } from 'firebase/firestore';

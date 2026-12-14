@@ -10,7 +10,7 @@ import { isDeliveryPoint, type DeliveryPoint } from '../domain/deliveryPoint';
 import {rentalProblem} from '../domain/rentalGuard';
 import {resolveCalendarUnits} from '../domain/calendarUnits';
 import { validateDestination } from '../domain/destinationPolicy';
-import { isDemoDocument } from '../data/seedPaths';
+import { isDemoDocument } from '../data/demoIds';
 import { commitCrmReply } from './crmThread';
 import { fingerprint, operation } from '../domain/intent';
 import { track } from '../utils/analytics';
@@ -89,19 +89,8 @@ import {
   normalizeCanonicalCurrencies,
   resolveCommission,
 } from '../utils/platformRegistries';
-import {
-  SEED_DESTINATIONS,
-  buildSeedStays,
-  buildSeedProviders,
-  buildSeedInvestments,
-  buildSeedCharters,
-  buildDefaultRelocationTasks,
-  buildSeedProperties,
-  buildSeedStructure,
-  buildSeedCatalogVerticals,
-  buildSeedCatalogOfferings,
-  buildSeedStaffRoster,
-} from '../data/seedCatalog';
+import { SEED_DESTINATIONS } from '../data/seedDestinations';
+import { buildDefaultRelocationTasks } from '../data/relocationTasks';
 import { authHeaders, loadLedgerMode, ledgerEnforced, payWithStripe, settleEscrowOnServer, settleWithLedger } from './ledgerClient';
 import { inventoryResourceId, nightsFor, releaseInventoryLocks, stageInventoryLocks } from './inventory';
 import {
@@ -139,6 +128,11 @@ export async function seedProductionCatalog(adminUid: string): Promise<void> {
     throw new Error('Demo catalog writes are disabled');
   }
   const path = 'appMeta/seedState';
+  // The ~110 kB demo catalog is loaded only for this development-only write, never for live traffic.
+  const {
+    buildSeedStays, buildSeedProviders, buildSeedInvestments, buildSeedCharters, buildSeedProperties,
+    buildSeedStructure, buildSeedCatalogVerticals, buildSeedCatalogOfferings, buildSeedStaffRoster,
+  } = await import('../data/seedCatalog');
   try {
     const batch = writeBatch(db);
 

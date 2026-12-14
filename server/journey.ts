@@ -6,7 +6,7 @@ import {
   ledgerDb,
   requireUser,
 } from './ledger';
-import { isDemoDocument } from '../src/data/seedPaths';
+import { isDemoDocument } from '../src/data/demoIds';
 import { touchPattern } from '../src/domain/attribution';
 import { createRateLimiter, clientIp } from './security';
 const sources = [

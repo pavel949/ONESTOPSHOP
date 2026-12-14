@@ -135,18 +135,8 @@ import {
   createVerifiedReview,
 } from './services/firestoreService';
 import { fetchDevelopers } from './services/projectChain';
-import {
-  SEED_DESTINATIONS,
-  buildSeedStays,
-  buildSeedProviders,
-  buildSeedInvestments,
-  buildSeedCharters,
-  buildDefaultRelocationTasks,
-  buildSeedProperties,
-  buildSeedCatalogVerticals,
-  buildSeedCatalogOfferings,
-  buildSeedStaffRoster,
-} from './data/seedCatalog';
+import { SEED_DESTINATIONS } from './data/seedDestinations';
+import { buildDefaultRelocationTasks } from './data/relocationTasks';
 import {
   buildDefaultPlatformRegistries,
   buildSeedPromotions,
@@ -210,11 +200,12 @@ import FirstScreenConcierge, {
 const RealEstateHub = lazy(() => import('./components/RealEstateHub'));
 import type { StudioUnitDraft } from './components/AdminPropertyStudioModal';
 const ExperiencesAndCatalog = lazy(() => import('./components/ExperiencesAndCatalog'));
-import EmergencySosModal from './components/EmergencySosModal';
+const EmergencySosModal = lazy(() => import('./components/EmergencySosModal'));
 const RelocationHub = lazy(() => import('./components/RelocationHub'));
 import type { ServicesFilterKey } from './components/ServicesMarketplace';
 const ServicesMarketplace = lazy(() => import('./components/ServicesMarketplace'));
-import LifeSituationsHub, { LIFE_SITUATION_CATEGORIES, LIFE_SITUATIONS_CATALOG } from './components/LifeSituationsHub';
+import { LIFE_SITUATION_CATEGORIES, LIFE_SITUATIONS_CATALOG } from './data/lifeSituations';
+const LifeSituationsHub = lazy(() => import('./components/LifeSituationsHub'));
 const InvestmentRealEstate = lazy(() => import('./components/InvestmentRealEstate'));
 const Consoles = lazy(() => import('./components/Consoles'));
 const CrmProfileHub = lazy(() => import('./components/CrmProfileHub'));
@@ -452,6 +443,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const [showQuiz, setShowQuiz] = useState(false);
 
   const [showSosModal, setShowSosModal] = useState(false);
+  const [sosEverOpened, setSosEverOpened] = useState(false);
+  useEffect(() => { if (showSosModal) setSosEverOpened(true); }, [showSosModal]);
   const [retryingCatalog, setRetryingCatalog] = useState(false);
   const [online,setOnline]=useState(()=>navigator.onLine);
   useEffect(()=>{
@@ -626,6 +619,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           effectiveDestinations.find((d) => d.id === destId) || effectiveDestinations[0];
         const activeDestName = activeDestObj?.name || 'Phuket';
 
+        // Demo rows are generated only for an explicit demo preview; live catalogs never load the seed module.
+        const seedLib = preview && !seeded ? await import('./data/seedCatalog') : null;
         function applyCatalog(
           homes: StayListing[], providers: ServiceProvider[], investments: InvestmentProperty[],
           fleet: CharterListing[], projects: PropertyComplex[], verticals: CatalogVertical[],
@@ -634,14 +629,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           // An empty live collection is a valid result, including after unpublishing.
           const demo = preview && !seeded;
           const fill = <T,>(rows: T[], sample: () => T[]) => demo && !rows.length ? sample() : rows;
-          setStays(hideMigrated(fill(homes, () => buildSeedStays('catalog_preview').map(withPreviewMedia)), projects, 'stay'));
-          setServiceProviders(fill(providers, () => buildSeedProviders('catalog_preview')));
-          setInvestmentProperties(hideMigrated(fill(investments, () => buildSeedInvestments('catalog_preview').map(withPreviewMedia)), projects, 'investment'));
-          setCharters(fill(fleet, () => buildSeedCharters('catalog_preview').map(withPreviewMedia)));
-          setPropertyComplexes(fill(projects, () => buildSeedProperties('catalog_preview').map(withPreviewMedia)));
-          setCatalogVerticals(fill(verticals, buildSeedCatalogVerticals));
-          setCatalogOfferings(fill(offerings, () => buildSeedCatalogOfferings('catalog_preview').map(withPreviewMedia)));
-          setStaffRoster(fill(staff, buildSeedStaffRoster));
+          setStays(hideMigrated(fill(homes, () => seedLib!.buildSeedStays('catalog_preview').map(withPreviewMedia)), projects, 'stay'));
+          setServiceProviders(fill(providers, () => seedLib!.buildSeedProviders('catalog_preview')));
+          setInvestmentProperties(hideMigrated(fill(investments, () => seedLib!.buildSeedInvestments('catalog_preview').map(withPreviewMedia)), projects, 'investment'));
+          setCharters(fill(fleet, () => seedLib!.buildSeedCharters('catalog_preview').map(withPreviewMedia)));
+          setPropertyComplexes(fill(projects, () => seedLib!.buildSeedProperties('catalog_preview').map(withPreviewMedia)));
+          setCatalogVerticals(fill(verticals, () => seedLib!.buildSeedCatalogVerticals()));
+          setCatalogOfferings(fill(offerings, () => seedLib!.buildSeedCatalogOfferings('catalog_preview').map(withPreviewMedia)));
+          setStaffRoster(fill(staff, () => seedLib!.buildSeedStaffRoster()));
           setPromotions(fill(promos, buildSeedPromotions));
           setFleetNeedsSync(preview && seeded && (!fleet.length || !projects.length || !verticals.length || !staff.length));
         }
@@ -758,17 +753,19 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
         }
         // Explicit development preview only.
         const registries = buildDefaultPlatformRegistries();
+        const seedDev = await import('./data/seedCatalog');
+        if (generation !== loadGeneration.current) return;
         setDestinations(SEED_DESTINATIONS);
         setRegistries(registries);
         syncCanonicalCurrencies(registries.currencies);
-        setStays(buildSeedStays('catalog_preview').map(withPreviewMedia));
-        setServiceProviders(buildSeedProviders('catalog_preview'));
-        setInvestmentProperties(buildSeedInvestments('catalog_preview').map(withPreviewMedia));
-        setCharters(buildSeedCharters('catalog_preview').map(withPreviewMedia));
-        setPropertyComplexes(buildSeedProperties('catalog_preview').map(withPreviewMedia));
-        setCatalogVerticals(buildSeedCatalogVerticals());
-        setCatalogOfferings(buildSeedCatalogOfferings('catalog_preview').map(withPreviewMedia));
-        setStaffRoster(buildSeedStaffRoster());
+        setStays(seedDev.buildSeedStays('catalog_preview').map(withPreviewMedia));
+        setServiceProviders(seedDev.buildSeedProviders('catalog_preview'));
+        setInvestmentProperties(seedDev.buildSeedInvestments('catalog_preview').map(withPreviewMedia));
+        setCharters(seedDev.buildSeedCharters('catalog_preview').map(withPreviewMedia));
+        setPropertyComplexes(seedDev.buildSeedProperties('catalog_preview').map(withPreviewMedia));
+        setCatalogVerticals(seedDev.buildSeedCatalogVerticals());
+        setCatalogOfferings(seedDev.buildSeedCatalogOfferings('catalog_preview').map(withPreviewMedia));
+        setStaffRoster(seedDev.buildSeedStaffRoster());
         setPromotions(buildSeedPromotions());
         setReviews([]);
       } finally {
@@ -2880,7 +2877,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             )}
           </AnimatePresence>
 
-          <EmergencySosModal
+          {sosEverOpened && <Suspense fallback={null}><EmergencySosModal
             isOpen={showSosModal}
             onClose={() => setShowSosModal(false)}
             destinationId={activeDestinationId}
@@ -2895,7 +2892,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             onRequireAuth={handleSignIn}
             onSubmitEmergency={handleCreateEmergency}
             onCancelRequest={handleCancelEmergency}
-          />
+          /></Suspense>}
 
           {liveUid && !queueReady && (
             <div role="status" className="p-3 text-center">
@@ -3176,6 +3173,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16 }}
                 >
+                  <Suspense fallback={<div role="status" className="bg-white rounded-xl p-4">{t('Загрузка…', 'Loading…')}</div>}>
                   <LifeSituationsHub destinationId={activeDestinationId}
                     destinationName={activeDestinationName}
                     initialQuery={situationQuery} initialCategory={situationCategoryFilter} onCategoryChange={setSituationCategoryFilter}
@@ -3205,6 +3203,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
                   />
+                  </Suspense>
                 </motion.div>
               )}
 

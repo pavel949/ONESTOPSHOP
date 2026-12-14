@@ -7,7 +7,7 @@ import {AddressPresets} from './BangGuide';
 import DeliveryPointPicker from './DeliveryPointPicker';
 import {DeliveryPointLink} from './DeliveryPointLink';
 import type {DeliveryPoint} from '../domain/deliveryPoint';
-import { isDemoDocument } from '../data/seedPaths';
+import { isDemoDocument } from '../data/demoIds';
 import React, { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../i18n';
 import { destinationDay } from '../domain/destinationClock';
