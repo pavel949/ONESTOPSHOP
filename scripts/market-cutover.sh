@@ -30,7 +30,7 @@ if ! jq -e 'any(.bindings[]?; .role=="roles/run.invoker" and (.members|index("al
   added=true
 fi
 for attempt in {1..10}; do
-  if node scripts/market-accept.mjs "$url" public; then
+  if node scripts/market-accept.mjs "$url" public && [[ $(live) == "$candidate" ]]; then
     trap - ERR
     echo "Verified $candidate · $url"
     exit 0

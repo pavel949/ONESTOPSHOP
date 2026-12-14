@@ -44,8 +44,8 @@ export function BoatDetail({boat,terms,admin}:{boat:CharterListing;terms?:YachtT
    e.preventDefault()
    if(busy)return
    const data=new FormData(e.currentTarget)
-   const value=parseTerms({routes:String(data.get('routes')).split('\n').map(x=>x.trim()).filter(Boolean),conditions:String(data.get('conditions')).trim(),crew:data.has('crew'),fuel:data.has('fuel')})
-   if(!value)return report(t('До 30 маршрутов, по 100 символов','Up to 30 routes, 100 characters each'))
+   const value=parseTerms({extras:String(data.get('extras')).split('\n').map(x=>x.trim()).filter(Boolean),routes:String(data.get('routes')).split('\n').map(x=>x.trim()).filter(Boolean),conditions:String(data.get('conditions')).trim(),crew:data.has('crew'),fuel:data.has('fuel')})
+   if(!value)return report(t('Проверьте маршруты, цены и список услуг','Check routes, rates and extras'))
    saving(true)
    try{
     await runTransaction(db,async tx=>{
@@ -58,6 +58,7 @@ export function BoatDetail({boat,terms,admin}:{boat:CharterListing;terms?:YachtT
    }catch{report(t('Обновите данные и проверьте доступ','Refresh and check permissions'))}finally{saving(false)}
  }}>
  <label>{t('По одному маршруту в строке. Для особого тарифа укажите Маршрут | THB за день','One route per line. For custom quotes use Route | THB per day')}<textarea className={field} name="routes" defaultValue={terms?.routes.map(x=>terms.rates?.[x]?x+' | '+terms.rates[x]:x).join('\n')}/></label>
+ <label>{t('Услуги по запросу. До 12 уникальных названий, каждое с новой строки, до 50 символов','Optional extras on request. Up to 12 unique names, one per line, 50 characters each')}<textarea className={field} name="extras" defaultValue={terms?.extras?.join('\n')}/></label>
  <label><input type="checkbox" name="crew" defaultChecked={terms?.crew}/> {t('Экипаж включён','Crew included')}</label>
  <label><input type="checkbox" name="fuel" defaultChecked={terms?.fuel}/> {t('Топливо включено','Fuel included')}</label>
  <label>{t('Доплаты, депозит и отмена','Extras, deposit and cancellation')}<textarea name="conditions" maxLength={600} className={field} defaultValue={terms?.conditions}/></label>

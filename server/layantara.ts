@@ -1,3 +1,4 @@
+import {nearestStay} from './resortAlternatives'
 import {parseCapacity,partyFit,allocationFit,allocationFor} from '../src/domain/resortCapacity'
 import {intake,ownerUid,drainInbox} from "./resortInbox";
 import {resortStep} from "./resortFlow";
@@ -171,7 +172,8 @@ export function registerLayantara(app: Express) {
       if (!user) {
         if(adults===undefined&&children===undefined)return res.json(result)
         if(!Number.isInteger(adults)||adults<1||!Number.isInteger(children)||children<0||adults+children>500)return res.sendStatus(400)
-        return res.json({...result,options:result.options.map(o=>({...o,fit:partyFit(policy,[o.code],from,until,adults,children)}))})
+        const alternative=input.nearby===true?nearestStay(inv,schedule,policy,from,until,adults,children,input.bedrooms,today(),result):null
+        return res.json({...result,alternative,options:result.options.map(o=>({...o,fit:partyFit(policy,[o.code],from,until,adults,children)}))})
       }
       if (
         !Array.isArray(selected) ||

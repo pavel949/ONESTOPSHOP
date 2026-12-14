@@ -1,22 +1,10 @@
 import {consumeArrival} from '../domain/arrivalTransfer'
 import {useEffect,useState} from 'react'
 import {useLanguage} from '../i18n'
-import {routes,type TransferEstimate} from '../domain/airportTransfer'
+import {routes,secondLeg,roundTripPrice,type TransferEstimate} from '../domain/airportTransfer'
 
-export function AirportTransfer({today,request}:{today:string;request:(title:string,date:string,message:string)=>void}){
- const {t}=useLanguage()
- const [zone,setZone]=useState(-1),[van,setVan]=useState(false),[people,count]=useState(1),[seats,chairs]=useState(0)
- const [date,day]=useState(''),[time,hour]=useState(''),[back,reverse]=useState(false),[domestic,terminal]=useState(false)
- const [bags,setBags]=useState(''),[round,setRound]=useState(false)
- const [returnDate,setReturnDate]=useState(''),[returnTime,setReturnTime]=useState('')
- const [address,place]=useState(''),[flight,code]=useState(''),[error,warn]=useState(false)
- useEffect(()=>{
-   const draft=consumeArrival()
-   if(draft){day(draft.arrival);count(draft.people);setVan(draft.people>3);place('Layantara Villa Resort')}
- },[])
- const key=zone>=0&&time?JSON.stringify({zone,van,people,seats,time,returning:back}):''
+function useLegEstimate(key:string,retry:number){
  const [result,save]=useState<{key:string;quote:TransferEstimate|null}>()
- const [retry,again]=useState(0)
  const q=result?.key===key?result.quote:undefined
  useEffect(()=>{
    if(!key){save(undefined);return}
@@ -33,25 +21,47 @@ export function AirportTransfer({today,request}:{today:string;request:(title:str
     }).catch(()=>{if(active)save({key,quote:null})})
    return ()=>{active=false;c.abort();clearTimeout(timer)}
  },[key,retry])
+ return q
+}
+
+export function AirportTransfer({today,request}:{today:string;request:(title:string,date:string,message:string)=>void}){
+ const {t}=useLanguage()
+ const [zone,setZone]=useState(-1),[van,setVan]=useState(false),[people,count]=useState(1),[seats,chairs]=useState(0)
+ const [date,day]=useState(''),[time,hour]=useState(''),[back,reverse]=useState(false),[domestic,terminal]=useState(false)
+ const [bags,setBags]=useState(''),[round,setRound]=useState(false)
+ const [returnDate,setReturnDate]=useState(''),[returnTime,setReturnTime]=useState('')
+ const [address,place]=useState(''),[flight,code]=useState(''),[error,warn]=useState(false)
+ useEffect(()=>{
+   const draft=consumeArrival()
+   if(draft){day(draft.arrival);count(draft.people);setVan(draft.people>3);place('Layantara Villa Resort')}
+ },[])
+ const first={zone,van,people,seats,time,returning:back}
+ const key=zone>=0&&time?JSON.stringify(first):''
+ const secondKey=key&&round&&returnTime?JSON.stringify(secondLeg(first,returnTime)):''
+ const [retry,again]=useState(0)
+ const q=useLegEstimate(key,retry)
+ const second=useLegEstimate(secondKey,retry)
+ const pending=!!key&&q===undefined||!!secondKey&&second===undefined
  const airport=domestic?t('HKT · Внутренний терминал','HKT · Domestic'):t('HKT · Международный терминал','HKT · International')
  const route=routes[zone]
  const area=route?t(route[0],route[1]):''
  const title=back?area+' → '+airport:airport+' → '+area
  const car=van?t('Минивэн','Van'):t('Седан','Sedan')
- const amount=q?.price
- const price=amount?(amount.min===amount.max?amount.min:amount.min+'–'+amount.max)+' ฿':t('Цена по запросу','Price on request')
+ const format=(amount?:{min:number;max:number}|null)=>amount?(amount.min===amount.max?amount.min:amount.min+'–'+amount.max)+' ฿':t('Цена по запросу','Price on request')
+ const price=format(q?.price)
+ const total=format(roundTripPrice(q,second))
  const bagInfo=t('Мест багажа','Bags')+' · '+(bags||t('Уточнить','To be confirmed'))
- const returnInfo=round?[back?airport+' → '+area:area+' → '+airport,returnDate+' '+returnTime+' (UTC+7)',t('Обратная поездка рассчитывается отдельно','Return leg quoted separately')].join(' · '):''
+ const returnInfo=round?[back?airport+' → '+area:area+' → '+airport,returnDate+' '+returnTime+' (UTC+7)',format(second?.price),second?.night?t('Ночной возврат, тариф 8 ч','Night return, 8h rate'):'',t('Итого за обе поездки','Round-trip estimate')+' · '+total].filter(Boolean).join(' · '):''
  const field='block w-full min-w-0 rounded-xl border border-line px-3 min-h-11 mt-1 bg-white text-base'
  const opts=(n:number,start:number)=>Array.from({length:n},(_,i)=><option key={i} value={i+start}>{i+start}</option>)
  return <form data-transfer="" className="rounded-2xl border border-line bg-mist p-4 space-y-4 text-sm" onSubmit={e=>{
    e.preventDefault()
-   if((round&&(!returnDate||!returnTime||returnDate+'T'+returnTime<=date+'T'+time))||!key||q===undefined||!address.trim()||!date||Date.parse(date+'T'+time+':00+07:00')<=Date.now()){warn(true);return}
+   if((round&&(!returnDate||!returnTime||returnDate+'T'+returnTime<=date+'T'+time))||!key||pending||!address.trim()||!date||Date.parse(date+'T'+time+':00+07:00')<=Date.now()){warn(true);return}
    warn(false)
    request(t('Трансфер','Transfer')+' · '+title,date,[title,address.trim(),date+' '+time+' (UTC+7)',flight.trim(),bagInfo,car+' · '+t('Пассажиров','Passengers')+': '+people,t('Детских кресел','Child seats')+': '+seats,q?.night?t('Ночной возврат, тариф 8 ч','Night return, 8h rate'):'',t('Предварительная цена','Estimated fare')+' · '+price,returnInfo].filter(Boolean).join('\n'))
  }}>
  <h2 className="font-semibold text-xl">{t('Трансфер в аэропорт Пхукета и обратно','Phuket airport transfers')}</h2>
- <p>{t('Одна поездка в одну сторону. Топливо включено. Время местное.','One-way trip including fuel. All times are local.')}</p>
+ <p>{t('Топливо включено. Время местное.','Fuel included. All times are local.')}</p>
  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>label]:min-w-0">
  <label>{t('Направление','Direction')}<select className={field} value={Number(back)} onChange={e=>reverse(e.target.value==='1')}><option value="0">{t('Из аэропорта','From airport')}</option><option value="1">{t('В аэропорт','To airport')}</option></select></label>
  <label>{t('Терминал HKT','HKT terminal')}<select className={field} onChange={e=>terminal(e.target.value==='1')}><option value="0">{t('Международный','International')}</option><option value="1">{t('Внутренний','Domestic')}</option></select></label>
@@ -63,7 +73,7 @@ export function AirportTransfer({today,request}:{today:string;request:(title:str
  {round&&<>
  <label>{t('Дата обратной поездки','Return date')}<input required type="date" min={date||today} className={field} value={returnDate} onChange={e=>setReturnDate(e.target.value)}/></label>
  <label>{t('Время обратной поездки','Return time')}<input required type="time" className={field} value={returnTime} onChange={e=>setReturnTime(e.target.value)}/></label>
- <p className="self-center">{t('Обратно по тому же маршруту. Стоимость второй поездки уточнит менеджер.','Same route in reverse. A manager will quote the second trip separately.')}</p>
+ <p className="self-center">{t('Тот же маршрут в обратную сторону, тот же класс автомобиля и количество детских кресел.','Reverse route with the same vehicle class and number of child seats.')}</p>
  </>}
  <label>{t('Номер рейса, если известен','Flight number if known')}<input className={field} value={flight} maxLength={20} onChange={e=>code(e.target.value)}/></label>
  <label>{t('Пассажиры, включая детей','Passengers including children')}<select className={field} value={people} onChange={e=>{const n=Number(e.target.value);count(n);if(n>3)setVan(true);chairs(Math.min(seats,n))}}>{opts(8,1)}</select></label>
@@ -72,11 +82,19 @@ export function AirportTransfer({today,request}:{today:string;request:(title:str
  <label className="sm:col-span-2">{t('Отель, вилла, пирс или адрес','Hotel, villa, pier or address')}<input required className={field} value={address} maxLength={240} onChange={e=>place(e.target.value)}/></label>
  </div>
  <p>{t('Для детей до 6 лет заранее закажите кресло. Стоимость за каждое','Please reserve seats for children under 6 in advance. Each seat costs')} 280–420 ฿.</p>
- {q?.night&&<p>{t('Возврат в аэропорт с 22:00 до 06:00 рассчитан по тарифу за 8 часов. Уточним условия до подтверждения.','Airport returns from 22:00 to 06:00 use the 8-hour rate. We will verify terms before confirmation.')}</p>}
- <div role="status" className="font-semibold text-lg text-brand">{q?t('Ориентир за одну поездку','One-way estimate')+' · '+price:q===null?t('Цена по запросу','Price on request'):key?t('Рассчитываем стоимость…','Calculating fare…'):t('Выберите район и время для расчёта','Choose an area and time for a quote')}</div>
+ {(q?.night||second?.night)&&<p>{t('Возврат в аэропорт с 22:00 до 06:00 рассчитан по тарифу за 8 часов. Уточним условия до подтверждения.','Airport returns from 22:00 to 06:00 use the 8-hour rate. We will verify terms before confirmation.')}</p>}
+ <div role="status" className="font-semibold text-lg text-brand">
+   {!key?t('Выберите район и время для расчёта','Choose an area and time for a quote'):
+    pending?t('Рассчитываем стоимость…','Calculating fare…'):
+    round?<><p>{t('Первая поездка','First leg')} · {price}</p>
+      {secondKey?<><p>{t('Обратная поездка','Return leg')} · {format(second?.price)}</p>
+        <p>{t('Итого за обе поездки','Round-trip estimate')} · {total}</p></>:
+        <p>{t('Укажите время обратной поездки','Enter the return time')}</p>}</>:
+    t('Ориентир за одну поездку','One-way estimate')+' · '+price}
+ </div>
  {error&&<p role="alert">{t('Проверьте адрес и время. Обратная поездка должна быть позже первой.','Check the address and future pickup time. Return must follow pickup.')}</p>}
- {q===null&&<button type="button" className="min-h-11 underline" onClick={()=>again(i=>i+1)}>{t('Повторить расчёт','Retry quote')}</button>}
- <button disabled={!!key&&q===undefined} type="submit"  className="bg-brand text-white font-semibold rounded-xl px-5 min-h-12">{t('Перейти к заявке','Continue to request')} →</button>
+ {(q===null||second===null)&&<button type="button" className="min-h-11 underline" onClick={()=>again(i=>i+1)}>{t('Повторить расчёт','Retry quote')}</button>}
+ <button disabled={pending} type="submit"  className="bg-brand text-white font-semibold rounded-xl px-5 min-h-12">{t('Перейти к заявке','Continue to request')} →</button>
  <p>{t('На следующем шаге проверьте контакты и отправьте заявку. Поездку подтвердит менеджер.','Review contact details and send your request next. A manager will confirm the trip.')}</p>
  </form>
 }

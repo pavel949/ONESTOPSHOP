@@ -31,3 +31,17 @@ test('arrival cross-sell excludes cancelled, past, oversized and invalid stays i
  assert.equal(arrivalDraft('confirmed','2030-01-03',9,now),undefined)
  assert.equal(arrivalDraft('cancelled','2030-01-03',2,now),undefined)
 })
+
+import {secondLeg,roundTripPrice} from '../src/domain/airportTransfer'
+test('return leg reverses direction, applies night rule only to airport returns and totals both seat ranges',()=>{
+ const first={zone:0,van:false,people:2,seats:1,time:'12:00',returning:false}
+ const late=secondLeg(first,'22:00')
+ assert.equal(late.returning,true)
+ assert.equal(estimateTransfer(late)?.night,true)
+ assert.deepEqual(roundTripPrice(estimateTransfer(first),estimateTransfer(late)),{min:5460,max:5740})
+ assert.equal(estimateTransfer(secondLeg(late,'23:00'))?.night,false)
+ assert.deepEqual(roundTripPrice(estimateTransfer(first),estimateTransfer(secondLeg(first,'06:00'))),{min:1960,max:2240})
+ const unknown=estimateTransfer({...first,zone:5,van:true})
+ assert.equal(roundTripPrice(unknown,estimateTransfer(late)),null)
+ assert.equal(roundTripPrice(estimateTransfer(first),null),null)
+})

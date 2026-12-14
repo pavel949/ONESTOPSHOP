@@ -42,3 +42,13 @@ test('unpriced itinerary stays enquiry-only even when vessel base price exists',
  assert.equal(routeSelection(terms,'',1),'base')
  assert.equal(routeSelection(terms,'Route A',61),'invalid')
 })
+test('optional crew services are request only, withdrawn extras invalidate the selection',()=>{
+ const input={routes:['Bay | 2000'],conditions:'',extras:['Catering','Water sports']}
+ const terms=parseTerms(input)
+ assert.deepEqual(parseTerms(terms),terms)
+ assert.equal(routeSelection(terms,'Bay',1,['Catering']),'request')
+ assert.equal(routeSelection(terms,'',1,['Water sports']),'request')
+ assert.equal(routeSelection(terms,'Bay',1,['Photo']),'withdrawn')
+ assert.equal(routeSelection(terms,'Bay',1,[]),'priced')
+ for(const extras of [[' '],['Lunch',' lunch'],['Name | 5'],Array.from({length:13},(_,i)=>String(i))])assert.equal(parseTerms({...input,extras}),undefined)
+})

@@ -267,12 +267,20 @@ it('quotes airport transfers from the home shortcut and prepares a service enqui
   assert.equal(await form.getByLabel('Время подачи').inputValue(),'14:30')
   await form.getByLabel('Пассажиры').selectOption('4')
   await form.getByLabel('Мест багажа').selectOption('3')
+  await form.getByRole('checkbox').check()
+  await form.getByLabel('Дата обратной поездки').fill('2030-10-22')
+  await form.getByLabel('Время обратной поездки').click()
+  await page.getByLabel('Часы',{exact:true}).selectOption('23')
+  await page.getByLabel('Минуты',{exact:true}).selectOption('30')
+  await page.getByRole('button',{name:'Выбрать время'}).click()
+  await form.getByRole('status').filter({hasText:/7[\s,]?280/}).waitFor({timeout:8000})
   await form.getByLabel('Отель').fill('Test hotel')
-  await form.getByRole('status').filter({hasText:'980 ฿'}).waitFor()
+
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   await form.getByRole('button').click()
   assert.match(await page.locator('#service-enquiry-Topic').inputValue(),/HKT/)
-  assert.match(await page.locator('textarea:visible').last().inputValue(),/Мест багажа · 3[\s\S]*980 ฿/)
+  const message=await page.locator('textarea:visible').last().inputValue()
+  for(const detail of ['Мест багажа · 3','980','2030-10-22','23:30','6300','7280'])assert.ok(message.replace(/[\s,]/g,'').includes(detail.replace(/ /g,'')),detail)
  }finally{await page.close()}
 })
 

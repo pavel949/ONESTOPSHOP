@@ -14,3 +14,13 @@ export const routes=[
  ['Краби','Krabi'],
 ] as const
 export type TransferEstimate={night:boolean;price:null|{base:number;min:number;max:number}}
+
+export interface Leg {zone:number;van:boolean;people:number;seats:number;time:string;returning:boolean}
+export function secondLeg(first:Leg,time:string):Leg {
+ return {...first, time, returning:!first.returning}
+}
+export function roundTripPrice(a?:TransferEstimate|null,b?:TransferEstimate|null){
+ if(!a?.price||!b?.price)return null
+ const min=a.price.min+b.price.min,max=a.price.max+b.price.max
+ return Number.isSafeInteger(min)&&Number.isSafeInteger(max)?{min,max}:null
+}

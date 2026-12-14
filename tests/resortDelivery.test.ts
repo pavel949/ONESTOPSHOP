@@ -19,8 +19,8 @@ test('manager retry only resends failed channels, concurrent retries converge an
   t.after(async()=>{process.env=env;await deleteApp(app)});
   let email=0,chat=0;
   t.mock.method(globalThis,'fetch',async (url:string)=>{
-    if(url.includes('brevo'))return new Response('{}',{status:++email===1?503:201});
-    chat++;return new Response('{"ok":true}');
+    if(url.includes('brevo'))return new Response('{"messageId":"<demo@example.test>"}',{status:++email===1?503:201});
+    chat++;return new Response('{"ok":true,"result":{"message_id":82}}');
   });
   await drainInbox(db,id);
   const view=()=>resortStep(db,'staff',true,{id,step:'view'}) as Promise<any>;
@@ -32,7 +32,10 @@ test('manager retry only resends failed channels, concurrent retries converge an
   await task.update({lastAttempt:Date.now()-31000});
   await Promise.all([1,2].map(()=>resortStep(db,'staff',true,retry)));
   assert.equal(email,2);assert.equal(chat,1);
-  assert.equal((await task.get()).get('body'),undefined);
+  const sent=await task.get();
+  assert.equal(sent.get('mailReceipt'),'<demo@example.test>');
+  assert.equal(sent.get('chatReceipt'),'82');
+  assert.equal(sent.get('body'),undefined);
   assert.deepEqual((await view()).deliveryIssues,[]);
   assert.equal((await db.collection('crmOpportunities').get()).size,1);
 });

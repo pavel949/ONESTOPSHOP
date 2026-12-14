@@ -1,4 +1,4 @@
-export type YachtTerms={rates?:Record<string,number>;routes:string[];crew:boolean;fuel:boolean;conditions:string}
+export type YachtTerms={extras?:string[];rates?:Record<string,number>;routes:string[];crew:boolean;fuel:boolean;conditions:string}
 export type YachtFilters={marina:string;route:string;crew:boolean;fuel:boolean}
 export const anyBoat:YachtFilters={marina:'',route:'',crew:false,fuel:false}
 export function yachtMatches(area:string,terms:YachtTerms|undefined,f:YachtFilters){
@@ -10,6 +10,10 @@ export function guestCount(count:number,capacity:number){
 }
 export function parseTerms(data:any):YachtTerms|undefined{
  if(!data||!Array.isArray(data.routes)||data.routes.length>30||!data.routes.every((x:any)=>typeof x==='string'&&x.trim()&&x.length<=100)||typeof data.conditions!=='string'||data.conditions.length>600)return
+ const extras:unknown=data.extras??[]
+ if(!Array.isArray(extras)||extras.length>12||extras.some(x=>typeof x!=='string'||!x.trim()||x.trim().length>50||/[|\r\n]/.test(x)))return
+ const names=extras.map(x=>x.trim())
+ if(new Set(names.map(x=>x.toLowerCase())).size!==names.length)return
  const rates:Record<string,number>=Object.create(null)
  const routes:string[]=[]
  for(const raw of data.routes){
@@ -22,7 +26,7 @@ export function parseTerms(data:any):YachtTerms|undefined{
    if(price)rates[name]=price
    if(!routes.includes(name))routes.push(name)
  }
- return {rates,routes,crew:data.crew===true,fuel:data.fuel===true,conditions:data.conditions}
+ return {...(names.length?{extras:names}:{}),rates,routes,crew:data.crew===true,fuel:data.fuel===true,conditions:data.conditions}
 }
 
 import {THB_PER_USD} from './seasonRules'
@@ -38,11 +42,12 @@ export function validateRoute(terms:YachtTerms|undefined,quote:RouteQuote,days:n
 }
 
 // Never substitute a base rate for a named itinerary without an approved price.
-export function routeSelection(terms:YachtTerms|undefined,name:string,days:number){
+export function routeSelection(terms:YachtTerms|undefined,name:string,days:number,extras:string[]=[]){
  if(!Number.isSafeInteger(days)||days<1||days>60)return 'invalid'
- if(!name)return 'base'
+ if(extras.some(x=>!terms?.extras?.includes(x))||new Set(extras).size!==extras.length)return 'withdrawn'
+ if(!name)return extras.length?'request':'base'
  if(!terms?.routes.includes(name))return 'withdrawn'
  const daily=terms.rates?.[name]
- if(!daily||!Number.isSafeInteger(daily)||daily<1||!routeUsd({name,quotedThb:daily*days}))return 'request'
+ if(extras.length||!daily||!Number.isSafeInteger(daily)||daily<1||!routeUsd({name,quotedThb:daily*days}))return 'request'
  return 'priced'
 }

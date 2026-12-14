@@ -13,6 +13,7 @@ const copy={
   find:['Поиск по экстренным ситуациям','Search for urgent help','ค้นหาความช่วยเหลือฉุกเฉิน','Rechercher une aide urgente','Notfallhilfe suchen','搜索紧急帮助'],
   hint:['ДТП, больница, граница, юрист','Crash, hospital, border, lawyer','อุบัติเหตุ โรงพยาบาล ตม. ทนาย','Accident, hôpital, frontière, avocat','Unfall, Klinik, Einreise, Anwalt','车祸、医院、入境、律师'],
   empty:['Совпадений нет. Выберите тему ниже.','No matches. Browse all topics below.','ไม่พบผลลัพธ์ โปรดเลือกหัวข้อด้านล่าง','Aucun résultat. Consultez les rubriques ci-dessous.','Keine Treffer. Wählen Sie unten ein Thema.','未找到匹配项，请查看下方所有主题。'],
+  checked:['Номера сверены','Numbers checked','ตรวจสอบหมายเลขแล้ว','Numéros vérifiés','Nummern geprüft','号码核实日期'],
   source:['Источник номеров — туристическая полиция Таиланда','Source for emergency numbers · Thai Tourist Police','ที่มาของหมายเลขโทรศัพท์ · ตำรวจท่องเที่ยว','Source des numéros · Police touristique thaïlandaise','Telefonnummern der thailändischen Touristenpolizei','号码来源 · 泰国旅游警察'],
   support:['Запросить помощь команды после обращения в экстренные службы','Contact our team after calling emergency services','ติดต่อทีมงานหลังจากแจ้งเหตุฉุกเฉิน','Contacter notre équipe après avoir appelé les secours','Nach dem Notruf unser Team kontaktieren','联系紧急服务后向平台求助'],
   full:['Все инструкции','All safety guides','ดูคำแนะนำทั้งหมด','Tous les conseils','Alle Hinweise','全部指南'],
@@ -40,6 +41,19 @@ const topics=[
 export function safetyCopy(locale:Locale,key:keyof typeof copy){return copy[key][safetyLocales.indexOf(locale)]}
 export const safetyUrl=(lang:Locale)=>'/phuket/safety?lang='+lang
 
+// Verified against the visible hotline and emergency directory on this page.
+// Update timestamp only when all five services and numbers have been rechecked.
+export const emergencyDirectory = {
+  url:'https://www.touristpolice.go.th/en/main',
+  checkedAt:'2026-12-14T12:40:27Z',
+} as const
+export function EmergencySource({locale}:{locale:Locale}){
+  const {url,checkedAt}=emergencyDirectory
+  return <p className="text-xs text-muted leading-relaxed">
+    <a className="underline" href={url} target="_blank" rel="noreferrer">{safetyCopy(locale,'source')}</a>
+    {' · '}{safetyCopy(locale,'checked')} <time dateTime={checkedAt}>{new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeZone:'Asia/Bangkok'}).format(new Date(checkedAt))}</time>
+  </p>
+}
 export function Safety({locale,compact=false}:{locale:Locale;compact?:boolean}){
   const [query,setQuery]=useState('')
   const i=safetyLocales.indexOf(locale)
@@ -65,10 +79,11 @@ export function Safety({locale,compact=false}:{locale:Locale;compact?:boolean}){
       <h2 className="font-semibold text-base">{topic.name[i]} · <a className="underline text-red-800" href={'tel:'+topic.phone}>{topic.phone}</a></h2>
       <p>{topic.body[i]}</p>
     </article>)}
+    <EmergencySource locale={locale}/>
     <TeamContact locale={locale}/>
     <a href={'/?tab=situations&sit=emergency_24_7&dest=phuket&lang='+locale} className="block rounded-xl bg-brand text-white font-semibold p-3">{t('support')} →</a>
     {compact&&<a className="block text-brand underline" href={safetyUrl(locale)}>{t('full')} →</a>}
-    <a className="block text-muted underline" href="https://www.touristpolice.go.th/en/main">{t('source')}</a>
+
   </section>
 }
 export function SafetyPage({locale}:{locale:Locale}){

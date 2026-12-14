@@ -37,3 +37,19 @@ test('storefront acceptance distinguishes payment readiness and validates deep l
  await assert.rejects(run('/readyz',Response.json({ok:false})))
  await assert.rejects(run('/phuket/real-estate/projects',new Response('stale')))
 })
+
+test('candidate identity is pinned before and after the route sweep even for same-source revisions', async()=>{
+ for(const drift of [false,true]){
+  let reads=0
+  const check=checkMarket('https://example.invalid','expected','test',async(url,opts)=>{
+   if(url.pathname==='/api/release'){
+    reads++
+    return Response.json({sourceId:'expected',revision:drift&&reads===2?'old':'candidate'})
+   }
+   return fixture('',null)(url,opts)
+  },'candidate')
+  if(drift)await assert.rejects(check,/Wrong Cloud Run revision/)
+  else await check
+  assert.equal(reads,2)
+ }
+})

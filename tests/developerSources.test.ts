@@ -55,3 +55,18 @@ test('developer sheet compares exact matches, quarantines conflicting rows and n
  assert.deepEqual(run('A,55,USD,1000,1').missing,['B'])
  assert.equal(old[0].availableCount,1)
 })
+import {applyInventoryReview} from '../src/domain/developerInventory'
+test('only reviewed changes reach an unsaved developer draft, with original inventory retained for undo',()=>{
+ const sheet=inventoryColumns+'\nA,55,USD,800,0\nB,51,THB,22200,12\nC,50,USD,530,5001\nD,50,USD,,1'
+ const initial=['A','B','C','D'].map((unitCode,i)=>({unitCode,salePrice:1000,availableCount:1,areaSqm:[55,51,50,50][i],title:'Original'}))
+ const edit=applyInventoryReview(sheet,initial,[2],['buy_new'])
+ assert.equal(edit.after[0].salePrice,800)
+ assert.equal(edit.after[0].availableCount,0)
+ assert.equal(edit.after[0].title,'Original')
+ assert.equal(edit.before[0].salePrice,1000)
+ assert.equal(edit.before[0].availableCount,1)
+ assert.equal(edit.after[1],initial[1])
+ for(const row of [3,4,5,6])assert.throws(()=>applyInventoryReview(sheet,initial,[2,row],['buy_new']))
+ assert.throws(()=>applyInventoryReview(sheet,initial,[2],['buy_new','buy_assignment']))
+ assert.throws(()=>applyInventoryReview(sheet,edit.after,[2],['buy_new']))
+})

@@ -156,3 +156,21 @@ test("39 calendar rows, December switch, fractional net and non-public commissio
   });
   assert.throws(() => partnerRates(grid.slice(1)));
 });
+
+import {nearestStay} from '../server/resortAlternatives'
+import {parseCapacity} from '../src/domain/resortCapacity'
+test('nearby Layantara dates preserve duration, policy, beds, calendar and complete rate',()=>{
+ const inv=parseInventory(source)
+ const policy=parseCapacity('V1,2026-12-14,2026-12-23,4,4,2,fixture')
+ const rates=parseRates('gr2,2026-12-14,2026-12-23,20000,1,29')
+ const find=(a=2,beds=2,pol=policy,price=rates,start=46370)=>
+   nearestStay(inv,price,pol,iso(start),iso(start+5),a,0,beds,iso(46370),availability(inv,price,iso(start),iso(start+5)))
+ assert.deepEqual(find(),{from:iso(46372),until:iso(46377),code:'V1',total:12000000})
+ assert.equal(find(5),null)
+ assert.equal(find(2,3),null)
+ assert.equal(find(2,2,[]),null)
+ assert.equal(find(2,2,policy,[]),null)
+ assert.equal(find(2,2,policy,rates,46372),null)
+ inv.blocked.get('V1')!.add(46375)
+ assert.equal(find(),null)
+})

@@ -14,7 +14,7 @@ const field =
 const button =
   "bg-brand text-white rounded-xl font-semibold min-h-11 px-4 disabled:opacity-50";
 type Option = { fit?:'fits'|'review'|'exceeds'; code: string; total: number | null };
-type Search = { minimum: number; options: Option[] };
+type Search = { alternative?:{from:string;until:string;code:string;total:number}|null; minimum: number; options: Option[] };
 async function call(action: string, body: unknown = {}) {
   const headers =
     action === "search" || action === "calendar"
@@ -102,7 +102,7 @@ export function Layantara() {
     let timer: ReturnType<typeof setTimeout>;
     async function load() {
       try {
-        const next: Search = await call("search", { from, until, adults:Number(adults), children:Number(children) });
+        const next: Search = await call("search", { from, until, nearby:true, bedrooms:beds, adults:Number(adults), children:Number(children) });
         if (!live) return;
         show(next);
         if (
@@ -139,7 +139,7 @@ export function Layantara() {
       live = false;
       clearTimeout(timer);
     };
-  }, [from, until, sent, busy, locale, adults, children]);
+  }, [from, until, sent, busy, locale, adults, children, beds]);
   const selected = selection.filter((s) =>
     result?.options.some((o) => s.code === o.code && s.total === o.total && s.fit===o.fit),
   );
@@ -248,7 +248,7 @@ export function Layantara() {
             className="min-h-11 rounded-full px-4 bg-mist aria-pressed:bg-brand aria-pressed:text-white"
             aria-pressed={beds === n}
             onClick={() => {
-              choose([]);filter(n);
+              reset();filter(n);
               prefer("");
             }}
           >
@@ -471,6 +471,17 @@ export function Layantara() {
             {note}
           </p>
         )}
+        {result?.alternative && !sent && !busy && (
+          <div className="rounded-xl border border-line p-3 space-y-2">
+            <p>{t("Ближайшие даты для вашей группы","Nearby dates for your party")} · {result.alternative.code}</p>
+            <p className="font-semibold">{result.alternative.from} – {result.alternative.until} · {money(result.alternative.total)} {t("за весь срок","per stay")}</p>
+            <button type="button" className={button} onClick={()=>{
+              const next=result.alternative
+              if(!next)return
+              reset();prefer(next.code);start(next.from);end(next.until)
+            }}>{t("Проверить эти даты","Check these dates")}</button>
+          </div>
+        )}
         {available && !sent && !note && (
           <div className="rounded-xl bg-mist p-3 space-y-2">
             <p role="status">
@@ -482,7 +493,7 @@ export function Layantara() {
               <button
                 type="button"
                 className={button}
-                onClick={() => filter(0)}
+                onClick={() => {reset();filter(0)}}
               >
                 {t("Все категории", "All categories")}
               </button>

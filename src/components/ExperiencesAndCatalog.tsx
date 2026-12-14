@@ -341,12 +341,14 @@ export default function ExperiencesAndCatalog({
   const [chosenRoute,pickRoute]=useState('')
   const [party,setParty] = useState(1);
   const [departure,setDeparture] = useState('');
+  const [extras,setExtras]=useState<string[]>([]);
   const [routeRequest,setRouteRequest] = useState('');
   const partyLimit = Math.min(100,bookingCharter?.capacity ?? 0);
   const partyValid = Number.isInteger(party) && party >= 1 && party <= partyLimit;
   const charterNotes = [
     'Guests: ' + party, chosenRoute && 'Route: '+chosenRoute,
     departure && 'Preferred departure: ' + departure + ' (' + destinationZone(destinationId) + ')',
+    extras.length>0&&'Optional extras requested (price pending): '+extras.join(' · '),
     routeRequest.trim() && 'Route request: ' + routeRequest.trim(),
   ].filter(Boolean).join(' · ');
   const [charterDays, setCharterDays] = useState(1);
@@ -568,12 +570,12 @@ export default function ExperiencesAndCatalog({
   const seatsRemaining=useTourPool(!dining&&!mobility&&bookingOffering?.pricingUnit==='per_person'&&isAuthenticated?bookingOffering.id:undefined,scheduledDate)
   const insufficient=seatsRemaining!==null&&seatsRemaining<quantity
   const invalidOffer=insufficient||(kids>0&&kidsQuote===undefined)||closed || !quoteValid || !Number.isInteger(quantity) || quantity<1 || quantity>limit || !scheduledDate || scheduledDate<today;
-  const routeMode=routeSelection(boatTerms[bookingCharter?.id||''],chosenRoute,charterDays)
+  const routeMode=routeSelection(boatTerms[bookingCharter?.id||''],chosenRoute,charterDays,extras)
   const routeDaily=boatTerms[bookingCharter?.id||'']?.rates?.[chosenRoute]
   const routeTotal=routeDaily?routeDaily*charterDays:0
   const yachtRoute=routeTotal?{name:chosenRoute,quotedThb:routeTotal}:undefined
   const yachtGross=yachtRoute?routeUsd(yachtRoute):bookingCharter?charterGrossUsd(bookingCharter,charterDays):0
-  const invalidYacht=!yachtGross||!Number.isInteger(charterDays)||charterDays<1||charterDays>60||!!(chosenRoute&&!boatTerms[bookingCharter?.id||'']?.routes.includes(chosenRoute))||!partyValid || closed || !scheduledDate || scheduledDate<today || !bookingCharter || !sameFleetQuote(bookingCharter,localYachts) || !charterGrossUsd(bookingCharter,charterDays);
+  const invalidYacht=routeMode==='withdrawn'||!yachtGross||!Number.isInteger(charterDays)||charterDays<1||charterDays>60||!!(chosenRoute&&!boatTerms[bookingCharter?.id||'']?.routes.includes(chosenRoute))||!partyValid || closed || !scheduledDate || scheduledDate<today || !bookingCharter || !sameFleetQuote(bookingCharter,localYachts) || !charterGrossUsd(bookingCharter,charterDays);
   const bookingHint=closed?t('Даты заняты. Выберите другие даты.','Dates unavailable. Choose different dates.'):
     t('Проверьте дату, тариф и количество. Если условия изменились, откройте предложение заново.','Check date, price and quantity. Reopen the listing if it changed.');
   const handleConfirmOfferingBooking = async () => {
@@ -690,7 +692,7 @@ export default function ExperiencesAndCatalog({
           enquiryType:'experience_enquiry',serviceId:bookingCharter.id,targetOwnerId:bookingCharter.ownerId,
           subjectTitle:t('Аренда яхты','Charter')+' · '+bookingCharter.title,
           checkInDate:scheduledDate, guests:party, relatedBookingId:activeLink,
-          message:[charterNotes,scheduledDate,routeMode==='request'?'Duration (days): '+charterDays:routeDaily+' THB × '+charterDays+' = '+routeTotal+' THB',t('Уточните наличие и стоимость','Please confirm availability and price')].join('\n')
+          message:[charterNotes,scheduledDate,!routeTotal?'Duration (days): '+charterDays:routeDaily+' THB × '+charterDays+' = '+routeTotal+' THB',t('Уточните наличие и стоимость','Please confirm availability and price')].join('\n')
         })
         setCharterSuccess(true)
         return
@@ -774,7 +776,7 @@ export default function ExperiencesAndCatalog({
                       setDeliveryPoint(undefined); setBookingCharter(ch);
                       setParty(Math.max(1,guests));
                       setDeparture('');
-                      setRouteRequest('');pickRoute(boatOnly?boatFilter.route:'');
+                      setExtras([]);setRouteRequest('');pickRoute(boatOnly?boatFilter.route:'');
                       setCharterError(null);
                       setPromoCode('');
                       setCharterDays(1);
@@ -1750,6 +1752,13 @@ export default function ExperiencesAndCatalog({
                        <option value="">{t('Согласовать отдельно','Discuss separately')}</option>
                        {boatTerms[bookingCharter.id]?.routes.map((x:string)=><option key={x}>{x}</option>)}
                       </select></label>}
+                    {(!!boatTerms[bookingCharter.id]?.extras?.length||extras.length>0)&&<fieldset>
+                      <legend>{t('Дополнительные услуги по запросу','Optional extras on request')}</legend>
+                      {boatTerms[bookingCharter.id]?.extras?.map(x=><label key={x} className="flex items-center gap-2 min-h-11 break-all">
+                        <input type="checkbox" checked={extras.includes(x)} onChange={e=>setExtras(e.target.checked?[...extras,x]:extras.filter(v=>v!==x))}/>{x}
+                      </label>)}
+                      {extras.length>0&&<button type="button" className="underline min-h-11" onClick={()=>setExtras([])}>{t('Убрать допуслуги','Clear extras')}</button>}
+                    </fieldset>}
                     <label className="block">{t('Пожелания по маршруту','Route preferences')}
                       <textarea maxLength={600} rows={2} value={routeRequest} onChange={e=>setRouteRequest(e.target.value)}
                         className="block w-full rounded-xl border p-3" />
@@ -1759,8 +1768,8 @@ export default function ExperiencesAndCatalog({
                   {invalidYacht&&partyValid&&<p role="status">{bookingHint}</p>}
                   <DeliveryPointPicker value={deliveryPoint} onChange={setDeliveryPoint} destinationId={destinationId}/>
                    {routeMode==='request'&&<div className="space-y-3 p-3 rounded-xl bg-mist">
-                    <p role="status">{t('Цена маршрута по запросу. Дождитесь подтверждения стоимости и даты.','Route price on request. Wait for price and date confirmation.')}</p>
-                    <button type="button" className="rounded-xl bg-brand text-white min-h-11 px-4" disabled={invalidYacht||submittingCharter||!onCreateEnquiry} onClick={()=>void handleConfirmCharterBooking(true)}>{t('Запросить стоимость маршрута','Request route price')}</button>
+                    {extras.length>0?<p role="status">{t('Стоимость дополнительных услуг и итоговую цену подтвердит менеджер.','The manager will confirm extra charges and the final price.')}</p>:<p role="status">{t('Цена маршрута по запросу. Дождитесь подтверждения стоимости и даты.','Route price on request. Wait for price and date confirmation.')}</p>}
+                    <button type="button" className="rounded-xl bg-brand text-white min-h-11 px-4" disabled={invalidYacht||submittingCharter||!onCreateEnquiry} onClick={()=>void handleConfirmCharterBooking(true)}>{extras.length?t('Запросить общую стоимость','Request total quote'):t('Запросить стоимость маршрута','Request route price')}</button>
                   </div>}
                   {routeMode==='priced'&&<div className="space-y-3 p-3 rounded-xl bg-mist">
                     <strong>{routeDaily} ฿ × {charterDays} = {routeTotal} ฿</strong>

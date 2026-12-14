@@ -1737,15 +1737,15 @@ service cloud.firestore {
     match /properties/{propertyId} {
       allow get: if isValidId(propertyId) && (existing().approvalStatus == 'approved' || (isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin())));
       allow list: if resource.data.approvalStatus == 'approved' || (isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin()));
-      allow create: if isVerifiedUser() && isValidId(propertyId) && isValidPropertyComplex(incoming())
+      allow create: if (isVerifiedUser() && isValidId(propertyId)
         && incoming().id == propertyId
         && (isAdmin() || (incoming().ownerId == request.auth.uid
           && incoming().approvalStatus == 'pending'
           && (!('newDevelopmentSpecs' in incoming()) || !('sources' in incoming().newDevelopmentSpecs))
           && (!('legal' in incoming()) || !('reviewedAt' in incoming().legal))))
         && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time;
-      allow update: if isVerifiedUser() && isValidId(propertyId)
+        && incoming().updatedAt == request.time) ? isValidPropertyComplex(incoming()) : false;
+      allow update: if (isVerifiedUser() && isValidId(propertyId)
         && incoming().id == existing().id
         && (incoming().ownerId == existing().ownerId || isAdmin())
         && incoming().createdAt == existing().createdAt
@@ -1770,7 +1770,7 @@ service cloud.firestore {
                 'image', 'description', 'updatedAt'
               ]))
         )
-        && isValidPropertyComplex(incoming());
+        ) ? isValidPropertyComplex(incoming()) : false;
       allow delete: if isVerifiedUser() && isValidId(propertyId) && (isAdmin() || existing().ownerId == request.auth.uid);
 
       match /unitTypes/{unitId} {
@@ -1780,23 +1780,21 @@ service cloud.firestore {
         allow list: if isValidId(propertyId)
           && (get(/databases/$(database)/documents/properties/$(propertyId)).data.approvalStatus == 'approved'
               || (isVerifiedUser() && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())));
-        allow create: if isVerifiedUser() && isValidId(propertyId) && isValidId(unitId)
-          && isValidPropertyUnit(incoming())
+        allow create: if (isVerifiedUser() && isValidId(propertyId) && isValidId(unitId)
           && incoming().id == unitId
           && incoming().propertyId == propertyId
           && existsAfter(/databases/$(database)/documents/properties/$(propertyId))
           && (getAfter(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())
           && (incoming().ownerId == request.auth.uid || isAdmin())
           && incoming().createdAt == request.time
-          && incoming().updatedAt == request.time;
-        allow update: if isVerifiedUser() && isValidId(propertyId) && isValidId(unitId)
-          && isValidPropertyUnit(incoming())
+          && incoming().updatedAt == request.time) ? isValidPropertyUnit(incoming()) : false;
+        allow update: if (resource != null && isVerifiedUser() && isValidId(propertyId) && isValidId(unitId)
           && incoming().id == existing().id
           && incoming().propertyId == existing().propertyId
           && incoming().ownerId == existing().ownerId
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
-          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin());
+          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())) ? isValidPropertyUnit(incoming()) : false;
         allow delete: if isVerifiedUser() && isValidId(propertyId) && isValidId(unitId)
           && (isAdmin() || get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid);
       }
@@ -1879,17 +1877,16 @@ service cloud.firestore {
                 && get(/databases/$(database)/documents/properties/$(propertyId)).data.approvalStatus == 'approved')
               || (isVerifiedUser() && resource.data.ownerId == request.auth.uid)
               || isProjectOperator(propertyId));
-        allow create: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
-          && isValidUnitListing(incoming()) && !('physicalUnitId' in incoming())
+        allow create: if (isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
+           && !('physicalUnitId' in incoming())
           && incoming().id == childId
           && incoming().propertyId == propertyId
           && incoming().ownerId == request.auth.uid
           && get(/databases/$(database)/documents/properties/$(propertyId)).data.approvalStatus == 'approved'
           && (incoming().approvalStatus == 'pending' || isProjectOperator(propertyId))
           && incoming().createdAt == request.time
-          && incoming().updatedAt == request.time;
-        allow update: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
-          && isValidUnitListing(incoming())
+          && incoming().updatedAt == request.time) ? isValidUnitListing(incoming()) : false;
+        allow update: if (resource != null && isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
           && incoming().id == existing().id
           && incoming().unitCode == existing().unitCode
           && incoming().get('buildingId','') == existing().get('buildingId','')
@@ -1902,7 +1899,7 @@ service cloud.firestore {
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && (isProjectOperator(propertyId)
-              || (existing().ownerId == request.auth.uid && incoming().approvalStatus == 'pending'));
+              || (existing().ownerId == request.auth.uid && incoming().approvalStatus == 'pending'))) ? isValidUnitListing(incoming()) : false;
         allow delete: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
           && (existing().ownerId == request.auth.uid || isProjectOperator(propertyId));
       }
@@ -2381,22 +2378,23 @@ service cloud.firestore {
       allow list: if isVerifiedUser()
         && (resource.data.userId == request.auth.uid || resource.data.stayOwnerId == request.auth.uid || isAdmin());
       function bookingCreate(data) {
-        return !data.keys().hasAny(['calendarDecision', 'calendarReviewedAt', 'calendarReviewedBy'])
+        return (!data.keys().hasAny(['calendarDecision', 'calendarReviewedAt', 'calendarReviewedBy'])
         && data.id == bookingId
         && data.userId == request.auth.uid
         && (data.status == 'pending' || (data.status == 'escrow' && !ledgerEnforced() && !serverPayment(data)))
-        && isValidBooking(data) && ownRelatedBooking(data)
-        && notSupplierBlocked(data.stayId, data.checkInDate)
-        && independentCalendar(data)
-        && bookingPlatformAllowed(data.stayId)
-        && (!('deliveryPoint' in data) || (data.verticalKey == 'experience_charter'
+        && (!('deliveryPoint' in data) || (validDeliveryPoint(data.deliveryPoint) && data.verticalKey == 'experience_charter'
           && deliveryOwner(exists(/databases/$(database)/documents/charters/$(data.stayId)) ? 'charters' : 'catalogOfferings',
             data.stayId, data.stayOwnerId, data.destinationId)))
         && data.createdAt == request.time
-        && data.updatedAt == request.time;
+        && data.updatedAt == request.time
+        ) ? (isValidBooking(data) && ownRelatedBooking(data)
+        && notSupplierBlocked(data.stayId, data.checkInDate)
+        && independentCalendar(data)
+        && bookingPlatformAllowed(data.stayId)) : false;
       }
       allow create: if isVerifiedUser() && bookingCreate(incoming());
-      allow update: if isVerifiedUser() && !('directOrderId' in existing()) && isValidId(bookingId)
+      // A create has no existing record. Skip both update validators in that case.
+      allow update: if resource == null ? false : isVerifiedUser() && !('directOrderId' in existing()) && isValidId(bookingId)
         && !incoming().diff(existing()).affectedKeys().hasAny(['deliveryPoint'])
         // Ledger bookings must be cancelled with their invoice, journal and locks by the server.
         && !ledgerEnforced() && !serverPayment(existing()) && !serverPayment(incoming())
@@ -2416,7 +2414,7 @@ service cloud.firestore {
           ))
         );
       // One availability decision. Neither actor can use this path to move money or change status.
-      allow update: if isVerifiedUser() && isValidId(bookingId)
+      allow update: if resource == null ? false : isVerifiedUser() && isValidId(bookingId)
         && !('directOrderId' in existing()) && !('calendarDecision' in existing())
         && existing().status == 'pending' && existing().calendarOwnership == 'partner_external'
         && (isAdmin() || (existing().stayOwnerId == request.auth.uid && existing().userId != request.auth.uid))

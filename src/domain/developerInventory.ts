@@ -23,7 +23,7 @@ export function stageDeveloperInventory(input:string, inventory:StudioInventory[
    const duplicate=matches.length>1||records.filter(o=>o.code===r.code).length>1
    const previous=matches.length===1 ? matches[0] : undefined
    const bad=r.length!==5||!validCode.test(r.code)||!money.test(r.area)||Number(r.area)<=0||
-     !['USD','THB'].includes(r.currency)||!/^\d{1,5}$/.test(r.available)||
+     !['USD','THB'].includes(r.currency)||!/^\d{1,5}$/.test(r.available)||Number(r.available)>5000||
      (r.price!==''&&!money.test(r.price))
    const state=bad?'invalid':duplicate?'duplicate':!Number(r.price)?'unknown':
      !previous?'unmatched':previous.areaSqm!==Number(r.area)?'area':
@@ -32,4 +32,19 @@ export function stageDeveloperInventory(input:string, inventory:StudioInventory[
  })
  const missing=inventory.flatMap(u=>u.unitCode&&!seen.has(u.unitCode)?[u.unitCode]:[])
  return {rows,missing,uncoded:inventory.filter(u=>!u.unitCode).length}
+}
+
+/** Explicit, all-or-nothing edit of the current unsaved developer-only draft. */
+export function applyInventoryReview<T extends StudioInventory>(
+ input:string, units:T[], reviewedRows:number[], modes:string[]
+){
+ if(modes.length!==1||modes[0]!=='buy_new'||!reviewedRows.length)throw Error('scope')
+ const preview=stageDeveloperInventory(input,units)
+ const approved=preview.rows.filter(r=>reviewedRows.includes(r.row))
+ if(approved.length!==reviewedRows.length||approved.some(r=>r.state!=='changed'))throw Error('quarantine')
+ const after=units.map(unit=>{
+  const edit=approved.find(r=>r.previous===unit)
+  return edit?{...unit,availableCount:Number(edit.available),salePrice:Number(edit.price)}:unit
+ })
+ return {before:units,after}
 }

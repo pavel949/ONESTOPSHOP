@@ -11,7 +11,7 @@ test('built API and rendered homepage identify the same checkout', async () => {
   const port = '38912';
   const origin = 'http://127.0.0.1:' + port;
   const child = spawn(process.execPath, ['dist/server.cjs'], {
-    env: { PATH:process.env.PATH, PORT:port, NODE_ENV:'production', DOTENV_CONFIG_PATH:'/dev/null' },
+    env: { K_REVISION:'test-revision', PATH:process.env.PATH, PORT:port, NODE_ENV:'production', DOTENV_CONFIG_PATH:'/dev/null' },
     stdio:'ignore',
   });
   try {
@@ -30,7 +30,7 @@ test('built API and rendered homepage identify the same checkout', async () => {
     await assert.rejects(verify(origin,'0'.repeat(64)), /mismatch .*api/);
     const response = await fetch(origin+'/api/release');
     assert.equal(response.headers.get('cache-control'),'no-store');
-    assert.deepEqual(await response.json(),{sourceId:id});
+    assert.deepEqual(await response.json(),{sourceId:id,revision:'test-revision'});
   } finally {
     child.kill();
   }

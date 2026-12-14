@@ -1,3 +1,4 @@
+import {deliveryReceipt} from './resortDeliveryReceipt';
 import { getAuth } from "firebase-admin/auth";
 import {
   FieldValue,
@@ -213,9 +214,13 @@ export async function drainInbox(db: Firestore, id?: string, retryBy?: string) {
     const telegramEnabled=!!(RESORT_TELEGRAM_TOKEN || RESORT_TELEGRAM_CHAT);
     let mailStatus = r.email ? "accepted" : "unconfigured";
     let chatStatus = r.telegram ? "accepted" : telegramEnabled ? "unconfigured" : "disabled";
-    if (!r.email && BREVO_API_KEY && RESORT_MAIL_FROM) {
+    let retryAfter=0;
+    if (!r.email && r.mailRetryAt>Date.now()) {
+      mailStatus="rate_limited";
+      retryAfter=r.mailRetryAt;
+    } else if (!r.email && BREVO_API_KEY && RESORT_MAIL_FROM) {
       const resp = await fetch("https://api.brevo.com/v3/smtp/email", {
-        method: "POST",
+        method: "POST", redirect:"error",
         headers: {
           "api-key": BREVO_API_KEY,
           "content-type": "application/json",
@@ -229,30 +234,39 @@ export async function drainInbox(db: Firestore, id?: string, retryBy?: string) {
         }),
         signal: AbortSignal.timeout(9000),
       }).catch(() => null);
-      mailStatus = resp?.ok ? "accepted" : resp ? "http_"+resp.status : "network_error";
-      if (resp?.ok === true) {
-        if (!await checkpoint({ email: true })) continue;
-        r.email = true;
-      }
+      const receipt=await deliveryReceipt("mail",resp);
+      mailStatus=receipt.status;
+      retryAfter=Math.max(retryAfter,receipt.retryAt||0);
+      if (!await checkpoint({
+        mailStatus, mailRetryAt:receipt.retryAt||FieldValue.delete(),
+        ...(receipt.id ? {email:true,mailReceipt:receipt.id} : {})
+      })) continue;
+      if(receipt.id)r.email=true;
     }
-    if (!r.telegram && RESORT_TELEGRAM_TOKEN && RESORT_TELEGRAM_CHAT) {
+    if (!r.telegram && r.chatRetryAt>Date.now()) {
+      chatStatus="rate_limited";
+      retryAfter=Math.max(retryAfter,r.chatRetryAt);
+    } else if (!r.telegram && RESORT_TELEGRAM_TOKEN && RESORT_TELEGRAM_CHAT) {
       const resp = await fetch(
         "https://api.telegram.org/bot" + RESORT_TELEGRAM_TOKEN + "/sendMessage",
         {
-          method: "POST",
+          method: "POST", redirect:"error",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
             chat_id: RESORT_TELEGRAM_CHAT,
-            text: r.subject + " · CRM " + r.id,
+            text: "OneStopShop · CRM " + r.id,
           }),
           signal: AbortSignal.timeout(8000),
         },
       ).catch(() => null);
-      chatStatus = resp?.ok ? "accepted" : resp ? "http_"+resp.status : "network_error";
-      if (resp?.ok === true) {
-        if (!await checkpoint({ telegram: true })) continue;
-        r.telegram = true;
-      }
+      const receipt=await deliveryReceipt("chat",resp);
+      chatStatus=receipt.status;
+      retryAfter=Math.max(retryAfter,receipt.retryAt||0);
+      if (!await checkpoint({
+        chatStatus, chatRetryAt:receipt.retryAt||FieldValue.delete(),
+        ...(receipt.id ? {telegram:true,chatReceipt:receipt.id} : {})
+      })) continue;
+      if(receipt.id)r.telegram=true;
     }
     const complete =
       r.email && r.bell && (!telegramEnabled || r.telegram);
@@ -262,7 +276,7 @@ export async function drainInbox(db: Firestore, id?: string, retryBy?: string) {
       mailStatus, chatStatus,
       next: complete
         ? FieldValue.delete()
-        : Date.now() + Math.min(3600000, 60000 * 2 ** Math.min(r.attempt, 6)),
+        : Math.max(retryAfter,Date.now() + Math.min(3600000,60000 * 2 ** Math.min(r.attempt,6))),
       state: complete ? "sent" : blocked ? "blocked" : "failed",
       ...(complete ? { body: FieldValue.delete() } : {}),
     });

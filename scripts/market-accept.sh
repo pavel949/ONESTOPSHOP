@@ -51,7 +51,7 @@ candidate=$(jq -er --arg t "$tag" '.status.traffic[]|select(.tag==$t)|.revisionN
 preview=$(jq -er --arg t "$tag" '.status.traffic[]|select(.tag==$t)|.url' <<<"$state")
 [[ $# == 1 || $candidate == "$3" ]]
 [[ $preview == "https://${tag}---${url#https://}" ]]
-node scripts/market-accept.mjs "$preview" private
+MARKET_REVISION="$candidate" node scripts/market-accept.mjs "$preview" private
 [[ $(describe | jq -er --arg t "$tag" '.status.traffic[]|select(.tag==$t)|.revisionName') == "$candidate" ]]
 [[ $(live) == "$old" ]]
 # Apply and verify Firebase rules before switching. The helper restores rules

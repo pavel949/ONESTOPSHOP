@@ -1278,7 +1278,7 @@ export default function AdminPropertyStudioModal({
 
     const nightlyValues = normalizedUnits.map((u) => u.pricePerNight).filter((n) => n > 0);
     const monthlyValues = normalizedUnits.map((u) => u.pricePerMonth).filter((n) => n > 0);
-    const saleValues = normalizedUnits.map((u) => u.salePrice).filter((n) => n > 0);
+    const saleValues = normalizedUnits.filter(u=>u.availableCount>0).map((u) => u.salePrice).filter((n) => n > 0);
 
     const minPricePerNight = supportsNightly
       ? nightlyValues.length
@@ -1941,7 +1941,7 @@ export default function AdminPropertyStudioModal({
                       </div>
 
                       {isAdmin&&<SourceEditor projectId={initialComplex?.id||'new'} data={sources} change={setSources} describe={setDescription}/>}
-                      {isAdmin&&<DeveloperInventoryReview key={initialComplex?.id||"new"} units={units}/>}
+                      {isAdmin&&<DeveloperInventoryReview key={initialComplex?.id||"new"} units={units} modes={dealModes} change={setUnits} blocked={unitsFailed||loadingUnits||saving||isSingleUnitScope}/>}
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                         <div>
                           <label className="text-muted block mb-1">

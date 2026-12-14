@@ -1,19 +1,16 @@
 import { useLanguage } from '../i18n';
 import {TeamContact} from './TeamContact';
-// https://www.phuketcity.go.th/new/tel_emergency
-// https://www.touristpolice.go.th/en/main
+import {EmergencySource,emergencyPhones} from './Safety';
 export function PhuketHelp() {
   const { t,locale } = useLanguage();
-  const contacts = [
-    [
-      '1669',
-      t('Скорая помощь', 'Ambulance · injury, crash'),
-      'รถพยาบาล',
-    ],
-    ['191', t('Полиция', 'Police · danger, crash'), 'ตำรวจ'],
-    ['199', t('Пожарные и спасатели', 'Fire & rescue'), 'ดับเพลิง'],
-    ['1155', t('Туристическая полиция', 'Tourist police'), 'ตำรวจท่องเที่ยว'],
-  ];
+  const labels = {
+    ambulance: [t('Скорая помощь', 'Ambulance · injury, crash'), 'รถพยาบาล'],
+    police: [t('Полиция', 'Police · danger, crash'), 'ตำรวจ'],
+    fire: [t('Пожарные и спасатели', 'Fire & rescue'), 'ดับเพลิง'],
+    tourist: [t('Туристическая полиция', 'Tourist police'), 'ตำรวจท่องเที่ยว'],
+    border: [t('Иммиграционная полиция', 'Immigration Police'), 'ตำรวจตรวจคนเข้าเมือง'],
+  };
+  const contacts=emergencyPhones.map(([number,key])=>[number,...labels[key]]);
   return (
     <section className="rounded-2xl border border-red-200 p-3 space-y-3 bg-white text-slate-900 text-sm">
       <h2 className="font-bold">
@@ -69,10 +66,7 @@ export function PhuketHelp() {
           'Platform team · language and coordination support. Response time is not guaranteed.',
         )}
       </p>
-      <div className="flex flex-wrap gap-3 text-xs underline">
-        <a href="https://www.phuketcity.go.th/new/tel_emergency" rel="noreferrer" target="_blank">{t('Экстренные контакты города Пхукет','Phuket City emergency directory')}</a>
-        <a href="https://www.touristpolice.go.th/en/main" rel="noreferrer" target="_blank">{t('Туристическая полиция Таиланда','Thailand Tourist Police')}</a>
-      </div>
+      <EmergencySource locale={locale}/>
       <TeamContact locale={locale}/>
     </section>
   );
