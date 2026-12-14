@@ -38,7 +38,7 @@ export interface HeroSearchPayload {
   checkInDate: string;
   checkOutDate: string;
   guests: number;
-  marketMode: 'all' | 'rent' | 'buy' | 'experiences' | 'services';
+  marketMode: 'all' | 'rent' | 'buy' | 'experiences' | 'services' | 'situations';
   timestamp: number;
   /** Purchase criteria from the Buy tab. */
   buy?: BuyCriteria;
@@ -74,6 +74,7 @@ const MODE_UI: Record<MarketMode, { dates: boolean; guests: boolean; date?: bool
   rent: { dates: true, guests: true, group: 'rentals' },
   buy: { dates: false, guests: false, group: 'buy' },
   experiences: { dates: false, guests: true, date: true, group: 'experiences' },
+  situations: { dates:false, guests:false, group:'situations' },
   services: { dates: false, guests: false, group: 'services' },
 };
 
@@ -224,6 +225,7 @@ export default function FirstScreenConcierge({
       placeholder: t('Прогулка на яхте, Пхи-Пхи…', 'Sunset yacht, Phi Phi…'),
       cta: t('Найти впечатления', 'Find experiences'),
     },
+    situations: {label:t('Особенные ситуации','Special situations'),placeholder:t('Что произошло?','What happened?'),cta:t('Найти','Search')},
     services: {
       label: t('Какая услуга вам нужна?', 'What do you need'),
       placeholder: t('Аренда авто, уборка, помощь с визой…', 'Cars, scooters, legal help…'),
@@ -231,7 +233,7 @@ export default function FirstScreenConcierge({
     },
   };
   const copy = MODE_COPY[marketMode];
-  const stat = marketMode === 'all' ? undefined : marketStats?.[marketMode];
+  const stat = marketMode === 'all'||marketMode==='situations' ? undefined : marketStats?.[marketMode];
   const searchForm = React.useRef<HTMLFormElement>(null);
   const validFor = (group: MarketGroup) =>
     (group !== 'rentals' && group !== 'experiences') || searchForm.current?.reportValidity();
@@ -241,11 +243,12 @@ export default function FirstScreenConcierge({
 
   const [expanded, setExpanded] = useState(false);
   const searchModes = [
-                  { id: 'all' as const, label: t('Везде', 'Everything') },
+                  { id: 'all' as const, label: t('Все разделы', 'All categories') },
                   { id: 'rent' as const, label: t('Аренда жилья', 'Stays') },
 
                   { id: 'experiences' as const, label: t('Впечатления', 'Experiences') },
                   { id: 'services' as const, label: t('Услуги', 'Services') },
+                  { id: 'situations' as const, label:t('Особенные ситуации','Special situations') },
                 ];
   const compact = marketMode === 'all' && !expanded && checkInDate >= getDefaultIsoOffset(0) && checkOutDate > checkInDate;
   return (
@@ -274,14 +277,34 @@ export default function FirstScreenConcierge({
             data-compact={compact}
           >
             {/* Top Mini Intent Switcher inside Capsule */}
-            <div className={compact?"max-sm:absolute max-sm:bottom-0 max-sm:left-1 sm:flex sm:justify-between sm:items-center sm:px-2":"flex flex-wrap items-center justify-between gap-2 px-1 sm:px-2 pt-0.5"}>
-              <select aria-label={t('Область поиска','Search category')}
-                value={marketMode==='buy'?'rent':marketMode}
-                onChange={e=>setMarketMode(e.target.value as MarketMode)}
-                className={(compact?"w-[88px] ":"")+"sm:hidden rounded-lg bg-wash font-semibold text-xs text-brand min-h-11 px-2"}>
-                {searchModes.map(tab=><option key={tab.id} value={tab.id}>{tab.label}</option>)}
-              </select>
-              <div className="intro-modes hidden sm:flex max-w-full items-center sm:gap-1 overflow-x-auto">
+            <div className="grid grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] sm:flex sm:flex-wrap items-center gap-2 p-2 sm:p-0">
+              <div className="relative min-w-0">
+                <span aria-hidden="true" className="flex items-center justify-between gap-1 bg-teal-50 rounded-xl min-h-11 px-2 font-semibold text-brand text-xs break-words"><span className="min-w-0">{destName}</span>{destinations.length>1&&onDestinationSelect&&'⌄'}</span>
+                    {destinations.length > 1 && onDestinationSelect && (
+                      <select
+                        aria-label={t('Выбрать направление', 'Choose destination')}
+                        value={destId}
+                        onChange={(e) => onDestinationSelect(e.target.value)}
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      >
+                        {destinations.map((d) => (
+                          <option key={d.id} value={d.id}>
+                            {localizeDestinationName(d.id, d.name, lang)}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+              </div>
+              <div className="relative min-w-0 sm:hidden">
+                <span aria-hidden="true" className="flex items-center justify-between gap-1 bg-teal-50 rounded-xl min-h-11 px-2 font-semibold text-brand text-xs"><span className="min-w-0 break-words">{searchModes.find(m=>m.id===(marketMode==='buy'?'rent':marketMode))?.label}</span>⌄</span>
+                <select aria-label={t('Область поиска','Search category')}
+                  value={marketMode==='buy'?'rent':marketMode}
+                  onChange={e=>setMarketMode(e.target.value as MarketMode)}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                  {searchModes.map(tab=><option key={tab.id} value={tab.id}>{tab.label}</option>)}
+                </select>
+              </div>
+              <div className="intro-modes hidden sm:flex flex-wrap max-w-full items-center sm:gap-1 overflow-x-auto">
                 {searchModes.map((tab) => {
                   const selected=marketMode===tab.id||(tab.id==='rent'&&marketMode==='buy');
                   return (
@@ -329,20 +352,7 @@ export default function FirstScreenConcierge({
                     >
                       {copy.label}
                     </label>
-                    {destinations.length > 1 && onDestinationSelect && (
-                      <select
-                        aria-label={t('Выбрать направление', 'Choose destination')}
-                        value={destId}
-                        onChange={(e) => onDestinationSelect(e.target.value)}
-                        className="text-[11px] font-semibold text-[#075E59] bg-wash rounded px-1.5 py-0.5 cursor-pointer focus-visible:ring-2 focus-visible:ring-[#075E59]"
-                      >
-                        {destinations.map((d) => (
-                          <option key={d.id} value={d.id}>
-                            {localizeDestinationName(d.id, d.name, lang)}
-                          </option>
-                        ))}
-                      </select>
-                    )}
+
                   </div>
                   {hint && <p id="hero-query-hint" role="status" className="px-3 py-2 text-sm text-[#075E59]">
                     {t('Введите хотя бы два символа. Чтобы посмотреть все предложения, выберите раздел.', 'Enter at least two characters or select a category to see all options.')}
@@ -350,11 +360,11 @@ export default function FirstScreenConcierge({
                   <GooglePlacesSearchInput
                     errorId={hint ? "hero-query-hint" : undefined}
                     id="hero-search-query"
-                    ariaLabel={copy.label}
+                    ariaLabel={marketMode==='all'?t('Что вы ищете?', 'What are you looking for?'):copy.label}
                     destinationId={destId}
                     value={query}
                     onChange={setQuery}
-                    onSelectPlace={(place) => setQuery(place.area || place.name)}
+                    onSelectPlace={(place) => setQuery(place.area || place.name || place.formattedAddress)}
                     curatedAreas={curatedDistricts}
                     leadingIcon="none"
                     tone="light"
@@ -366,7 +376,7 @@ export default function FirstScreenConcierge({
 
               {marketMode==='all' && <button type="button" aria-expanded={expanded}
                 onClick={()=>{if(!expanded || searchForm.current?.reportValidity())setExpanded(!expanded)}}
-                className={`intro-dates sm:hidden min-h-11 px-2 text-xs font-semibold text-[#075E59] ${compact?"ml-24":""}`}>
+                className="intro-dates sm:hidden min-h-11 px-2 text-xs font-semibold text-[#075E59]">
                 {expanded?t('Свернуть даты и гостей','Hide dates and guests'):
                   t('Даты','Dates')+' · '+checkInDate.slice(5).split('-').reverse().join('.')+' – '+checkOutDate.slice(5).split('-').reverse().join('.')+' · '+t('Гостей','Guests')+' '+guests}
               </button>}
@@ -466,7 +476,7 @@ export default function FirstScreenConcierge({
               <div className="intro-submit xl:col-span-2 flex items-center justify-end pl-1">
                 <button
                   type="submit"
-                  className="w-full px-5 py-3.5 bg-[#075E59] hover:bg-[#064D49] active:translate-y-px text-white text-sm font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-nowrap shadow-sm"
+                  className="w-full px-3 py-3.5 bg-[#075E59] hover:bg-[#064D49] active:translate-y-px text-white text-sm font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-normal shadow-sm"
                 >
                   <Search className="w-4 h-4" strokeWidth={2} />
                   <span>{copy.cta}</span>
@@ -572,8 +582,8 @@ export default function FirstScreenConcierge({
           </form>
           {catalogState==='loading' && <p role="status" className="mt-2 p-3 bg-white rounded-xl text-sm">{t('Обновляем каталог…','Updating the catalogue…')}</p>}
           {catalogState==='error' && <p role="status" className="mt-2 p-3 bg-white rounded-xl text-sm">{t('Не удалось обновить предложения. Проверьте подключение.','Could not refresh offers. Check your connection.')}</p>}
-          {catalogState==='ready' && ((stat?.count===0) || (!stat && marketStats && Object.values(marketStats).every(s=>!s?.count))) &&
-            <p role="status" className="mt-2 p-3 bg-white rounded-xl text-sm">{t('Здесь пока нет опубликованных предложений. Выберите другое направление или обратитесь к нам.','No offers published here yet. Try a different destination or contact us.')}</p>}
+          {catalogState==='ready' && stat?.count===0 && query.trim().length<2 &&
+            <p role="status" className="mt-2 p-3 bg-white rounded-xl text-sm">{t('В этом разделе пока нет предложений.','No offers in this category yet.')} <button type="button" className="underline text-brand min-h-11" onClick={()=>setMarketMode('all')}>{t('Все разделы','All categories')}</button></p>}
           {catalogState==='ready' && marketMode !== 'all' && query.trim().length < 2 && stat && stat.count > 0 && (
             <button
               type="button"

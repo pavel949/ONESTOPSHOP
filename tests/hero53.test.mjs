@@ -35,7 +35,7 @@ test('OSS-03 monthly hit in mixed results preserves group size, both dates and o
   assert.equal(nextDay('2032-12-31'),'2033-01-01');
   assert.equal(nextDay(''),'');
 });
-for(const marketMode of ['all','rent','experiences','services','buy']){
+for(const marketMode of ['all','rent','experiences','services','buy','situations']){
   test('OSS-04 render cloned history draft for '+marketMode,()=>{
     const draft=structuredClone({...criteria,marketMode});
     const html=render(Hero,{initialSearch:draft,destinations:[]});

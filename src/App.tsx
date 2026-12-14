@@ -422,6 +422,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const [serviceCategoryFilter, setServiceCategoryFilter] = useState<ServicesFilterKey>(
     initialParams.svc
   );
+  const [situationQuery,setSituationQuery]=useState(saved?.marketMode==='situations'?saved.query:'');
   const [situationCategoryFilter, setSituationCategoryFilter] = useState<
     LifeSituationCategoryId | 'all'
   >(initialParams.sit);
@@ -873,6 +874,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       setHeroSearchRequest(search?.marketMode === 'rent' ? search : null);
       setHeroBuySearch(search?.marketMode === 'buy' ? { ...search, criteria: search.buy } : null);
       setHeroExpSearch(search?.marketMode === 'experiences' ? { ...search, date: search.checkInDate } : null);
+      setSituationQuery(search?.marketMode==='situations'?search.query:'');
       setHeroServiceSearch(search?.marketMode === 'services' ? search : null);
       setServiceCategoryFilter(next.svc);
       setExperienceVerticalFilter(next.exp);
@@ -1771,7 +1773,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const routeHeroSearch = (payload: HeroSearchPayload) => {
     nextSearch.current = payload;
     const stamp = { query: payload.query, timestamp: payload.timestamp };
-    if (payload.marketMode === 'buy') {
+    if(payload.marketMode==='situations'){
+      setSituationQuery(payload.query);
+      openSituation('all');
+    } else if (payload.marketMode === 'buy') {
       setInvestmentSection('all');
       setHeroBuySearch({ ...stamp, criteria: payload.buy });
       setActiveTab('investments');
@@ -1965,6 +1970,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       if (search?.marketMode !== 'rent') setHeroSearchRequest(null);
       if (search?.marketMode !== 'buy') setHeroBuySearch(null);
       if (search?.marketMode !== 'experiences') setHeroExpSearch(null);
+      if(search?.marketMode!=='situations'&&activeTab!=='situations')setSituationQuery('');
       if (search?.marketMode !== 'services') setHeroServiceSearch(null);
     } else {
       window.history.replaceState({ ...window.history.state, pageKey, destination: activeDestinationId, search: nextSearch.current ?? window.history.state?.search }, '', nextUrl);
@@ -2955,8 +2961,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         }}
                         onSeeAllInGroup={(group, criteria) => {
                           if (group === 'situations') {
-                            setActiveTab('situations');
-                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                            routeHeroSearch({...criteria,marketMode:'situations',timestamp:Date.now()});
                             return;
                           }
                           const mode = group === 'rentals' ? 'rent' : group;
@@ -2978,8 +2983,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             return;
                           }
                           if (hit.group === 'situations') {
-                            setActiveTab('situations');
-                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                            routeHeroSearch({...criteria,marketMode:'situations',timestamp:Date.now()});
                             return;
                           }
                           const mode = hit.group === 'rentals' ? 'rent' : hit.group;
@@ -3189,7 +3193,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 >
                   <LifeSituationsHub destinationId={activeDestinationId}
                     destinationName={activeDestinationName}
-                    initialCategory={situationCategoryFilter} onCategoryChange={setSituationCategoryFilter}
+                    initialQuery={situationQuery} initialCategory={situationCategoryFilter} onCategoryChange={setSituationCategoryFilter}
                     isAuthenticated={isAuthenticated}
                     profile={profile}
                     userBookings={bookings}

@@ -71,8 +71,7 @@ function inferAreaFromText(text: string, destinationId: string): string {
   }
   if (lower.includes('choeng thale')) return 'Bangtao';
   if (lower.includes('pa tong')) return 'Patong';
-  if (lower.includes('thai') && destinationId === 'phuket') return 'Bangtao';
-  return cfg.areas[0] || 'Bangtao';
+  return '';
 }
 
 function MiniMapPanHelper({ target }: { target: ProjectCoordinates }) {

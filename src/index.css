@@ -165,11 +165,6 @@
   .intro-submit svg { width:20px; height:20px; }
 }
 @media (width < 40rem) {
-  .intro-search[data-compact=true] .intro-query:not(:has([role=status])) {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
   .intro-search[data-compact=true] .intro-query label {
     position: absolute;
     width: 1px;
@@ -177,14 +172,9 @@
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .intro-search[data-compact=true] .intro-query select {
-    max-width: 84px;
-    color: #075e59;
-    background: #eaf5f2;
-  }
-  .intro-search[data-compact=true] .intro-query > :last-child { min-width: 0; flex: 1; }
   .intro-search[data-compact=true] .intro-fields > div:first-child { gap: 0; }
   .intro-search[data-compact=true] .intro-fields > div:first-child > svg { display:none; }
+  .intro-query input:placeholder-shown { padding-right: 0.25rem; }
   .intro-query input::placeholder { font-size: 14px; }
 }
 
@@ -336,3 +326,5 @@
   .stay-calendar .grid-cols-7 { column-gap: 2px; }
   .stay-calendar .grid-cols-7 > button { border-radius: 8px; }
 }
+
+.intro-search div:has(> select.opacity-0:focus-visible){outline:2px solid #075e59;outline-offset:2px;border-radius:12px}

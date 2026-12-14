@@ -591,6 +591,7 @@ interface LifeSituationsHubProps {
   destinationId?: string;
   destinationName: string;
   onCategoryChange?:(id:LifeSituationCategoryId|'all')=>void;
+  initialQuery?:string;
   initialCategory?: LifeSituationCategoryId | 'all';
   isAuthenticated: boolean;
   profile: UnifiedUserProfile | null;
@@ -621,6 +622,7 @@ export default function LifeSituationsHub({
   destinationId,
   destinationName,
   onCategoryChange,
+  initialQuery='',
   initialCategory = 'all',
   isAuthenticated,
   profile,
@@ -643,7 +645,8 @@ export default function LifeSituationsHub({
     onCategoryChange?.(id);
   }
   const [urgencyFilter, setUrgencyFilter] = useState<'all' | SituationUrgency>('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
+  useEffect(()=>setSearchQuery(initialQuery),[initialQuery]);
 
   useEffect(() => {
     selectCategory(initialCategory || 'all');
