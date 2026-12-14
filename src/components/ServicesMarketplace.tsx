@@ -1,3 +1,4 @@
+import {AirportTransfer} from './AirportTransfer'
 import {LocalTranslation} from './LocalTranslation';
 import {publishedPrice} from '../domain/catalogPresentation';
 import {useMarketResults} from './MarketResults';
@@ -14,7 +15,7 @@ import type { DeliveryPoint } from '../domain/deliveryPoint';
 import CustomerSlots from './CustomerSlots';
 import SupplierPreferences from './SupplierPreferences';
 import {emptyPreferences, supplierNotes, fulfilmentKind} from '../domain/serviceFulfilment71';
-import {stayRange} from '../domain/realEstate';
+import {vehiclePeriod} from '../domain/vehicleRental';
 import {destinationDay} from '../domain/destinationClock';
 import {useShelf} from './Shelf';
 import {activeFleet,catalogServicePath,matchesStorefront,sameFleetQuote,sortPrices,type ServiceSort} from '../domain/storefrontSearch';
@@ -338,10 +339,12 @@ export default function ServicesMarketplace({
   const qty=vehicle?units:1;
   const unit=vehicle?.pricingUnit;
   const maxUnits=unit==='monthly'?12:unit==='per_day'?60:unit==='per_hour'?24:unit==='per_person'?Math.min(60,vehicle!.capacity):1;
-  const duration=unit==='monthly'?stayRange(targetDate,qty,'months')?.days:unit==='per_day'?qty:1;
-  const invalidRental=!!vehicle&&(!duration||!Number.isInteger(qty)||qty<1||qty>maxUnits||targetDate<today);
+  const periodRental=!!bookingForCar||unit==='monthly'||unit==='per_day';
+  const rentalPeriod=periodRental?vehiclePeriod(targetDate,today,bookingForCar?carRentalDays:qty,unit==='monthly'?'months':'days',bookingForCar??undefined):null;
+  const duration=rentalPeriod?.days??1;
+  const invalidRental=(periodRental&&!rentalPeriod)||!!vehicle&&(!Number.isInteger(qty)||qty<1||qty>maxUnits||!targetDate||targetDate<today);
   const closed = useListingClosed(bookingForCar?.id || bookingForProvider?.id || bookingForOffering?.id,
-    targetDate, bookingForCar ? carRentalDays : invalidRental?1:duration??1);
+    targetDate, duration);
   const [submittedReference, setSubmittedReference] = useState<string | null>(null);
   const [bookingError, setBookingError] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>('bank_wire');
@@ -915,6 +918,7 @@ export default function ServicesMarketplace({
   return (
     <div className="space-y-4">
       {browse.header(destinationName,selectedCategory==='flowers'?t('Цветы и подарки','Flowers and gifts'):selectedCategory==='auto_rental'?t('Аренда транспорта','Vehicle rental'):t('Услуги','Services'))}
+      {destinationId==="phuket"&&selectedCategory==="transfer"&&<AirportTransfer today={today} request={(title,date,message)=>{handleOpenEnquiry(title);setEnquiryDate(date);setEnquiryMessage(message)}}/>}
       {selectedCategory!=='All'&&<button className="min-h-11 underline" onClick={()=>{resetCategory?.();setSelectedCategory('All');resetFilters()}}>
         {t('Все услуги','All services')} · {selectedCategory==='flowers'?t('Цветы','Flowers'):canonicalServiceCategories.find(c=>c.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']||SERVICE_GROUPS_META.find(g=>'group:'+g.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']} ×
       </button>}
@@ -1141,7 +1145,7 @@ export default function ServicesMarketplace({
                   <span className="text-xs font-semibold text-brand inline-flex items-center gap-1.5">
                     <Car className="w-4 h-4" />
                     <span>
-                      {t('Автомобили с водителем и без', 'Insured Car Fleet (Self-Drive & Chauffeur)')}
+                      {t('Аренда автомобилей', 'Car rentals')}
                     </span>
                   </span>
                   <span className="text-[11px] font-mono text-muted">
@@ -1164,9 +1168,11 @@ export default function ServicesMarketplace({
                           </span>
                         </div>
                         <h3 className="text-card text-ink">
-                          {car.title}
+                          {lang==='ru'&&car.titleRu||car.title}
                         </h3>
-                        <p className="text-xs text-muted line-clamp-2">{car.specs || car.description}</p>
+                        <p className="text-xs text-muted line-clamp-2"> {lang==='ru'&&car.specsRu||car.specs||car.description}</p>
+                        {car.description&&car.specs&&<details className="text-xs text-muted"><summary className="cursor-pointer py-2">{t('Описание и условия','Details and terms')}</summary>{lang==='ru'&&car.descriptionRu||car.description}</details>}
+                        {publishedPrice(car.pricePerWeek)&&<p className="text-xs text-muted">{t('От 7 дней','7+ days')} · {formatPrice(car.pricePerWeek)} {t('за неделю','per week')}</p>}
                         <div className="flex items-center justify-between pt-2 border-t border-ink/[0.06]">
                           {publishedPrice(car.pricePerDay) ? <InstantPriceConverter
                             usdAmount={car.pricePerDay}
@@ -1613,8 +1619,8 @@ export default function ServicesMarketplace({
                           aria-label={t('Количество дней', 'Rental days')}
                           min={1}
                           max={60}
-                          value={carRentalDays}
-                          onChange={(e) => setCarRentalDays(Math.max(1, Number(e.target.value) || 1))}
+                          value={carRentalDays||''}
+                          onChange={(e) => setCarRentalDays(Number(e.target.value))}
                           className="w-full p-2.5 border border-ink/[0.14] bg-mist text-ink rounded-xl text-sm font-mono tabular-nums focus:outline-none focus:border-brand"
                         />
                       </div>
@@ -1677,6 +1683,12 @@ export default function ServicesMarketplace({
                     />
                   </div>
 
+                  {periodRental&&<div className="space-y-2 rounded-xl bg-mist p-3 text-sm text-ink">
+                    {rentalPeriod?<p>{t('Возврат','Return')} · <strong>{new Intl.DateTimeFormat(lang,{dateStyle:'medium',timeZone:'UTC'}).format(new Date(rentalPeriod.end+'T00:00:00Z'))}</strong>
+                      {bookingForCar&&<span className="block">{carRentalDays>=7?t('По недельному тарифу','Weekly rate applied'):t('По суточному тарифу','Daily rate applied')} · {t('до скидок','before discounts')} · <strong>{formatPrice(rentalPeriod.gross!)}</strong></span>}
+                    </p>:<p role="alert">{t('Проверьте дату и срок аренды. Если тариф не указан, уточните его у поставщика.','Check pickup date and rental duration. Ask the supplier about missing rates.')}</p>}
+                    <p className="text-xs text-muted">{t('До оплаты уточните время выдачи и возврата, категорию прав, залог, страховку, франшизу и лимит пробега.','Before paying, confirm pickup and return times, licence class, deposit, insurance, excess and mileage limits.')}</p>
+                  </div>}
                   {vehicle&&!invalidRental&&<output data-testid="rental-quote" className="block rounded-xl bg-teal-50 p-3 text-sm text-teal-950">
                     {t('Аренда без учёта скидок','Rental before discounts')} · {formatPrice(vehicle.priceAmount)} × {qty} = <strong>{formatPrice(vehicle.priceAmount*qty)}</strong>
                   </output>}

@@ -163,22 +163,23 @@ describe('search history and constraints', () => {
     } finally { await page.close(); }
   });
 
-  it('routes Bangtao to services, the largest group after separating tours from services', async () => {
+  it('lets users choose a result group for Bangtao', async () => {
     const page = await browser.newPage(MOBILE);
     try {
       await open(page, 'tab=home&lang=ru');
       const form = page.locator('form:has(#hero-search-query)');
-      await form.getByRole('button',{name:/^Даты/}).click();
-      await form.locator('#hero-guests').selectOption('4');
+      assert.equal(await form.locator('#hero-guests').count(),0);
       await page.locator('#hero-search-query').fill('Bangtao');
       await form.locator('button[type=submit]').click();
+      assert.equal(new URL(page.url()).searchParams.get('tab'),'home');
+      await page.locator('#all-results [data-result-group=services] header button').click();
       await page.waitForURL(/tab=services/, {timeout:10000});
       await page.reload();
       await page.waitForFunction(() => [...document.querySelectorAll('input')].some(i=>i.value==='Bangtao'));
       await page.goBack();
       await page.locator('#hero-search-query').waitFor();
       assert.equal(await page.locator('#hero-search-query').inputValue(),'Bangtao');
-      assert.equal(await form.locator('select').last().inputValue(),'4');
+
     } finally { await page.close(); }
   });
 
@@ -187,7 +188,7 @@ describe('search history and constraints', () => {
     try {
       await open(page, 'tab=home&lang=ru');
       const form = page.locator('form').filter({has:page.locator('#hero-search-query')});
-      await form.getByRole('button',{name:/^Даты/}).click();
+      await form.getByRole('combobox',{name:'Область поиска'}).selectOption('experiences');
       await form.locator('#hero-guests').selectOption('4');
       const date = await form.locator('input[type=date]').first().inputValue();
       await page.locator('#hero-search-query').fill('Catamaran');
@@ -246,3 +247,24 @@ it('keeps purchase and partner rentals separate in the desktop menu',async()=>{
     await page.getByRole('navigation',{name:'Property categories'}).getByText('Secondary market',{exact:true}).first().waitFor();
   }finally{await page.close()}
 });
+
+it('quotes airport transfers from the home shortcut and prepares a service enquiry',async()=>{
+ const page=await browser.newPage(MOBILE)
+ page.setDefaultTimeout(8000)
+ try{
+  await open(page,'tab=home&lang=ru')
+  await page.locator('.intro-search').getByRole('button',{name:'Трансферы',exact:true}).click()
+  const form=page.locator('[data-transfer]')
+  await form.waitFor()
+  await form.getByLabel('Куда').selectOption('0')
+  await form.getByLabel('Дата поездки').fill('2030-10-20')
+  await form.getByLabel('Время подачи').fill('12:00')
+  await form.getByLabel('Пассажиры').selectOption('4')
+  await form.getByLabel('Отель').fill('Test hotel')
+  assert.match(await form.innerText(),/980 ฿/)
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  await form.getByRole('button').click()
+  assert.match(await page.locator('#service-enquiry-Topic').inputValue(),/HKT/)
+  assert.match(await page.locator('textarea:visible').last().inputValue(),/980 ฿/)
+ }finally{await page.close()}
+})

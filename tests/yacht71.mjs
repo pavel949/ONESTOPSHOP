@@ -63,11 +63,23 @@ try {
     const btn = (name) => p.getByRole('button', { name, exact: true });
 
     await open('experiences&exp=hub:yachts');
+    const size = p.getByLabel('Количество гостей', {exact:true});
+    const boat = p.locator('#fleet-qa-yacht');
+    await boat.waitFor();
+    await p.getByRole('button',{name:/^Фильтры/}).first().tap();
+    await size.fill('7');
+    await boat.waitFor({state:'detached'});
+    await size.fill('6');
+    await p.getByRole('button',{name:/К результатам/}).first().tap();
+    await boat.waitFor();
+    await boat.locator('summary').filter({hasText:'О судне'}).tap();
+    await boat.locator('details p').filter({hasText:'QA'}).waitFor();
     const book = p
       .locator('#fleet-qa-yacht button')
       .filter({ hasText: 'Забронировать' });
     await book.tap();
     const guests = p.getByLabel('Гостей на борту');
+    assert.equal(await guests.inputValue(),'6');
     await guests.fill('7');
     await p.getByText('Допустимо от 1 до 6 гостей.').waitFor();
     await guests.fill('4');
@@ -81,7 +93,7 @@ try {
     await route.waitFor({ state: 'hidden' });
     await book.tap();
     assert.equal(await route.inputValue(), '');
-    assert.equal(await guests.inputValue(), '1');
+    assert.equal(await guests.inputValue(), '6');
     assert.equal(await p.getByLabel('Желаемое время выхода').inputValue(), '');
     console.log('PASS yacht capacity and clean reopen');
   });

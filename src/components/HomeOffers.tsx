@@ -1,3 +1,6 @@
+import {useProjects} from './ProjectDirectory'
+import {GuideContact} from './GuideContact'
+import {saleSlice} from '../domain/projectShowcase'
 import {useLanguage} from '../i18n'
 import {useCurrency} from '../currency'
 import {homeOffers,saleCards,type HomeLane} from '../domain/homeOffers'
@@ -11,7 +14,19 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
  const {t,locale}=useLanguage()
  const {formatPrice}=useCurrency()
  const ready=useContext(CatalogState)==='ready'
- const cards=ready?saleCards(projects,region):[]
+ const directory=useProjects(region,projects)
+ const contact=useContext(GuideContact)
+ const published=directory.filter(r=>r.visible&&r.offPlan)
+ const byId=new Map<string,import("../domain/projectShowcase").ProjectRow>(directory.map(r=>[r.key,r] as const))
+ const inventory=projects.flatMap(p=>{
+   const row=byId.get(p.id)
+   if(row&&!row.visible)return []
+   const resale=saleSlice(p,'buy_resale',row?.setting)
+   const primary=row?.offPlan?saleSlice(p,'buy_new',row.setting):undefined
+   return [primary,resale].filter((x):x is NonNullable<typeof x>=>!!x)
+ })
+ const cards=ready?saleCards(inventory,region):[]
+ const editorial=ready&&contact?.openProject?published.filter(r=>!cards.some(c=>c.p.id===r.key&&c.lane==='new-developments')):[]
  const rental=ready?homeOffers(projects,region).find(row=>row.lane==='rentals'):undefined
  const rail=useRef<HTMLDivElement>(null)
  const labels={'new-developments':t('Новостройки','New developments'),resale:t('Вторичное жильё','Secondary market')}
@@ -29,11 +44,11 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
   <div className="flex items-center flex-wrap gap-x-4 mb-2">
    <button type="button" className={link} onClick={()=>more('new-developments')}>{labels['new-developments']}</button>
    <button type="button" className={link} onClick={()=>more('resale')}>{locale==='ru'?'Вторичное жильё':labels.resale}</button>
-   {cards.length>3&&<div className="hidden md:flex ml-auto gap-2">
+   {cards.length+editorial.length>3&&<div className="hidden md:flex ml-auto gap-2">
     {[-1,1].map(d=><button key={d} type="button" className="w-11 h-11 grid place-items-center rounded-full border border-line" aria-label={d<0?t('Назад','Back'):t('Далее','Next')} onClick={()=>move(d)}>{d<0?<ChevronLeft/>:<ChevronRight/>}</button>)}
    </div>}
   </div>
-  {cards.length>0&&<div ref={rail} key={region} className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 motion-safe:scroll-smooth">
+  {cards.length+editorial.length>0&&<div ref={rail} key={region} className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 motion-safe:scroll-smooth">
    {cards.map(({p,lane,unit})=>{
      const photo=[...(p.galleryImages||[]),p.image].find(url=>/^(https:\/\/|\/(?!\/))/.test(url||''))
      return <button data-offer-card="" key={lane+p.id+':'+(unit?.unitId||'')} type="button" onClick={()=>open(p,lane,unit?.unitId)}

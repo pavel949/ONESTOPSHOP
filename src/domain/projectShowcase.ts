@@ -1,0 +1,46 @@
+import type {PropertyComplex} from '../types'
+import {homes} from '../data/bangGuide'
+
+export type Placement={beach?:string;operating?:boolean;offPlan?:boolean;rent?:boolean;directory?:boolean;featuredSale?:boolean;role?:'developer'|'operator'|'brand'|'manager';saleKinds?:Record<string,string>}
+export type Placements=Record<string,Placement>
+export const partners=['the-title-heritage-bang-tao','the-title-legendary-bang-tao','oceanstone-laguna','layantara-villa-resort']
+type Link={propertyId:string;completed:boolean}
+export function showcase(region:string,projects:PropertyComplex[],link:(id:string)=>Link|undefined,config:Placements){
+ const records=region==='phuket'?homes:[]
+ const byId=new Map(projects.filter(p=>p.destinationId===region&&p.approvalStatus==='approved'&&p.listingScope!=='standalone').map(p=>[p.id,p]))
+ const seen=new Set<string>()
+ function row(id:string,h?:typeof homes[number],l?:Link){
+   const p=byId.get(l?.propertyId||id)
+   const key=p?.id||id
+   if(seen.has(key))return
+   seen.add(key)
+   const setting:Placement=config[id]??config[key]??{}
+   const stage=p?.newDevelopmentSpecs?.constructionStage
+   const operating=setting.operating??(id==='layantara-villa-resort')
+   const beach=setting.beach?.trim()||h?.project?.nearbyEn?.find(v=>/ Beach( —|$)/i.test(v))?.split(' —')[0]||''
+   const available=(p?.unitSummaries||[]).filter(u=>u.availableCount>0)
+   const rental=available.some(u=>(u.pricePerNight>0||u.pricePerMonth>0)&&p?.dealModes.some(m=>m.startsWith('rent_')))
+   const sale=available.some(u=>u.salePrice>0)&&!!p?.dealModes.some(m=>m.startsWith('buy_'))
+   const assignment=!!p&&!!saleSlice(p,'buy_assignment',setting)?.unitSummaries?.length
+   const completed=!!(l?.completed||p?.handoverConfirmed||stage==='handover_ready')
+   const eligible=!operating&&!completed && !!(h?.development || (p?.dealModes.includes('buy_new')&&stage&&['presale','foundation','structure','finishing'].includes(stage)))
+   const rentEligible=partners.includes(id)||!!p?.dealModes.some(m=>m.startsWith('rent_'))
+   const role=setting.role??h?.project?.developerRole??(h?.project?.developerId||p?.developerId||p?.newDevelopmentSpecs?.developerId?'developer':'brand')
+   const developerId=role==='developer'?(h?.project?.developerId||p?.developerId||p?.newDevelopmentSpecs?.developerId):undefined
+   return {operating,beach,rental,sale,assignment,id,p,h,key,setting,eligible,completed,rentEligible,role,developerId,
+    visible:setting.directory!==false,offPlan:eligible&&(setting.offPlan??!!h?.development),
+    rent:rentEligible&&(setting.rent??partners.includes(id)),
+    title:h?.name||p?.title||id,area:h?.area||p?.area||'',image:h?.images[0]||p?.galleryImages?.[0]||p?.image,
+    developer:h?.project?.developerOrBrand||p?.developerOrBrand||''}
+ }
+ return [...records.map(h=>row(h.id,h,link(h.id))),...Array.from(byId.keys(),id=>row(id))].filter((r):r is NonNullable<typeof r>=>!!r)
+}
+export type ProjectRow=ReturnType<typeof showcase>[number]
+export function saleSlice(p:PropertyComplex,mode:'buy_new'|'buy_resale'|'buy_assignment',setting?:Placement){
+ if(!p.dealModes.includes(mode))return
+ const mixed=p.dealModes.filter(m=>m.startsWith('buy_')).length>1
+ const units=(p.unitSummaries||[]).filter(u=>u.salePrice>0&&u.availableCount>0&&(!mixed||setting?.saleKinds?.[u.unitId]===mode))
+ if(!units.length && (mixed||p.unitSummaries?.length||!p.minSalePrice))return
+ return {...p,dealModes:[mode],unitSummaries:units,minSalePrice:units.length?Math.min(...units.map(u=>u.salePrice)):p.minSalePrice}
+}
+

@@ -1,5 +1,5 @@
 import {RentalFilters} from './RentalFilters';
-import {homes as residenceCards} from '../data/bangGuide';
+import {useProjects} from './ProjectDirectory';
 import {StayFields,BookingAction} from './StayFields'
 import {ResortListing,StayDates} from './ResortListing'
 import {Facet} from './Facet';
@@ -412,6 +412,7 @@ export default function RealEstateHub({
     [complexes, destinationId]
   );
 
+  const directory=useProjects(destinationId,complexes);
   const reference=useResidence(currentProjectId,destinationId);
   const projectKey=reference?.linked??currentProjectId;
   const selectedFullProject = useMemo(
@@ -1301,10 +1302,10 @@ export default function RealEstateHub({
         <section className="space-y-4">
           <h2 className="text-xl font-semibold">{t('Лучшие комплексы для аренды','Best rental projects')}</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {residenceCards.filter(c=>['the-title-heritage-bang-tao','the-title-legendary-bang-tao','oceanstone-laguna',resortId].includes(c.id)).map(c=>
+            {directory.filter(c=>c.visible&&c.rent).map(c=>
               <button type="button" data-offer-card="" key={c.id} onClick={()=>openProjectProfile(c.id)} className="overflow-hidden text-left flex flex-col">
-                <img alt="" className="w-full aspect-[16/10] object-cover" src={c.images[0]}/>
-                <span className="block p-4"><span className="block text-sm text-muted">{c.area}</span><strong>{c.name}</strong></span>
+                <img alt="" className="w-full aspect-[16/10] object-cover" src={c.image}/>
+                <span className="block p-4"><span className="block text-sm text-muted">{c.area}</span><strong>{c.title}</strong></span>
                 <span className="mt-auto p-4 pt-0 text-brand font-semibold">{t('Посмотреть комплекс','View property')} →</span>
               </button>)}
           </div>

@@ -1,3 +1,5 @@
+import {defaultFlowers,FlowerSelection} from './FlowerSelection'
+import {selectFlowers,validFlowerRequest} from '../domain/flowerSelection'
 import {StayFields} from './StayFields'
 import {StayDates} from './ResortListing'
 import {buildAdminWhatsAppUrl} from '../utils/contactRouting'
@@ -198,7 +200,7 @@ function Details({ item, close }: { item: BangCard; close: () => void }) {
           <h3 className="text-2xl font-semibold">{item.name}</h3>
           {item.priceTHB != null && (
             <strong className="block text-lg text-teal-900">
-              {price(item.priceTHB)}
+              {item.productType?t('Ориентир · ','Estimate · '):''}{price(item.priceTHB)}
             </strong>
           )}
           <p className="text-sm leading-relaxed">
@@ -316,8 +318,9 @@ export function BangGuide({
   const { t, lang } = useLanguage();
   const contact = React.useContext(GuideContact);
   const [item, select] = useState<BangCard>();
+  const [flowers,filterFlowers]=useState(defaultFlowers)
   if (destinationId !== 'phuket') return null;
-  const rows = findCards(section, query, district, kind).map((r): BangCard => {
+  const candidates = findCards(section, query, district, kind).map((r): BangCard => {
     if (!r.project || !contact?.linkedProject?.(r.id)?.completed) return r;
     return {
       ...r,
@@ -331,7 +334,8 @@ export function BangGuide({
       en: 'Handover confirmed. Specifications below come from project materials.',
     };
   });
-  if (!rows.length && !standalone) return null;
+  const rows=section==='flowers'&&!compact?selectFlowers(candidates,flowers.type,flowers.ceiling,flowers.order):candidates
+  if (!candidates.length && !standalone) return null;
   if(compact) return <>
     <div className="grid gap-3 sm:grid-cols-3">
       {rows.slice(0,3).map(row=><button type="button" key={row.id} onClick={()=>select(row)}
@@ -348,7 +352,7 @@ export function BangGuide({
     section === 'homes'
       ? t('Жилые комплексы', 'Residences')
       : section === 'flowers'
-        ? t('Букеты местных флористов', 'Local bouquets')
+        ? t('Примеры букетов и композиций', 'Bouquets and arrangements for inspiration')
         : t('Рестораны', 'Restaurants');
   return (
     <section
@@ -368,7 +372,7 @@ export function BangGuide({
         </span>
       </h2>
       <p className="mb-4 text-sm text-stone-600">
-        {t(
+        {section==='flowers'?t('Цены ориентировочные. Уточним состав, наличие и итог с доставкой на выбранную дату.','Indicative prices. We’ll confirm the flowers, availability and total including delivery for your date.'):t(
           section === 'homes'
             ? 'Выберите комплекс, чтобы посмотреть фотографии и узнать, что есть на территории. Цены указаны в предложениях квартир и вилл.'
             : 'Перед заказом мы уточним цену и наличие.',
@@ -377,6 +381,7 @@ export function BangGuide({
             : 'Local guide · confirm availability and prices',
         )}
       </p>
+      {section==='flowers'&&<FlowerSelection value={flowers} change={filterFlowers} count={rows.length}/>}
       <div
         className={
           'grid gap-4 sm:grid-cols-2 ' +
@@ -540,8 +545,12 @@ export function GuideRequest({ item,intent,selection,initialNote="" }: { selecti
   const [departure,depart]=useState(stay?.until||'')
   const [party,count]=useState(stay?.guests||2)
   const today=new Date(Date.now()+7*3600000).toISOString().slice(0,10)
-  const invalid=rent && (arrival<today||departure<=arrival||!Number.isInteger(party)||party<1||party>39)
-  const summary=rent?arrival+' → '+departure+' · '+party+' '+t('гост.','guests'):''
+  const flower=!!item.productType
+  const [day,setDay]=useState('')
+  const [area,setArea]=useState('')
+  const [timeWindow,setWindow]=useState('')
+  const invalid=flower?!validFlowerRequest(day,area,today):rent && (arrival<today||departure<=arrival||!Number.isInteger(party)||party<1||party>39)
+  const summary=flower?[t('Доставка','Delivery'),day,area.trim(),timeWindow.trim(),item.priceTHB!=null?t('Ориентир ','Estimate ')+price(item.priceTHB):''].filter(Boolean).join(' · '):rent?arrival+' → '+departure+' · '+party+' '+t('гост.','guests'):''
   const [note, edit] = useState(initialNote);
   const [status, set] = useState<'idle' | 'busy' | 'sent' | 'error'>('idle');
   const lock = useRef(false);
@@ -562,8 +571,21 @@ export function GuideRequest({ item,intent,selection,initialNote="" }: { selecti
     <div className="space-y-2 rounded-xl bg-teal-50 p-3 text-sm">
       {rent&&<StayFields t={t} from={arrival} until={departure} min={today} guests={party} maxGuests={39}
           onArrival={v=>{arrive(v);if(departure<=v)depart('')}} onDeparture={depart} onGuests={v=>count(Number(v))}/>}
-      <label>
-        {item.cuisine
+      {flower&&<fieldset disabled={status==='busy'} className="grid gap-2">
+        <legend className="font-semibold">{t('Уточнить цену с доставкой','Request a delivery quote')}</legend>
+        <label>{t('Дата доставки на Пхукете','Delivery date in Phuket')}
+          <input type="date" required min={today} className="block w-full min-w-0 rounded-xl border bg-white p-3" value={day} onChange={e=>setDay(e.target.value)}/>
+        </label>
+        <label>{t('Район или отель','District or hotel')}
+          <input required maxLength={120} className="block w-full rounded-xl border bg-white p-3" value={area} onChange={e=>setArea(e.target.value)}/>
+        </label>
+        <label>{t('Желаемое время, необязательно','Preferred time, optional')}
+          <input maxLength={50} className="block w-full rounded-xl border bg-white p-3" value={timeWindow} onChange={e=>setWindow(e.target.value)}/>
+        </label>
+        <p>{t('Флорист подтвердит время и стоимость. Оплата пока не требуется.','The florist will confirm timing and price. No payment is due now.')}</p>
+      </fieldset>}
+      <label className="block">
+        {flower?t('Пожелания и текст открытки','Preferences and card message'):item.cuisine
           ? t('Уточните меню и наличие столиков у нашей команды', 'Ask our team about the menu and availability')
           : t('Что вы хотели бы уточнить?', 'Ask our team about availability and terms')}
         <textarea
@@ -572,7 +594,7 @@ export function GuideRequest({ item,intent,selection,initialNote="" }: { selecti
           disabled={status === 'busy'}
           maxLength={1200}
           onChange={(e) => edit(e.target.value)}
-          placeholder={item.cuisine
+          placeholder={flower?t('Например, согласовать замену цветов','For example, ask before substituting flowers'):item.cuisine
             ? t('Укажите дату, время и число гостей', 'Date, time and party size')
             : t('Расскажите, что вам нужно и на какие даты', 'Dates and preferences')}
         />
@@ -629,7 +651,7 @@ export function GuideRequest({ item,intent,selection,initialNote="" }: { selecti
         }}
       >
         {contact.authenticated
-          ? t('Отправить запрос', 'Send enquiry')
+          ? flower?t('Запросить цену с доставкой','Request delivery quote'):t('Отправить запрос', 'Send enquiry')
           : t('Войти для отправки запроса', 'Sign in to enquire')}
       </button>
       {item.project&&!invalid&&<a className="block text-center font-semibold text-brand py-2" target="_blank" rel="noopener noreferrer" href={buildAdminWhatsAppUrl([subjectTitle,summary,selection,note].filter(Boolean).join('\n'))}>{t('Написать в WhatsApp','Message via WhatsApp')}</a>}

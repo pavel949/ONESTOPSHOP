@@ -1,0 +1,19 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {flowers} from '../src/data/bangFlowers';
+import {selectFlowers,validFlowerRequest} from '../src/domain/flowerSelection';
+
+test('flower examples combine format and inclusive budget without changing source order',()=>{
+  assert.deepEqual(selectFlowers(flowers,'bouquet','2200','desc').map(x=>x.priceTHB),[2200,2000]);
+  assert.equal(selectFlowers(flowers,'box','3000','').length,0);
+  assert.equal(selectFlowers(flowers,'basket','','asc').length,1);
+  assert.equal(selectFlowers(flowers,'','','').length,6);
+  assert.equal(flowers[0].priceTHB,2000);
+});
+test('delivery quote needs real local date and nonblank district',()=>{
+  const today='2027-02-01';
+  assert.ok(validFlowerRequest(today,'Kata',today));
+  assert.ok(!validFlowerRequest('2027-01-31','Kata',today));
+  assert.ok(!validFlowerRequest('2027-02-29','Kata',today));
+  assert.ok(!validFlowerRequest(today,'   ',today));
+});

@@ -9,7 +9,7 @@ import type {CatalogVertical} from '../types';
 
 const propertyMenus={
   stays:[branch('all','Все','All'),branch('rent_short','Посуточно','Nightly'),branch('rent_long','Помесячно','Monthly'),branch('buy','Купить','Buy')],
-  investments:[branch('all','Все объекты','All properties'),branch('new_builds','Новостройки','New developments'),branch('resale','Вторичное жильё','Secondary market'),branch('developers','Застройщики','Developers')]
+  investments:[branch('all','Все объекты','All properties'),branch('new_builds','Новостройки','Off-plan projects'),branch('resale','Вторичное жильё','Secondary market'),branch('assignments','Переуступки','Assignments'),branch('directory','Все комплексы','All projects'),branch('developers','Застройщики','Developers')]
 };
 type Scope='services'|'experiences'|keyof typeof propertyMenus;
 
@@ -57,7 +57,7 @@ export function PropertyMenu({scope,active,select,counts={}}:{scope:keyof typeof
   const {lang,t}=useLanguage();
   const shelf=useShelf();
   const options=propertyMenus[scope].map(n=>({...n,...shelf.find(scope,0,n)})).sort((a,b)=>(a.rank??50)-(b.rank??50));
-  return <nav aria-label={t('Категории недвижимости','Property categories')} className="grid grid-cols-2 min-[640px]:grid-cols-4 gap-2 sm:gap-3 w-full min-w-0">
+  return <nav aria-label={t('Категории недвижимости','Property categories')} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3 w-full min-w-0">
     {options.map(n=><button key={n.id} type="button" aria-pressed={n.id===active} onClick={()=>select(n.id)}
       className={'min-w-0 flex flex-wrap items-center justify-center gap-x-1.5 min-h-11 overflow-hidden rounded-xl max-sm:px-1 sm:pb-2 text-xs font-semibold border transition-colors '+(n.id===active?'bg-teal-900 text-white border-teal-900':'bg-white border-stone-200 hover:border-teal-700')}>
       <span className="hidden sm:block shrink-0 w-full [&>span]:aspect-[3/1] [&>span]:rounded-none"><CategoryArt id={n.art||n.id}/></span><span className="min-w-0 break-words text-xs sm:text-sm">{t(n.ru,n.en)}</span>

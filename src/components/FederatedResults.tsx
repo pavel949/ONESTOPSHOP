@@ -68,7 +68,7 @@ export default function FederatedResults({ browse, query, groups, totals, onOpen
           const meta = GROUP_META[g];
           const Icon = meta.icon;
           return (
-            <section key={g} className="min-w-0 rounded-xl border border-ink/[0.06] bg-mist p-2.5">
+            <section key={g} data-result-group={g} className="min-w-0 rounded-xl border border-ink/[0.06] bg-mist p-2.5">
               <header className="flex flex-wrap items-center justify-between px-1 pb-1.5">
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
                   <Icon className="w-3.5 h-3.5 text-brand" strokeWidth={1.75} />

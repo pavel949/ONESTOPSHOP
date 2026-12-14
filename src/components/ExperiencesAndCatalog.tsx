@@ -801,7 +801,21 @@ export default function ExperiencesAndCatalog({
               )}
             </label>
 
-            <select
+            {selectedVerticalId==='hub:yachts' ? (
+              <label className="flex items-center gap-2 px-3 py-2 bg-mist border border-line rounded-xl text-ink">
+                {t('Количество гостей','Number of guests')}
+                <input type="number" inputMode="numeric" min={1} max={100} step={1}
+                  className="min-w-0 w-20 ml-auto bg-transparent text-right tabular-nums"
+                  placeholder={t('Любое','Any')} value={guests || ''}
+                  onChange={e=>{
+                    const n=Number(e.target.value);
+                    if(Number.isInteger(n) && n>=0 && n<=100){
+                      setCapacityFilter('all');
+                      setMinGuests(n);
+                    }
+                  }}/>
+              </label>
+            ) : <select
               aria-label={t('Размер группы', 'Group size')}
               value={minGuests ? 'requested' : capacityFilter}
               onChange={(e) => { setMinGuests(0); setCapacityFilter(e.target.value as typeof capacityFilter); }}
@@ -813,7 +827,7 @@ export default function ExperiencesAndCatalog({
               <option value="3-6">{t('От 3 гостей', '3+ guests')}</option>
               <option value="7-12">{t('От 7 гостей', '7+ guests')}</option>
               <option value="12+">{t('От 12 гостей', '12+ guests')}</option>
-            </select>
+            </select>}
 
             {!restaurantNiche&&<select
               aria-label={t('Формат оплаты', 'Pricing format')}
@@ -1096,7 +1110,7 @@ export default function ExperiencesAndCatalog({
               <span className="text-xs text-muted tabular-nums">
                 {t(
                   `Яхт в подборке — ${scopedCharters.length}`,
-                  `${scopedCharters.length} crewed yachts available`
+                  `${scopedCharters.length} private vessels listed`
                 )}
               </span>
             </div>
@@ -1115,7 +1129,7 @@ export default function ExperiencesAndCatalog({
                     <div className="flex items-center gap-1.5 text-xs text-muted">
                       <span className="text-ochre font-semibold inline-flex items-center gap-1">
                         <Anchor className="w-3.5 h-3.5" />
-                        {t('Частная яхта', 'Crewed Private Yacht')}
+                        {t('Частная яхта', 'Private yacht')}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span>{ch.area}</span>
@@ -1127,7 +1141,11 @@ export default function ExperiencesAndCatalog({
                     <h3 className="text-card text-ink group-hover:text-brand transition-colors">
                       {pickText(lang, ch.title, ch.titleRu)}
                     </h3>
-                    <p className="text-xs text-muted line-clamp-2">{pickText(lang, ch.specs, ch.specsRu)}</p>
+                    <p className="text-sm text-muted break-words">{pickText(lang, ch.specs, ch.specsRu)}</p>
+                    {(ch.description || ch.descriptionRu) && <details className="text-sm">
+                      <summary className="cursor-pointer font-semibold text-brand py-2">{t('О судне и условиях аренды','Vessel and charter details')}</summary>
+                      <p className="whitespace-pre-line break-words">{pickText(lang,ch.description,ch.descriptionRu)}</p>
+                    </details>}
                   </div>
                 </div>
                 <div className="px-5 py-4 bg-mist border-t border-line rounded-b-2xl flex flex-wrap items-center justify-between gap-3">
@@ -1141,6 +1159,10 @@ export default function ExperiencesAndCatalog({
                       compact
                       priceClassName="font-display font-bold text-base text-ink font-mono tabular-nums"
                     /> : t('Цена по запросу','Price on request')}
+                    {publishedPrice(ch.pricePerDay) && publishedPrice(ch.pricePerWeek) &&
+                      <InstantPriceConverter usdAmount={charterGrossUsd(ch,7)} compact
+                        suffix={t('/ неделю от 7 дней','/ week for 7+ days')}
+                        priceClassName="text-sm text-muted tabular-nums"/>}
                   </div>
                   {publishedPrice(ch.pricePerDay) ? <button
                     type="button"
@@ -1150,7 +1172,7 @@ export default function ExperiencesAndCatalog({
                     {t('Забронировать', 'Book')}
                   </button> : <SearchAssistance specific destinationId={destinationId}
                     type="experience_enquiry" topic={pickText(lang,ch.title,ch.titleRu)+' · '+ch.id}
-                    criteria={[destinationName,dateFilter]} authenticated={isAuthenticated}
+                    criteria={[destinationName,dateFilter,guests ? t(`Гостей: ${guests}`,`Guests: ${guests}`) : ''].filter(Boolean)} authenticated={isAuthenticated}
                     login={onRequireAuth} send={onCreateEnquiry}/>}
                 </div>
               </article>
@@ -1543,12 +1565,12 @@ export default function ExperiencesAndCatalog({
                 <div className="py-5 text-center space-y-3">
                   <CheckCircle className="w-8 h-8 text-confirmed mx-auto" />
                   <p className="text-sm font-semibold text-ink">
-                    {t('Заявка на аренду яхты отправлена', 'Charter Reserved')}
+                    {t('Заявка на аренду яхты отправлена', 'Charter request sent')}
                   </p>
                   <div className="flex flex-col gap-2 pt-1">
                     <a
                       href={buildAdminWhatsAppUrl(
-                        `Charter Reservation: ${bookingCharter.title} (${scheduledDate}, ${charterDays} day(s))`
+                        `Charter request: ${bookingCharter.title} (${scheduledDate}, ${charterDays} day(s), ${party} guests)`
                       )}
                       target="_blank"
                       rel="noopener noreferrer"

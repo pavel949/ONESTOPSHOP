@@ -80,7 +80,7 @@ type MarketMode = HeroSearchPayload['marketMode'];
 
 /** Which search fields each marketplace actually uses; the rest are hidden instead of ignored. */
 const MODE_UI: Record<MarketMode, { dates: boolean; guests: boolean; date?: boolean; group?: MarketGroup }> = {
-  all: { dates: true, guests: true },
+  all: { dates: false, guests: false },
   rent: { dates: true, guests: true, group: 'rentals' },
   buy: { dates: false, guests: false, group: 'buy' },
   experiences: { dates: false, guests: true, date: true, group: 'experiences' },
@@ -153,7 +153,7 @@ export default function FirstScreenConcierge({
   const federated = useMemo(
     () =>
       catalogState==='ready'&&searchSources
-        ? federatedSearch(query, {...searchSources,shelfText:shelf.text}, { destinationId: destId, isRu: lang === 'ru', guests, buy: marketMode === 'buy' ? buy : undefined })
+        ? federatedSearch(query, {...searchSources,shelfText:shelf.text}, { destinationId: destId, isRu: lang === 'ru', guests:ui.guests?guests:1, buy: marketMode === 'buy' ? buy : undefined })
         : null,
     [catalogState,query, searchSources, destId, lang, guests, marketMode, buy,shelf.text]
   );
@@ -161,7 +161,7 @@ export default function FirstScreenConcierge({
   const comparisons=useMemo(()=>!multi||catalogState!=='ready'?[]:regions.flatMap(id=>{
     const source=regionalSources?.get(id);
     if(!source)return [];
-    const {groups,totals}=federatedSearch(query,{...source,shelfText:shelf.text},{destinationId:id,isRu:lang==='ru',guests,
+    const {groups,totals}=federatedSearch(query,{...source,shelfText:shelf.text},{destinationId:id,isRu:lang==='ru',guests:ui.guests?guests:1,
       buy:marketMode==='buy'?buy:undefined,browse:true});
     for(const key of Object.keys(totals) as MarketGroup[]){
       if(ui.group&&key!==ui.group){groups[key]=[];totals[key]=0}
@@ -180,6 +180,7 @@ export default function FirstScreenConcierge({
   const mode = rentalIntent(checkInDate, checkOutDate, federated?.groups.rentals || []);
   const criteria = (): HeroSearchPayload => ({
     query: query.trim(), checkInDate, checkOutDate, guests, marketMode, rentalMode: mode,
+    ...(marketMode==='all'?{checkInDate:'',checkOutDate:'',guests:1,rentalMode:undefined}:{}),
     ...(marketMode === 'buy' ? { buy } : filteredRent?{rental}:{}), timestamp: Date.now(),
   });
 
@@ -221,17 +222,10 @@ export default function FirstScreenConcierge({
       document.getElementById('hero-search-query')?.focus();
       return;
     }
-    if (marketMode === 'all' && federated && onSeeAllInGroup) {
-      // Enter in "Everything" opens the marketplace with the most matches.
-      const best = (Object.keys(federated.totals) as MarketGroup[]).reduce((a, b) =>
-        federated.totals[b] > federated.totals[a] ? b : a
-      );
-      if (federated.totals[best] > 0) {
-        onSeeAllInGroup(best, criteria());
-        return;
-      }
+    if (marketMode === 'all') {
+      document.getElementById('all-results')?.focus()
+      return
     }
-    if (marketMode === 'all') return; // FederatedResults already explains an empty result.
     onHeroSearch?.(criteria());
     if (marketMode === 'rent') {
       const catalogEl = document.getElementById('marketplace-catalog');
@@ -281,7 +275,7 @@ export default function FirstScreenConcierge({
   const querySpan = QUERY_SPAN[10 - (ui.dates ? 3 : 0) - (ui.guests ? 2 : 0) - (ui.date ? 3 : 0)] || 'xl:col-span-5';
 
 
-  const [expanded, setExpanded] = useState(false);
+
   const searchModes = [
                   { id: 'all' as const, label: t('Все разделы', 'All categories') },
                   { id: 'rent' as const, label: t('Аренда жилья', 'Stays') },
@@ -291,7 +285,7 @@ export default function FirstScreenConcierge({
                   { id: 'buy' as const, label:t('Покупка недвижимости','Homes for sale') },
                   { id: 'situations' as const, label:t('Особенные ситуации','Special situations') },
                 ];
-  const compact = marketMode === 'all' && !expanded && checkInDate >= getDefaultIsoOffset(0) && checkOutDate > checkInDate;
+  const compact = marketMode === 'all';
   return (
     <section aria-label={t('Главный экран и поиск', 'Hero & Search')} className="destination-intro">
       <div className="relative sm:bg-[#172321] sm:rounded-[20px]">
@@ -388,10 +382,12 @@ export default function FirstScreenConcierge({
                   {hint && <p id="hero-query-hint" role="status" className="px-3 py-2 text-sm text-[#075E59]">
                     {t('Введите хотя бы два символа. Чтобы посмотреть все предложения, выберите раздел.', 'Enter at least two characters or select a category to see all options.')}
                   </p>}
-                  <GooglePlacesSearchInput
+                  {marketMode==='all'?<input type="search" id="hero-search-query" aria-label={copy.label} aria-describedby={hint?'hero-query-hint':undefined}
+                    value={query} onChange={e=>setQuery(e.target.value)} placeholder={t('Район, услуга или название','Area, service or name')}
+                    className="w-full min-w-0 bg-transparent text-sm font-medium text-ink placeholder:text-muted focus-visible:ring-2 focus-visible:ring-brand rounded"/>:<GooglePlacesSearchInput
                     errorId={hint ? "hero-query-hint" : undefined}
                     id="hero-search-query"
-                    ariaLabel={marketMode==='all'?t('Что вы ищете?', 'What are you looking for?'):copy.label}
+                    ariaLabel={copy.label}
                     destinationId={destId}
                     value={query}
                     onChange={setQuery}
@@ -399,18 +395,12 @@ export default function FirstScreenConcierge({
                     curatedAreas={curatedDistricts}
                     leadingIcon="none"
                     tone="light"
-                    placeholder={marketMode==='all'?t('Что вы ищете?', 'What are you looking for?'):copy.placeholder}
+                    placeholder={copy.placeholder}
                     inputClassName="w-full bg-transparent text-sm font-medium text-ink placeholder:text-[#596966] focus-visible:ring-2 focus-visible:ring-[#075E59] focus-visible:ring-2 focus-visible:ring-[#075E59] rounded pr-7"
-                  />
+                  />}
                 </div>
               </div>
 
-              {marketMode==='all' && <button type="button" aria-expanded={expanded}
-                onClick={()=>{if(!expanded || searchForm.current?.reportValidity())setExpanded(!expanded)}}
-                className="intro-dates sm:hidden min-h-11 px-2 text-xs font-semibold text-[#075E59]">
-                {expanded?t('Свернуть даты и гостей','Hide dates and guests'):
-                  t('Даты','Dates')+' · '+checkInDate.slice(5).split('-').reverse().join('.')+' – '+checkOutDate.slice(5).split('-').reverse().join('.')+' · '+t('Гостей','Guests')+' '+guests}
-              </button>}
               <>{ui.dates&&<StayFields hero t={t} min={getDefaultIsoOffset(0)} from={checkInDate} until={checkOutDate} guests={guests} maxNights={180}
                 onArrival={next=>{setCheckInDate(next);if(checkOutDate<=next||checkOutDate>nextDay(next,180))setCheckOutDate(nextDay(next,5))}}
                 onDeparture={setCheckOutDate} onGuests={n=>setGuests(Number(n))}/>}</>
@@ -479,6 +469,11 @@ export default function FirstScreenConcierge({
                 </button>
               </div>
             </div>
+            {!multi&&marketMode==='all'&&!query.trim()&&<div className="flex overflow-x-auto gap-2 px-2 py-1">
+              {niches.filter(n=>['transfers','yachts','restaurants','tours','car-rental','flowers'].includes(n[1])).map(n=>
+                <button key={n[1]} type="button" className="shrink-0 min-h-11 text-sm font-semibold border border-line rounded-full px-3 text-brand hover:bg-mist"
+                  onClick={()=>onHeroSearch?.({...criteria(),query:'',marketMode:n[0]==='services'?'services':'experiences',vertical:n[5],checkInDate:'',checkOutDate:'',guests:1})}>{t(n[2],n[3])}</button>)}
+            </div>}
             {marketMode === 'buy' && (
               <div className="border-t border-ink/[0.06] px-2 pt-3 pb-2 space-y-3">
                 {([
@@ -622,6 +617,7 @@ export default function FirstScreenConcierge({
               </section>
             })}
           </div>}
+          <div id="all-results" tabIndex={-1} className="scroll-mt-32">
           {!multi && !filteredRent && scoped && (
             <FederatedResults
               query={query}
@@ -630,7 +626,7 @@ export default function FirstScreenConcierge({
               onOpenHit={(hit) => validFor(hit.group) && onOpenSearchHit?.(hit, hitCriteria(criteria(), hit))}
               onSeeAll={(group) => validFor(group) && onSeeAllInGroup?.(group, criteria())}
             />
-          )}
+          )}</div>
         </div>
       </div>
 

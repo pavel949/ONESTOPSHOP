@@ -39,7 +39,7 @@ export const niches = [
     'investments',
     'new-developments',
     'Новостройки',
-    'New developments',
+    'Off-plan projects',
     'inv',
     'new_builds',
     'c17',
@@ -53,6 +53,8 @@ export const niches = [
     'resale',
     'c15',
   ],
+  ['investments','assignments','Переуступки','Assignments','inv','assignments','c17'],
+  ['investments','projects','Все комплексы','All projects','inv','directory','c16'],
   [
     'investments',
     'developers',

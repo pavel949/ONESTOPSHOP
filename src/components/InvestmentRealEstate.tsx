@@ -1,3 +1,5 @@
+import {ProjectDirectory,useProjects} from './ProjectDirectory';
+import {saleSlice} from '../domain/projectShowcase';
 import {Facet} from './Facet';
 import {Discover} from './Discover';
 import { SearchAssistance } from './SearchAssistance';
@@ -66,8 +68,8 @@ interface InvestmentRealEstateProps {
   destinationName: string;
   /** Developers stored in Firestore (published ones); merged into the directory over the seed. */
   storedDevelopers?: DeveloperProfile[];
-  onSectionChange?:(section:'all'|'new_builds'|'resale'|'developers')=>void;
-  initialSection?: 'all' | 'new_builds' | 'resale' | 'developers';
+  onSectionChange?:(section:'all'|'new_builds'|'resale'|'assignments'|'directory'|'developers')=>void;
+  initialSection?: 'all' | 'new_builds' | 'resale' | 'assignments' | 'directory' | 'developers';
   taxonomies?: CanonicalTaxonomiesRegistry;
   isAuthenticated: boolean;
   isAdmin: boolean;
@@ -128,7 +130,7 @@ export default function InvestmentRealEstate({
 }: InvestmentRealEstateProps) {
   const { formatPrice, currency } = useCurrency();
   const { lang, t } = useLanguage();
-  const [activeSection, changeSection] = useState<'all' | 'new_builds' | 'resale' | 'developers'>(
+  const [activeSection, changeSection] = useState<'all' | 'new_builds' | 'resale' | 'assignments' | 'directory' | 'developers'>(
     initialSection
   );
   const [selectedDeveloperFilter, setSelectedDeveloperFilter] = useState<string>('All');
@@ -189,23 +191,12 @@ export default function InvestmentRealEstate({
 
   const saleComplexes = useMemo(() => complexes.filter(saleProject), [complexes]);
 
-  const newBuildCount = useMemo(
-    () => saleComplexes.filter((c) => c.dealModes.includes('buy_new')).length,
-    [saleComplexes]
-  );
-
-  const resaleCount = useMemo(
-    () =>
-      saleComplexes.filter(
-        (c) => c.dealModes.includes('buy_resale') || c.dealModes.includes('buy_assignment')
-      ).length,
-    [saleComplexes]
-  );
-
-  const developerDirectory = useMemo(
-    () => buildDeveloperDirectory(complexes, destinationId, storedDevelopers).filter(e=>destinationId!=='phuket'||!homes.some(h=>h.project.developerId===e.profile.id)),
-    [complexes, destinationId, storedDevelopers]
-  );
+  const rows=useProjects(destinationId,complexes)
+  const saleRows=useMemo<PropertyComplex[]>(()=>{
+    const settings=new Map(rows.map(row=>[row.key,row.setting]))
+    const mode=activeSection==='resale'?'buy_resale':activeSection==='assignments'?'buy_assignment':null
+    return mode?saleComplexes.flatMap(p=>saleSlice(p,mode,settings.get(p.id))??[]):saleComplexes
+  },[saleComplexes,activeSection,rows])
 
   const areaOptions = useMemo(() => {
     const uniqueAreas = Array.from(new Set(saleComplexes.map((p) => p.area)));
@@ -214,27 +205,12 @@ export default function InvestmentRealEstate({
 
   const effectiveSelectedArea = areaOptions.includes(selectedArea) ? selectedArea : 'All';
 
-  const showDirectory = destinationId==='phuket' && ['all','new_builds'].includes(activeSection) &&
-    !criteriaActive && selectedDeveloperFilter==='All' && effectiveSelectedArea==='All';
-  const contact = React.useContext(GuideContact);
-  const directoryRows = showDirectory ? findCards('homes',searchIdOrTitle) : [];
-  const directoryCount = directoryRows.length;
-  const companies = destinationId==='phuket' ? Array.from(new Map(homes.filter(h=>h.project.developerRole!=='operator').map(h=>[h.project.developerId,h.project])).values()) : [];
+  const contact=React.useContext(GuideContact);
   const filteredProperties = useMemo(() => {
     const q = searchIdOrTitle.trim().toLowerCase();
-    return saleComplexes.filter((p) => {
+    return saleRows.filter((p) => {
       // A buyer's search from the home screen spans new builds, assignments and resale at once.
       if (criteriaActive && !matchesSaleSearch(p, criteria)) return false;
-      if (activeSection === 'new_builds' && !p.dealModes.includes('buy_new')) {
-        return false;
-      }
-      if (
-        activeSection === 'resale' &&
-        !p.dealModes.includes('buy_resale') &&
-        !p.dealModes.includes('buy_assignment')
-      ) {
-        return false;
-      }
       if (
         selectedDeveloperFilter !== 'All' &&
         (p.developerOrBrand || '').toLowerCase() !== selectedDeveloperFilter.toLowerCase()
@@ -247,7 +223,7 @@ export default function InvestmentRealEstate({
       return matchesBilingualQuery([code, p.title, p.area, p.developerOrBrand].join(' '), q);
     });
   }, [
-    saleComplexes,
+    saleRows,
     activeSection,
     selectedDeveloperFilter,
     effectiveSelectedArea,
@@ -256,15 +232,9 @@ export default function InvestmentRealEstate({
     criteriaActive,
   ]);
 
-  const linkedIds = new Set(directoryRows.map(h=>contact?.linkedProject?.(h.id)?.propertyId));
-  // A linked project may publish a price only on its units. Keep those offers
-  // and suppress only duplicate, unpriced directory entries.
-  const pricedOffers = filteredProperties.filter((p) => getEffectiveSalePrice(p) > 0);
-  const unpricedProjects = filteredProperties.filter((p) =>
-    !linkedIds.has(p.id) && !getEffectiveSalePrice(p)
-  );
-  const projectCount = unpricedProjects.length + directoryCount;
-  const displayedProperties = [...pricedOffers, ...unpricedProjects];
+  const pricedOffers=filteredProperties.filter(p=>getEffectiveSalePrice(p)>0)
+  const displayedProperties=pricedOffers
+  const projectCount=new Set(pricedOffers.map(p=>p.id)).size
   const advised = useMemo(
     () => (criteria.advise ? adviseRank(filteredProperties.filter(p => getEffectiveSalePrice(p) > 0)) : []),
     [criteria.advise, filteredProperties]
@@ -317,7 +287,7 @@ export default function InvestmentRealEstate({
   const activeUnitName = selectedUnit?.name || `${selectedComplex?.title || 'Unit'} — Standard Plan`;
   const modes = selectedComplex?.dealModes ?? [];
   const activeDealMode: PurchaseInquiryParams['dealMode'] =
-    modes.includes('buy_new') && activeSection !== 'resale' ? 'buy_new'
+    modes.includes('buy_new') && activeSection !== 'resale' && activeSection!=='assignments' ? 'buy_new'
     : modes.includes('buy_assignment') && !modes.includes('buy_resale') ? 'buy_assignment'
     : 'buy_resale';
 
@@ -463,7 +433,7 @@ export default function InvestmentRealEstate({
       {/* Structured Investments Section Switcher: New Builds / Resale / Developers */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <PropertyMenu scope="investments" active={activeSection}
-          counts={{...(destinationId==='phuket'?{}:{new_builds:newBuildCount}),resale:resaleCount,developers:developerDirectory.length+companies.length}}
+          counts={{new_builds:rows.filter(r=>r.visible&&r.offPlan).length,directory:rows.filter(r=>r.visible).length}}
           select={id=>{setActiveSection(id as typeof activeSection);setSelectedDeveloperFilter('All');setCriteria({...criteria,kinds:[]})}}/>
 
         {selectedDeveloperFilter !== 'All' && activeSection !== 'developers' && (
@@ -482,168 +452,9 @@ export default function InvestmentRealEstate({
         )}
       </div>
 
-      {activeSection === 'developers' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {companies.map(p=>{
-            const stored = storedDevelopers.find(d=>d.id===p.developerId);
-            return <article data-offer-card="" key={p.developerId} className="rounded-2xl bg-white p-5 space-y-3 border">
-            <a className="text-lg font-semibold underline text-teal-900" target="_blank" rel="noreferrer" href={p.developerWebsite}>{stored?.name || p.developerOrBrand}</a>
-            <p className="text-sm">{t(stored?.trackRecordSummaryRu || p.developerDescription,stored?.trackRecordSummary || p.developerDescriptionEn)}</p>
-            {homes.filter(r=>r.project.developerId===p.developerId).map(r=><button key={r.id} className="block min-h-11 text-teal-900 underline" onClick={()=>{
-              setSelectedDeveloperFilter('All');setSelectedArea('All');setCriteria(EMPTY_BUY_CRITERIA);
-              setSearchIdOrTitle(r.name);setActiveSection('new_builds')
-            }}>{r.name} →</button>)}
-          </article>})}
-          {developerDirectory.map((entry) => {
-            const dev = entry.profile;
-            const summaryText =
-              lang === 'ru' && dev.trackRecordSummaryRu
-                ? dev.trackRecordSummaryRu
-                : dev.trackRecordSummary;
-
-            return (
-              <article data-offer-card=""
-                key={dev.id}
-                className="bg-white border border-line rounded-2xl p-6 flex flex-col justify-between gap-5 shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:border-brand/35 transition-colors"
-              >
-                <div className="space-y-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-ochre mb-1">
-                        <span>{tierLabel(dev.verifiedTier)}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="text-muted">
-                          {t(`С ${dev.foundedYear} года`, `Est. ${dev.foundedYear}`)}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span className="text-brand">{dev.specialtyArea}</span>
-                      </div>
-                      <h3 className="text-card text-ink">{dev.name}</h3>
-                    </div>
-                  </div>
-
-                  <p className="text-xs text-[#424950] leading-relaxed">{summaryText}</p>
-
-                  <div className="grid grid-cols-4 gap-2 bg-mist border border-line rounded-xl p-3 text-xs">
-                    <div>
-                      <span className="text-[11px] text-muted block">
-                        {t('Сдано', 'Completed')}
-                      </span>
-                      <span className="font-mono font-bold text-ink">
-                        {dev.completedProjectsCount}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[11px] text-muted block">
-                        {t('Строится', 'Active')}
-                      </span>
-                      <span className="font-mono font-bold text-brand">
-                        {Math.max(dev.activeProjectsCount, entry.newBuildProjects.length)}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[11px] text-muted block">
-                        {t('Квартир', 'Delivered')}
-                      </span>
-                      <span className="font-mono font-bold text-ink">
-                        {dev.totalUnitsDelivered}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[11px] text-muted block">
-                        {t('Гарантия', 'Warranty')}
-                      </span>
-                      <span className="font-mono font-bold text-ink">
-                        {dev.warrantyYears} {t('лет', 'yrs')}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="text-[11px] text-muted">
-                    <span className="font-semibold text-ink">
-                      {t('Форма владения', 'Ownership focus:')}
-                    </span>{' '}
-                    {dev.ownershipFocus}
-                  </div>
-
-                  {entry.projects.length > 0 && (
-                    <div className="space-y-2 pt-2 border-t border-line">
-                      <span className="text-[11px] font-semibold text-muted block">
-                        {t('Проекты в каталоге', 'Live projects in catalog:')}
-                      </span>
-                      <div className="space-y-1.5">
-                        {entry.projects.map((proj) => (
-                          <div
-                            key={proj.id}
-                            className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-mist border border-ink/[0.07] text-xs"
-                          >
-                            <div className="min-w-0">
-                              <div className="font-semibold text-ink truncate">
-                                {proj.title}
-                              </div>
-                              <div className="text-[11px] text-muted flex items-center gap-1.5">
-                                <span>{proj.area}</span>
-                                <span aria-hidden="true">·</span>
-                                <span>
-                                  {proj.dealModes.includes('buy_new')
-                                    ? t('Новостройка', 'New Build')
-                                    : t('Вторичное жильё', 'Secondary market')}
-                                </span>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              {onOpenProjectProfile && (
-                                <button
-                                  type="button"
-                                  onClick={() => viewProject(proj.id)}
-                                  className="px-2.5 py-1.5 rounded-lg bg-white border border-line hover:border-brand text-[11px] font-medium text-ink cursor-pointer"
-                                >
-                                  {t('О проекте', 'Profile')}
-                                </button>
-                              )}
-                              <button
-                                type="button"
-                                disabled={!getEffectiveSalePrice(proj)}
-                                onClick={() => openPurchaseInquiry(proj)}
-                                className="px-2.5 py-1.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-[11px] font-semibold cursor-pointer"
-                              >
-                                {t('Оставить заявку', 'Enquire')}
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-between gap-3 pt-3 border-t border-line">
-                  <span className="text-xs text-muted">
-                    {entry.minEntryPrice > 0
-                      ? t(`Цены от ${formatPrice(entry.minEntryPrice)}`, `Entry from ${formatPrice(entry.minEntryPrice)}`)
-                      : t('Застройщик', 'Verified destination developer')}
-                  </span>
-                  {entry.projects.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedDeveloperFilter(dev.name);
-                        setActiveSection(
-                          entry.newBuildProjects.length > 0 ? 'new_builds' : 'resale'
-                        );
-                      }}
-                      className="px-3.5 py-2 bg-mist border border-line hover:border-brand text-brand rounded-xl text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
-                    >
-                      <span>{t('Объекты застройщика', 'View Projects')}</span>
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      ) : (
+      {activeSection==='developers'||activeSection==='new_builds'||activeSection==='directory'?(
+        <ProjectDirectory key={activeSection} mode={activeSection} rows={rows} admin={isAdmin} developers={storedDevelopers} open={viewProject}/>
+      ):(
         /* Filters & Portfolio List (New Builds / Resale) */
         <div className="space-y-3">
           {criteriaActive && (
@@ -714,12 +525,7 @@ export default function InvestmentRealEstate({
               {t('Комплексы', 'Projects')} · {projectCount}
             </span>
           </div>
-          {displayedProperties.length === 0 ? directoryCount ? (
-            <p role="status" className="rounded-xl bg-mist p-3 text-sm text-ink">
-              {t('Объявлений о продаже не найдено. Посмотрите комплексы из справочника и уточните наличие квартир.',
-                'No matching sale listings. Browse the project directory below and ask about available homes.')}
-            </p>
-          ) : (
+          {displayedProperties.length === 0 ? (
             <div className="bg-white border border-line rounded-2xl p-3 sm:p-8 text-center space-y-3">
               <p className="text-sm font-semibold text-ink">
                 {t(
@@ -741,11 +547,11 @@ export default function InvestmentRealEstate({
                 {t('Сбросить фильтры', 'Reset Filters')}
               </button>
 
-          <Discover initial="homes"/>
+          <button className="text-brand underline min-h-11" onClick={()=>setActiveSection('directory')}>{t('Посмотреть все комплексы','Explore all projects')}</button>
           <SearchAssistance destinationId={destinationId} key={JSON.stringify([destinationId,activeSection,isAuthenticated])}
                 type="purchase_inquiry" topic={t('Подбор недвижимости для покупки','Home purchase')+' · '+destinationName}
-                criteria={[activeSection === 'new_builds' ? t('Новостройки','New developments') :
-                  activeSection === 'resale' ? t('Вторичное жильё','Secondary market') : '',
+                criteria={[
+                  activeSection === 'resale' ? t('Вторичное жильё','Secondary market') : activeSection==='assignments'?t('Переуступки','Assignments'):'',
                   effectiveSelectedArea === 'All' ? '' : effectiveSelectedArea,
                   selectedDeveloperFilter === 'All' ? '' : selectedDeveloperFilter, searchIdOrTitle.trim(), ...criteriaChips]}
                 authenticated={isAuthenticated} login={onRequireAuth} send={onCreateEnquiry}/>
@@ -944,9 +750,6 @@ export default function InvestmentRealEstate({
                 );
               })}
             </div>
-          )}
-          {directoryCount > 0 && (
-            <BangGuide destinationId={destinationId} section="homes" query={searchIdOrTitle} />
           )}
         </div>
       )}
