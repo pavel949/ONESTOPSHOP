@@ -5,7 +5,7 @@ import {arrivalTerms} from '../domain/residenceTerms';
 import {stayRange} from '../domain/realEstate';
 import { BookingRecord, CalendarDateOverride, PropertyRateCard } from '../types';
 
-export type SeasonKey = 'peak' | 'high' | 'green' | 'shoulder';
+type SeasonKey = 'peak' | 'high' | 'green' | 'shoulder';
 
 export interface CanonicalDayInfo {
   iso: string;
@@ -61,7 +61,7 @@ export function toIsoDate(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
-export function parseIsoDate(iso: string): Date {
+function parseIsoDate(iso: string): Date {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
   if (!match) return new Date();
   return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
@@ -80,7 +80,7 @@ export function diffDaysIso(startIso: string, endIso: string): number {
   return Math.round(ms / 86400000);
 }
 
-export function enumerateNights(checkInIso: string, nights: number): string[] {
+function enumerateNights(checkInIso: string, nights: number): string[] {
   const safeNights = Math.max(1, Math.min(365, Math.round(nights)));
   const out: string[] = [];
   for (let i = 0; i < safeNights; i++) {
@@ -89,7 +89,7 @@ export function enumerateNights(checkInIso: string, nights: number): string[] {
   return out;
 }
 
-export function getSeasonForIso(iso: string): SeasonKey {
+function getSeasonForIso(iso: string): SeasonKey {
   const d = parseIsoDate(iso);
   const month = d.getMonth() + 1;
   if (month === 12 || month === 1 || month === 2) return 'peak';
@@ -97,7 +97,7 @@ export function getSeasonForIso(iso: string): SeasonKey {
   return 'green';
 }
 
-export function isWeekendIso(iso: string): boolean {
+function isWeekendIso(iso: string): boolean {
   const day = parseIsoDate(iso).getDay();
   // Friday (5) and Saturday (6) nights are standard Airbnb weekend nights
   return day === 5 || day === 6;

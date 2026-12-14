@@ -6,7 +6,7 @@ import { CanonicalCurrencyEntry } from './types';
 
 export type CurrencyCode = string;
 
-export interface CurrencyMeta {
+interface CurrencyMeta {
   code: CurrencyCode;
   symbol: string;
   labelRu: string;
@@ -60,9 +60,9 @@ export const DEFAULT_CANONICAL_CURRENCIES: CanonicalCurrencyEntry[] = [
   },
 ];
 
-export const CURRENCY_CODES: string[] = DEFAULT_CANONICAL_CURRENCIES.map((c) => c.code);
+const CURRENCY_CODES: string[] = DEFAULT_CANONICAL_CURRENCIES.map((c) => c.code);
 
-export const CURRENCY_META: Record<string, CurrencyMeta> = DEFAULT_CANONICAL_CURRENCIES.reduce(
+const CURRENCY_META: Record<string, CurrencyMeta> = DEFAULT_CANONICAL_CURRENCIES.reduce(
   (acc, item) => {
     acc[item.code] = item;
     return acc;
@@ -70,7 +70,7 @@ export const CURRENCY_META: Record<string, CurrencyMeta> = DEFAULT_CANONICAL_CUR
   {} as Record<string, CurrencyMeta>
 );
 
-export interface FormatCurrencyOptions {
+interface FormatCurrencyOptions {
   compact?: boolean;
   exact?: boolean;
 }
@@ -109,7 +109,7 @@ function roundConverted(value: number, meta: CurrencyMeta, exact?: boolean): num
   return Math.round(value);
 }
 
-export function formatAmountWithMeta(
+function formatAmountWithMeta(
   usdAmount: number,
   meta: CurrencyMeta,
   options?: FormatCurrencyOptions,
@@ -140,7 +140,7 @@ export function formatAmountWithMeta(
   return `${meta.symbol}${formattedNum}`;
 }
 
-export function formatAmountInCurrency(
+function formatAmountInCurrency(
   usdAmount: number,
   target: CurrencyCode,
   options?: FormatCurrencyOptions

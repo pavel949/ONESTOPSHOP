@@ -14,7 +14,7 @@ export const DEAL_STAGE_LABEL: Record<DealStage, { ru: string; en: string }> = {
   lost: { ru: 'Отказ', en: 'Lost' },
 };
 
-export function isOpenDeal(stage: DealStage): boolean {
+function isOpenDeal(stage: DealStage): boolean {
   return stage !== 'closed' && stage !== 'lost';
 }
 

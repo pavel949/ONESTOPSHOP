@@ -23,7 +23,7 @@ export interface UploadedFile {
   sizeLabel: string;
 }
 
-export class UploadRejectedError extends Error {}
+class UploadRejectedError extends Error {}
 
 export function formatSize(bytes: number): string {
   if (bytes === 0) return "0 B";

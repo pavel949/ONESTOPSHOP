@@ -35,7 +35,7 @@ function check(ok: unknown): asserts ok {
 }
 const sourceOf = (m: Member) =>
   m.source === 'mobility' ? 'catalogOfferings' : m.source;
-export function dayLink(db: Firestore, listingId: string, unitId?: string) {
+function dayLink(db: Firestore, listingId: string, unitId?: string) {
   return db
     .collection('physicalCalendarLinks')
     .doc(listingId)

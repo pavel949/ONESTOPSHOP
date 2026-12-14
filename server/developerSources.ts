@@ -130,7 +130,7 @@ export function sourceKey(data:DeveloperSources){
 }
 
 // Private admin-only staging. Reading or refreshing sources never updates a published project.
-export async function refreshDevelopments(db:Firestore){
+async function refreshDevelopments(db:Firestore){
  const projects=await db.collection('properties').where('newDevelopmentSpecs.sources.watch','==',true).get()
  let checked=0,failed=0
  for(const doc of projects.docs){

@@ -13,7 +13,7 @@ import {
   StayListing,
 } from './types';
 
-export type TripBundlePillar = 'stays' | 'experiences' | 'services';
+type TripBundlePillar = 'stays' | 'experiences' | 'services';
 
 export type TripBundlePayload =
   | {

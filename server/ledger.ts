@@ -558,7 +558,7 @@ export async function sweepExpiredHolds(db: Firestore): Promise<void> {
   }
 }
 
-export async function handleStripeEvent(event: StripeEvent): Promise<string> {
+async function handleStripeEvent(event: StripeEvent): Promise<string> {
   if (event.type.startsWith('charge.dispute.') || event.type.startsWith('refund.') ||
       event.type === 'charge.refunded' || event.type === 'charge.refund.updated') {
     return reconcileStripeReview(adminDb!, event);

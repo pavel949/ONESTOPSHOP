@@ -360,7 +360,7 @@ export const SERVICE_GROUPS_META: ServiceGroupMeta[] = [
   },
 ];
 
-export function resolveServiceGroup(categoryOrVerticalId: string): ServiceGroupMeta['id'] {
+function resolveServiceGroup(categoryOrVerticalId: string): ServiceGroupMeta['id'] {
   const clean = (categoryOrVerticalId || '').toLowerCase();
   for (const grp of SERVICE_GROUPS_META) {
     if (grp.categories.includes(clean) || grp.verticalIds.includes(clean)) {

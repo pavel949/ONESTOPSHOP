@@ -7,7 +7,7 @@ import type { SaleOffer, Tenure, UnitOffer } from '../types';
 
 export const BULK_MAX_UNITS = 600;
 
-export interface BulkTemplate {
+interface BulkTemplate {
   bedrooms: number;
   bathrooms: number;
   areaSqm: number;
@@ -51,7 +51,7 @@ export interface BulkUnitDraft {
 
 const cleanId = (raw: string): string => raw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
 
-export function unitCodeFor(label: string, floor: number, position: number): string {
+function unitCodeFor(label: string, floor: number, position: number): string {
   return `${label}${floor}${String(position).padStart(2, '0')}`.slice(0, 32);
 }
 

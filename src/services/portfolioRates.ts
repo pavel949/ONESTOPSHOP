@@ -10,7 +10,7 @@ import { validRate, MAX_OVERRIDES } from '../domain/hostRates';
 import { stayRange } from '../domain/realEstate';
 import { addDaysToIso, diffDaysIso } from '../utils/pricingCalendar';
 
-export type RateSelection = {
+type RateSelection = {
   id: string;
   units: string[];
   prior: CalendarDateOverride[];

@@ -11,7 +11,7 @@ type BankCredit = { reference: string; amount: number; date: string; line: numbe
 type LedgerEntry = { id: string; amount: number; date: string; claim: boolean; invalid: boolean };
 type State =
   'duplicate' | 'invalid' | 'missingBank' | 'missingLedger' | 'amount' | 'month' | 'claim' | 'matched';
-export type Difference = { reference: string; state: State; bank: BankCredit[]; ledger: LedgerEntry[] };
+type Difference = { reference: string; state: State; bank: BankCredit[]; ledger: LedgerEntry[] };
 
 const normalize = (v: string) => v.trim().replace(/ +/g, ' ').toUpperCase();
 // Narrow statement format: no narrative or personal columns. A quoted field may

@@ -17,9 +17,9 @@ export interface ReadinessInput {
   now?: Date;
 }
 
-export type ReadinessLevel = 'blocker' | 'warning';
+type ReadinessLevel = 'blocker' | 'warning';
 
-export interface ReadinessIssue {
+interface ReadinessIssue {
   code: string;
   level: ReadinessLevel;
   ru: string;

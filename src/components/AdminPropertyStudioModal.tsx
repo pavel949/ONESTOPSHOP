@@ -112,7 +112,7 @@ export interface StudioUnitDraft {
   availableCount: number;
 }
 
-export interface AdminPropertyStudioSubmitPayload {
+interface AdminPropertyStudioSubmitPayload {
   complex: Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'image' | 'rating'>;
   units: StudioUnitDraft[];
   structure: { phases: PhaseDraft[]; buildings: BuildingDraft[] };

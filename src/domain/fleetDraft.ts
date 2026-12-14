@@ -37,7 +37,7 @@ export function parseFleetDraft(raw: string | null): FleetDraft | null {
   }
 }
 
-export function validFleetImage(value: string) {
+function validFleetImage(value: string) {
   if (!value) return true;
   if (value.length > 500 || !/^https:\/\//i.test(value)) return false;
   try {

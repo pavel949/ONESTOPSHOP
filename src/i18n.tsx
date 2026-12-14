@@ -177,7 +177,7 @@ export function matchesBilingualQuery(haystack: string, rawQuery: string): boole
   });
 }
 
-export function formatRuDate(dateStr: string, lang: AppLang): string {
+function formatRuDate(dateStr: string, lang: AppLang): string {
   if (!dateStr) return '—';
   const d = new Date(dateStr);
   if (Number.isNaN(d.getTime())) return dateStr;

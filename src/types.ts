@@ -1,5 +1,5 @@
 import type { DeliveryPoint } from './domain/deliveryPoint';
-export type DestinationArea = string;
+type DestinationArea = string;
 
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
 
@@ -296,7 +296,7 @@ export type PlatformRole =
   | 'crm'
   | 'finance';
 
-export interface UnifiedUser {
+interface UnifiedUser {
   id: string;
   name: string;
   email: string;
@@ -529,7 +529,7 @@ export interface ProjectAccessDetails {
   checkOutTime?: string;
 }
 
-export interface ProjectFacilityGroup {
+interface ProjectFacilityGroup {
   category: string;
   items: string[];
 }
@@ -1045,7 +1045,7 @@ export type UnitOffer = RentOffer | SaleOffer;
 // --- EXTENSIBLE VERTICALS & UNIFIED OFFERINGS (Experiences, Sea, Property Care) ---
 export type VerticalGroup = 'experiences' | 'services' | 'mobility' | 'custom';
 
-export interface VerticalAttributeField {
+interface VerticalAttributeField {
   key: string;
   label: string;
   type: 'text' | 'number' | 'boolean';
@@ -1106,7 +1106,7 @@ export interface CatalogOffering {
 }
 
 // --- 40+ ON-ISLAND TEAM & 24/7 EMERGENCY LINE ---
-export type StaffDepartment =
+type StaffDepartment =
   | 'medical'
   | 'legal'
   | 'engineering'
@@ -1251,7 +1251,7 @@ export interface PlatformRegistriesState {
 
 export type PartnerTrack = 'property_owner' | 'service_provider' | 'experience_operator';
 
-export type PartnerVerificationTier =
+type PartnerVerificationTier =
   | 'pending_review'
   | 'verified_partner'
   | 'exclusive_managed';

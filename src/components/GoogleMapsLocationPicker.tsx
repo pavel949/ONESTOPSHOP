@@ -150,7 +150,7 @@ function haversineKm(a: ProjectCoordinates, b: ProjectCoordinates): number {
   return R * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
 
-export function computeNearbyDistances(
+function computeNearbyDistances(
   coords: ProjectCoordinates,
   destinationId: string
 ): ProjectDistanceItem[] {

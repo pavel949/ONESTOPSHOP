@@ -5,7 +5,7 @@ export const incidentKinds = {
   vehicle: ['damage', 'insurance'],
   home: ['guest', 'damage'],
 } as const;
-export type IncidentKind = (typeof incidentKinds)[keyof typeof incidentKinds][number];
+type IncidentKind = (typeof incidentKinds)[keyof typeof incidentKinds][number];
 export type InspectionStage = 'pickup' | 'dropoff';
 export interface Inspection {
   km: number;

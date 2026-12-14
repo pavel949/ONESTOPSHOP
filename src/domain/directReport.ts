@@ -35,7 +35,7 @@ export function directReference(value: unknown) {
 
 // Supplier-held customer funds never form part of turnover or the commission base.
 // The receipt includes the deposit, while a later full refund includes it only once.
-export function depositReconciles(r: DirectOrder): boolean {
+function depositReconciles(r: DirectOrder): boolean {
   const deposit = r.depositUsd === undefined ? 0 : r.depositUsd;
   const retained = r.retainedCents ?? 0;
   const proposal = r.deduction;
