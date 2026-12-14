@@ -1,6 +1,6 @@
 import {niches} from '../domain/marketHubs';
 import {ProjectDirectory,useProjects} from './ProjectDirectory';
-import {saleSlice} from '../domain/projectShowcase';
+import {saleSlice,eligibleSales,unitSaleMode} from '../domain/projectShowcase';
 import {Facet} from './Facet';
 import {Discover} from './Discover';
 import { SearchAssistance } from './SearchAssistance';
@@ -164,7 +164,7 @@ export default function InvestmentRealEstate({
     setCriteria(externalSearchQuery.criteria || EMPTY_BUY_CRITERIA);
     setActiveSection('all');
     if(externalSearchQuery.unitId){
-      const project=complexes.find(p=>p.id===externalSearchQuery.projectId)
+      const project=eligibleProjects.find(p=>p.id===externalSearchQuery.projectId)
       const idx=project?.unitSummaries?.findIndex(u=>u.unitId===externalSearchQuery.unitId && u.availableCount>0 && u.salePrice>0) ?? -1
       if(project && idx>=0){
         openPurchaseInquiry(project)
@@ -193,11 +193,12 @@ export default function InvestmentRealEstate({
   const saleComplexes = useMemo(() => complexes.filter(saleProject), [complexes]);
 
   const rows=useProjects(destinationId,complexes)
+  const settings=useMemo(()=>new Map(rows.map(row=>[row.key,row.setting])),[rows])
+  const eligibleProjects=useMemo(()=>saleComplexes.map(p=>eligibleSales(p,settings.get(p.id))),[saleComplexes,settings])
   const saleRows=useMemo<PropertyComplex[]>(()=>{
-    const settings=new Map(rows.map(row=>[row.key,row.setting]))
     const mode=activeSection==='resale'?'buy_resale':activeSection==='assignments'?'buy_assignment':null
-    return mode?saleComplexes.flatMap(p=>saleSlice(p,mode,settings.get(p.id))??[]):saleComplexes
-  },[saleComplexes,activeSection,rows])
+    return mode?saleComplexes.flatMap(p=>saleSlice(p,mode,settings.get(p.id))??[]):eligibleProjects
+  },[saleComplexes,activeSection,settings,eligibleProjects])
 
   const areaOptions = useMemo(() => {
     const uniqueAreas = Array.from(new Set(saleComplexes.map((p) => p.area)));
@@ -286,17 +287,21 @@ export default function InvestmentRealEstate({
 
   const selectedUnit = selectedComplex?.unitSummaries?.[selectedUnitIdx];
   const activeUnitName = selectedUnit?.name || `${selectedComplex?.title || 'Unit'} — Standard Plan`;
-  const modes = selectedComplex?.dealModes ?? [];
-  const activeDealMode: PurchaseInquiryParams['dealMode'] =
-    modes.includes('buy_new') && activeSection !== 'resale' && activeSection!=='assignments' ? 'buy_new'
-    : modes.includes('buy_assignment') && !modes.includes('buy_resale') ? 'buy_assignment'
-    : 'buy_resale';
+  const liveProject=eligibleProjects.find(p=>p.id===selectedComplex?.id)
+  const liveUnit=liveProject?.unitSummaries?.find(u=>u.unitId===selectedUnit?.unitId)
+  const activeDealMode=liveProject&&unitSaleMode(liveProject,selectedUnit?.unitId,settings.get(liveProject.id))
 
   const handleReserveInquiry = async () => {
     if (!selectedComplex) return;
     if (!isAuthenticated) {
       onRequireAuth();
       return;
+    }
+    if (!activeDealMode || !liveProject || (selectedUnit
+      ? !liveUnit || liveUnit.salePrice!==selectedUnit.salePrice || !selectedComplex.dealModes.includes(activeDealMode)
+      : liveProject.unitSummaries?.length || liveProject.minSalePrice!==selectedComplex.minSalePrice)) {
+      setInquiryError(t('Условия продажи изменились или требуют уточнения. Обновите выбор или задайте вопрос.', 'Sale terms changed or need verification. Refresh your selection or ask a question.'))
+      return
     }
     setInquiryError(null);
     setInquirySaving(true);
@@ -309,6 +314,7 @@ export default function InvestmentRealEstate({
         dealMode: activeDealMode,
         notes: [
           `Property ID: ${code}`,
+          selectedUnit ? `Unit ID: ${selectedUnit.unitId}` : "",
           inquiryNotes.trim(),
         ]
           .filter(Boolean)
@@ -721,7 +727,7 @@ export default function InvestmentRealEstate({
                         {isAdmin && onUpdateComplex && (
                           <button
                             type="button"
-                            onClick={() => handleOpenStudio(p)}
+                            onClick={() => handleOpenStudio(complexes.find(original=>original.id===p.id)??p)}
                             className="px-3 py-2 bg-mist border border-line hover:border-brand text-ink hover:text-brand rounded-xl text-xs font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
@@ -813,6 +819,7 @@ export default function InvestmentRealEstate({
 
               {/* Floor plans, budget and payment schedule */}
               <div className="md:col-span-5 p-6 border-r border-line space-y-5 md:overflow-y-auto md:max-h-[78dvh] bg-white">
+                {activeDealMode && <p className="text-sm font-semibold text-brand">{activeDealMode==='buy_assignment'?t('Переуступка','Assignment'):activeDealMode==='buy_new'?t('От застройщика','Developer sale'):t('Вторичное жильё','Secondary market')}</p>}
                 {selectedComplex.unitSummaries.length > 0 && (
                   <div className="space-y-1.5">
                     <label className="text-xs font-medium text-muted block">

@@ -44,3 +44,14 @@ export function saleSlice(p:PropertyComplex,mode:'buy_new'|'buy_resale'|'buy_ass
  return {...p,dealModes:[mode],unitSummaries:units,minSalePrice:units.length?Math.min(...units.map(u=>u.salePrice)):p.minSalePrice}
 }
 
+
+// Never infer a specific commercial channel from the order of a mixed project's modes.
+export function unitSaleMode(p:PropertyComplex,unitId?:string,setting?:Placement){
+ const modes=p.dealModes.filter((m):m is 'buy_new'|'buy_assignment'|'buy_resale'=>m==='buy_new'||m==='buy_assignment'||m==='buy_resale')
+ return modes.length===1?modes[0]:modes.find(m=>!!unitId&&setting?.saleKinds?.[unitId]===m)
+}
+export function eligibleSales(p:PropertyComplex,setting?:Placement){
+ if(!p.unitSummaries?.length)return p
+ const units=p.unitSummaries.filter(u=>Number.isFinite(u.salePrice)&&u.salePrice>0&&u.availableCount>0&&unitSaleMode(p,u.unitId,setting))
+ return {...p,unitSummaries:units,minSalePrice:units.length?Math.min(...units.map(u=>u.salePrice)):0}
+}

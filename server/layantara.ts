@@ -1,3 +1,4 @@
+import {parseCapacity,partyFit} from '../src/domain/resortCapacity'
 import {intake,ownerUid,drainInbox} from "./resortInbox";
 import {resortStep} from "./resortFlow";
 import type { Express } from "express";
@@ -71,10 +72,22 @@ export function registerLayantara(app: Express) {
        catch{return res.sendStatus(409)}
       }
       const rates = db.doc("layantaraConfig/rates");
-      if (["manage", "save", "sync"].includes(action)) {
+      if (["manage", "save", "sync","capacity"].includes(action)) {
         const actor = await requireUser(req);
         if (!actor || !(await isLedgerAdmin(actor))) return res.sendStatus(403);
         if (action === "sync") return res.json(await syncGuests(db));
+        if(action==="capacity"){
+          try{parseCapacity(input.csv)}catch{return res.sendStatus(400)}
+          const ok=await db.runTransaction(async tx=>{
+            const record=await tx.get(rates)
+            if((record.get("revision")??0)!==input.revision)return false
+            const update={capacityCsv:input.csv,actor:actor.uid,updated:FieldValue.serverTimestamp(),revision:input.revision+1}
+            tx.set(rates,update,{merge:true})
+            tx.create(rates.collection("capacityHistory").doc(String(update.revision)),update)
+            return true
+          })
+          return ok?res.json({ok:true}):res.sendStatus(409)
+        }
         if (action === "save") {
           let rows;
           try {
@@ -90,7 +103,7 @@ export function registerLayantara(app: Express) {
               revision: input.revision + 1,
               updated: FieldValue.serverTimestamp(),
               actor: actor.uid,
-            });
+            },{merge:true});
             return true;
           });
           return ok ? res.json({ count: rows.length }) : res.sendStatus(409);
@@ -106,6 +119,7 @@ export function registerLayantara(app: Express) {
         ]);
         return res.json({
           enabled: enabled(),
+          capacityCsv:rate.get("capacityCsv")??"",
           csv: rate.get("csv") ?? "",
           revision: rate.get("revision") ?? 0,
           lastSync: sync.get("at") ?? null,
@@ -153,7 +167,12 @@ export function registerLayantara(app: Express) {
       const csv = config.get("csv");
       const schedule = [...(csv ? parseRates(csv) : []), ...base];
       const result = availability(inv, schedule, from, until);
-      if (!user) return res.json(result);
+      const policy=parseCapacity(config.get("capacityCsv")??"")
+      if (!user) {
+        if(adults===undefined&&children===undefined)return res.json(result)
+        if(!Number.isInteger(adults)||adults<1||!Number.isInteger(children)||children<0||adults+children>500)return res.sendStatus(400)
+        return res.json({...result,options:result.options.map(o=>({...o,fit:partyFit(policy,[o.code],from,until,adults,children)}))})
+      }
       if (
         !Array.isArray(selected) ||
         !selected.length ||
@@ -172,6 +191,8 @@ export function registerLayantara(app: Express) {
         selected.some((s) => s?.code === o.code && s.total === o.total),
       );
 
+      const fit=partyFit(policy,options.map(o=>o.code),from,until,adults,children)
+      if(fit==='exceeds'||selected.some(s=>s.fit==='fits')&&fit==='review'&&options.length===1)return res.sendStatus(409)
       const units = options.map((o) => o.code).join(", ");
       const total = options.some((o) => o.total === null)
         ? null
@@ -253,7 +274,7 @@ export function registerLayantara(app: Express) {
           await intake(db,tx,id,enquiry,owner,total??0)
           tx.create(record,enquiry)
           tx.create(db.collection("layantaraQuotes").doc(id), {
-            quote,adults,children,rev:0,
+            quote,adults,children,rev:0,capacityStatus:fit,capacityRevision:config.get("revision")??0,
             from,
             until,
             units,

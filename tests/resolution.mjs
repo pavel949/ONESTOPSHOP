@@ -90,6 +90,18 @@ try {
   console.log(
     'PASS authorization, photo isolation, negotiation, mediation, notes, closure, reopening and services',
   );
+  const dispute = { ...base, id:'escalation' };
+  await send('guest', dispute);
+  await send('owner',{id:dispute.id,action:'offer',amount:'200',version:1,text:'Partial refund'});
+  await send('guest',{id:dispute.id,action:'escalate',version:2});
+  const review = await readCase(db,'guest',false,dispute.id);
+  assert.equal(review.row.stage,'review');
+  assert.equal(review.row.amount,'');
+  assert.equal(review.row.proposal,'');
+  assert.equal(review.events.find(e=>e.action==='offer').amount,'200');
+  await assert.rejects(send('guest',{id:dispute.id,action:'accept',version:3}));
+  assert.equal((await db.doc('bookings/demo').get()).get('status'),'active');
+  console.log('PASS escalated proposal isolated from refund and booking state');
   const email = 'resolution@example.test',
     password = crypto.randomUUID();
   await getAuth(app).createUser({ email, password, emailVerified: true });

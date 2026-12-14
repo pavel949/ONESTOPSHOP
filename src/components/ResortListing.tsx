@@ -1,4 +1,5 @@
 import { createContext, useEffect, useState } from "react";
+import {useLanguage} from "../i18n";
 import categories from "../data/layantara.json";
 type Selection = {
   from: string;
@@ -19,9 +20,10 @@ export function ResortListing({
   verify?: (key:string)=>void;
   selectionKey?:string;
 }) {
+  const {locale}=useLanguage();
   const [result, updateResult] = useState({key:"",text:""});
-  const { from, until, bedrooms } = dates || {};
-  const key = JSON.stringify([from,until,bedrooms,selectionKey]);
+  const { from, until, bedrooms, guests } = dates || {};
+  const key = JSON.stringify([from,until,bedrooms,guests,locale,selectionKey]);
   const summary = result.key === key ? result.text : t("Проверяем даты…","Checking dates…");
   useEffect(() => {
     const set = (text:string) => updateResult({key,text});
@@ -33,9 +35,13 @@ export function ResortListing({
         const r = await fetch("/api/layantara/search", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ from, until }),
+          body: JSON.stringify({ from, until, adults:guests, children:0 }),
           signal: c.signal,
         });
+        if(r.status===422){
+          if(!c.signal.aborted)set(t("Даты вне календаря курорта · Уточнить у менеджера","Dates outside the resort calendar · Ask for availability"));
+          return;
+        }
         if (!r.ok) throw Error();
         const { options, minimum } = await r.json();
         const nights = (Date.parse(until) - Date.parse(from)) / 86400000;
@@ -44,14 +50,19 @@ export function ResortListing({
           set(t("Минимум ночей", "Minimum nights") + " · " + minimum);
           return;
         }
-        const matches = options.filter((o: { code: string }) =>
+        const open = options.filter((o: { code: string }) =>
           categories.some(
             (v) => v.bedrooms >= (bedrooms || 0) && v.units.includes(o.code),
           ),
         );
+        const matches=open.filter((o:{fit?:string})=>o.fit==='fits')
+        if (!matches.length && open.length) {
+          set(t('Свободных вилл по календарю','Calendar openings')+' · '+open.length+' · '+t('Уточнить размещение группы','Check group accommodation'))
+          return
+        }
         if (!c.signal.aborted && matches.length) verify?.(selectionKey || "");
         const min = Math.min(
-          ...matches.map((o: { total: number }) => o.total || Infinity),
+          ...matches.map((o: { total: number }) => Number.isSafeInteger(o.total) && o.total>0 ? o.total : Infinity),
         );
         if (!c.signal.aborted)
           set(
@@ -62,10 +73,10 @@ export function ResortListing({
                   (isFinite(min)
                     ? " · " +
                       t("от ", "from ") +
-                      (min / 100).toLocaleString() +
+                      (min / 100).toLocaleString(locale,{maximumFractionDigits:2}) +
                       " THB " +
                       t("за весь срок", "per stay")
-                    : "")
+                    : " · "+t("Цена по запросу","Price on request"))
               : t("Выберите другие даты", "Try different dates"),
           );
       } catch {
@@ -77,7 +88,7 @@ export function ResortListing({
       c.abort();
       clearTimeout(timer);
     };
-  }, [from, until, bedrooms, t, verify, selectionKey, key]);
+  }, [from, until, guests, bedrooms, t, verify, selectionKey, key]);
   return (
     <button
       type="button"

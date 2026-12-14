@@ -31,3 +31,14 @@ test('route total from authoritative terms, no weekly substitution or stale rate
  assert.equal(validateRoute(undefined,quote,7),0)
  assert.equal(validateRoute(terms,{...quote,name:'Other'},7),0)
 })
+
+import {routeSelection} from '../src/domain/yachtOptions'
+test('unpriced itinerary stays enquiry-only even when vessel base price exists',()=>{
+ const terms={crew:true,fuel:false,conditions:'',routes:['Route A','Route B'],rates:{'Route B':3500}}
+ assert.equal(routeSelection(terms,'Route A',2),'request')
+ assert.equal(routeSelection(terms,'Route B',2),'priced')
+ assert.equal(routeSelection(terms,'Route C',2),'withdrawn')
+ assert.equal(routeSelection(undefined,'Route A',2),'withdrawn')
+ assert.equal(routeSelection(terms,'',1),'base')
+ assert.equal(routeSelection(terms,'Route A',61),'invalid')
+})

@@ -1745,7 +1745,7 @@ service cloud.firestore {
           && (!('legal' in incoming()) || !('reviewedAt' in incoming().legal))))
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
-      allow update: if isVerifiedUser() && isValidId(propertyId) && isValidPropertyComplex(incoming())
+      allow update: if isVerifiedUser() && isValidId(propertyId)
         && incoming().id == existing().id
         && (incoming().ownerId == existing().ownerId || isAdmin())
         && incoming().createdAt == existing().createdAt
@@ -1769,7 +1769,8 @@ service cloud.firestore {
                 'projectSpecs', 'projectDetails', 'facilityGroups',
                 'image', 'description', 'updatedAt'
               ]))
-        );
+        )
+        && isValidPropertyComplex(incoming());
       allow delete: if isVerifiedUser() && isValidId(propertyId) && (isAdmin() || existing().ownerId == request.auth.uid);
 
       match /unitTypes/{unitId} {

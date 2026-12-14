@@ -17,7 +17,7 @@ import DeliveryPointPicker from './DeliveryPointPicker';
 import type { DeliveryPoint } from '../domain/deliveryPoint';
 import CustomerSlots from './CustomerSlots';
 import SupplierPreferences from './SupplierPreferences';
-import {emptyPreferences, supplierNotes, fulfilmentKind} from '../domain/serviceFulfilment71';
+import {invalidServiceTime,emptyPreferences, supplierNotes, fulfilmentKind} from '../domain/serviceFulfilment71';
 import {vehiclePeriod} from '../domain/vehicleRental';
 import {destinationDay} from '../domain/destinationClock';
 import {useShelf} from './Shelf';
@@ -380,6 +380,13 @@ export default function ServicesMarketplace({
   const enquiryLock=React.useRef(false);
   const [enquiryMessage, setEnquiryMessage] = useState('');
   const [enquirySending, setEnquirySending] = useState(false);
+  const [brief,setBrief]=useState({language:'',area:'',time:'',urgent:false});
+  const enquiryBody=[enquiryMessage.trim(),
+    brief.language.trim()&&t('Язык','Language')+' · '+brief.language.trim(),
+    brief.area.trim()&&t('Район','Area')+' · '+brief.area.trim(),
+    brief.time&&t('Местное время','Local time')+' · '+brief.time,
+    brief.urgent&&t('Нужен срочный ответ','Urgent response requested')
+  ].filter(Boolean).join('\n');
   const [enquirySent, setEnquirySent] = useState(false);
   const [enquiryError, setEnquiryError] = useState<string | null>(null);
 
@@ -390,6 +397,7 @@ export default function ServicesMarketplace({
       setEnquiryName(profile?.name || '');
       setEnquiryEmail(profile?.email || '');
       setEnquiryPhone(profile?.phone || '');
+      setBrief({language:'',area:'',time:'',urgent:false});
       setEnquiryMessage('');
       setEnquiryTopic('');
       setEnquiryDate('');
@@ -434,7 +442,9 @@ export default function ServicesMarketplace({
   const baseKind=bookingForCar||vehicle?'vehicle':kindFor(bookingForOffering??bookingForProvider);
   const kind=baseKind==='service'?'delivery':baseKind;
   const missingDelivery=kind==='flowers'&&!deliveryPoint&&serviceAddress.trim().length<3;
-  const {text:fullOrderNotes,tooLong}=supplierNotes(kind,destinationId,serviceAddress,preferences,orderNotes,t);
+  const invalidTime=invalidServiceTime(targetDate,preferences.time,destinationId);
+  const instructions=kind==='flowers'?{...preferences,substitution:preferences.substitution??'contact' as const}:preferences;
+  const {text:fullOrderNotes,tooLong}=supplierNotes(kind,destinationId,serviceAddress,instructions,orderNotes,t);
   const [sortBy,setSortBy]=useState<ServiceSort>('featured');
   const rawOffers = serviceOfferings(catalogOfferings, catalogVerticals, destinationId);
 
@@ -652,6 +662,7 @@ export default function ServicesMarketplace({
     targetOwnerId?: string,
     partnerId?: string
   ) => {
+    setBrief({language:'',area:'',time:'',urgent:false});
     setEnquiryDate(quickDate && quickDate >= today ? quickDate : '');
     setEnquiryTopic((topic || destinationName).slice(0,160));
     setEnquiryServiceId(serviceId);
@@ -675,7 +686,7 @@ export default function ServicesMarketplace({
 
   const handleConfirmBooking = async () => {
     setBookingError(null);
-    if (missingDelivery || tooLong || invalidRental || (vehicle&&!options(vehicle).platform) || closed || !canSubmitPlatform || checkoutLock.current || submittingPayment || !checkoutReady || loading) return;
+    if (invalidServiceTime(targetDate,preferences.time,destinationId) || missingDelivery || tooLong || invalidRental || (vehicle&&!options(vehicle).platform) || closed || !canSubmitPlatform || checkoutLock.current || submittingPayment || !checkoutReady || loading) return;
     if (bookingForCar && !sameFleetQuote(bookingForCar,localCars)){
       setBookingError(t('Автомобиль или тариф изменился. Выберите автомобиль заново.','Availability or pricing changed. Select the vehicle again.'));
       return;
@@ -839,6 +850,10 @@ export default function ServicesMarketplace({
       setEnquiryError(t('Укажите тему и имя. Если выбираете дату, укажите сегодня или более поздний день.','Add your name and subject. If setting a date, choose today or later.'));
       return;
     }
+    if (enquiryBody.length>1800 || (brief.time && (!enquiryDate||invalidServiceTime(enquiryDate,brief.time,destinationId)))) {
+      setEnquiryError(enquiryBody.length>1800?t('Сократите запрос до 1 800 символов.','Shorten the request to 1,800 characters.'):t('Выберите дату и будущее время.','Choose a date and future local time.'));
+      return;
+    }
     if (enquiryMessage.trim().length<2) {
       setEnquiryError(t('Опишите, какая услуга вам нужна.', 'Please describe the service you need.'));
       return;
@@ -862,7 +877,7 @@ export default function ServicesMarketplace({
         clientEmail: enquiryEmail.trim() || profile?.email || '',
         clientPhone: enquiryPhone.trim() || profile?.phone || '',
         checkInDate: enquiryDate || undefined,
-        message: enquiryMessage.trim(),
+        message: enquiryBody,
       });
       setEnquirySent(true);
     } catch (err) {
@@ -922,7 +937,7 @@ export default function ServicesMarketplace({
 
   const quoteRequest = t('Уточните, пожалуйста, доступность и итоговую стоимость.', 'Please confirm availability and the total price.');
   const contactSubject = [destinationName, enquiryTopic.trim() || t('Услуги', 'Services')].join(' · ');
-  const contactText = [contactSubject, enquiryDate, enquiryMessage.trim() || quoteRequest].filter(Boolean).join('\n');
+  const contactText = [contactSubject, enquiryDate, enquiryBody || quoteRequest].filter(Boolean).join('\n');
   const activeEnquiryWhatsappUrl = buildAdminWhatsAppUrl(contactText);
   const activeEnquiryMailtoUrl = buildAdminMailtoUrl(contactSubject, contactText);
 
@@ -1687,7 +1702,8 @@ export default function ServicesMarketplace({
                     />
                   </div>
                   <DeliveryPointPicker value={deliveryPoint} onChange={setDeliveryPoint} destinationId={destinationId}/>
-                  <SupplierPreferences kind={kind} destinationId={destinationId} value={preferences} onChange={setPreferences}/>
+                   {invalidTime&&<p role="alert">{t('Выберите будущее время по местному часовому поясу.','Choose a future time at the destination.')}</p>}
+                  <SupplierPreferences periodRental={!!periodRental} kind={kind} destinationId={destinationId} value={preferences} onChange={setPreferences}/>
                   {missingDelivery && <p role="status">{t('Укажите адрес доставки или отметьте точку на карте.', 'Enter a delivery address or select a pin.')}</p>}
                   {tooLong && <p role="alert">{t('Сократите адрес и пожелания. Вместе они не должны превышать 1 000 символов.', 'Shorten the address and instructions to 1,000 characters.')}</p>}
                   <div>
@@ -1721,17 +1737,17 @@ export default function ServicesMarketplace({
                       'Pay the platform. Do not pay the supplier separately.')}
                   </p>}
                   <RentalCheckout
-                    draftAction={bookingForCar && <AddToTrip pillar="services" close={()=>setBookingForCar(null)} disabled={!!(!targetDate||targetDate<today||invalidRental||closed||loading||submittingPayment||!canSubmitPlatform||tooLong||findDateRangeOverlap({bookings:userBookings,targetId:bookingForCar.id,startDate:targetDate,daysOrNights:carRentalDays}).hasConflict)} payload={{kind:"charter",charter:bookingForCar,bookingDate:targetDate,durationDays:carRentalDays,notes:fullOrderNotes,relatedBookingId:activeLink,deliveryPoint}}/>}
+                    draftAction={bookingForCar && <AddToTrip pillar="services" close={()=>setBookingForCar(null)} disabled={!!(invalidTime||!targetDate||targetDate<today||invalidRental||closed||loading||submittingPayment||!canSubmitPlatform||tooLong||findDateRangeOverlap({bookings:userBookings,targetId:bookingForCar.id,startDate:targetDate,daysOrNights:carRentalDays}).hasConflict)} payload={{kind:"charter",charter:bookingForCar,bookingDate:targetDate,durationDays:carRentalDays,notes:fullOrderNotes,relatedBookingId:activeLink,deliveryPoint}}/>}
                     source={bookingForCar?'charters':vehicle?'mobility':undefined} item={bookingForCar??vehicle} durationUnit={unit==='monthly'?'months':'days'}
                     buyerId={profile?.userId} signedIn={isAuthenticated} onSignIn={onRequireAuth}
                     busy={submittingPayment || !!loading}
                     date={targetDate} quantity={vehicle?qty:carRentalDays} notes={fullOrderNotes} deliveryPoint={deliveryPoint}
                     amountUsd={vehicle?vehicle.priceAmount*qty:bookingForCar ? charterGrossUsd(bookingForCar, carRentalDays) : 0}
-                    invalid={invalidRental||!canSubmitPlatform||closed || !!bookingForCar && carRentalDays > 0 && carRentalDays <= 60 && findDateRangeOverlap({
+                    invalid={invalidTime||tooLong||missingDelivery||invalidRental||!canSubmitPlatform||closed || !!bookingForCar && carRentalDays > 0 && carRentalDays <= 60 && findDateRangeOverlap({
                       bookings: userBookings, targetId: bookingForCar.id, startDate: targetDate, daysOrNights: carRentalDays
                     }).hasConflict}
                   >
-                  {bookingForOffering && !vehicle && <AddToTrip pillar="services" close={()=>setBookingForOffering(null)} disabled={!!(!targetDate||targetDate<today||missingDelivery||tooLong||invalidRental||closed||loading||submittingPayment||!canSubmitPlatform)} payload={{kind:"offering",offering:bookingForOffering,bookingDate:targetDate,participants:qty,notes:fullOrderNotes,linkedBookingId:activeLink,deliveryPoint}}/>}
+                  {bookingForOffering && !vehicle && <AddToTrip pillar="services" close={()=>setBookingForOffering(null)} disabled={!!(invalidTime||!targetDate||targetDate<today||missingDelivery||tooLong||invalidRental||closed||loading||submittingPayment||!canSubmitPlatform)} payload={{kind:"offering",offering:bookingForOffering,bookingDate:targetDate,participants:qty,notes:fullOrderNotes,linkedBookingId:activeLink,deliveryPoint}}/>}
                   <CheckoutSettlementPanel
                     tone="light"
                     grossAmountUsd={
@@ -1764,7 +1780,7 @@ export default function ServicesMarketplace({
                     <button
                       type="button"
                       onClick={() => void handleConfirmBooking()}
-                      disabled={missingDelivery || tooLong || invalidRental || closed || loading || submittingPayment || !checkoutReady || !canSubmitPlatform}
+                      disabled={invalidTime || missingDelivery || tooLong || invalidRental || closed || loading || submittingPayment || !checkoutReady || !canSubmitPlatform}
                       className="px-4 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl cursor-pointer disabled:opacity-60"
                     >
                       {loading || submittingPayment
@@ -1931,7 +1947,22 @@ export default function ServicesMarketplace({
                   </div>
 
                   <div>
-                    <label htmlFor="service-enquiry-Message" className="text-muted block mb-1">
+                    <details className="mb-3">
+                      <summary className="min-h-11 cursor-pointer font-semibold">{t('Уточнить условия услуги','Add service preferences')}</summary>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {(['area','language','time'] as const).map(key=><label key={key}>
+                          {key==='area'?t('Район','Area'):key==='language'?t('Предпочитаемый язык','Preferred language'):t('Местное время','Local time')}
+                          <input type={key==='time'?'time':'text'} maxLength={80} value={brief[key]} onChange={e=>setBrief({...brief,[key]:e.target.value})}
+                            className="mt-1 block min-h-11 w-full min-w-0 rounded-xl border bg-white px-3"/>
+                        </label>)}
+                        <label className="flex min-h-11 items-center gap-2">
+                          <input type="checkbox" checked={brief.urgent} onChange={e=>setBrief({...brief,urgent:e.target.checked})}/>
+                          {t('Нужен срочный ответ','Request an urgent reply')}
+                        </label>
+                      </div>
+                      <p>{t('Поставщик подтвердит время и стоимость. Не вводите паспортные или платёжные данные.','Time and price require supplier confirmation. Omit passport and payment details.')}</p>
+                    </details>
+                    <label htmlFor="service-enquiry-Message"  className="text-muted block mb-1">
                       {t('Детали запроса *', 'Details & requirements *')}
                     </label>
                     <textarea

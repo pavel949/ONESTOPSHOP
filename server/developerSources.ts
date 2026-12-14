@@ -10,6 +10,12 @@ export function publicAddress(ip:string){
 }
 
 // Resolve once, connect to the validated address and preserve TLS hostname verification.
+export function approvedRedirect(raw:string,location:string){
+ const target=publicLink(new URL(location,raw).href)
+ const host=(u:string)=>new URL(u).hostname.replace(/^www[.]/,'')
+ if(!target||host(raw)!==host(target))throw Error('redirect host')
+ return target
+}
 async function readPublic(raw:string,depth=0):Promise<string>{
  const url=new URL(publicLink(raw))
  if(depth>3)throw Error('redirect')
@@ -22,7 +28,7 @@ async function readPublic(raw:string,depth=0):Promise<string>{
     if(res.statusCode&&res.statusCode>=300&&res.statusCode<400&&res.headers.location){
       const target=res.headers.location
       res.destroy()
-      try{resolve(readPublic(new URL(target,url).href,depth+1))}catch(err){reject(err)}
+      try{resolve(readPublic(approvedRedirect(raw,target),depth+1))}catch(err){reject(err)}
       return
     }
     if(res.statusCode!==200||!res.headers['content-type']?.startsWith('text/html')){reject(Error('html'));res.destroy();return}
@@ -41,6 +47,7 @@ async function readPublic(raw:string,depth=0):Promise<string>{
 const clean=(s:string)=>s.replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\s+/g,' ').trim()
 export function extractPage(url:string,html:string){
  const materials:Material[]=[]
+ html=html.replace(/<!--[\s\S]*?-->/g,'').replace(/<(script|style|template|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi,'')
  const drive=new URL(url).hostname==='drive.google.com'
  if(drive){
   for(const row of html.split('<tr ').slice(1,151)){
@@ -83,7 +90,7 @@ export async function previewSources(config:DeveloperSources,read=readPublic):Pr
  }
  const pages=await Promise.all(urls.map(collect))
  for(const page of pages)if(page){description ||= page.description;rows.push(...page.materials)}
- const folders=safeMaterials(rows).filter(m=>m.url.startsWith('https://drive.google.com/drive/folders/')&&/construction|floor plans|price list|payment|brochure|FAQ/i.test(m.title)).slice(0,6)
+ const folders=safeMaterials(rows).filter(m=>urls.some(u=>new URL(u).hostname==='drive.google.com')&&m.url.startsWith('https://drive.google.com/drive/folders/')&&/construction|floor plans|price list|payment|brochure|FAQ/i.test(m.title)).slice(0,6)
  const nested=await Promise.all(folders.map(f=>collect(f.url)))
  nested.forEach((page,i)=>page?.materials.forEach(m=>rows.push({...m,kind:m.kind==='overview'?folders[i].kind:m.kind})))
  const materials=safeMaterials(rows)
@@ -109,18 +116,20 @@ export async function refreshDevelopments(db:Firestore){
   const acquired=await db.runTransaction(async tx=>{
    const old=await tx.get(ref)
    if(old.get('key')===key&&old.get('next')>now)return false
-   tx.set(ref,{key,next:now+300000},{merge:true})
+   tx.set(ref,{key,next:now+300000},{merge:old.get('key')===key})
    return true
   })
   if(!acquired)continue
-  try{
-   const draft=await previewSources(config)
-   await ref.set({key,draft,next:now+(draft.incomplete.length?3600000:86400000)})
-   checked++
-  }catch{
-   await ref.set({key,error:true,next:now+3600000})
-   failed++
-  }
+  const draft=await previewSources(config).catch(()=>null)
+  const saved=await db.runTransaction(async tx=>{
+   const [project,lease]=await tx.getAll(doc.ref,ref)
+   const current=project.get('newDevelopmentSpecs.sources') as DeveloperSources|undefined
+   if(!current?.watch||sourceKey(current)!==key||lease.get('key')!==key||lease.get('next')!==now+300000)return false
+   if(draft)tx.set(ref,{key,draft,next:now+(draft.incomplete.length?3600000:86400000)})
+   else tx.set(ref,{key,error:true,next:now+3600000})
+   return true
+  })
+  if(saved){if(draft)checked++;else failed++}
  }
  return {checked,failed}
 }

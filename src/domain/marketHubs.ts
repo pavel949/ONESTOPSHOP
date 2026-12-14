@@ -195,7 +195,7 @@ export function marketPageKey(params: URLSearchParams) {
 export function experienceCollection(query:string) {
   const q=query.trim().toLowerCase().replace(/\s+/g,' ');
   if (/^(яхты?|яхту|аренда яхты|яхты и катамараны|yachts?|yacht rental|yachts & catamarans)$/.test(q)) return {vertical:'hub:yachts',query:''};
-  if (/^(катамаран[ы]?|catamarans?)$/.test(q)) return {vertical:'hub:yachts',query:q};
+  if (/^(катамаран[ы]?|catamarans?)$/.test(q)) return {vertical:'hub:yachts',query:query.trim()};
   if (/^(restaurants?|ресторан[ы]?)$/.test(q)) return {vertical:'restaurants',query:''};
   if (/^(экскурсии|tours)$/.test(q)) return {vertical:'hub:tours',query:''};
   return undefined;

@@ -1,3 +1,4 @@
+import {estimateTransfer} from './server/airportTransfer'
 import {registerLayantara} from './server/layantara'
 import {fetchImportSource} from './server/importFetch'
 import {publicLink,reviewedFacts} from './src/domain/developerSources'
@@ -124,6 +125,12 @@ app.get('/api/admin/readiness',async(req,res)=>{
   })
 })
 registerOwnerCrm(app);
+app.post('/api/transfers/estimate',createRateLimiter({windowMs:60000,max:()=>90,key:req=>'transfer:'+clientIp(req),message:'Please retry later.'}), (req,res)=>{
+  res.set('Cache-Control','no-store')
+  const estimate=estimateTransfer(req.body)
+  if(!estimate)return res.sendStatus(400)
+  return res.json(estimate)
+})
 registerLayantara(app)
 registerMarketSignals(app);
 registerJourney(app);

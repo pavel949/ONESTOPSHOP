@@ -1,3 +1,4 @@
+import {materialChange} from '../domain/developerSources'
 import {homes} from '../data/bangGuide'
 import {useEffect,useRef,useState} from 'react'
 import {useLanguage} from '../i18n'
@@ -84,6 +85,7 @@ export function SourceEditor({data,change,describe,projectId}:{projectId:string;
   {!!rows.length&&<div className="max-h-80 overflow-auto">
    {rows.map(m=><div className="flex gap-2 items-center border-b py-2" key={m.url}>
     <label className="flex gap-2 items-center flex-1 min-w-0 break-words"><input type="checkbox" checked={(draft?selected:current.map(x=>x.url)).includes(m.url)} onChange={e=>draft?mark(e.target.checked?[...selected,m.url]:selected.filter(x=>x!==m.url)):change({...data,materials:current.filter(x=>x.url!==m.url)})}/>
+    {draft&&<small className="font-medium text-brand">{materialChange(m,current,draft.materials)==='missing'?t('Не найдено при проверке','Not seen in refresh'):materialChange(m,current,draft.materials)==='added'?t('Новый материал','New material'):materialChange(m,current,draft.materials)==='changed'?t('Обновлено','Changed'):''}</small>}
     <span>{labels[m.kind]} · {m.title} {m.version}</span></label>
     <a className={btn} href={m.url} target="_blank" rel="noreferrer">{t('Открыть','Open')} ↗</a>
    </div>)}

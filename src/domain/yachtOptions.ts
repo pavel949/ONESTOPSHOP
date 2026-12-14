@@ -36,3 +36,13 @@ export function validateRoute(terms:YachtTerms|undefined,quote:RouteQuote,days:n
  const daily=terms.rates?.[quote.name]
  return daily&&daily*days===quote.quotedThb?routeUsd(quote):0
 }
+
+// Never substitute a base rate for a named itinerary without an approved price.
+export function routeSelection(terms:YachtTerms|undefined,name:string,days:number){
+ if(!Number.isSafeInteger(days)||days<1||days>60)return 'invalid'
+ if(!name)return 'base'
+ if(!terms?.routes.includes(name))return 'withdrawn'
+ const daily=terms.rates?.[name]
+ if(!daily||!Number.isSafeInteger(daily)||daily<1||!routeUsd({name,quotedThb:daily*days}))return 'request'
+ return 'priced'
+}

@@ -562,6 +562,7 @@ function Panel({
                   {l(stages[c.stage])} {c.amount && c.amount + ' ' + c.currency}
                 </strong>
                 <p>{c.proposal}</p>
+                <p className="text-sm mt-2">{t('Согласие фиксирует договорённость. Отмена брони и возврат денег оформляются отдельно.', 'An agreement records the terms. Booking cancellations and refunds are processed separately.')}</p>
               </div>
             )}
             {options.length > 0 && (

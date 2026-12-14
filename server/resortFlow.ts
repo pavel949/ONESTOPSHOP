@@ -1,3 +1,4 @@
+import {partyFit,parseCapacity} from '../src/domain/resortCapacity'
 import { FieldValue, type Firestore } from "firebase-admin/firestore";
 import {
   canonical,
@@ -72,6 +73,11 @@ export async function resortStep(
       .map((u: string) => villas.find((c) => c.units.includes(u))?.name)
       .join(", "),
   };
+  if (step === "retryDelivery") {
+    if (!admin || revision !== rev) throw Error();
+    await drainInbox(db,id,uid);
+    return {ok:true};
+  }
   if (step === "view") {
     if (!admin) return view;
     if (!(await db.doc("resortIntake/" + id).get()).exists) {
@@ -92,6 +98,12 @@ export async function resortStep(
       adults: q.adults,
       children: q.children,
       paymentRef: q.paymentRef,
+      deliveryIssues: [...new Set(delivery.flatMap(r=>[
+        !r.bell && "CRM",
+        !r.email && "Email · "+(r.mailStatus||r.state||"pending"),
+        r.chatStatus && !["disabled","accepted"].includes(r.chatStatus) && "Telegram · "+r.chatStatus,
+      ].filter(Boolean)))],
+      canRetry: delivery.some(r=>r.next && (!r.lease && !(r.lastAttempt>Date.now()-30000) || r.next<=Date.now())),
       email: delivery.length > 0 && delivery.every((r) => r.email),
       bell: delivery.length > 0 && delivery.every((r) => r.bell),
     };
@@ -152,6 +164,7 @@ export async function resortStep(
       !codes.every((c) => options.some((o) => o.code === c))
     )
       throw Error();
+    if(partyFit(parseCapacity(config.get('capacityCsv')??''),codes,q.from,q.until,q.adults,q.children)==='exceeds')throw Error()
     const quote = settlement(rates, codes, q.from, q.until);
     if (step === "review" && quote?.grossSatang !== q.quote?.grossSatang)
       throw Error();
@@ -199,7 +212,11 @@ export async function resortStep(
       )
     )
       throw Error();
+    const limits=await db.doc("layantaraConfig/rates").get()
+    tariffRevision=limits.get("revision")??0
+    const fit=partyFit(parseCapacity(limits.get('capacityCsv')??''),units,q.from,q.until,q.adults,q.children)
     const guest = guestRecord(found, values);
+    if(fit==='exceeds'||(fit==='review'&&(!guest.adults||Number(guest.adults)!==q.adults||Number(guest.children||0)!==q.children)))throw Error()
     const sameEmail = guest.email && guest.email === normalize(row.clientEmail);
     const samePhone =
       guest.phone &&

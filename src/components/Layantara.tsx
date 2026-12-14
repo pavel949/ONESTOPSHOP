@@ -1,3 +1,4 @@
+import {parseCapacity} from '../domain/resortCapacity'
 import {StayFields,BookingAction} from './StayFields'
 import {StayDates} from './ResortListing'
 import { buildAdminWhatsAppUrl } from "../utils/contactRouting";
@@ -12,7 +13,7 @@ const field =
   "min-w-0 w-full min-h-11 bg-white rounded-xl border border-line px-3";
 const button =
   "bg-brand text-white rounded-xl font-semibold min-h-11 px-4 disabled:opacity-50";
-type Option = { code: string; total: number | null };
+type Option = { fit?:'fits'|'review'|'exceeds'; code: string; total: number | null };
 type Search = { minimum: number; options: Option[] };
 async function call(action: string, body: unknown = {}) {
   const headers =
@@ -100,14 +101,14 @@ export function Layantara() {
     let timer: ReturnType<typeof setTimeout>;
     async function load() {
       try {
-        const next: Search = await call("search", { from, until });
+        const next: Search = await call("search", { from, until, adults:Number(adults), children:Number(children) });
         if (!live) return;
         show(next);
         if (
           current.current.some(
             (s) =>
               !next.options.some(
-                (o) => s.code === o.code && s.total === o.total,
+                (o) => s.code === o.code && s.total === o.total && s.fit===o.fit,
               ),
           )
         ) {
@@ -137,9 +138,9 @@ export function Layantara() {
       live = false;
       clearTimeout(timer);
     };
-  }, [from, until, sent, busy, locale]);
+  }, [from, until, sent, busy, locale, adults, children]);
   const selected = selection.filter((s) =>
-    result?.options.some((o) => s.code === o.code && s.total === o.total),
+    result?.options.some((o) => s.code === o.code && s.total === o.total && s.fit===o.fit),
   );
   const available = result?.options.filter(
     (o) =>
@@ -179,7 +180,7 @@ export function Layantara() {
   ].join("\n");
   async function request(e: React.FormEvent) {
     e.preventDefault();
-    if (!contact || !selected.length || busy) return;
+    if (!contact || !selected.length || busy || (selected.length===1&&selected[0].fit==="exceeds")) return;
     lock(true);
     try {
       if (!contact.authenticated) {
@@ -240,7 +241,7 @@ export function Layantara() {
             className="min-h-11 rounded-full px-4 bg-mist aria-pressed:bg-brand aria-pressed:text-white"
             aria-pressed={beds === n}
             onClick={() => {
-              filter(n);
+              choose([]);filter(n);
               prefer("");
             }}
           >
@@ -252,7 +253,7 @@ export function Layantara() {
       </div>
       <StayFields wide t={t} min={min} form="layantara" from={from} until={until} guests={adults} childrenCount={children} busy={busy} maxGuests={500}
         onArrival={value=>{reset();prefer("");if(until<=value)end("");start(value)}}
-        onDeparture={value=>{reset();end(value)}} onGuests={setAdults} onChildren={setChildren}/>
+        onDeparture={value=>{reset();end(value)}} onGuests={v=>{reset();setAdults(v)}} onChildren={v=>{reset();setChildren(v)}}/>
       <button
         type="button"
         disabled={busy}
@@ -274,9 +275,9 @@ export function Layantara() {
           <span role="status">
             {note ||
               (result
-                ? t("Свободно на весь срок", "Available for the entire stay") +
+                ? t("Подходят по вместимости", "Fit your party") +
                   " · " +
-                  (available?.length ?? 0)
+                  (available?.filter(o=>o.fit==='fits').length ?? 0)
                 : t("Проверяем наличие…", "Checking availability…"))}
           </span>
           <button
@@ -466,9 +467,10 @@ export function Layantara() {
         {available && !sent && !note && (
           <div className="rounded-xl bg-mist p-3 space-y-2">
             <p role="status">
-              {t("Свободно на весь срок", "Available for the entire stay")} ·{" "}
-              {available.length}
+              {t("Подходят по вместимости", "Fit your party")} ·{" "}
+              {available.filter(o=>o.fit==='fits').length}
             </p>
+            {available.some(o=>o.fit!=='fits')&&<p>{t('Остальные виллы требуют проверки вместимости или подойдут для части группы.','Other villas need a capacity check or can host part of your party.')}</p>}
             {!available.length && (
               <button
                 type="button"
@@ -558,6 +560,7 @@ export function Layantara() {
                           {o.total === null
                             ? t("По запросу", "On request")
                             : money(o.total)}
+                          {o.fit==='exceeds'?t(' · Для части группы',' · Part of group only'):o.fit!=='fits'?t(' · Вместимость по запросу',' · Check capacity'):null}
                         </button>
                       );
                     })}
@@ -597,7 +600,9 @@ export function Layantara() {
                 ? t("По запросу", "On request")
                 : money(selected.reduce((n, o) => n + o.total!, 0))}
             </p>
-            <BookingAction t={t} signedIn={!!contact?.authenticated} busy={busy} disabled={!contact||!validParty} mode="request"/>
+            {selected.length>1&&<p>{t('Курорт должен подтвердить распределение гостей по виллам.','The resort must confirm guest allocation across villas.')}</p>}
+            {selected.length===1&&selected[0].fit==='exceeds'?<p role="alert">{t('Нужна ещё одна вилла или меньшая группа','Select another villa or reduce the group')}</p>:
+            <BookingAction t={t} signedIn={!!contact?.authenticated} busy={busy} disabled={!contact||!validParty} mode="request"/>}
             {!validParty && (
               <p role="alert">
                 {t(
@@ -652,6 +657,7 @@ type Stay = {
   excluded: string;
 };
 type Management = {
+  capacityCsv:string;
   enabled: boolean;
   revision: number;
   stays: Stay[];
@@ -660,34 +666,39 @@ type Management = {
   csv: string;
 };
 export function ResortDesk({ open }: { open: (id: string) => void }) {
+  const {t,locale}=useLanguage()
   const [data, set] = useState<Management>(),
     [draft, edit] = useState(""),
     [q, search] = useState(""),
     [busy, lock] = useState(false),
     [message, say] = useState("");
+  const [policy,changePolicy]=useState("")
+  let preview:string|null=null
+  try {preview=parseCapacity(policy).map(r=>r.key+' · '+r.start+' – '+r.end+' · '+r.people).join(' / ')}catch{}
   async function run(action: string) {
     if (busy) return;
     lock(true);
     try {
       if (action !== "manage")
         await call(action, {
-          ...(action === "save"
+          ...(action==="capacity"?{csv:policy, revision:data?.revision}:action === "save"
             ? { csv: draft, revision: data?.revision }
             : {}),
         });
       const response: Management = await call("manage");
       set(response);
-      if (action !== "sync") edit(response.csv);
+      if(action==="capacity"||action==="manage")changePolicy(response.capacityCsv)
+      if(action==="save"||action==="manage")edit(response.csv);
       say(
-        action === "save"
-          ? "Тарифы сохранены"
+        action==="capacity"?t("Вместимость сохранена","Occupancy limits saved"):action === "save"
+          ? t("Тарифы сохранены","Rates saved")
           : action === "sync"
-            ? "Синхронизация завершена"
+            ? t("Синхронизация завершена","Import complete")
             : "",
       );
     } catch {
       say(
-        "Не удалось обновить данные. Проверьте доступ, версию и пересечения тарифов.",
+        t("Не удалось обновить данные. Проверьте доступ, версию и пересечения тарифов.","Update failed. Check permissions, version and overlapping rules."),
       );
     } finally {
       lock(false);
@@ -701,20 +712,20 @@ export function ResortDesk({ open }: { open: (id: string) => void }) {
       }}
     >
       <summary className="cursor-pointer font-semibold">
-        Layantara · бронирования и тарифы
+        Layantara · {t("бронирования и тарифы","bookings and rates")}
       </summary>
       {message && <p role="status">{message}</p>}
       {data && (
         <>
           <p>
-            {data.enabled ? "Подключение включено" : "Подключение отключено"} ·
-            Последний импорт:{" "}
+            {data.enabled ? t("Подключение включено","Connection enabled") : t("Подключение отключено","Connection disabled")} ·
+            {t("Последний импорт","Last import")}:{" "}
             {data.lastSync
-              ? new Date(data.lastSync).toLocaleString("ru-RU", {
+              ? new Date(data.lastSync).toLocaleString(locale, {
                   timeZone: "Asia/Bangkok",
-                }) + " (Пхукет)"
+                }) + t(" (Пхукет)"," (Phuket)")
               : "—"}{" "}
-            · Нет в последней выгрузке: {data.missing}
+            · {t("Нет в последней выгрузке","Missing from latest import")}: {data.missing}
           </p>
           <button
             type="button"
@@ -722,19 +733,21 @@ export function ResortDesk({ open }: { open: (id: string) => void }) {
             disabled={!data.enabled || busy}
             onClick={() => run("sync")}
           >
-            Обновить бронирования
+            {t("Обновить бронирования","Refresh bookings")}
           </button>
           <details>
+            <summary className="cursor-pointer">{t("Подтверждённая вместимость","Verified occupancy limits")}</summary>
+            <label>{t("Код категории или виллы, с даты, до даты (исключая), всего, максимум взрослых, максимум детей, источник. Даты ГГГГ-ММ-ДД. Одна строка на период. Ограничения виллы только сужают лимиты. Сохранение заменяет весь список.","Enter category or villa code, start, exclusive end, total guests, adult limit, child limit and source. Use YYYY-MM-DD dates and one comma-separated row per period. Villa rules can only reduce capacity. Saving replaces the full list.")}
+            <textarea className={field} rows={6} disabled={busy} value={policy} onChange={e=>changePolicy(e.target.value)}/></label>
+            <p>{preview??t('Проверьте даты, код, источник, лимиты и пересечения.','Check dates, code, source, limits and overlapping periods.')}</p>
+            <button type="button" className={button} disabled={busy||preview===null||policy===data.capacityCsv} onClick={()=>run("capacity")}>{t("Сохранить вместимость","Save occupancy limits")}</button>
+          </details>
+          <details>
             <summary className="cursor-pointer">
-              Нетто-тарифы · THB за ночь
+              {t("Нетто-тарифы · THB за ночь","Net rates · THB per night")}
             </summary>
             <p>
-              Каждая строка через запятую без заголовка. Код категории или
-              виллы, начало, конец без последней даты (ГГГГ-ММ-ДД), нетто в
-              батах, минимум и максимум ночей. Учитывайте скидки в нетто. Цена
-              для гостя = нетто × 1,20. От 30 ночей — только по запросу. Тариф
-              виллы важнее категории. Сохранение заменяет ручные настройки. Если
-              их нет, используется таблица Daily Net Rates.
+              {t("Каждая строка через запятую без заголовка. Код категории или виллы, начало, конец без последней даты (ГГГГ-ММ-ДД), нетто в батах, минимум и максимум ночей. Учитывайте скидки в нетто. Цена для гостя = нетто × 1,20. От 30 ночей — только по запросу. Тариф виллы важнее категории. Сохранение заменяет ручные настройки. Если их нет, используется таблица Daily Net Rates.","One comma-separated row per rate, without a header. Enter category or villa code, start, exclusive end (YYYY-MM-DD), discounted net THB, minimum and maximum nights. Guest price is net × 1.20. Stays of 30 nights or more require a quote. Villa rates take precedence. Saving replaces manual overrides. Daily Net Rates supplies the base rates.")}
             </p>
             {villas.map((c) => (
               <p key={c.id}>
@@ -747,7 +760,7 @@ export function ResortDesk({ open }: { open: (id: string) => void }) {
               value={draft}
               disabled={busy}
               onChange={(e) => edit(e.target.value)}
-              aria-label="Нетто-тарифы"
+              aria-label={t("Нетто-тарифы","Net rates")}
             />
             <button
               type="button"
@@ -755,7 +768,7 @@ export function ResortDesk({ open }: { open: (id: string) => void }) {
               disabled={busy || !draft.trim() || data.csv === draft}
               onClick={() => run("save")}
             >
-              Сохранить тарифы
+              {t("Сохранить тарифы","Save rates")}
             </button>
           </details>
           <input

@@ -13,7 +13,8 @@ export async function checkMarket(url,id,token='',request=fetch){
  };
  assert.equal((await (await probe('/api/release')).json()).sourceId,id,'Wrong API build');
  assert.equal((await (await probe('/healthz/')).json()).ok,true);
- for(const slug of ['','phuket/experiences/tours','phuket/experiences/restaurants','phuket/experiences/yachts','phuket/services/car-rental']){
+ const routes=['','phuket/real-estate/rentals','phuket/experiences/tours','phuket/experiences/restaurants','phuket/experiences/yachts','phuket/experiences/shows','phuket/services/car-rental','phuket/services/flowers','phuket/services/transfers','phuket/real-estate/new-developments','phuket/real-estate/resale','phuket/real-estate/assignments','phuket/real-estate/projects','phuket/real-estate/developers']
+ for(const slug of routes){
    const html=await (await probe('/'+slug)).text();
    assert.ok(html.includes('<meta name="oss-release" content="'+id+'">'),'Wrong client build at /'+slug);
    if(!slug){
@@ -28,12 +29,17 @@ export async function checkMarket(url,id,token='',request=fetch){
  const ready=await probe('/readyz',[200,503]);
  const rails=(await (await probe('/api/public-config')).json()).paymentRails;
  assert.ok(rails&&rails.demo===false,'Unexpected payment configuration');
- console.log('Client, API, anonymous admin denial and 4 marketplace routes OK. Payments:',ready.ok?'ready':'NOT READY','card:',!!rails.card);
+ const readiness=await ready.json()
+ assert.equal(readiness.ok,ready.ok,'Inconsistent settlement readiness')
+ const report={storefront:true,htmlRoutes:routes.length,settlement:ready.ok,cardConfigured:rails.card===true}
+ console.log('Release checks',JSON.stringify(report))
+ return report
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [, ,origin,mode]=process.argv;
  assert.match(origin,/^https:\/\/(?:mp-[a-f0-9]{12}---)?onestopshop-(?:[a-z0-9-]+\.a|393591625742\.asia-southeast1)\.run\.app$/);
  assert.ok(['private','public'].includes(mode));
  const token=mode==='private'?execFileSync('gcloud',['auth','print-identity-token'],{encoding:'utf8'}).trim():'';
- await checkMarket(origin,sourceId(),token);
+ const report=await checkMarket(origin,sourceId(),token);
+ if(process.env.REQUIRE_CARD_READY==='1')assert.ok(report.settlement&&report.cardConfigured,'Card checkout blocked')
 }

@@ -49,6 +49,7 @@ export async function marketAvailability(db:Firestore, order:FirebaseFirestore.D
  let exclusive=!service&&direct.exists
  if(catalog.exists){
    const vertical=listing.get('verticalId')
+   if(!service&&unit==='per_trip'&&vertical==='sea_programs'&&qty!==1)return 'One charter per booking'
    if(!vertical||vertical==='restaurants')return 'Invalid booking category'
    const category=await read(db.collection('catalogVerticals').doc(vertical))
    if(!category.get('isActive')||(category.get('group')==='services')!==service)return 'Category unavailable'

@@ -57,3 +57,11 @@ export function reviewedFacts(value:unknown,source?:string):ProjectFact[]{
   return [{kind:f.kind,page:f.page,url,quote:f.quote.trim(),text}]
  })
 }
+
+export function materialChange(row:Material,current:Material[],latest:Material[]){
+ const previous=current.find(m=>m.url===row.url)
+ const next=latest.find(m=>m.url===row.url)
+ if(!next)return 'missing'
+ if(!previous)return 'added'
+ return previous.title!==next.title||previous.version!==next.version||previous.kind!==next.kind?'changed':'same'
+}

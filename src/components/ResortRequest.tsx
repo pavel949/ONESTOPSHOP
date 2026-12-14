@@ -1,3 +1,4 @@
+import {arrivalDraft,prepareArrival} from '../domain/arrivalTransfer'
 import { useState } from "react";
 import type { CustomerEnquiry } from "../types";
 const labels: Record<string, string[]> = {
@@ -65,6 +66,7 @@ export function ResortRequest({
       }
       if (step !== "view") await post(step);
       set(await post("view"));
+      if(step==="retryDelivery")return;
       change({});
       list(undefined);
     } catch {
@@ -162,6 +164,11 @@ export function ResortRequest({
               "accept",
               t("Принимаю предложение и условия", "Accept offer and terms"),
             )}
+          {!admin && !busy && !error && arrivalDraft(s,data.from,data.guests) && (
+            <a href="/phuket/services/transfers" className="block py-3 font-semibold text-brand" onClick={()=>prepareArrival(data.from,data.guests)}>
+              {t("Подобрать трансфер из аэропорта к заезду","Plan an airport transfer for check-in")} →
+            </a>
+          )}
           {!admin && !["cancelled","declined","cancelling"].includes(s) &&
             action("withdraw",s==="requested"?t("Отозвать заявку","Withdraw request"):t("Запросить отмену","Request cancellation"))}
           {s==="cancelling"&&<p>{t("Ждём подтверждения курорта. Возврат средств рассматривается отдельно.","Awaiting resort confirmation. Refunds are handled separately.")}</p>}
@@ -175,10 +182,15 @@ export function ResortRequest({
                 {data.adults} взр. · {data.children} дет. · {data.ref}{" "}
                 {data.paymentRef}
               </p>
-              <p>
-                Уведомление {data.bell ? "✓" : "в очереди"} · Email{" "}
-                {data.email ? "✓" : "в очереди"}
+              <p role="status">
+                {t("Уведомление менеджеру","Manager notification")} · {data.bell ? "✓" : t("в очереди","queued")} · Email{" "}
+                {data.email ? t("принято провайдером","accepted by provider") : t("не подтверждено","unconfirmed")}
               </p>
+              {data.deliveryIssues?.length > 0 && <>
+                <p>{data.deliveryIssues.join(" · ")}</p>
+                {data.canRetry ? action("retryDelivery",t("Повторить отправку","Retry notifications"))
+                  : action("view",t("Обновить статус","Refresh status"))}
+              </>}
               {s === "requested" && action("claim", "Принять в работу")}
               {["working", "review"].includes(s) && (
                 <>

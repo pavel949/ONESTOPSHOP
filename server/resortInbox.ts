@@ -56,6 +56,7 @@ export function alertOwner(
     bell: !!uid,
     email: false,
     telegram: false,
+    state: "pending",
     attempt: 0,
   });
 }
@@ -147,7 +148,7 @@ export async function registerIncoming(db: Firestore, id: string, uid: string) {
     await intake(db, tx, id, r, uid);
   });
 }
-export async function drainInbox(db: Firestore, id?: string) {
+export async function drainInbox(db: Firestore, id?: string, retryBy?: string) {
   const tasks = id
     ? await db.collection("resortOutbox").where("id", "==", id).get()
     : await db
@@ -162,15 +163,27 @@ export async function drainInbox(db: Firestore, id?: string) {
     const r = await db.runTransaction(async (tx) => {
       const s = await tx.get(task.ref),
         data = s.data();
-      if (!data || !data.next || data.next > Date.now()) return;
+      if (!data || !data.next || data.state === "sent") return;
+      const retry = !!id && !!retryBy && ["pending","blocked","failed"].includes(data.state);
+      if (data.next > Date.now() && (!retry || data.lease || data.lastAttempt > Date.now()-30000)) return;
       tx.update(task.ref, {
         lease,
+        lastAttempt: Date.now(),
+        state: "sending",
+        ...(retry ? {retryBy, retriedAt: now()} : {}),
         next: Date.now() + 120000,
         attempt: FieldValue.increment(1),
       });
       return data;
     });
     if (!r) continue;
+    // A late worker must not overwrite the outcome of a newer lease.
+    const checkpoint = (patch:DocumentData) => db.runTransaction(async tx=>{
+      const latest=await tx.get(task.ref);
+      if(latest.get("lease")!==lease) return false;
+      tx.update(task.ref,patch);
+      return true;
+    });
     if (!r.bell && owner) {
       await db
         .doc("users/" + owner + "/notifications/" + task.id)
@@ -188,7 +201,7 @@ export async function drainInbox(db: Firestore, id?: string) {
         .catch((e) => {
           if (e.code !== 6) throw e;
         });
-      await task.ref.update({ bell: true });
+      if (!await checkpoint({ bell: true })) continue;
       r.bell = true;
     }
     const {
@@ -197,6 +210,9 @@ export async function drainInbox(db: Firestore, id?: string) {
       RESORT_TELEGRAM_TOKEN,
       RESORT_TELEGRAM_CHAT,
     } = process.env;
+    const telegramEnabled=!!(RESORT_TELEGRAM_TOKEN || RESORT_TELEGRAM_CHAT);
+    let mailStatus = r.email ? "accepted" : "unconfigured";
+    let chatStatus = r.telegram ? "accepted" : telegramEnabled ? "unconfigured" : "disabled";
     if (!r.email && BREVO_API_KEY && RESORT_MAIL_FROM) {
       const resp = await fetch("https://api.brevo.com/v3/smtp/email", {
         method: "POST",
@@ -213,8 +229,9 @@ export async function drainInbox(db: Firestore, id?: string) {
         }),
         signal: AbortSignal.timeout(9000),
       }).catch(() => null);
-      if (resp?.ok) {
-        await task.ref.update({ email: true });
+      mailStatus = resp?.ok ? "accepted" : resp ? "http_"+resp.status : "network_error";
+      if (resp?.ok === true) {
+        if (!await checkpoint({ email: true })) continue;
         r.email = true;
       }
     }
@@ -231,18 +248,22 @@ export async function drainInbox(db: Firestore, id?: string) {
           signal: AbortSignal.timeout(8000),
         },
       ).catch(() => null);
-      if (resp?.ok) {
-        await task.ref.update({ telegram: true });
+      chatStatus = resp?.ok ? "accepted" : resp ? "http_"+resp.status : "network_error";
+      if (resp?.ok === true) {
+        if (!await checkpoint({ telegram: true })) continue;
         r.telegram = true;
       }
     }
     const complete =
-      r.email && r.bell && (!RESORT_TELEGRAM_TOKEN || r.telegram);
-    await task.ref.update({
+      r.email && r.bell && (!telegramEnabled || r.telegram);
+    const blocked = !r.bell || mailStatus==="unconfigured" || chatStatus==="unconfigured";
+    await checkpoint({
+      lease: FieldValue.delete(),
+      mailStatus, chatStatus,
       next: complete
         ? FieldValue.delete()
         : Date.now() + Math.min(3600000, 60000 * 2 ** Math.min(r.attempt, 6)),
-      state: complete ? "sent" : "pending",
+      state: complete ? "sent" : blocked ? "blocked" : "failed",
       ...(complete ? { body: FieldValue.delete() } : {}),
     });
   }

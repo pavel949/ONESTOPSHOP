@@ -421,12 +421,12 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     deliverablesRu: [
       'Проверка исключений в действующем полисе',
       'Подбор полиса с прямой оплатой лечения в Bangkok Hospital или BIMC',
-      'Подбор страховки с поддержкой на русском языке 24/7',
+      'Уточнение языка и часов работы службы поддержки страховщика',
     ],
     deliverablesEn: [
       'Audit exclusions in existing travel/expat policies',
       'Cashless direct-billing hospital network setup',
-      '24/7 bilingual medical desk access',
+      'Check medical assistance languages and hours',
     ],
     responseTimeRu: 'Подбор примерно за 3 часа',
     responseTimeEn: '3h comparison',
@@ -558,7 +558,7 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     responseTimeRu: 'Время ответа уточняйте',
     responseTimeEn: 'Subject to availability',
     priceGuideRu: 'Срочный выезд по запросу',
-    priceGuideEn: 'Priority SOS dispatch',
+    priceGuideEn: 'Urgent assistance on request',
     actionType: 'sos',
   },
   {
@@ -578,13 +578,13 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     ],
     deliverablesEn: [
       'Emergency shutoff, electrical restore & locksmith',
-      'Immediate backup stay coordination if uninhabitable',
+      'Help finding temporary accommodation during repairs',
       'Timestamped photo log protecting guest liability',
     ],
     responseTimeRu: 'Время ответа уточняйте',
     responseTimeEn: 'Subject to availability',
     priceGuideRu: 'Запрос через службу SOS',
-    priceGuideEn: 'Immediate SOS line',
+    priceGuideEn: 'Check availability',
     actionType: 'sos',
   },
 ];
@@ -738,7 +738,7 @@ export default function LifeSituationsHub({
         clientEmail: reqEmail.trim() || profile?.email || '',
         clientPhone: reqPhone.trim() || profile?.phone || '',
         ...(reqDate ? {checkInDate: reqDate} : {}),
-        message: activeSituation.id.startsWith('sit_entry_') ? activeSituation.titleRu : reqDetails.trim(),
+        message: activeSituation.id.startsWith('sit_entry_') ? t(activeSituation.titleRu, activeSituation.titleEn) : reqDetails.trim(),
       });
       setSentSuccess(true);
     } catch (err) {
@@ -754,6 +754,8 @@ export default function LifeSituationsHub({
     }
   };
 
+  const emergencyContext = topics.includes('emergency_24_7') || selectedCategory==='emergency_24_7' ||
+    urgencyFilter==='urgent' || !!searchQuery.trim() && filteredSituations.some(item=>item.actionType==='sos');
   const activeCategoryMeta = LIFE_SITUATION_CATEGORIES.find((c) => c.id === selectedCategory);
 
   // Never include enquiry details or client contact information in third-party URLs.
@@ -766,7 +768,10 @@ export default function LifeSituationsHub({
 
   return (
     <section className="space-y-4 text-ink" aria-label={t('Особенные ситуации', 'Life situations')}>
-      {destinationId==='phuket'&&(topics.includes('emergency_24_7')||selectedCategory==='emergency_24_7')&&<PhuketHelp/>}
+      {destinationId==='phuket'&&emergencyContext&&<PhuketHelp/>}
+      {destinationId!=='phuket' && emergencyContext && <p role="alert" className="rounded-xl p-4 bg-red-50 text-red-900 font-semibold">
+        {t('При опасности немедленно обратитесь в местные экстренные службы. Не ждите ответа команды.', 'In immediate danger contact local emergency services now. Do not wait for our team.')}
+      </p>}
       <MarketplacePageHeader
         eyebrow={<>{destinationName}{activeCategoryMeta&&' · '}
             {t(
@@ -800,7 +805,7 @@ export default function LifeSituationsHub({
 </>}
       />
 
-      {!(destinationId==='phuket'&&(topics.includes('emergency_24_7')||selectedCategory==='emergency_24_7'))&&<TeamContact locale={locale}/>}
+      {!(destinationId==='phuket'&&emergencyContext)&&<TeamContact locale={locale}/>}
       {/* Search & Urgency Filter Bar */}
       <div className="bg-white border border-line p-3.5 rounded-2xl shadow-[0_2px_12px_rgba(20,23,26,0.03)] flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">

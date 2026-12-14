@@ -69,6 +69,10 @@ export function PhuketHelp() {
           'Platform team · language and coordination support. Response time is not guaranteed.',
         )}
       </p>
+      <div className="flex flex-wrap gap-3 text-xs underline">
+        <a href="https://www.phuketcity.go.th/new/tel_emergency" rel="noreferrer" target="_blank">{t('Экстренные контакты города Пхукет','Phuket City emergency directory')}</a>
+        <a href="https://www.touristpolice.go.th/en/main" rel="noreferrer" target="_blank">{t('Туристическая полиция Таиланда','Thailand Tourist Police')}</a>
+      </div>
       <TeamContact locale={locale}/>
     </section>
   );

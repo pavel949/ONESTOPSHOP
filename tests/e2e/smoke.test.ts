@@ -1,3 +1,4 @@
+import { estimateTransfer } from '../../server/airportTransfer';
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { chromium, type Browser } from 'playwright';
@@ -199,8 +200,8 @@ describe('search history and constraints', () => {
       await page.locator('input[type=date]:visible').first().waitFor({timeout:12000});
       await page.waitForFunction(() => [...document.querySelectorAll('input')].some(i=>i.value==='Catamaran'));
       assert.equal(await page.locator('input[type=date]:visible').first().inputValue(), date);
-      assert.equal(await page.getByLabel('Размер группы').inputValue(), 'requested');
-      assert.match(await page.getByLabel("Размер группы").locator("option:checked").innerText(), /4/);
+      assert.equal(new URL(page.url()).pathname,'/phuket/experiences/yachts');
+      assert.equal(await page.getByRole('spinbutton',{name:'Количество гостей'}).inputValue(), '4');
       await page.goBack();
       await page.locator('#hero-search-query').waitFor();
       assert.equal(await page.locator('#hero-search-query').inputValue(), 'Catamaran');
@@ -252,6 +253,7 @@ it('quotes airport transfers from the home shortcut and prepares a service enqui
  const page=await browser.newPage(MOBILE)
  page.setDefaultTimeout(8000)
  try{
+  await page.route('**/api/transfers/estimate',route=>route.fulfill({json:estimateTransfer(route.request().postDataJSON())}))
   await open(page,'tab=home&lang=ru')
   await page.locator('.intro-search').getByRole('button',{name:'Трансферы',exact:true}).click()
   const form=page.locator('[data-transfer]')
@@ -265,7 +267,7 @@ it('quotes airport transfers from the home shortcut and prepares a service enqui
   assert.equal(await form.getByLabel('Время подачи').inputValue(),'14:30')
   await form.getByLabel('Пассажиры').selectOption('4')
   await form.getByLabel('Отель').fill('Test hotel')
-  assert.match(await form.innerText(),/980 ฿/)
+  await form.getByRole('status').filter({hasText:'980 ฿'}).waitFor()
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   await form.getByRole('button').click()
   assert.match(await page.locator('#service-enquiry-Topic').inputValue(),/HKT/)
@@ -308,7 +310,7 @@ it('finds Layantara by name from home and checks the full stay in rentals',async
   try {
     await page.route('**/api/layantara/search',async route=>{
       const {from,until}=route.request().postDataJSON();
-      await route.fulfill({json:{minimum:1,options:from && until>from?[{code:'V1',total:2750125}]:[]}});
+      await route.fulfill({json:{minimum:1,options:from && until>from?[{code:'V1',total:2750125,fit:'fits'}]:[]}});
     });
     await open(page,'tab=home&lang=ru');
     const input=page.locator('#hero-search-query');
@@ -354,3 +356,24 @@ it('opens standalone marketplace collections from visible navigation',async()=>{
     }finally{await page.close()}
   }
 });
+
+it('a Phuket transfer draft is editable, private, single-use and never auto-submitted',async()=>{
+ const page=await browser.newPage(MOBILE)
+ page.setDefaultTimeout(10000)
+ try{
+  await open(page,'tab=home&lang=en')
+  await page.evaluate(()=>sessionStorage.setItem('oss_arrival_transfer_v1',JSON.stringify({arrival:'2030-02-01',people:5,expires:Date.now()+55000})))
+  await page.goto(BASE+'/phuket/services/transfers?lang=en')
+  const form=page.locator('[data-transfer]')
+  await form.getByLabel('Passengers').waitFor()
+  await page.waitForFunction(()=>document.querySelector<HTMLSelectElement>('[data-transfer] select option[value="5"]:checked')!==null)
+  assert.equal(await form.getByLabel('Passengers').inputValue(),'5')
+  assert.equal(await form.getByLabel('Vehicle').inputValue(),'1')
+  assert.equal(await form.getByLabel('Hotel, villa').inputValue(),'Layantara Villa Resort')
+  assert.equal(await form.getByLabel('Pickup date').inputValue(),'2030-02-01')
+  assert.equal(await page.locator('#service-enquiry-Topic').count(),0)
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('oss_arrival_transfer_v1')),null)
+  await page.reload()
+  assert.equal(await form.getByLabel('Passengers').inputValue(),'1')
+ }finally{await page.close()}
+})

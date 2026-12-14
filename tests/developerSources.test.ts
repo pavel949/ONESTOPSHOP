@@ -25,3 +25,20 @@ test('PDF claims require evidence, a page and all translations, source comes fro
  assert.equal(facts.length,1)
  assert.equal(facts[0].page,2)
 })
+import {approvedRedirect} from '../server/developerSources'
+import {materialChange} from '../src/domain/developerSources'
+test('redirects remain scoped and embedded scripts cannot stage documents',()=>{
+ const url='https://example.org'
+ assert.equal(approvedRedirect(url,'https://www.example.org/kit'),'https://www.example.org/kit')
+ assert.throws(()=>approvedRedirect(url,'https://unapproved.example/kit'))
+ assert.throws(()=>approvedRedirect(url,'http://example.org/kit'))
+ assert.deepEqual(extractPage(url,'<template><a href="/floor">Layout</a></template><script><a href="/terms">Pricing</a></script>').materials,[])
+})
+test('preview flags missing and changed documents without deleting approved records',()=>{
+ const a={url:'https://example.org/list',kind:'pricing' as const,title:'Price list',version:'1'}
+ const b={...a,version:'2'}
+ assert.equal(materialChange(a,[a],[]),'missing')
+ assert.equal(materialChange(b,[a],[b]),'changed')
+ assert.equal(materialChange(a,[a],[a]),'same')
+ assert.equal(materialChange(a,[],[a]),'added')
+})

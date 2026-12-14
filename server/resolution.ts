@@ -133,6 +133,15 @@ export async function resolveCommand(
       }
       if (action === 'done') c.stage = 'done';
       if (action === 'close') c.stage = 'closed';
+      // A pending proposal must be reissued after escalation. Preserve its original
+      // event for audit, but never surface withdrawn terms as a live agreement.
+      if (action === 'escalate' && old.stage === 'offer') c.stage = 'review';
+      if (['decline', 'reopen', 'close'].includes(action) ||
+          (action === 'escalate' && old.stage === 'offer')) {
+        c.author = '';
+        c.proposal = '';
+        c.amount = '';
+      }
     }
     const file = input.file || '';
     check(

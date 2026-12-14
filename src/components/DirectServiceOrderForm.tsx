@@ -2,7 +2,7 @@ import {AddressPresets} from './BangGuide';
 import DeliveryPointPicker from './DeliveryPointPicker';
 import type { DeliveryPoint } from '../domain/deliveryPoint';
 import SupplierPreferences from './SupplierPreferences';
-import {emptyPreferences, supplierNotes, type Fulfilment} from '../domain/serviceFulfilment71';
+import {invalidServiceTime,emptyPreferences, supplierNotes, type Fulfilment} from '../domain/serviceFulfilment71';
 import {destinationDay} from '../domain/destinationClock';
 import { useListingClosed } from '../services/useListingClosed';
 import React, { useEffect, useRef, useState } from 'react';
@@ -43,7 +43,7 @@ export function DirectServiceOrderForm({ destinationId, kind='service', selectio
   const [notes, setNotes] = useState('');
   const [point,setPoint]=useState<DeliveryPoint>();
   const [address,setAddress]=useState('');
-  const [preferences,setPreferences]=useState(emptyPreferences);
+  const [preferences,setPreferences]=useState<typeof emptyPreferences>({...emptyPreferences,substitution:'contact'});
   const {text,tooLong}=supplierNotes(kind==='service'?'delivery':kind,destinationId,'',preferences,notes,t);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -56,7 +56,8 @@ export function DirectServiceOrderForm({ destinationId, kind='service', selectio
     quantity <= selection.limit &&
     Number.isSafeInteger(amountUsd) &&
     amountUsd > 0;
-  const valid = priced && !tooLong &&
+  const pastTime=!!date&&invalidServiceTime(date,preferences.time,destinationId);
+  const valid = !pastTime && priced && !tooLong &&
     (!address.trim() || address.trim().length >= 3) &&
     (kind !== 'flowers' || !!point || !!address.trim());
 
@@ -69,7 +70,7 @@ export function DirectServiceOrderForm({ destinationId, kind='service', selectio
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (closed || lock.current || order) return;
-    if (!date || date < destinationDay(destinationId) || !valid) {
+    if (!date || date < destinationDay(destinationId) || invalidServiceTime(date,preferences.time,destinationId) || !valid) {
       setError(t('Проверьте дату и стоимость.', 'Check the date and price.'));
       return;
     }
@@ -214,6 +215,7 @@ export function DirectServiceOrderForm({ destinationId, kind='service', selectio
             {address.trim() && address.trim().length < 3 && <p role="alert">{t('Уточните адрес (минимум 3 символа).','Enter at least 3 characters for the address.')}</p>}
             <DeliveryPointPicker value={point} onChange={setPoint} destinationId={destinationId}/>
             <SupplierPreferences kind={kind==='service'?'delivery':kind} destinationId={destinationId} value={preferences} onChange={setPreferences}/>
+            {pastTime && <p role="alert">{t('Выберите будущее время.','Choose a future local time.')}</p>}
             {tooLong && <p role="alert">{t('Сократите пожелания до 1000 символов.', 'Shorten the instructions to 1,000 characters.')}</p>}
             <label className="block">
               {t('Примечание для поставщика (по желанию)', 'Note for supplier (optional)')}

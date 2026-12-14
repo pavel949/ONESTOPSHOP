@@ -29,3 +29,9 @@ test('guest release probe refuses stale clients, public admin endpoints, simulat
    ['/api/release',new Response('',{status:403})]
  ])await assert.rejects(probe(path,response))
 })
+test('storefront acceptance distinguishes payment readiness and validates deep links',async()=>{
+ const run=(path,res)=>checkMarket('https://example.invalid','expected','test',fixture(path,res))
+ assert.deepEqual(await run(),{storefront:true,htmlRoutes:14,settlement:false,cardConfigured:false})
+ await assert.rejects(run('/readyz',Response.json({ok:false})))
+ await assert.rejects(run('/phuket/real-estate/projects',new Response('stale')))
+})
