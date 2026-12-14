@@ -33,3 +33,22 @@ test('departure date, withdrawal and local cutoff are enforced before a request'
  assert.deepEqual(departureTimes(tourInfo({departures:times}),'phuket','2030-06-05',now),[])
  for(const invalid of [['2030-02-29 08:30'],['2028-02-29 24:00'],[times[0],times[0]]])assert.equal(parseDepartures(invalid),undefined)
 })
+
+import {parseTickets,ticketQuote} from '../src/domain/tourPrograms'
+test('ticket requests bind class, price, party limit and performance, including sold-out and withdrawn classes',()=>{
+ const performance='2030-06-04 13:30',later='2030-06-04 19:30'
+ const departures=[performance,later]
+ const row=performance+' | VIP | 45 | 3'
+ const tickets=[row,performance+' | Regular | 20 | 0',later+' | VIP | 55 | 2']
+ const info=tourInfo({departures,tickets})
+ const [vip,regular]=parseTickets(info.tickets,departures)!
+ const key=JSON.stringify(vip)
+ assert.equal(ticketQuote(info,performance,key,3)?.total,135)
+ assert.equal(ticketQuote(info,later,key,1),undefined)
+ assert.equal(ticketQuote(info,performance,JSON.stringify(regular),1),undefined)
+ for(const q of [0,1.1,4])assert.equal(ticketQuote(info,performance,key,q),undefined)
+ for(const rows of [[],[row.replace('45','50')],[row.slice(0,-1)+'0']])
+  assert.equal(ticketQuote(tourInfo({departures,tickets:rows}),performance,key,1),undefined)
+ for(const rows of [[row,row.toLowerCase()],[row.replace('45','-1')],[row+'0.5'],['bad']])assert.equal(parseTickets(rows,departures),undefined)
+ assert.equal(parseTickets([row],[later]),undefined)
+})

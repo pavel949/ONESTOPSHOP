@@ -437,8 +437,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   >(initialParams.sit);
   const [visaType, setVisaType] = useState<VisaType>('nomad');
   const [showQuiz, setShowQuiz] = useState(false);
-  const [safetyOpen,setSafetyOpen]=useState(false);
-  useEffect(()=>setSafetyOpen(false),[activeTab,activeDestinationId]);
+
   const [showSosModal, setShowSosModal] = useState(false);
   const [retryingCatalog, setRetryingCatalog] = useState(false);
   const [online,setOnline]=useState(()=>navigator.onLine);
@@ -2794,7 +2793,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           {shelf.warning && (activeTab==="crm-profile" || activeTab==="stays") && <p role="alert">{t("Не удалось сохранить избранное. Проверьте подключение и обновите страницу.","Could not save favorites. Check your connection and reload.")}</p>}
           {activeDestinationId==='phuket' && reading &&
             <Suspense fallback={<p>Загружаем гиды…</p>}>
-              <IslandLibrary key={JSON.stringify([liveUid,reading])} uid={liveUid} editor={!reading} login={handleSignIn} close={()=>{
+              <IslandLibrary panels={{safety:<Safety locale={locale} compact/>,local:<GeoKnowledgeSection destination={activeDestination}/>}}
+                explore={(marketMode,query,vertical)=>routeHeroSearch({marketMode,vertical,query,checkInDate:'',checkOutDate:'',guests:2,timestamp:Date.now()})}
+                situation={openSituation} key={JSON.stringify([liveUid,reading])} uid={liveUid} editor={!reading} login={handleSignIn} close={()=>{
                 const url=new URL(location.href)
                 url.searchParams.delete('read')
                 history.replaceState(history.state,'',url)
@@ -2811,20 +2812,17 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   {marketMenu(activeHub?.id ?? 'situations')}
                 </div>
               </details>}
-              {activeDestinationId==='phuket'&&<button type="button" className="min-h-11 font-semibold px-2" onClick={()=>openGuide('all')}><span className="max-[374px]:hidden">{t('Всё о Пхукете','Explore Phuket')}</span><span className="min-[375px]:hidden">{activeDestinationName}</span></button>}
+              {activeDestinationId==='phuket'&&<button type="button" className="home-tool" aria-haspopup="dialog" onClick={()=>openGuide('all')}><span className="max-[374px]:hidden">{t('Всё о Пхукете','Explore Phuket')}</span><span className="min-[375px]:hidden">{activeDestinationName}</span><span aria-hidden="true">›</span></button>}
               <button type="button" className="font-bold min-h-11 px-2 text-[#AA3524]"  onClick={()=>setShowSosModal(true)}>SOS</button>
               <a className="inline-flex items-center justify-center gap-2 min-w-11 min-h-11 font-medium" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18}/><span className="sr-only sm:not-sr-only">{t('Написать в WhatsApp','Message us on WhatsApp')}</span></a>
               {activeDestinationId==='phuket'&&activeTab==='home'?
-                <button type="button" aria-expanded={safetyOpen} aria-controls="urgent-search" className="order-[-1] min-h-11 font-semibold text-brand" onClick={()=>setSafetyOpen(v=>!v)}>
-                  {safetyCopy(locale,'title')} {safetyOpen?'−':'+'}
+                <button type="button" aria-haspopup="dialog" className="home-tool order-[-1]" onClick={()=>openGuide('safety')}>
+                  {safetyCopy(locale,'title')} <span aria-hidden="true">›</span>
                 </button>:
                 <button type="button" className="hidden sm:block min-h-11 underline underline-offset-4" onClick={()=>{openSituation('emergency_24_7')}}>{t('Экстренные контакты','Emergency contacts')} →</button>}
             </aside>
           )}
 
-            {activeTab==='home'&&activeDestinationId==='phuket'&&<div id="urgent-search" hidden={!safetyOpen} className="mb-4">
-              {safetyOpen&&<Safety locale={locale} compact/>}
-            </div>}
             {!demo && (activeTab==='experiences'||activeTab==='services') &&
               <NicheLinks hub={activeTab} active={currentNiche?.[1]} open={openMarket}/>}
             <MarketAdvice before current={currentNiche?.[1]} tab={activeTab} open={openMarket} urgent={situationCategoryFilter==='emergency_24_7' && activeTab==='situations'}/>
@@ -2989,7 +2987,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       </MarketplaceGrid>
                       {activeDestinationId==='phuket' && <DestinationDiscovery
                         openGuide={openGuide}
-                        openSituation={openSituation}
                       />}
                                     </motion.div>
               )}
@@ -3452,7 +3449,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               </a>}
 
             <MarketAdvice current={currentNiche?.[1]} tab={activeTab} open={openMarket} urgent={situationCategoryFilter==='emergency_24_7' && activeTab==='situations'}/>
-            {['home','relocation','investments'].includes(activeTab) && (
+            {(activeTab!=='home'||activeDestinationId!=='phuket') && ['home','relocation','investments'].includes(activeTab) && (
               <details className="my-6 border-y border-line">
                 <summary className="cursor-pointer py-4 font-semibold">{t('Жильё, визы и местные правила','Housing, visas and local rules')} · {activeDestinationName}</summary>
                 <GeoKnowledgeSection destination={activeDestination} />
@@ -3602,7 +3599,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               {title:t('Путешествие и переезд','Explore'),links:[
                 ...(activeDestinationId==='phuket'?[{name:t('Всё о Пхукете','Explore Phuket'),go:()=>openGuide('all')}]:[]),
                 {name:t('План поездки','Trip itinerary'),go:()=>setBundleDrawerOpen(true)},
-                {name:t('План переезда','Relocation guide'),go:()=>{setActiveTab('relocation');window.scrollTo(0,0)}},
+                {name:t('Услуги по переезду','Relocation services'),go:()=>{setActiveTab('relocation');window.scrollTo(0,0)}},
                 {name:t('Семья и образование','Family & education'),go:()=>openSituation('family_kids')},
                 {name:t('Бизнес и финансы','Business & finance'),go:()=>openSituation('business_finance')}]},
               {title:t('Партнёрам','For partners'),links:[
@@ -3650,7 +3647,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   <span>{t('SOS', 'Emergency SOS')}</span>
                 </button>
 
-                {activeDestinationId==='phuket'&&<a href={safetyUrl(locale)} className="block text-brand font-semibold py-3 underline">{safetyCopy(locale,'title')} · {safetyCopy(locale,'hint')}</a>}
+                {activeDestinationId==='phuket'&&<a href={safetyUrl(locale)} onClick={e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();openGuide('safety')}}} className="block text-brand font-semibold py-3 underline">{safetyCopy(locale,'title')} · {safetyCopy(locale,'hint')}</a>}
                 {preview && isAdmin && (
                   <button
                     type="button"

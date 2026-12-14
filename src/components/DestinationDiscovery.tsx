@@ -1,46 +1,31 @@
-import { ChevronRight } from 'lucide-react';
-import { useLanguage } from '../i18n';
-import type { LifeSituationCategoryId } from '../types';
+import {ChevronRight} from 'lucide-react'
+import {useLanguage} from '../i18n'
 
-const situations = [
-  ['arrival_everyday','Приезжаю на остров','Arriving on the island'],
-  ['relocation_pmzh','Планирую переезд','Planning a move'],
-  ['events_celebrations','Организую праздник','Planning a celebration'],
-  ['emergency_24_7','Нужна срочная помощь','Urgent assistance'],
-] as const;
-const districts = [
-  ['bang','Банг-Тао / Лаян','Bang Tao / Layan'],
-  ['kamala','Камала','Kamala'],
-  ['surin','Сурин','Surin'],
-  ['nai','Най-Янг','Nai Yang'],
-] as const;
-
-type Props = {
-  openSituation: (id:LifeSituationCategoryId)=>void;
-  openGuide: (id:string)=>void;
-};
-
-export default function DestinationDiscovery({openSituation,openGuide}:Props){
-  const {t}=useLanguage();
-  const heading='text-xl sm:text-2xl font-bold tracking-tight mb-4';
-  return <div className="space-y-6 md:space-y-8">
-    <section>
-      <h2 className={heading}>{t('Чем можем помочь?', 'How can we help?')}</h2>
-      <div className="grid sm:grid-cols-2 gap-3">
-        {situations.map(([key,ru,en])=><button type="button" key={key} onClick={()=>openSituation(key)}
-          className="flex items-center justify-between text-left p-4 border border-[#E2E8E5] rounded-xl font-semibold hover:bg-[#EAF5F2]">
-          {t(ru,en)}<ChevronRight size={18} color="#075E59" aria-hidden="true"/>
-        </button>)}
-      </div>
-    </section>
-    <section>
-      <h2 className={heading}>{t('Гиды по районам Пхукета','Phuket area guides · RU')}</h2>
-      <div className="flex gap-2 flex-wrap">
-        {districts.map(([key,ru,en])=><button type="button" key={key} onClick={()=>openGuide(key)}
-          className="px-4 min-h-11 rounded-full bg-[#EAF5F2] text-[#075E59] font-semibold hover:underline">
-          {t(ru,en)}
-        </button>)}
-      </div>
-    </section>
-  </div>
+const guides = [
+ ['phuket-neighbourhood-trial','Как выбрать район для переезда','Choosing a neighbourhood'],
+ ['phuket-school-shortlist','Как сравнить школы','Comparing schools'],
+ ['phuket-rental-handover','Чек-лист при заселении','Rental handover checklist'],
+ ['local','Жильё, визы и местные правила','Housing, visas and local rules'],
+] as const
+export default function DestinationDiscovery({openGuide}:{openGuide:(id:string)=>void}){
+ const {t}=useLanguage()
+ return <section className="space-y-4">
+   <div className="flex flex-wrap items-center justify-between gap-2">
+    <h2 className="text-section">{t('Бесплатные гиды по Пхукету','Free Phuket guides')}</h2>
+    <button className="home-tool text-sm" aria-haspopup="dialog" onClick={()=>openGuide('all')}>{t('Все гиды','Browse all guides')} <ChevronRight size={16}/></button>
+   </div>
+   <div className="grid grid-cols-3 gap-2 sm:gap-4">
+    {Object.entries({bang:'Bangtao',kamala:'Kamala',rawai:'Rawai'}).map(([id,name])=>
+     <button key={id} aria-haspopup="dialog" className="overflow-hidden rounded-xl border border-line hover:border-brand text-brand bg-white" onClick={()=>openGuide(id)}>
+       <img src={'/guides/'+id+'.webp'} className="aspect-[2/1] object-cover w-full" loading="lazy" alt=""/>
+       <span className="flex min-h-11 items-center justify-center gap-1 text-sm font-semibold">{name}<ChevronRight size={14}/></span>
+     </button>)}
+   </div>
+   <div className="grid sm:grid-cols-2 gap-3">
+    {guides.map(([key,ru,en])=><button key={key} aria-haspopup="dialog" onClick={()=>openGuide(key)}
+      className="flex items-center justify-between text-left p-4 border border-line rounded-xl font-semibold hover:bg-mist hover:border-brand">
+      {t(ru,en)}<ChevronRight size={18} className="shrink-0 text-brand"/>
+    </button>)}
+   </div>
+ </section>
 }

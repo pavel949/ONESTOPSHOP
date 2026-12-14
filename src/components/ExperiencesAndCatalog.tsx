@@ -2,7 +2,7 @@ import {useTourPool} from '../services/useTourPool'
 import {routeUsd,routeSelection} from '../domain/yachtOptions'
 import {BoatFilters,BoatDetail,useBoatTerms} from './YachtTerms'
 import {anyBoat,yachtMatches} from '../domain/yachtOptions'
-import {departureTimes,childTotal,tourTotal,variants} from '../domain/tourPrograms'
+import {parseTickets,ticketQuote,departureTimes,childTotal,tourTotal,variants} from '../domain/tourPrograms'
 import {latestProgram,TourProgramEditor,useTourPrograms} from './TourPrograms'
 import {diningCounts} from '../domain/diningSearch';
 import {LocalTranslation} from './LocalTranslation';
@@ -307,6 +307,7 @@ export default function ExperiencesAndCatalog({
   const [bookingOffering, setBookingOffering] = useState<CatalogOffering | null>(null);
   const dining=bookingOffering?.verticalId==='restaurants';
   const [seating,setSeating]=useState('');
+  const [ticketKey,pickTicket]=useState('')
   const [tripTime,setTripTime]=useState('');
   const [tableTime,setTableTime]=useState('');
   const [kids,setKids]=useState(0)
@@ -573,6 +574,10 @@ export default function ExperiencesAndCatalog({
   const insufficient=seatsRemaining!==null&&seatsRemaining<quantity
   const trip=bookingOffering&&!dining&&!mobility?programs[bookingOffering.id]:undefined
   const scheduled=!!trip?.departures
+  const performance=scheduledDate+' '+tripTime
+  const ticketOptions=parseTickets(trip?.tickets,trip?.departures)?.filter(x=>x.performance===performance)||[]
+  const ticket=ticketQuote(trip,performance,ticketKey,quantity)
+  const needsClass=!!trip?.tickets
   const times=departureTimes(trip,destinationId,scheduledDate)
   const invalidOffer=scheduled||insufficient||(kids>0&&kidsQuote===undefined)||closed || !quoteValid || !Number.isInteger(quantity) || quantity<1 || quantity>limit || !scheduledDate || scheduledDate<today;
   const routeMode=routeSelection(boatTerms[bookingCharter?.id||''],chosenRoute,charterDays,extras)
@@ -647,6 +652,10 @@ export default function ExperiencesAndCatalog({
     try {
       if(scheduled){
         const latest=await latestProgram(destinationId,bookingOffering.id)
+        if((needsClass||latest.tickets)&&(!ticket||!ticketQuote(latest,performance,ticketKey,quantity))){
+          setBookError(t('Проверьте категорию билета и количество мест.','Check ticket class and party size.'))
+          return
+        }
         if(!quoteValid||closed||!Number.isInteger(quantity)||quantity<1||quantity>Math.min(100,bookingOffering.capacity)||
           !times.includes(tripTime)||!departureTimes(latest,destinationId,scheduledDate).includes(tripTime)){
           setBookError(t('Проверьте выезд и число гостей.','Check departure and party size.'))
@@ -655,13 +664,13 @@ export default function ExperiencesAndCatalog({
       }
       await onCreateEnquiry({
         enquiryType: 'experience_enquiry',
-        subjectTitle: scheduled?'Departure request · '+bookingOffering.title:dining ? 'Table request · '+bookingOffering.title : `Experience Question: ${bookingOffering.title}`,
+        subjectTitle: ticket?'Ticket request · '+bookingOffering.title:scheduled?'Departure request · '+bookingOffering.title:dining ? 'Table request · '+bookingOffering.title : `Experience Question: ${bookingOffering.title}`,
         serviceId: bookingOffering.id,
         targetOwnerId: bookingOffering.ownerId,
         partnerId: bookingOffering.partnerId,
         relatedBookingId: activeLink,
         checkInDate: scheduledDate,
-        message: scheduled?['Departure request',scheduledDate,tripTime,destinationZone(destinationId),quantity+' guests',questionText.trim()].join(' · '): table ? [table.message,seating&&'Seating preference: '+seating,questionText.trim()].filter(Boolean).join('\n') : questionText.trim(),
+        message: scheduled?[ticket?'Ticket request '+ticket.name+' · '+quantity+' × '+ticket.usd+' USD = '+ticket.total+' USD':'Departure request',scheduledDate,tripTime,destinationZone(destinationId),quantity+' guests',questionText.trim()].join(' · '): table ? [table.message,seating&&'Seating preference: '+seating,questionText.trim()].filter(Boolean).join('\n') : questionText.trim(),
         ...(scheduled?{guests:quantity}:table?{guests:table.guests}:{}),
       });
       setBookSuccess(true);
@@ -803,7 +812,7 @@ export default function ExperiencesAndCatalog({
                       setKids(0); setBookingOffering(off);
                       setDeliveryPoint(undefined); setPickupAddress('');
                       setPromoCode('');
-                      setTripTime('');setOfferingActionMode(off.verticalId==='restaurants'||programs[off.id]?.departures?'ask':'book');
+                      pickTicket('');setTripTime('');setOfferingActionMode(off.verticalId==='restaurants'||programs[off.id]?.departures?'ask':'book');
                       setTableTime(''); setSeating('');
                       setQuantity(off.verticalId==='restaurants'||programs[off.id]?.departures?guests||Math.min(2,off.capacity):off.pricingUnit === 'per_person' ? Math.max(1, guests) : 1);
                       const plan=programs[off.id]
@@ -1099,11 +1108,13 @@ export default function ExperiencesAndCatalog({
                     <h3 className="text-card text-ink group-hover:text-brand transition-colors">
                       {pickText(lang, off.title, off.titleRu)}
                     </h3>
+                    {off.verticalId==='shows_events'&&isAdmin&&<TourProgramEditor perPerson={isPerGuest} id={off.id} dest={destinationId} info={info}/>}
+                    {info?.tickets&&<p>{t('Цена зависит от сеанса и категории билета','Price varies by performance and ticket class')}</p>}
                     {toursOnly&&<>
                      {!!info?.languages.length&&<p className="text-sm">{t('Язык гида','Guide language')} · {info.languages.join(', ')}</p>}
                      {info?.cancelHours&&<p className="text-sm">{t('Бесплатная отмена минимум за ','Free cancellation at least ')}{info.cancelHours}{t(' ч до начала',' h before start')}</p>}
                      {isPerGuest&&info?.childUsd!==undefined&&<p className="text-sm">{t('Дети до ','Children up to ')}{info.maxAge}{t(' лет включительно',' years inclusive')} · {formatPrice(info.childUsd)}</p>}
-                     {total!==undefined&&<p className="text-brand font-semibold">{info?.childUsd!==undefined?t('За взрослых','Adults total'):t('За группу','Group total')} ({guests}) · {formatPrice(total)}</p>}
+                     {!info?.tickets&&total!==undefined&&<p className="text-brand font-semibold">{info?.childUsd!==undefined?t('За взрослых','Adults total'):t('За группу','Group total')} ({guests}) · {formatPrice(total)}</p>}
                      {otherTours.length>0&&<details className="text-sm">
                       <summary className="cursor-pointer py-3">{t('Другие варианты программы','Other packages')} ({otherTours.length})</summary>
                       {otherTours.map(x=><button key={x.id} type="button" disabled={!publishedPrice(x.priceAmount)} onClick={()=>chooseExperience(x)} className="block w-full min-h-11 text-left border-t py-2">
@@ -1351,7 +1362,7 @@ export default function ExperiencesAndCatalog({
                   <CheckCircle className="w-8 h-8 text-confirmed mx-auto" />
                   <p className="text-sm font-semibold text-ink">
                     {scheduled || offeringActionMode === 'ask'
-                      ? scheduled?t('Заявка отправлена. Ожидайте подтверждения выезда.','Request sent. Await departure confirmation.'):dining?t('Заявка отправлена. Дождитесь подтверждения ресторана.','Request sent. Await restaurant confirmation.'):t('Вопрос отправлен', 'Question Sent')
+                      ? scheduled?t('Заявка отправлена. Дождитесь подтверждения организатора.','Request sent. Await operator confirmation.'):dining?t('Заявка отправлена. Дождитесь подтверждения ресторана.','Request sent. Await restaurant confirmation.'):t('Вопрос отправлен', 'Question Sent')
                       : t('Заявка на бронирование отправлена', 'Booking request sent')}
                   </p>
                   <p className="text-muted">
@@ -1480,18 +1491,25 @@ export default function ExperiencesAndCatalog({
                         <input
                           type="date" min={today}
                           value={scheduledDate}
-                          onChange={(e) => {setTripTime('');setScheduledDate(e.target.value)}}
+                          onChange={(e) => {pickTicket('');setTripTime('');setScheduledDate(e.target.value)}}
                           className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink font-mono [color-scheme:light] focus:border-brand outline-none"
                         />
                       </div>
                       {scheduled&&<>
-                        <p>{t('Подтверждение выезда и стоимости у организатора','The operator will confirm the departure and price')} · {destinationZone(destinationId)}</p>
-                        <label>{t('Время выезда','Departure time')}
-                          <select required className="block w-full min-h-11 border rounded-xl" value={times.includes(tripTime)?tripTime:''} onChange={e=>setTripTime(e.target.value)}>
-                            <option value="">{times.length?t('Выберите время','Choose a time'):t('Нет выездов. Измените дату','No departures. Change date')}</option>
+                        <p>{t('Организатор подтвердит время и цену. Заявка не резервирует места.','The operator will confirm the time and price. Requests do not reserve seats.')} · {destinationZone(destinationId)}</p>
+                        <label>{t('Время начала','Start time')}
+                          <select required className="block w-full min-h-11 border rounded-xl" value={times.includes(tripTime)?tripTime:''} onChange={e=>{pickTicket('');setTripTime(e.target.value)}}>
+                            <option value="">{times.length?t('Выберите время','Choose a time'):t('Нет сеансов. Измените дату','No times. Change date')}</option>
                             {times.map(time=><option key={time}>{time}</option>)}
                           </select>
                         </label>
+                        {needsClass&&<label>{t('Категория билета','Ticket class')}
+                          <select required value={ticket?ticketKey:''} onChange={e=>pickTicket(e.target.value)} className="block w-full min-h-11 border rounded-xl">
+                            <option value="">{!tripTime?t('Сначала выберите время','Select time first'):ticketOptions.length?t('Выберите категорию','Select class'):t('Нет билетов','No tickets')}</option>
+                            {ticketOptions.map(c=><option key={c.name} value={JSON.stringify(c)} disabled={quantity>c.limit||!c.limit}>{c.name} · {formatPrice(c.usd)} · {c.limit?t('до ','up to ')+c.limit:t('Распродано','Sold out')}</option>)}
+                          </select>
+                          {ticket&&<strong>{quantity} × {formatPrice(ticket.usd)} = {formatPrice(ticket.total)}</strong>}
+                        </label>}
                         <label>{t('Число гостей','Party size')}<input required className="block w-full min-h-11 border rounded-xl" type="number" min="1" max={Math.min(100,bookingOffering.capacity)} value={quantity||''} onChange={e=>setQuantity(Number(e.target.value))}/></label>
                       </>}
                       {dining&&<>
@@ -1531,7 +1549,7 @@ export default function ExperiencesAndCatalog({
                       >
                         {submittingBook
                           ? t('Отправляем…', 'Sending...')
-                          : scheduled?t('Запросить выезд','Request departure'):dining?t('Отправить запрос столика','Send table request'):t('Отправить вопрос консьержу', 'Send Question to Concierge')}
+                          : needsClass?t('Запросить билеты','Request tickets'):scheduled?t('Запросить выезд','Request departure'):dining?t('Отправить запрос столика','Send table request'):t('Отправить вопрос консьержу', 'Send Question to Concierge')}
                       </button>
                     </form>
                   ) : (

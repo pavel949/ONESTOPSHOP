@@ -1,3 +1,4 @@
+import {areaChoices,areaKey,quickChip} from '../domain/areaNames';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   APIProvider,
@@ -154,10 +155,10 @@ function GooglePlacesSearchInputInner({
   const isDark = tone === 'dark';
 
   const quickAreas = useMemo(() => {
-    const base = curatedAreas && curatedAreas.length > 0 ? curatedAreas : cfg.areas;
+    const base = areaChoices(curatedAreas && curatedAreas.length > 0 ? curatedAreas : cfg.areas).map(([,label])=>label);
     const q = value.trim().toLowerCase();
     if (!q) return base.slice(0, 6);
-    return base.filter((a) => a.toLowerCase().includes(q)).slice(0, 5);
+    return base.filter((a) => areaKey(a).includes(areaKey(q))).slice(0, 5);
   }, [curatedAreas, cfg.areas, value]);
 
   useEffect(() => {
@@ -580,7 +581,7 @@ function GooglePlacesSearchInputInner({
               }`}
             >
               <div
-                className={`text-[10px] font-semibold uppercase tracking-wider mb-1.5 ${
+                className={`text-sm font-semibold leading-snug mb-1.5 ${
                   isDark ? 'text-muted' : 'text-muted'
                 }`}
               >
@@ -593,11 +594,7 @@ function GooglePlacesSearchInputInner({
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => handleSelectQuickArea(areaName)}
-                    className={`px-2 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors ${
-                      isDark
-                        ? 'bg-white border-ink/[0.1] text-[#424950] hover:border-brand hover:text-brand'
-                        : 'bg-white border-ink/[0.1] text-ink hover:border-brand hover:text-brand'
-                    }`}
+                    className={quickChip}
                   >
                     {areaName}
                   </button>

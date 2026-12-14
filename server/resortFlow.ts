@@ -1,3 +1,4 @@
+import {retryWindow} from './resortDeliveryReceipt';
 import {allocationFit,parseCapacity,type Allocation} from '../src/domain/resortCapacity'
 import { FieldValue, type Firestore } from "firebase-admin/firestore";
 import {
@@ -104,7 +105,7 @@ export async function resortStep(
         !r.email && "Email · "+(r.mailStatus||r.state||"pending"),
         r.chatStatus && !["disabled","accepted"].includes(r.chatStatus) && "Telegram · "+r.chatStatus,
       ].filter(Boolean)))],
-      canRetry: delivery.some(r=>r.next && (!r.lease && !(r.lastAttempt>Date.now()-30000) || r.next<=Date.now())),
+      canRetry: delivery.some(r=>retryWindow(r).canRetry),
       email: delivery.length > 0 && delivery.every((r) => r.email),
       bell: delivery.length > 0 && delivery.every((r) => r.bell),
     };

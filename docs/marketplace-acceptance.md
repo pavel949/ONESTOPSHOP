@@ -1,8 +1,15 @@
 # Marketplace acceptance register · 14 December 2026
 
-[Implementation specification](OneStopShop-AI-Studio-Implementation.md) · Continuation from main `c9eb94ec643c023668ebdcf7d1fc1d44aa992d2f`. This register travels with the candidate. No production data, credentials, traffic or active rules were changed.
+[Implementation specification](OneStopShop-AI-Studio-Implementation.md) · Continuation from main `05155e0fff9d5977d4fd8c35d7d2a34ecf89fae3`. This register travels with the candidate. No production data, credentials, traffic or active rules were changed.
 
 **Decision: hold public release.** Four unauthenticated probes to the numeric Cloud Run service returned 403 from the audit network. No live revision, calendar freshness, external message receipt or payment readiness is certified. Local pass denotes the named test scope only. Partial includes work still possible without credentials. Blocked identifies missing operational access, authoritative data or an external decision.
+
+## Homepage and marketplace follow-up
+
+- Reviewed English homepage renders at 390 and 1440 px. Plain utility text, different section heading scales, inconsistent district spellings and mixed guide interactions made destinations hard to predict. The home sections now share the Golos Text section scale (22/28 px). Quick picks and district controls use 14 px semibold labels with 44 px minimum targets. Canonical names preserve stored IDs and do not rename businesses.
+- Safety, Explore Phuket, district cards, practical guides and local rules use the same dialog. SOS and WhatsApp remain direct actions. The former generic help heading now names the free Phuket guides. Service shortcuts remain in the directory.
+- Ten of 19 district articles have structured bilingual editions. Six relocation and living playbooks include searchable sections, tab-session checklists and links to Stays and specific services. Published overrides and withdrawals take priority. Remaining legacy Russian resources, other languages and supplier descriptions still require editorial review.
+- Local evidence from this iteration includes 339 domain, 157 search, 15 focused, 14 release/SEO, 4 resort emulator and 18 Chromium preview cases passing. Suites overlap. The guide publishing scenario passed in the emulator including draft recovery, subscription, 19 photos, residence links and conflicts. After final edits the targeted Chromium journey passed at 360 and 1440 px including the Kamala transfer handoff. Offline availability fixtures cannot establish live inventory. Production build succeeded with a bundle size warning.
 
 ## Launch gates
 
@@ -14,7 +21,7 @@
 | P0-04 | Blocked | Local calendar and tariff tests cover holidays, checkout and holds. Resort manager to verify source permissions, scheduler and current samples against Reyaa. |
 | P0-05 | Local pass / live blocked | Emulator creates a linked request, rejects stale submissions and supports withdrawal. Run controlled guest request against designated live test inventory and clean up. |
 | P0-06 | Local pass / live blocked | Resort integration and delivery tests cover CRM trail, deduplication, private costs and manager controls. Confirm live assignment, operator readback and guest reply. |
-| P0-07 | Local pass / live blocked | Channel state, retry cooldown and lease fencing. Simulated email 503, concurrent retry, no duplicate Telegram, guest access denied. Verify real sender bindings and receipts. Provider acceptance alone is not delivery. |
+| P0-07 | Local pass / live blocked | Independent per-channel cooldowns, lease fencing, suppression after enquiry deletion and notification body cleanup. Simulated email 503, concurrent retry, no duplicate Telegram, guest access denied. Verify real sender bindings and receipts. Provider acceptance alone is not delivery. |
 | P0-08 | Partial | Booking, ledger and Stripe emulator races cover inventory, cancellation, idempotency and replay. Rehearse staging concurrency and external-channel overlap. No remote sheet lock. |
 | P0-09 | Partial | Recheck dated occupancy and reject excess party, changed selections and invalid charter quantity. Exercise a real supplier change during acceptance. |
 | P0-10 | Partial | Rules and catalogue checks include demo isolation, withdrawal and stale cache. Audit every supplier deep link and financial entry point in staging. |
@@ -31,7 +38,7 @@
 | P1-02 | Partial | Home and rental searches tested, party sent to availability API, guest-specific results, outside-calendar and quote-only messaging. | Nearest priced alternative within seven days for eligible Layantara short stays implemented. Remaining work includes full map/count parity, other properties, destination edge cases and live inventory comparison. |
 | P1-03 | Partial | Existing shared stay controls, date transfer and inventory flows tested. | Verify all policies, amendments, overrides above 30, FX and complete sign-in recovery across accommodation types. |
 | P1-04 | Partial | Unpriced and removed routes guarded, single private trip enforcement, dedicated yacht route and preserved search case. | Optional services now support quote requests. Complete marina pricing, contracts, calendar reconciliation and supplier confirmation. |
-| P1-05 | Partial | Family pricing accessible across experience paths. Group pricing and missing child rate tests. | Dated departure selection and stale checks implemented for enquiries. Complete operator-issued ticket classes, seat allocation and replay-safe redemption. |
+| P1-05 | Partial | Family pricing accessible across experience paths. Group pricing and missing child rate tests. | Dated departure selection and stale checks implemented for enquiries. Request-only performance classes now recheck price and party limits before CRM submission. Operator inventory, seat allocation, issuance and replay-safe redemption remain open. |
 | P1-06 | Partial | Seating preferences included in restaurant enquiry. Exact party/time filters tested. Managers can close dated shifts with server checks for active reservations. | Full shifts now offer a revalidated waitlist enquiry. Table planning, automated promotion and provider confirmation remain. |
 | P1-07 | Partial | Paired local pickup and return dates and times. Late return routed to supplier quote. | Optional grace and hourly THB late-return estimate implemented. Full tariff settlement, inspections, driver documents and deposits. |
 | P1-08 | Partial | Flower occasion, substitution consent and photo preference. | Local supplier cutoff enforced when configured. Verify actual stock, private photo delivery and proof of receipt. |

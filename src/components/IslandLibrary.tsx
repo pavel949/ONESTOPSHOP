@@ -12,7 +12,9 @@ import {
   setDoc,
 } from 'firebase/firestore';
 import { db } from '../firebase';
-import { starterGuides, beaches } from '../data/islandGuides';
+import {useLanguage} from '../i18n';
+import {defaults,indexEntry,FieldGuide,type ReaderActions,type IndexEntry} from './FieldGuide';
+import { beaches } from '../data/islandGuides';
 import {
   areas,
   kinds,
@@ -42,15 +44,28 @@ export default function IslandLibrary({
   uid,
   editor,
   login,
-  close,
-}: {
+  close, panels, explore, situation,
+}: ReaderActions & {
   uid: string | null;
   editor: boolean;
   login: () => void;
   close: () => void;
 }) {
+  const {lang,t}=useLanguage()
+  const i=lang==='ru'?0:1
+  const [category,choose]=useState('')
+  const names:Record<string,string>={'Все темы':'Topic','Все районы':'Area','Все форматы':'Format','Сортировка':'Sort by','По обновлению':'Last updated','По дате выхода':'Published','По названию':'Title','Подписки':'Following'}
+  function label(value:string){
+    if(!i)return value
+    for(const [keys,values] of [
+      [areas,'All Phuket|Bangtao / Layan|Kamala|Surin|Nai Yang|Thep Krasattri|Patong|Karon|Kata|Kata Noi|Mai Khao|Nai Thon|Nai Harn|Rawai|Chalong|Phuket Town|Cape Panwa|Kathu|Wichit|Koh Kaew'],
+      [topics,'Areas|Emergency help|Healthcare|Relocation|Schools|Buying a home|Renting|Owners|Business|Events|Transport|Leisure|Documents|Legislation|Yachts|Restaurants|Delivery'],
+      [kinds,'Article|Video|Collection|Development plans|Area guide|Playbook|News|Rule change|Directory']
+    ] as const)if(keys.includes(value))return values.split('|')[keys.indexOf(value)]||value
+    return names[value]||value
+  }
   const modal = useRef<HTMLDialogElement>(null);
-  const [rows, store] = useState<Guide[]>(starterGuides);
+  const [rows, store] = useState<Guide[]>(defaults);
   const [id, pick] = useState(current() ?? '');
   const [text, search] = useState(''),
     [topic, filter] = useState(''),
@@ -69,7 +84,7 @@ export default function IslandLibrary({
         (snapshot) => {
           if (snapshot.metadata.hasPendingWrites) return;
           warn(snapshot.metadata.fromCache);
-          const all = new Map(starterGuides.map((g) => [g.id, g]));
+          const all = new Map(defaults.map((g) => [g.id, g]));
           snapshot.forEach((d) => {
             const data = d.data();
             if (data.hidden) all.delete(d.id);
@@ -95,11 +110,15 @@ export default function IslandLibrary({
     return onSnapshot(
       doc(db, 'guideReaders', uid, 'destinations', 'phuket'),
       (s) => follow(s.data()?.following ?? []),
-      () => say('Не удалось получить подписки.'),
+      () => say(t('Не удалось получить подписки.','Could not load subscriptions.')),
     );
   }, [uid]);
   useEffect(() => {
-    if (!editor) modal.current?.showModal();
+    if(editor)return
+    const trigger=document.activeElement
+    const d=modal.current
+    d?.showModal()
+    return ()=>{d?.close();if(trigger instanceof HTMLElement)trigger.focus({preventScroll:true})}
   }, [editor]);
   function open(next: string) {
     const u = new URL(location.href);
@@ -113,7 +132,7 @@ export default function IslandLibrary({
     if (!uid) return login();
     const remove = following.includes(key);
     wait(true);
-    say('Сохраняем…');
+    say(t('Сохраняем…','Saving…'));
     try {
       await setDoc(
         doc(db, 'guideReaders', uid, 'destinations', 'phuket'),
@@ -125,20 +144,23 @@ export default function IslandLibrary({
       );
       say(
         remove
-          ? 'Подписка отменена'
-          : 'Новые материалы появятся в разделе «Подписки».',
+          ? t('Подписка отменена','Unfollowed')
+          : t('Новые материалы появятся в разделе «Подписки».','New articles will appear in Following.'),
       );
     } catch {
       say(
-        'Не удалось сохранить подписку. Проверьте соединение и повторите попытку.',
+        t('Не удалось сохранить подписку. Проверьте соединение и повторите попытку.','Could not save your subscription. Check your connection and try again.'),
       );
     } finally {
       wait(false);
     }
   }
   if (editor) return <GuideEditor rows={rows} />;
-  const selected = rows.find((g) => g.id === id);
-  const found = selectGuides(rows, text, topic, area, kind, sort, following);
+  const entries=rows.map(g=>indexEntry(g,i))
+  const selected=entries.find(g=>g.id===id)
+  const panel=panels && Object.hasOwn(panels,id)?panels[id]:null
+  const searchable=entries.map(g=>({...g,body:[g.body,label(g.topic),label(g.kind),label(g.area)].join(' ')}))
+  const found=selectGuides(searchable.filter(g=>!category||(g.article&&'category' in g.article&&g.article.category===category)),text,topic,area,kind,sort,following) as IndexEntry[];
   const sub = (key: string) => (
     <button
       className={button}
@@ -147,81 +169,69 @@ export default function IslandLibrary({
       aria-pressed={following.includes(key)}
       onClick={() => toggle(key)}
     >
-      {following.includes(key) ? 'Отписаться' : 'Подписаться'} · {key}
+      {following.includes(key) ? t('Отписаться','Unfollow') : t('Подписаться','Follow')} · {label(key)}
     </button>
   );
   return (
     <dialog
       ref={modal}
-      aria-label="Всё о Пхукете"
+      aria-label={t('Всё о Пхукете','Explore Phuket')}
       onCancel={close}
       className="m-auto p-0 guide-library bg-mist text-ink w-full max-w-5xl h-[94dvh] rounded-2xl backdrop:bg-black/50 overflow-y-auto"
     >
       <header className="sticky top-0 z-10 bg-white border-b flex items-center justify-between gap-2 px-4 py-2">
         {id && id !== 'all' ? (
           <button className={button} onClick={() => open('')}>
-            ← Все гиды
+            {t('← Все гиды','← All guides')}
           </button>
         ) : (
-          <h2 className="font-semibold">Всё о Пхукете</h2>
+          <h2 className="font-semibold">{t('Всё о Пхукете','Explore Phuket')}</h2>
         )}
         <button className="min-h-11 underline" onClick={close}>
-          Закрыть
+          {t('Закрыть','Close')}
         </button>
       </header>
       <div className="p-4 md:p-7 space-y-4 text-sm break-words">
         {offline && (
-          <p>Показываем доступные материалы. Обновления пока не получены.</p>
+          <p>{t('Показываем доступные материалы. Обновления пока не получены.','Showing saved guides. Updates are pending.')}</p>
         )}
         {status && <p role="status">{status}</p>}
-        {selected ? (
+        {panel ?? (selected ? (
           <>
-            <Article g={selected} />
+            {selected.article ? <div key={id}>
+              <FieldGuide article={selected.article} image={selected.image} i={i} go={(mode,query,vertical)=>{close();explore?.(mode,query,vertical)}}/>
+              {selected.kind==='Район'&&<details open={!i&&id==='bang'}><summary className="cursor-pointer min-h-11 font-semibold">{t('Подробнее о районе','More local information · RU')}</summary><Article g={rows.find(g=>g.id===id)!}/></details>}
+            </div>:<Article g={selected} />}
             <div className="flex gap-2 flex-wrap">
               {keyFor(selected).map(sub)}
             </div>
             <p>
-              Подписки доступны после входа. Новые материалы появятся в вашей
-              ленте на сайте.
+              {t('Подписки доступны после входа. Новые материалы появятся в вашей ленте на сайте.','Sign in to follow topics and see new articles here.')}
             </p>
-            <Related g={selected} />
+            {(!selected.article||!i)&&<Related g={selected} />}
           </>
         ) : id && id !== 'all' ? (
           <p>
-            Материал пока недоступен. Проверьте соединение или откройте список
-            гидов.
+            {t('Материал пока недоступен. Проверьте соединение или откройте список гидов.','Guide unavailable. Check your connection or browse all guides.')}
           </p>
         ) : (
           <>
-            <h3 className="text-2xl font-semibold">Что вы хотите узнать?</h3>
-            <button type="button" className="text-left rounded-xl bg-teal-50 p-4 w-full text-brand" onClick={()=>{close();openCenter()}}><strong>Решение спорных ситуаций →</strong><span className="block">Депозит, ДТП, отмена или качество услуг. Как действовать и куда обратиться.</span></button>
+            <h3 className="text-2xl font-semibold">{t('Что вы хотите узнать?','Free Phuket guides')}</h3>
+            <button type="button" className="text-left rounded-xl bg-teal-50 p-4 w-full text-brand" onClick={()=>{close();openCenter()}}><b>{t('Решение спорных ситуаций →','Resolution centre →')}</b><span className="block">{t('Депозит, ДТП, отмена или качество услуг. Как действовать и куда обратиться.','Get help with deposits, accidents, cancellations and service issues.')}</span></button>
             <div className="flex flex-wrap gap-2">
-              {['Район', 'Справочник', 'Новость', 'Изменение правил', ...['Статья','Видео','Подборка','Планы развития'].filter(format=>rows.some(g=>g.kind===format))].map(
-                (k) => (
-                  <button
-                    className={button + ' aria-pressed:bg-brand aria-pressed:text-white'}
-                    key={k}
-                    aria-pressed={kind === k}
-                    onClick={() => {
-                      show(kind === k ? '' : k);
-                      order('По обновлению');
-                      filter('');
-                      search('');
-                      locate('');
-                    }}
-                  >
-                    {k === 'Район' ? 'Районы' : k === 'Новость' ? 'Новости' : k}
-                  </button>
-                ),
-              )}
+              {[['areas','Районы','Areas'],['move','Переезд','Moving'],['living','Быт','Daily life']].map(([key,ru,en])=>{
+                const active=key==='areas'?kind==='Район':category===key
+                return <button key={key} className={button+' aria-pressed:bg-brand aria-pressed:text-white'} aria-pressed={active}
+                  onClick={()=>{show(!active&&key==='areas'?'Район':'');choose(!active&&key!=='areas'?key:'');filter('');locate('');order('По обновлению')}}>{t(ru,en)}</button>
+              })}
               <a className="p-3 underline" href="/phuket/guides">
-                Все статьи
+                {t('Все статьи','All articles · RU')}
               </a>
             </div>
             <input
               className="w-full min-h-12 border border-line rounded-xl p-3 text-base bg-white"
-              aria-label="Поиск по гидам"
-              placeholder="Например, школа или Бангтао"
+              aria-label={t('Поиск по гидам','Search guides')}
+              placeholder={t('Например, школа или Бангтао','Try school or Bangtao')}
               value={text}
               onChange={(e) => search(e.target.value)}
             />
@@ -243,17 +253,17 @@ export default function IslandLibrary({
                     order,
                   ],
                 ] as const
-              ).map(([label, options, value, change]) => (
-                <label className="min-w-0" key={label}>
-                  {label}
+              ).map(([caption, options, value, change]) => (
+                <label className="min-w-0" key={caption}>
+                  {label(caption)}
                   <select
                     className="block border border-line bg-white rounded-xl p-2 w-full min-h-11 text-base"
                     value={value}
-                    onChange={(e) => change(e.target.value)}
+                    onChange={(e) => {if(change===show)choose('');change(e.target.value)}}
                   >
-                    {label !== 'Сортировка' && <option value="">Все</option>}
+                    {caption !== 'Сортировка' && <option value="">{t('Все','All')}</option>}
                     {options.map((o) => (
-                      <option key={o}>{o}</option>
+                      <option key={o} value={o}>{label(o)}</option>
                     ))}
                   </select>
                 </label>
@@ -263,7 +273,7 @@ export default function IslandLibrary({
               {topic && sub(topic)}
               {area && sub(area)}
               <button className={button} onClick={() => order('Подписки')}>
-                Подписки · {following.length}
+                {t('Подписки ·','Following ·')} {following.length}
               </button>
               <button
                 className="underline p-2"
@@ -272,11 +282,11 @@ export default function IslandLibrary({
                   filter('');
                   search('');
                   locate('');
-                  show('');
+                  choose('');show('');
                   order('По обновлению');
                 }}
               >
-                Сбросить
+                {t('Сбросить','Reset')}
               </button>
             </div>
             {sort === 'Подписки' && (
@@ -284,26 +294,24 @@ export default function IslandLibrary({
                 {following.filter((k) => k !== topic && k !== area).map(sub)}
                 {!following.length && (
                   <p>
-                    Выберите тему или район и нажмите «Подписаться». Новые
-                    статьи будут появляться здесь.
+                    {t('Выберите тему или район и нажмите «Подписаться». Новые статьи будут появляться здесь.','Follow a topic or area to see new articles here.')}
                   </p>
                 )}
               </div>
             )}
             {!found.length && (
               <p>
-                По вашему запросу пока нет материалов. Попробуйте убрать один из
-                фильтров или{' '}
+                {t('По вашему запросу пока нет материалов. Попробуйте убрать один из фильтров или','No guides found. Remove a filter or')}{' '}
                 <a
                   className="underline"
                   href={buildAdminWhatsAppUrl('Хочу задать вопрос о Пхукете')}
                 >
-                  напишите нам
+                  {t('напишите нам','contact us')}
                 </a>
                 .
               </p>
             )}
-            <p role="status" className="font-semibold text-base">Материалы · {found.length}</p>
+            <p role="status" className="font-semibold text-base">{t('Материалы ·','Results ·')} {found.length}</p>
             <div className="grid sm:grid-cols-2 gap-4">
               {found.map((g) => (
                 <button
@@ -323,22 +331,23 @@ export default function IslandLibrary({
                   <span className="p-4 space-y-2 block">
                     <span className="text-teal-800">
                       {g.kind === 'Район'
-                        ? 'Районы Пхукета'
-                        : g.topic + ' · ' + g.kind}
+                        ? t('Районы Пхукета','Phuket areas')
+                        : label(g.topic) + ' · ' + label(g.kind)}{i&&!g.article?' · RU':''}
                     </span>
                     <strong className="block text-lg leading-snug">
-                      {g.title}
+                      {g.article&&!i&&g.kind==='Район'?g.area:g.title}
                     </strong>
-                    <span className="line-clamp-2 text-muted leading-relaxed">{g.body}</span>
+                    <span className="line-clamp-2 text-muted leading-relaxed">{g.article?.intro[i]??rows.find(row=>row.id===g.id)?.body}</span>
                     <span className="block text-stone-600">
-                      Обновлено {format(g.updated)} · Пхукет
+                      {g.article?t('Чек-лист','Checklist')+' · '+g.article.checklist.length+' →':t('Обновлено','Updated')+' '+format(g.updated)}
                     </span>
                   </span>
                 </button>
               ))}
             </div>
+            {situation&&<div className="flex flex-wrap gap-2">{([['arrival_everyday','По прибытии','Arrival services'],['relocation_pmzh','Переезд','Moving services'],['events_celebrations','Праздники','Event services'],['emergency_24_7','Срочная помощь','Urgent help']] as const).map(([key,ru,en])=><button key={key} className={button} onClick={()=>{close();situation(key)}}>{t(ru,en)} →</button>)}</div>}
           </>
-        )}
+        ))}
       </div>
     </dialog>
   );

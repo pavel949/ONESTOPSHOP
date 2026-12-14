@@ -425,3 +425,37 @@ it('transfer request fits all target widths and exposes keyboard-labelled return
   }
  }finally{await page.close()}
 })
+
+it('Phuket knowledge search, saved checks, safety and rental handoff on phone and desktop',async()=>{
+ for(const width of [360,1440]){
+  const page=await browser.newPage({viewport:{width,height:860}})
+  page.setDefaultTimeout(10000)
+  try{
+   await open(page,'tab=home&lang=en')
+   const dialog=page.locator('dialog.guide-library')
+   await page.locator('aside button.home-tool').filter({hasText:'Safety'}).click()
+   await dialog.waitFor()
+   await page.keyboard.press('Escape')
+   await dialog.waitFor({state:'detached'})
+   await page.getByRole('button',{name:'Browse all guides'}).click()
+   await dialog.getByRole('button',{name:'Moving',exact:true}).click()
+   await dialog.getByLabel('Search guides').fill('school')
+   await dialog.locator('strong').filter({hasText:'Choosing a Phuket school'}).click()
+   const first=dialog.getByRole('checkbox').first()
+   await first.check()
+   await dialog.getByText('← All guides').click()
+   await dialog.locator('strong').filter({hasText:'Choosing a Phuket school'}).click()
+   assert.ok(await first.isChecked())
+   assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth))
+   await dialog.getByText('Close',{exact:true}).click()
+   await page.locator('button[aria-haspopup=dialog]').filter({hasText:'Rawai'}).last().click()
+   await dialog.getByText(/Find stays · Rawai/).click()
+   await page.waitForURL(/tab=stays/)
+   assert.ok(!page.url().includes('read='))
+   await open(page,'tab=home&lang=en&read=kamala')
+   await dialog.getByRole('button',{name:/Transfers/}).first().click()
+   await page.waitForURL(/tab=services/)
+   assert.ok(!page.url().includes('read='))
+  }finally{await page.close()}
+ }
+})

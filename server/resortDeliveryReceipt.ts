@@ -20,3 +20,24 @@ export async function deliveryReceipt(channel:'mail'|'chat',response:Response|nu
   }
   return {status:'missing_acknowledgement'};
 }
+
+type PendingChannels={
+  bell?:boolean;email?:boolean;telegram?:boolean;chatStatus?:string;
+  mailRetryAt?:number;chatRetryAt?:number;attempt?:number;
+  lastAttempt?:number;lease?:string;next?:number;state?:string;
+};
+
+// Schedule the earliest outstanding channel so a Telegram limit cannot stall
+// an unrelated email or CRM retry. Provider windows still apply on manual retry.
+export function retryWindow(row:PendingChannels,instant=Date.now()){
+  const delays:number[]=[];
+  if(!row.bell)delays.push(0);
+  if(!row.email)delays.push(row.mailRetryAt||0);
+  if(!row.telegram && row.chatStatus!=='disabled')delays.push(row.chatRetryAt||0);
+  const earliest=Math.min(...delays);
+  const exponent=Math.max(0,Math.min(6,Math.floor(row.attempt||0)));
+  const next=Math.max(earliest,instant+Math.min(3600000,60000*2**exponent));
+  const canRetry=!!row.next && row.state!=='sent' && earliest<=instant &&
+    (row.next<=instant || (!row.lease && (row.lastAttempt||0)<=instant-30000));
+  return {next:delays.length?next:null,canRetry};
+}

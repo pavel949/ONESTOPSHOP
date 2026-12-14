@@ -1,12 +1,13 @@
 import type {CatalogOffering} from '../types'
 
-export type TourInfo={departures?:string[];program:string;languages:string[];cancelHours?:number;childUsd?:number;maxAge?:number}
+export type TourInfo={tickets?:string[];departures?:string[];program:string;languages:string[];cancelHours?:number;childUsd?:number;maxAge?:number}
 export type TourMap=Record<string,TourInfo>
 
 export function tourInfo(value:unknown):TourInfo{
  const v=value as Partial<TourInfo>|null
  return {
-  ...(v?.departures!==undefined?{departures:parseDepartures(v.departures)??[]}:{}),
+  ...(v?.tickets!==undefined?{tickets:parseTickets(v.tickets,parseDepartures(v.departures))?v.tickets:[]}:{}),
+  ...(v?.tickets!==undefined||v?.departures!==undefined?{departures:parseDepartures(v.departures)??[]}:{}),
   ...(typeof v?.childUsd==='number'&&Number.isSafeInteger(v.childUsd)&&v.childUsd>=0&&v.childUsd<=100000&&typeof v.maxAge==='number'&&Number.isInteger(v.maxAge)&&v.maxAge>=1&&v.maxAge<18?{childUsd:v.childUsd,maxAge:v.maxAge}:{}),
   program:typeof v?.program==='string'?v.program.trim().slice(0,80):'',
   languages:Array.isArray(v?.languages)?Array.from(new Set(v.languages.filter(x=>typeof x==='string').map(x=>x.trim().toUpperCase()).filter(x=>/^[A-Z]{2}$/.test(x)))).slice(0,12):[],
@@ -46,4 +47,28 @@ export function departureTimes(info:TourInfo|undefined,dest:string,date:string,n
  if(!info?.departures?.length||date<today)return []
  const clock=new Intl.DateTimeFormat('en-GB',{timeZone:destinationZone(dest),hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now)
  return info.departures.filter(x=>x.startsWith(date+' ')&&(date!==today||x.slice(11)>clock)).map(x=>x.slice(11))
+}
+
+// Request limits are published by the operator. They never constitute a seat hold.
+export type TicketClass={performance:string;name:string;usd:number;limit:number}
+export function parseTickets(rows:unknown,departures:string[]=[]):TicketClass[]|undefined{
+ if(!Array.isArray(rows)||rows.length>500)return
+ const result:TicketClass[]=[],seen=new Set<string>()
+ for(const row of rows){
+  if(typeof row!=='string')return
+  const parts=row.split('|').map(x=>x.trim())
+  const [performance,name,amount,count]=parts
+  if(parts.length!==4||!departures.includes(performance)||!name||name.length>60||/[\r\n]/.test(name)||
+    !/^[1-9]\d{0,4}$/.test(amount)||!/^([1-9]?\d|100)$/.test(count))return
+  const key=performance+name.toLowerCase()
+  if(seen.has(key))return
+  seen.add(key)
+  result.push({performance,name,usd:Number(amount),limit:Number(count)})
+ }
+ return result
+}
+export function ticketQuote(info:TourInfo|undefined,performance:string,selection:string,quantity:number){
+ const ticket=parseTickets(info?.tickets,info?.departures)?.find(c=>c.performance===performance&&JSON.stringify(c)===selection)
+ if(!ticket||!Number.isInteger(quantity)||quantity<1||quantity>ticket.limit)return
+ return {...ticket,total:ticket.usd*quantity}
 }

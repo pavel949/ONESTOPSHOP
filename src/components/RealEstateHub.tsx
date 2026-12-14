@@ -1,3 +1,4 @@
+import {areaKey,canonicalArea} from '../domain/areaNames';
 import {resortId,resortMatch} from '../domain/resortSearch';
 import {RentalFilters} from './RentalFilters';
 import {useProjects} from './ProjectDirectory';
@@ -592,7 +593,7 @@ export default function RealEstateHub({
   },[marketMode,unifiedItems,checkInDate,checkOutDate,guestsCount,minBedrooms,poolOnly,bookings]);
   const filteredItems = useMemo(() => {
     const list = unifiedItems.filter((item) => {
-      if(areas.length&&!areas.some(a=>a.toLowerCase().replace(/[ -]/g,'')===item.area?.toLowerCase().replace(/[ -]/g,'')))return false;
+      if(areas.length&&!areas.some(a=>areaKey(a)===areaKey(item.area)))return false;
       if(classes.length&&!classes.includes(item.propertyClass))return false;
       if (searchArea.trim()) {
         const hay = `${item.propertyCode} ${item.id} ${item.title} ${item.area} ${item.developerOrBrand || ''} ${item.address || ''} ${item.propertyClass} ${item.ownershipType} ${item.description} ${item.amenities.join(' ')}`;
@@ -1197,8 +1198,8 @@ export default function RealEstateHub({
     if(!from||until<=from||diffDays(from,until)>180||guests<1||guests>16||!Number.isInteger(guests))return
     setCheckInDate(from);setCheckOutDate(until);setDurationCount(diffDays(from,until));setGuestsCount(guests)
   }}
-  const compatible=(v:string)=>/bang[ -]?tao|layan|thep krasattri|банг[ -]?тао|лаян/i.test(v)
-  const showResort=destinationId==='phuket'&&['all','rent_short'].includes(marketMode)&&['all','villa','hotel','resort'].includes(categoryTab)&&!instantBookOnly&&!maxMonthlyBudget&&minBedrooms<=3&&(!areas.length||areas.some(compatible))&&(!classes.length||classes.some(c=>/villa|hotel|resort|вилл|отель/i.test(c)))&&(!searchArea.trim()||resortMatch(searchArea)>0)&&!filteredItems.some(x=>x.kind==='complex'&&x.complex.id===resortId)
+  const compatible=(v:string)=>/bang[ -]?tao|layan|thep krasattri|банг[ -]?тао|лаян/i.test(canonicalArea(v))
+  const showResort=destinationId==='phuket'&&['all','rent_short'].includes(marketMode)&&['all','villa','hotel','resort'].includes(categoryTab)&&!instantBookOnly&&!maxMonthlyBudget&&minBedrooms<=3&&(!areas.length||areas.some(compatible))&&(!classes.length||classes.some(c=>/villa|hotel|resort|вилл|отель/i.test(c)))&&(!searchArea.trim()||resortMatch(canonicalArea(searchArea))>0)&&!filteredItems.some(x=>x.kind==='complex'&&x.complex.id===resortId)
   const resortKey=JSON.stringify([dates.from,dates.until,minBedrooms,guestsCount]);
   const countResort=showResort && (verifiedResort===resortKey)
   const resortCard=showResort?<ResortListing t={t} dates={dates} verify={setVerifiedResort} selectionKey={resortKey} open={()=>openProjectProfile(resortId)}/>:null
@@ -1314,7 +1315,7 @@ export default function RealEstateHub({
             {directory.filter(c=>c.visible&&c.rent).map(c=>
               <button type="button" data-offer-card="" key={c.id} onClick={()=>openProjectProfile(c.id)} className="overflow-hidden text-left flex flex-col">
                 <img alt="" className="w-full aspect-[16/10] object-cover" src={c.image}/>
-                <span className="block p-4"><span className="block text-sm text-muted">{c.area}</span><strong>{c.title}</strong></span>
+                <span className="block p-4"><span className="block text-sm text-muted">{canonicalArea(c.area)}</span><strong>{c.title}</strong></span>
                 <span className="mt-auto p-4 pt-0 text-brand font-semibold">{t('Посмотреть комплекс','View property')} →</span>
               </button>)}
           </div>
@@ -1640,7 +1641,7 @@ export default function RealEstateHub({
                       id={item.id}
                       photos={currentPhoto ? [currentPhoto, ...item.gallery.filter(url => url !== currentPhoto)] : []}
                       title={item.title}
-                      area={item.area}
+                      area={canonicalArea(item.area)}
                       destinationId={destinationId}
                       className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
                     />
@@ -1760,7 +1761,7 @@ export default function RealEstateHub({
                   <div className="p-4 space-y-1.5">
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="text-muted font-medium truncate">
-                        {item.area} · {t(getClassLabel(item.propertyClass,'ru',taxonomies),getClassLabel(item.propertyClass,'en',taxonomies))}
+                        {canonicalArea(item.area)} · {t(getClassLabel(item.propertyClass,'ru',taxonomies),getClassLabel(item.propertyClass,'en',taxonomies))}
                       </span>
                       {item.rating > 0 && (<span className="inline-flex items-center gap-1 text-ink font-semibold tabular-nums shrink-0">
                         <Star className="w-3.5 h-3.5 fill-[#C89B3C] text-[#C89B3C]" />
@@ -1892,7 +1893,7 @@ export default function RealEstateHub({
                     </span>)}
                     <span>·</span>
                     <span>
-                      {pdpArea}, {destinationName}
+                      {canonicalArea(pdpArea)}, {destinationName}
                     </span>
                     {activeComplex && (
                       <>

@@ -46,7 +46,7 @@ export function Discover({
   };
   return (
     <section data-discover="" className="my-5 text-left min-w-0 text-ink">
-      <h2 className="font-semibold text-lg tracking-tight">
+      <h2 className="text-section">
         {home
           ? section==='homes'?t('Жилые комплексы Пхукета','Residences in Phuket'):section==='dining'?t('Рестораны Пхукета','Dining in Phuket'):t('Цветы на Пхукете','Flowers in Phuket')
           : t('Посмотрите также', 'Explore other options')}
@@ -174,7 +174,7 @@ export function Suggestions({
   if (!picks.length) return null;
   return (
     <section>
-      <h2 className="text-xl font-semibold tracking-tight mb-3">
+      <h2 className="text-section mb-3">
         {interests.has(picks[0].verticalId)
           ? t('По вашим интересам', 'Based on your interests')
           : t('Рекомендуем', 'Recommended for you')}

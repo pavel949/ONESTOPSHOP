@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react'
 import {doc,getDocFromServer,onSnapshot,runTransaction,serverTimestamp} from 'firebase/firestore'
 import {db} from '../firebase'
 import {useLanguage} from '../i18n'
-import {parseDepartures,tourInfo,type TourMap,type TourInfo} from '../domain/tourPrograms'
+import {parseTickets,parseDepartures,tourInfo,type TourMap,type TourInfo} from '../domain/tourPrograms'
 const registry=(dest:string)=>'tour_programs_'+dest
 export async function latestProgram(dest:string,id:string){
  const snap=await getDocFromServer(doc(db,'platformRegistries',registry(dest)))
@@ -34,7 +34,9 @@ export function TourProgramEditor({dest,id,info,perPerson}:{perPerson:boolean;de
    if(Boolean(child)!==Boolean(age)){set(t('Укажите и тариф, и возраст','Specify both child rate and age'));return}
    const departures=parseDepartures(String(form.get('departures')).split('\n').map(x=>x.trim()).filter(Boolean))
    if(!departures)return set(t('До 180 уникальных дат и времени в формате ГГГГ-ММ-ДД ЧЧ:ММ','Enter up to 180 unique departures in YYYY-MM-DD HH:MM format'))
-   const next=tourInfo({...(departures.length?{departures}:{}),...(child&&age?{childUsd:Number(child),maxAge:Number(age)}:{}),program:form.get('program'),languages:raw.split(','),cancelHours:Number(form.get('hours'))})
+   const tickets=String(form.get('tickets')||'').split('\n').map(x=>x.trim()).filter(Boolean)
+   if(tickets.length&&(!perPerson||!parseTickets(tickets,departures)||child))return set(t('Проверьте даты, классы и цены. Детский тариф задайте отдельным вариантом программы.','Check dates, classes and prices. Set child rates on a separate package.'))
+   const next=tourInfo({...(tickets.length?{tickets}:{}),...(departures.length?{departures}:{}),...(child&&age?{childUsd:Number(child),maxAge:Number(age)}:{}),program:form.get('program'),languages:raw.split(','),cancelHours:Number(form.get('hours'))})
    set('…')
    try{
     const key=registry(dest)
@@ -52,6 +54,7 @@ export function TourProgramEditor({dest,id,info,perPerson}:{perPerson:boolean;de
    <label>{t('Языки гида','Guide languages')}<input className={cls} name="langs" placeholder="RU, EN, TH" defaultValue={info?.languages.join(', ')}/></label>
    <label>{t('Бесплатная отмена за сколько часов до начала','Free cancellation deadline in hours before start')}<input className={cls} name="hours" type="number" min="1" max="720" defaultValue={info?.cancelHours}/></label>
    {perPerson&&<>
+    <label>{t('Классы билетов по запросу. На каждую строку укажите время из расписания | класс | USD за билет | лимит гостей (0 — распродано)','Request-only tickets. Per line enter scheduled date and time | class | whole USD per ticket | party limit (0 sold out)')}<textarea className={cls} name="tickets" defaultValue={info?.tickets?.join('\n')}/></label>
     <label>{t('Цена за ребёнка, USD (для бесплатного участия укажите 0)','Child rate, USD (0 for free)')}<input className={cls} type="number" name="child" min="0" max="100000" defaultValue={info?.childUsd}/></label>
     <label>{t('До какого возраста включительно','Child age up to and including')}<input className={cls} type="number" name="age" min="1" max="17" defaultValue={info?.maxAge}/></label>
    </>}

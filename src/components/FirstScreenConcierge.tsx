@@ -1,3 +1,4 @@
+import {areaChoices,quickChip} from '../domain/areaNames';
 import {niches} from '../domain/marketHubs';
 import type {LifeSituationCategoryId} from '../types';
 import {RentalFilters,emptyRental,type RentalFiltersValue} from './RentalFilters';
@@ -234,7 +235,7 @@ export default function FirstScreenConcierge({
   };
 
   const districtPlaceholders =
-    curatedDistricts.slice(0, 3).join(', ') || 'Bangtao, Layan, Laguna';
+    areaChoices(curatedDistricts).slice(0,3).map(([,label])=>label).join(', ') || 'Bangtao, Layan, Laguna';
   const MODE_COPY: Record<MarketMode, { label: string; placeholder: string; cta: string }> = {
     all: {
       label: t('Что вы ищете?', 'What are you looking for?'),
@@ -420,7 +421,7 @@ export default function FirstScreenConcierge({
                         setCheckInDate(next);
                         if (next && checkOutDate <= next) setCheckOutDate(nextDay(next, 5));
                       }}
-                      className="w-full min-w-0 bg-transparent text-xs font-mono font-medium text-ink focus-visible:ring-2 focus-visible:ring-[#075E59] mt-0.5"
+                      className="w-full min-w-0 bg-transparent text-sm font-medium text-ink focus-visible:ring-2 focus-visible:ring-[#075E59] mt-0.5"
                     />
                   </div>
                 </div>
@@ -469,7 +470,7 @@ export default function FirstScreenConcierge({
             </div>
             {!multi&&marketMode==='all'&&!query.trim()&&<div className="flex overflow-x-auto gap-2 px-2 py-1">
               {niches.filter(n=>['transfers','yachts','restaurants','tours','car-rental','flowers'].includes(n[1])).map(n=>
-                <button key={n[1]} type="button" className="shrink-0 min-h-11 text-sm font-semibold border border-line rounded-full px-3 text-brand hover:bg-mist"
+                <button key={n[1]} type="button" className={quickChip+" shrink-0"}
                   onClick={()=>onHeroSearch?.({...criteria(),query:'',marketMode:n[0]==='services'?'services':'experiences',vertical:n[5],checkInDate:'',checkOutDate:'',guests:1})}>{t(n[2],n[3])}</button>)}
             </div>}
             {marketMode === 'buy' && (
@@ -477,7 +478,7 @@ export default function FirstScreenConcierge({
                 {([
                   {
                     label: t('Район', 'Area'),
-                    items: buyAreas.map((d) => ({ id: d, label: d, on: buy.areas.includes(d), flip: () => setBuyField({ areas: toggle(buy.areas, d) }) })),
+                    items: areaChoices([...buy.areas,...buyAreas]).map(([d,label]) => ({ id: d, label, on: buy.areas.includes(d), flip: () => setBuyField({ areas: toggle(buy.areas, d) }) })),
                   },
                   {
                     label: t('Вариант покупки', 'Type of deal'),
@@ -505,14 +506,14 @@ export default function FirstScreenConcierge({
                   },
                 ]).filter((row) => row.items.length > 0).map((row) => (
                   <div key={row.label} className="flex flex-wrap items-center gap-1.5">
-                    <span className="w-24 shrink-0 text-[11px] font-semibold text-muted">{row.label}</span>
+                    <span className="w-24 shrink-0 text-sm leading-snug font-semibold text-muted">{row.label}</span>
                     {row.items.map((item) => (
                       <button
                         key={item.id}
                         type="button"
                         aria-pressed={item.on}
                         onClick={item.flip}
-                        className={`px-3 py-1 rounded-full border text-xs font-medium cursor-pointer transition-colors ${
+                        className={`min-h-11 px-3 py-1.5 rounded-full border text-sm leading-snug font-semibold cursor-pointer transition-colors ${
                           item.on ? 'bg-[#075E59] border-[#075E59] text-white' : 'bg-white border-ink/[0.14] text-ink hover:border-[#075E59]'
                         } ${buy.advise ? 'opacity-50' : ''}`}
                       >
@@ -526,7 +527,7 @@ export default function FirstScreenConcierge({
                     type="button"
                     aria-pressed={buy.installment}
                     onClick={() => setBuyField({ installment: !buy.installment })}
-                    className={`px-3 py-1 rounded-full border text-xs font-semibold cursor-pointer ${
+                    className={`min-h-11 px-3 py-1.5 rounded-full border text-sm leading-snug font-semibold cursor-pointer ${
                       buy.installment ? 'bg-[#075E59] border-[#075E59] text-white' : 'bg-white border-ink/[0.14] text-ink hover:border-[#075E59]'
                     }`}
                   >
@@ -536,7 +537,7 @@ export default function FirstScreenConcierge({
                     type="button"
                     aria-pressed={buy.advise}
                     onClick={() => setBuy(buy.advise ? EMPTY_BUY_CRITERIA : { ...EMPTY_BUY_CRITERIA, advise: true })}
-                    className={`px-3 py-1 rounded-full border text-xs font-semibold cursor-pointer ${
+                    className={`min-h-11 px-3 py-1.5 rounded-full border text-sm leading-snug font-semibold cursor-pointer ${
                       buy.advise ? 'bg-[#80601B] border-[#80601B] text-white' : 'bg-[#E9C978]/25 border-[#E9C978] text-[#7A5A12] hover:bg-[#E9C978]/45'
                     }`}
                   >
@@ -556,12 +557,12 @@ export default function FirstScreenConcierge({
                 {(marketMode==='experiences'?
                   niches.filter(n=>n[0]==='experiences').map(n=>({label:t(n[2],n[3]),filter:{vertical:n[5]}})):
                   topics.map(c=>({label:t(c.labelRu,c.labelEn),filter:{topic:c.id}}))
-                ).map(({label,filter})=><button type="button" key={label} className="shrink-0 px-3 min-h-11 rounded-full border border-line text-sm hover:bg-mist"
+                ).map(({label,filter})=><button type="button" key={label} className={quickChip+" shrink-0"}
                   onClick={()=>onHeroSearch?.({...criteria(),...filter})}>{label}</button>)}
               </div>}
             {!multi && marketMode === 'services' && (
               <div className="border-t border-ink/[0.06] px-2 pt-3 pb-2 flex flex-wrap items-center gap-1.5">
-                <span className="w-24 shrink-0 text-[11px] font-semibold text-muted">{t('Быстрый выбор', 'Quick pick')}</span>
+                <span className="w-24 shrink-0 text-sm leading-snug font-semibold text-muted">{t('Быстрый выбор', 'Quick pick')}</span>
                 {SERVICE_GROUPS_META.map((g) => (
                   <button
                     key={g.id}
@@ -569,7 +570,7 @@ export default function FirstScreenConcierge({
                     onClick={() =>
                       onHeroSearch?.({ query: query.trim(), checkInDate, checkOutDate, guests, marketMode: 'services', timestamp: Date.now(), serviceGroup: g.id })
                     }
-                    className="px-3 min-h-11 rounded-full border border-ink/[0.14] bg-white text-xs font-medium text-ink hover:border-[#075E59] hover:text-[#075E59] cursor-pointer"
+                    className={quickChip}
                   >
                     {t(g.labelRu, g.labelEn)}
                   </button>

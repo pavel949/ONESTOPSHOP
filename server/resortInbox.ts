@@ -1,4 +1,4 @@
-import {deliveryReceipt} from './resortDeliveryReceipt';
+import {deliveryReceipt,retryWindow} from './resortDeliveryReceipt';
 import { getAuth } from "firebase-admin/auth";
 import {
   FieldValue,
@@ -181,7 +181,14 @@ export async function drainInbox(db: Firestore, id?: string, retryBy?: string) {
         data = s.data();
       if (!data || !data.next || data.state === "sent") return;
       const retry = !!id && !!retryBy && ["pending","blocked","failed"].includes(data.state);
-      if (data.next > Date.now() && (!retry || data.lease || data.lastAttempt > Date.now()-30000)) return;
+      if (data.next > Date.now() && (!retry || !retryWindow(data).canRetry)) return;
+      // Do not send stale guest information after an enquiry has been erased.
+      if (typeof data.id!=="string" || !/^[\w-]{1,128}$/.test(data.id) ||
+          !(await tx.get(db.doc("enquiries/"+data.id))).exists) {
+        tx.update(task.ref,{state:"suppressed",body:FieldValue.delete(),subject:FieldValue.delete(),
+          next:FieldValue.delete(),lease:FieldValue.delete(),suppressedAt:now()});
+        return;
+      }
       tx.update(task.ref, {
         lease,
         lastAttempt: Date.now(),
@@ -239,10 +246,10 @@ export async function drainInbox(db: Firestore, id?: string, retryBy?: string) {
     const telegramEnabled=!!(RESORT_TELEGRAM_TOKEN || RESORT_TELEGRAM_CHAT);
     let mailStatus = r.email ? "accepted" : "unconfigured";
     let chatStatus = r.telegram ? "accepted" : telegramEnabled ? "unconfigured" : "disabled";
-    let retryAfter=0;
+
     if (!r.email && r.mailRetryAt>Date.now()) {
       mailStatus="rate_limited";
-      retryAfter=r.mailRetryAt;
+
     } else if (!r.email && BREVO_API_KEY && RESORT_MAIL_FROM) {
       const resp = await fetch("https://api.brevo.com/v3/smtp/email", {
         method: "POST", redirect:"error",
@@ -261,16 +268,16 @@ export async function drainInbox(db: Firestore, id?: string, retryBy?: string) {
       }).catch(() => null);
       const receipt=await deliveryReceipt("mail",resp);
       mailStatus=receipt.status;
-      retryAfter=Math.max(retryAfter,receipt.retryAt||0);
+      r.mailRetryAt=receipt.retryAt;
       if (!await checkpoint({
         mailStatus, mailRetryAt:receipt.retryAt||FieldValue.delete(),
-        ...(receipt.id ? {email:true,mailReceipt:receipt.id} : {})
+        ...(receipt.id ? {email:true,mailReceipt:receipt.id,body:FieldValue.delete()} : {})
       })) continue;
       if(receipt.id)r.email=true;
     }
     if (!r.telegram && r.chatRetryAt>Date.now()) {
       chatStatus="rate_limited";
-      retryAfter=Math.max(retryAfter,r.chatRetryAt);
+
     } else if (!r.telegram && RESORT_TELEGRAM_TOKEN && RESORT_TELEGRAM_CHAT) {
       const resp = await fetch(
         "https://api.telegram.org/bot" + RESORT_TELEGRAM_TOKEN + "/sendMessage",
@@ -286,24 +293,22 @@ export async function drainInbox(db: Firestore, id?: string, retryBy?: string) {
       ).catch(() => null);
       const receipt=await deliveryReceipt("chat",resp);
       chatStatus=receipt.status;
-      retryAfter=Math.max(retryAfter,receipt.retryAt||0);
+      r.chatRetryAt=receipt.retryAt;
       if (!await checkpoint({
         chatStatus, chatRetryAt:receipt.retryAt||FieldValue.delete(),
         ...(receipt.id ? {telegram:true,chatReceipt:receipt.id} : {})
       })) continue;
       if(receipt.id)r.telegram=true;
     }
-    const complete =
-      r.email && r.bell && (!telegramEnabled || r.telegram);
+    const {next}=retryWindow({...r,chatStatus});
+    const complete=next===null;
     const blocked = !r.bell || mailStatus==="unconfigured" || chatStatus==="unconfigured";
     await checkpoint({
       lease: FieldValue.delete(),
       mailStatus, chatStatus,
-      next: complete
-        ? FieldValue.delete()
-        : Math.max(retryAfter,Date.now() + Math.min(3600000,60000 * 2 ** Math.min(r.attempt,6))),
+      next: next ?? FieldValue.delete(),
       state: complete ? "sent" : blocked ? "blocked" : "failed",
-      ...(complete ? { body: FieldValue.delete() } : {}),
+      ...(r.email ? { body: FieldValue.delete() } : {}),
     });
   }
 }

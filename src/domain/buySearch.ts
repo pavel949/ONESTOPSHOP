@@ -1,3 +1,4 @@
+import {areaKey} from './areaNames';
 import type { DealMode, PropertyComplex } from '../types';
 
 /**
@@ -88,7 +89,7 @@ export function matchesBuyCriteria(
 ): boolean {
   if (crit.advise) return isForSale(c.dealModes);
   if (crit.developers?.length && !crit.developers.includes(c.developerOrBrand?.trim() || "")) return false;
-  if (crit.areas.length && !crit.areas.includes(String(c.area))) return false;
+  if (crit.areas.length && !crit.areas.some(a=>areaKey(a)===areaKey(String(c.area)))) return false;
   if (crit.kinds.length) {
     const kinds = buyKindsOf(c);
     if (!crit.kinds.some((k) => kinds.includes(k))) return false;

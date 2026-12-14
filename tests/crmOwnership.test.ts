@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {intake,canRecoverAssignment} from '../server/resortInbox';
+import {intake,canRecoverAssignment,drainInbox} from '../server/resortInbox';
 import {initializeApp,deleteApp} from 'firebase-admin/app';
 import {getFirestore} from 'firebase-admin/firestore';
 
@@ -44,4 +44,26 @@ test('owner recovery only claims untouched open cases matching the original gues
   assert.equal(canRecoverAssignment(undefined,source,'manager'),false);
   assert.equal(canRecoverAssignment(deal,source,'guest1'),false);
   assert.equal(canRecoverAssignment(deal,source,''),false);
+});
+
+test('deleted enquiry suppresses queued notifications and clears stored guest information',async()=>{
+  const row={next:Date.now()-1,id:'enq_test',subject:'Synthetic subject',body:'Synthetic body'};
+  const task={id:'task01',ref:{path:'resortOutbox/task01'}};
+  const updates:any[]=[];
+  const fake={
+    collection:()=>({where:()=>({get:async()=>({empty:false,docs:[task]})})}),
+    doc:(path:string)=>({path}),
+    runTransaction:async(fn:(tx:any)=>unknown)=>fn({
+      get:async(ref:{path:string})=>{
+        if(ref.path===task.ref.path)return {data:()=>row};
+        assert.equal(ref.path,'enquiries/enq_test');
+        return {exists:false};
+      },
+      update:(_:unknown,fields:any)=>updates.push(fields),
+    }),
+  };
+  await drainInbox(fake as any,'enq_test');
+  assert.equal(updates.length,1);
+  assert.equal(updates[0].state,'suppressed');
+  assert.ok(updates[0].body && updates[0].subject && updates[0].next);
 });

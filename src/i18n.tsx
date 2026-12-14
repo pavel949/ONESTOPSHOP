@@ -1,3 +1,4 @@
+import {canonicalArea} from './domain/areaNames';
 import {language,dictionary,localText,type Locale,type Catalog} from './locales';
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 
@@ -145,10 +146,10 @@ const RU_TO_EN_SEARCH_ALIASES: Array<[RegExp, string]> = [
 ];
 
 export function matchesBilingualQuery(haystack: string, rawQuery: string): boolean {
-  const q = rawQuery.trim().toLowerCase();
+  const q = canonicalArea(rawQuery).toLowerCase();
   if (!q) return true;
-  const hay = haystack.toLowerCase();
-  if (hay.includes(q)) return true;
+  const hay = canonicalArea(haystack).toLowerCase();
+  if (hay.includes(q) || haystack.toLowerCase().includes(rawQuery.trim().toLowerCase())) return true;
 
   // First expand multi-word Russian phrases across the entire query
   let normalizedQuery = q;

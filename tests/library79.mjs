@@ -104,7 +104,7 @@ try {
         }),
       ),
     );
-    await dialog.screenshot({ path: '/tmp/guides79.png' });
+    await dialog.screenshot({ path: (process.env.TMPDIR || '/tmp') + '/guides79.png' });
     await dialog.getByLabel('Поиск по гидам').fill('Лаян');
     await dialog
       .getByText('Бангтао / Лаян', { exact: true })

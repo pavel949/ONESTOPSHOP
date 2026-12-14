@@ -419,3 +419,17 @@ input[type=date] {cursor:pointer}
 }
 input[type=time]::-webkit-calendar-picker-indicator {display:none}
 input[type=time] {cursor:pointer; font-variant-numeric:tabular-nums}
+
+.home-tool {
+ display:inline-flex; align-items:center; justify-content:center; gap:.375rem;
+ border-radius:999px; min-height:44px; padding:0 .75rem;
+ color:#075e59; background:#eaf5f2; border:1px solid #a8ccc4;
+ font-weight:600;
+}
+.home-tool:hover {background:#d6ede7;border-color:currentColor}
+.home-tool:focus-visible,.guide-library button:focus-visible {outline:2px solid #075e59;outline-offset:2px}
+@media(max-width:480px){.home-tool{padding-inline:.5rem;gap:.2rem}}
+@media(prefers-reduced-motion:no-preference){
+ .guide-library[open]{animation:guide-in .18s ease-out}
+ @keyframes guide-in{from{opacity:0;transform:translateY(8px)}}
+}

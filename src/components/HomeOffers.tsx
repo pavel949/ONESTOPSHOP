@@ -38,7 +38,7 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
  }
  return <section data-home-homes="" aria-label={title}>
   <div className="flex items-center gap-2 flex-wrap justify-between">
-   <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+   <h2 className="text-section">{title}</h2>
    <button type="button" onClick={all} className={link+' inline-flex items-center'}>{t('Все объекты','All properties')}<ChevronRight size={16}/></button>
   </div>
   <div className="flex items-center flex-wrap gap-x-4 mb-2">
