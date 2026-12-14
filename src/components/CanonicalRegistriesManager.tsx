@@ -240,7 +240,7 @@ export default function CanonicalRegistriesManager({
           className={`p-3.5 rounded-lg border text-xs flex items-center gap-2 ${
             statusMsg.type === 'success'
               ? 'bg-emerald-500/10 border-emerald-500/30 text-confirmed'
-              : 'bg-rose-500/10 border-rose-500/30 text-[#C53030]'
+              : 'bg-rose-500/10 border-rose-500/30 text-danger'
           }`}
         >
           {statusMsg.type === 'success' ? (
@@ -380,7 +380,7 @@ export default function CanonicalRegistriesManager({
                               onClick={() =>
                                 setCurrencies(currencies.filter((c) => c.code !== cur.code))
                               }
-                              className="text-muted hover:text-[#C53030] cursor-pointer"
+                              className="text-muted hover:text-danger cursor-pointer"
                               aria-label={`Remove ${cur.code}`}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -494,7 +494,7 @@ export default function CanonicalRegistriesManager({
                           propertyClasses: taxonomies.propertyClasses.filter((c) => c.id !== cls.id),
                         })
                       }
-                      className="text-muted hover:text-[#C53030] cursor-pointer"
+                      className="text-muted hover:text-danger cursor-pointer"
                     >
                       ×
                     </button>
@@ -577,7 +577,7 @@ export default function CanonicalRegistriesManager({
                           ),
                         })
                       }
-                      className="text-muted hover:text-[#C53030] cursor-pointer"
+                      className="text-muted hover:text-danger cursor-pointer"
                     >
                       ×
                     </button>
@@ -662,7 +662,7 @@ export default function CanonicalRegistriesManager({
               {taxonomies.projectAmenities.map((item) => (
                 <span
                   key={item}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-mist border border-line rounded-md text-[#424950]"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-mist border border-line rounded-md text-body"
                 >
                   <span>{item}</span>
                   {isAdmin && (
@@ -674,7 +674,7 @@ export default function CanonicalRegistriesManager({
                           projectAmenities: taxonomies.projectAmenities.filter((a) => a !== item),
                         })
                       }
-                      className="text-muted hover:text-[#C53030] cursor-pointer"
+                      className="text-muted hover:text-danger cursor-pointer"
                     >
                       ×
                     </button>
@@ -719,7 +719,7 @@ export default function CanonicalRegistriesManager({
               {taxonomies.unitAmenities.map((item) => (
                 <span
                   key={item}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-mist border border-line rounded-md text-[#424950]"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-mist border border-line rounded-md text-body"
                 >
                   <span>{item}</span>
                   {isAdmin && (
@@ -731,7 +731,7 @@ export default function CanonicalRegistriesManager({
                           unitAmenities: taxonomies.unitAmenities.filter((a) => a !== item),
                         })
                       }
-                      className="text-muted hover:text-[#C53030] cursor-pointer"
+                      className="text-muted hover:text-danger cursor-pointer"
                     >
                       ×
                     </button>

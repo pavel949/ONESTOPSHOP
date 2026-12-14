@@ -308,7 +308,7 @@ export default function ProjectsDirectoryView({
                 </span>
               </span>
               <span className="inline-flex items-center gap-1 text-white font-semibold tabular-nums">
-                <Star className="w-3.5 h-3.5 fill-[#C89B3C] text-[#C89B3C]" />
+                <Star className="w-3.5 h-3.5 fill-gold text-gold" />
                 {proj.rating.toFixed(2)}
               </span>
             </div>
@@ -342,7 +342,7 @@ export default function ProjectsDirectoryView({
             {/* Key Distance Strip */}
             <div className="grid grid-cols-2 gap-2 pt-1 text-[11px]">
               {beachDist ? (
-                <div className="bg-mist border border-line rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-[#424950] min-w-0">
+                <div className="bg-mist border border-line rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-body min-w-0">
                   <Waves className="w-3.5 h-3.5 text-brand shrink-0" />
                   <span className="font-mono tabular-nums truncate">
                     {beachDist.distanceKm} {t('км', 'km')} ·{' '}
@@ -352,7 +352,7 @@ export default function ProjectsDirectoryView({
                   </span>
                 </div>
               ) : (
-                <div className="bg-mist border border-line rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-[#424950] min-w-0">
+                <div className="bg-mist border border-line rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-body min-w-0">
                   <Building2 className="w-3.5 h-3.5 text-ochre shrink-0" />
                   <span className="font-mono tabular-nums truncate">
                     {proj.projectSpecs?.totalUnits ? t(`Всего квартир — ${proj.projectSpecs.totalUnits}`, `${proj.projectSpecs.totalUnits} units`) : t('Комплекс', 'Project')}
@@ -361,14 +361,14 @@ export default function ProjectsDirectoryView({
               )}
 
               {airportDist ? (
-                <div className="bg-mist border border-line rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-[#424950] min-w-0">
+                <div className="bg-mist border border-line rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-body min-w-0">
                   <Plane className="w-3.5 h-3.5 text-brand shrink-0" />
                   <span className="font-mono tabular-nums truncate">
                     {airportDist.driveMinutes} {t('мин до аэропорта', 'min airport')}
                   </span>
                 </div>
               ) : (
-                <div className="bg-mist border border-line rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-[#424950] min-w-0">
+                <div className="bg-mist border border-line rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-body min-w-0">
                   <Building2 className="w-3.5 h-3.5 text-ochre shrink-0" />
                   <span className="truncate">{proj.area}</span>
                 </div>
@@ -414,7 +414,7 @@ export default function ProjectsDirectoryView({
                 'Название комплекса, район, адрес или номер объекта',
                 'Project, district, address, or ID...'
               )}
-              inputClassName="w-full pl-8 pr-8 py-2.5 bg-mist border border-line focus:border-brand rounded-xl text-xs text-ink placeholder-[#8A929A] outline-none"
+              inputClassName="w-full pl-8 pr-8 py-2.5 bg-mist border border-line focus:border-brand rounded-xl text-xs text-ink placeholder-subtle outline-none"
             />
           </div>
 
@@ -622,7 +622,7 @@ export default function ProjectsDirectoryView({
       {/* Empty State */}
       {filteredProjects.length === 0 ? directoryRows.length ? null : (
         <div className="bg-white border border-dashed border-ink/[0.15] rounded-2xl p-3 sm:p-8 text-center space-y-3">
-          <Building2 className="w-8 h-8 text-[#8A929A] mx-auto" />
+          <Building2 className="w-8 h-8 text-subtle mx-auto" />
           <p className="text-sm font-medium text-ink">
             {t(
               `${destinationName} — комплексов с такими параметрами нет. Попробуйте снять часть фильтров.`,

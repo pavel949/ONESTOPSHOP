@@ -631,7 +631,7 @@ export default function CrmProfileHub({
                   className={`p-3 rounded-xl border text-xs flex items-center gap-2 ${
                     bookingActionMsg.type === 'ok'
                       ? 'bg-[#ECF7F2] border-confirmed/25 text-confirmed'
-                      : 'bg-[#FDECEC] border-[#C53030]/25 text-[#C53030]'
+                      : 'bg-[#FDECEC] border-danger/25 text-danger'
                   }`}
                 >
                   {bookingActionMsg.type === 'ok' ? (
@@ -645,7 +645,7 @@ export default function CrmProfileHub({
 
               {myBookings.length === 0 ? (
                 <div className="p-8 border border-dashed border-ink/[0.14] bg-mist/70 rounded-xl text-center space-y-3 text-xs">
-                  <Calendar className="w-7 h-7 text-[#8A929A] mx-auto" />
+                  <Calendar className="w-7 h-7 text-subtle mx-auto" />
                   <p className="text-muted">
                     {t(
                       'У вас пока нет активных или предстоящих бронирований.',
@@ -730,7 +730,7 @@ export default function CrmProfileHub({
                                 bk.status === 'pending'
                                   ? 'text-ochre'
                                   : bk.status === 'cancelled'
-                                    ? 'text-[#C53030]'
+                                    ? 'text-danger'
                                     : 'text-confirmed'
                               }`}
                             >
@@ -740,7 +740,7 @@ export default function CrmProfileHub({
                               <span
                                 className={`text-[10px] font-semibold uppercase tracking-wide block ${
                                   linkedInv.status === 'unpaid'
-                                    ? 'text-[#C53030]'
+                                    ? 'text-danger'
                                     : linkedInv.status === 'refunded'
                                       ? 'text-brand'
                                       : linkedInv.status === 'paid'
@@ -764,7 +764,7 @@ export default function CrmProfileHub({
                               <div className="flex items-center gap-1.5">
                                 <CheckCircle
                                   className={`w-3.5 h-3.5 shrink-0 ${
-                                    hasTransferBooked ? 'text-confirmed' : 'text-[#8A929A]'
+                                    hasTransferBooked ? 'text-confirmed' : 'text-subtle'
                                   }`}
                                 />
                                 <span className={hasTransferBooked ? 'text-confirmed font-medium' : 'text-muted'}>
@@ -776,7 +776,7 @@ export default function CrmProfileHub({
                               <div className="flex items-center gap-1.5">
                                 <CheckCircle
                                   className={`w-3.5 h-3.5 shrink-0 ${
-                                    hasCleaningBooked ? 'text-confirmed' : 'text-[#8A929A]'
+                                    hasCleaningBooked ? 'text-confirmed' : 'text-subtle'
                                   }`}
                                 />
                                 <span className={hasCleaningBooked ? 'text-confirmed font-medium' : 'text-muted'}>
@@ -872,8 +872,8 @@ export default function CrmProfileHub({
                         )}
 
                         {isCancellingHere && onCancelBooking && (
-                          <div className="p-3 bg-white border border-[#C53030]/35 rounded-xl space-y-2.5">
-                            <span className="font-semibold text-[#C53030] block">
+                          <div className="p-3 bg-white border border-danger/35 rounded-xl space-y-2.5">
+                            <span className="font-semibold text-danger block">
                               {cancelCheckout ? t(
                                 'Отменить все заказы, которые входят в этот платёж? Если вы уже перевели деньги, обратитесь в поддержку.',
                                 'Cancel all orders in this checkout? If you already sent money, contact support instead.'
@@ -933,7 +933,7 @@ export default function CrmProfileHub({
                                     setSubmittingCancelId(null);
                                   }
                                 }}
-                                className="px-3 py-1 bg-[#C53030] hover:bg-[#A62424] text-white font-semibold rounded-lg cursor-pointer disabled:opacity-50"
+                                className="px-3 py-1 bg-danger hover:bg-[#A62424] text-white font-semibold rounded-lg cursor-pointer disabled:opacity-50"
                               >
                                 {submittingCancelId === bk.id
                                   ? t('Отменяем…', 'Cancelling...')
@@ -949,10 +949,10 @@ export default function CrmProfileHub({
                         {existingRev && (
                           <div className="p-2.5 rounded-lg bg-[#ECF7F2] border border-confirmed/25 text-ink">
                             <span className="font-semibold text-confirmed inline-flex items-center gap-1">
-                              <Star className="w-3 h-3 fill-[#C89B3C] text-[#C89B3C]" />
+                              <Star className="w-3 h-3 fill-gold text-gold" />
                               {existingRev.rating}/5 · {t('Ваш отзыв', 'Your Verified Review')}
                             </span>
-                            <p className="mt-0.5 text-[#424950]">{existingRev.comment}</p>
+                            <p className="mt-0.5 text-body">{existingRev.comment}</p>
                           </div>
                         )}
 
@@ -997,8 +997,8 @@ export default function CrmProfileHub({
                                     <Star
                                       className={`w-4 h-4 ${
                                         n <= reviewRating
-                                          ? 'fill-[#C89B3C] text-[#C89B3C]'
-                                          : 'text-[#8A929A]'
+                                          ? 'fill-gold text-gold'
+                                          : 'text-subtle'
                                       }`}
                                     />
                                   </button>
@@ -1098,7 +1098,7 @@ export default function CrmProfileHub({
                                 setCancelReason('');
                                 setCancellingBookingId(bk.id);
                               }}
-                              className="px-3 py-1.5 bg-white hover:border-[#C53030] border border-[#C53030]/35 text-[#C53030] font-medium rounded-lg cursor-pointer inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                              className="px-3 py-1.5 bg-white hover:border-danger border border-danger/35 text-danger font-medium rounded-lg cursor-pointer inline-flex items-center gap-1 transition-colors whitespace-nowrap"
                             >
                               <XCircle className="w-3 h-3" />
                               <span>{t('Отменить', 'Cancel')}</span>
@@ -1112,7 +1112,7 @@ export default function CrmProfileHub({
                                 setReviewRating(5);
                                 setReviewComment('');
                               }}
-                              className="px-3 py-1.5 bg-[#FFFDF8] hover:border-[#C89B3C] border border-[#C89B3C]/40 text-ochre font-semibold rounded-lg cursor-pointer inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                              className="px-3 py-1.5 bg-[#FFFDF8] hover:border-gold border border-gold/40 text-ochre font-semibold rounded-lg cursor-pointer inline-flex items-center gap-1 transition-colors whitespace-nowrap"
                             >
                               <Star className="w-3 h-3" />
                               <span>{t('Оставить отзыв', 'Leave Review')}</span>
@@ -1122,7 +1122,7 @@ export default function CrmProfileHub({
                             <button
                               type="button"
                               onClick={onOpenSos}
-                              className="px-3 py-1.5 bg-[#FDECEC] hover:bg-[#FADADA] text-[#C53030] font-medium rounded-lg cursor-pointer transition-colors whitespace-nowrap"
+                              className="px-3 py-1.5 bg-[#FDECEC] hover:bg-[#FADADA] text-danger font-medium rounded-lg cursor-pointer transition-colors whitespace-nowrap"
                             >
                               {t('Помощь на месте 24/7', '24/7 Local Support')}
                             </button>
@@ -1137,10 +1137,10 @@ export default function CrmProfileHub({
 
             {/* Active 24/7 SOS Requests */}
             {activeSos.length > 0 && (
-              <div className="bg-white border border-[#C53030]/30 rounded-2xl p-6 space-y-3 shadow-xs">
+              <div className="bg-white border border-danger/30 rounded-2xl p-6 space-y-3 shadow-xs">
                 <div className="flex items-center justify-between">
                   <h3 className="text-card text-ink flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4 text-[#C53030]" />
+                    <AlertTriangle className="w-4 h-4 text-danger" />
                     <span>
                       {t(`Экстренные обращения (${activeSos.length})`, `Active Assistance Requests (${activeSos.length})`)}
                     </span>
@@ -1207,7 +1207,7 @@ export default function CrmProfileHub({
 
               {myTickets.length === 0 ? (
                 <div className="p-8 border border-dashed border-ink/[0.14] bg-mist/70 rounded-xl text-center space-y-2 text-xs">
-                  <Wrench className="w-6 h-6 text-[#8A929A] mx-auto" />
+                  <Wrench className="w-6 h-6 text-subtle mx-auto" />
                   <p className="text-muted">
                     {t(
                       'Заказанных услуг и трансферов пока нет.',
@@ -1251,10 +1251,10 @@ export default function CrmProfileHub({
                         {existingTicketRev && (
                           <div className="p-2.5 rounded-lg bg-[#ECF7F2] border border-confirmed/25 text-ink">
                             <span className="font-semibold text-confirmed inline-flex items-center gap-1">
-                              <Star className="w-3 h-3 fill-[#C89B3C] text-[#C89B3C]" />
+                              <Star className="w-3 h-3 fill-gold text-gold" />
                               {existingTicketRev.rating}/5 · {t('Ваш отзыв', 'Your Review')}
                             </span>
-                            <p className="mt-0.5 text-[#424950]">{existingTicketRev.comment}</p>
+                            <p className="mt-0.5 text-body">{existingTicketRev.comment}</p>
                           </div>
                         )}
 
@@ -1299,8 +1299,8 @@ export default function CrmProfileHub({
                                     <Star
                                       className={`w-4 h-4 ${
                                         n <= reviewRating
-                                          ? 'fill-[#C89B3C] text-[#C89B3C]'
-                                          : 'text-[#8A929A]'
+                                          ? 'fill-gold text-gold'
+                                          : 'text-subtle'
                                       }`}
                                     />
                                   </button>
@@ -1359,7 +1359,7 @@ export default function CrmProfileHub({
                                     setReviewRating(5);
                                     setReviewComment('');
                                   }}
-                                  className="px-3 py-1 bg-[#FFFDF8] border border-[#C89B3C]/40 text-ochre font-semibold rounded-lg cursor-pointer inline-flex items-center gap-1"
+                                  className="px-3 py-1 bg-[#FFFDF8] border border-gold/40 text-ochre font-semibold rounded-lg cursor-pointer inline-flex items-center gap-1"
                                 >
                                   <Star className="w-3 h-3" />
                                   <span>{t('Оставить отзыв', 'Review')}</span>
@@ -1423,7 +1423,7 @@ export default function CrmProfileHub({
 
             {myEnquiries.length === 0 ? (
               <div className="p-8 border border-dashed border-ink/[0.14] bg-mist/70 rounded-xl text-center space-y-3 text-xs">
-                <MessageSquare className="w-7 h-7 text-[#8A929A] mx-auto" />
+                <MessageSquare className="w-7 h-7 text-subtle mx-auto" />
                 <p className="text-muted">
                   {t(
                     'Здесь появятся ваши вопросы о жилье и услугах, а также ответы на них.',
@@ -1487,7 +1487,7 @@ export default function CrmProfileHub({
                             </span>
                             {enq.situationCategory && (
                               <>
-                                <span className="text-[#8A929A]">·</span>
+                                <span className="text-subtle">·</span>
                                 <span className="text-brand font-medium capitalize">
                                   {enq.situationCategory.replace(/_/g, ' ')}
                                 </span>
@@ -1495,7 +1495,7 @@ export default function CrmProfileHub({
                             )}
                             {enq.propertyCode && (
                               <>
-                                <span className="text-[#8A929A]">·</span>
+                                <span className="text-subtle">·</span>
                                 <span className="font-mono font-semibold text-brand">
                                   ID: {enq.propertyCode}
                                 </span>
@@ -1552,10 +1552,10 @@ export default function CrmProfileHub({
                                 {msg.senderName}
                               </span>
                               {msg.sentAtText && (
-                                <span className="font-mono text-[#8A929A]">{msg.sentAtText}</span>
+                                <span className="font-mono text-subtle">{msg.sentAtText}</span>
                               )}
                             </div>
-                            <p className="mt-0.5 leading-relaxed text-[#424950]">{msg.text}<LocalTranslation text={msg.text}/></p>
+                            <p className="mt-0.5 leading-relaxed text-body">{msg.text}<LocalTranslation text={msg.text}/></p>
                             <MessageAttachments items={msg.attachments} />
                           </div>
                         ))}
@@ -1734,7 +1734,7 @@ export default function CrmProfileHub({
 
             {savedTotal === 0 ? (
               <div className="bg-white border border-dashed border-ink/[0.14] rounded-2xl p-10 text-center space-y-3 text-xs">
-                <Heart className="w-7 h-7 text-[#8A929A] mx-auto" />
+                <Heart className="w-7 h-7 text-subtle mx-auto" />
                 <p className="text-muted">
                   {t(
                     'Нажмите на сердце в карточке, чтобы добавить жильё в избранное.',
@@ -1891,7 +1891,7 @@ export default function CrmProfileHub({
                   ? 'text-confirmed'
                   : profile.kycStatus === 'pending'
                     ? 'text-ochre'
-                    : 'text-[#8A929A]'
+                    : 'text-subtle'
               }`}
             />
             <div>
@@ -2002,7 +2002,7 @@ export default function CrmProfileHub({
                     className={`mb-3 p-2.5 rounded-xl border text-xs flex items-center gap-2 ${
                       profileFeedback.type === 'ok'
                         ? 'bg-[#ECF7F2] border-confirmed/25 text-confirmed'
-                        : 'bg-[#FDECEC] border-[#C53030]/25 text-[#C53030]'
+                        : 'bg-[#FDECEC] border-danger/25 text-danger'
                     }`}
                   >
                     {profileFeedback.type === 'ok' ? (
@@ -2129,7 +2129,7 @@ export default function CrmProfileHub({
 
             {/* Partner Application Status Card (if user has applied via Become a Partner) */}
             {partnerAccounts.length > 0 && (
-              <div className="bg-white border border-[#C89B3C]/35 p-5 rounded-2xl space-y-3 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
+              <div className="bg-white border border-gold/35 p-5 rounded-2xl space-y-3 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
                 <div className="flex items-center justify-between border-b border-ink/[0.06] pb-2.5">
                   <h3 className="text-subhead text-ink flex items-center gap-2">
                     <Award className="w-4 h-4 text-ochre" />
@@ -2163,7 +2163,7 @@ export default function CrmProfileHub({
                           pa.status === 'approved'
                             ? 'text-confirmed'
                             : pa.status === 'rejected'
-                              ? 'text-[#C53030]'
+                              ? 'text-danger'
                               : 'text-ochre'
                         }`}
                       >
@@ -2264,7 +2264,7 @@ export default function CrmProfileHub({
                             {isEnabled ? (
                               <ToggleRight className="w-6 h-6 text-confirmed" />
                             ) : (
-                              <ToggleLeft className="w-6 h-6 text-[#8A929A]" />
+                              <ToggleLeft className="w-6 h-6 text-subtle" />
                             )}
                           </button>
                         </div>
@@ -2306,7 +2306,7 @@ export default function CrmProfileHub({
                     className={`p-2.5 rounded-xl border flex items-center gap-2 ${
                       prefsFeedback.type === 'ok'
                         ? 'bg-[#ECF7F2] border-confirmed/25 text-confirmed'
-                        : 'bg-[#FDECEC] border-[#C53030]/25 text-[#C53030]'
+                        : 'bg-[#FDECEC] border-danger/25 text-danger'
                     }`}
                   >
                     {prefsFeedback.type === 'ok' ? (
@@ -2554,7 +2554,7 @@ export default function CrmProfileHub({
                         <div>
                           <span
                             className={`font-medium block ${
-                              done ? 'line-through text-[#8A929A]' : 'text-ink'
+                              done ? 'line-through text-subtle' : 'text-ink'
                             }`}
                           >
                             {task.title}
@@ -2627,7 +2627,7 @@ export default function CrmProfileHub({
                         </a>
                       )}
                       {doc.status === 'missing' && (
-                        <span className={doc.notes ? 'text-[#C53030] font-semibold' : 'text-muted'}>
+                        <span className={doc.notes ? 'text-danger font-semibold' : 'text-muted'}>
                           {doc.notes ? t('Требует обновления', 'Needs Revision') : t('Не загружен', 'Optional / Pending')}
                         </span>
                       )}

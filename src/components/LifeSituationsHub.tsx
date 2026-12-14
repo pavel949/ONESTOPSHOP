@@ -797,7 +797,7 @@ export default function LifeSituationsHub({
         actions={<><button
             type="button"
             onClick={onOpenSos}
-            className="px-4 py-2.5 bg-[#C53030] hover:bg-[#A62424] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+            className="px-4 py-2.5 bg-danger hover:bg-[#A62424] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
           >
             <AlertTriangle className="w-3.5 h-3.5" />
             <span>{t('Срочная помощь', 'Urgent help')}</span>
@@ -809,7 +809,7 @@ export default function LifeSituationsHub({
       {/* Search & Urgency Filter Bar */}
       <div className="bg-white border border-line p-3.5 rounded-2xl shadow-[0_2px_12px_rgba(20,23,26,0.03)] flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-[#8A929A] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-subtle absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="search"
             aria-label={t('Поиск по ситуациям', 'Find a situation')}
@@ -853,7 +853,7 @@ export default function LifeSituationsHub({
             <button
               type="button"
               onClick={() => setSelectedCategory('all')}
-              className="px-3 py-1.5 rounded-xl bg-[#FDF6E9] border border-[#C89B3C]/35 text-xs font-semibold text-[#9A6B17] cursor-pointer hover:bg-[#FAECD2]"
+              className="px-3 py-1.5 rounded-xl bg-[#FDF6E9] border border-gold/35 text-xs font-semibold text-[#9A6B17] cursor-pointer hover:bg-[#FAECD2]"
             >
               {t('Все темы', 'All topics')}
             </button>
@@ -948,7 +948,7 @@ export default function LifeSituationsHub({
                 key={sit.id}
                 className={`bg-white border rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] ${
                   isEmergency
-                    ? 'border-[#C53030]/30 hover:border-[#C53030]/60'
+                    ? 'border-danger/30 hover:border-danger/60'
                     : 'border-line hover:border-brand/35'
                 }`}
               >
@@ -956,7 +956,7 @@ export default function LifeSituationsHub({
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span
                       className={`inline-flex items-center gap-1.5 font-semibold ${
-                        isEmergency ? 'text-[#C53030]' : 'text-ochre'
+                        isEmergency ? 'text-danger' : 'text-ochre'
                       }`}
                     >
                       <CatIcon className="w-3.5 h-3.5" />
@@ -980,7 +980,7 @@ export default function LifeSituationsHub({
                     <span className="text-[11px] font-semibold text-ink block">
                       {t('Что можно запросить', 'What you can request')}
                     </span>
-                    <ul className="space-y-1.5 text-xs text-[#424950]">
+                    <ul className="space-y-1.5 text-xs text-body">
                       {(lang === 'ru' ? sit.deliverablesRu : sit.deliverablesEn).map((line) => (
                         <li key={line} className="flex items-start gap-2">
                           <CheckCircle className="w-3.5 h-3.5 text-confirmed shrink-0 mt-0.5" />
@@ -1020,7 +1020,7 @@ export default function LifeSituationsHub({
                       <button
                         type="button"
                         data-offer-action="" onClick={onOpenSos}
-                        className="px-4 py-2 bg-[#C53030] hover:bg-[#A62424] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                        className="px-4 py-2 bg-danger hover:bg-[#A62424] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                       >
                         <AlertTriangle className="w-3.5 h-3.5" />
                         <span>{t('Открыть SOS', 'Open SOS')}</span>
@@ -1179,13 +1179,13 @@ export default function LifeSituationsHub({
               ) : (
                 <form onSubmit={handleSubmitSituationRequest} className="p-6 space-y-3.5 text-xs">
                   {reqError && (
-                    <div className="p-2.5 rounded-lg bg-[#FDECEC] border border-[#C53030]/35 text-[#C53030] flex items-center gap-2">
+                    <div className="p-2.5 rounded-lg bg-[#FDECEC] border border-danger/35 text-danger flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       <span role="alert">{reqError}</span><a className="underline" href={whatsappUrl} rel="noreferrer" target="_blank">WhatsApp</a>
                     </div>
                   )}
 
-                  <div className="bg-mist border border-line rounded-xl p-3 text-[11px] text-[#424950]">
+                  <div className="bg-mist border border-line rounded-xl p-3 text-[11px] text-body">
                     {t(activeSituation.problemRu, activeSituation.problemEn)}
                   </div>
 
@@ -1319,10 +1319,10 @@ export default function LifeSituationsHub({
           className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2 ${
             isActive
               ? isSosCat
-                ? 'bg-[#C53030] border-[#C53030] text-white shadow-sm'
+                ? 'bg-danger border-danger text-white shadow-sm'
                 : 'bg-brand border-brand text-white shadow-sm'
               : isSosCat
-                ? 'bg-[#FDECEC]/60 border-[#C53030]/25 hover:border-[#C53030]/55 text-ink'
+                ? 'bg-[#FDECEC]/60 border-danger/25 hover:border-danger/55 text-ink'
                 : 'bg-white border-line hover:border-brand/40 text-ink'
           }`}
         >

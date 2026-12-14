@@ -74,7 +74,7 @@ function CoordinatePlot({
               style={{ left: x, top: y }}
               className="absolute -translate-x-1/2 -translate-y-1/2 min-h-11 min-w-11 max-w-[108px] text-xs font-semibold"
               onClick={() => onSelectProject?.(items[(selected + 1) % items.length].id)}>
-              <span className={`block truncate rounded-full px-3 py-2 shadow-sm ${selected >= 0 ? 'bg-[#075E59] text-white' : 'bg-white text-[#172321]'}`}>
+              <span className={`block truncate rounded-full px-3 py-2 shadow-sm ${selected >= 0 ? 'bg-brand text-white' : 'bg-white text-ink'}`}>
                 {label}
               </span>
             </button>
@@ -92,7 +92,7 @@ function CoordinatePlot({
             {[active.area, markerLabel?.(active)].filter(value => value && value !== active.title).join(' · ')}
           </p>
         </div>
-        <button type="button" className="min-h-11 px-3 rounded-xl bg-[#075E59] text-white font-semibold"
+        <button type="button" className="min-h-11 px-3 rounded-xl bg-brand text-white font-semibold"
           onClick={() => onOpenProject?.(active.id)}>{t('Открыть', 'Open')}</button>
       </div>
     </div>

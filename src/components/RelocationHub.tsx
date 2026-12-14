@@ -293,7 +293,7 @@ export default function RelocationHub({
                   </button>
                 ))}
               </div>
-              <ul aria-live="polite" className="list-disc pl-4 space-y-1.5 text-sm text-[#424950]">
+              <ul aria-live="polite" className="list-disc pl-4 space-y-1.5 text-sm text-body">
                 {(visaType === 'family'
                   ? [
                       t('Запросите список документов для зачисления детей в школу.', 'Ask your school for its enrolment checklist.'),
@@ -379,7 +379,7 @@ export default function RelocationHub({
                       key={task.id}
                       className={`p-3.5 rounded-xl border text-left transition-colors flex items-start gap-3 ${
                         isCompleted
-                          ? 'bg-mist border-ink/[0.06] text-[#8A929A]'
+                          ? 'bg-mist border-ink/[0.06] text-subtle'
                           : 'bg-white border-ink/[0.1] text-ink hover:border-brand/35'
                       }`}
                     >
@@ -388,7 +388,7 @@ export default function RelocationHub({
                         onClick={() => handleToggleChecklist(task)}
                         disabled={isLoading}
                         aria-label={`Toggle ${task.title}`}
-                        className="shrink-0 mt-0.5 text-[#8A929A] hover:text-brand transition-colors cursor-pointer"
+                        className="shrink-0 mt-0.5 text-subtle hover:text-brand transition-colors cursor-pointer"
                       >
                         {isLoading ? (
                           <Clock className="w-4 h-4 animate-spin text-muted" />
@@ -402,7 +402,7 @@ export default function RelocationHub({
                       <div className="space-y-1 min-w-0">
                         <span
                           className={`text-sm font-medium block leading-snug ${
-                            isCompleted ? 'line-through text-[#8A929A]' : 'text-ink'
+                            isCompleted ? 'line-through text-subtle' : 'text-ink'
                           }`}
                         >
                           {task.title}
@@ -471,7 +471,7 @@ export default function RelocationHub({
               </p>
             </div>
             <span className="text-xs text-brand font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">
-              <Globe className="w-3.5 h-3.5 text-[#C89B3C]" />
+              <Globe className="w-3.5 h-3.5 text-gold" />
               <span>{t('Поиск по источникам', 'Search grounded')}</span>
             </span>
           </div>
@@ -578,14 +578,14 @@ export default function RelocationHub({
               onChange={(e) => setChatInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSendMessage(chatInput)}
               disabled={chatLoading}
-              className="flex-1 px-4 py-2.5 border border-ink/[0.14] bg-mist text-ink placeholder-[#8A929A] rounded-xl text-sm focus:outline-none focus:border-brand transition-colors"
+              className="flex-1 px-4 py-2.5 border border-ink/[0.14] bg-mist text-ink placeholder-subtle rounded-xl text-sm focus:outline-none focus:border-brand transition-colors"
             />
             <button
               type="button"
               onClick={() => handleSendMessage(chatInput)}
               disabled={chatLoading || !chatInput.trim()}
               aria-label={t('Отправить', 'Send message')}
-              className="px-4 py-2.5 bg-brand hover:bg-brand-hover disabled:bg-[#E7E2D8] text-white disabled:text-[#8A929A] rounded-xl transition-colors flex items-center justify-center shrink-0 cursor-pointer"
+              className="px-4 py-2.5 bg-brand hover:bg-brand-hover disabled:bg-[#E7E2D8] text-white disabled:text-subtle rounded-xl transition-colors flex items-center justify-center shrink-0 cursor-pointer"
             >
               <Send className="w-4 h-4" />
             </button>
