@@ -1,11 +1,23 @@
 import { partnerRates } from "./layantaraModel";
-import { GoogleAuth } from "google-auth-library";
+import { GoogleAuth, Impersonated } from "google-auth-library";
 import { createHash } from "node:crypto";
 import { FieldValue, type Firestore } from "firebase-admin/firestore";
 import { parseInventory, type Sheet } from "./layantaraModel";
 
 const spreadsheet = "1bxxwjKAhcqel1i0AHsTk4cpXO9lhHU1wj5nehQ-w9Tg";
-function sheetsAuth() {
+async function sheetsAuth() {
+  const reader = process.env.LAYANTARA_READER;
+  if (reader) {
+    const source = new GoogleAuth({
+      scopes: ["https://www.googleapis.com/auth/cloud-platform"],
+    });
+    return new Impersonated({
+      sourceClient: await source.getClient(),
+      targetPrincipal: reader,
+      targetScopes: ["https://www.googleapis.com/auth/spreadsheets.readonly"],
+      lifetime: 600,
+    });
+  }
   const credentials = process.env.LAYANTARA_SHEETS_CREDENTIALS;
   return new GoogleAuth({
     ...(credentials ? { credentials: JSON.parse(credentials) } : {}),
@@ -45,7 +57,9 @@ export async function readSource(guests = false) {
   );
   entries.forEach(([, range]) => url.searchParams.append("ranges", range));
   url.searchParams.set("valueRenderOption", "UNFORMATTED_VALUE");
-  const { data } = await sheetsAuth().request<{
+  const { data } = await (
+    await sheetsAuth()
+  ).request<{
     valueRanges: { values?: Grid }[];
   }>({ url: url.toString(), timeout: 15000, retry: false });
   if (data.valueRanges?.length !== entries.length) throw Error("incomplete");
@@ -219,7 +233,9 @@ export async function loadPartnerRates() {
     "https://sheets.googleapis.com/v4/spreadsheets/1at2VvZHe5NLYL8JEM-QH5kknqOiVGPX6A4Mlvp5Ck4Y/values/" +
     encodeURIComponent("'Daily Net Rates'!B5:I13") +
     "?valueRenderOption=UNFORMATTED_VALUE";
-  const { data } = await sheetsAuth().request<{ values: Grid }>({
+  const { data } = await (
+    await sheetsAuth()
+  ).request<{ values: Grid }>({
     url,
     timeout: 15000,
     retry: false,

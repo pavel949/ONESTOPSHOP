@@ -35,6 +35,7 @@ export function Layantara() {
   const [note, say] = useState(""),
     [busy, lock] = useState(false),
     [sent, done] = useState(false);
+  const [preferred, prefer] = useState("");
   const [beds, filter] = useState(0);
   const [problem, warn] = useState("");
   const current = React.useRef(selection);
@@ -111,6 +112,12 @@ export function Layantara() {
   const selected = selection.filter((s) =>
     result?.options.some((o) => s.code === o.code && s.total === o.total),
   );
+  const available = result?.options.filter(
+    (o) =>
+      !beds ||
+      villas.some((c) => c.bedrooms === beds && c.units.includes(o.code)),
+  );
+  const featured = available?.find((o) => o.code === preferred);
   async function request(e: React.FormEvent) {
     e.preventDefault();
     if (!contact || !selected.length || busy) return;
@@ -160,10 +167,15 @@ export function Layantara() {
       </p>
       <NightBoard
         disabled={busy}
-        onSelect={(d) => {
+        onSelect={(d, code) => {
+          prefer(code);
+          filter(0);
           reset();
           start(d);
-          end("");
+          if (until <= d) end("");
+          document
+            .getElementById("villa-dates")
+            ?.scrollIntoView({ block: "center" });
         }}
       />
       <details className="bg-mist rounded-xl p-4 space-y-2">
@@ -192,7 +204,7 @@ export function Layantara() {
           )}
         </p>
       </details>
-      <div className="grid grid-cols-2 gap-2">
+      <div id="villa-dates" className="grid grid-cols-2 gap-2">
         <label>
           {t("Заезд", "Check-in")}
           <input
@@ -203,6 +215,8 @@ export function Layantara() {
             value={from}
             onChange={(e) => {
               reset();
+              prefer("");
+              if (until <= e.target.value) end("");
               start(e.target.value);
             }}
           />
@@ -212,7 +226,13 @@ export function Layantara() {
           <input
             className={field}
             type="date"
-            min={from || min}
+            min={
+              from && from >= min
+                ? new Date(Date.parse(from) + 86400000)
+                    .toISOString()
+                    .slice(0, 10)
+                : min
+            }
             disabled={busy}
             value={until}
             onChange={(e) => {
@@ -233,6 +253,16 @@ export function Layantara() {
       )}
       {dates && !result && !note && (
         <p>{t("Проверяем наличие…", "Checking availability…")}</p>
+      )}
+      {preferred && !until && (
+        <p role="status">
+          {preferred} · {t("Укажите дату выезда", "Choose your checkout date")}
+        </p>
+      )}
+      {dates && !result && !note && !sent && (
+        <p role="status">
+          {t("Проверяем свободные виллы…", "Checking availability…")}
+        </p>
       )}
       {problem && <p role="alert">{problem}</p>}
       {note && (
@@ -255,6 +285,54 @@ export function Layantara() {
           </button>
         ))}
       </div>
+      {available && !sent && !note && (
+        <div className="rounded-xl bg-mist p-3 space-y-2">
+          <p role="status">
+            {t("Свободно на весь срок", "Available for the entire stay")} ·{" "}
+            {available.length}
+          </p>
+          {!available.length && (
+            <button type="button" className={button} onClick={() => filter(0)}>
+              {t("Все категории", "All categories")}
+            </button>
+          )}
+          {preferred && !featured && !beds && (
+            <p>
+              {preferred} ·{" "}
+              {t(
+                "Недоступна на весь срок. Ниже есть другие варианты.",
+                "Unavailable for the full stay. See alternatives below.",
+              )}
+            </p>
+          )}
+          {featured && !selected.some((o) => o.code === preferred) && (
+            <button
+              type="button"
+              className={button}
+              disabled={busy}
+              onClick={() => choose([...selected, featured])}
+            >
+              {t("Добавить виллу", "Add villa")} {preferred} ·{" "}
+              {featured.total === null
+                ? t("По запросу", "On request")
+                : money(featured.total)}
+            </button>
+          )}
+          {!!selected.length && (
+            <button
+              type="button"
+              className={button}
+              onClick={() =>
+                document
+                  .getElementById("villa-request")
+                  ?.scrollIntoView({ block: "center" })
+              }
+            >
+              {t("К заявке", "Review request")} · {selected.length}
+            </button>
+          )}
+        </div>
+      )}
       <p className="text-xs text-muted">
         {t(
           "На фото — примеры вилл каждой категории. Обстановка выбранной виллы может отличаться.",
@@ -268,6 +346,7 @@ export function Layantara() {
             const rows = result?.options.filter((o) =>
               c.units.includes(o.code),
             );
+            if (available?.length && !rows?.length) return null;
             return (
               <div className="pt-3 border-t border-line" key={c.id}>
                 <VillaPhotos index={index} />
@@ -309,7 +388,7 @@ export function Layantara() {
       </div>
       {selected.length > 0 && !sent && (
         <>
-          <div className="grid grid-cols-2 gap-2">
+          <div id="villa-request" className="grid grid-cols-2 gap-2">
             <label>
               {t("Взрослые", "Adults")}
               <input
@@ -544,7 +623,7 @@ function NightBoard({
   onSelect,
   disabled,
 }: {
-  onSelect: (date: string) => void;
+  onSelect: (date: string, code: string) => void;
   disabled: boolean;
 }) {
   const { t, locale } = useLanguage();
@@ -654,7 +733,7 @@ function NightBoard({
                               disabled={disabled || price === -1}
                               title={r.code + " · " + d}
                               className="w-full min-h-11 px-3 rounded-lg text-brand bg-teal-50 disabled:bg-stone-100 disabled:text-muted"
-                              onClick={() => onSelect(d)}
+                              onClick={() => onSelect(d, r.code)}
                             >
                               {price === -1
                                 ? "—"
