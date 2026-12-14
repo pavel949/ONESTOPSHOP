@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { getDocFromServer, getDocs, doc, collection, setDoc, serverTimestamp } from 'firebase/firestore';
+import { getDocFromServer, getDocs, doc, collection, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 
 // Real client functions, different SDK contexts, local rules. No Firebase project config.
 const tag = randomUUID().slice(0, 8);
@@ -126,13 +126,25 @@ test('52 purge twice, preserve manually created listing', async () => {
   const child = paths.find((p) => p[2] === 'unitTypes');
   assert.ok(await read(...child));
   await denied(user.purgeDemoCatalog());
+  assert.ok(await read(...sample), 'unauthorized purge leaves demo intact');
+  // Simulate an interrupted cleanup: one child has already been removed.
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await deleteDoc(doc(ctx.firestore(), ...child));
+  });
   assert.equal(await admin.purgeDemoCatalog(), paths.length);
   assert.equal(await read(...sample), undefined);
   await env.withSecurityRulesDisabled(async (ctx) => {
     assert.equal((await getDocFromServer(doc(ctx.firestore(), ...child))).exists(), false);
   });
   assert.equal(await admin.purgeDemoCatalog(), paths.length);
+  await denied(user.purgeDemoCatalog()); // Empty catalog must still require admin.
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    for (const path of paths) {
+      assert.equal((await getDocFromServer(doc(ctx.firestore(), ...path))).exists(), false, path.join('/'));
+    }
+  });
   assert.ok(await read('stays', id));
+  assert.ok(await read('bookings', tag), 'real booking is preserved');
 });
 
 test('71,72,76 investment enquiry updates CRM, reservation updates both documents', async () => {
