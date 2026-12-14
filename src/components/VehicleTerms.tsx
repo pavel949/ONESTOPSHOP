@@ -44,11 +44,23 @@ export function VehicleDetails({id,legacy,region,data,admin,capacity}:{legacy:st
  <p>{[gear(data?.gear),seats?t('Мест','Seats')+' · '+seats:''].filter(Boolean).join(' · ')}</p>
  <details><summary className="py-2 text-brand cursor-pointer font-semibold">{t('Условия аренды','Rental terms')}</summary>
  {fields.map(([key,ru,en])=><p key={key}><b>{t(ru,en)}</b> · {data?.[key]||t('Уточнить у поставщика','Ask supplier')}</p>)}
+ {data?.lateHourThb!==undefined&&validTerms(data)&&<p>
+   {t('За каждый начатый час опоздания','Per started hour of late return')} · {data.lateHourThb} THB
+   {data.lateGraceMinutes?' · '+t('Льготный период, мин.','Grace period, min')+' '+data.lateGraceMinutes:''}
+ </p>}
  {admin&&!edit&&<button type="button" className={input} onClick={()=>{remember(JSON.stringify(data||{}));set(data||{});fail(false)}}>{t('Изменить условия','Edit terms')}</button>}
  {admin&&edit&&<fieldset disabled={pending} className="space-y-2">
  <label>{t('Коробка','Transmission')}<select className={input} value={edit.gear||''} onChange={e=>set({...edit,gear:e.target.value as VehicleTerms['gear']})}><option value="">—</option>{['auto','manual'].map(g=><option key={g} value={g}>{gear(g)}</option>)}</select></label>
  {!capacity&&<label>{t('Мест','Seats')}<input className={input} type="number" min={1} max={99} value={edit.seats??''} onChange={e=>{const next={...edit};if(e.target.value)next.seats=Number(e.target.value);else delete next.seats;set(next)}}/></label>}
  {fields.map(([key,ru,en])=><label key={key}>{t(ru,en)}<input className={input} maxLength={220} value={edit[key]||''} onChange={e=>set({...edit,[key]:e.target.value.trimStart()})}/></label>)}
+ <label className="block">{t('Тариф поставщика за начатый час опоздания (THB), пусто — по запросу','Supplier fee per started late hour (THB), blank for on request')}
+   <input type="number" className={input} min={0} max={1000000} step={1} value={edit.lateHourThb??''}
+     onChange={e=>{const next={...edit};if(e.target.value)next.lateHourThb=Number(e.target.value);else {delete next.lateHourThb;delete next.lateGraceMinutes}set(next)}}/>
+ </label>
+ {edit.lateHourThb!==undefined&&<label className="block">{t('Льготный период, минут (по умолчанию 0)','Grace period in minutes (default 0)')}
+   <input type="number" className={input} min={0} max={1439} step={1} value={edit.lateGraceMinutes??''}
+     onChange={e=>{const next={...edit};if(e.target.value)next.lateGraceMinutes=Number(e.target.value);else delete next.lateGraceMinutes;set(next)}}/>
+ </label>}
  {error&&<p role="alert">{t('Проверьте поля и обновите данные перед повторным сохранением.','Check fields and reload before saving again.')}</p>}
  <button type="button" className={input} onClick={save}>{t('Опубликовать','Publish')}</button>
  <button type="button" className={input} onClick={()=>set(null)}>{t('Отмена','Cancel')}</button>

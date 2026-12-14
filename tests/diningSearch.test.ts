@@ -13,3 +13,12 @@ test('restaurant slots filter exact party size and local hour',()=>{
  assert.ok(!tableFits(5,1,19,'18'))
  assert.ok(!tableFits(5,0,19,''))
 })
+import {waitlistHours} from '../src/domain/diningSearch'
+test('waitlist requests cover occupied feasible shifts only and disappear on refresh',()=>{
+ const shifts=[{hour:18,capacity:5},{hour:18,capacity:6},{hour:19,capacity:3}]
+ assert.deepEqual(waitlistHours(shifts,[],4,''),[18])
+ assert.deepEqual(waitlistHours(shifts,[{hour:18,remaining:4}],4,''),[])
+ assert.deepEqual(waitlistHours(shifts,[],2,'19'),[19])
+ assert.deepEqual(waitlistHours([],[],2,''),[])
+ assert.deepEqual(waitlistHours(shifts,[],0,''),[])
+})

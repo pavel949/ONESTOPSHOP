@@ -1,3 +1,4 @@
+import {loadDraft,saveDraft,clearDraft,type VillaOption} from '../domain/resortDraft'
 import {ResortCapacityEditor} from './ResortCapacityEditor'
 import {allocationFor} from '../domain/resortCapacity'
 import {StayFields,BookingAction} from './StayFields'
@@ -14,7 +15,7 @@ const field =
   "min-w-0 w-full min-h-11 bg-white rounded-xl border border-line px-3";
 const button =
   "bg-brand text-white rounded-xl font-semibold min-h-11 px-4 disabled:opacity-50";
-type Option = { fit?:'fits'|'review'|'exceeds'; code: string; total: number | null };
+type Option = VillaOption;
 type Search = { alternative?:{from:string;until:string;code:string;total:number}|null; minimum: number; options: Option[] };
 async function call(action: string, body: unknown = {}) {
   const headers =
@@ -66,6 +67,8 @@ export function Layantara() {
   const min = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Asia/Bangkok",
   }).format(new Date());
+  const [resume,setResume]=useState(()=>loadDraft(min))
+  const [recheck,setRecheck]=useState(0)
   const money = (v: number) =>
     new Intl.NumberFormat(locale, {
       style: "currency",
@@ -82,7 +85,7 @@ export function Layantara() {
   const full = nights.some((md) => md >= "12-17" || md <= "01-10");
   const flexible = nights.every((md) => md >= "05-01" && md < "10-01");
   const reset = () => {
-    setSplit({});setShare("");
+    setResume(null);clearDraft();setSplit({});setShare("");
     warn("");
     show(undefined);
     choose([]);
@@ -140,7 +143,7 @@ export function Layantara() {
       live = false;
       clearTimeout(timer);
     };
-  }, [from, until, sent, busy, locale, adults, children, beds]);
+  }, [from, until, sent, busy, locale, adults, children, beds,recheck,contact?.authenticated]);
   const selected = selection.filter((s) =>
     result?.options.some((o) => s.code === o.code && s.total === o.total && s.fit===o.fit),
   );
@@ -191,6 +194,8 @@ export function Layantara() {
     lock(true);
     try {
       if (!contact.authenticated) {
+        saveDraft({from,until,adults:Number(adults),children:Number(children),beds,selected,allocation,created:Date.now()})
+        show(undefined)
         await contact.signIn();
         return;
       }
@@ -203,7 +208,7 @@ export function Layantara() {
         children: Number(children),
       });
       if (!receipt?.id) throw Error("missing confirmation");
-      done(true);
+      clearDraft();setResume(null);done(true);
       say(
         t(
           "Запрос отправлен. Дождитесь подтверждения курорта до оплаты.",
@@ -242,6 +247,21 @@ export function Layantara() {
       className="scroll-mt-36 grid grid-cols-2 md:grid-cols-[1fr_1fr_.7fr_.7fr_auto] gap-3 p-4 border border-line rounded-2xl bg-white shadow-sm items-end text-sm font-medium"
     >
       <div className="col-span-full flex flex-wrap gap-2">
+        {resume&&contact?.authenticated&&!sent&&!busy&&<div className="w-full bg-mist rounded-xl p-3">
+          <p>{t('Черновик до входа','Before sign-in')} · {resume.from} – {resume.until} · {resume.selected.map(v=>v.code).join(', ')}</p>
+          <button type="button" className={button} onClick={()=>{
+            const draft=loadDraft(min)
+            setResume(null)
+            if(!draft||draft.created!==resume.created)return
+            reset()
+            start(draft.from);end(draft.until);filter(draft.beds);prefer('')
+            setAdults(String(draft.adults));setChildren(String(draft.children))
+            setSplit(Object.fromEntries((draft.allocation??[]).map(v=>[v.code,{adults:String(v.adults),children:String(v.children)}])))
+            choose(draft.selected)
+            setRecheck(n=>n+1)
+          }}>{t('Восстановить и проверить заново','Restore and recheck')}</button>
+          <button type="button" className="min-h-11 px-3 text-brand" onClick={()=>{setResume(null);clearDraft()}}>{t('Удалить черновик','Discard draft')}</button>
+        </div>}
         {[0, 2, 3].map((n) => (
           <button
             key={n}

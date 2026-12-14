@@ -70,3 +70,22 @@ test('only reviewed changes reach an unsaved developer draft, with original inve
  assert.throws(()=>applyInventoryReview(sheet,initial,[2],['buy_new','buy_assignment']))
  assert.throws(()=>applyInventoryReview(sheet,edit.after,[2],['buy_new']))
 })
+import {completePreview} from '../src/domain/developerSources'
+test('staging ignores document order and quarantines conflicting classifications, preserving source references',async()=>{
+ const website='https://example.com'
+ const a='<a href="/a">Construction progress</a>',b='<a href="/b">Floor plans</a>'
+ const first=await previewSources({website},async()=>a+b)
+ const reordered=await previewSources({website},async()=>b+a)
+ assert.equal(first.digest,reordered.digest)
+ assert.equal(first.reports?.[0].url,website)
+ assert.equal(completePreview(first),true)
+ const conflict=await previewSources({website},async()=>a+b+'<a href="/a">Price list</a>')
+ assert.deepEqual(conflict.conflicts,[website+'/a'])
+ assert.deepEqual(conflict.materials.map(m=>m.url),[website+'/b'])
+ assert.equal(completePreview(conflict),false)
+})
+test('over-limit sources cannot report a complete check',async()=>{
+ const draft=await previewSources({website:'https://example.com'},async()=>Array.from({length:81},(_,i)=>'<a href="/'+i+'">Floor plans</a>').join(''))
+ assert.equal(completePreview(draft),false)
+ assert.equal(draft.truncated,true)
+})

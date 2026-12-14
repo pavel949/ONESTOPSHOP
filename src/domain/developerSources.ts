@@ -5,7 +5,8 @@ export const fields=['website','salesKit','pricing','construction'] as const
 export type DeveloperSources=Partial<Record<typeof fields[number],string>>&{
   watch?:boolean;facts?:ProjectFact[];checkedAt?:string;materials?:Material[];digest?:string
 }
-export type DeveloperPreview={materials:Material[];description:string;checkedAt:string;digest:string;incomplete:string[]}
+export type SourceReport={url:string;digest:string;items:number}
+export type DeveloperPreview={reports?:SourceReport[];conflicts?:string[];truncated?:boolean;materials:Material[];description:string;checkedAt:string;digest:string;incomplete:string[]}
 
 export function publicLink(value:unknown){
  if(typeof value!=='string'||value.length>1500)return ''
@@ -64,4 +65,8 @@ export function materialChange(row:Material,current:Material[],latest:Material[]
  if(!next)return 'missing'
  if(!previous)return 'added'
  return previous.title!==next.title||previous.version!==next.version||previous.kind!==next.kind?'changed':'same'
+}
+
+export function completePreview(draft:DeveloperPreview){
+ return !draft.incomplete.length&&!draft.conflicts?.length&&!draft.truncated
 }

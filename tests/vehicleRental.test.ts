@@ -28,3 +28,16 @@ test('vehicle times distinguish exact rental days, late returns and incomplete p
   });
   assert.equal(vehicleTiming(vehiclePeriod(today,today,1,'months'),'09:00','09:00')?.returnLocal,'2028-02-29T09:00');
 })
+
+import {validTerms,lateReturnEstimate} from '../src/domain/vehicleTerms'
+test('late fee requires published supplier terms, respects grace and rounds only billable time up',()=>{
+  const policy={lateHourThb:200,lateGraceMinutes:15}
+  assert.equal(lateReturnEstimate({},'09:00','09:30'),null)
+  assert.equal(lateReturnEstimate(policy,'09:00','09:15')?.feeThb,0)
+  assert.equal(lateReturnEstimate(policy,'09:00','09:16')?.feeThb,200)
+  assert.equal(lateReturnEstimate(policy,'09:00','10:15')?.feeThb,200)
+  assert.equal(lateReturnEstimate(policy,'09:00','10:16')?.feeThb,400)
+  assert.equal(lateReturnEstimate(policy,'09:00','08:59'),null)
+  assert.equal(lateReturnEstimate(policy,'09:00','24:00'),null)
+  for (const item of [{lateGraceMinutes:15},{lateHourThb:-1},{lateHourThb:NaN},{...policy,lateGraceMinutes:1440}])assert.equal(validTerms(item),false)
+})

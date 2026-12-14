@@ -154,6 +154,16 @@ export async function registerIncoming(db: Firestore, id: string, uid: string) {
     await intake(db, tx, id, r, uid);
   });
 }
+// Recovery may happen long after the original transaction. Revalidate against
+// the actual enquiry, not the editable notification or a contact identifier.
+export function canRecoverAssignment(deal:DocumentData|undefined,source:DocumentData|undefined,owner:string){
+  return !!owner && !!source?.userId && !!source.destinationId &&
+    source.userId!==owner && source.status==="new" &&
+    !!deal && deal.userId===source.userId && deal.destinationId===source.destinationId &&
+    !deal.assigned && deal.rev===1 && deal.event==="intake" &&
+    deal.editor==="onestopshop" && /^[a-h]$/.test(deal.stage);
+}
+
 export async function drainInbox(db: Firestore, id?: string, retryBy?: string) {
   const tasks = id
     ? await db.collection("resortOutbox").where("id", "==", id).get()
@@ -196,10 +206,11 @@ export async function drainInbox(db: Firestore, id?: string, retryBy?: string) {
       r.bell=await db.runTransaction(async tx=>{
         const ref=db.doc("crmOpportunities/"+r.id);
         const bell=db.doc("users/"+owner+"/notifications/"+task.id);
-        const [deal,staff,prior,current]=await tx.getAll(ref,db.doc("admins/"+owner),bell,task.ref);
+        const [deal,staff,prior,current,source]=await tx.getAll(
+          ref,db.doc("admins/"+owner),bell,task.ref,db.doc("enquiries/"+r.id)
+        );
         if(staff.get("active")===false || current.get("lease")!==lease || deal.get("userId")===owner)return false;
-        if(deal.exists && !deal.get("assigned") && deal.get("rev")===1 &&
-           deal.get("event")==="intake" && !["lost","won"].includes(deal.get("stage"))){
+        if(canRecoverAssignment(deal.data(),source.data(),owner)){
           const update={...deal.data(),assigned:owner,rev:2,event:"owner_recovered",updated:now()};
           tx.update(ref,update);
           tx.create(ref.collection("history").doc("owner_recovered"),update);

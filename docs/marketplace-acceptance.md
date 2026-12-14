@@ -1,6 +1,6 @@
 # Marketplace acceptance register · 14 December 2026
 
-[Implementation specification](OneStopShop-AI-Studio-Implementation.md) · Continuation from main `9cc6534d8cd862513c71ee4b30d43286c68a37a5`. This register travels with the candidate. No production data, credentials, traffic or active rules were changed.
+[Implementation specification](OneStopShop-AI-Studio-Implementation.md) · Continuation from main `c9eb94ec643c023668ebdcf7d1fc1d44aa992d2f`. This register travels with the candidate. No production data, credentials, traffic or active rules were changed.
 
 **Decision: hold public release.** Four unauthenticated probes to the numeric Cloud Run service returned 403 from the audit network. No live revision, calendar freshness, external message receipt or payment readiness is certified. Local pass denotes the named test scope only. Partial includes work still possible without credentials. Blocked identifies missing operational access, authoritative data or an external decision.
 
@@ -32,8 +32,8 @@
 | P1-03 | Partial | Existing shared stay controls, date transfer and inventory flows tested. | Verify all policies, amendments, overrides above 30, FX and complete sign-in recovery across accommodation types. |
 | P1-04 | Partial | Unpriced and removed routes guarded, single private trip enforcement, dedicated yacht route and preserved search case. | Optional services now support quote requests. Complete marina pricing, contracts, calendar reconciliation and supplier confirmation. |
 | P1-05 | Partial | Family pricing accessible across experience paths. Group pricing and missing child rate tests. | Dated departure selection and stale checks implemented for enquiries. Complete operator-issued ticket classes, seat allocation and replay-safe redemption. |
-| P1-06 | Partial | Seating preferences included in restaurant enquiry. Exact party/time filters tested. Managers can close dated shifts with server checks for active reservations. | Complete table planning, waitlist and live provider confirmation. |
-| P1-07 | Partial | Paired local pickup and return dates and times. Late return routed to supplier quote. | Timestamp-based tariff rules, inspections, driver documents and deposits. |
+| P1-06 | Partial | Seating preferences included in restaurant enquiry. Exact party/time filters tested. Managers can close dated shifts with server checks for active reservations. | Full shifts now offer a revalidated waitlist enquiry. Table planning, automated promotion and provider confirmation remain. |
+| P1-07 | Partial | Paired local pickup and return dates and times. Late return routed to supplier quote. | Optional grace and hourly THB late-return estimate implemented. Full tariff settlement, inspections, driver documents and deposits. |
 | P1-08 | Partial | Flower occasion, substitution consent and photo preference. | Local supplier cutoff enforced when configured. Verify actual stock, private photo delivery and proof of receipt. |
 | P1-09 | Partial | Rate-limited POST /api/transfers/estimate returns public THB ranges only. Form falls back to enquiry on lookup failure. Bag count and independent quote for reverse leg with request fallback. 13 zones, overnight, seats, invalid inputs and missing tariff covered. | Add authoritative operator tariff registry, final server price on acceptance, baggage capacity and dispatch, driver confirmation and verified overnight terms. Historic net values remain in internal documentation and repository history. |
 | P1-10 | Partial | Service preferences captured in order/enquiry paths. | Versioned quote comparison, acceptance, expiry, provider matching and protected documents. |
@@ -54,7 +54,18 @@
 - Capacity history and outbox fields are additive. No destructive migration. Keep the Sheets connector read-only. Retain the previous app and rules revisions together. A downgrade may stop enforcing the new capacity policy. Suspend affected confirmations during rollback and reconcile pending requests before resuming.
 - Client now requires the transfer estimate API. Publish API and client together. During outage a transfer request is an enquiry only. Keep demo payments disabled. The public sales site is not approved for checkout by this register.
 
-## Current acceptance evidence
+## Access and regression pass
+
+Built source `55315c1ad7127c9a4e813d9559bb0d4b344b7a3b385cc3092716229c5c890581`. Keep public release on hold.
+
+- P0-01/02. Both Cloud Run hostnames returned 403 at /, /healthz/ and /api/release. The workspace could read GitHub CI logs but received 403 listing Actions variables. No authorized Firebase CLI account or gcloud CLI was available. In authenticated Cloud Shell run `bash scripts/cloud-access-check.sh` from this checkout. Read-only diagnostic syntax and mock output tested. No live policy or traffic changes.
+- P0-04/12. Google Sheets connector verified 39 active codes after AA to A13 normalization, 60 consecutive dates starting 2026-12-14, expected booking headers, eight matching categories and 56 positive rate cells. This checks source structure only. Compare occupied nights and turnover against the deployed API and verify scheduler executions and server identity.
+- P0-06 and P1-16. Recovery revalidates source enquiry, identity, destination, stage and assignee. P1-03 adds tab-local 15-minute Layantara sign-in recovery with explicit review. Live OAuth and operator receipt remain unverified.
+- P1-06/07. Waitlist requests and vehicle late-return estimates require supplier confirmation. P1-11/12 separates sale modes and adds conflict quarantine and immutable staging snapshots. Test live persistence and publication rollback.
+- P1-18. [Private reminder job](resolution-reminder-job.md) built and unit tested. Deploy and verify scheduled execution before claiming idle delivery.
+- Prior GitHub run 49293057209 failed search and catalogue tests. Updated selector dependencies, history and All-mode expectations. TypeScript and production build passed. Local passes by suite, with possible overlap, were search 157, domain 339, server 72, catalog53 16, units53 5, ops53 7, slots and resort 5, focused 27, release and SEO 14, Chromium 17. Cached Firebase CLI used for individual emulator suites after npm cache write failed. Full hosted CI and production acceptance remain separate.
+
+## Previous candidate evidence
 
 Candidate fingerprint `4e32650a5dc76c39d62080cb09b9b919cd46efd28d28ebba1c2942d76128fabf`. No live authorization, payment, supplier update or public rollout performed.
 

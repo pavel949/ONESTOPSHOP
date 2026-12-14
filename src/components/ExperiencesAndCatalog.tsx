@@ -1164,6 +1164,10 @@ export default function ExperiencesAndCatalog({
                    <InstantPriceConverter usdAmount={off.priceAmount*guests} suffix="" compact/>
                   </div>}
                   <CustomerSlots
+                  requestWaitlist={onCreateEnquiry?(date,party,message)=>onCreateEnquiry({
+                    enquiryType:'experience_enquiry',subjectTitle:'Waitlist · '+off.title,serviceId:off.id,
+                    targetOwnerId:off.ownerId,partnerId:off.partnerId,checkInDate:date,guests:party,message
+                  }):undefined}
                   ownerId={off.ownerId} listingId={off.id} source="catalogOfferings" kind="restaurant" title={pickText(lang,off.title,off.titleRu)}
                   destinationId={destinationId} guests={guests} initialDate={dateFilter}
                   buyer={isAuthenticated?profile:null} onSignIn={onRequireAuth}/>

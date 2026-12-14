@@ -1,4 +1,5 @@
-import {tableFits} from '../domain/diningSearch';
+import {tableRequest} from '../domain/localMarkets';
+import {tableFits,waitlistHours} from '../domain/diningSearch';
 import {SlotInvoice} from "./SlotInvoice87";
 import {VisitBill,type BillRow} from './SlotCommerce86';
 import {BouquetChange,SlotIssue,incidentState,type IncidentRow} from './SlotIncidents';
@@ -14,6 +15,7 @@ import { slotCall } from '../services/slotsClient';
 import type { UnifiedUserProfile } from '../types';
 
 type Props = {
+  requestWaitlist?:(date:string,guests:number,message:string)=>Promise<void>;
   listingId: string;
   ownerId: string;
   source: 'catalogOfferings' | 'serviceProviders';
@@ -26,6 +28,7 @@ type Props = {
   kind: 'restaurant' | 'flowers' | 'service';
 };
 type Availability = {
+  tableWindows?:{hour:number;capacity:number}[];
   cutoff?:string;pastCutoff?:boolean;
   version: number;
   zone: string;
@@ -84,6 +87,7 @@ export default function CustomerSlots(props: Props) {
 }
 
 function Picker({
+  requestWaitlist,
   listingId,
   source,
   title,
@@ -117,6 +121,8 @@ function Picker({
     String(dining ? Math.max(1, guests || 1) : 1),
   );
   const [hour,selectHour]=useState('')
+  const [sent,recordSent]=useState<string[]>([])
+  const waiting=dining&&data&&requestWaitlist?waitlistHours(data.tableWindows??[],data.slots,Number(quantity),hour):[]
   const fits=(slot:Availability['slots'][number])=>dining?tableFits(slot.remaining,Number(quantity),slot.hour,hour):slot.remaining>0
   const [point,setPoint] = useState<DeliveryPoint>();
   const [address, setAddress] = useState('');
@@ -178,6 +184,30 @@ function Picker({
       ignore = true;
     };
   }, [listingId, source, date, reload]);
+  const askWaitlist=async(h:number)=>{
+    const key=[date,h,quantity].join('_')
+    if(lock.current||!dining||!requestWaitlist||!waiting.includes(h)||sent.includes(key))return
+    lock.current=true
+    setBusy(true)
+    setMessage('')
+    try{
+      const fresh=await slotCall<Availability>('read',{listingId,source,date})
+      const party=Number(quantity)
+      const current=waitlistHours(fresh.tableWindows??[],fresh.slots,party,hour)
+      const table=tableRequest(destinationId,date,clock(h),party,100)
+      if(!table||!current.includes(h)){
+        setData(fresh)
+        setChoice(undefined)
+        setMessage(t('Расписание изменилось. Проверьте столики заново.','The schedule changed. Check available tables again.'))
+        return
+      }
+      await requestWaitlist(date,party,'Waitlist only · '+table.message+' · Contact me if a table becomes available. No reservation.')
+      recordSent(prev=>[...prev,key])
+      setMessage(t('Запрос в лист ожидания отправлен. Брони нет. Следите за сообщениями.','Waitlist request sent. No table has been reserved. Check Messages for replies.'))
+    }catch{
+      setMessage(t('Не удалось подтвердить отправку. Проверьте сообщения перед повтором.','Submission unconfirmed. Check Messages before retrying.'))
+    }finally{lock.current=false;setBusy(false)}
+  }
   const submit = async (id?: string, acknowledge = false) => {
     if (lock.current || !data || (!id && (!valid || !chosen))) return;
     lock.current = true;
@@ -403,9 +433,20 @@ function Picker({
                 onChange={e=>{if(chosen&&!tableFits(chosen.remaining,Number(e.target.value),chosen.hour,hour))setChoice(undefined);setQuantity(e.target.value)}}/></label>
               <label>{t('Местное время','Local time')}<select className={field} value={hour} onChange={e=>{setChoice(undefined);selectHour(e.target.value)}}>
                 <option value="">{t('Любое','Any')}</option>
-                {[...new Set<number>(data.slots.map(s=>s.hour))].sort((a,b)=>a-b).map(h=><option value={h} key={h}>{clock(h)}</option>)}
+                {[...new Set<number>(data.tableWindows?.map(s=>s.hour)??data.slots.map(s=>s.hour))].sort((a,b)=>a-b).map(h=><option value={h} key={h}>{clock(h)}</option>)}
               </select></label>
             </div>}
+            {waiting.length>0&&<details className="rounded-xl bg-mist p-3">
+              <summary className="min-h-11 cursor-pointer font-semibold">{t('Лист ожидания на занятое время','Waitlist for unavailable times')}</summary>
+              <p>{t('Ресторан получит запрос. Это не бронь и не гарантия места.','The restaurant will receive your request. No table is held or guaranteed.')} · {data.zone}</p>
+              {waiting.map(h=>{
+                const done=sent.includes([date,h,quantity].join('_'))
+                return <button key={h} type="button" className="min-h-11 px-3 mt-2 rounded-xl bg-brand text-white disabled:opacity-50"
+                  disabled={done} onClick={()=>void askWaitlist(h)}>
+                  {clock(h)} · {done?t('Запрос отправлен','Request sent'):t('Отправить запрос','Request waitlist')}
+                </button>
+              })}
+            </details>}
             {data.cutoff&&<p role="status">{data.pastCutoff?t('Заказы на сегодня закрыты. Выберите другую дату.','Same-day orders are closed. Choose another day.'):t('Заказы на сегодня до','Same-day orders close at')} · {data.cutoff} {data.zone}</p>}
             {!data.resources.length ? (
               <p>

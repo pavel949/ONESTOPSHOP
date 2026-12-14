@@ -605,6 +605,7 @@ export async function slotCommand(
       const visibleResources=table && !admin && uid!==ownerId
         ? resources.map(({closedShifts,...row})=>row) : resources;
       return { resources:visibleResources, slots, zone, version: revision,
+        ...(table?{tableWindows:entries.map(({r,h})=>({hour:h,capacity:r.capacity}))}:{}),
         ...(flower&&inventory?.cutoff?{cutoff:inventory.cutoff,pastCutoff}:{}),
         ...(manageStock?{stock:{...(inventory?.cutoff?{cutoff:inventory.cutoff}:{}),available:inventory?.available??null,version:inventory?.version??0,...(parts.length?{parts}:{})}}:{}) };
     }

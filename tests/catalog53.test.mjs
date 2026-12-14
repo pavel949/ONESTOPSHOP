@@ -100,6 +100,11 @@ after(async () => {
   await env?.cleanup();
 });
 import * as storefront from '../src/domain/storefrontSearch';
+import {saleSlice,eligibleSales} from '../src/domain/projectShowcase'
+import {vehicleInventory} from '../src/domain/vehicleInventory'
+import {vehicleKey,vehicleMatches} from '../src/domain/vehicleTerms'
+import {anyBoat,yachtMatches} from '../src/domain/yachtOptions'
+import {departureTimes} from '../src/domain/tourPrograms'
 import * as treeNodes from '../src/domain/marketTree';
 import { cuisines } from '../src/domain/localMarkets';
 import {projectForMarket} from '../src/domain/projectInventory.ts';
@@ -115,6 +120,9 @@ function extract(file, names) {
   const tree = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true);
   const expr = new Map();
   function walk(n) {
+    if (ts.isVariableDeclaration(n) && ts.isObjectBindingPattern(n.name) &&
+        n.initializer?.getText(tree).startsWith('vehicleInventory('))
+      expr.set('inventorySetup','const '+n.getText(tree)+';');
     if (ts.isVariableDeclaration(n) && names.includes(n.name.getText(tree)))
       expr.set(n.name.getText(tree), 'const ' + n.getText(tree) + ';');
     if (ts.isFunctionDeclaration(n) && n.name && names.includes(n.name.text))
@@ -126,6 +134,8 @@ function extract(file, names) {
   const code = ts.transpile(names.map((n) => expr.get(n)).join('\n'), { target: ts.ScriptTarget.ES2022 });
   return (values) => {
     const context = {
+      saleSlice,eligibleSales,settings:new Map(),vehicleInventory,vehicleKey,vehicleMatches,termRegistry:{},gear:'all',
+      boatFilter:anyBoat,boatTerms:{},yachtMatches,programs:{},freeCancel:false,guideLang:'',departureTimes,
       projectForMarket, guideLinks: {}, ...selectors, ...storefront, ...treeNodes, cuisines,
       // No extra quick filters or local label overrides in this fixture.
       areas:[],classes:[],browse: {matches:()=>true,count:0}, shelf:{text:()=>''},
@@ -137,26 +147,26 @@ function extract(file, names) {
     };
     return Function(
       ...Object.keys(context),
-      code + '\nreturn {' + names.join(',') + '}',
+      code + '\nreturn {' + names.filter(k=>k!=='inventorySetup').join(',') + '}',
     )(...Object.values(context));
   };
 }
 const app = extract('App', ['market', 'marketplaceStats', 'searchSources']);
 const rentals = extract('RealEstateHub', ['listingPhotos', 'unifiedItems', 'stayMatches', 'filteredItems']);
-const buy = extract('InvestmentRealEstate', ['saleComplexes', 'filteredProperties']);
+const buy = extract('InvestmentRealEstate', ['saleComplexes','eligibleProjects','saleRows','filteredProperties']);
 const trips = extract('ExperiencesAndCatalog', [
   'parseDurationHours',
   'hasIncludedTransfer',
   'experienceVerticals','verticalById','SUBCATEGORY_RU_TITLES','getSubcategoryLabel','guests','tourPath','fleetPath',
   'scopedOfferings',
   'nicheOfferings',
-  'fleetNiche','localYachts',
+  'fleetNiche','localYachts','toursOnly','boatOnly',
   'filteredOfferings',
   'scopedCharters',
   'showChartersSection',
 ]);
 const service = extract('ServicesMarketplace', [
-  'localCars','verticalById','offeringPath',
+  'verticalById','offeringPath','carKey','offerKey','providerKey','rawCars','rawOffers','rawProviders','inventorySetup','localCars',
   'scopedOfferings','scopedProviders',
   'matchesOfferingFilter','matchesProviderFilter','nicheProviders','nicheOffers','nicheCars',
   'q',

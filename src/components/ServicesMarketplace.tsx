@@ -1,6 +1,6 @@
 import {vehicleInventory} from '../domain/vehicleInventory'
 import {VehicleDetails,useVehicleTerms,MigrateVehicleTerms} from './VehicleTerms'
-import {vehicleKey,vehicleMatches} from '../domain/vehicleTerms'
+import {vehicleKey,vehicleMatches,lateReturnEstimate} from '../domain/vehicleTerms'
 import {AirportTransfer} from './AirportTransfer'
 import {LocalTranslation} from './LocalTranslation';
 import {publishedPrice} from '../domain/catalogPresentation';
@@ -473,6 +473,10 @@ export default function ServicesMarketplace({
   const scopedOfferings=rawOffers.filter(visible)
   const scopedProviders=rawProviders.filter(visible)
   const localCars=rawCars.filter(visible)
+  const lateFee=timing?.status==='quote'?lateReturnEstimate(
+    bookingForCar?terms[carKey(bookingForCar.id)]:vehicle?terms[offerKey(vehicle)]:undefined,
+    preferences.time,preferences.returnTime??''):null
+  const lateFeeText=lateFee?t('Ориентировочная доплата за поздний возврат','Estimated late-return surcharge')+' · '+lateFee.feeThb+' THB':''
   const vehicleCard=(key:string,capacity?:number)=>bindings[key]?<VehicleDetails key={destinationId+bindings[key].id} region={destinationId} id={bindings[key].id} legacy={bindings[key].legacy} admin={isAdmin} data={terms[key]} capacity={capacity}/>:null
 
   const matchesProviderFilter=(prov:ServiceProvider)=>{
@@ -1744,6 +1748,7 @@ export default function ServicesMarketplace({
                   {timing?.status==='incomplete'?<p role="alert" className="text-sm">
                     {t('Укажите оба времени или оставьте оба поля пустыми.','Set both pickup and return times or leave both blank.')}
                   </p>:timing?.status==='quote'?<div className="rounded-xl bg-mist p-3 space-y-2">
+                    {lateFeeText&&<p className="font-semibold">{lateFeeText}</p>}
                     <p role="status">{t('Поздний возврат может изменить стоимость. Уточните условия и наличие у поставщика.',
                       'A later return may change the total. Ask the supplier to confirm availability and charges.')}</p>
                     <button type="button" className="min-h-11 rounded-xl bg-brand text-white px-3 disabled:opacity-60"
@@ -1753,7 +1758,7 @@ export default function ServicesMarketplace({
                         if(!item)return;
                         handleOpenEnquiry(item.title,item.id,item.ownerId,vehicle?.partnerId);
                         setEnquiryDate(targetDate);
-                        setEnquiryMessage([quoteRequest,timing.pickupLocal.replace('T',' ')+' → '+timing.returnLocal.replace('T',' ')+' ('+destinationZone(destinationId)+')',fullOrderNotes].join('\n'));
+                        setEnquiryMessage([quoteRequest,timing.pickupLocal.replace('T',' ')+' → '+timing.returnLocal.replace('T',' ')+' ('+destinationZone(destinationId)+')',lateFeeText,fullOrderNotes].filter(Boolean).join('\n'));
                         setBookingForCar(null);
                         setBookingForOffering(null);
                       }}>{t('Уточнить цену с поздним возвратом','Request a late-return quote')}</button>

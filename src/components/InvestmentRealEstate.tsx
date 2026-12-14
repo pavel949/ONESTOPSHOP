@@ -196,7 +196,7 @@ export default function InvestmentRealEstate({
   const settings=useMemo(()=>new Map(rows.map(row=>[row.key,row.setting])),[rows])
   const eligibleProjects=useMemo(()=>saleComplexes.map(p=>eligibleSales(p,settings.get(p.id))),[saleComplexes,settings])
   const saleRows=useMemo<PropertyComplex[]>(()=>{
-    const mode=activeSection==='resale'?'buy_resale':activeSection==='assignments'?'buy_assignment':null
+    const mode=activeSection==='new_builds'?'buy_new':activeSection==='resale'?'buy_resale':activeSection==='assignments'?'buy_assignment':null
     return mode?saleComplexes.flatMap(p=>saleSlice(p,mode,settings.get(p.id))??[]):eligibleProjects
   },[saleComplexes,activeSection,settings,eligibleProjects])
 

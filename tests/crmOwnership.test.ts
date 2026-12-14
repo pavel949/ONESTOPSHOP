@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {intake} from '../server/resortInbox';
+import {intake,canRecoverAssignment} from '../server/resortInbox';
 import {initializeApp,deleteApp} from 'firebase-admin/app';
 import {getFirestore} from 'firebase-admin/firestore';
 
@@ -27,4 +27,21 @@ test('intake assigns server-resolved owner, never trusts guest target and does n
       assert.equal([...writes.keys()].some(k=>k.startsWith('users/')),!!expected);
     }
   }finally{await deleteApp(app)}
+});
+
+test('owner recovery only claims untouched open cases matching the original guest and destination',()=>{
+  const source={status:'new',userId:'guest1',destinationId:'phuket'};
+  const deal={...source,assigned:'',rev:1,event:'intake',editor:'onestopshop',stage:'a'};
+  assert.equal(canRecoverAssignment(deal,source,'manager'),true);
+  for(const invalid of [
+    {userId:'another'}, {destinationId:'bali'}, {assigned:'staff'}, {stage:'lost'},
+    {stage:'won'}, {stage:'invalid'}, {rev:2}, {event:'manual'}, {editor:'employee'}
+  ])assert.equal(canRecoverAssignment({...deal,...invalid},source,'manager'),false);
+  for(const status of ['scheduled','replied','closed','']){
+    assert.equal(canRecoverAssignment(deal,{...source,status},'manager'),false);
+  }
+  assert.equal(canRecoverAssignment(deal,undefined,'manager'),false);
+  assert.equal(canRecoverAssignment(undefined,source,'manager'),false);
+  assert.equal(canRecoverAssignment(deal,source,'guest1'),false);
+  assert.equal(canRecoverAssignment(deal,source,''),false);
 });

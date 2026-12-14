@@ -1,4 +1,4 @@
-import {materialChange} from '../domain/developerSources'
+import {completePreview,materialChange} from '../domain/developerSources'
 import {homes} from '../data/bangGuide'
 import {useEffect,useRef,useState} from 'react'
 import {useLanguage} from '../i18n'
@@ -78,7 +78,12 @@ export function SourceEditor({data,change,describe,projectId}:{projectId:string;
   {data.checkedAt&&<p>{t('Последняя сверка','Last reviewed')} · {data.checkedAt.slice(0,10)}</p>}
   {failed&&<p role="alert">{t('Не удалось прочитать источники. Проверьте публичный доступ. Сохранённые данные остались без изменений.','Sources unavailable. Check public access. Saved data is unchanged.')}</p>}
   {draft&&<>
-   <p>{draft.digest===data.digest?t('Изменений нет','No changes'):t('Проверьте материалы перед сохранением. Цены и остатки не изменятся.','Review before saving. Prices and stock will not change.')}</p>
+   <p>{completePreview(draft)&&draft.digest===data.digest?t('Изменений нет','No changes'):t('Проверьте материалы перед сохранением. Цены и остатки не изменятся.','Review before saving. Prices and stock will not change.')}</p>
+   {draft.truncated&&<p role="alert">{t('Превышен лимит проверки. Проверьте документы вручную.', 'Preview limit reached. Review remaining documents manually.')}</p>}
+   {!!draft.conflicts?.length&&<p role="alert">{t('Исключены противоречивые документы', 'Conflicting documents excluded')} · {draft.conflicts.length}</p>}
+   {!!draft.reports?.length&&<details><summary>{t('Проверенные источники', 'Source checks')} · {draft.checkedAt.slice(0,10)}</summary>
+     {draft.reports.map(r=><p className="break-words text-xs" key={r.url}>{r.url} · {r.items} · SHA-256 {r.digest.slice(0,12)}</p>)}
+   </details>}
    {!!draft.incomplete.length&&<p role="alert">{t('Не удалось проверить','Could not verify')} · {draft.incomplete.join(', ')}</p>}
    {draft.description&&<details><summary>{t('Описание с сайта','Website description')}</summary><p>{draft.description}</p><button type="button" className={btn} onClick={()=>describe(draft.description)}>{t('Заменить описание в форме','Replace form description')}</button></details>}
   </>}
@@ -91,7 +96,7 @@ export function SourceEditor({data,change,describe,projectId}:{projectId:string;
    </div>)}
   </div>}
   {draft&&<button type="button" className={btn} disabled={selected.length>100} onClick={()=>{
-   change({...data,materials:rows.filter(m=>selected.includes(m.url)),...(!draft.incomplete.length?{checkedAt:draft.checkedAt,digest:draft.digest}:{})})
+   change({...data,materials:rows.filter(m=>selected.includes(m.url)),...(completePreview(draft)?{checkedAt:draft.checkedAt,digest:draft.digest}:{})})
    preview(undefined)
   }}>{t('Перенести выбранное в форму','Apply selection to form')} · {selected.length}/100</button>}
  </section>

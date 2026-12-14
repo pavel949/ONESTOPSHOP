@@ -2,7 +2,7 @@ import {lookup} from 'node:dns/promises'
 import {get} from 'node:https'
 import {createHash} from 'node:crypto'
 import ipaddr from 'ipaddr.js'
-import {classify,fields,publicLink,safeMaterials,type DeveloperPreview,type DeveloperSources,type Material} from '../src/domain/developerSources'
+import {completePreview,type SourceReport,classify,fields,publicLink,safeMaterials,type DeveloperPreview,type DeveloperSources,type Material} from '../src/domain/developerSources'
 
 export function publicAddress(ip:string){
  const address=ipaddr.parse(ip)
@@ -79,24 +79,49 @@ export async function previewSources(config:DeveloperSources,read=readPublic):Pr
  const urls=[...new Set(fields.map(k=>config[k]?.trim()).filter(Boolean))]
  if(!urls.length||urls.some(u=>!publicLink(u)))throw Error('invalid')
  const incomplete:string[]=[]
+ const reports:SourceReport[]=[]
+ const checksum=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex')
+ let truncated=false
  let description=''
  const rows:Material[]=[]
  async function collect(url:string){
   try{
-   const page=extractPage(url,await read(url))
+   const html=await read(url)
+   const page=extractPage(url,html)
+   if(page.materials.length>=80||new URL(url).hostname==='drive.google.com'&&html.split('<tr ').length>151)truncated=true
+   reports.push({url,items:page.materials.length,digest:checksum([page.description,page.materials.map(m=>JSON.stringify(m)).sort()])})
    if(!page.materials.length&&!page.description)throw Error('empty')
    return page
   }catch{incomplete.push(url);return null}
  }
  const pages=await Promise.all(urls.map(collect))
  for(const page of pages)if(page){description ||= page.description;rows.push(...page.materials)}
- const folders=safeMaterials(rows).filter(m=>urls.some(u=>new URL(u).hostname==='drive.google.com')&&m.url.startsWith('https://drive.google.com/drive/folders/')&&/construction|floor plans|price list|payment|brochure|FAQ/i.test(m.title)).slice(0,6)
+ const direct=pages.flatMap((page,i)=>new URL(urls[i]).hostname==='drive.google.com'?page?.materials||[]:[])
+ const folderCandidates=safeMaterials(direct).filter(m=>!urls.includes(m.url)&&m.url.startsWith('https://drive.google.com/drive/folders/')&&/construction|floor plans|price list|payment|brochure|FAQ/i.test(m.title))
+ if(folderCandidates.length>6)truncated=true
+ const folders=folderCandidates.slice(0,6)
  const nested=await Promise.all(folders.map(f=>collect(f.url)))
  nested.forEach((page,i)=>page?.materials.forEach(m=>rows.push({...m,kind:m.kind==='overview'?folders[i].kind:m.kind})))
- const materials=safeMaterials(rows)
- if(!materials.length&&!description)throw Error('no data')
- const digest=createHash('sha256').update(JSON.stringify([description,materials])).digest('hex')
- return {description,materials,incomplete,digest,checkedAt:new Date().toISOString()}
+ const unique=new Map<string,Material>()
+ const conflict=new Set<string>()
+ for(const m of rows){
+   const canonical=new URL(m.url)
+   canonical.hash=''
+   const key=canonical.href
+   const existing=unique.get(key)
+   if(!existing)unique.set(key,m)
+   else if(existing.kind!==m.kind||existing.version&&m.version&&existing.version!==m.version)conflict.add(key)
+   else if(!existing.version&&m.version)unique.set(key,m)
+ }
+ const conflicts=[...conflict].sort()
+ const ordered=[...unique.entries()].filter(([key])=>!conflict.has(key)).sort(([a],[b])=>a.localeCompare(b)).map(([,row])=>row)
+ const materials=safeMaterials(ordered)
+ if(ordered.length>materials.length)truncated=true
+ if(!materials.length&&!description&&!conflicts.length)throw Error('no data')
+ reports.sort((a,b)=>a.url.localeCompare(b.url))
+ incomplete.sort()
+ const digest=checksum([description,materials,reports,conflicts,truncated,incomplete])
+ return {description,materials,incomplete,digest,reports,conflicts,truncated,checkedAt:new Date().toISOString()}
 }
 
 import type {Firestore} from 'firebase-admin/firestore'
@@ -125,7 +150,14 @@ export async function refreshDevelopments(db:Firestore){
    const [project,lease]=await tx.getAll(doc.ref,ref)
    const current=project.get('newDevelopmentSpecs.sources') as DeveloperSources|undefined
    if(!current?.watch||sourceKey(current)!==key||lease.get('key')!==key||lease.get('next')!==now+300000)return false
-   if(draft)tx.set(ref,{key,draft,next:now+(draft.incomplete.length?3600000:86400000)})
+   if(draft){
+     if(completePreview(draft)){
+       // Immutable, server-only revisions. Identical source content is stored once.
+       const version=ref.collection('revisions').doc(draft.digest)
+       if(!(await tx.get(version)).exists)tx.create(version,{key,draft})
+     }
+     tx.set(ref,{key,draft,next:now+(completePreview(draft)?86400000:3600000)})
+   }
    else tx.set(ref,{key,error:true,next:now+3600000})
    return true
   })

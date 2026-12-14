@@ -1,3 +1,5 @@
+import { anyBoat, yachtMatches } from '../src/domain/yachtOptions';
+import { departureTimes } from '../src/domain/tourPrograms';
 import {hasPool,shortStayMatch} from '../src/domain/shortStaySearch';
 import { matchesSituation } from '../src/domain/arrivalSituations';
 import { LIFE_SITUATION_CATEGORIES } from '../src/components/LifeSituationsHub';
@@ -109,7 +111,8 @@ cases('rentals', rentals, [
 const base = {approvalStatus:'approved',title:'Beach trip',destinationId:'phuket',area:'Kata',description:'',verticalId:'sea',subcategory:'boat',pricingUnit:'per_person'};
 const inventory = declarations('services/inventory.ts', ['safeKey','inventoryResourceId']);
 const tours = catalog('ExperiencesAndCatalog',
-  ['parseDurationHours','hasIncludedTransfer','guests','nicheOfferings','fleetNiche','localYachts','scopedCharters','showChartersSection','hasActiveFilters','filteredOfferings'], {
+  ['parseDurationHours','hasIncludedTransfer','guests','nicheOfferings','fleetNiche','localYachts','boatOnly','toursOnly','scopedCharters','showChartersSection','hasActiveFilters','filteredOfferings'], {
+    boatFilter:anyBoat,boatTerms:{},yachtMatches,programs:{},guideLang:'',freeCancel:false,departureTimes,
     scopedOfferings:[
       {...base,id:'x',capacity:3,durationLabel:'3 h',priceAmount:40,managedByInHouseTeam:true,customAttributes:{transferIncluded:true}},
       {...base,id:'y',capacity:7,durationLabel:'5.5 h',priceAmount:25,description:'No transfer',customAttributes:{transferIncluded:false}},
@@ -141,15 +144,38 @@ cases('experiences', tours, [
   ['yacht locked',{dateFilter,busyOnDate:new Set(['boat'])},[],'scopedCharters'],
 ]);
 
+import {vehicleInventory} from '../src/domain/vehicleInventory';
+import {vehicleKey,vehicleMatches} from '../src/domain/vehicleTerms';
+// The supplied provider and offering fixtures are already scoped. Execute the real
+// fleet discovery and destructuring initializer so its identity-based visibility is retained.
+const serviceComponent='components/ServicesMarketplace.tsx';
+const serviceSource=readFileSync(new URL('../src/'+serviceComponent,import.meta.url),'utf8');
+const serviceAst=ts.createSourceFile(serviceComponent,serviceSource,ts.ScriptTarget.Latest,true);
+let inventoryBinding='';
+function findVehicleInventory(node:ts.Node){
+  if(ts.isVariableDeclaration(node)&&ts.isObjectBindingPattern(node.name)&&
+    node.initializer&&ts.isCallExpression(node.initializer)&&node.initializer.expression.getText(serviceAst)==='vehicleInventory'){
+    inventoryBinding='const '+node.getText(serviceAst)+';';
+  }
+  ts.forEachChild(node,findVehicleInventory);
+}
+findVehicleInventory(serviceAst);
+assert.ok(inventoryBinding,'Missing vehicleInventory binding');
+const serviceInventorySetup=[
+  declarations(serviceComponent,['offeringPath','carKey','offerKey','providerKey','rawCars']),
+  'const rawOffers=scopedOfferings,rawProviders=scopedProviders;',
+  inventoryBinding,
+].join('\n');
 const services = catalog('ServicesMarketplace',
-  ['matchesOfferingFilter','matchesProviderFilter','q','offeringPath','localCars','nicheProviders','nicheOffers','nicheCars','effectiveAreaFilter','scopedCars','filteredProviders','filteredOfferings'], {
+  ['matchesOfferingFilter','matchesProviderFilter','q','localCars','nicheProviders','nicheOffers','nicheCars','effectiveAreaFilter','scopedCars','filteredProviders','filteredOfferings'], {
+    vehicleInventory,vehicleKey,vehicleMatches,termRegistry:{},gear:'all',
     scopedOfferings:[{...base,id:'care',subcategory:'Cleaning',verticalId:'property_care',pricingUnit:'monthly',titleRu:'Уборка'},
       {...base,id:'visa',area:'Rawai',subcategory:'Visa',managedByInHouseTeam:true,pricingUnit:'per_visit'}],
     scopedProviders:[{id:'move',area:' Chalong ',priceRate:'$40 per move'},{id:'month',priceRate:'$90 / mo'},{id:'ru',priceRate:'$120 / мес'}],
     carCharters:[{...base,id:'sedan',category:'car',capacity:5},{...base,id:'van',category:'car',capacity:6},
       {...base,id:'far',category:'car',capacity:6,destinationId:'bali'},{...base,id:'yacht',category:'yacht',capacity:8}],
     destinationId:'phuket',selectedCategory:'All',areaFilter:'All',billingFilter:'all',teamFilter:'all',searchQuery:'',carCapacityFilter:'all',
-  });
+  }, serviceInventorySetup);
 cases('services', services, [
   ['monthly localized provider rates',{billingFilter:'monthly'},['month','ru'],'filteredProviders'],
   ['per move is one-off',{billingFilter:'one_off'},['move'],'filteredProviders'],
@@ -168,7 +194,9 @@ cases('services', services, [
   ['monthly excludes cars',{billingFilter:'monthly'},[],'scopedCars'],
 ]);
 
-const sales = catalog('InvestmentRealEstate',['filteredProperties'], {
+import {saleSlice,eligibleSales} from '../src/domain/projectShowcase'
+const sales = catalog('InvestmentRealEstate',['eligibleProjects','saleRows','filteredProperties'], {
+  saleSlice,eligibleSales,settings:new Map(),
   saleComplexes:[149999,150000,299999,300000,599999,600000,1199999,1200000].map((price,i)=>({
     ...home,id:'p'+i,minSalePrice:price,dealModes:[i % 2 ? 'buy_resale':'buy_new'],developerOrBrand:'Acme',
     newDevelopmentSpecs:{downPaymentPct:i===1 ? 10 : 100},
@@ -183,6 +211,11 @@ cases('buy',sales,[
   ['resale + area + developer + installment',{activeSection:'resale',selectedDeveloperFilter:'ACME',effectiveSelectedArea:'Kata',criteria:{...EMPTY_BUY_CRITERIA,installment:true}},['p1']],
   ['new builds + multiple price bands',{activeSection:'new_builds',criteria:{...EMPTY_BUY_CRITERIA,priceBands:['b2','b4']}},['p2','p6']],
   ['area mismatch',{effectiveSelectedArea:'Rawai'},[]],
+  ['assignment price band ignores cheaper developer inventory',{activeSection:'assignments',saleComplexes:[{
+    ...home,id:'mixed',dealModes:['buy_new','buy_assignment'],unitSummaries:[
+      {unitId:'A',salePrice:100000,availableCount:1},{unitId:'B',salePrice:190000,availableCount:1}]}],
+    settings:new Map([['mixed',{saleKinds:{A:'buy_new',B:'buy_assignment'}}]]),
+    criteria:{...EMPTY_BUY_CRITERIA,priceBands:['b2']}},['mixed']],
 ]);
 
 const situation={titleEn:'Help',titleRu:'Помощь',problemRu:'',problemEn:'',deliverablesRu:['План'],deliverablesEn:['Plan']};
@@ -258,7 +291,8 @@ cases('198 property classes', sales, [
   ['incompatible area',{saleComplexes:classes,criteria:{...EMPTY_BUY_CRITERIA,homeTypes:['condo'],areas:['Rawai']}},[]],
 ]);
 
-const recommendations = catalog('InvestmentRealEstate',['filteredProperties','advised'],{
+const recommendations = catalog('InvestmentRealEstate',['eligibleProjects','saleRows','filteredProperties','advised'],{
+  saleSlice,eligibleSales,settings:new Map(),
   saleComplexes: [
     {...classes[0],id:'yield',projectedYield:9},
     {...classes[1],id:'plan',projectedYield:8,newDevelopmentSpecs:{downPaymentPct:25}},
@@ -315,6 +349,8 @@ cases('202-211 tracks',tours,[
 ]);
 const yachts = [700,200,500].map((pricePerDay,i)=>({...base,category:'yacht',id:'y'+i,pricePerDay,capacity:[5,9,7][i]}));
 cases('212 yacht sorting',tours,[
+  ['route and fuel require matching yacht terms',{selectedVerticalId:'hub:yachts',charters:yachts,boatFilter:{...anyBoat,route:'Bay',fuel:true},boatTerms:{y0:{routes:['Bay'],fuel:false},y1:{routes:['Bay'],fuel:true},y2:{routes:['Pier'],fuel:true}}},['y1'],'scopedCharters'],
+  ['marina excludes other areas',{selectedVerticalId:'hub:yachts',charters:yachts,boatFilter:{...anyBoat,marina:'Pier'}},[],'scopedCharters'],
   ['daily price ascending',{charters:yachts,sortBy:'price_asc'},['y1','y2','y0'],'scopedCharters'],
   ['daily price descending',{charters:yachts,sortBy:'price_desc'},['y0','y2','y1'],'scopedCharters'],
   ['capacity after booking filter',{charters:yachts,sortBy:'capacity_desc',dateFilter,busyOnDate:new Set(['y1'])},['y2','y0'],'scopedCharters'],
@@ -322,6 +358,7 @@ cases('212 yacht sorting',tours,[
 
 test('202/204/206 reset restores the default track, fleet, day and all secondary filters', () => {
   const expected: Inputs = {
+    GuideLang:'', FreeCancel:false, Boat:anyBoat,
     SelectedVerticalId:'all', IncludeFleet:true, SelectedSubcategory:'All', SearchQuery:'',
     MinGuests:0, CapacityFilter:'all', DateFilter:'', PricingScopeFilter:'all',
     DurationFilter:'all', TransferOnly:false, InHouseOnly:false, SortBy:'featured',
@@ -331,7 +368,7 @@ test('202/204/206 reset restores the default track, fleet, day and all secondary
   const setters = Object.fromEntries(Object.keys(expected).map(key =>
     ['set'+key, (value: unknown) => { changes[key] = value; }]));
   const code = declarations('components/ExperiencesAndCatalog.tsx', ['resetAllFilters']);
-  runInNewContext(code+'\nresetAllFilters();', {...setters,resetVertical(){cleared=true},browse:{reset(){}}}, {timeout:1000});
+  runInNewContext(code+'\nresetAllFilters();', {...setters,anyBoat,filterBoat:setters.setBoat,resetVertical(){cleared=true},browse:{reset(){}}}, {timeout:1000});
   assert.equal(cleared,true);
   assert.deepEqual(changes, expected);
 });

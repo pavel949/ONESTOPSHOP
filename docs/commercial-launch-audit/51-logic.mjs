@@ -1,3 +1,4 @@
+import { experienceCollection } from '../../src/domain/marketHubs.ts';
 // Execute the original expressions with explicit inputs. This is not a DOM test.
 import ts from 'typescript';
 import { readFileSync } from 'node:fs';
@@ -34,14 +35,18 @@ test('OSS-02 empty, spaces and one letter trigger hint and focus',()=>{
 test('OSS-03 route payload holds dates and capacity',()=>{
   const captures={};
   const nextSearch={};
-  const route = extract('App',['routeHeroSearch'],{nextSearch,window:{scrollTo(){}},
+  const route = extract('App',['routeHeroSearch'],{nextSearch,experienceCollection,window:{scrollTo(){}},
     ...Object.fromEntries(['setRealEstateView','setRealEstateDealIntent','setActiveProjectId','setHeroSearchRequest','setActiveTab','setHeroExpSearch','setExperienceVerticalFilter'].map(k=>[k,v=>captures[k]=v]))});
-  const rent={marketMode:'rent',guests:4,checkInDate:'2030-03-21',checkOutDate:'2030-03-27'};
+  const rent={marketMode:'rent',query:'Yachts',guests:4,checkInDate:'2030-03-21',checkOutDate:'2030-03-27'};
   route(rent);
   assert.deepEqual(captures.setHeroSearchRequest,rent);
   route({...rent,marketMode:'experiences'});
   assert.equal(captures.setHeroExpSearch.date,rent.checkInDate);
   assert.equal(captures.setHeroExpSearch.guests,4);
+  assert.equal(captures.setExperienceVerticalFilter,'hub:yachts');
+  assert.equal(captures.setHeroExpSearch.query,'');
+  route({...rent,marketMode:'experiences',query:'Lagoon 42',vertical:'hub:yachts'});
+  assert.equal(captures.setHeroExpSearch.query,'Lagoon 42');
 });
 test('OSS-07 invoice creation period and status each affect totals',()=>{
   const invoices=Array.from({length:101},(_,i)=>({dateCreated:i===100?'2030-02-01':'2030-01-31',
@@ -104,14 +109,23 @@ test('OSS-04 six draft payloads and history restoration for each routed marketpl
   const fields=['setHeroSearchRequest','setHeroBuySearch','setHeroExpSearch','setHeroServiceSearch'];
   const controls=['setSituationQuery','setSituationCategoryFilter','setServiceCategoryFilter','setExperienceVerticalFilter','setInvestmentSection','setRealEstateDealIntent','setActiveTab','setActiveProjectId','setRealEstateView'];
   for(const [i, marketMode] of ['rent','buy','experiences','services','situations','all'].entries()) {
-    const draft=extract('FirstScreenConcierge',['criteria'],{query:' Test ',checkInDate:'2030-01-01',checkOutDate:'2030-01-03',guests:4,marketMode,mode:'night',buy:{areas:['Kata']}})();
+    const rental={areas:['Kata'],classes:['villa'],bedrooms:3};
+    const draft=extract('FirstScreenConcierge',['filteredRent','criteria'],{multi:false,rental,query:' Test ',checkInDate:'2030-01-01',checkOutDate:'2030-01-03',guests:4,marketMode,mode:'rent_short',buy:{areas:['Kata']}})();
     assert.equal(draft.query,'Test');
     assert.equal(draft.marketMode,marketMode);
-    if(marketMode==='all') continue;
+    if(marketMode==='all'){
+      assert.equal(draft.guests,1);
+      assert.equal(draft.checkInDate,'');
+      assert.equal(draft.checkOutDate,'');
+      assert.equal(draft.rentalMode,undefined);
+      continue;
+    }
+    assert.deepEqual(draft.rental,marketMode==='rent'?rental:undefined);
     const values={};
-    extract('App',['onPop'],{
+    const history={state:{search:structuredClone(draft)}};
+    extract('App',['onPop'],{history,
       destinationRef:{current:'phuket'},nextSearch:{},switchWorkspace:id=>values.dest=id,
-      getInitialUrlParams:()=>({dest:'bangkok',sit:'arrival_everyday'}),restoringHistoryRef:{},window:{history:{state:{search:draft}},scrollTo(){}},
+      getInitialUrlParams:()=>({dest:'bangkok',sit:'arrival_everyday'}),restoringHistoryRef:{},window:{history,scrollTo(){}},
       ...Object.fromEntries([...fields,...controls].map(k=>[k,v=>values[k]=v])),
     })();
     assert.equal(values.dest,'bangkok');
