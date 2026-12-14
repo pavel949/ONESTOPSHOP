@@ -424,21 +424,13 @@ export async function resortStep(
           createdAt: stamp,
           titleRu: "Layantara Villa Resort",
           titleEn: "Layantara Villa Resort",
-          bodyRu: message.slice(0, 140),
-          bodyEn: message.slice(0, 140),
+          bodyRu: "Новое сообщение по заявке",
+          bodyEn: "New message about your request",
         });
       }
     }
     tx.update(thread, { ...changes, updatedAt: stamp });
-    alertOwner(
-      db,
-      tx,
-      id,
-      owner,
-      "Layantara · " + patch.state,
-      [patch.units || q.units, q.from, q.until, row.clientName, id].join(" · "),
-      event,
-    );
+    alertOwner(db,tx,id,owner,event);
     if (step === "confirm") {
       const totalAmount = Number(
         (q.quote.grossSatang / 100 / THB_PER_USD).toFixed(2),

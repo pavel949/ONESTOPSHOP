@@ -266,7 +266,11 @@ it('quotes airport transfers from the home shortcut and prepares a service enqui
   await page.getByRole('button',{name:'Выбрать время'}).click()
   assert.equal(await form.getByLabel('Время подачи').inputValue(),'14:30')
   await form.getByLabel('Пассажиры').selectOption('4')
+  await form.getByLabel('Мест багажа').selectOption('16+')
+  await form.getByText(/Нужно подобрать автомобиль/).waitFor()
+  await form.getByText(/Цена по запросу/).waitFor()
   await form.getByLabel('Мест багажа').selectOption('3')
+  await form.getByText(/Вместимость багажника подтвердит перевозчик/).waitFor()
   await form.getByRole('checkbox').check()
   await form.getByLabel('Дата обратной поездки').fill('2030-10-22')
   await form.getByLabel('Время обратной поездки').click()
@@ -458,4 +462,34 @@ it('Phuket knowledge search, saved checks, safety and rental handoff on phone an
    assert.ok(!page.url().includes('read='))
   }finally{await page.close()}
  }
+})
+
+it('home and guide controls fit eight viewport widths with keyboard access',async()=>{
+ const page=await browser.newPage()
+ page.setDefaultTimeout(8000)
+ try{
+  for(const lang of ['en','ru']){
+   await open(page,'tab=home&lang='+lang)
+   for(const width of [360,390,430,768,1024,1280,1440,1920]){
+    await page.setViewportSize({width,height:900})
+    await page.waitForTimeout(200)
+    const tools=page.locator('aside button.home-tool')
+    assert.equal(await tools.count(),2)
+    for(const button of await tools.all()){
+     const box=await button.boundingBox()
+     assert.ok(box&&box.height>=44&&box.x>=0&&box.x+box.width<=width+1,lang+' utility '+width)
+    }
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),lang+' home '+width)
+    const trigger=tools.first()
+    await trigger.focus()
+    await page.keyboard.press('Enter')
+    const dialog=page.locator('dialog.guide-library[open]')
+    await dialog.getByRole('textbox').first().waitFor()
+    assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1),lang+' library '+width)
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({state:'detached'})
+    await page.waitForFunction(()=>document.activeElement?.matches('aside button.home-tool'))
+   }
+  }
+ }finally{await page.close()}
 })

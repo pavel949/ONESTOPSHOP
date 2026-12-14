@@ -52,3 +52,14 @@ test('optional crew services are request only, withdrawn extras invalidate the s
  assert.equal(routeSelection(terms,'Bay',1,[]),'priced')
  for(const extras of [[' '],['Lunch',' lunch'],['Name | 5'],Array.from({length:13},(_,i)=>String(i))])assert.equal(parseTerms({...input,extras}),undefined)
 })
+
+test('route quotes reject ambiguous notation and contradictory registry prices',()=>{
+ const data={routes:['Bay | 2500'],conditions:'',rates:{Bay:2500}}
+ for(const value of ['0x1000','1e4','0b1010','+2500','2500.0']){
+  assert.equal(parseTerms({routes:['Bay | '+value],conditions:''}),undefined)
+ }
+ const disputed=parseTerms({...data,rates:{Bay:2400}})
+ assert.equal(disputed,undefined)
+ assert.equal(validateRoute(disputed,{name:'Bay',quotedThb:5000},2),0)
+ assert.equal(routeSelection(parseTerms(data),'Bay',2),'priced')
+})

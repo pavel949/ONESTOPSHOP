@@ -1,4 +1,4 @@
-import { validThb } from './seasonRules';
+import { applies, validThb } from './seasonRules';
 import type { CalendarDateOverride } from '../types';
 import { addDaysToIso, diffDaysIso } from '../utils/pricingCalendar';
 import { stayRange } from './realEstate';
@@ -34,15 +34,14 @@ export function batchNightRates(
   )
     return 'invalid';
   if (current.length + units.length > MAX_OVERRIDES) return 'limit';
-  if (
-    current.some(
-      (row) =>
-        (!row.unitId || units.includes(row.unitId)) &&
-        row.startDate < checkout &&
-        row.endDate >= start,
-    )
-  )
-    return 'overlap';
+  // A recurring season may overlap in a later year even after its original
+  // end date. Use the same exclusions and New Year semantics as checkout.
+  const nights = Array.from({length: days}, (_, i) => addDaysToIso(start, i));
+  const selected = new Set(units);
+  if (current.some(row =>
+    (!row.unitId || selected.has(row.unitId)) &&
+    nights.some(iso => applies(row, iso))
+  )) return 'overlap';
   const next = units.map((unitId, i) => ({
     id: batchId + '_' + i,
     startDate: start,

@@ -36,8 +36,9 @@ export function AirportTransfer({today,request}:{today:string;request:(title:str
    if(draft){day(draft.arrival);count(draft.people);setVan(draft.people>3);place('Layantara Villa Resort')}
  },[])
  const first={zone,van,people,seats,time,returning:back}
- const key=zone>=0&&time?JSON.stringify(first):''
- const secondKey=key&&round&&returnTime?JSON.stringify(secondLeg(first,returnTime)):''
+ const luggage=bags===''?undefined:bags==='16+'?bags:Number(bags)
+ const key=zone>=0&&time?JSON.stringify({...first,date,bags:luggage}):''
+ const secondKey=key&&round&&returnTime?JSON.stringify({...secondLeg(first,returnTime),date:returnDate,bags:luggage}):''
  const [retry,again]=useState(0)
  const q=useLegEstimate(key,retry)
  const second=useLegEstimate(secondKey,retry)
@@ -50,6 +51,10 @@ export function AirportTransfer({today,request}:{today:string;request:(title:str
  const format=(amount?:{min:number;max:number}|null)=>amount?(amount.min===amount.max?amount.min:amount.min+'–'+amount.max)+' ฿':t('Цена по запросу','Price on request')
  const price=format(q?.price)
  const total=format(roundTripPrice(q,second))
+ const bagNote=[q,secondKey?second:null].some(x=>x?.baggage==='review')
+   ?t('Нужно подобрать автомобиль под объём багажа. Уточним стоимость по запросу.','We need to check which vehicle fits your bags. Request a quote.')
+   :[q,secondKey?second:null].some(x=>x?.baggage==='unverified')
+     ?t('Вместимость багажника подтвердит перевозчик.','The operator will confirm luggage space.'):''
  const bagInfo=t('Мест багажа','Bags')+' · '+(bags||t('Уточнить','To be confirmed'))
  const returnInfo=round?[back?airport+' → '+area:area+' → '+airport,returnDate+' '+returnTime+' (UTC+7)',format(second?.price),second?.night?t('Ночной возврат, тариф 8 ч','Night return, 8h rate'):'',t('Итого за обе поездки','Round-trip estimate')+' · '+total].filter(Boolean).join(' · '):''
  const field='block w-full min-w-0 rounded-xl border border-line px-3 min-h-11 mt-1 bg-white text-base'
@@ -58,7 +63,7 @@ export function AirportTransfer({today,request}:{today:string;request:(title:str
    e.preventDefault()
    if((round&&(!returnDate||!returnTime||returnDate+'T'+returnTime<=date+'T'+time))||!key||pending||!address.trim()||!date||Date.parse(date+'T'+time+':00+07:00')<=Date.now()){warn(true);return}
    warn(false)
-   request(t('Трансфер','Transfer')+' · '+title,date,[title,address.trim(),date+' '+time+' (UTC+7)',flight.trim(),bagInfo,car+' · '+t('Пассажиров','Passengers')+': '+people,t('Детских кресел','Child seats')+': '+seats,q?.night?t('Ночной возврат, тариф 8 ч','Night return, 8h rate'):'',t('Предварительная цена','Estimated fare')+' · '+price,returnInfo].filter(Boolean).join('\n'))
+   request(t('Трансфер','Transfer')+' · '+title,date,[title,address.trim(),date+' '+time+' (UTC+7)',flight.trim(),bagInfo,bagNote,car+' · '+t('Пассажиров','Passengers')+': '+people,t('Детских кресел','Child seats')+': '+seats,q?.night?t('Ночной возврат, тариф 8 ч','Night return, 8h rate'):'',t('Предварительная цена','Estimated fare')+' · '+price,returnInfo].filter(Boolean).join('\n'))
  }}>
  <h2 className="font-semibold text-xl">{t('Трансфер в аэропорт Пхукета и обратно','Phuket airport transfers')}</h2>
  <p>{t('Топливо включено. Время местное.','Fuel included. All times are local.')}</p>
@@ -92,6 +97,7 @@ export function AirportTransfer({today,request}:{today:string;request:(title:str
         <p>{t('Укажите время обратной поездки','Enter the return time')}</p>}</>:
     t('Ориентир за одну поездку','One-way estimate')+' · '+price}
  </div>
+ {bagNote&&<p role="status">{bagNote}</p>}
  {error&&<p role="alert">{t('Проверьте адрес и время. Обратная поездка должна быть позже первой.','Check the address and future pickup time. Return must follow pickup.')}</p>}
  {(q===null||second===null)&&<button type="button" className="min-h-11 underline" onClick={()=>again(i=>i+1)}>{t('Повторить расчёт','Retry quote')}</button>}
  <button disabled={pending} type="submit"  className="bg-brand text-white font-semibold rounded-xl px-5 min-h-12">{t('Перейти к заявке','Continue to request')} →</button>

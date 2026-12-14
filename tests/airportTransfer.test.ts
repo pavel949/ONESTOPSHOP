@@ -45,3 +45,23 @@ test('return leg reverses direction, applies night rule only to airport returns 
  assert.equal(roundTripPrice(unknown,estimateTransfer(late)),null)
  assert.equal(roundTripPrice(estimateTransfer(first),null),null)
 })
+
+import {readTariffs} from '../server/airportTransfer'
+const tariff={zone:0,van:false,from:'2030-01-01',through:'2030-01-31',net:555,nightNet:1000,maxBags:2}
+const input={zone:0,van:false,date:tariff.from,bags:2,people:2,seats:1,time:'12:00',returning:false}
+test('operator registry applies the correct season per leg, includes seats and respects baggage limits',()=>{
+ const config=JSON.stringify([tariff,{...tariff,from:'2030-02-01',through:'2030-02-28',net:750,nightNet:null}])
+ assert.deepEqual(estimateTransfer(input,config),{night:false,price:{base:777,min:1057,max:1197}})
+ assert.equal(estimateTransfer({...input,date:tariff.through,time:'22:00',returning:true},config)?.price?.base,1400)
+ assert.equal(estimateTransfer({...input,date:'2030-02-01'},config)?.price?.base,1050)
+ for(const change of [{date:'2030-02-01',time:'22:00',returning:true},{van:true},{date:'2030-03-01'},{date:''},{bags:3},{bags:'16+'}]){
+  assert.equal(estimateTransfer({...input,...change},config)?.price,null)
+ }
+ for(const change of [{date:'2030-02-29'},{bags:'3'},{bags:-1},{bags:0.5}])assert.equal(estimateTransfer({...input,...change},config),undefined)
+})
+test('misconfigured registry never silently quotes built-in prices',()=>{
+ for(const config of ['','{}','[',JSON.stringify([tariff,tariff]),JSON.stringify([{...tariff,net:-1}]),JSON.stringify([{...tariff,through:'2030-01-00'}])]){
+  assert.throws(()=>readTariffs(config))
+  assert.deepEqual(estimateTransfer(input,config),{night:false,price:null})
+ }
+})

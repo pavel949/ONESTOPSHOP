@@ -1,5 +1,5 @@
 export const routes=[
- ['Банг Тао, Чонг Тале, Лагуна','Bang Tao, Choeng Thale, Laguna'],
+ ['Бангтао, Чонг Тале, Лагуна','Bangtao, Choeng Thale, Laguna'],
  ['Сурин, Камала','Surin, Kamala'],
  ['Патонг','Patong'],
  ['Карон, Ката','Karon, Kata'],
@@ -13,7 +13,7 @@ export const routes=[
  ['Као Лак','Khao Lak'],
  ['Краби','Krabi'],
 ] as const
-export type TransferEstimate={night:boolean;price:null|{base:number;min:number;max:number}}
+export type TransferEstimate={night:boolean;baggage?:'review'|'unverified';price:null|{base:number;min:number;max:number}}
 
 export interface Leg {zone:number;van:boolean;people:number;seats:number;time:string;returning:boolean}
 export function secondLeg(first:Leg,time:string):Leg {

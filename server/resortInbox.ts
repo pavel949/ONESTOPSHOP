@@ -31,8 +31,6 @@ export function alertOwner(
   tx: Transaction,
   id: string,
   uid: string,
-  subject: string,
-  body: string,
   evt: string,
 ) {
   const key = "stay_" + hash(id + ":" + evt);
@@ -43,15 +41,14 @@ export function alertOwner(
       createdAt: now(),
       kind: "enquiry_new",
       referenceId: id,
-      titleRu: subject,
-      titleEn: subject,
-      bodyRu: body.slice(0, 140),
-      bodyEn: body.slice(0, 140),
+      titleRu: evt==="new"?"Новая заявка":"Обновление заявки",
+      titleEn: evt==="new"?"New enquiry":"Enquiry updated",
+      bodyRu: "Открыть CRM",
+      bodyEn: "Open CRM",
     });
   tx.create(db.doc("resortOutbox/" + key), {
     id,
-    subject,
-    body,
+    isNew: evt==="new",
     createdAt: now(),
     next: Date.now(),
     bell: !!uid,
@@ -126,17 +123,7 @@ export async function intake(
     tx.create(deal.collection("history").doc("intake"), data);
   }
   tx.create(marker, { at: now() });
-  alertOwner(
-    db,
-    tx,
-    id,
-    owner,
-    "Новая заявка · " + clean(row.subjectTitle, 120),
-    [row.clientName, row.clientEmail, row.clientPhone, row.message, id]
-      .filter(Boolean)
-      .join("\n"),
-    "new",
-  );
+  alertOwner(db,tx,id,owner,"new");
 }
 export async function registerIncoming(db: Firestore, id: string, uid: string) {
   if (!/^[\w-]{1,128}$/.test(id)) return;
@@ -191,6 +178,9 @@ export async function drainInbox(db: Firestore, id?: string, retryBy?: string) {
       }
       tx.update(task.ref, {
         lease,
+        // Remove legacy notification previews even when delivery is blocked.
+        subject: FieldValue.delete(),
+        body: FieldValue.delete(),
         lastAttempt: Date.now(),
         state: "sending",
         ...(retry ? {retryBy, retriedAt: now()} : {}),
@@ -228,8 +218,8 @@ export async function drainInbox(db: Firestore, id?: string, retryBy?: string) {
           createdAt: now(),
           kind: "enquiry_new",
           referenceId: r.id,
-          titleRu: r.subject,
-          titleEn: r.subject,
+          titleRu: r.isNew?"Новая заявка":"Обновление заявки",
+          titleEn: r.isNew?"New enquiry":"Enquiry updated",
           bodyRu: "Открыть CRM",
           bodyEn: "Open CRM",
         });
@@ -260,8 +250,8 @@ export async function drainInbox(db: Firestore, id?: string, retryBy?: string) {
         body: JSON.stringify({
           sender: { email: RESORT_MAIL_FROM },
           to: [{ email: recipient }],
-          subject: r.subject.replace(/[\r\n]/g, " "),
-          textContent: r.body,
+          subject: r.isNew?"OneStopShop · Новая заявка":"OneStopShop · Обновление заявки",
+          textContent: "Откройте заявку в CRM / Open in CRM: " + r.id,
           headers: { idempotencyKey: task.id },
         }),
         signal: AbortSignal.timeout(9000),

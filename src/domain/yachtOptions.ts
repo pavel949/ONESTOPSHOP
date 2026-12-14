@@ -20,7 +20,11 @@ export function parseTerms(data:any):YachtTerms|undefined{
    const parts=raw.split('|').map((v:string)=>v.trim())
    const name=parts[0]
    if(!name||parts.length>2||['__proto__','constructor','prototype'].includes(name))return
-   const price=parts.length===2?Number(parts[1]):data.rates?.[name]
+   // Number() alone would silently publish hexadecimal and exponent notation as baht.
+   if(parts.length===2&&!/^\d+$/.test(parts[1]))return
+   const stored=Object.prototype.hasOwnProperty.call(data.rates??{},name)?data.rates[name]:undefined
+   const price=parts.length===2?Number(parts[1]):stored
+   if(stored!==undefined&&price!==stored)return
    if(price!==undefined&&(!Number.isSafeInteger(price)||price<1||price>100000000))return
    if(routes.includes(name)&&rates[name]!==price)return
    if(price)rates[name]=price
