@@ -156,11 +156,12 @@ for (const [name, total, n, prefix, amenities, nearby, distances] of checks) {
           directions(card),
           p.developerWebsite,
           ...card.images.slice(0, 5),
+          ...(prefix==='layantara'?[ru?'Календарь вилл':'Villa calendar', '3BR Grand Deluxe G8','2BR Superior',ru?'Связаться с курортом':'Contact the resort']:[
           ru ? 'Правила проживания' : 'House rules',
           ru
             ? 'Пока нет опубликованных вариантов аренды'
             : 'No rentals listed yet',
-          ru ? '>Покупка<' : '>Buy<',
+          ru ? '>Покупка<' : '>Buy<']),
           authenticated
             ? ru
               ? 'Отправить запрос'

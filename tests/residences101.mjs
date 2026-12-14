@@ -32,7 +32,7 @@ try {
       await open('stays&view=projects&project=' + id);
       const page = p
         .locator('main article')
-        .filter({ hasText: 'Предложения в комплексе' })
+        .filter({ hasText: id==='layantara-villa-resort'?'Связаться с курортом':'Предложения в комплексе' })
         .first();
       await page.locator('h1').waitFor({ timeout: 16000 });
       for (const width of [360, 1440]) {
@@ -51,10 +51,15 @@ try {
           fullPage: true,
         });
       }
+      if(id==='layantara-villa-resort'){
+        await page.locator('#layantara-calendar').waitFor()
+        assert.equal(await page.locator('#layantara img').count(),8)
+      }else{
       await page.getByText('Покупка', { exact: true }).click();
       await page
         .getByText(/Пока нет опубликованных предложений продажи/)
         .waitFor();
+      }
       await page.locator('textarea').fill('QA');
       await page.locator('button:has(img)').first().click();
       await p.getByRole('dialog').waitFor();

@@ -5,18 +5,37 @@ import { ledgerDb, requireUser, isLedgerAdmin } from "./ledger";
 import { createRateLimiter, clientIp } from "./security";
 import {
   availability,
+  calendar,
+  settlement,
   matchesSelection,
   parseRates,
   serial,
   today,
   type Inventory,
 } from "./layantaraModel";
-import { readSource, enabled, syncGuests } from "./layantaraSync";
+import {
+  readSource,
+  enabled,
+  syncGuests,
+  loadPartnerRates,
+} from "./layantaraSync";
 import {
   ADMIN_CONTACT_EMAIL,
   ADMIN_WHATSAPP_DISPLAY,
 } from "../src/utils/contactRouting";
 
+let tariff: { at: number; rows: ReturnType<typeof parseRates> } | undefined;
+async function getRates(force: boolean) {
+  if (!force && tariff && Date.now() - tariff.at < 60000) return tariff.rows;
+  try {
+    const rows = await loadPartnerRates();
+    tariff = { at: Date.now(), rows };
+    return rows;
+  } catch {
+    tariff = undefined;
+    return [];
+  }
+}
 let cached: { at: number; data: Inventory } | undefined;
 let loading: Promise<Inventory> | undefined;
 async function refresh() {
@@ -89,6 +108,17 @@ export function registerLayantara(app: Express) {
           }),
         });
       }
+      if (enabled() && action === "calendar") {
+        const [inv, config, base] = await Promise.all([
+          browse(),
+          rates.get(),
+          getRates(false),
+        ]);
+        const csv = config.get("csv");
+        return res.json(
+          calendar(inv, [...(csv ? parseRates(csv) : []), ...base], today()),
+        );
+      }
       if (!enabled() || !["search", "request"].includes(action))
         return res.sendStatus(503);
       const { from, until, selected, adults, children } = input;
@@ -105,14 +135,16 @@ export function registerLayantara(app: Express) {
       }
       const user = action === "request" ? await requireUser(req) : null;
       if (action === "request" && !user) return res.sendStatus(401);
-      const [inv, config] = await Promise.all([
+      const [base, inv, config] = await Promise.all([
+        getRates(!!user),
         user ? refresh() : browse(),
         rates.get(),
       ]);
       if (serial(from) < inv.start || serial(until) > inv.end)
         return res.sendStatus(422);
       const csv = config.get("csv");
-      const result = availability(inv, csv ? parseRates(csv) : [], from, until);
+      const schedule = [...(csv ? parseRates(csv) : []), ...base];
+      const result = availability(inv, schedule, from, until);
       if (!user) return res.json(result);
       if (
         !Array.isArray(selected) ||
@@ -170,7 +202,22 @@ export function registerLayantara(app: Express) {
       const ok = await db.runTransaction(async (tx) => {
         const [prior, latest] = await tx.getAll(record, rates);
         if (latest.get("revision") !== config.get("revision")) return false;
-        if (!prior.exists)
+        if (!prior.exists) {
+          const quote = settlement(
+            schedule,
+            options.map((o) => o.code),
+            from,
+            until,
+          );
+          if ((quote?.grossSatang ?? null) !== total) return false;
+          tx.create(db.collection("layantaraQuotes").doc(id), {
+            quote,
+            from,
+            until,
+            units,
+            createdAt: now,
+            state: "requested",
+          });
           tx.create(record, {
             id,
             userId: user.uid,
@@ -201,6 +248,7 @@ export function registerLayantara(app: Express) {
             createdAt: now,
             updatedAt: now,
           });
+        }
         return true;
       });
       return ok ? res.json({ id }) : res.sendStatus(409);

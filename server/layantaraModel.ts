@@ -102,7 +102,7 @@ export function parseInventory(s: Sheet) {
   return { bookings, start, end, active, blocked };
 }
 export type Inventory = ReturnType<typeof parseInventory>;
-// Monetary inputs and results are integer satang. Round once per whole villa stay.
+// Monetary inputs and results are integer satang. Round each nightly price to satang, then sum.
 export type Rate = {
   target: string;
   from: string;
@@ -193,21 +193,13 @@ export function availability(
           inv.active.has(c) && !nights.some((n) => inv.blocked.get(c)!.has(n)),
       )
       .map((code) => {
-        let net = 0;
+        let total = 0;
         for (const n of nights) {
-          const d = iso(n);
-          const applies = (r: Rate) =>
-            r.from <= d && d < r.until && r.min <= length && length <= r.max;
-          const rate =
-            rates.find((r) => r.target === code && applies(r)) ??
-            rates.find((r) => r.target === cat.id && applies(r));
-          if (!rate || length >= 30 || d < "2026-01-01" || d >= "2028-01-01")
-            return { code, total: null };
-          const floor = cat.publicNightly[season(d.slice(5))] * 100;
-          if (rate.net * 120 < floor * 100) return { code, total: null };
-          net += rate.net;
+          const price = nightly(rates, cat.id, code, iso(n), length);
+          if (price === null) return { code, total: null };
+          total += price;
         }
-        return { code, total: Math.round((net * 120) / 100) };
+        return { code, total };
       }),
   );
   return { minimum, options: length < minimum ? [] : options };
@@ -224,4 +216,133 @@ export function matchesSelection(
       options.some((o) => o.code === s.code && o.total === s.total),
     )
   );
+}
+
+// Daily Net Rates!B5:I13. Validate labels as well as numbers to catch shifted columns.
+export function partnerRates(grid: unknown[][]): Rate[] {
+  const [header, ...rows] = grid;
+  const labels = [
+    "Villa type",
+    "November / March",
+    "High Base",
+    "February",
+    "EDC",
+    "Peak",
+    "Shoulder",
+    "Green",
+  ];
+  if (
+    !header ||
+    labels.some((v, i) => String(header[i]).split("\n")[0].trim() !== v) ||
+    rows.length !== categories.length
+  )
+    throw Error("invalid net header");
+  const windows = [
+    ["2026-11-01", "2026-12-01", 1],
+    ["2026-12-01", "2026-12-17", 2],
+    ["2026-12-17", "2026-12-22", 4],
+    ["2026-12-22", "2027-01-11", 5],
+    ["2027-01-11", "2027-02-01", 2],
+    ["2027-02-01", "2027-03-01", 3],
+    ["2027-03-01", "2027-04-01", 1],
+    ["2027-04-01", "2027-05-01", 6],
+    ["2027-05-01", "2027-10-01", 7],
+    ["2027-10-01", "2027-11-01", 6],
+  ] as const;
+  return categories.flatMap((cat, i) => {
+    const row = rows[i];
+    if (row[0] !== cat.name.split(" · ")[0]) throw Error("unmatched category");
+    return windows.map(([from, until, k]) => {
+      const value = row[k];
+      if (
+        typeof value !== "number" ||
+        !Number.isFinite(value) ||
+        value <= 0 ||
+        value > 99999999 ||
+        Math.abs(Math.round(value * 100) - value * 100) > 0.00001
+      )
+        throw Error("invalid net");
+      return {
+        target: cat.id,
+        from,
+        until,
+        min: 1,
+        max: 29,
+        net: Math.round(value * 100),
+      };
+    });
+  });
+}
+function netNight(
+  rates: Rate[],
+  category: string,
+  code: string,
+  d: string,
+  length: number,
+) {
+  if (length >= 30) return null;
+  const fits = (r: Rate) =>
+    r.from <= d && d < r.until && r.min <= length && length <= r.max;
+  const r =
+    rates.find((r) => r.target === code && fits(r)) ??
+    rates.find((r) => r.target === category && fits(r));
+  return r?.net ?? null;
+}
+function nightly(
+  rates: Rate[],
+  category: string,
+  code: string,
+  d: string,
+  length: number,
+) {
+  const net = netNight(rates, category, code, d, length);
+  return net === null ? null : Math.round((net * 120) / 100);
+}
+export function settlement(
+  rates: Rate[],
+  units: string[],
+  from: string,
+  until: string,
+) {
+  const a = serial(from),
+    b = serial(until);
+  let net = 0,
+    gross = 0;
+  for (const code of units) {
+    const cat = categories.find((c) => c.units.includes(code));
+    if (!cat) throw Error("unknown villa");
+    for (let d = a; d < b; d++) {
+      const price = netNight(rates, cat.id, code, iso(d), b - a);
+      if (price === null) return null;
+      net += price;
+      gross += Math.round((price * 120) / 100);
+    }
+  }
+  return {
+    netSatang: net,
+    commissionSatang: gross - net,
+    grossSatang: gross,
+    currency: "THB",
+    markupPercent: 20,
+  };
+}
+export function calendar(inv: Inventory, rates: Rate[], current: string) {
+  const start = Math.max(inv.start, serial(current));
+  if (start >= inv.end) throw Error("expired calendar");
+  const dates = Array.from({ length: inv.end - start }, (_, i) =>
+    iso(start + i),
+  );
+  return {
+    dates,
+    units: categories.flatMap((cat) =>
+      cat.units.map((code) => ({
+        code,
+        nights: dates.map((date, i) =>
+          !inv.active.has(code) || inv.blocked.get(code)!.has(start + i)
+            ? -1
+            : nightly(rates, cat.id, code, date, 1),
+        ),
+      })),
+    ),
+  };
 }

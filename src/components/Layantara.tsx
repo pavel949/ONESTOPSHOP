@@ -11,7 +11,7 @@ type Option = { code: string; total: number | null };
 type Search = { minimum: number; options: Option[] };
 async function call(action: string, body: unknown = {}) {
   const headers =
-    action === "search"
+    action === "search" || action === "calendar"
       ? {}
       : await (await import("../services/ledgerClient")).authHeaders();
   const r = await fetch("/api/layantara/" + action, {
@@ -35,6 +35,7 @@ export function Layantara() {
   const [note, say] = useState(""),
     [busy, lock] = useState(false),
     [sent, done] = useState(false);
+  const [beds, filter] = useState(0);
   const [problem, warn] = useState("");
   const current = React.useRef(selection);
   current.current = selection;
@@ -146,6 +147,7 @@ export function Layantara() {
       onSubmit={request}
       className="rounded-2xl border border-line p-4 space-y-4"
       id="layantara"
+      style={{ scrollMarginTop: 144 }}
     >
       <h2 className="text-lg font-semibold">
         {t("Выберите одну или несколько вилл", "Choose one or more villas")}
@@ -156,46 +158,39 @@ export function Layantara() {
           "39 villas with private pools and kitchens. Allow about 7 minutes by shuttle to Layan Beach and 25 minutes by car to the airport. The concierge is available around the clock.",
         )}
       </p>
-      <details className="bg-mist rounded-xl p-3">
-        <summary className="cursor-pointer font-semibold">
+      <NightBoard
+        disabled={busy}
+        onSelect={(d) => {
+          reset();
+          start(d);
+          end("");
+        }}
+      />
+      <details className="bg-mist rounded-xl p-4 space-y-2">
+        <summary className="font-semibold cursor-pointer">
           {t(
-            "Публичные цены и условия проживания",
-            "Public rates and stay terms",
+            "Что входит в стоимость и как отменить бронь",
+            "Inclusions and cancellation terms",
           )}
         </summary>
-        <p className="my-2">
+        <p>
           {t(
-            "Баты за виллу в сутки, включая НДС, сервис, завтрак, воду и электричество. Прайс от 17.10.2026. От 30 ночей — отдельный расчёт, без завтрака, коммунальные услуги по счётчикам.",
-            "THB per villa per night including VAT, service, breakfast, water and electricity. Rate card dated 17 Oct 2026. Stays of 30 nights or more are quoted separately, with metered utilities and no breakfast.",
+            "До 29 ночей включены завтрак, ежедневная уборка, вода и электричество. От 30 ночей условия согласуются отдельно. Дополнительная кровать — 1 000 THB за ночь по согласованию.",
+            "For up to 29 nights, breakfast, daily housekeeping, water and electricity are included. Longer stays are quoted separately. An extra bed costs THB 1,000 per night, subject to approval.",
           )}
         </p>
-        {[
-          [t("Май – сентябрь", "May – September"), "green"],
-          [t("Апрель и октябрь", "April and October"), "shoulder"],
-          [
-            t(
-              "1 ноября – 16 декабря и 11 января – 31 марта",
-              "1 Nov – 16 Dec and 11 Jan – 31 Mar",
-            ),
-            "high",
-          ],
-          [t("17–21 декабря", "17–21 December"), "festive"],
-          [t("22 декабря – 10 января", "22 December – 10 January"), "peak"],
-        ].map(([title, k]) => (
-          <details className="py-2 border-t border-line" key={k}>
-            <summary className="cursor-pointer text-brand">{title}</summary>
-            {villas.map((c) => (
-              <div key={c.id} className="flex justify-between gap-2 py-1">
-                <span>{c.name}</span>
-                <strong className="whitespace-nowrap">
-                  {money(
-                    c.publicNightly[k as keyof typeof c.publicNightly] * 100,
-                  )}
-                </strong>
-              </div>
-            ))}
-          </details>
-        ))}
+        <p>
+          {t(
+            "С мая по сентябрь отмена бесплатна не позднее чем за 14 дней. В остальные сезоны предоплата не возвращается. С 17 декабря по 10 января требуется полная оплата, перенос дат невозможен. При смене сезонов действуют более строгие условия.",
+            "For stays entirely within May–September, cancel at least 14 days before arrival for a full refund. Prepayments in other seasons are non-refundable. From 17 December to 10 January, full payment is required and dates cannot change. The strictest applicable terms govern the stay.",
+          )}
+        </p>
+        <p>
+          {t(
+            "Для посуточной аренды депозит — 3 000 THB или 100 USD. До оплаты дождитесь письменного подтверждения.",
+            "Nightly stays require a security deposit of THB 3,000 or USD 100. Wait for written confirmation before paying.",
+          )}
+        </p>
       </details>
       <div className="grid grid-cols-2 gap-2">
         <label>
@@ -245,47 +240,73 @@ export function Layantara() {
           {note}
         </p>
       )}
-      {!sent &&
-        villas.map((c) => {
-          const rows = result?.options.filter((o) => c.units.includes(o.code));
-          return (
-            <div className="pt-3 border-t border-line" key={c.id}>
-              <strong>{c.name}</strong> · {c.area} {t("м²", "m²")}
-              <div className="flex flex-wrap gap-2 mt-2">
-                {rows?.map((o) => {
-                  const active = selected.some((s) => s.code === o.code);
-                  return (
-                    <button
-                      type="button"
-                      key={o.code}
-                      disabled={busy}
-                      aria-pressed={active}
-                      className="rounded-xl min-h-11 border border-line px-3 aria-pressed:bg-brand aria-pressed:text-white"
-                      onClick={() => {
-                        warn("");
-                        choose(
-                          active
-                            ? selected.filter((s) => s.code !== o.code)
-                            : [...selected, o],
-                        );
-                      }}
-                    >
-                      {o.code} ·{" "}
-                      {o.total === null
-                        ? t("По запросу", "On request")
-                        : money(o.total)}
-                    </button>
-                  );
-                })}
-                {rows && !rows.length && !!result?.options.length && (
-                  <span>
-                    {t("Нет на эти даты", "Unavailable for these dates")}
-                  </span>
-                )}
+      <div className="flex flex-wrap gap-2">
+        {[0, 2, 3].map((n) => (
+          <button
+            key={n}
+            type="button"
+            className="min-h-11 rounded-full px-4 bg-mist aria-pressed:bg-brand aria-pressed:text-white"
+            aria-pressed={beds === n}
+            onClick={() => filter(n)}
+          >
+            {n
+              ? n + " " + t("спальни", "bedrooms")
+              : t("Все виллы", "All villas")}
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-muted">
+        {t(
+          "На фото — примеры вилл каждой категории. Обстановка выбранной виллы может отличаться.",
+          "Photos represent each category. Furnishings may vary by villa.",
+        )}
+      </p>
+      <div className="grid gap-4 md:grid-cols-2">
+        {!sent &&
+          villas.map((c, index) => {
+            if (beds && beds !== c.bedrooms) return null;
+            const rows = result?.options.filter((o) =>
+              c.units.includes(o.code),
+            );
+            return (
+              <div className="pt-3 border-t border-line" key={c.id}>
+                <VillaPhotos index={index} />
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {rows?.map((o) => {
+                    const active = selected.some((s) => s.code === o.code);
+                    return (
+                      <button
+                        type="button"
+                        key={o.code}
+                        disabled={busy}
+                        aria-pressed={active}
+                        className="rounded-xl min-h-11 border border-line px-3 aria-pressed:bg-brand aria-pressed:text-white"
+                        onClick={() => {
+                          warn("");
+                          choose(
+                            active
+                              ? selected.filter((s) => s.code !== o.code)
+                              : [...selected, o],
+                          );
+                        }}
+                      >
+                        {o.code} ·{" "}
+                        {o.total === null
+                          ? t("По запросу", "On request")
+                          : money(o.total)}
+                      </button>
+                    );
+                  })}
+                  {rows && !rows.length && !!result?.options.length && (
+                    <span>
+                      {t("Нет на эти даты", "Unavailable for these dates")}
+                    </span>
+                  )}
+                </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+      </div>
       {selected.length > 0 && !sent && (
         <>
           <div className="grid grid-cols-2 gap-2">
@@ -436,9 +457,9 @@ export function ResortDesk({ open }: { open: (id: string) => void }) {
               Каждая строка через запятую без заголовка. Код категории или
               виллы, начало, конец без последней даты (ГГГГ-ММ-ДД), нетто в
               батах, минимум и максимум ночей. Учитывайте скидки в нетто. Цена
-              для гостя = нетто × 1,20. Ниже публичного минимума или от 30 ночей
-              — только по запросу. Тариф виллы важнее категории. Сохранение
-              заменяет весь тарифный план.
+              для гостя = нетто × 1,20. От 30 ночей — только по запросу. Тариф
+              виллы важнее категории. Сохранение заменяет ручные настройки. Если
+              их нет, используется таблица Daily Net Rates.
             </p>
             {villas.map((c) => (
               <p key={c.id}>
@@ -512,5 +533,243 @@ export function ResortDesk({ open }: { open: (id: string) => void }) {
         </>
       )}
     </details>
+  );
+}
+
+type Board = {
+  dates: string[];
+  units: { code: string; nights: (number | null)[] }[];
+};
+function NightBoard({
+  onSelect,
+  disabled,
+}: {
+  onSelect: (date: string) => void;
+  disabled: boolean;
+}) {
+  const { t, locale } = useLanguage();
+  const [board, update] = useState<Board>();
+  const [error, fail] = useState(false);
+  const [category, select] = useState(villas[0].id);
+  const [offset, move] = useState(0);
+  useEffect(() => {
+    let live = true;
+    let timer: ReturnType<typeof setTimeout>;
+    async function load() {
+      try {
+        const data: Board = await call("calendar");
+        if (!live) return;
+        update(data);
+        fail(false);
+        move((n) => (n < data.dates.length ? n : 0));
+      } catch {
+        if (live) {
+          update(undefined);
+          fail(true);
+        }
+      }
+      if (live) timer = setTimeout(load, 60000);
+    }
+    void load();
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, []);
+  const cat = villas.find((c) => c.id === category)!;
+  const dates = board?.dates.slice(offset, offset + 7) ?? [];
+  return (
+    <section
+      className="rounded-2xl bg-mist p-3 min-w-0 space-y-3"
+      id="layantara-calendar"
+    >
+      <h3 className="font-semibold">
+        {t("Календарь вилл · THB за ночь", "Villa calendar · THB per night")}
+      </h3>
+      <select
+        className={field}
+        value={category}
+        onChange={(e) => select(e.target.value)}
+        aria-label={t("Категория виллы", "Villa category")}
+      >
+        {villas.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </select>
+      {board ? (
+        <>
+          <div className="flex justify-between items-center gap-2">
+            <button
+              type="button"
+              aria-label={t("Предыдущая неделя", "Previous week")}
+              disabled={!offset}
+              className="w-11 h-11 rounded-full bg-white disabled:opacity-40"
+              onClick={() => move((n) => Math.max(n - 7, 0))}
+            >
+              ←
+            </button>
+            <strong>
+              {dates[0]} – {dates.at(-1)}
+            </strong>
+            <button
+              type="button"
+              aria-label={t("Следующая неделя", "Next week")}
+              className="w-11 h-11 rounded-full bg-white disabled:opacity-40"
+              disabled={offset + 7 >= board.dates.length}
+              onClick={() => move((n) => n + 7)}
+            >
+              →
+            </button>
+          </div>
+          <div className="overflow-auto max-h-96 rounded-xl bg-white">
+            <table className="w-full whitespace-nowrap tabular-nums text-sm">
+              <thead className="sticky top-0 bg-white z-10">
+                <tr>
+                  <th className="sticky left-0 bg-white">№</th>
+                  {dates.map((d) => (
+                    <th key={d} className="p-2">
+                      {new Date(d + "T12:00:00").toLocaleDateString(locale, {
+                        weekday: "short",
+                        day: "numeric",
+                        month: "short",
+                      })}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {board.units
+                  .filter((r) => cat.units.includes(r.code))
+                  .map((r) => (
+                    <tr key={r.code}>
+                      <th className="sticky left-0 px-2 bg-white">{r.code}</th>
+                      {dates.map((d, i) => {
+                        const price = r.nights[offset + i];
+                        return (
+                          <td key={d}>
+                            <button
+                              type="button"
+                              disabled={disabled || price === -1}
+                              title={r.code + " · " + d}
+                              className="w-full min-h-11 px-3 rounded-lg text-brand bg-teal-50 disabled:bg-stone-100 disabled:text-muted"
+                              onClick={() => onSelect(d)}
+                            >
+                              {price === -1
+                                ? "—"
+                                : price == null
+                                  ? "?"
+                                  : (price / 100).toLocaleString(locale)}
+                            </button>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs">
+            {t(
+              "Выберите ночь, чтобы задать дату заезда. Прочерк — недоступно, ? — цена по запросу.",
+              "Select a night to set your arrival date. A dash means unavailable, ? means a quote is required.",
+            )}
+          </p>
+        </>
+      ) : (
+        <p>
+          {error
+            ? t(
+                "Доступность уточняется. Отправьте запрос с датами проживания.",
+                "Availability needs confirmation. Send us your preferred dates.",
+              )
+            : t("Проверяем наличие…", "Checking availability…")}
+        </p>
+      )}
+    </section>
+  );
+}
+
+const details = [
+  [
+    "Тропический сад и две спальни с ванными комнатами.",
+    "A tropical garden and two en-suite bedrooms.",
+  ],
+  ["Обе спальни выходят к бассейну.", "Both bedrooms overlook the pool."],
+  [
+    "Рядом с бассейном разбит сад. Самая просторная категория с двумя спальнями.",
+    "A garden runs beside the pool in the largest two-bedroom category.",
+  ],
+  [
+    "Три спальни с ванными комнатами. В отделке сочетаются тайские и колониальные мотивы.",
+    "Three en-suite bedrooms with Thai and colonial design details.",
+  ],
+  [
+    "Все комнаты одноэтажной виллы выходят к бассейну.",
+    "All rooms face the pool in this single-storey villa.",
+  ],
+  [
+    "Собственный сад, беседка у воды и ванна в главной спальне.",
+    "A private garden, poolside sala and a tub in the main suite.",
+  ],
+  [
+    "Длинный бассейн для плавания ведёт к садовой беседке.",
+    "A long lap pool leads to a garden sala.",
+  ],
+  [
+    "Самая большая вилла курорта с открытой гостиной вокруг бассейна.",
+    "The largest villa at Layantara, with open-plan living around a large pool.",
+  ],
+];
+function VillaPhotos({ index }: { index: number }) {
+  const { t } = useLanguage();
+  const [photo, set] = useState(1);
+  const prefix = ["2gr", "2sup", "2gd", "3gr", "3sup", "3gd15", "3gd67", "g8"][
+    index
+  ];
+  const count = index === 4 ? 3 : 4;
+  const src = "/bang/layantara/" + prefix + "-" + photo + ".jpg";
+  return (
+    <div className="space-y-2">
+      <div className="relative overflow-hidden rounded-xl">
+        <a href={src} target="_blank" rel="noreferrer">
+          <img
+            alt={villas[index].name + " · " + photo}
+            className="w-full aspect-[3/2] object-cover"
+            loading="lazy"
+            width="900"
+            height="600"
+            src={src}
+          />
+        </a>
+        <div className="absolute bottom-2 right-2 flex items-center bg-white rounded-full shadow">
+          <button
+            className="h-11 w-11"
+            type="button"
+            aria-label={t("Предыдущее фото", "Previous photo")}
+            onClick={() => set(photo === 1 ? count : photo - 1)}
+          >
+            ←
+          </button>
+          <span>
+            {photo} / {count}
+          </span>
+          <button
+            className="h-11 w-11"
+            type="button"
+            aria-label={t("Следующее фото", "Next photo")}
+            onClick={() => set((photo % count) + 1)}
+          >
+            →
+          </button>
+        </div>
+      </div>
+      <h3 className="font-semibold text-base">{villas[index].name}</h3>
+      <p>{t(details[index][0], details[index][1])}</p>
+      <p className="text-muted">
+        {villas[index].area} {t("м²", "m²")} · {villas[index].units.join(", ")}
+      </p>
+    </div>
   );
 }

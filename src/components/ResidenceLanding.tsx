@@ -31,6 +31,7 @@ export default function ResidenceLanding({
   const [slide, show] = useState(0);
   const [intent, choose] = useState<'rent' | 'buy'>(item.development?'buy':'rent');
   const [zoom, expand] = useState(false);
+  const resort=item.id==='layantara-villa-resort'
   const image = item.images[slide];
   const move = (n: number) =>
     show((slide + n + item.images.length) % item.images.length);
@@ -77,6 +78,7 @@ export default function ResidenceLanding({
           </button>
         ))}
       </section>
+      {resort&&<nav className="flex flex-wrap gap-2">{[['layantara',t('Выбрать виллу','Choose a villa')],['consult',t('Задать вопрос','Ask a question')]].map(([id,label])=><button key={id} type="button" onClick={()=>document.getElementById(id)?.scrollIntoView()} className="px-5 rounded-xl bg-mist text-brand first:bg-brand first:text-white min-h-12 font-semibold">{label}</button>)}</nav>}
       {item.development&&<nav className="flex gap-2 flex-wrap" aria-label={item.name}>
         {Object.entries({plans:t('Планировки','Floor plans'),prices:t('Цены','Prices'),broker:t('Сравнить предложения','Compare offers'),terms:t('Условия покупки','Purchase terms'),location:t('Построить маршрут','Directions'),media:t('Видео и 360°','Videos & 360°'),...(item.sourceDefaults?.construction?{progress:t('Ход строительства','Construction progress')}:{}),documents:t('Документы застройщика','Developer documents'),consult:t('Запросить просмотр','Request viewing')}).map(([id,label])=>
          <button key={id} type="button" className={'min-h-11 px-4 rounded-xl text-sm font-semibold '+(id==='consult'?'bg-brand text-white':'bg-mist text-brand')} onClick={()=>{
@@ -155,7 +157,7 @@ export default function ResidenceLanding({
             </span>
           </a>
           <ProfileFields item={item} onChoice={setSelection} />
-          {!item.development&&<><h2 className="text-lg font-semibold">
+          {!item.development&&!resort&&<><h2 className="text-lg font-semibold">
             {t('Правила проживания', 'House rules')}
           </h2>
           <p>
@@ -166,7 +168,7 @@ export default function ResidenceLanding({
           </p></>}
         </div>
         <aside id="consult" className="rounded-2xl p-4 border space-y-3 lg:sticky lg:top-32 scroll-mt-36">
-          {item.development?<DevelopmentContact item={item} selection={selection}/>:<>
+          {resort?<><h2 className="font-semibold text-xl">{t('Связаться с курортом','Contact the resort')}</h2><p>{t('Укажите предпочтения по кроватям и возраст детей. Если нужно несколько вилл рядом, мы проверим их расположение.','Tell us your bedding preferences and children’s ages. If you need several villas together, we’ll check their locations.')}</p></>:item.development?<DevelopmentContact item={item} selection={selection}/>:<>
           <h2 className="font-semibold text-xl">
             {t('Предложения в комплексе', 'Listings')}
           </h2>

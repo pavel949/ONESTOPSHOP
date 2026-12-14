@@ -1,3 +1,4 @@
+import { partnerRates } from "./layantaraModel";
 import { GoogleAuth } from "google-auth-library";
 import { createHash } from "node:crypto";
 import { FieldValue, type Firestore } from "firebase-admin/firestore";
@@ -210,4 +211,18 @@ export async function syncGuests(db: Firestore) {
         tx.update(lock, { until: 0 });
     });
   }
+}
+
+export async function loadPartnerRates() {
+  if (!enabled()) throw Error("inactive");
+  const url =
+    "https://sheets.googleapis.com/v4/spreadsheets/1at2VvZHe5NLYL8JEM-QH5kknqOiVGPX6A4Mlvp5Ck4Y/values/" +
+    encodeURIComponent("'Daily Net Rates'!B5:I13") +
+    "?valueRenderOption=UNFORMATTED_VALUE";
+  const { data } = await sheetsAuth().request<{ values: Grid }>({
+    url,
+    timeout: 15000,
+    retry: false,
+  });
+  return partnerRates(data.values);
 }

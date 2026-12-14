@@ -73,7 +73,7 @@ test("Net price plus 20 percent, whole stay, dated override, no net exposed or m
     total: 13200000,
   });
   assert.equal(quote(rate.replace("12-22", "12-16"))?.total, null);
-  assert.equal(quote(rate.replace("20000", "5000"))?.total, null);
+  assert.equal(quote(rate.replace("20000", "5000"))?.total, 3000000);
   assert.throws(() => parseRates(rate + "\n" + rate));
   assert.throws(() => parseRates(rate.replace("20000", "-1")));
 });
@@ -113,4 +113,46 @@ test("Revalidate every selected villa, reject changed prices, holds and duplicat
   assert.equal(season("12-22"), "peak");
   assert.equal(season("01-10"), "peak");
   assert.equal(season("01-11"), "high");
+});
+import { calendar, partnerRates, settlement } from "../server/layantaraModel";
+import cats from "../src/data/layantara.json";
+test("39 calendar rows, December switch, fractional net and non-public commission", () => {
+  const grid = [
+    [
+      "Villa type",
+      "November / March",
+      "High Base",
+      "February",
+      "EDC",
+      "Peak",
+      "Shoulder",
+      "Green",
+    ],
+    ...cats.map((c) => [
+      c.name.split(" · ")[0],
+      10,
+      100.5,
+      20,
+      200,
+      300,
+      40,
+      50,
+    ]),
+  ];
+  const rates = partnerRates(grid);
+  const board = calendar(parseInventory(source), rates, iso(46370));
+  assert.equal(board.units.length, 39);
+  assert.equal(board.units[0].nights[0], -1);
+  assert.equal(board.units[0].nights[2], 12060);
+  assert.equal(board.units[0].nights[3], 24000);
+  assert.equal(board.units[0].nights[8], 36000);
+  assert.equal(JSON.stringify(board).includes("net"), false);
+  assert.deepEqual(settlement(rates, ["V7"], iso(46370), iso(46375)), {
+    netSatang: 70150,
+    commissionSatang: 14030,
+    grossSatang: 84180,
+    currency: "THB",
+    markupPercent: 20,
+  });
+  assert.throws(() => partnerRates(grid.slice(1)));
 });

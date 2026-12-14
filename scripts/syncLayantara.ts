@@ -1,9 +1,10 @@
 import { initLedger, ledgerDb } from "../server/ledger";
-import { syncGuests, readSource } from "../server/layantaraSync";
+import { syncGuests, readSource, loadPartnerRates } from "../server/layantaraSync";
 async function run() {
   if (!process.argv.includes("--apply")) {
     const { inventory } = await readSource();
     console.log({
+      rates: (await loadPartnerRates()).length,
       units: inventory.active.size,
       reservations: inventory.bookings.length,
       days: inventory.end - inventory.start,
