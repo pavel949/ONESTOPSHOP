@@ -1,3 +1,4 @@
+import {safeMaterials} from '../domain/developerSources'
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLanguage } from '../i18n';
 import {
@@ -214,6 +215,8 @@ export default function AdminProjectPosts({ projects }: { projects: PropertyComp
           </label>
         )}
 
+        {single&&safeMaterials(single.newDevelopmentSpecs?.sources?.materials).filter(m=>m.kind==='construction').map(m=>
+          <button key={m.url} type="button" className="min-h-11 text-brand underline" onClick={()=>setPost({...post,sourceUrl:m.url})}>{t('Источник отчёта','Report source')} · {m.title}</button>)}
         <input className={field} placeholder={t('Ссылка на исходный пост (по желанию)', 'Link to the original post (optional)')} value={post.sourceUrl} onChange={(e) => setPost({ ...post, sourceUrl: e.target.value })} />
 
         <div className="space-y-2">

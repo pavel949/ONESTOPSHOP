@@ -1,3 +1,4 @@
+import {DeveloperMaterials} from './DeveloperSources'
 import {verifiedReview} from '../domain/realEstate';
 import { useMemo, useState } from 'react';
 import { Building2, CalendarClock, HardHat, ShieldCheck } from 'lucide-react';
@@ -67,7 +68,7 @@ export default function ProjectStatusPanel({
   const stage = status.stage ?? specs?.constructionStage;
   const kind = project.handoverConfirmed ? 'ready' : status.kind !== 'unknown' ? status.kind : stage ? (stage === 'handover_ready' ? 'ready' : 'offplan') : 'unknown';
   const handover = status.handoverQuarter ?? specs?.handoverQuarter ?? project.completionQuarter;
-  const pct = project.handoverConfirmed ? 100 : status.progressPct ?? (stage ? [0, 15, 45, 80, 100][['presale', 'foundation', 'structure', 'finishing', 'handover_ready'].indexOf(stage)] : undefined);
+  const pct = project.handoverConfirmed ? 100 : status.progressPct;
 
   const forSale = project.dealModes.some((m) => m.startsWith('buy'));
   const listed = new Set(ownerSaleIds);
@@ -132,6 +133,7 @@ export default function ProjectStatusPanel({
           <Fact label={t('Квота иностранцев', 'Foreign quota')} value={`${specs.foreignFreeholdQuotaPct}%`} />
         )}
       </dl>
+      {specs?.sources&&<DeveloperMaterials data={specs.sources}/>}
       {asOf && forSale && (
         <p className={`text-xs ${asOfDays !== undefined && asOfDays > 14 ? 'text-amber-700' : 'text-muted'}`}>
           {t(`Наличие подтверждено ${asOf}`, `Availability confirmed ${asOf}`)}

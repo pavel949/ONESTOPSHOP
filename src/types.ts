@@ -640,6 +640,7 @@ export interface PaymentMilestoneStep {
 }
 
 export interface NewDevelopmentSpecs {
+  sources?: import("./domain/developerSources").DeveloperSources;
   constructionStage: ConstructionStage;
   handoverQuarter: string;
   eiaStatus: EiaApprovalStatus;

@@ -1,3 +1,5 @@
+import {SourceEditor} from './DeveloperSources'
+import {fields as sourceFields,publicLink,type DeveloperSources} from '../domain/developerSources'
 import {THB_PER_USD,validThb} from '../domain/seasonRules';
 import RateLibrary from './RateLibrary';
 import GuestMessageSettingsEditor from './GuestMessageSettingsEditor';
@@ -270,18 +272,19 @@ export default function AdminPropertyStudioModal({
   const [area, setArea] = useState('Bangtao');
   const [ownershipType, setOwnershipType] = useState<OwnershipType>('mixed_quota');
   const [developerOrBrand, setDeveloperOrBrand] = useState('');
+  const [sources,setSources]=useState<DeveloperSources>({})
   const [developerId, setDeveloperId] = useState('');
   const [developerList, setDeveloperList] = useState<DeveloperProfile[]>([]);
   const [completionQuarter, setCompletionQuarter] = useState('');
   const [dealModes, setDealModes] = useState<DealMode[]>(['rent_short', 'rent_long']);
   const [constructionStage, setConstructionStage] = useState<ConstructionStage>('structure');
-  const [eiaStatus, setEiaStatus] = useState<EiaApprovalStatus>('approved');
-  const [foreignFreeholdQuotaPct, setForeignFreeholdQuotaPct] = useState<number>(49);
+  const [eiaStatus, setEiaStatus] = useState<EiaApprovalStatus>('pending');
+  const [foreignFreeholdQuotaPct, setForeignFreeholdQuotaPct] = useState<number>(0);
   const [downPaymentPct, setDownPaymentPct] = useState<number>(30);
   const [sinkingFundThbPerSqm, setSinkingFundThbPerSqm] = useState<number>(600);
   const [camFeeUsdPerSqmMonth, setCamFeeUsdPerSqmMonth] = useState<number>(2.1);
-  const [offPlanUnitsLeft, setOffPlanUnitsLeft] = useState<number>(12);
-  const [showUnitReady, setShowUnitReady] = useState<boolean>(true);
+  const [offPlanUnitsLeft, setOffPlanUnitsLeft] = useState<number | ''>('');
+  const [showUnitReady, setShowUnitReady] = useState<boolean>(false);
   const [paymentPlanSteps, setPaymentPlanSteps] = useState<PaymentMilestoneStep[]>([
     { stage: 'Reservation Deposit', pct: 5, dueTiming: 'On booking' },
     { stage: 'SPA Signing', pct: 25, dueTiming: 'Within 30 days' },
@@ -419,6 +422,7 @@ export default function AdminPropertyStudioModal({
     if (!isOpen) return;
     let cancelled = false;
     setStructureReady(!initialComplex);
+    setSources(initialComplex?.newDevelopmentSpecs?.sources||{})
     setUnitsFailed(false);
     setLoadingUnits(false);
     setUnits([]);
@@ -469,17 +473,17 @@ export default function AdminPropertyStudioModal({
       setOwnershipType(initialComplex.ownershipType);
       setDeveloperOrBrand(initialComplex.developerOrBrand || '');
       setDeveloperId(initialComplex.newDevelopmentSpecs?.developerId || initialComplex.developerId || '');
-      setCompletionQuarter(initialComplex.completionQuarter || '');
+      setCompletionQuarter(initialComplex.completionQuarter || initialComplex.newDevelopmentSpecs?.handoverQuarter || '');
       setDealModes(initialComplex.dealModes.length ? initialComplex.dealModes : ['rent_long']);
       const nd = initialComplex.newDevelopmentSpecs;
       setConstructionStage(nd?.constructionStage || 'structure');
-      setEiaStatus(nd?.eiaStatus || 'approved');
-      setForeignFreeholdQuotaPct(nd?.foreignFreeholdQuotaPct ?? 49);
+      setEiaStatus(nd?.eiaStatus || 'pending');
+      setForeignFreeholdQuotaPct(nd?.foreignFreeholdQuotaPct ?? 0);
       setDownPaymentPct(nd?.downPaymentPct ?? 30);
       setSinkingFundThbPerSqm(nd?.sinkingFundThbPerSqm ?? 600);
       setCamFeeUsdPerSqmMonth(nd?.camFeeUsdPerSqmMonth ?? 2.1);
-      setOffPlanUnitsLeft(nd?.offPlanUnitsLeft ?? 12);
-      setShowUnitReady(nd?.showUnitReady ?? true);
+      setOffPlanUnitsLeft(nd?.offPlanUnitsLeft ?? '');
+      setShowUnitReady(nd?.showUnitReady ?? false);
       setPaymentPlanSteps(
         nd?.paymentPlanSteps?.length
           ? nd.paymentPlanSteps
@@ -678,13 +682,13 @@ export default function AdminPropertyStudioModal({
       setCompletionQuarter('');
       setDealModes(['rent_short', 'rent_long']);
       setConstructionStage('structure');
-      setEiaStatus('approved');
-      setForeignFreeholdQuotaPct(49);
+      setEiaStatus('pending');
+      setForeignFreeholdQuotaPct(0);
       setDownPaymentPct(30);
       setSinkingFundThbPerSqm(600);
       setCamFeeUsdPerSqmMonth(2.1);
-      setOffPlanUnitsLeft(12);
-      setShowUnitReady(true);
+      setOffPlanUnitsLeft('');
+      setShowUnitReady(false);
       setPaymentPlanSteps([
         { stage: 'Reservation Deposit', pct: 5, dueTiming: 'On booking' },
         { stage: 'SPA Signing', pct: 25, dueTiming: 'Within 30 days' },
@@ -1175,6 +1179,11 @@ export default function AdminPropertyStudioModal({
       return;
     }
     setFormError(null);
+    if(isAdmin&&dealModes.includes('buy_new')&&sourceFields.some(k=>sources[k]&&!publicLink(sources[k]))){
+      setStep('scope_location')
+      setFormError(t('Проверьте ссылки застройщика. Используйте публичные HTTPS-адреса.','Enter public HTTPS links for developer sources.'))
+      return
+    }
     const location = studioLocation(coordLat, coordLng);
     if (location === null || (!location && initialComplex?.coordinates)) {
       setStep('scope_location');
@@ -1319,7 +1328,8 @@ export default function AdminPropertyStudioModal({
     const newDevelopmentPayload: NewDevelopmentSpecs | undefined = dealModes.includes('buy_new')
       ? {
           constructionStage,
-          handoverQuarter: completionQuarter.trim() || 'Q4 2026',
+          handoverQuarter: completionQuarter.trim(),
+          ...(Object.keys(sources).length?{sources}:{}),
           eiaStatus,
           foreignFreeholdQuotaPct: Math.min(100, Math.max(0, Number(foreignFreeholdQuotaPct) || 0)),
           ...(initialComplex?.newDevelopmentSpecs?.expectedAppreciationPct != null
@@ -1330,7 +1340,7 @@ export default function AdminPropertyStudioModal({
           camFeeUsdPerSqmMonth: Math.max(0, Number(camFeeUsdPerSqmMonth) || 0),
           downPaymentPct: Math.min(100, Math.max(5, Number(downPaymentPct) || 30)),
           totalTowersOrPhases: isStandalone ? 1 : Math.max(1, Number(buildingsSpec) || 1),
-          offPlanUnitsLeft: Math.max(0, Number(offPlanUnitsLeft) || 0),
+          ...(offPlanUnitsLeft!=='' ? {offPlanUnitsLeft: Math.max(0,Number(offPlanUnitsLeft))} : {}),
           showUnitReady,
           ...(developerId ? { developerId } : {}),
           paymentPlanSteps: paymentPlanSteps
@@ -1929,6 +1939,7 @@ export default function AdminPropertyStudioModal({
                         </label>
                       </div>
 
+                      {isAdmin&&<SourceEditor projectId={initialComplex?.id||'new'} data={sources} change={setSources} describe={setDescription}/>}
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                         <div>
                           <label className="text-muted block mb-1">
@@ -2036,7 +2047,7 @@ export default function AdminPropertyStudioModal({
                             type="number"
                             min={0}
                             value={offPlanUnitsLeft}
-                            onChange={(e) => setOffPlanUnitsLeft(Number(e.target.value))}
+                            onChange={(e) => setOffPlanUnitsLeft(e.target.value === '' ? '' : Number(e.target.value))}
                             className="w-full px-3 py-2 bg-white border border-ink/[0.1] rounded-md font-mono text-ink"
                           />
                         </div>

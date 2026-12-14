@@ -1,0 +1,126 @@
+import {developmentCosts} from '../domain/developmentCosts'
+import {useCurrency} from '../currency'
+import {useState} from 'react'
+import type {BangCard} from '../data/bangTypes'
+import {useLanguage} from '../i18n'
+import {buildAdminWhatsAppUrl,buildAdminMailtoUrl} from '../utils/contactRouting'
+
+const file=(id:string)=>'https://drive.google.com/file/d/'+id+'/view'
+const link='inline-flex items-center min-h-11 px-3 rounded-xl text-brand border border-line bg-white font-semibold hover:bg-mist'
+const chip=link+' aria-pressed:bg-brand aria-pressed:text-white'
+const box='rounded-2xl border border-line p-4 space-y-3 min-w-0'
+const heading='text-lg font-semibold'
+export function Development({item}:{item:BangCard}){
+ const {locale,t}=useLanguage()
+ const kit=item.development!
+ const blocks=[...new Set(kit.plans.map(p=>p.block))]
+ const [block,select]=useState(blocks[0])
+ const [beds,filter]=useState(0)
+ const plans=kit.plans.filter(p=>p.block===block&&(!beds||p.bedrooms===beds))
+ const [id,show]=useState('')
+ const plan=plans.find(p=>p.id===id)||plans[0]
+ const money=(value:number)=>value.toLocaleString(locale)+' ฿'
+ const area=t('м²','m²')
+ const docs=kit.docs
+ const ru=locale==='ru'
+ const {currency,ratesPerUsd,formatPrice}=useCurrency()
+ const [stockBlock,setStockBlock]=useState(blocks[0])
+ const [stockBeds,setStockBeds]=useState(0)
+ const listed=kit.units.filter(u=>u.code.startsWith(stockBlock+'-')&&(!stockBeds||u.beds===stockBeds))
+ const [code,setCode]=useState(kit.units[0]?.code)
+ const [furnished,furnish]=useState(false)
+ const [house,include]=useState(false)
+ const cost=developmentCosts(kit,code,furnished,house)
+ const name=(s:string)=>s.replace(/(\d) Bedroom/,(_,n)=>n+' '+(n==='1'?t('спальня','bedroom'):t('спальни','bedrooms'))+' ·').replace('Standard',t('стандарт','Standard')).replace('Garden',t('с садом','Garden')).replace('Pool',t('с бассейном','Pool')).replace('End Corner',t('угловая','End Corner')).replace('Special',t('особая','Special')).replace('Type',t('тип','Type'))
+ const ask=(choice:string)=>buildAdminWhatsAppUrl(t('Здравствуйте! Прошу уточнить наличие и цену.','Hello! Please confirm availability and price.')+' '+item.name+' · '+choice)
+ const resources=[
+  [ru?docs.overviewRu:docs.overview,t('Обзор проекта','Project overview')],
+  [docs.brochure,'Brochure · EN · 2026'],[docs.brochureRu,'Брошюра · RU · 2025'],
+  [ru?docs.faqRu:docs.faq,'FAQ · 2025'],[docs.terms,t('Цены и график оплаты','Prices and payment schedule')],
+  [docs.extended,t('Рассрочка','Extended payments')],[docs.packages,t('Комплектация · 2024','Packages · 2024')],
+  [docs.andara,'Andara'],[docs.lkf,'Lan Kwai Fong'],[docs.wellness,'Sustainability & Wellness'],[docs.awards,t('Награды','Awards')]
+ ]
+ return <section className="space-y-4 text-sm min-w-0" data-development={item.id}>
+  <div className="grid grid-cols-2 gap-3">
+   {[[t('Очередь','Phase'),kit.phase],[t('Участок','Site'),kit.siteSqm.toLocaleString(locale)+' '+area],[t('Окончание строительства','Construction target'),new Date(kit.completionMonth+'-01T12:00:00').toLocaleDateString(locale,{month:'long',year:'numeric',calendar:'gregory'})],[t('Передача ключей','Target handover'),kit.handoverQuarter.replace(/(\d+)-Q(\d)/,ru?'$2 кв. $1':'Q$2 $1')]].map(([title,value])=><div key={title} className="bg-mist rounded-xl p-3"><span className="block text-xs text-muted">{title}</span><strong>{value}</strong></div>)}
+  </div>
+  <div id="plans"  className={box+' scroll-mt-36'}>
+   <h3 className={heading}>{t('Планировки','Floor plans')} · {kit.plans.length}</h3>
+   <details><summary className="cursor-pointer text-brand py-2 font-semibold">{t('Генплан','Master plan')}</summary>
+     <a href={kit.masterplan} target="_blank" rel="noreferrer"><img loading="lazy" className="w-full" src={kit.masterplan} alt={t('Генплан','Master plan')}/></a>
+   </details>
+   <div className="flex flex-wrap gap-2">{blocks.map(b=><button type="button" key={b} className={chip} aria-pressed={b===block} onClick={()=>{select(b);show('')}}>{t('Корпус','Block')} {b}</button>)}</div>
+   <div className="flex items-center flex-wrap gap-2">{t('Спальни','Bedrooms')}{[0,1,2,3].map(n=><button type="button" key={n} className={chip+' min-w-11 justify-center'} aria-pressed={n===beds} onClick={()=>{filter(n);show('')}}>{n||t('Все','All')}</button>)}</div>
+   {plan?<><select aria-label={t('Планировка','Layout')} className="w-full bg-mist rounded-xl min-h-12 px-2 text-base" value={plan.id} onChange={e=>show(e.target.value)}>
+     {plans.map(p=><option key={p.id} value={p.id}>{p.area} {area} · {name(p.name)}</option>)}
+   </select>
+   <a href={file(plan.id)} target="_blank" rel="noreferrer" className="block text-brand"><img className="w-full rounded-xl mb-2" loading="lazy" src={plan.image} alt={block+' · '+name(plan.name)+' · '+plan.area+' '+area}/>{t('Увеличить планировку','Enlarge floor plan')} · PDF ↗</a>
+   <div className="flex flex-wrap gap-2">
+    <a className={link} href={file(docs[block])} target="_blank" rel="noreferrer">{t('Этажи корпуса','Floor maps')} {block} ↗</a>
+    <a className={link} href={ask(block+' · '+plan.name+' · '+plan.area+' m²')} target="_blank" rel="noreferrer">{t('Уточнить цену','Check price')} · WhatsApp</a>
+   </div></>:<p>{t('Выберите другой корпус','Select another building')}</p>}
+  </div>
+  <div className={box+' scroll-mt-36'} id="prices">
+   <h3 className={heading}>{t('Цены застройщика','Developer prices')}</h3>
+   <p>{t('Прайс от','Price sheet dated')} {kit.termsDate}. {t('Площадь может включать террасу или сад.','Areas may include terraces or gardens.')}</p>
+   {kit.ranges.map(({beds:n,low,high,price})=><div key={n} className="flex flex-wrap justify-between gap-2 border-t border-line pt-3"><span>{n} {n===1?t('спальня','bedroom'):t('спальни','bedrooms')} · {low}–{high} {area}</span><strong>{t('от ','from ')}{money(price)}</strong></div>)}
+   <details><summary className="cursor-pointer py-3 font-semibold text-brand">{t('Примеры квартир и стоимость комплектации','Sample homes and package costs')}</summary>
+   <p>{t('Выдержка из прайса. Наличие и условия уточняйте перед покупкой. Мебель и предметы обихода указаны отдельно.','Price snapshot. Verify current availability and terms before purchase. Furniture and housewares are priced separately.')} · {kit.asOf}</p>
+   <div className="flex flex-wrap gap-2 my-3">{blocks.map(b=><button type="button" key={b} className={chip} aria-pressed={stockBlock===b} onClick={()=>setStockBlock(b)}>{t('Корпус','Block')} {b} · {kit.units.filter(u=>u.code.startsWith(b+'-')).length}</button>)}</div>
+   <div className="flex flex-wrap items-center gap-2">{t('Спальни','Bedrooms')}{[0,1,2,3].map(n=><button key={n} type="button" className={chip} aria-pressed={n===stockBeds} onClick={()=>setStockBeds(n)}>{n||t('Все','All')}</button>)}</div>
+   {!listed.length&&<p className="p-3">{t('Выберите другой корпус','Select another building')}</p>}
+   {listed.map(u=><div key={u.code}><a key={u.code} className="block py-3 border-b border-line" href={ask(u.code)} target="_blank" rel="noreferrer">
+    <strong>{u.code} · {u.beds} {u.beds===1?t('спальня','bedroom'):t('спальни','bedrooms')} · {u.sqm} {area} · {money(u.price)}</strong>
+    <span className="block">{t('Мебель','Furniture')} {money(u.furniture)} · {t('Предметы обихода','Housewares')} {money(u.houseware)}</span>
+    <span className="text-brand">{t('Проверить наличие','Check availability')} · WhatsApp ↗</span></a>
+    <button type="button" className={link} onClick={e=>{
+      setCode(u.code)
+      const calc=e.currentTarget.closest('details')?.nextElementSibling
+      if(calc instanceof HTMLDetailsElement){calc.open=true;calc.scrollIntoView({block:'start'})}
+    }}>{t('Рассчитать бюджет покупки','Estimate purchase costs')}</button>
+   </div>)}</details>
+   {cost&&<details className="scroll-mt-36 bg-mist rounded-xl p-3">
+    <summary className="font-semibold cursor-pointer py-2">{t('Рассчитать бюджет покупки','Estimate purchase costs')}</summary>
+    <select aria-label={t('Квартира','Unit')} className="w-full rounded-xl p-3 bg-white my-2" value={code} onChange={e=>setCode(e.target.value)}>
+     {kit.units.map(u=><option key={u.code} value={u.code}>{u.code} · {u.sqm} {area} · {money(u.price)}</option>)}
+    </select>
+    <label className="flex items-center gap-2 min-h-11"><input type="checkbox" checked={furnished} onChange={e=>furnish(e.target.checked)}/>{t('Мебель','Furniture')}</label>
+    <label className="flex items-center gap-2 min-h-11"><input type="checkbox" checked={house} onChange={e=>include(e.target.checked)}/>{t('Предметы обихода','Housewares')}</label>
+    <dl>{[[t('Комплектация','Packages'),cost.extras],[t('Резервный фонд','Sinking fund'),cost.fund],[t('Содержание за год','Annual maintenance'),cost.annual]].map(([title,val])=><div key={title} className="flex flex-wrap gap-2 justify-between py-2"><dt>{title}</dt><dd>{money(Number(val))}</dd></div>)}</dl>
+    <output data-budget="" className="block text-xl font-semibold text-brand">{money(cost.total)}{currency!=='THB'&&ratesPerUsd.THB>0&&<small className="block">≈ {formatPrice(cost.total/ratesPerUsd.THB)}</small>}</output>
+    <p className="mt-2">{t('Оценка без налогов и регистрации. Резерв уже включён.','Estimate excluding tax and registration. Reservation included.')}</p>
+    <p className="mt-2">{t('Платежи после резерва','Payments after reservation')} · {cost.afterReservation.map(money).join(' → ')}</p>
+    <a href={ask(code)} target="_blank" rel="noreferrer" className={link+' mt-3'}>{t('Уточнить цену','Check price')} · WhatsApp</a>
+   </details>}
+   <a className={link} href={kit.pricing} target="_blank" rel="noreferrer">{t('Текущий прайс застройщика','Current developer price list')} ↗</a>
+  </div>
+  <details className={box+" scroll-mt-36"} id="terms"><summary className="cursor-pointer py-2 font-semibold">{t('Как купить · Оплата и расходы','Buying process · Payments and fees')}</summary>
+   <p>{kit.tenures.join(' / ')} · {t('Проверьте доступность иностранной квоты для конкретной квартиры.','Check the foreign ownership quota for the chosen home.')}</p>
+   <p>{t('Резерв','Reservation')} · {money(kit.reservationTHB)}. {t('Сумма входит в первый взнос.','Included in the first instalment.')}</p>
+   <ol className="space-y-2">{kit.paymentSchedule.map((share,i)=><li key={i} className="flex gap-3"><strong className="text-brand">{share}%</strong>{[t('При подписании договора','On signing'),t('Через 90 дней после первого взноса','90 days after first payment'),t('По завершении основных строительных работ','On main construction completion'),t('После осмотра, при передаче ключей и регистрации','At handover and registration after inspection')][i]}</li>)}</ol>
+   {kit.extendedLeaseSchedule&&<p><strong>Leasehold · {kit.extendedLeaseSchedule.join('% / ')}%</strong><br/>{t('Отдельная программа рассрочки для ограниченного числа квартир. Первые четыре платежа — договор, 90 дней, кровля и завершение строительства. Остальные — при передаче ключей и через 6, 12 и 24 месяца. Уточните доступность программы и применимый график в договоре.','Limited extended plan. First four payments at signing, after 90 days, roof completion and construction completion. Remaining payments at handover and after 6, 12 and 24 months. Confirm eligibility and the contractual schedule.')}</p>}
+   <p>FAQ · {kit.feesDate}<br/>{t('Содержание в месяц за м², оплата ежегодно','Monthly maintenance per m², billed annually')} · {money(kit.maintenanceTHBPerSqmMonth)}<br/>{t('Резервный фонд разово за м²','One-time sinking fund per m²')} · {money(kit.sinkingFundTHBPerSqm)}</p>
+   <p>EIA · {kit.eia}<br/>{t('Разрешение на строительство','Building permit')} · {kit.permit}<br/>{t('Парковочных мест','Parking spaces')} · {kit.parking}+</p>
+   <a className={link} href={file(docs.terms)} target="_blank" rel="noreferrer">{t('График застройщика','Developer schedule')} ↗</a>
+  </details>
+  <div className={box+' scroll-mt-36'} id="media">
+   <h3 className={heading}>{t('Виртуальные туры','Virtual tours')} · 360°</h3>
+   <div className="grid grid-cols-2 gap-2">{kit.interiors.map((src,i)=><img key={src} src={src} loading="lazy" className="rounded-xl w-full aspect-[3/2] object-cover" alt={item.name+' · '+t('Интерьер','Interior')+' '+(i+1)}/>)}</div>
+   <div className="flex flex-wrap gap-2">{kit.tours.map(v=><a key={v.url} href={v.url} target="_blank" rel="noreferrer" className={link}>{name(v.name)} ↗</a>)}</div>
+   <h4 className="font-semibold">{t('Видеообзоры квартир','Video walkthroughs')}</h4>
+   <div className="flex flex-wrap gap-2">{kit.videos.map(v=><a key={v.id} href={file(v.id)} target="_blank" rel="noreferrer" className={link}>▷ {v.name}</a>)}</div>
+  </div>
+  <details className={box}><summary className="cursor-pointer font-semibold py-2">{t('Документы застройщика','Developer documents')}</summary>
+   <div className="flex flex-wrap gap-2">{resources.map(([key,label])=><a key={key} href={file(key)} target="_blank" rel="noreferrer" className={link}>{label} ↗</a>)}</div>
+  </details>
+ </section>
+}
+
+export function DevelopmentContact({item}:{item:BangCard}){
+ const {t}=useLanguage()
+ const message=t('Здравствуйте! Хочу уточнить цены и записаться на консультацию или просмотр.','Hello! Please confirm prices and arrange a consultation or viewing.')+' '+item.name
+ return <div className="space-y-3">
+  <h2 className={heading}>{t('Консультация и просмотр','Consultation and viewing')}</h2>
+  <div className="flex flex-wrap gap-2"><a className={chip+' grow justify-center'} href={buildAdminWhatsAppUrl(message)} target="_blank" rel="noreferrer">WhatsApp</a><a className={link+' grow justify-center'} href={buildAdminMailtoUrl(item.name,message)}>{t('Написать на почту','Email us')}</a></div>
+ </div>
+}

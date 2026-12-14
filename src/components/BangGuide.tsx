@@ -1,3 +1,4 @@
+import {Development} from './Development'
 import type {useMarketResults} from './MarketResults';
 import { GuideContact } from './GuideContact';
 export { GuideContact };
@@ -200,7 +201,7 @@ function Details({ item, close }: { item: BangCard; close: () => void }) {
             {t(item.description, item.en)}
           </p>
           <ul className="flex flex-wrap gap-2">
-            {(lang === 'ru' ? item.tags : item.tagsEn).map((tag) => (
+            {(lang === 'ru' ? item.tags : item.tagsEn.map(x=>t(x,x))).map((tag) => (
               <li
                 className="rounded-xl bg-teal-50 px-3 py-2 text-sm text-teal-950"
                 key={tag}
@@ -408,7 +409,7 @@ export function BangGuide({
             <div className="p-4 space-y-2 w-full">
               <p className="text-xs font-medium text-teal-800">
                 {row.supplier ||
-                  (lang === 'ru' ? row.tags : row.tagsEn)
+                  (lang === 'ru' ? row.tags : row.tagsEn.map(x=>t(x,x)))
                     .slice(0, 2)
                     .join(' · ')}
               </p>
@@ -465,11 +466,16 @@ export function ProfileFields({ item }: { item: BangCard }) {
               </div>
             ))}
           </dl>
-          {p.details?.map((d) => (
-            <p key={d.en} className="leading-relaxed">
-              {t(d.ru, d.en)}
-            </p>
-          ))}
+          {item.development&&<Development item={item}/>}
+          {p.details?.map(d=>{
+            const body=t(d.ru,d.en)
+            const cut=body.indexOf('. ')
+            if(!item.development||cut<1)return <p key={d.en} className="leading-relaxed">{body}</p>
+            return <details key={d.en} className="border-b border-line">
+              <summary className="cursor-pointer py-3 font-semibold">{body.slice(0,cut)}</summary>
+              <p className="pb-4 leading-relaxed">{body.slice(cut+2)}</p>
+            </details>
+          })}
           {p.buildingLabels?.length > 0 && (
             <p>{p.buildingLabels.join(' · ')}</p>
           )}
@@ -477,12 +483,17 @@ export function ProfileFields({ item }: { item: BangCard }) {
             {t('Инфраструктура комплекса', 'Facilities')}
           </h4>
           <ul className="list-disc pl-5 grid sm:grid-cols-2 gap-x-4">
-            {(lang === 'ru' ? p.amenities : p.amenitiesEn).map((a) => (
+            {(lang === 'ru' ? p.amenities : p.amenitiesEn.map(x=>t(x,x))).map((a) => (
               <li key={a}>{a}</li>
             ))}
           </ul>
+          {item.development&&<img loading="lazy" className="w-full rounded-2xl aspect-[5/2] object-cover" src={item.development.clubImage} alt={item.name+' · The Pavilion'}/>}
           <h4 className="font-semibold">{t('Рядом', 'Nearby')}</h4>
-          <p>{(lang === 'ru' ? p.nearby : p.nearbyEn).join(' · ')}</p>
+          {item.development&&<a className="block" href={directions(item)} target="_blank" rel="noreferrer">
+            <img className="w-full rounded-xl" loading="lazy" src={item.development.areaMap} alt={t('Карта района','Area map')}/>
+            <span className="block py-3 text-brand font-semibold">Google Maps ↗</span>
+          </a>}
+          <p>{(lang === 'ru' ? p.nearby : p.nearbyEn.map(x=>t(x,x))).join(' · ')}</p>
           <h4 className="font-semibold">
             {p.developerRole === 'operator'
               ? t('Оператор', 'Operator')
@@ -515,10 +526,10 @@ export function ProfileFields({ item }: { item: BangCard }) {
   );
 }
 
-export function GuideRequest({ item,intent }: { item: BangCard;intent?:"rent"|"buy" }) {
+export function GuideRequest({ item,intent,initialNote="" }: { initialNote?:string; item: BangCard;intent?:"rent"|"buy" }) {
   const contact = React.useContext(GuideContact);
   const { t } = useLanguage();
-  const [note, edit] = useState('');
+  const [note, edit] = useState(initialNote);
   const [status, set] = useState<'idle' | 'busy' | 'sent' | 'error'>('idle');
   const lock = useRef(false);
   if (!contact) return null;

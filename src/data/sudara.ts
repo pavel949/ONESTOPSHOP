@@ -1,3 +1,4 @@
+import kit from './sudaraKit.json'
 import type { BangCard, ProjectFacts } from './bangTypes';
 
 // The three blocks, counts and plans refer only to Phase 1. Never create inventory from these plans.
@@ -13,6 +14,14 @@ const masterplan =
 
 export const sudara: BangCard & { project: ProjectFacts } = {
   id: 'sudara-residences-phuket',
+  area: 'Bangtao',
+  development: kit,
+  sourceDefaults: {
+    website:site,
+    salesKit:'https://drive.google.com/drive/folders/1AG2cxNBN39IbmUJPJBF8081BMtoBWeXu',
+    pricing:kit.pricing,
+    construction:site+'sudara-construction-updates',
+  },
   name: 'Sudara Residences Phuket',
   address:
     '20/7 Moo 5, Choeng Thale, Thalang, Phuket 83110, Thailand (site sales office)',
@@ -116,8 +125,8 @@ export const sudara: BangCard & { project: ProjectFacts } = {
     ],
     details: [
       {
-        ru: 'Сроки. Застройщик планирует завершить первую очередь в марте 2027 года. В ноябре 2026 года в корпусе A красили фасад, а в клубном доме шла внутренняя отделка. Срок передачи ключей смотрите в договоре.',
-        en: 'Schedule. Phase 1 construction is targeted for March 2027. The November 2026 update reported exterior painting on block A and interior work at The Pavilion. Handover dates depend on the contract.',
+        ru: 'Сроки. Застройщик планирует завершить первую очередь в марте 2027 года. Передача ключей по графику от 28 августа 2026 года ожидается в III квартале 2027 года. В ноябре 2026 года в корпусе A красили фасад, а в клубном доме шла внутренняя отделка. Срок передачи ключей смотрите в договоре.',
+        en: 'Schedule. Phase 1 construction is targeted for March 2027. The 28 August 2026 schedule targets Q3 2027 for handover. The November 2026 update reported exterior painting on block A and interior work at The Pavilion. Handover dates depend on the contract.',
       },
       {
         ru: 'Генплан. Весь комплекс займёт около 35 000 м², первая очередь — около 15 800 м². В ней запланированы 220 квартир и около 210 парковочных мест, в том числе под землёй. Уточните, закреплено ли за квартирой место на парковке.',
@@ -153,6 +162,7 @@ export const sudara: BangCard & { project: ProjectFacts } = {
       },
     ],
     sources: [
+      kit.pricing,
       brochure,
       faq,
       masterplan,

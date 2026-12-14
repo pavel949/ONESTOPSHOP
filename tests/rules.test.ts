@@ -274,6 +274,17 @@ describe('property structure and the 30-day rule', () => {
     });
   }
 
+  it('only admins can attach public development sources, staging stays private', async () => {
+    const newDevelopmentSpecs = {sources:{website:'https://example.org/',watch:true}}
+    const legal = {rentalLicense:'residential_only'}
+    await assertFails(setDoc(doc(owner(),'properties','prop_1'),{...property(legal),newDevelopmentSpecs}))
+    await seedProperty(legal)
+    const update={newDevelopmentSpecs,updatedAt:serverTimestamp()}
+    await assertFails(updateDoc(doc(owner(),'properties','prop_1'),update))
+    await assertSucceeds(updateDoc(doc(admin(),'properties','prop_1'),update))
+    await assertFails(setDoc(doc(owner(),'developmentPreviews','prop_1'),{draft:{}}))
+  })
+
   it('owner cannot claim a verified hotel licence when creating a project', async () => {
     const db = owner();
     await assertFails(setDoc(doc(db, 'properties', 'prop_1'), property({ rentalLicense: 'hotel_licensed', reviewedAt: '2026-12-11' })));

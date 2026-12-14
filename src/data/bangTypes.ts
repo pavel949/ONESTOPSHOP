@@ -29,6 +29,9 @@ export interface BangCard {
   deliveryTermsEn?: string;
   menuUrl?: string;
   project?: ProjectFacts;
+  /** Reference material only. Never used to reserve or sell a unit. */
+  development?: DevelopmentKit;
+  sourceDefaults?: import("../domain/developerSources").DeveloperSources;
 }
 export interface ProjectFacts {
   details?: { ru: string; en: string }[];
@@ -54,4 +57,34 @@ export interface ProjectFacts {
   nearby: string[];
   nearbyEn: string[];
   sources: string[];
+}
+
+export interface DevelopmentKit {
+  clubImage:string
+  areaMap:string
+  interiors:string[]
+  masterplan:string
+  phase:number
+  siteSqm:number
+  completionMonth:string
+  handoverQuarter:string
+  termsDate:string
+  tenures:string[]
+  reservationTHB:number
+  maintenanceTHBPerSqmMonth:number
+  sinkingFundTHBPerSqm:number
+  feesDate:string
+  paymentSchedule:number[]
+  extendedLeaseSchedule?:number[]
+  permit:string
+  eia:string
+  parking:number
+  plans: {block:string;name:string;area:number;bedrooms:number;id:string;image:string}[]
+  docs: Record<string,string>
+  videos: {name:string;id:string}[]
+  tours: {name:string;url:string}[]
+  asOf: string
+  pricing: string
+  ranges: {beds:number;low:number;high:number;price:number}[]
+  units: {code:string;beds:number;sqm:number;price:number;furniture:number;houseware:number}[]
 }
