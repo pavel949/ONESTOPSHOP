@@ -40,15 +40,15 @@ add('cleaning',repairs,ac,'ac_install','Установка кондиционе�
 add('cleaning',home,branch('pest','Борьба с вредителями','Pest management'),'pest','Дезинсекция','Pest Control');
 add('household',home,branch('care','Уход за жильём','Property care'),'care','Обслуживание жилья','Turnkey Care');
 add('household',home,branch('garden','Участок','Grounds'),'garden','Бассейн и сад','Pool & Garden');
-add('household',family,branch('child','Уход за детьми','Childcare'),'nanny','Няня','Nanny');
+add('household',family,branch('child','Уход за детьми','Childcare'),'nanny','Няня','Nanny','Nannies & Pet Care');
 add('household',home,branch('food','Питание','Meals'),'chef','Повар на дому','Private Chef');
 add('tutor',family,branch('education','Образование','Education'),'tutor','Репетитор','Tutor');
 add('household',flowers,branch('bouquets','Букеты','Bouquets'),'bouquet','Доставка букета','Bouquet delivery');
 add('household',flowers,branch('baskets','Корзины','Baskets'),'basket','Цветочная корзина','Flower basket');
-add('auto_rental',cars,rental,'rental','Прокат','Car Rental');
+add('auto_rental',cars,rental,'rental','Прокат','Car Rental','Car & Motorbike Rental');
 add('auto_rental',bikes,branch('scooters','Скутеры','Scooters'),'scooter','Прокат скутера','Scooter rental','Scooters','Аренда скутера','Скутеры');
 add('auto_rental',bikes,branch('motorbikes','Мотоциклы','Motorcycles'),'motorbike','Аренда байка','Motorbike rental','Bike rental','Motorbike','Motorcycles','Байки','Аренда байков');
-add('transfer',travel,transfer,'transfer','Трансфер','Transfer','Transfers','Executive Transfers','Трансферы');
+add('transfer',travel,transfer,'transfer','Трансфер','Transfer','Transfers','Executive Transfers','Boat & Yacht Transfers','Трансферы');
 add('transfer',travel,transfer,'airport','Трансфер из аэропорта','Airport Transfer');
 add('driver',travel,branch('driver','Водитель','Driver'),'driver','Личный водитель','Chauffeur','Driver');
 add('fast_track',travel,branch('airport','Аэропорт','Airport'),'fast','Приоритетный проход','Airport Fast-Track','Fast Track','Fast-Track');
@@ -89,6 +89,7 @@ export const tourRoots=[
   yachtPath[0],branch('islands','Морские экскурсии','Island tours'),branch('shows_events','Шоу и билеты','Shows & tickets'),
   branch('food_culture','Гастрономия','Food'),branch('wellness_nature','Спа','Spa'),branch('nature','Природа','Nature'),
   branch('golf','Гольф','Golf'),branch('diving','Дайвинг','Diving'),
+  branch('tours_excursions','Экскурсии','Tours'),
 ];
 export function tourRoot(vertical:string,sub:string,configured:Branch){
   const split:Record<string,string>={
