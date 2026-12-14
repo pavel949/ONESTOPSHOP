@@ -1,3 +1,4 @@
+import {LocalTranslation} from './LocalTranslation';
 import {publishedPrice} from '../domain/catalogPresentation';
 import {useMarketResults} from './MarketResults';
 import {Discover} from './Discover';
@@ -1050,8 +1051,7 @@ export default function ServicesMarketplace({
           {localRows.length > 0 && (
             <p className="text-sm text-stone-700" role="status">
               {supplierCount
-                ? t(`Предложения поставщиков · ${supplierCount}. По заявке · ${localRows.length}.`,
-                    `Supplier listings · ${supplierCount}. By request · ${localRows.length}.`)
+                ? <>{t('Предложения поставщиков','Supplier listings')} · {supplierCount}. {t('По заявке','By request')} · {localRows.length}.</>
                 : t('По вашему запросу пока нет предложений поставщиков. Можно уточнить условия у менеджера.',
                     'No supplier listings match yet. Ask our team about the options below.')}
             </p>
@@ -1131,7 +1131,7 @@ export default function ServicesMarketplace({
                     {pickText(lang, off.title, off.titleRu)}
                   </h3>
 
-                  <p className="text-sm text-muted leading-relaxed">{pickText(lang, off.description, off.descriptionRu)}</p>
+                  <p className="text-sm text-muted leading-relaxed">{pickText(lang, off.description, off.descriptionRu)}<LocalTranslation text={pickText(lang, off.description, off.descriptionRu)}/></p>
 
                   {off.highlights && off.highlights.length > 0 && (
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-xs text-[#424950]">
@@ -1321,7 +1321,7 @@ export default function ServicesMarketplace({
                       {pickText(lang, provider.name, provider.nameRu)}
                     </h3>
 
-                    <p className="text-sm text-muted leading-relaxed">{pickText(lang, provider.description, provider.descriptionRu)}</p>
+                    <p className="text-sm text-muted leading-relaxed">{pickText(lang, provider.description, provider.descriptionRu)}<LocalTranslation text={pickText(lang, provider.description, provider.descriptionRu)}/></p>
                     {provReviews[0] && (
                       <p className="text-xs text-confirmed italic">
                         «{provReviews[0].comment}» — {provReviews[0].authorName}

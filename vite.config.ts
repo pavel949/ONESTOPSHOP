@@ -1,3 +1,4 @@
+import {localizedJsx} from './scripts/localizeJsx';
 import { gzipSync } from 'node:zlib';
 import { writeFileSync } from 'node:fs';
 import tailwindcss from '@tailwindcss/vite';
@@ -7,7 +8,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss(), {
+    plugins: [localizedJsx(), react(), tailwindcss(), {
       name: 'precompress-static',
       apply: 'build',
       writeBundle(options, bundle) {

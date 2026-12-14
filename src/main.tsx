@@ -1,3 +1,4 @@
+import {TranslationProvider} from './components/Translations';
 import {captureTouch} from './domain/attribution';
 captureTouch();
 import { StrictMode } from 'react';
@@ -19,9 +20,9 @@ const mount = () => createRoot(root).render(
   <StrictMode>
     <ErrorBoundary>
       <LanguageProvider>
-        <CurrencyProvider>
+        <TranslationProvider><CurrencyProvider>
           <App />
-        </CurrencyProvider>
+        </CurrencyProvider></TranslationProvider>
       </LanguageProvider>
     </ErrorBoundary>
   </StrictMode>

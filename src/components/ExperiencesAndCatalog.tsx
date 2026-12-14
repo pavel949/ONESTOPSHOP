@@ -1,3 +1,4 @@
+import {LocalTranslation} from './LocalTranslation';
 import {publishedPrice} from '../domain/catalogPresentation';
 import {useMarketResults} from './MarketResults';
 import {Discover} from './Discover';
@@ -1000,7 +1001,7 @@ export default function ExperiencesAndCatalog({
                       {pickText(lang, off.title, off.titleRu)}
                     </h3>
                     <p className="text-xs text-muted leading-relaxed line-clamp-2">
-                      {pickText(lang, off.description, off.descriptionRu)}
+                      {pickText(lang, off.description, off.descriptionRu)}<LocalTranslation text={pickText(lang, off.description, off.descriptionRu)}/>
                     </p>
                     {off.highlights && off.highlights.length > 0 && (
                       <ul className="space-y-1 pt-0.5 text-[11px] text-[#424950]">

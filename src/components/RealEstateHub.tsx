@@ -1589,10 +1589,7 @@ export default function RealEstateHub({
       >
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-ink font-semibold tabular-nums">
-            {t(
-              `Найдено: ${filteredItems.length}`,
-              `Showing ${filteredItems.length} of ${unifiedItems.length} properties`
-            )}
+            {t('Найдено','Results')} · {filteredItems.length}
           </span>
 
           {hasActiveFilters && (
@@ -1856,7 +1853,7 @@ export default function RealEstateHub({
                   <div className="p-4 space-y-1.5">
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="text-muted font-medium truncate">
-                        {item.area} · {getClassLabel(item.propertyClass, lang, taxonomies)}
+                        {item.area} · {t(getClassLabel(item.propertyClass,'ru',taxonomies),getClassLabel(item.propertyClass,'en',taxonomies))}
                       </span>
                       {item.rating > 0 && (<span className="inline-flex items-center gap-1 text-ink font-semibold tabular-nums shrink-0">
                         <Star className="w-3.5 h-3.5 fill-[#C89B3C] text-[#C89B3C]" />

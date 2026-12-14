@@ -151,7 +151,7 @@ export function MarketTree({compact=false,paths,trail,choose,roots=primaryServic
               onClick={()=>choose(active?prefix:[...prefix,n.id])}
               className={'min-h-11 min-w-0 break-words rounded-2xl border p-1.5 pb-2 text-xs font-semibold transition-colors sm:text-sm focus-visible:outline-offset-2 '+(active?'border-teal-900 bg-teal-900 text-white':'bg-white border-stone-200 text-slate-800 hover:border-teal-700')}>
               <CategoryArt small={!!i||compact} id={caption?.art||(i?photoFor(n.id,trail[0]):n.id)}/>
-              <span className="px-1">{caption?(lang==='ru'?caption.ru:caption.en):!i&&lang==='ru'?(({home:'Уборка и быт',cars:'Авто',law:'Юристы'} as Record<string,string>)[n.id]||n.ru):label(n,lang)}</span>
+              <span className="px-1">{caption?(t(caption.ru,caption.en)):!i&&lang==='ru'?(({home:'Уборка и быт',cars:'Авто',law:'Юристы'} as Record<string,string>)[n.id]||n.ru):t(n.ru,n.en)}</span>
             </button>
           })}
         </div>
@@ -168,8 +168,8 @@ export function OfferType({category,value,onChange}:{category?:string;value:stri
     <select className="block w-full min-w-0 rounded-lg border p-2" value={value} onChange={e=>onChange(e.target.value)}>
       {category===undefined ? <>
         <option value="">{t('Программа','Experience')}</option>
-        {formats.map(f=><option key={f.id} value={f.id}>{label(f,lang)}</option>)}
-      </> : items.map(({path})=><option key={path[2].id} value={path[2].id}>{path.map(n=>label(n,lang)).join(' › ')}</option>)}
+        {formats.map(f=><option key={f.id} value={f.id}>{t(f.ru,f.en)}</option>)}
+      </> : items.map(({path})=><option key={path[2].id} value={path[2].id}>{path.map(n=>t(n.ru,n.en)).join(' › ')}</option>)}
     </select>
   </label>
 }

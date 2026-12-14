@@ -1,15 +1,17 @@
+import {language,dictionary,localText,type Locale,type Catalog} from './locales';
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 
 export type AppLang = 'ru' | 'en';
 
 interface LanguageContextValue {
   lang: AppLang;
-  setLang: (next: AppLang) => void;
+  locale: Locale;
+  setLang: (next: Locale) => void;
   t: (ru: string, en: string) => string;
 }
 
-const LanguageContext = createContext<LanguageContextValue>({
-  lang: 'ru',
+export const LanguageContext = createContext<LanguageContextValue>({
+  lang: 'ru',locale:'ru',
   setLang: () => {},
   t: (ru) => ru,
 });
@@ -20,24 +22,32 @@ const STORAGE_KEY = 'osa_lang';
 // Explicit links take priority over this browser's saved language.
 export function detectInitialLang(
   browser: (Pick<Window, 'location' | 'localStorage'> & {navigator?: Pick<Navigator, 'language'>}) | undefined = typeof window === 'undefined' ? undefined : window
-): AppLang {
+): Locale {
   if (!browser) return 'en';
   try {
     const paramLang = new URLSearchParams(browser.location.search).get('lang');
-    if (paramLang === 'ru' || paramLang === 'en') return paramLang;
+    if (language(paramLang)) return language(paramLang)!;
 
     const stored = browser.localStorage.getItem(STORAGE_KEY);
-    if (stored === 'ru' || stored === 'en') return stored;
+    if (language(stored)) return language(stored)!;
   } catch {
     // Storage may be disabled in embedded previews.
   }
-  return /^ru(?:-|$)/i.test(browser.navigator?.language ?? '') ? 'ru' : 'en';
+  return language(browser.navigator?.language)??'en';
 }
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLangState] = useState<AppLang>(detectInitialLang);
+  const [locale, setLangState] = useState<Locale>(detectInitialLang);
+  // Existing content records and business rules use only the two source languages.
+  const lang:AppLang=locale==='ru'?'ru':'en';
+  const [loaded,setLoaded]=useState<{code:Locale;data:Catalog}>();
+  useEffect(()=>{
+    let active=true;
+    dictionary(locale).then(data=>{if(active)setLoaded({code:locale,data})}).catch(()=>{if(active)setLoaded(undefined)});
+    return ()=>{active=false};
+  },[locale]);
 
-  const setLang = useCallback((next: AppLang) => {
+  const setLang = useCallback((next: Locale) => {
     setLangState(next);
     if (typeof window !== 'undefined') {
       try {
@@ -57,9 +67,9 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
-      document.documentElement.lang = lang;
+      document.documentElement.lang = locale==='zh'?'zh-Hans':locale;
     }
-  }, [lang]);
+  }, [locale]);
 
   useEffect(() => {
     const restoreLanguage = () => setLangState(detectInitialLang());
@@ -68,12 +78,12 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const t = useCallback(
-    (ru: string, en: string) => (lang === 'ru' ? ru : en),
-    [lang]
+    (ru: string, en: string) => (lang === 'ru' ? ru : loaded?.code===locale ? localText(loaded.data,en):en),
+    [lang,locale,loaded]
   );
 
   return (
-    <LanguageContext.Provider value={{ lang, setLang, t }}>
+    <LanguageContext.Provider value={{ lang, locale, setLang, t }}>
       {children}
     </LanguageContext.Provider>
   );
@@ -88,6 +98,15 @@ export function useLanguage() {
  * so Russian-speaking users can search English-titled Phuket/Bali properties effortlessly.
  */
 const RU_TO_EN_SEARCH_ALIASES: Array<[RegExp, string]> = [
+  [/邦涛|บางเทา|bang[ -]tao/i,'bangtao'],
+  [/ภูเก็ต|普吉岛|普吉/i,'phuket'],
+  [/公寓|คอนโด|appartement|wohnung/i,'condo'],
+  [/别墅|วิลล่า|villen/i,'villa'],
+  [/酒店|โรงแรม|hôtel/i,'hotel'],
+  [/泳池|สระว่ายน้ำ|piscine|schwimmbad/i,'pool'],
+  [/保洁|清洁|ทำความสะอาด|ménage|reinigung/i,'cleaning'],
+  [/租车|รถเช่า|location de voiture|mietwagen/i,'car rental'],
+  [/律师|ทนาย|avocat|anwalt/i,'legal'],
   [/банг\s?тао|бангтао/i, 'bangtao'],
   [/лагаун|лагуна/i, 'laguna'],
   [/камала/i, 'kamala'],
@@ -221,4 +240,9 @@ export function localizeDestinationCountry(
 ): string {
   if (lang === 'en') return fallbackCountry;
   return DEST_RU_MAP[destId]?.country || fallbackCountry;
+}
+
+export function StaticLocalizedCopy({ru,en}:{ru:string;en:string}){
+ const {t}=useLanguage()
+ return <>{t(ru,en)}</>
 }

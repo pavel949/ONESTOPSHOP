@@ -17,7 +17,7 @@ export default function MarketAdvice({
   current?: string;
   before?: boolean;
 }) {
-  const { lang } = useLanguage();
+  const { t } = useLanguage();
   const guide = usePage(
     Object.hasOwn(marketNames, tab) ? (tab as Market) : 'stays',
   );
@@ -35,16 +35,16 @@ export default function MarketAdvice({
       {parts.map((k) =>
         k === 'tips' ? (
           <div key={k}>
-            <h2 className="text-xl font-semibold mb-3">{guide.title[lang]}</h2>
+            <h2 className="text-xl font-semibold mb-3">{t(guide.title.ru,guide.title.en)}</h2>
             <div className="grid gap-3 sm:grid-cols-2 text-sm leading-relaxed text-muted">
-              <p>{guide.first[lang]}</p>
-              <p>{guide.second[lang]}</p>
+              <p>{t(guide.first.ru,guide.first.en)}</p>
+              <p>{t(guide.second.ru,guide.second.en)}</p>
             </div>
           </div>
         ) : (
           <div key={k} className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-semibold mr-2">
-              {guide.heading[lang]}
+              {t(guide.heading.ru,guide.heading.en)}
             </span>
             {targets.map((id) => {
               const link = niches.find((n) => n[1] === id);
@@ -56,7 +56,7 @@ export default function MarketAdvice({
                     onClick={() => open(link)}
                     className="min-h-11 px-4 rounded-xl text-brand bg-teal-50 text-sm font-semibold hover:underline"
                   >
-                    {link[lang === 'ru' ? 2 : 3]} →
+                    {t(link[2],link[3])} →
                   </button>
                 )
               );

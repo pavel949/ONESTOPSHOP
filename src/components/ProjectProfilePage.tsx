@@ -1,3 +1,4 @@
+import {LocalTranslation} from './LocalTranslation';
 import {validPoint,landmarkDetails,mapRoute} from '../domain/catalogPresentation';
 import RentalCheckout from './RentalCheckout';
 import {destinationDay} from '../domain/destinationClock';
@@ -1109,7 +1110,7 @@ export default function ProjectProfilePage({
               <span id="residence-info" className="scroll-mt-32"/>{t('О комплексе и проживании', 'About This Project & Living Standards')}
             </h2>
             <p className="text-sm text-[#424950] leading-relaxed mt-2">
-              {project.description}
+              {project.description}<LocalTranslation text={project.description}/>
             </p>
           </div>
 

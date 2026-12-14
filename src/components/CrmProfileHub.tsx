@@ -1,3 +1,4 @@
+import {LocalTranslation} from './LocalTranslation';
 import {openCenter} from '../domain/resolution';
 import { profilePhone } from '../domain/profilePhone';
 import { purchaseNotes } from '../domain/purchaseNotes';
@@ -1547,7 +1548,7 @@ export default function CrmProfileHub({
                                 <span className="font-mono text-[#8A929A]">{msg.sentAtText}</span>
                               )}
                             </div>
-                            <p className="mt-0.5 leading-relaxed text-[#424950]">{msg.text}</p>
+                            <p className="mt-0.5 leading-relaxed text-[#424950]">{msg.text}<LocalTranslation text={msg.text}/></p>
                             <MessageAttachments items={msg.attachments} />
                           </div>
                         ))}

@@ -1,3 +1,4 @@
+import {LocalTranslation} from './LocalTranslation';
 import {openCenter} from '../domain/resolution';
 import {guideDestination,guideLinkLabel} from '../domain/guides';
 import React, { useEffect, useState, useRef } from 'react';
@@ -427,6 +428,7 @@ function Article({ g }: { g: Guide }) {
           </p>
         </div>
       )}
+      <LocalTranslation text={g.body}/>
       {g.body.split(/\n\n+/).map((part, i) => (
         <p key={i} className="text-base leading-7 whitespace-pre-line">
           {part.includes('\n') ? (

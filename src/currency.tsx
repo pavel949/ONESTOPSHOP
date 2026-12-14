@@ -1,3 +1,5 @@
+import {useLanguage} from './i18n';
+import {intlLocale} from './locales';
 import {THB_PER_USD} from './domain/seasonRules';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { CanonicalCurrencyEntry } from './types';
@@ -110,11 +112,15 @@ function roundConverted(value: number, meta: CurrencyMeta, exact?: boolean): num
 export function formatAmountWithMeta(
   usdAmount: number,
   meta: CurrencyMeta,
-  options?: FormatCurrencyOptions
+  options?: FormatCurrencyOptions,
+  displayLocale?:string
 ): string {
   const raw = usdAmount * meta.ratePerUsd;
   const converted = roundConverted(raw, meta, options?.exact);
 
+  if(displayLocale&&/^(fr|de|zh|th)/.test(displayLocale)&&/^[A-Z]{3}$/.test(meta.code)){
+    return new Intl.NumberFormat(displayLocale,{style:'currency',currency:meta.code,minimumFractionDigits:0,maximumFractionDigits:2,notation:options?.compact?'compact':'standard'}).format(converted)
+  }
   if (options?.compact) {
     const abs = Math.abs(converted);
     if (abs >= 1_000_000) {
@@ -146,6 +152,7 @@ export function formatAmountInCurrency(
 const CurrencyContext = createContext<CurrencyContextValue | undefined>(undefined);
 
 export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const {locale}=useLanguage();
   const [currencies, setCurrencies] = useState<CanonicalCurrencyEntry[]>(
     DEFAULT_CANONICAL_CURRENCIES
   );
@@ -229,7 +236,7 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       options?: FormatCurrencyOptions
     ) => {
       const meta = currencyMap[target] || currencyMap.USD;
-      return formatAmountWithMeta(usdAmount, meta, options);
+      return formatAmountWithMeta(usdAmount, meta, options,intlLocale(locale));
     };
 
     const getAllConversions = (usdAmount: number) =>
@@ -237,7 +244,7 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         code: meta.code,
         symbol: meta.symbol,
         amount: convertFromUsd(usdAmount, meta.code),
-        formatted: formatAmountWithMeta(usdAmount, meta),
+        formatted: formatAmountWithMeta(usdAmount, meta,undefined,intlLocale(locale)),
       }));
 
     const ratesPerUsd: Record<string, number> = {};
@@ -256,7 +263,7 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       getAllConversions,
       ratesPerUsd,
     };
-  }, [currency, activeCurrencies, currencyMap, setCurrency, cycleCurrency, syncCanonicalCurrencies]);
+  }, [locale,currency, activeCurrencies, currencyMap, setCurrency, cycleCurrency, syncCanonicalCurrencies]);
 
   return <CurrencyContext.Provider value={value}>{children}</CurrencyContext.Provider>;
 };

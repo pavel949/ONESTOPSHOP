@@ -60,7 +60,7 @@ export function PropertyMenu({scope,active,select,counts={}}:{scope:keyof typeof
   return <nav aria-label={t('Категории недвижимости','Property categories')} className="grid grid-cols-2 min-[640px]:grid-cols-4 gap-2 sm:gap-3 w-full min-w-0">
     {options.map(n=><button key={n.id} type="button" aria-pressed={n.id===active} onClick={()=>select(n.id)}
       className={'min-w-0 flex flex-wrap items-center justify-center gap-x-1.5 min-h-11 overflow-hidden rounded-xl max-sm:px-1 sm:pb-2 text-xs font-semibold border transition-colors '+(n.id===active?'bg-teal-900 text-white border-teal-900':'bg-white border-stone-200 hover:border-teal-700')}>
-      <span className="hidden sm:block shrink-0 w-full [&>span]:aspect-[3/1] [&>span]:rounded-none"><CategoryArt id={n.art||n.id}/></span><span className="min-w-0 break-words text-xs sm:text-sm">{label(n,lang)}</span>
+      <span className="hidden sm:block shrink-0 w-full [&>span]:aspect-[3/1] [&>span]:rounded-none"><CategoryArt id={n.art||n.id}/></span><span className="min-w-0 break-words text-xs sm:text-sm">{t(n.ru,n.en)}</span>
       {counts[n.id]!=null&&<span className="text-xs opacity-80">{counts[n.id]}</span>}
     </button>)}
   </nav>
@@ -98,7 +98,7 @@ export function ShelfEditor({verticals=[]}:{verticals?:CatalogVertical[]}){
         <option value="0">{t('Категория','Category')}</option>{!property&&<option value="1">{t('Подкатегория','Subcategory')}</option>}<option value="2">{t('Тип предложения','Offer type')}</option>
       </select>
       <select className="min-w-0" aria-label={t('Элемент витрины','Shelf item')} value={item.id} onChange={e=>{select(e.target.value);set('')}}>
-        {options.map(n=><option key={n.id} value={n.id}>{label(n,lang)} · {n.id}</option>)}
+        {options.map(n=><option key={n.id} value={n.id}>{t(n.ru,n.en)} · {n.id}</option>)}
       </select>
     </div>
     <form key={key(scope,level,item.id)+JSON.stringify(current)} className="my-3 grid grid-cols-1 min-w-0 gap-2" onSubmit={async e=>{

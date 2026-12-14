@@ -90,6 +90,16 @@ try {
     await db.doc('catalogVerticals/tours65').set({id:'tours65',slug:'tours65',title:'QA Tours',group:'experiences',description:'QA',commissionRate:0.1,slaMinutes:20,subcategories:['Kayak'],attributeSchema:[],isActive:true,sortOrder:1,createdAt:new Date(),updatedAt:new Date()});
     await db.doc('catalogOfferings/kayak65').set({...common,id:'kayak65',title:'Kayak QA',verticalId:'tours65',subcategory:'Kayak',pricingUnit:'per_person',priceAmount:45,durationLabel:'2 hours',capacity:8,highlights:[],customAttributes:{},managedByInHouseTeam:false});
     await consoleTab('verticals');
+    await p.getByText(/Языки и локализация/).first().tap();
+    await p.getByPlaceholder('Поиск по оригиналу или переводу').fill('Hébergements');
+    await p.getByLabel('Оригинал',{exact:true}).selectOption('Stays');
+    await p.getByLabel('Перевод',{exact:true}).fill('Locations de vacances QA');
+    await btn('Опубликовать перевод').tap();
+    await p.getByText('Изменения опубликованы',{exact:true}).first().waitFor();
+    await p.goto(base+'/?lang=fr&tab=stays');
+    await p.locator('main h1').filter({hasText:'Locations de vacances QA'}).first().waitFor();
+    console.log('PASS French interface override after reload');
+    await consoleTab('verticals');
     const editor=p.locator('details').filter({has:p.getByText(/Витрины маркетплейсов ·/)}).last();
     await editor.locator('summary').first().tap();
     await editor.getByText('Тексты на двух языках').tap();

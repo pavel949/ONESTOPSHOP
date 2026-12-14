@@ -1,3 +1,5 @@
+import {LocalTranslation} from './LocalTranslation';
+import {TranslationEditor} from './Translations';
 import {openCenter} from '../domain/resolution';
 import {StorefrontEditor} from './Storefront'
 import { KycReview, type KycReviewAction } from './KycReview';
@@ -1545,7 +1547,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 <span className="text-[10px] uppercase font-semibold block">
                                   {m.senderName}
                                 </span>
-                                <p>{m.text}</p>
+                                <p>{m.text}<LocalTranslation text={m.text}/></p>
                                 <MessageAttachments items={m.attachments} />
                               </div>
                             ))}
@@ -1769,7 +1771,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 <span className="text-[10px] uppercase font-semibold block">
                                   {m.senderName}
                                 </span>
-                                <p>{m.text}</p>
+                                <p>{m.text}<LocalTranslation text={m.text}/></p>
                                 <MessageAttachments items={m.attachments} />
                               </div>
                             ))}
@@ -2469,7 +2471,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     <span>{msg.senderName}</span>
                                     {msg.sentAtText && <span className="font-mono opacity-75">{msg.sentAtText}</span>}
                                   </div>
-                                  <p className="mt-0.5 leading-relaxed">{msg.text}</p>
+                                  <p className="mt-0.5 leading-relaxed">{msg.text}<LocalTranslation text={msg.text}/></p>
                                   <MessageAttachments items={msg.attachments} />
                                 </div>
                               ))}
@@ -3219,7 +3221,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               <div className="space-y-3">
                 {isAdmin&&<CategorySales destination={activeDestinationId} {...{providers,catalogOfferings,catalogVerticals,charters,bookings,tickets,invoices}}/>}
                 {isAdmin&&onUpsertVertical&&<LocalMarkets rows={catalogVerticals} save={onUpsertVertical}/>}
-                {isAdmin&&<StorefrontEditor/>}
+                {isAdmin&&<><TranslationEditor/><StorefrontEditor/></>}
                 {isAdmin&&<ShelfEditor verticals={catalogVerticals}/>}
                 {isAdmin&&<ShowcaseEditor/>}
                 {catalogButton}

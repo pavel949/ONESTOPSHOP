@@ -10,15 +10,15 @@ interface Props {
   onOpen: (note: AppNotification) => void;
 }
 
-function timeLabel(createdAt: unknown, isRu: boolean): string {
+function timeLabel(createdAt: unknown, locale: string): string {
   const ts = createdAt as { toDate?: () => Date } | undefined;
   const d = ts?.toDate?.();
   if (!d) return '';
-  return d.toLocaleString(isRu ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
 export default function NotificationInbox({ uid, notifications, onOpen }: Props) {
-  const { t, lang } = useLanguage();
+  const { t, lang,locale } = useLanguage();
   const isRu = lang === 'ru';
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -88,11 +88,11 @@ export default function NotificationInbox({ uid, notifications, onOpen }: Props)
                 >
                   <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${n.read ? 'bg-transparent' : 'bg-brand'}`} />
                   <span className="min-w-0">
-                    <span className="block text-sm font-semibold text-ink">{isRu ? n.titleRu : n.titleEn}</span>
+                    <span className="block text-sm font-semibold text-ink">{t(n.titleRu,n.titleEn)}</span>
                     {(isRu ? n.bodyRu : n.bodyEn) && (
-                      <span className={n.kind?.startsWith("stay_")?"block text-xs text-ink/65":"block text-xs text-ink/65 line-clamp-2"}>{isRu ? n.bodyRu : n.bodyEn}</span>
+                      <span className={n.kind?.startsWith("stay_")?"block text-xs text-ink/65":"block text-xs text-ink/65 line-clamp-2"}>{t(n.bodyRu||'',n.bodyEn||'')}</span>
                     )}
-                    <span className="block text-[11px] text-ink/45 mt-0.5">{timeLabel(n.createdAt, isRu)}</span>
+                    <span className="block text-[11px] text-ink/45 mt-0.5">{timeLabel(n.createdAt, locale)}</span>
                   </span>
                 </button>
               </li>

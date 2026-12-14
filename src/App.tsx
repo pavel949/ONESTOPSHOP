@@ -1,3 +1,4 @@
+import {languages,type Locale} from './locales';
 import Resolution from './components/Resolution';
 import {openCenter} from './domain/resolution';
 import {Pages,usePages} from './components/Storefront'
@@ -340,7 +341,7 @@ function getInitialUrlParams() {
 }
 
 function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
-  const { lang, setLang, t } = useLanguage();
+  const { lang, locale, setLang, t } = useLanguage();
   const demo=typeof window!=='undefined'&&new URLSearchParams(location.search).get('demo')==='1';
   const { syncCanonicalCurrencies } = useCurrency();
   const {
@@ -1906,7 +1907,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     params.set('dest', activeDestinationId);
-    params.set('lang', lang);
+    params.set('lang', locale);
     params.set('role', activeRole);
     params.set('tab', activeTab);
     if(activeTab!=='crm-profile'){params.delete('section');params.delete('thread')}
@@ -2011,7 +2012,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       publicParams.set('lang', locale);
     return window.location.origin+(route?path+'?lang='+locale:'/?'+publicParams.toString());
     };
-    canonical.setAttribute('href', publicUrl(lang));
+    canonical.setAttribute('href', publicUrl(locale));
     document.querySelectorAll<HTMLLinkElement>('link[rel="alternate"][hreflang]').forEach(link => {
       if (['ru', 'en'].includes(link.hreflang)) link.href = publicUrl(link.hreflang);
     });
@@ -2019,7 +2020,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     activeDestinationId,
     activeDestinationName,
     activeDestinationCountry,
-    lang,
+    lang,locale,t,
     activeRole,
     activeTab,
     serviceCategoryFilter,
@@ -2064,6 +2065,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const primaryNavItems=[...hubs.map(h=>({id:h.id,label:t(h.ru,h.en),hasSubmenu:h.id})),
     {id:'situations' as const,label:t(marketNames.situations.ru,marketNames.situations.en),hasSubmenu:null}];
   const activeHub=parentHub(activeTab);
+  const footerCopy=Object.hasOwn(marketNames,activeTab)?normalize(activeTab as Market,pages.data[activeTab as Market]).footer:null;
   const currentNiche=niches.find(n=>n[0]===activeTab&&n[5]===(
     activeTab==='services'?serviceCategoryFilter:activeTab==='experiences'?experienceVerticalFilter:
     activeTab==='investments'?investmentSection:realEstateDealIntent?.startsWith("rent_")?"rent_short":null));
@@ -2644,22 +2646,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           <Globe className="w-3.5 h-3.5 text-brand" strokeWidth={1.6} />
                           <span>{t('Язык', 'Language')}</span>
                         </span>
-                        <div className="inline-flex items-center bg-wash p-0.5 rounded-lg border border-line">
-                          {(['ru', 'en'] as const).map((code) => (
-                            <button
-                              key={code} aria-pressed={lang===code}
-                              type="button"
-                              onClick={() => setLang(code)}
-                              className={`px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold uppercase transition-colors cursor-pointer ${
-                                lang === code
-                                  ? 'bg-brand text-white'
-                                  : 'text-muted hover:text-ink'
-                              }`}
-                            >
-                              {code}
-                            </button>
-                          ))}
-                        </div>
+                        <select aria-label={t('Язык','Language')} value={locale} onChange={e=>setLang(e.target.value as Locale)}
+                          className="min-h-11 px-3 rounded-xl border border-line bg-white text-sm">
+                          {Object.entries(languages).map(([code,name])=><option key={code} value={code} lang={code}>{name}</option>)}
+                        </select>
                       </div>
 
 
@@ -2845,7 +2835,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 setReading(false)
               }}/>
             </Suspense>}
-          {(activeTab==='services'||activeTab==='experiences')&&demo&&<a className="block w-fit mb-3 text-sm text-teal-900 underline py-2" href={'?tab='+activeTab+'&lang='+lang+(demo?'':'&demo=1')}>{t('Вернуться к предложениям поставщиков','Return to supplier offers')}</a>}
+          {(activeTab==='services'||activeTab==='experiences')&&demo&&<a className="block w-fit mb-3 text-sm text-teal-900 underline py-2" href={'?tab='+activeTab+'&lang='+locale+(demo?'':'&demo=1')}>{t('Вернуться к предложениям поставщиков','Return to supplier offers')}</a>}
            {['stays','services','experiences','investments','situations','transport','mobility','home'].includes(activeTab)&&(
             <aside aria-label={t('Связь с командой','Contact the team')} className="flex flex-wrap items-center justify-between sm:justify-end gap-x-1 sm:gap-x-4 text-xs sm:text-sm text-[#075E59] mb-1">
               {activeHub&&!demo&&<details key={activeTab} className="relative mr-auto">
@@ -2855,7 +2845,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   <NicheLinks menu hub={activeHub.id} active={currentNiche?.[1]} open={openMarket}/>
                 </div>
               </details>}
-              {activeDestinationId==='phuket'&&<button type="button" className="min-h-11 font-semibold px-2" onClick={()=>openGuide('all')}>{t('Всё','Explore')}<span className="inline">{t(' о Пхукете',' Phuket · RU')}</span></button>}
+              {activeDestinationId==='phuket'&&<button type="button" className="min-h-11 font-semibold px-2" onClick={()=>openGuide('all')}>{t('Всё о Пхукете','Explore Phuket · RU')}</button>}
               <button type="button" className="font-bold min-h-11 px-2 text-[#AA3524]"  onClick={()=>setShowSosModal(true)}>SOS</button>
               <a className="inline-flex items-center justify-center gap-2 min-w-11 min-h-11 font-medium" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18}/><span className="sr-only sm:not-sr-only">{t('Написать в WhatsApp','Message us on WhatsApp')}</span></a>
               <button type="button" className="hidden sm:block min-h-11 underline underline-offset-4" onClick={()=>{openSituation('emergency_24_7')}}>{t('Экстренные контакты','Emergency contacts')} →</button>
@@ -3076,7 +3066,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     />
                   </div>
                   {!canPublish && <a className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-900 underline"
-                    href={`/?tab=become-partner&lang=${lang}&dest=${encodeURIComponent(activeDestinationId)}&track=property_owner`}>
+                    href={`/?tab=become-partner&lang=${locale}&dest=${encodeURIComponent(activeDestinationId)}&track=property_owner`}>
                     {t('Разместить предложение','List your offer')}
                   </a>}
                 </motion.div>
@@ -3268,7 +3258,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           {!canPublish && activeTab==='investments' && (
             <div className="flex justify-center mt-5">
               <a className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-900 underline underline-offset-4"
-                href={`/?tab=become-partner&lang=${lang}&dest=${encodeURIComponent(activeDestinationId)}&track=${'property_owner'}`}>
+                href={`/?tab=become-partner&lang=${locale}&dest=${encodeURIComponent(activeDestinationId)}&track=${'property_owner'}`}>
                 {t('Разместить предложение','List your offer')}
               </a>
             </div>
@@ -3482,7 +3472,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             {(activeTab==='services'||activeTab==='experiences') && catalogNotice}
             {!canPublish && (activeTab==='services'||activeTab==='experiences') &&
               <a className="block text-center rounded-xl bg-teal-900 text-white font-semibold p-4"
-                href={`/?tab=become-partner&lang=${lang}&dest=${encodeURIComponent(activeDestinationId)}&track=${activeTab==='services'?'service_provider':'experience_operator'}`}>
+                href={`/?tab=become-partner&lang=${locale}&dest=${encodeURIComponent(activeDestinationId)}&track=${activeTab==='services'?'service_provider':'experience_operator'}`}>
                 {t('Стать поставщиком →','Become a supplier →')}
               </a>}
 
@@ -3494,7 +3484,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               </details>
             )}
           </div>
-          {!demo&&(activeTab==='services'||activeTab==='experiences')&&<a className="block w-fit my-4 text-sm text-teal-900 underline py-3" href={'?tab='+activeTab+'&lang='+lang+'&demo=1'}>{t('Посмотреть демокаталог','Explore demo catalog')}</a>}
+          {!demo&&(activeTab==='services'||activeTab==='experiences')&&<a className="block w-fit my-4 text-sm text-teal-900 underline py-3" href={'?tab='+activeTab+'&lang='+locale+'&demo=1'}>{t('Посмотреть демокаталог','Explore demo catalog')}</a>}
         </main></BrowseContext.Provider></ShelfProvider></Pages.Provider></GuideContact.Provider></AccountShelf.Provider>
 
         {activeTab==='home' && !reading && !bundleDrawerOpen && !bundleStarted && (
@@ -3589,7 +3579,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   OneStopShop
                 </div>
                 <p className="text-xs text-muted mt-1.5 leading-relaxed max-w-sm">
-                  {Object.hasOwn(marketNames,activeTab)?normalize(activeTab as Market,pages.data[activeTab as Market]).footer[lang]:t(...marketFooter(activeTab))}
+                  {footerCopy?t(footerCopy.ru,footerCopy.en):t(...marketFooter(activeTab))}
                 </p>
               </div>
 

@@ -1,3 +1,4 @@
+import {LocalTranslation} from './LocalTranslation';
 import { useState, useRef, useEffect } from 'react';
 import { authHeaders } from '../services/ledgerClient';
 import { useLanguage } from '../i18n';
@@ -66,8 +67,8 @@ function Panel({
   start,
   close,
 }: Props & { start: Start; close: () => void }) {
-  const { lang, t } = useLanguage();
-  const l = (v: string[]) => v[lang === 'ru' ? 0 : 1];
+  const { locale, t } = useLanguage();
+  const l = (v: string[]) => t(v[0],v[1]);
   const dialog = useRef<HTMLDialogElement>(null);
   const [rows, list] = useState<CaseRow[]>([]),
     [detail, set] = useState<{ row: CaseRow; events: Entry[] }>();
@@ -275,7 +276,7 @@ function Panel({
   const primary = 'rounded-xl px-4 min-h-11 bg-brand text-white font-semibold';
   const options = c ? allowed(c, uid!, admin) : [];
   const format = (time: number) =>
-    new Date(time).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-GB');
+    new Date(time).toLocaleString(locale);
   const urgent = topic === 'urgent';
   return (
     <dialog
@@ -534,7 +535,7 @@ function Panel({
                     : l(actions[e.action])}{' '}
                   {e.amount && e.amount + ' ' + e.currency}
                 </p>
-                {e.text}
+                {e.text}<LocalTranslation text={e.text}/>
                 {e.attachment && (
                   <button
                     className="block underline py-2"
