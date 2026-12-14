@@ -475,14 +475,14 @@ export default function RealEstateHub({
       instant: instantBookOnly ? '1' : '', sort: sortBy, guests: String(guestsCount),
     },
     { q: '', type: 'all', beds: '0', own: 'all', instant: '', sort: 'recommended', guests: '2' },
-    (get) => {
-      setSearchArea((get('q') || '').slice(0, 80));
+    (get, initial) => {
+      if (get('q') !== null || !initial) setSearchArea((get('q') || '').slice(0, 80));
       setCategoryTab(oneOf(get('type'), CATEGORY_TABS, 'all'));
       setMinBedrooms(intIn(get('beds'), 0, 10, 0));
       setOwnershipFilter(oneOf(get('own'), ['all', 'freehold', 'leasehold'] as const, 'all'));
       setInstantBookOnly(get('instant') === '1');
       setSortBy(oneOf(get('sort'), ['recommended', 'price_asc', 'price_desc'] as const, 'recommended'));
-      setGuestsCount(intIn(get('guests'), 1, 30, 2));
+      if (get('guests') !== null || !initial) setGuestsCount(intIn(get('guests'), 1, 30, 2));
     }
   );
 

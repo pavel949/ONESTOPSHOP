@@ -452,8 +452,8 @@ export default function ServicesMarketplace({
   useUrlFilters(
     { q: searchQuery.trim(), team: teamFilter, bill: billingFilter, carcap: carCapacityFilter, sort: sortBy },
     { q: '', team: 'all', bill: 'all', carcap: 'all', sort: 'featured' },
-    (get) => {
-      setSearchQuery((get('q') || '').slice(0, 80));
+    (get, initial) => {
+      if (get('q') !== null || !initial) setSearchQuery((get('q') || '').slice(0, 80));
       setTeamFilter(oneOf(get('team'), ['all', 'inhouse', 'partner'] as const, 'all'));
       setBillingFilter(oneOf(get('bill'), ['all', 'one_off', 'monthly'] as const, 'all'));
       setCarCapacityFilter(oneOf(get('carcap'), ['all', 'up_to_5', 'mpv_6_plus'] as const, 'all'));

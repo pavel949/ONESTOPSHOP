@@ -297,14 +297,14 @@ export default function ExperiencesAndCatalog({
       q: searchQuery.trim(), date: dateFilter, transfer: transferOnly ? '1' : '', inhouse: inHouseOnly ? '1' : '',
     },
     { cat: 'All', cap: 'all', scope: 'all', dur: 'all', sort: 'featured', q: '', date: '', transfer: '', inhouse: '' },
-    (get) => {
+    (get, initial) => {
       setSelectedSubcategory((get('cat') || 'All').slice(0, 80));
       setCapacityFilter(oneOf(get('cap'), ['all', '1-2', '3-6', '7-12', '12+'] as const, 'all'));
       setPricingScopeFilter(oneOf(get('scope'), ['all', 'private_group', 'per_guest'] as const, 'all'));
       setDurationFilter(oneOf(get('dur'), ['all', 'short', 'half_day', 'full_day'] as const, 'all'));
       setSortBy(oneOf(get('sort'), ['featured', 'price_asc', 'price_desc', 'capacity_desc'] as const, 'featured'));
-      setSearchQuery((get('q') || '').slice(0, 80));
-      setDateFilter(/^\d{4}-\d{2}-\d{2}$/.test(get('date') || '') ? (get('date') as string) : '');
+      if (get('q') !== null || !initial) setSearchQuery((get('q') || '').slice(0, 80));
+      if (get('date') !== null || !initial) setDateFilter(/^\d{4}-\d{2}-\d{2}$/.test(get('date') || '') ? (get('date') as string) : '');
       setTransferOnly(get('transfer') === '1');
       setInHouseOnly(get('inhouse') === '1');
     }

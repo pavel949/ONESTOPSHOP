@@ -1,5 +1,5 @@
 import {Publications,usePublications} from './components/ProjectDirectory';
-import { ALL_FILTER_KEYS } from './hooks/useUrlFilters';
+import { PAGE_FILTER_KEYS } from './hooks/useUrlFilters';
 import {ResortListing} from './components/ResortListing'
 import { editorialDevelopment } from './data/developments';
 import {Safety,safetyCopy,safetyUrl} from './components/Safety';
@@ -418,8 +418,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const setActiveTab = (next: AppTab) => {
     if (next !== activeTab && !restoringHistoryRef.current && typeof window !== 'undefined') {
       const p = new URLSearchParams(window.location.search);
-      if (ALL_FILTER_KEYS.some((k) => p.has(k))) {
-        ALL_FILTER_KEYS.forEach((k) => p.delete(k));
+      if (PAGE_FILTER_KEYS.some((k) => p.has(k))) {
+        PAGE_FILTER_KEYS.forEach((k) => p.delete(k));
         window.history.replaceState(window.history.state, '', `${window.location.pathname}${p.toString() ? `?${p}` : ''}`);
       }
     }
@@ -1993,7 +1993,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     // Filters belong to the page they were set on: drop them when the user moves to another page.
     const pageKey = marketPageKey(params);
     if (lastPageKeyRef.current && lastPageKeyRef.current !== pageKey && !restoringHistoryRef.current) {
-      ALL_FILTER_KEYS.forEach((k) => params.delete(k));
+      PAGE_FILTER_KEYS.forEach((k) => params.delete(k));
     }
     const path=marketPath(params);
     const route=marketRoute(path);

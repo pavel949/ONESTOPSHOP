@@ -7,25 +7,26 @@ import { useEffect, useRef } from 'react';
  * - on mount and on popstate, `apply` receives a getter for the current query string;
  * - whenever a value changes, the query string is rewritten with replaceState (no extra history entry).
  *
- * App.tsx clears every key in ALL_FILTER_KEYS when the user moves to another page.
+ * App.tsx clears every key in PAGE_FILTER_KEYS when the user moves to another page.
  */
 export function useUrlFilters(
   values: Record<string, string>,
   defaults: Record<string, string>,
-  apply: (get: (key: string) => string | null) => void
+  apply: (get: (key: string) => string | null, initial: boolean) => void
 ): void {
   const applyRef = useRef(apply);
   applyRef.current = apply;
   const wroteOnce = useRef(false);
 
   useEffect(() => {
-    const run = () => {
+    const run = (initial: boolean) => {
       const p = new URLSearchParams(window.location.search);
-      applyRef.current((k) => p.get(k));
+      applyRef.current((k) => p.get(k), initial);
     };
-    run();
-    window.addEventListener('popstate', run);
-    return () => window.removeEventListener('popstate', run);
+    run(true);
+    const onPop = () => run(false);
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
   }, []);
 
   const signature = JSON.stringify(values);
@@ -48,7 +49,10 @@ export function useUrlFilters(
   }, [signature]);
 }
 
-/** Every filter key any page may put in the URL; cleared on page change. */
+/** Search context set from the home search (query, date, guests): carried across pages, never cleared on navigation. */
+export const SEARCH_CONTEXT_KEYS = ['q', 'date', 'guests'];
+
+/** Every filter key any page may put in the URL. */
 export const ALL_FILTER_KEYS = [
   // experiences
   'cat', 'cap', 'scope', 'dur', 'sort', 'q', 'date', 'transfer', 'inhouse',
@@ -67,3 +71,6 @@ export const intIn = (v: string | null, min: number, max: number, fallback: numb
   const n = Number(v);
   return v !== null && Number.isInteger(n) && n >= min && n <= max ? n : fallback;
 };
+
+/** Page-specific filters: the keys that are cleared when the user moves to another page. */
+export const PAGE_FILTER_KEYS = ALL_FILTER_KEYS.filter((k) => !SEARCH_CONTEXT_KEYS.includes(k));
