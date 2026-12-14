@@ -14,7 +14,7 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
  const cards=ready?saleCards(projects,region):[]
  const rental=ready?homeOffers(projects,region).find(row=>row.lane==='rentals'):undefined
  const rail=useRef<HTMLDivElement>(null)
- const labels={'new-developments':t('Новостройки','New developments'),resale:t('Вторичное жильё','Resale homes')}
+ const labels={'new-developments':t('Новостройки','New developments'),resale:t('Вторичное жильё','Secondary market')}
  const title={ru:'Покупка жилья',en:'Buy a home',de:'Immobilien kaufen',fr:'Acheter un logement',th:'ซื้อบ้าน',zh:'购房'}[locale]
  const link='min-h-11 text-sm font-semibold text-brand hover:underline'
  function move(direction:number){

@@ -65,19 +65,19 @@ describe('public pages', () => {
     await ctx.close();
   });
 
-  it('shows three top-level markets and keeps every menu inside the phone screen', async () => {
+  it('shows all five markets and keeps every menu inside the phone screen', async () => {
     const ctx = await browser.newContext(MOBILE);
     const page = await ctx.newPage();
     for (const width of [360,390]) {
       await page.setViewportSize({width,height:844});
-      for (const [name,tab] of [['Аренда жилья','stays'],['Впечатления','experiences'],['Услуги','services']]) {
+      for (const [name,tab] of [['Аренда жилья','stays'],['Впечатления','experiences'],['Услуги','services'],['Покупка недвижимости','investments'],['Особенные ситуации','situations']]) {
         await open(page,'tab=home&lang=ru');
         const menu=page.locator('nav[aria-label] button:visible');
         assert.ok(await menu.count()>=5);
         const form=page.locator('form:has(#hero-search-query)');
         const mode=form.getByRole('combobox',{name:'Область поиска'});
         await mode.selectOption({label:name});
-        assert.equal(await mode.inputValue(),tab==='stays'?'rent':tab);
+        assert.equal(await mode.inputValue(),tab==='stays'?'rent':tab==='investments'?'buy':tab);
         const box=await mode.boundingBox();
         assert.ok(box && box.x>=0 && box.x+box.width<=width+1 && box.height>=43.5);
         await form.locator('button[type=submit]').click();
@@ -86,7 +86,7 @@ describe('public pages', () => {
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
         await page.locator('main aside summary').filter({hasText:'Разделы'}).click();
         await page.getByRole('navigation',{name:'Разделы каталога'}).waitFor();
-        const buttons=page.locator('nav[aria-label] button:visible');
+        const buttons=page.getByRole('navigation',{name:'Разделы каталога'}).getByRole('button');
         await buttons.first().waitFor({state:'visible'});
         const checked=await buttons.evaluateAll(nodes=>nodes.map(el=>{
           el.scrollIntoView({behavior:'instant',inline:'center',block:'nearest'});
@@ -225,4 +225,24 @@ it('preserves checkout dates and five guests from stay results to the resort', a
     assert.equal(await resort.locator('input[type=date]').first().inputValue(), arrival);
     assert.equal(await resort.locator('input[type=date]').last().inputValue(), departure);
   } finally { await page.close(); }
+});
+
+it('keeps purchase and partner rentals separate in the desktop menu',async()=>{
+  const page=await browser.newPage({viewport:{width:1440,height:900}});
+  try{
+    await open(page,'tab=home&lang=en');
+    const nav=page.locator('nav[aria-label="Primary navigation"]');
+    await nav.getByRole('button',{name:'Stays',exact:true}).hover();
+    const menu=nav.locator('.site-submenu');
+    await menu.getByText('Best rental projects').waitFor();
+    assert.doesNotMatch(await menu.innerText(),/developers|secondary market/i);
+    await menu.getByText('Best rental projects').click();
+    await page.waitForURL(url=>url.searchParams.get('view')==='featured');
+    for(const title of ['Heritage','Legendary','Oceanstone','Layantara']){
+      await page.locator('main [data-offer-card]').filter({hasText:title}).first().waitFor();
+    }
+    await nav.getByRole('button',{name:'Homes for sale',exact:true}).click();
+    await page.waitForURL(url=>url.searchParams.get('tab')==='investments');
+    await page.getByRole('navigation',{name:'Property categories'}).getByText('Secondary market',{exact:true}).first().waitFor();
+  }finally{await page.close()}
 });

@@ -1,0 +1,28 @@
+import React from 'react';
+import {Facet} from './Facet';
+import {useLanguage} from '../i18n';
+export type RentalFiltersValue = {areas:string[]; classes:string[]; bedrooms:number};
+export const emptyRental:RentalFiltersValue={areas:[],classes:[],bedrooms:0};
+export function RentalFilters({value,change,areas,extra=[]}:{
+  value:RentalFiltersValue;change:(v:RentalFiltersValue)=>void;
+  areas:string[];extra?:[string,string][];
+}){
+  const {t}=useLanguage();
+  const types:[string,string][]=[
+    ...extra,['villa',t('Виллы','Villas')],['condo',t('Кондо','Condos')],
+    ['serviced_apartment',t('Апартаменты','Apartments')],['hotel',t('Отели','Hotels')],['resort',t('Курорты','Resorts')]
+  ];
+  return <div className="flex flex-wrap items-start gap-2 text-sm">
+    <Facet title={t('Район','District')} items={areas.filter(Boolean).map(a=>[a,a])}
+      values={value.areas} change={areas=>change({...value,areas})}/>
+    <Facet title={t('Тип жилья','Property type')} items={types}
+      values={value.classes} change={classes=>change({...value,classes})}/>
+    <select className="min-h-11 px-3 rounded-xl text-sm border border-line bg-white text-ink"
+      aria-label={t('Минимум спален','Minimum bedrooms')} value={value.bedrooms}
+      onChange={e=>change({...value,bedrooms:Number(e.target.value)})}>
+      {[0,1,2,3,4].map(n=><option key={n} value={n}>{t('Спальни','Bedrooms')}{n?' · '+n+'+':''}</option>)}
+    </select>
+    {(value.areas.length>0||value.classes.length>0||value.bedrooms>0)&&
+      <button type="button" className="min-h-11 text-brand px-2 underline" onClick={()=>change(emptyRental)}>{t('Сбросить выбор','Clear selection')}</button>}
+  </div>
+}

@@ -272,7 +272,7 @@ export default function InvestmentRealEstate({
   const KIND_LABEL: Record<string, [string, string]> = {
     new_build: ['Новостройка', 'New build'],
     assignment: ['Переуступка', 'Assignment'],
-    resale: ['Вторичное жильё', 'Resale'],
+    resale: ['Вторичное жильё', 'Secondary market'],
     villa: ['Вилла', 'Villa'],
     condo: ['Кондоминиум', 'Condo'],
   };
@@ -457,7 +457,7 @@ export default function InvestmentRealEstate({
     <div className="space-y-3">
       <MarketplacePageHeader
         eyebrow={destinationName}
-        title={t('Покупка недвижимости','Property for sale')}
+        title={t('Покупка недвижимости','Homes for sale')}
       />
 
       {/* Structured Investments Section Switcher: New Builds / Resale / Developers */}
@@ -587,7 +587,7 @@ export default function InvestmentRealEstate({
                                 <span>
                                   {proj.dealModes.includes('buy_new')
                                     ? t('Новостройка', 'New Build')
-                                    : t('Вторичное жильё', 'Resale')}
+                                    : t('Вторичное жильё', 'Secondary market')}
                                 </span>
                               </div>
                             </div>
@@ -745,7 +745,7 @@ export default function InvestmentRealEstate({
           <SearchAssistance destinationId={destinationId} key={JSON.stringify([destinationId,activeSection,isAuthenticated])}
                 type="purchase_inquiry" topic={t('Подбор недвижимости для покупки','Home purchase')+' · '+destinationName}
                 criteria={[activeSection === 'new_builds' ? t('Новостройки','New developments') :
-                  activeSection === 'resale' ? t('Вторичное жильё','Resale') : '',
+                  activeSection === 'resale' ? t('Вторичное жильё','Secondary market') : '',
                   effectiveSelectedArea === 'All' ? '' : effectiveSelectedArea,
                   selectedDeveloperFilter === 'All' ? '' : selectedDeveloperFilter, searchIdOrTitle.trim(), ...criteriaChips]}
                 authenticated={isAuthenticated} login={onRequireAuth} send={onCreateEnquiry}/>

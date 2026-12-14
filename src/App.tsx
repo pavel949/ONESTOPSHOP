@@ -296,7 +296,7 @@ function getInitialUrlParams() {
       role: 'tourist' as PlatformRole,
       svc: 'All' as ServicesFilterKey,
       sit: 'all' as LifeSituationCategoryId | 'all',
-      view: 'listings' as 'listings' | 'projects',
+      view: 'listings' as 'listings' | 'projects' | 'featured',
       project: null as string | null,
       reMode: null as 'all' | 'rent_short' | 'rent_long' | 'buy' | null,
       exp: 'all',
@@ -330,7 +330,7 @@ function getInitialUrlParams() {
     role: rawRole && VALID_ROLES.includes(rawRole) ? rawRole : ('tourist' as PlatformRole),
     svc: rawSvc || ('All' as ServicesFilterKey),
     sit: validSit,
-    view: (rawView === 'projects' || rawProject ? 'projects' : 'listings') as 'listings' | 'projects',
+    view: (rawView === 'projects' || rawProject ? 'projects' : rawView==='featured' && rawDest==='phuket' ? 'featured' : 'listings') as 'listings' | 'projects' | 'featured',
     project: rawProject || null,
     reMode:
       rawReMode === 'all' ||
@@ -414,7 +414,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const lastPageKeyRef = useRef<string | null>(null);
   const lastFilterSigRef = useRef('');
   const restoringHistoryRef = useRef(false);
-  const [realEstateView, setRealEstateView] = useState<'listings' | 'projects'>(initialParams.view);
+  const [realEstateView, setRealEstateView] = useState<'listings' | 'projects' | 'featured'>(initialParams.view);
+  const [marketVisit, newMarketVisit]=useState(0);
   const [realEstateDealIntent, setRealEstateDealIntent] = useState<
     'all' | 'rent_short' | 'rent_long' | 'buy' | null
   >(initialParams.reMode);
@@ -1804,15 +1805,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     nextSearch.current = payload;
     const stamp = { query: payload.query, timestamp: payload.timestamp };
     if(payload.marketMode==='situations'){
-      setSituationQuery(payload.query);
-      openSituation('all');
+      openSituation(payload.topic??'all',payload.query);
     } else if (payload.marketMode === 'buy') {
       setInvestmentSection('all');
       setHeroBuySearch({ ...stamp, criteria: payload.buy });
       setActiveTab('investments');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (payload.marketMode === 'experiences') {
-      setExperienceVerticalFilter('all');
+      setExperienceVerticalFilter(payload.vertical??'all');
       setHeroExpSearch({ ...stamp, guests: payload.guests, date: payload.checkInDate || undefined });
       setActiveTab('experiences');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1823,7 +1823,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       setRealEstateView('listings');
-      setRealEstateDealIntent('all');
+      setRealEstateDealIntent(payload.rentalMode??'all');
       setActiveProjectId(null);
       setHeroSearchRequest({ ...payload, marketMode: 'rent' });
       setActiveTab('stays');
@@ -1944,8 +1944,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     } else {
       params.delete('sit');
     }
-    if (activeTab === 'stays' && realEstateView === 'projects') {
-      params.set('view', 'projects');
+    if (activeTab === 'stays' && realEstateView !== 'listings') {
+      params.set('view', realEstateView);
     } else {
       params.delete('view');
     }
@@ -2078,10 +2078,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     );
   }
 
-  const activeExperienceVerticals = catalogVerticals.filter(
-    experienceVertical
-  );
-
   const hasOperatorOrPartnerAccess =
     isAdmin ||
     partnerAccounts.some((p) => p.userId === firebaseUser?.uid) ||
@@ -2092,7 +2088,33 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     );
 
   const primaryNavItems=[...[...hubs,salesHub].map(h=>({id:h.id,label:t(h.ru,h.en),hasSubmenu:h.id})),
-    {id:'situations' as const,label:t(marketNames.situations.ru,marketNames.situations.en),hasSubmenu:null}];
+    {id:'situations' as const,label:t(marketNames.situations.ru,marketNames.situations.en),hasSubmenu:'situations' as const}];
+
+  const preferences=<>
+    <label className="relative inline-flex items-center gap-1 min-h-11 px-2 text-xs font-semibold text-brand focus-within:ring-2 rounded-xl">
+      <Globe size={16}/>{locale.toUpperCase()}<ChevronDown size={12}/>
+      <select aria-label={t('Язык','Language')} value={locale} onChange={e=>setLang(e.target.value as Locale)}
+        className="absolute inset-0 w-full opacity-0 cursor-pointer">
+        {Object.entries(languages).map(([code,name])=><option key={code} value={code} lang={code}>{name}</option>)}
+      </select>
+    </label>
+    <HeaderCurrencySelect destination={activeDestination}/>
+  </>;
+  function marketMenu(id:Hub|'situations'){
+    const row="w-full px-3 min-h-11 text-left rounded-xl hover:bg-mist text-sm font-medium";
+    const all={stays:t('Всё жильё','All stays'),experiences:t('Все впечатления','All experiences'),services:t('Все услуги','All services'),investments:t('Все объекты на продажу','All homes for sale'),situations:t('Все ситуации','All situations')};
+    const situation=openSituation;
+    return <div className="grid gap-1" role={id==='services'||id==='situations'?'navigation':undefined}
+      aria-label={id==='services'||id==='situations'?t('Разделы каталога','Categories'):undefined}>
+      {id==='situations'?LIFE_SITUATION_CATEGORIES.map(c=>
+        <button key={c.id} type="button" className={row} onClick={()=>situation(c.id)}>{t(c.labelRu,c.labelEn)}</button>):
+       id==='services'?SERVICE_GROUPS_META.map(g=>
+        <button key={g.id} type="button" className={row} onClick={()=>{openMarket('services');setServiceCategoryFilter(`group:${g.id}`)}}>{t(g.labelRu,g.labelEn)}</button>):
+        <NicheLinks menu open={openMarket} hub={id} active={activeTab==='stays'&&realEstateDealIntent==='rent_long'?'monthly':currentNiche?.[1]}/>}
+      {id==='stays'&&activeDestinationId==='phuket'&&<button className={row} type="button" onClick={()=>{openMarket('stays');setRealEstateView('featured')}}>{t('Лучшие комплексы для аренды','Best rental projects')}</button>}
+      <button type="button" className={row+' text-brand border-t border-line'} onClick={()=>id==='situations'?situation('all'):openMarket(id)}>{all[id]} →</button>
+    </div>
+  }
 
   const viewingDevelopment=activeTab==='stays' && !!editorialDevelopment(activeProjectId);
   const activeHub=viewingDevelopment?salesHub:parentHub(activeTab);
@@ -2106,12 +2128,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     history.replaceState(history.state,'',url);
     setReading(true);
   }
-  function openSituation(category:LifeSituationCategoryId|'all'){
-    setSituationCategoryFilter(category);
+  function openSituation(category:LifeSituationCategoryId|'all',query=''){
+    setSituationQuery(query);
+    newMarketVisit(n=>n+1);setOpenNavMenu(null);setSituationCategoryFilter(category);
     setActiveTab('situations');
     window.scrollTo(0,0);
   }
   function openMarket(entry:Hub|Niche){
+    newMarketVisit(n=>n+1);
     const niche=typeof entry==='string'?undefined:entry;
     const tab=typeof entry==='string'?entry:entry[0];
     setOpenNavMenu(null);
@@ -2210,7 +2234,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             <nav
               ref={navMenuRef}
               onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpenNavMenu(null)}}
-              className="hidden xl:flex items-center gap-2 2xl:gap-5"
+              className="hidden xl:flex items-center gap-2"
               aria-label={t('Основная навигация', 'Primary navigation')}
             >
               {primaryNavItems.map((item) => {
@@ -2266,100 +2290,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             'left-0 w-72 max-h-[75vh] overflow-y-auto'
                           }`}
                         >
-                          <NicheLinks menu open={openMarket} hub={menuKey}/>
-                          {menuKey === 'experiences' && (
-                            <div className="space-y-0.5">
-                              {activeExperienceVerticals.filter(v=>!['restaurants','shows_events'].includes(v.id)).map((v) => {
-                                const ruFallback: Record<string, { title: string; desc: string }> = {
-                                  sea_programs: {
-                                    title: 'Морские прогулки, яхты и катамараны',
-                                    desc: 'Аренда яхт и катамаранов, поездки на острова Пхи-Пхи',
-                                  },
-                                  shows_events: {
-                                    title: 'Шоу, билеты и пляжные клубы',
-                                    desc: 'Билеты на шоу и бои муай-тай, отдых в пляжных клубах',
-                                  },
-                                  food_culture: {
-                                    title: 'Кухня и культура',
-                                    desc: 'Ужин с шеф-поваром на вилле, гастротуры и мастер-классы',
-                                  },
-                                  wellness_nature: {
-                                    title: 'Спа, гольф и природа',
-                                    desc: 'Поездки в заповедники, гольф и спа на дому',
-                                  },
-                                };
-                                const fb = ruFallback[v.id] || ruFallback[v.slug];
-                                return (
-                                  <button
-                                    key={v.id}
-                                    type="button"
-                                    onClick={() => {
-                                      setActiveTab('experiences');
-                                      setExperienceVerticalFilter(v.id);
-                                      setOpenNavMenu(null);
-                                    }}
-                                    className="w-full px-3 py-2 rounded-xl text-left hover:bg-mist transition-colors cursor-pointer"
-                                  >
-                                    <div className="font-semibold text-ink">
-                                      {lang === 'ru' ? v.titleRu || fb?.title || v.title : v.title}
-                                    </div>
-                                    <div className="text-[11px] text-muted line-clamp-1">
-                                      {lang === 'ru' ? v.descriptionRu || fb?.desc || v.description : v.description}
-                                    </div>
-                                  </button>
-                                );
-                              })}
-                              <div className="h-px bg-ink/[0.07] my-1" />
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveTab('experiences');
-                                  setExperienceVerticalFilter('all');
-                                  setOpenNavMenu(null);
-                                }}
-                                className="w-full px-3 py-2 rounded-xl text-left font-semibold text-brand hover:bg-brand/[0.06] transition-colors cursor-pointer"
-                              >
-                                {t('Все впечатления и яхты →', 'All Experiences & Yachts →')}
-                              </button>
-                            </div>
-                          )}
-
-                          {menuKey === 'services' && (
-                            <div className="space-y-0.5">
-                              {SERVICE_GROUPS_META.map((grp) => (
-                                <button
-                                  key={grp.id}
-                                  type="button"
-                                  onClick={() => {
-                                    setActiveTab('services');
-                                    setServiceCategoryFilter(`group:${grp.id}`);
-                                    setOpenNavMenu(null);
-                                  }}
-                                  className="w-full px-3 py-2.5 rounded-xl text-left hover:bg-mist transition-colors cursor-pointer"
-                                >
-                                  <div className="font-semibold text-ink">
-                                    {t(grp.labelRu, grp.labelEn)}
-                                  </div>
-                                  <div className="text-[11px] text-muted">
-                                    {t(grp.subtitleRu, grp.subtitleEn)}
-                                  </div>
-                                </button>
-                              ))}
-                              <div className="h-px bg-ink/[0.07] my-1" />
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveTab('services');
-                                  setServiceCategoryFilter('All');
-                                  setOpenNavMenu(null);
-                                }}
-                                className="w-full px-3 py-2 rounded-xl text-left font-semibold text-brand hover:bg-brand/[0.06] transition-colors cursor-pointer"
-                              >
-                                {t('Все услуги →', 'All Island Services & Crew →')}
-                              </button>
-                            </div>
-                          )}
-
+                          {marketMenu(menuKey)}
 
                         </motion.div>
                       )}
@@ -2382,7 +2313,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 }`}
               >
                 <ShoppingBag className="size-5 shrink-0" strokeWidth={1.75} />
-                <span className="hidden md:inline">
+                <span className="hidden 2xl:inline">
                   {bundleItems.length ? t('Корзина', 'Basket') : t('Маршрут', 'Trip Bag')}
                 </span>
                 {bundleItems.length > 0 && (
@@ -2397,9 +2328,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 )}
               </button>
 
-              <span className="hidden sm:inline-flex">
-                <HeaderCurrencySelect destination={activeDestination} />
-              </span>
+              <div className="hidden sm:flex items-center gap-1">{preferences}</div>
 
               {liveUid && (
                 <NotificationInbox
@@ -2681,19 +2610,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         </select>
                       </div>
 
-                      <div className="flex sm:hidden items-center justify-between text-xs">{t('Валюта','Currency')}<HeaderCurrencySelect destination={activeDestination}/></div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-semibold text-muted inline-flex items-center gap-1.5">
-                          <Globe className="w-3.5 h-3.5 text-brand" strokeWidth={1.6} />
-                          <span>{t('Язык', 'Language')}</span>
-                        </span>
-                        <select aria-label={t('Язык','Language')} value={locale} onChange={e=>setLang(e.target.value as Locale)}
-                          className="min-h-11 px-3 rounded-xl border border-line bg-white text-sm">
-                          {Object.entries(languages).map(([code,name])=><option key={code} value={code} lang={code}>{name}</option>)}
-                        </select>
-                      </div>
-
-
                       {hasOperatorOrPartnerAccess && (
                         <div className="space-y-1.5">
                           <span className="text-[11px] font-semibold text-muted block">
@@ -2731,6 +2647,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             </div>
           </div>
 
+          <div className="sm:hidden flex justify-end items-center gap-2 px-4 border-t border-line">{preferences}</div>
           {/* Mobile compact nav row */}
           <nav
             className={(activeTab==="home"||activeTab==="situations"||activeHub)?"hidden":"grid xl:hidden grid-cols-2 gap-1 px-2 pb-1 border-t border-ink/[0.06]"}
@@ -2879,14 +2796,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           {(activeTab==='services'||activeTab==='experiences')&&demo&&<a className="block w-fit mb-3 text-sm text-teal-900 underline py-2" href={'?tab='+activeTab+'&lang='+locale+(demo?'':'&demo=1')}>{t('Вернуться к предложениям поставщиков','Return to supplier offers')}</a>}
            {['stays','services','experiences','investments','situations','transport','mobility','home'].includes(activeTab)&&(
             <aside aria-label={t('Связь с командой','Contact the team')} className="flex flex-wrap items-center justify-between sm:justify-end gap-x-1 sm:gap-x-4 text-xs sm:text-sm text-[#075E59] mb-1">
-              {activeHub&&!demo&&<details key={activeTab} className="relative mr-auto">
+              {(activeHub||activeTab==='situations')&&!demo&&<details key={activeTab} className="relative mr-auto">
                 <summary className="cursor-pointer min-h-11 content-center font-semibold">{t('Разделы','Categories')}</summary>
                 <div className="absolute z-30 top-full left-0 bg-white p-2 shadow-xl rounded-2xl border border-line w-64 max-h-[55vh] overflow-y-auto"
                   onClick={event=>{if ((event.target as HTMLElement).closest('button')) event.currentTarget.closest('details')?.removeAttribute('open')}}>
-                  <NicheLinks menu hub={activeHub.id} active={activeTab==='stays'&&realEstateDealIntent==='rent_long'?'monthly':currentNiche?.[1]} open={openMarket}/>
+                  {marketMenu(activeHub?.id ?? 'situations')}
                 </div>
               </details>}
-              {activeDestinationId==='phuket'&&<button type="button" className="min-h-11 font-semibold px-2" onClick={()=>openGuide('all')}><span className="max-[374px]:hidden">{t('Всё о Пхукете','Explore Phuket · RU')}</span><span className="min-[375px]:hidden">{activeDestinationName}</span></button>}
+              {activeDestinationId==='phuket'&&<button type="button" className="min-h-11 font-semibold px-2" onClick={()=>openGuide('all')}><span className="max-[374px]:hidden">{t('Всё о Пхукете','Explore Phuket')}</span><span className="min-[375px]:hidden">{activeDestinationName}</span></button>}
               <button type="button" className="font-bold min-h-11 px-2 text-[#AA3524]"  onClick={()=>setShowSosModal(true)}>SOS</button>
               <a className="inline-flex items-center justify-center gap-2 min-w-11 min-h-11 font-medium" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18}/><span className="sr-only sm:not-sr-only">{t('Написать в WhatsApp','Message us on WhatsApp')}</span></a>
               {activeDestinationId==='phuket'&&activeTab==='home'?
@@ -2993,6 +2910,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         onNavigateAction={handleNavigateQuickAction}
                         onOpenQuiz={() => setShowQuiz(true)}
                         onOpenSos={() => setShowSosModal(true)}
+                        topics={LIFE_SITUATION_CATEGORIES}
                         onHeroSearch={routeHeroSearch}
                         regionalSources={regionalSources}
                         searchSources={searchSources}
@@ -3075,7 +2993,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   className="space-y-10"
                 >
                   <div id="marketplace-catalog">
-                    <RealEstateHub
+                    <RealEstateHub key={marketVisit}
                       complexes={market.projects}
                       sourceProjects={propertyComplexes}
                       stays={stays}
@@ -3126,7 +3044,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16 }}
                 >
-                  {demo?<DemoMarket sea/>:<ExperiencesAndCatalog
+                  {demo?<DemoMarket sea/>:<ExperiencesAndCatalog key={marketVisit}
                     profile={profile}
                     verticals={catalogVerticals}
                     offerings={market.tours}
@@ -3191,7 +3109,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16 }}
                 >
-                  {demo?<DemoMarket sea={false}/>:<ServicesMarketplace
+                  {demo?<DemoMarket sea={false}/>:<ServicesMarketplace key={marketVisit}
                     onGoToMyHub={() => setActiveTab("crm-profile")}
                     providers={market.providers}
                     catalogOfferings={market.services}
@@ -3227,7 +3145,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
               {activeTab === 'situations' && (
                 <motion.div
-                  key="situations_tab"
+                  key={"situations_tab"+marketVisit}
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
@@ -3273,7 +3191,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16 }}
                 >
-                  <InvestmentRealEstate
+                  <InvestmentRealEstate key={marketVisit}
                     storedDevelopers={storedDevelopers}
                     complexes={market.projects}
                     sourceProjects={propertyComplexes}

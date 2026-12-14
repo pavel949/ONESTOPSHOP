@@ -48,7 +48,7 @@ export const niches = [
     'investments',
     'resale',
     'Вторичное жильё',
-    'Resale',
+    'Secondary market',
     'inv',
     'resale',
     'c15',
