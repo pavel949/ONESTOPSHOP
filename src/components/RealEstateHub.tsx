@@ -1,3 +1,4 @@
+import {resortId,resortMatch} from '../domain/resortSearch';
 import {RentalFilters} from './RentalFilters';
 import {useProjects} from './ProjectDirectory';
 import {StayFields,BookingAction} from './StayFields'
@@ -1192,15 +1193,14 @@ export default function RealEstateHub({
       ? resolvePropertyGallery(activeStay.id, activeStay.area, activeStay.destinationId)
       : [];
 
-  const resortId='layantara-villa-resort'
   const dates={from:checkInDate,until:checkOutDate,guests:guestsCount,bedrooms:minBedrooms,update:(from:string,until:string,guests:number)=>{
     if(!from||until<=from||diffDays(from,until)>180||guests<1||guests>16||!Number.isInteger(guests))return
     setCheckInDate(from);setCheckOutDate(until);setDurationCount(diffDays(from,until));setGuestsCount(guests)
   }}
   const compatible=(v:string)=>/bang[ -]?tao|layan|thep krasattri|банг[ -]?тао|лаян/i.test(v)
-  const showResort=destinationId==='phuket'&&['all','rent_short'].includes(marketMode)&&['all','villa','hotel','resort'].includes(categoryTab)&&!instantBookOnly&&!maxMonthlyBudget&&minBedrooms<=3&&(!areas.length||areas.some(compatible))&&(!classes.length||classes.some(c=>/villa|hotel|resort|вилл|отель/i.test(c)))&&(!searchArea.trim()||compatible(searchArea)||'layantara villa resort лайантара лаянтара виллы'.includes(searchArea.trim().toLowerCase()))&&!filteredItems.some(x=>x.kind==='complex'&&x.complex.id===resortId)
+  const showResort=destinationId==='phuket'&&['all','rent_short'].includes(marketMode)&&['all','villa','hotel','resort'].includes(categoryTab)&&!instantBookOnly&&!maxMonthlyBudget&&minBedrooms<=3&&(!areas.length||areas.some(compatible))&&(!classes.length||classes.some(c=>/villa|hotel|resort|вилл|отель/i.test(c)))&&(!searchArea.trim()||resortMatch(searchArea)>0)&&!filteredItems.some(x=>x.kind==='complex'&&x.complex.id===resortId)
   const resortKey=JSON.stringify([dates.from,dates.until,minBedrooms,guestsCount]);
-  const countResort=showResort && (marketMode!=='rent_short'||verifiedResort===resortKey)
+  const countResort=showResort && (verifiedResort===resortKey)
   const resortCard=showResort?<ResortListing t={t} dates={dates} verify={setVerifiedResort} selectionKey={resortKey} open={()=>openProjectProfile(resortId)}/>:null
   if(reference&&(!selectedFullProject||currentProjectId===resortId))return <StayDates.Provider value={dates}><div key={reference.item.id}><ResidenceLanding item={reference.item} back={backToCatalogue}/></div></StayDates.Provider>;
   if (selectedFullProject) {
@@ -1275,6 +1275,11 @@ export default function RealEstateHub({
           onClick={()=>{setCurrentProjectId(null);setCurrentHubView(currentHubView!=='listings'?'listings':'projects')}}>
           {currentHubView!=='listings'?t('Все объявления','All listings'):t('Комплексы','Projects')}
         </button>
+        {destinationId==='phuket' && currentHubView!=='featured' &&
+          <button type="button" className="min-h-11 px-3 rounded-xl text-brand border border-line text-sm font-semibold"
+            onClick={()=>{setCurrentProjectId(null);setCurrentHubView('featured')}}>
+            {t('Лучшие комплексы для аренды','Best rental projects')}
+          </button>}
         {canPublish && (
           <button
             type="button"
@@ -1344,10 +1349,10 @@ export default function RealEstateHub({
             <input
               id="re-search-where"
               type="text"
-              aria-label={t('Поиск по району или номеру объекта', 'Filter by district or property ID')}
+              aria-label={t('Поиск по району, названию или номеру объекта', 'Filter by district, name or property ID')}
               placeholder={t(
-                'Район или код',
-                'Area or ID'
+                'Район, название или код',
+                'Area, name or ID'
               )}
               value={searchArea}
               onChange={(e) => setSearchArea(e.target.value)}
@@ -1532,7 +1537,7 @@ export default function RealEstateHub({
 
       {/* Unified Warm Resort Listing Grid */}
       {resortCard}
-      {filteredItems.length === 0 && countResort?null:filteredItems.length === 0 ? (
+      {filteredItems.length === 0 && showResort?null:filteredItems.length === 0 ? (
         <div className="bg-mist border border-line rounded-[20px] p-5 sm:p-8 text-center space-y-3">
           <Building2 className="w-8 h-8 text-[#8A929A] mx-auto" strokeWidth={1.5} />
           <p className="text-sm font-semibold text-ink">

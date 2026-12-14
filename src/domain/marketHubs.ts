@@ -190,3 +190,13 @@ export function marketPageKey(params: URLSearchParams) {
   const niche = marketRoute(marketPath(params))?.niche?.[1];
   return tab + '|' + JSON.stringify([destination, project, niche]);
 }
+
+// Exact category queries can open a collection. Keep specific names as search filters.
+export function experienceCollection(query:string) {
+  const q=query.trim().toLowerCase().replace(/\s+/g,' ');
+  if (/^(яхты?|яхту|аренда яхты|яхты и катамараны|yachts?|yacht rental|yachts & catamarans)$/.test(q)) return {vertical:'hub:yachts',query:''};
+  if (/^(катамаран[ы]?|catamarans?)$/.test(q)) return {vertical:'hub:yachts',query:q};
+  if (/^(restaurants?|ресторан[ы]?)$/.test(q)) return {vertical:'restaurants',query:''};
+  if (/^(экскурсии|tours)$/.test(q)) return {vertical:'hub:tours',query:''};
+  return undefined;
+}

@@ -243,7 +243,7 @@ import { subscribeUserOps, type AppNotification } from './services/realtime';
 import type { SearchSources } from './utils/federatedSearch';
 import {Discover,BrowseContext,Suggestions} from './components/Discover';
 import MarketplaceGrid,{NicheLinks} from './components/MarketplaceGrid';
-import {salesHub,hubs,marketParams,marketPath,marketPageKey,marketRoute,parentHub,niches,type Hub,type Niche} from './domain/marketHubs';
+import {experienceCollection,salesHub,hubs,marketParams,marketPath,marketPageKey,marketRoute,parentHub,niches,type Hub,type Niche} from './domain/marketHubs';
 import SettlementBanner from './components/SettlementBanner';
 import { loadLedgerMode } from './services/ledgerClient';
 import { hideMigrated } from './domain/legacyMigration';
@@ -1819,8 +1819,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       setActiveTab('investments');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (payload.marketMode === 'experiences') {
-      setExperienceVerticalFilter(payload.vertical??'all');
-      setHeroExpSearch({ ...stamp, guests: payload.guests, date: payload.checkInDate || undefined });
+      const collection=payload.vertical ? undefined : experienceCollection(payload.query);
+      setExperienceVerticalFilter(payload.vertical??collection?.vertical??'all');
+      setHeroExpSearch({ ...stamp,query:collection?.query??stamp.query, guests: payload.guests, date: payload.checkInDate || undefined });
       setActiveTab('experiences');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (payload.marketMode === 'services') {
@@ -2824,6 +2825,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             {activeTab==='home'&&activeDestinationId==='phuket'&&<div id="urgent-search" hidden={!safetyOpen} className="mb-4">
               {safetyOpen&&<Safety locale={locale} compact/>}
             </div>}
+            {!demo && (activeTab==='experiences'||activeTab==='services') &&
+              <NicheLinks hub={activeTab} active={currentNiche?.[1]} open={openMarket}/>}
             <MarketAdvice before current={currentNiche?.[1]} tab={activeTab} open={openMarket} urgent={situationCategoryFilter==='emergency_24_7' && activeTab==='situations'}/>
           {/* Onboarding Wizard Modal */}
           <AnimatePresence>
@@ -2958,6 +2961,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           routeHeroSearch({
                             ...criteria,
                             query: hit.title || criteria.query,
+                            vertical: hit.vertical,
                             marketMode: mode,
                             timestamp: Date.now(),
                           });

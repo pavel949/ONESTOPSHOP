@@ -1,7 +1,8 @@
+import {resortId,resortMatch} from '../domain/resortSearch';
 import {publishedPrice} from '../domain/catalogPresentation';
 import type {CatalogVertical} from '../types';
 import {catalogServicePath,catalogTourRoot,matchesStorefront,matchesVesselType} from '../domain/storefrontSearch';
-import {servicePath,carPath,yachtPath,pathText,branch,experienceFormat,type Path} from '../domain/marketTree';
+import {privateYacht,servicePath,carPath,yachtPath,pathText,branch,experienceFormat,type Path} from '../domain/marketTree';
 import type {
   CatalogOffering,
   CharterListing,
@@ -30,6 +31,7 @@ export interface SearchHit {
   priceUsd?: number;
   priceUnit?: 'night' | 'month' | 'day' | 'item' | 'total';
   score: number;
+  vertical?: string;
 }
 
 export interface SearchSources {
@@ -90,6 +92,10 @@ export function federatedSearch(
     if(s>0)groups[hit.group].push({...hit,priceUsd:publishedPrice(hit.priceUsd)?hit.priceUsd:undefined,score:s});
   };
 
+  const resortScore = opts.destinationId==='phuket' ? resortMatch(q) : 0;
+  if(resortScore)groups.rentals.push({id:resortId,group:'rentals',title:'Layantara Villa Resort',
+    subtitle:opts.isRu?'Лаян · Проверить свободные виллы':'Layan · Check villa availability',
+    image:'/bang/layantara/hero.jpg',score:resortScore,priceUnit:'night'});
   for (const c of src.complexes) {
     if (!inDest(c.destinationId)) continue;
     if (src.saleIds?.has(c.id)) {
@@ -102,6 +108,7 @@ export function federatedSearch(
         );
       }
     }
+    if(resortScore && c.id===resortId)continue;
     const nightly = publishedPrice(c.minPricePerNight) && (!c.dealModes || c.dealModes.includes('rent_short'));
     const monthly = publishedPrice(c.minPricePerMonth) && (!c.dealModes || c.dealModes.includes('rent_long'));
     if (!nightly && !monthly) continue;
@@ -130,7 +137,10 @@ export function federatedSearch(
     if (!service && !matchesVesselType(q, o)) continue;
     if (!service && opts.guests && o.capacity < opts.guests) continue;
     push(
-      { group: service ? 'services' : 'experiences', id: o.id, title: opts.isRu && o.titleRu || o.title, subtitle: String(o.area), image: o.image, priceUsd: o.priceAmount || undefined, priceUnit: 'item' },
+      { group: service ? 'services' : 'experiences', id: o.id,
+        vertical: !service && o.verticalId==='sea_programs' && (privateYacht(o.subcategory)||/catamaran|катамаран|yacht|яхт/i.test(o.subcategory)) ? 'hub:yachts'
+          : !service && ['restaurants','shows_events'].includes(o.verticalId) ? o.verticalId : undefined,
+        title: opts.isRu && o.titleRu || o.title, subtitle: String(o.area), image: o.image, priceUsd: o.priceAmount || undefined, priceUnit: 'item' },
       [caption,v?.title,v?.titleRu,o.area, o.verticalId, o.title, o.titleRu, o.descriptionRu, o.description, o.subcategory,
         o.highlights?.join(' '), o.highlightsRu?.join(' ')].join(' ')
     );
@@ -140,7 +150,7 @@ export function federatedSearch(
     if (ch.category === 'yacht' && !matchesVesselType(q, ch)) continue;
     if (ch.category === 'yacht' && opts.guests && ch.capacity < opts.guests) continue;
     push(
-      { group: ch.category === 'car' ? 'services' : 'experiences', id: ch.id, title: opts.isRu && ch.titleRu || ch.title, subtitle: `${ch.area} · ${ch.category}`, image: ch.image, priceUsd: ch.pricePerDay || undefined, priceUnit: 'day' },
+      { group: ch.category === 'car' ? 'services' : 'experiences', id: ch.id, vertical:ch.category==='yacht'?'hub:yachts':ch.category==='car'?'auto_rental':undefined, title: opts.isRu && ch.titleRu || ch.title, subtitle: `${ch.area} · ${ch.category}`, image: ch.image, priceUsd: ch.pricePerDay || undefined, priceUnit: 'day' },
       [ch.category==='car'?labels('services',carPath):labels('experiences',yachtPath),ch.area, ch.category, ch.title, ch.titleRu, ch.descriptionRu, ch.description, ch.specs, ch.specsRu].join(' ')
     );
   }

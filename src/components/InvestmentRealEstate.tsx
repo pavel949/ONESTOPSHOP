@@ -1,3 +1,4 @@
+import {niches} from '../domain/marketHubs';
 import {ProjectDirectory,useProjects} from './ProjectDirectory';
 import {saleSlice} from '../domain/projectShowcase';
 import {Facet} from './Facet';
@@ -417,6 +418,7 @@ export default function InvestmentRealEstate({
     }
   };
 
+  const collection=niches.find(n=>n[0]==='investments'&&n[5]===activeSection);
   const tierLabel = (tier: DeveloperProfile['verifiedTier']) => {
     if (tier === 'tier_1_public') return t('Крупный застройщик', 'Tier-1 Developer');
     if (tier === 'hospitality_group') return t('Сеть пятизвёздочных отелей', '5★ Hospitality Group');
@@ -426,8 +428,8 @@ export default function InvestmentRealEstate({
   return (
     <div className="space-y-3">
       <MarketplacePageHeader
-        eyebrow={destinationName}
-        title={t('Покупка недвижимости','Homes for sale')}
+        eyebrow={collection?destinationName+' · '+t('Покупка недвижимости','Homes for sale'):destinationName}
+        title={collection?t(collection[2],collection[3]):t('Покупка недвижимости','Homes for sale')}
       />
 
       {/* Structured Investments Section Switcher: New Builds / Resale / Developers */}

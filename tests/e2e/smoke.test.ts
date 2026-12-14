@@ -301,3 +301,56 @@ it('opens each vertical, filters and clears the query on mobile and desktop',asy
   }finally{await page.close()}
  }
 })
+
+it('finds Layantara by name from home and checks the full stay in rentals',async()=>{
+  const page=await browser.newPage(MOBILE);
+  page.setDefaultTimeout(8000);
+  try {
+    await page.route('**/api/layantara/search',async route=>{
+      const {from,until}=route.request().postDataJSON();
+      await route.fulfill({json:{minimum:1,options:from && until>from?[{code:'V1',total:2750125}]:[]}});
+    });
+    await open(page,'tab=home&lang=ru');
+    const input=page.locator('#hero-search-query');
+    await input.fill('Лоянтара');
+    await page.locator('#all-results [data-result-group=rentals]').getByText('Layantara Villa Resort',{exact:true}).first().waitFor();
+    await page.getByRole('combobox',{name:'Область поиска'}).selectOption('rent');
+    await input.fill('Layantara');
+    await page.locator('#hero-guests').selectOption('4');
+    await page.locator('form:has(#hero-search-query) button[type=submit]').click();
+    const search=page.locator('#re-search-where');
+    await search.waitFor();
+    const card=page.locator('button[data-offer-card]').filter({hasText:'Layantara Villa Resort'});
+    await card.getByText(/Свободных вилл.*1/).waitFor();
+    await search.fill('Patong');
+    await card.waitFor({state:'detached'});
+    await search.fill('Лоянтара');
+    await card.getByText(/Свободных вилл.*1/).waitFor();
+    await card.click();
+    assert.equal(await page.locator('#villa-dates').getByLabel('Взрослые').inputValue(),'4');
+  } finally {await page.close()}
+});
+
+it('opens standalone marketplace collections from visible navigation',async()=>{
+  for(const viewport of [MOBILE.viewport,{width:1440,height:900}]){
+    const page=await browser.newPage({viewport});
+    page.setDefaultTimeout(8000);
+    try{
+      for(const [tab,label,path] of [
+        ['experiences','Яхты и катамараны','experiences/yachts'],
+        ['services','Авто и байки','services/car-rental'],
+        ['investments','Новостройки','real-estate/new-developments'],
+        ['investments','Вторичное жильё','real-estate/resale'],
+        ['investments','Переуступки','real-estate/assignments'],
+        ['investments','Все комплексы','real-estate/projects'],
+      ]){
+        await open(page,'lang=ru&tab='+tab);
+        const nav=page.getByRole('navigation',{name:tab==='investments'?'Категории недвижимости':'Подборки каталога'});
+        await nav.getByRole('button',{name:new RegExp(label)}).first().click();
+        await page.waitForURL(url=>url.pathname==='/phuket/'+path);
+        await nav.locator('[aria-pressed=true]').filter({hasText:label}).waitFor();
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      }
+    }finally{await page.close()}
+  }
+});

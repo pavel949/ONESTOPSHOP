@@ -242,7 +242,7 @@ export default function FirstScreenConcierge({
       cta: t('Найти', 'Search'),
     },
     rent: {
-      label: t('Район, адрес или место', 'District, hotel or address'),
+      label: t('Район, название или адрес', 'District, hotel or address'),
       placeholder: `${districtPlaceholders}...`,
       cta: t('Найти жильё', 'Find a home'),
     },

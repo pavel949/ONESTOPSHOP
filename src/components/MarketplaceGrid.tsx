@@ -35,7 +35,7 @@ export function NicheLinks({
     <nav ref={nav}
       aria-label={
         hub
-          ? t('Разделы каталога', 'Categories')
+          ? menu ? t('Разделы каталога', 'Categories') : t('Подборки каталога','Collections')
           : t('Быстрый выбор', 'Quick access')
       }
       className={
