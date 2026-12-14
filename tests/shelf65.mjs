@@ -122,11 +122,12 @@ try {
       if(!await nav.getByRole('button',{name:category}).count())await nav.getByText(/Все категории/).tap();
       await p.getByRole('navigation',{name:'Каталог предложений'}).getByRole('button',{name:category}).tap();
       await p.getByText(title,{exact:true}).first().waitFor();
-      await p.getByRole('link',{name:'Написать нам',exact:true}).first().waitFor();
+      await p.getByRole('link',{name:'Написать в WhatsApp',exact:true}).first().waitFor();
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       console.log('PASS guest',tab);
     }
-    await p.getByRole('button',{name:/Особые ситуации →/}).first().tap();
+    await p.getByRole('button',{name:/^Меню и/}).first().tap();
+    await p.getByRole('button',{name:/Экстренные контакты →/}).first().tap();
     await p.getByText('Возникли вопросы на границе?',{exact:true}).waitFor();
     assert.ok((await p.locator('main a[href^="tel:"]').count())>0);
     await open('situations&sit=arrival_everyday');

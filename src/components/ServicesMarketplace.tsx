@@ -948,7 +948,7 @@ export default function ServicesMarketplace({
             />
           </div>
           <MobileFilters quick={browse.quick} inventoryLabel={destinationId==='phuket'&&selectedCategory==='flowers'}
-            activeCount={browse.count+[sortBy!=='featured', teamFilter !== 'all', billingFilter !== 'all',
+            activeCount={browse.count+[Boolean(searchQuery.trim()), sortBy!=='featured', teamFilter !== 'all', billingFilter !== 'all',
               carCapacityFilter !== 'all'].filter(Boolean).length}
             resultCount={localRows.length + supplierCount}
             onClear={resetFilters}
@@ -985,7 +985,7 @@ export default function ServicesMarketplace({
                 onChange={(e) => setBillingFilter(e.target.value as typeof billingFilter)}
                 className="px-3 py-2 bg-mist border border-line rounded-xl text-ink focus:outline-none focus:border-brand cursor-pointer"
               >
-                <option value="all">{t('Все варианты', 'One-off & Retainers')}</option>
+                <option value="all">{t('Любая периодичность', 'Any billing frequency')}</option>
                 <option value="one_off">{t('Разовая услуга или пакет', 'One-off / Project')}</option>
                 <option value="monthly">{t('Ежемесячное обслуживание', 'Monthly Retainer')}</option>
               </select>
@@ -1003,7 +1003,7 @@ export default function ServicesMarketplace({
                   onChange={(e) => browse.setNear(e.target.value==='All'?'':e.target.value)}
                   className="px-2.5 py-1 bg-mist border border-line rounded-lg text-ink cursor-pointer"
                 >
-                  <option value="All">{t('Весь регион', 'All Districts')}</option>
+                  <option value="All">{t('Все районы', 'All areas')}</option>
                   {areaOptions.map((a) => (
                     <option key={a} value={a}>
                       {a}
@@ -1021,7 +1021,7 @@ export default function ServicesMarketplace({
                     onChange={(e) => setCarCapacityFilter(e.target.value as typeof carCapacityFilter)}
                     className="px-2.5 py-1 bg-mist border border-line rounded-lg text-ink cursor-pointer"
                   >
-                    <option value="all">{t('Любой класс авто', 'All Vehicles')}</option>
+                    <option value="all">{t('Любое число мест', 'Any seat count')}</option>
                     <option value="up_to_5">{t('Седан или внедорожник до 5 мест', 'SUV / Sedan (≤5 seats)')}</option>
                     <option value="mpv_6_plus">{t('Минивэн от 6 мест', 'Family MPV (6+ seats)')}</option>
                   </select>
@@ -1034,7 +1034,7 @@ export default function ServicesMarketplace({
                   onClick={resetFilters}
                   className="text-xs font-semibold text-brand hover:underline cursor-pointer"
                 >
-                  {t('Сбросить фильтры', 'Reset filters')}
+                  {t('Сбросить поиск и фильтры', 'Clear search and filters')}
                 </button>
               )}
             </div>

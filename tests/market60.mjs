@@ -17,7 +17,7 @@ try {
     const visit=async(tab,state)=>{
       await p.goto(base+'/?lang=ru&tab='+tab);
       await p.locator('main').waitFor();
-      await p.locator('main header h1').first().waitFor();
+      await p.locator('main h1').first().waitFor();
 
       if(state==='empty'&&['services','experiences'].includes(tab)){
         const cards=p.locator(tab==='services'?'[data-service-reference]':'[data-trip]');
@@ -59,7 +59,8 @@ try {
           await directory.waitFor();
           assert.equal(await field.inputValue(),'');
         }else{
-          await p.getByText(/Пока нет предложений поставщиков в этом разделе/).waitFor();
+          const emptyCopy={stays:/здесь пока нет опубликованных объектов/,investments:/Объявлений о продаже не найдено/,experiences:/Пока нет предложений поставщиков в этом разделе/};
+          await p.getByText(emptyCopy[tab]).first().waitFor();
           if(tab==='experiences'){
             const trip=p.locator('[data-trip-directory]');
             await trip.getByRole('heading',{name:/Впечатления на Пхукете/}).waitFor();
@@ -77,8 +78,8 @@ try {
       const controls={
         services:[/Найти услугу/,'Legal QA'],
         experiences:[/Катамаран, гольф/,'Kayak QA'],
-        investments:[/Номер, название/,'Assignment QA'],
-        stays:[/Район, название/,'Rental QA'],
+        investments:[/Название или ID/,'Assignment QA'],
+        stays:[/Район или код/,'Rental QA'],
       };
       const [placeholder,title]=controls[tab];
       const field=p.getByPlaceholder(placeholder).first();
@@ -106,17 +107,17 @@ try {
         }
         await card.waitFor();
         await p.getByRole('button',{name:'В избранное · '+title,exact:true}).first().tap();
-        await p.getByRole('button',{name:'Избранное',exact:true}).tap();
+        await p.getByRole('button',{name:'Только избранное',exact:true}).tap();
         await card.waitFor();
-        await p.getByRole('button',{name:'Избранное',exact:true}).tap();
-        await p.getByRole('button',{name:'Цена',exact:true}).filter({visible:true}).first().tap();
-        await p.getByLabel('Цена за единицу до, USD').fill('1');
+        await p.getByRole('button',{name:'Только избранное',exact:true}).tap();
+        await p.getByRole('button',{name:'Цена до',exact:true}).filter({visible:true}).first().tap();
+        await p.getByLabel('Максимальная цена за единицу, USD').fill('1');
         await card.waitFor({state:'hidden'});
-        await p.getByLabel('Цена за единицу до, USD').fill('');
+        await p.getByLabel('Максимальная цена за единицу, USD').fill('');
         await card.waitFor();
         const quick=name=>p.getByRole('button',{name,exact:true}).filter({visible:true}).first();
-        await quick('Рядом').tap();
-        await p.getByLabel('Выберите ближайший район').selectOption('Kata');
+        await quick('Район').tap();
+        await p.getByLabel('Выберите район').selectOption('Kata');
         await card.waitFor();
         await quick('Сегодня').tap();
         await p.waitForTimeout(450);

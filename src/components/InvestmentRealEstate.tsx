@@ -453,7 +453,7 @@ export default function InvestmentRealEstate({
               onClick={() => setSelectedDeveloperFilter('All')}
               className="underline hover:text-ink cursor-pointer"
             >
-              {t('Сбросить', 'Clear')}
+              {t('Все застройщики', 'All developers')}
             </button>
           </div>
         )}
@@ -636,7 +636,7 @@ export default function InvestmentRealEstate({
                 onClick={() => setCriteria(EMPTY_BUY_CRITERIA)}
                 className="ml-auto text-xs font-semibold text-ochre hover:text-brand cursor-pointer"
               >
-                {t('Сбросить поиск', 'Clear search')}
+                {t('Убрать условия подбора', 'Clear matching criteria')}
               </button>
             </div>
           )}
@@ -691,7 +691,12 @@ export default function InvestmentRealEstate({
               {t('Комплексы', 'Projects')} · {projectCount}
             </span>
           </div>
-          {displayedProperties.length === 0 ? directoryCount ? null : (
+          {displayedProperties.length === 0 ? directoryCount ? (
+            <p role="status" className="rounded-xl bg-mist p-3 text-sm text-ink">
+              {t('Объявлений о продаже не найдено. Посмотрите комплексы из справочника и уточните наличие квартир.',
+                'No matching sale listings. Browse the project directory below and ask about available homes.')}
+            </p>
+          ) : (
             <div className="bg-white border border-line rounded-2xl p-3 sm:p-8 text-center space-y-3">
               <p className="text-sm font-semibold text-ink">
                 {t(

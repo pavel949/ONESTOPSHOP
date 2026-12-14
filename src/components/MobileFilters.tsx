@@ -35,7 +35,7 @@ export function MobileFilters({ activeCount, resultCount, onClear, quick, invent
           <button type="button" className="min-h-11 px-2 underline" onClick={() => {
             onClear();
             trigger.current?.focus();
-          }}>{t('Сбросить всё', 'Reset all')}</button>
+          }}>{t('Сбросить поиск и фильтры', 'Clear search and filters')}</button>
         )}
         <span role="status" className="ml-auto">{inventoryLabel?t('Для заказа','Bookable'):t('Найдено', 'Results')}: {resultCount}</span>
       </div>

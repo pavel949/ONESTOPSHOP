@@ -651,7 +651,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               { id: 'developers' as const, label: t('Застройщики и сделки', 'Developers & Deals'), icon: Building2 },
             ]
           : []),
-        { id: 'crm', label: t('Сделки в CRM', 'CRM Pipeline'), icon: Kanban },
+        { id: 'crm', label: isAdmin ? t('CRM и маркетинг', 'CRM & marketing') : t('Сделки в CRM', 'CRM deals'), icon: Kanban },
         { id: 'finance', label: t('Финансы и выплаты', 'Finance & Payouts'), icon: Wallet },
       ],
     },
@@ -1297,7 +1297,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   <option value="">{t('Все каналы','All channels')}</option><option value="direct">{t('Напрямую','Direct')}</option><option value="platform">{t('Платформа','Platform')}</option>
                 </select>
                 <label><input type="checkbox" checked={confirmedOnly} onChange={e=>setConfirmedOnly(e.target.checked)}/> {t('Только подтверждённые','Confirmed only')}</label>
-                <button className="p-2 underline" type="button" onClick={()=>showBookings('','arrival')}>{t('Сбросить','Reset')}</button>
+                <button className="p-2 underline" type="button" onClick={()=>showBookings('','arrival')}>{t('Сбросить фильтры бронирований','Clear booking filters')}</button>
               </div>
               {directOpen&&<div id="host-direct" className="scroll-mt-24 min-w-0"><button type="button" className="p-2 underline" onClick={()=>setDirectOpen(false)}>{t('Закрыть прямые заказы','Close direct orders')}</button><DirectDesk role={isAdmin?'admin':'supplier'} account={currentUid}/></div>}
               {arrivals.length === 0 ? (

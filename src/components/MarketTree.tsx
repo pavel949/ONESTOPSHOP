@@ -46,37 +46,37 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
   }
   function reset(){choose([]);setNear('');setLimit('');filter(false);show('');setDate('')}
   const count=[near,limit,only,trail.length,service&&date].filter(Boolean).length;
-  const quick=<>{[['today',t('Сегодня','Today')],['near',t('Рядом','Nearby')],['price',t('Цена','Price')]].map(([id,title])=>{
+  const quick=<>{[['today',t('Сегодня','Today')],['near',t('Район','Area')],['price',t('Цена до','Max price')]].map(([id,title])=>{
     const active=id==='today'?date===today:panel===id||Boolean(id==='near'?near:limit);
-    return <button key={id} type="button" aria-pressed={active} className={'min-h-11 rounded-xl border border-stone-200 px-2 text-xs font-medium '+(active?'bg-teal-900 text-white':'bg-white')}
+    return <button key={id} type="button" aria-pressed={id==='today'?active:undefined} aria-expanded={id==='today'?undefined:panel===id} data-active={active} className={'min-h-11 rounded-xl border border-stone-200 px-2 text-xs font-medium '+(active?'bg-teal-900 text-white':'bg-white')}
       onClick={()=>id==='today'?setDate(active?'':today):show(panel===id?'':id)}>{title}</button>
   })}</>;
   const options=<div className="text-sm space-y-2">
-    {panel==='near' && <label className="block">{t('Выберите ближайший район','Choose a nearby area')}
+    {panel==='near' && <label className="block">{t('Выберите район','Choose an area')}
       <select value={near} onChange={e=>setNear(e.target.value)} className="block w-full p-2 border rounded-lg">
         <option value="">{t('Все районы','All areas')}</option>
         {areas.map(a=><option key={a}>{a}</option>)}
       </select>
       {!areas.length&&t('В предложениях пока не указаны районы','No areas listed yet')}
     </label>}
-    {panel==='price' && <label className="block">{t('Цена за единицу до, ','Maximum unit price, ')+currency}
-      <input type="number" min="0" className="block w-full border rounded-lg p-2" value={limit} onChange={e=>setLimit(e.target.value)}/>
+    {panel==='price' && <label className="block">{t('Максимальная цена за единицу, ','Maximum unit price, ')+currency}
+      <input type="number" min="0" step="any" className="block w-full border rounded-lg p-2" value={limit} onChange={e=>setLimit(e.target.valueAsNumber<0?'':e.target.value)}/>
     </label>}
-    {(near||limit||only)&&<p>{[near,limit&&'≤ '+limit+' '+currency,only&&t('Избранное','Saved')].filter(Boolean).join(' · ')} <button className="underline" onClick={reset}>{t('Сбросить','Reset')}</button></p>}
+    {(near||limit||only)&&<p>{[near,limit&&'≤ '+limit+' '+currency,only&&t('Избранное','Saved')].filter(Boolean).join(' · ')}</p>}
     {service&&date&&<p role="status">{locks?.date!==date?t('Проверяем даты…','Checking dates…'):!locks.busy?t('Календарь недоступен','Calendar unavailable'):t('На эту дату нет отметок о занятости. Точное время согласуйте с исполнителем.','No closure recorded. Supplier confirms time.')}</p>}
     {warning&&<p role="status">{t('После обновления страницы избранное может не сохраниться','Saved items available until reload only')}</p>}
   </div>;
   function header(destination:string,title?:string){
     return <header className="space-y-1">
       <div className="flex items-center justify-between"><span className="inline-flex items-center gap-1 text-sm font-semibold text-teal-900"><MapPin size={17}/>{destination}</span>
-        <button type="button" className="min-h-11 min-w-11 grid place-items-center" aria-pressed={only} aria-label={t('Избранное','Saved listings')} onClick={()=>filter(!only)}><Heart fill={only?'currentColor':'none'}/></button></div>
+        <button type="button" className="min-h-11 min-w-11 grid place-items-center" aria-pressed={only} aria-label={t('Только избранное','Saved only')} onClick={()=>filter(!only)}><Heart fill={only?'currentColor':'none'}/></button></div>
       <h1 className="text-2xl font-semibold tracking-tight">{title??t('Что вы ищете?','What are you looking for?')}</h1>
     </header>
   }
   function heart(row:Listing){
     const key=keyOf(row),active=ids.includes(key);
     return <button type="button" className="min-h-11 min-w-11 inline-grid place-items-center text-teal-900 self-end" aria-pressed={active}
-      aria-label={t('В избранное','Save')+' · '+('name' in row?row.name:row.title)} onClick={()=>toggle(key)}><Heart size={19} fill={active?'currentColor':'none'}/></button>
+      aria-label={(active?t('Убрать из избранного','Remove from saved'):t('В избранное','Save'))+' · '+('name' in row?row.name:row.title)} onClick={()=>toggle(key)}><Heart size={19} fill={active?'currentColor':'none'}/></button>
   }
   const criteria={trail,near,only,limit,currency};
   function restore(value:typeof criteria){
@@ -132,7 +132,7 @@ export function MarketTree({compact=false,paths,trail,choose,roots=primaryServic
       if(!nodes.size||(compact&&!i&&nodes.size===1&&!trail.length&&rows.every(p=>p[1].id===rows[0][1].id&&p[2]?.id===rows[0][2]?.id)))return null;
       return <div key={i} role="group" aria-label={name}>
         <div className="flex items-center justify-between text-sm font-semibold mb-2">{i?name:scope==='services'?t('Категории услуг','Service categories'):t('Категории впечатлений','Experience categories')}
-        {!i&&nodes.size>limit&&<button className="min-h-11 text-sm font-semibold text-teal-900" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?t('Свернуть','Show less'):t('Все категории','All categories')}</button>}
+        {!i&&nodes.size>limit&&<button className="min-h-11 text-sm font-semibold text-teal-900" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?t('Свернуть категории','Show fewer categories'):t('Все категории','All categories')}</button>}
           {trail[i]&&<button className="min-h-11 text-teal-900 underline" onClick={()=>choose(prefix)}>{t('Все','All')}</button>}</div>
         <div className={i||compact?'flex flex-wrap gap-2':'market-photos grid grid-cols-3 gap-2 '+(visible.length===5?'market-five':'')}>
           {visible.map(n=>{

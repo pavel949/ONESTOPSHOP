@@ -2483,7 +2483,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         type="button"
                         onClick={() => {
                           setAccountMenuOpen(false);
-                          setActiveTab('situations');
+                          openSituation('all');
                         }}
                         className={`w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left font-medium transition-colors cursor-pointer ${
                           activeTab === 'situations'
@@ -2492,7 +2492,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         }`}
                       >
                         <LifeBuoy className="w-4 h-4 text-brand" strokeWidth={1.6} />
-                        <span>{t('Особые ситуации', 'Expat Life Situations')}</span>
+                        <span>{t('Помощь в разных ситуациях', 'Local help and advice')}</span>
                       </button>
 
                       <button
@@ -2581,6 +2581,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         <span>{t('Составить план переезда', 'Plan Your Move Quiz')}</span>
                       </button>
 
+                      <button type="button" className="sm:hidden min-h-11 w-full px-3 text-left font-medium text-brand"
+                        onClick={() => { setAccountMenuOpen(false); openSituation('emergency_24_7'); }}>
+                        {t('Экстренные контакты','Emergency contacts')} →
+                      </button>
                       <button
                         type="button"
                         onClick={() => {
@@ -2838,10 +2842,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   <NicheLinks menu hub={activeHub.id} active={currentNiche?.[1]} open={openMarket}/>
                 </div>
               </details>}
-              {activeDestinationId==='phuket'&&<button type="button" className="min-h-11 font-semibold px-2" onClick={()=>openGuide('all')}>{t('Гиды по Пхукету','Phuket guides · RU')}</button>}
+              {activeDestinationId==='phuket'&&<button type="button" className="min-h-11 font-semibold px-2" onClick={()=>openGuide('all')}>{t('Гиды','Guides')}<span className="max-[350px]:sr-only">{t(' по Пхукету',' to Phuket · RU')}</span></button>}
               <button type="button" className="font-bold min-h-11 px-2 text-[#AA3524]"  onClick={()=>setShowSosModal(true)}>SOS</button>
-              <a className="inline-flex items-center justify-center gap-2 min-w-11 min-h-11 font-medium" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18}/><span className="sr-only sm:not-sr-only">{t('Написать нам','Contact us')}</span></a>
-              <button type="button" className="hidden sm:block min-h-11 underline underline-offset-4" onClick={()=>{setActiveTab('situations');setSituationCategoryFilter('emergency_24_7');window.scrollTo(0,0)}}>{t('Особые ситуации','Special assistance')} →</button>
+              <a className="inline-flex items-center justify-center gap-2 min-w-11 min-h-11 font-medium" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18}/><span className="sr-only sm:not-sr-only">{t('Написать в WhatsApp','Message us on WhatsApp')}</span></a>
+              <button type="button" className="hidden sm:block min-h-11 underline underline-offset-4" onClick={()=>{openSituation('emergency_24_7')}}>{t('Экстренные контакты','Emergency contacts')} →</button>
             </aside>
           )}
 

@@ -62,7 +62,7 @@ try {
       console.log('PASS routing',value);
     }
     const categories=p.getByRole('navigation',{name:'Разделы каталога'});
-    for(const [hub,name,param,value] of [['Недвижимость','Аренда жилья','reMode','rent_short'],['Недвижимость','Новостройки','inv','new_builds'],['Недвижимость','Вторичное жильё','inv','resale'],['Впечатления','Экскурсии','exp','hub:tours'],['Услуги','Юристы','svc','legal']]){
+    for(const [hub,name,param,value] of [['Недвижимость','Посуточная аренда','reMode','rent_short'],['Недвижимость','Новостройки','inv','new_builds'],['Недвижимость','Вторичное жильё','inv','resale'],['Впечатления','Экскурсии','exp','hub:tours'],['Услуги','Юристы','svc','legal']]){
       await hubs.getByRole('button',{name:hub,exact:true}).tap();
       await p.locator('main aside summary').first().tap();
       await categories.getByRole('button',{name,exact:true}).tap();

@@ -74,7 +74,7 @@ export function NicheLinks({
               className={hub ? "size-8 rounded-lg object-cover" : "w-full aspect-[5/3] object-cover mb-2"}
             />
           )}
-          {t(n[2], n[3])}
+          {n[1]==='rentals'?t('Посуточная аренда','Nightly rentals'):t(n[2], n[3])}
         </button>
       ))}
     </nav>

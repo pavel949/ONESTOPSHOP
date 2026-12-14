@@ -5,7 +5,7 @@
 .market-photos > button > span:first-child { height:auto; aspect-ratio:1; border-radius:0; margin-bottom:5px }
 .market-photos > button[aria-pressed=true] { background:#075e59 }
 [data-layout] { position:relative; min-width:0; border-color:#e2e8e5; box-shadow:none }
-[data-layout] > button:first-child { position:absolute; z-index:1; top:8px; right:8px; background:white; border-radius:50%; border:1px solid #e2e8e5 }
+.experience-result:not([data-layout]) > button:first-child, [data-layout] > button:first-child { position:absolute; z-index:1; top:8px; right:8px; background:white; border-radius:50%; border:1px solid #e2e8e5 }
 [data-layout] h3 { font-size:clamp(18px,2vw,26px); line-height:1.25; color:#172321 }
 [data-layout] > div:last-child { background:#f7f8f6; flex-wrap:wrap }
 [data-layout] > div:last-child button { min-height:44px; background:#075e59; border-radius:12px }
@@ -24,7 +24,7 @@
   [data-layout]:not([data-layout=vehicle]) > button:first-child { right:42%; top:32px }
 }
 .market-quick > button { border-radius:99px; font-weight:500; padding-inline:10px }
-.market-quick > button[aria-pressed=true] { background:#075e59 }
+.market-quick > button[data-active=true] { background:#075e59 }
 .market-quick > span { color:#596966 }
 [data-guide=flowers] button.group { border-radius:14px }
 [data-guide=flowers] h3 { font-size:18px }

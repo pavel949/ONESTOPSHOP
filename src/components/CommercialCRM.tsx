@@ -475,19 +475,26 @@ export default function CommercialCRM(props: Props) {
   );
   const toolbar = (items: string[]) => (
     <div className={grid}>
-      <Input label="Поиск" type="search" value={q} set={search} />
+      <Input label={tab === 'Контакты' ? 'Имя, телефон, почта или компания' : 'Клиент, сделка или менеджер'} type='search' value={q} set={search} />
       <label>
-        Фильтр
+        {tab === 'Контакты' ? 'Тип, роль или статус контакта' : 'Ответственный или срок следующего шага'}
         <select
           className={field}
           value={filter}
           onChange={(e) => choose(e.target.value)}
         >
           {['Все', ...items].map((v) => (
-            <option key={v}>{v}</option>
+            <option key={v} value={v}>
+              {v === 'На неделю' ? 'Срок в ближайшие 7 дней' : v === 'Мои' ? 'Мои сделки' : v}
+            </option>
           ))}
         </select>
       </label>
+      {(q || filter !== 'Все') && (
+        <button type="button" className="min-h-11 text-teal-900 underline" onClick={() => { search(''); choose('Все'); }}>
+          Сбросить поиск и фильтр
+        </button>
+      )}
     </div>
   );
   const body = () => {

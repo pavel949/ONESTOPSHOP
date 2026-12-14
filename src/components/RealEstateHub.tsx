@@ -1549,7 +1549,7 @@ export default function RealEstateHub({
                     onClick={resetAllFilters}
                     className="text-[#075E59] font-semibold hover:underline cursor-pointer whitespace-nowrap"
                   >
-                    {t('Сбросить всё', 'Reset all')}
+                    {t('Сбросить фильтры', 'Clear filters')}
                   </button>
                 </div>
               </div>
@@ -1618,7 +1618,7 @@ export default function RealEstateHub({
               id="re-sort-select"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="max-sm:absolute max-sm:inset-0 max-sm:w-full max-sm:opacity-0 bg-white border border-line rounded-lg px-2.5 py-1.5 text-xs text-ink font-medium cursor-pointer"
+              className="max-sm:max-w-32 max-sm:min-h-11 bg-white border border-line rounded-lg px-2.5 py-1.5 text-xs text-ink font-medium cursor-pointer"
             >
               <option value="recommended">{t('Рекомендуем', 'Recommended')}</option>
               <option value="price_asc">{t('Сначала дешевле', 'Price: Low to High')}</option>
@@ -1936,11 +1936,11 @@ export default function RealEstateHub({
                         }}
                         className="px-2.5 py-1 rounded-lg bg-[#F7F8F6] border border-ink/[0.1] hover:border-[#075E59] text-[11px] font-medium text-muted hover:text-[#075E59] transition-colors cursor-pointer"
                       >
-                        {t('Об объекте', 'Property details')}
+                        {t('О комплексе', 'Project details')}
                       </button>
                     )}
                     <button type="button" className="min-h-11 px-2 text-xs font-semibold text-[#075E59] group-hover:underline">
-                      {t('Выбрать', 'Select')}
+                      {item.kind==='complex'?t('Варианты жилья','View homes'):t('Подробнее','View details')}
                     </button>
                   </div>
                 </div>

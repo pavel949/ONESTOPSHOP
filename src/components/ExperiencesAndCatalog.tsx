@@ -822,7 +822,7 @@ export default function ExperiencesAndCatalog({
               onChange={(e) => setPricingScopeFilter(e.target.value as typeof pricingScopeFilter)}
               className="px-3 py-2 bg-mist border border-line rounded-xl text-ink focus:outline-none focus:border-brand cursor-pointer"
             >
-              <option value="all">{t('Все варианты', 'Any pricing format')}</option>
+              <option value="all">{t('Любой способ расчёта', 'Any pricing format')}</option>
               <option value="private_group">{t('За группу или за услугу', 'Group or unit rate')}</option>
               <option value="per_guest">{t('За одного гостя', 'Per guest ticket')}</option>
             </select>}
@@ -836,7 +836,7 @@ export default function ExperiencesAndCatalog({
               <option value="featured">{t('Сначала рекомендуемые', 'Recommended')}</option>
               <option value="price_asc">{t('Сначала дешевле', 'Price: Low to High')}</option>
               <option value="price_desc">{t('Сначала дороже', 'Price: High to Low')}</option>
-              <option value="capacity_desc">{t('По вместимости', 'Largest capacity')}</option>
+              <option value="capacity_desc">{t('Сначала самые вместительные', 'Largest capacity first')}</option>
             </select>
           </div>
 
@@ -895,7 +895,7 @@ export default function ExperiencesAndCatalog({
                 onClick={()=>resetAllFilters(false)}
                 className="text-xs font-semibold text-brand hover:underline cursor-pointer"
               >
-                {t('Сбросить фильтры', 'Reset filters')}
+                {t('Сбросить поиск и фильтры', 'Clear search and filters')}
               </button>
             )}
           </div>
@@ -977,7 +977,7 @@ export default function ExperiencesAndCatalog({
             return (
               <article
                 data-offer-card="" data-layout={restaurantNiche?"dining":undefined} key={off.id} id={'offer-'+off.id} tabIndex={-1}
-                className="bg-white border border-line hover:border-brand/35 rounded-2xl overflow-visible flex flex-col justify-between transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_28px_rgba(20,23,26,0.07)] group"
+                className="experience-result relative bg-white border border-line hover:border-brand/35 rounded-2xl overflow-visible flex flex-col justify-between transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_28px_rgba(20,23,26,0.07)] group"
               >
                   {browse.heart(off)}
                 <div>
@@ -1106,7 +1106,7 @@ export default function ExperiencesAndCatalog({
             {boats.map((ch) => (
               <article
                 data-offer-card="" data-layout={selectedVerticalId==='hub:yachts'?"marine":undefined} key={ch.id} id={'fleet-'+ch.id} tabIndex={-1}
-                className="bg-white border border-line hover:border-brand/35 rounded-2xl overflow-visible flex flex-col justify-between transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_28px_rgba(20,23,26,0.07)] group"
+                className="experience-result relative bg-white border border-line hover:border-brand/35 rounded-2xl overflow-visible flex flex-col justify-between transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_28px_rgba(20,23,26,0.07)] group"
               >
                   {browse.heart(ch)}
                 <div>
