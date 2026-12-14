@@ -1,0 +1,58 @@
+import {useState,useEffect} from 'react'
+import {doc,onSnapshot,runTransaction,serverTimestamp} from 'firebase/firestore'
+import {db} from '../firebase'
+import {useLanguage} from '../i18n'
+import {type VehicleTerms,validTerms} from '../domain/vehicleTerms'
+
+type Registry=Record<string,VehicleTerms>
+const path=(region:string)=>doc(db,'platformRegistries','vehicles_'+region)
+export function useVehicleTerms(region:string){
+ const [snapshot,set]=useState({region:'',terms:{} as Registry})
+ useEffect(()=>onSnapshot(path(region),s=>set({region,terms:s.data()?.payload?.terms||{}}),()=>set({region,terms:{}})),[region])
+ return snapshot.region===region?snapshot.terms:{}
+}
+const fields=[
+ ['insurance','Страховка','Insurance'],['excess','Франшиза','Excess'],['deposit','Залог и способ оплаты','Deposit and accepted payment'],
+ ['driver','Возраст и права','Age and licence'],['mileage','Пробег','Mileage'],['fuel','Топливо','Fuel'],
+ ['delivery','Выдача и возврат','Pickup and return'],['engine','Двигатель','Engine'],['cancel','Отмена','Cancellation']
+] as const
+const input='w-full min-h-11 border rounded-xl px-2 text-sm bg-white'
+export function VehicleDetails({id,region,data,admin,capacity}:{key?:string;id:string;region:string;data?:VehicleTerms;admin:boolean;capacity?:number}){
+ const {t}=useLanguage()
+ const [edit,set]=useState<VehicleTerms|null>(null)
+ const [pending,busy]=useState(false)
+ const [error,fail]=useState(false)
+ const [base,remember]=useState('')
+ if(!id)return null
+ const gear=(v?:string)=>v==='auto'?t('Автомат','Automatic'):v==='manual'?t('Механика','Manual'):''
+ async function save(){
+  if(!edit||!validTerms(edit)){fail(true);return}
+  busy(true)
+  try{
+   await runTransaction(db,async tx=>{
+    const ref=path(region)
+    const terms=(await tx.get(ref)).data()?.payload?.terms||{}
+    if(JSON.stringify(terms[id]||{})!==base)throw Error()
+    tx.set(ref,{id:ref.id,registryType:'taxonomies',payload:{terms:{...terms,[id]:edit}},updatedAt:serverTimestamp()})
+   })
+   set(null);fail(false)
+  }catch{fail(true)}finally{busy(false)}
+ }
+ const seats=capacity||data?.seats
+ return <div className="text-sm space-y-1 break-words w-full">
+ <p>{[gear(data?.gear),seats?t('Мест','Seats')+' · '+seats:''].filter(Boolean).join(' · ')}</p>
+ <details><summary className="py-2 text-brand cursor-pointer font-semibold">{t('Условия аренды','Rental terms')}</summary>
+ {fields.map(([key,ru,en])=><p key={key}><b>{t(ru,en)}</b> · {data?.[key]||t('Уточнить у поставщика','Ask supplier')}</p>)}
+ {admin&&!edit&&<button type="button" className={input} onClick={()=>{remember(JSON.stringify(data||{}));set(data||{});fail(false)}}>{t('Изменить условия','Edit terms')}</button>}
+ {admin&&edit&&<fieldset disabled={pending} className="space-y-2">
+ <label>{t('Коробка','Transmission')}<select className={input} value={edit.gear||''} onChange={e=>set({...edit,gear:e.target.value as VehicleTerms['gear']})}><option value="">—</option>{['auto','manual'].map(g=><option key={g} value={g}>{gear(g)}</option>)}</select></label>
+ {!capacity&&<label>{t('Мест','Seats')}<input className={input} type="number" min={1} max={99} value={edit.seats??''} onChange={e=>{const next={...edit};if(e.target.value)next.seats=Number(e.target.value);else delete next.seats;set(next)}}/></label>}
+ {fields.map(([key,ru,en])=><label key={key}>{t(ru,en)}<input className={input} maxLength={220} value={edit[key]||''} onChange={e=>set({...edit,[key]:e.target.value.trimStart()})}/></label>)}
+ {error&&<p role="alert">{t('Проверьте поля и обновите данные перед повторным сохранением.','Check fields and reload before saving again.')}</p>}
+ <button type="button" className={input} onClick={save}>{t('Опубликовать','Publish')}</button>
+ <button type="button" className={input} onClick={()=>set(null)}>{t('Отмена','Cancel')}</button>
+ </fieldset>}
+ </details>
+ {!data?.insurance||!data?.deposit||!data?.driver?<p className="text-xs text-muted">{t('До оплаты уточните страховку, залог и требования к водителю.','Confirm insurance, deposit and licence requirements before payment.')}</p>:null}
+ </div>
+}

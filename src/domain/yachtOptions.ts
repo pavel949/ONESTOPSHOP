@@ -1,0 +1,26 @@
+export type YachtTerms={rates?:Record<string,number>;routes:string[];crew:boolean;fuel:boolean;conditions:string}
+export type YachtFilters={marina:string;route:string;crew:boolean;fuel:boolean}
+export const anyBoat:YachtFilters={marina:'',route:'',crew:false,fuel:false}
+export function yachtMatches(area:string,terms:YachtTerms|undefined,f:YachtFilters){
+ return (!f.marina||area===f.marina)&&(!f.route||!!terms?.routes.includes(f.route))&&(!f.crew||!!terms?.crew)&&(!f.fuel||!!terms?.fuel)
+}
+export function guestCount(count:number,capacity:number){
+ if(!Number.isInteger(count)||count<1||count>100||!Number.isInteger(capacity)||capacity<count)throw Error('Invalid passenger count')
+ return count
+}
+export function parseTerms(data:any):YachtTerms|undefined{
+ if(!data||!Array.isArray(data.routes)||data.routes.length>30||!data.routes.every((x:any)=>typeof x==='string'&&x.trim()&&x.length<=100)||typeof data.conditions!=='string'||data.conditions.length>600)return
+ const rates:Record<string,number>=Object.create(null)
+ const routes:string[]=[]
+ for(const raw of data.routes){
+   const parts=raw.split('|').map((v:string)=>v.trim())
+   const name=parts[0]
+   if(!name||parts.length>2||['__proto__','constructor','prototype'].includes(name))return
+   const price=parts.length===2?Number(parts[1]):data.rates?.[name]
+   if(price!==undefined&&(!Number.isSafeInteger(price)||price<1||price>100000000))return
+   if(routes.includes(name)&&rates[name]!==price)return
+   if(price)rates[name]=price
+   if(!routes.includes(name))routes.push(name)
+ }
+ return {rates,routes,crew:data.crew===true,fuel:data.fuel===true,conditions:data.conditions}
+}

@@ -1010,6 +1010,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const handleBookCharter = async (params: {
     bundleLine?: import('./domain/bundle83').BundleLine;
     charter: CharterListing;
+    guestsCount?: number;
     durationDays: number;
     startDate: string;
     notes?: string;
@@ -1030,6 +1031,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     try {
       await createCharterBooking({
         charter: params.charter,
+        guestsCount: params.guestsCount,
         durationDays: params.durationDays,
         startDate: params.startDate,
         notes: params.notes,

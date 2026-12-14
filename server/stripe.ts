@@ -1,3 +1,4 @@
+import {marketAvailability} from './marketAvailability';
 import {basketInWindow} from './basketQuote';
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 
@@ -184,6 +185,9 @@ function applyEvent(db: Firestore, event: StripeEvent) {
         });
       }
       return record(failed ? 'failed' : 'released');
+    }
+    for(const order of orders){
+      if(await marketAvailability(db,order,tx))return held('calendar_unavailable');
     }
     tx.create(receipt!, { sessionId, eventId: event.id, invoiceIds: ids, amountCents: total, currency: 'usd', at });
     for (const order of orders) {

@@ -20,7 +20,8 @@ async function setup() {
   const batch = db.batch();
   batch.create(session, { uid, status: 'open', paymentMethod: 'card', netAmountUsd: 25,
     stripeSessionId: 'cs_' + key, stripeInvoiceIds: [invoice.id] });
-  batch.create(order, { userId: uid, paymentReference: sessionId, status: 'pending' });
+  batch.create(db.doc('serviceProviders/'+key),{approvalStatus:'approved'});
+  batch.create(order, { providerId:key,dateScheduled:'2027-01-01',userId: uid, paymentReference: sessionId, status: 'pending' });
   batch.create(invoice, { userId: uid, paymentReference: sessionId, amount: 25, id: invoice.id,
     referenceId: order.id, billingType: 'service', status: 'unpaid' });
   await batch.commit();

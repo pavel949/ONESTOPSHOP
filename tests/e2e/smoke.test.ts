@@ -258,7 +258,11 @@ it('quotes airport transfers from the home shortcut and prepares a service enqui
   await form.waitFor()
   await form.getByLabel('Куда').selectOption('0')
   await form.getByLabel('Дата поездки').fill('2030-10-20')
-  await form.getByLabel('Время подачи').fill('12:00')
+  await form.getByLabel('Время подачи').click()
+  await page.getByLabel('Часы',{exact:true}).selectOption('14')
+  await page.getByLabel('Минуты',{exact:true}).selectOption('30')
+  await page.getByRole('button',{name:'Выбрать время'}).click()
+  assert.equal(await form.getByLabel('Время подачи').inputValue(),'14:30')
   await form.getByLabel('Пассажиры').selectOption('4')
   await form.getByLabel('Отель').fill('Test hotel')
   assert.match(await form.innerText(),/980 ฿/)
@@ -267,4 +271,33 @@ it('quotes airport transfers from the home shortcut and prepares a service enqui
   assert.match(await page.locator('#service-enquiry-Topic').inputValue(),/HKT/)
   assert.match(await page.locator('textarea:visible').last().inputValue(),/980 ฿/)
  }finally{await page.close()}
+})
+
+it('opens each vertical, filters and clears the query on mobile and desktop',async()=>{
+ for(const width of [390,1440]){
+  const page=await browser.newPage({viewport:{width,height:900},isMobile:width===390})
+  const errors:string[]=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  try{
+   for(const slug of ['tours','restaurants','yachts','car-rental']){
+    await page.goto(BASE+'/phuket/'+(slug==='car-rental'?'services':'experiences')+'/'+slug+'?lang=ru')
+    const search=page.locator('main input[placeholder]:visible').first()
+    await search.waitFor({timeout:12000})
+    await page.waitForTimeout(1200)
+    const main=page.locator('main')
+    const before=await main.innerText()
+    if(slug==='restaurants')assert.match(before,/В справочнике\s*·\s*5/)
+    else assert.match(before,/Найдено:\s*[1-9]/)
+    await search.fill('zzqnoresult998')
+    await page.waitForTimeout(500)
+    assert.match(await main.innerText(),slug==='restaurants'?/В справочнике\s*·\s*0/:/Найдено:\s*0/)
+    await search.fill('')
+    await page.waitForTimeout(500)
+    assert.match(await main.innerText(),slug==='restaurants'?/В справочнике\s*·\s*5/:/Найдено:\s*[1-9]/)
+    if(width===390)await main.getByRole('button',{name:/^Фильтры/}).first().click({timeout:3000})
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),slug)
+    assert.deepEqual(errors,[])
+   }
+  }finally{await page.close()}
+ }
 })

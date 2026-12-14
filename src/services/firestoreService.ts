@@ -1,3 +1,4 @@
+import {guestCount as charterGuests} from '../domain/yachtOptions'
 import { checkedCoordinates } from '../domain/propertyStudio';
 import {stayRange} from '../domain/realEstate';
 import {bookingNotice,rentalSnapshot} from '../domain/residenceTerms';
@@ -831,6 +832,7 @@ function deliveryFields(point?: DeliveryPoint) {
 export async function createCharterBooking(params: {
   bundleLine?: import('../domain/bundle83').BundleLine;
   charter: CharterListing;
+    guestsCount?: number;
   durationDays: number;
   startDate: string;
   notes?: string;
@@ -884,6 +886,7 @@ export async function createCharterBooking(params: {
       id: bookingId,
       userId: uid,
       stayId: charter.id,
+      ...(params.guestsCount!==undefined?{guestsCount:charterGuests(params.guestsCount,charter.capacity)}:{}),
       stayTitle: clampStr(charter.title, 160),
       stayOwnerId: charter.ownerId,
       destinationId: charter.destinationId,

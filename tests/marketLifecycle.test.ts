@@ -207,3 +207,17 @@ it('assigned property manager can maintain only the delegated inventory', async 
   await assertFails(updateDoc(doc(stranger,'properties',other),price));
   await assertFails(updateDoc(doc(owner,'properties',assigned),price));
 });
+
+it('only administrators publish marketplace terms, guests read and edits replace the visible version',async()=>{
+ for(const [prefix,key] of [['vehicles','terms'],['yachts','boats'],['tour_programs','programs']]){
+  const id=prefix+'_'+suffix
+  const ref=(db:Firestore)=>doc(db,'platformRegistries',id)
+  const data=(value:string)=>({id,registryType:'taxonomies',payload:{[key]:{sku:{conditions:value}}},updatedAt:serverTimestamp()})
+  await assertFails(setDoc(ref(owner),data('reject')))
+  await setDoc(ref(admin),data('first'))
+  await assertFails(setDoc(ref(stranger),data('overwrite')))
+  assert.equal((await getDocFromServer(ref(guest))).data()?.payload[key].sku.conditions,'first')
+  await setDoc(ref(admin),data('edited'))
+  assert.equal((await getDocFromServer(ref(guest))).data()?.payload[key].sku.conditions,'edited')
+ }
+})

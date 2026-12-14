@@ -1,3 +1,4 @@
+import {tableFits} from '../domain/diningSearch';
 import {SlotInvoice} from "./SlotInvoice87";
 import {VisitBill,type BillRow} from './SlotCommerce86';
 import {BouquetChange,SlotIssue,incidentState,type IncidentRow} from './SlotIncidents';
@@ -59,7 +60,7 @@ export default function CustomerSlots(props: Props) {
         className="min-h-11 px-3 py-2 rounded-xl text-xs font-medium text-teal-900 bg-teal-50 hover:bg-teal-100"
         onClick={() => (props.buyer?.userId ? setOpen(true) : props.onSignIn())}
       >
-        {t('Расписание и мои брони', 'Schedule & my reservations')}
+        {t('Расписание и мои брони', 'Schedule & my reservations')}{props.kind==='restaurant'&&t(' · Выбрать столик',' · Choose a table')}
       </button>
       {open && props.buyer?.userId && (
         <Picker
@@ -110,6 +111,8 @@ function Picker({
   const [quantity, setQuantity] = useState(
     String(dining ? Math.max(1, guests || 1) : 1),
   );
+  const [hour,selectHour]=useState('')
+  const fits=(slot:Availability['slots'][number])=>dining?tableFits(slot.remaining,Number(quantity),slot.hour,hour):slot.remaining>0
   const [point,setPoint] = useState<DeliveryPoint>();
   const [address, setAddress] = useState('');
   const [notes, setNotes] = useState('');
@@ -291,6 +294,7 @@ function Picker({
                 )
                   return;
                 setDate(e.target.value);
+                selectHour('');
                 setMessage('');
                 refresh();
               }}
@@ -388,6 +392,14 @@ function Picker({
                 )}
               </div>
             ))}
+            {dining&&data.resources.length>0&&<div className="grid grid-cols-2 gap-3">
+              <label>{t('Гостей','Guests')}<input type="number" min={1} max={100} className={field} value={quantity}
+                onChange={e=>{if(chosen&&!tableFits(chosen.remaining,Number(e.target.value),chosen.hour,hour))setChoice(undefined);setQuantity(e.target.value)}}/></label>
+              <label>{t('Местное время','Local time')}<select className={field} value={hour} onChange={e=>{setChoice(undefined);selectHour(e.target.value)}}>
+                <option value="">{t('Любое','Any')}</option>
+                {[...new Set<number>(data.slots.map(s=>s.hour))].sort((a,b)=>a-b).map(h=><option value={h} key={h}>{clock(h)}</option>)}
+              </select></label>
+            </div>}
             {!data.resources.length ? (
               <p>
                 {t(
@@ -395,11 +407,11 @@ function Picker({
                   'No published schedule yet. Send a standard request.',
                 )}
               </p>
-            ) : !data.slots.some((s) => s.remaining > 0) ? (
+            ) : !data.slots.some(fits) ? (
               <p>
                 {t(
-                  'Нет свободного времени. Выберите другую дату.',
-                  'No openings. Pick another date.',
+                  dining?'Нет подходящих столиков. Измените время или дату.':'Нет свободного времени. Выберите другую дату.',
+                  dining?'No matching tables. Try another time or date.':'No openings. Pick another date.',
                 )}
               </p>
             ) : (
@@ -407,7 +419,7 @@ function Picker({
                 <div className="grid grid-cols-2 gap-2">
                   {data.slots.map(
                     (s, i) =>
-                      s.remaining > 0 && (
+                      fits(s) && (
                         <button
                           type="button"
                           key={i}
@@ -423,10 +435,8 @@ function Picker({
                 </div>
                 {chosen && (
                   <>
-                    <label className="block">
-                      {dining
-                        ? t('Гостей', 'Guests')
-                        : t('Количество', 'Quantity')}{' '}
+                    {!dining&&<label className="block">
+                      {t('Количество', 'Quantity')}{' '}
                       (1–{chosen.remaining})
                       <input
                         className={field}
@@ -436,7 +446,7 @@ function Picker({
                         value={quantity}
                         onChange={(e) => setQuantity(e.target.value)}
                       />
-                    </label>
+                    </label>}
                     <label className="block">
                       {t(
                         'Телефон или email для поставщика',

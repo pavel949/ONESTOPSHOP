@@ -1,0 +1,23 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {guestCount,anyBoat,parseTerms,yachtMatches} from '../src/domain/yachtOptions'
+test('yacht passengers must fit vessel',()=>{
+ assert.equal(guestCount(8,8),8)
+ for(const n of [0,1.2,9,NaN])assert.throws(()=>guestCount(n,8))
+})
+test('unknown vessel inclusions never satisfy requested terms',()=>{
+ const t=parseTerms({routes:['A','A'],crew:true,conditions:'No extras'})
+ assert.deepEqual(t?.routes,['A'])
+ assert.equal(yachtMatches('Port',t,{...anyBoat,crew:true,route:'A',marina:'Port'}),true)
+ assert.equal(yachtMatches('Port',t,{...anyBoat,fuel:true}),false)
+ assert.equal(yachtMatches('Port',undefined,{...anyBoat,crew:true}),false)
+ assert.equal(yachtMatches('Port',t,{...anyBoat,marina:'B'}),false)
+})
+test('custom route is priced separately and survives registry roundtrip',()=>{
+ const input={routes:['Lagoon','Island | 17500'],conditions:''}
+ const parsed=parseTerms(input)
+ assert.equal(parsed?.rates?.Island,17500)
+ assert.equal(parsed?.rates?.Lagoon,undefined)
+ assert.deepEqual(parseTerms(parsed),parsed)
+ for(const routes of [['A | -1'],['A | 0'],['A | 1','A | 2'],['A | invalid']])assert.equal(parseTerms({...input,routes}),undefined)
+})

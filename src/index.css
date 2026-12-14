@@ -417,3 +417,5 @@ input[type=date] {cursor:pointer}
 @media (prefers-reduced-motion: reduce) {
   [data-offer-card] { transition: none }
 }
+input[type=time]::-webkit-calendar-picker-indicator {display:none}
+input[type=time] {cursor:pointer; font-variant-numeric:tabular-nums}

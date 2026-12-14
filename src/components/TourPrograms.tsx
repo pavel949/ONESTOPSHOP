@@ -1,0 +1,48 @@
+import {useEffect,useState} from 'react'
+import {doc,onSnapshot,runTransaction,serverTimestamp} from 'firebase/firestore'
+import {db} from '../firebase'
+import {useLanguage} from '../i18n'
+import {tourInfo,type TourMap,type TourInfo} from '../domain/tourPrograms'
+const registry=(dest:string)=>'tour_programs_'+dest
+export function useTourPrograms(dest:string):TourMap{
+ const [state,set]=useState({dest:'',items:{} as TourMap})
+ useEffect(()=>{
+  if(!dest)return
+  return onSnapshot(doc(db,'platformRegistries',registry(dest)),snap=>{
+   const data=snap.data()?.payload?.programs||{}
+   set({dest,items:Object.fromEntries(Object.entries(data).map(([k,v])=>[k,tourInfo(v)]))})
+  },()=>set({dest,items:{}}))
+ },[dest])
+ return state.dest===dest?state.items:{}
+}
+export function TourProgramEditor({dest,id,info}:{dest:string;id:string;info?:TourInfo}){
+ const {t}=useLanguage()
+ const [status,set]=useState('')
+ const cls='block min-h-11 bg-white border rounded-lg px-2 w-full'
+ return <details className="text-sm">
+  <summary className="cursor-pointer py-3">{t('Настроить программу','Manage program')}</summary>
+  <form key={JSON.stringify(info)} className="space-y-2" onSubmit={async e=>{
+   e.preventDefault()
+   const form=new FormData(e.currentTarget)
+   const raw=String(form.get('langs')).trim()
+   if(raw&&!/^[a-z]{2}(\s*,\s*[a-z]{2}){0,11}$/i.test(raw)){set(t('Укажите коды через запятую','Enter comma-separated codes'));return}
+   const next=tourInfo({program:form.get('program'),languages:raw.split(','),cancelHours:Number(form.get('hours'))})
+   set('…')
+   try{
+    const key=registry(dest)
+    await runTransaction(db,async tx=>{
+     const ref=doc(db,'platformRegistries',key)
+     const programs=(await tx.get(ref)).data()?.payload?.programs||{}
+     if(JSON.stringify(tourInfo(programs[id]))!==JSON.stringify(tourInfo(info)))throw Error()
+     tx.set(ref,{id:key,registryType:'taxonomies',updatedAt:serverTimestamp(),payload:{programs:{...programs,[id]:next}}})
+    })
+    set(t('Сохранено','Saved'))
+   }catch{set(t('Не сохранено. Обновите страницу и проверьте права.','Save failed. Refresh and check access.'))}
+  }}>
+   <label>{t('Общий код для вариантов одной экскурсии','Shared program code for variants')}<input className={cls} name="program" maxLength={80} defaultValue={info?.program}/></label>
+   <label>{t('Языки гида','Guide languages')}<input className={cls} name="langs" placeholder="RU, EN, TH" defaultValue={info?.languages.join(', ')}/></label>
+   <label>{t('Бесплатная отмена за сколько часов до начала','Free cancellation deadline in hours before start')}<input className={cls} name="hours" type="number" min="1" max="720" defaultValue={info?.cancelHours}/></label>
+   <button className={cls} disabled={status==='…'}>{t('Сохранить','Save')}</button><span role="status">{status}</span>
+  </form>
+ </details>
+}

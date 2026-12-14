@@ -1,3 +1,4 @@
+import {marketAvailability} from './marketAvailability';
 import {registerIncoming,ownerUid,drainInbox} from "./resortInbox";
 import {basketInWindow} from './basketQuote';
 import {arrivalTerms,bookingNotice} from '../src/domain/residenceTerms';
@@ -276,7 +277,10 @@ async function priceFloorFor(inv: InvoiceDoc): Promise<number | null> {
 async function bookingRuleViolation(inv: InvoiceDoc, tx?: FirebaseFirestore.Transaction): Promise<string | null> {
   const db = adminDb!;
   const read = (ref: FirebaseFirestore.DocumentReference) => tx ? tx.get(ref) : ref.get();
-  const snap = await read(db.collection('bookings').doc(inv.referenceId));
+  const service = inv.billingType === 'service';
+  const snap = await read(db.collection(service?'serviceTickets':'bookings').doc(inv.referenceId));
+  const unavailable = await marketAvailability(db,snap,tx);
+  if(service||unavailable)return unavailable;
   if (!snap.exists) return null;
   const b = snap.data() as {
     stayId?: string;
@@ -763,6 +767,10 @@ async function confirmTransfer(req: Request, res: Response) {
             checkTransfer(category?.isActive && (category.group === 'services') === service, 'Invalid catalog category');
             if (typeof category.commissionRate === 'number') override ??= Math.round(category.commissionRate * 1000) / 10;
           }
+          if (col === 'charters' && order.guestsCount !== undefined) {
+            checkTransfer(Number.isSafeInteger(order.guestsCount) && order.guestsCount > 0 &&
+              order.guestsCount <= listing.capacity, 'Passenger count exceeds vessel capacity');
+          }
           const price = col === 'charters' ? (qty >= 7 ? listing.pricePerWeek / 7 : listing.pricePerDay) : listing.priceAmount;
           checkTransfer(base === cents(Math.round(price * qty)), 'Listing price changed');
         }
@@ -772,8 +780,8 @@ async function confirmTransfer(req: Request, res: Response) {
         pillars.add(service?'services':vertical==='experience_charter'?'experiences':'stays');
         checkTransfer(i.verticalKey === vertical && i.platformCommission === Math.round(i.amount * (Number(rate.toFixed(2)) / 100)),
           'Commission mismatch');
+        checkTransfer(!(await bookingRuleViolation(i as InvoiceDoc, tx)), 'Availability requires review');
         if (!service) {
-          checkTransfer(!(await bookingRuleViolation(i as InvoiceDoc, tx)), 'Stay requires review');
           bookings.push(orderRef);
         }
         total += cents(i.amount);

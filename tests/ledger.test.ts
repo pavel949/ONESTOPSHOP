@@ -615,7 +615,7 @@ describe('platform bank and cash receipts', () => {
     const common = { paymentMethod, paymentReference: sessionId, userId: uid };
     await listing.set({ id: sessionId, ownerId: 'providerx', approvalStatus: 'approved', priceAmount: 100, pricePerMonth: 100 });
     await order.set({ ...common, id: referenceId, status: 'pending', ...(service ?
-      { providerId: sessionId, providerOwnerId: 'providerx', quantity: 1, price: 100 } :
+      { dateScheduled: "2026-12-01", providerId: sessionId, providerOwnerId: 'providerx', quantity: 1, price: 100 } :
       { stayId: sessionId, stayOwnerId: 'providerx', durationMonths: 1, totalAmount: 100 }) });
     const platformCommission = service ? 12 : 8;
     await invoice.set({ ...common, id: invoiceId, amount: 100, status: 'unpaid', referenceId,
@@ -854,7 +854,7 @@ describe('offline marketplace fulfillment and payout', () => {
         id: referenceId,
         status: 'pending',
         ...(service
-          ? { providerId: sessionId, providerOwnerId: payeeId, quantity: qty, price: 100 }
+          ? { dateScheduled: "2026-12-01", providerId: sessionId, providerOwnerId: payeeId, quantity: qty, price: 100 }
           : {
               stayId: sessionId,
               stayOwnerId: payeeId,
@@ -879,6 +879,21 @@ describe('offline marketplace fulfillment and payout', () => {
       await batch.commit();
 
       const proof = { sessionId, amountUsd: 100, currency: 'USD', bankReference: 'IN-' + sessionId };
+      if(source==='charters'||source==='catalogOfferings'){
+        const first = db.doc('inventoryLocks/'+sessionId+'__2026-12-01');
+        await first.set({supplierBlock:true});
+        await cashier.call('ledger/confirm-transfer', proof,409);
+        assert.equal((await order.get()).get('status'),'pending');
+        await first.delete();
+      }
+      if(source==='charters'||kind==='mobility'){
+        const days=source==='charters'?qty:1;
+        for(let day=1;day<=days;day++){
+          const slot='2026-12-0'+day;
+          if(day===days)await cashier.call('ledger/confirm-transfer',proof,409);
+          await db.doc('inventoryLocks/'+sessionId+'__'+slot).set({bookingId:referenceId,userId:buyer.uid,slot,resourceId:sessionId});
+        }
+      }
       await buyer.call('ledger/confirm-transfer', proof, 403);
       assert.equal((await cashier.call('ledger/confirm-transfer', proof)).state, 'escrow');
       await buyer.call('ledger/release', { invoiceId }, 409);
@@ -991,7 +1006,7 @@ describe('R16 mixed basket receipts', () => {
         id: order.id,
         status: 'pending',
         ...(service
-          ? { providerId: id, providerOwnerId: payeeId, quantity: 1, price: 95 }
+          ? { dateScheduled: "2026-12-01", providerId: id, providerOwnerId: payeeId, quantity: 1, price: 95 }
           : { stayId: id, stayOwnerId: payeeId, durationMonths: 1, totalAmount: 95 }),
       });
       const platformCommission = service ? 11 : 8;

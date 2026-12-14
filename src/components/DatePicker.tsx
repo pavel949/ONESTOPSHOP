@@ -11,7 +11,7 @@ export function DatePicker(){
   useEffect(()=>{
     function activate(e:MouseEvent|KeyboardEvent){
       const target=e.target
-      if(!(target instanceof HTMLInputElement)||target.type!=='date'||target.disabled||target.readOnly)return
+      if(!(target instanceof HTMLInputElement)||(target.type!=='date'&&target.type!=='time')||target.disabled||target.readOnly)return
       if(e instanceof KeyboardEvent&&!['Enter',' ','F4'].includes(e.key)&&!(e.altKey&&e.key==='ArrowDown'))return
       e.preventDefault()
       e.stopPropagation()
@@ -24,6 +24,7 @@ export function DatePicker(){
       document.removeEventListener('keydown',activate,true)
     }
   },[])
+  if(field?.type==="time")return <TimeDialog field={field} dismiss={()=>setField(null)}/>
   return field?<CalendarDialog field={field} dismiss={()=>setField(null)}/>:null
 }
 
@@ -93,4 +94,44 @@ function CalendarDialog({field,dismiss}:{field:HTMLInputElement;dismiss:()=>void
       </div>
     </div>
   </dialog>
+}
+
+// Use the same native validity constraints as the original input, including
+// overnight ranges and minute steps. No implicit time is committed on dismiss.
+function TimeDialog({field,dismiss}:{field:HTMLInputElement;dismiss:()=>void}){
+ const {t}=useLanguage()
+ const dialog=useRef<HTMLDialogElement>(null)
+ const [value,set]=useState(field.value.slice(0,5)||field.min.slice(0,5)||'12:00')
+ const probe=field.cloneNode() as HTMLInputElement
+ probe.value=value
+ const valid=probe.validity.valid
+ const label=field.getAttribute('aria-label')||field.labels?.[0]?.textContent?.trim()||t('Время','Time')
+ useLayoutEffect(()=>{
+   const el=dialog.current!
+   el.showModal()
+   return ()=>{el.close();if(field.isConnected)field.focus({preventScroll:true})}
+ },[field])
+ function apply(v:string){
+   if(field.isConnected){
+     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(field,v)
+     field.dispatchEvent(new Event('input',{bubbles:true}))
+     field.dispatchEvent(new Event('change',{bubbles:true}))
+   }
+   dismiss()
+ }
+ const options=(n:number)=>Array.from({length:n},(_,i)=><option key={i}>{String(i).padStart(2,'0')}</option>)
+ const cls="rounded-xl border border-line bg-mist px-4 py-3 text-xl font-semibold tabular-nums"
+ return <dialog ref={dialog} className="date-panel" aria-label={label} onCancel={dismiss}>
+   <div className="flex justify-between items-center"><strong>{label}</strong><button type="button" aria-label={t('Закрыть','Close')} onClick={dismiss}><X/></button></div>
+   <div className="flex gap-3 justify-center items-center py-5">
+    <select className={cls} aria-label={t('Часы','Hours')} value={value.slice(0,2)} onChange={e=>set(e.target.value+value.slice(2))}>{options(24)}</select>
+    <span>:</span>
+    <select className={cls} aria-label={t('Минуты','Minutes')} value={value.slice(3)} onChange={e=>set(value.slice(0,3)+e.target.value)}>{options(60)}</select>
+   </div>
+   {!valid&&<p role="alert" className="text-sm">{probe.validationMessage}</p>}
+   <div className="flex justify-end gap-3">
+    {!field.required&&<button type="button" onClick={()=>apply('')}>{t('Очистить','Clear')}</button>}
+    <button type="button" className="bg-brand px-5 text-white" disabled={!valid} onClick={()=>apply(value)}>{t('Выбрать время','Select time')}</button>
+   </div>
+ </dialog>
 }

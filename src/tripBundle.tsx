@@ -47,6 +47,7 @@ export type TripBundlePayload =
   | {
       kind: 'charter';
       charter: CharterListing;
+    guestsCount?: number;
     deliveryPoint?: import('./domain/deliveryPoint').DeliveryPoint;
     relatedBookingId?: string;
       bookingDate: string;
@@ -125,6 +126,7 @@ export interface TripBundleDispatchHandlers {
   }) => Promise<void>;
   onBookCharter: (params: {
     charter: CharterListing;
+    guestsCount?: number;
     deliveryPoint?: import('./domain/deliveryPoint').DeliveryPoint;
     relatedBookingId?: string;
     bookingDate: string;

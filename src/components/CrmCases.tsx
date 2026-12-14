@@ -25,6 +25,7 @@ export default function CrmCases({
 }) {
   const { t } = useLanguage();
   const [text, search] = useState('');
+  const [kind,setKind]=useState('');
   const [list, view] = useState(false);
   const [onlyNew, newOnly] = useState(initialNew);
   const [urgent, filter] = useState(false);
@@ -38,6 +39,7 @@ export default function CrmCases({
   const term = text.trim().toLowerCase();
   const found = rows.filter(
     (r) =>
+      (!kind || r.enquiryType===kind) &&
       (!onlyNew || r.status === 'new') &&
       (!urgent || r.urgency === 'urgent') &&
       (!answer || needsAnswer(r)) &&
@@ -46,6 +48,10 @@ export default function CrmCases({
         r.clientEmail,
         r.id,
         r.subjectTitle,
+        r.serviceId,
+        r.partnerId,
+        r.checkInDate,
+        r.checkOutDate,
         r.propertyCode,
         r.relatedBookingId,
         r.clientPhone,
@@ -77,11 +83,16 @@ export default function CrmCases({
           className="min-h-11 w-full rounded-xl border border-line"
           onClick={() => deal(r)}
         >
-          {saved[r.id] ? 'Открыть сделку' : 'Создать сделку'}
+          {saved[r.id] ? t('Открыть сделку','Open deal') : t('Создать сделку','Create deal')}
         </button>
       )}
       <p className="text-xs text-muted">
-        {[r.propertyCode, r.unitName, r.checkInDate, r.createdAtText]
+        {[r.propertyCode, r.unitName,
+           r.serviceId && t('Предложение ','Listing ')+r.serviceId,
+           r.guests && t('Гостей ','Guests ')+r.guests,
+           r.checkInDate && t('Дата услуги ','Requested date ')+r.checkInDate,
+           r.checkOutDate && t('До ','Until ')+r.checkOutDate,
+           t('Создано ','Created ')+r.createdAtText]
           .filter(Boolean)
           .join(' · ')}
       </p>
@@ -113,6 +124,11 @@ export default function CrmCases({
   return (
     <section data-desk className="space-y-4 min-w-0">
       <div className="flex flex-wrap gap-2">
+        <select className={pill} aria-label={t('Тип обращения','Enquiry type')} value={kind} onChange={e=>setKind(e.target.value)}>
+          <option value="">{t('Все обращения','All enquiries')}</option>
+          <option value="experience_enquiry">{t('Впечатления и рестораны','Experiences and dining')}</option>
+          <option value="service_enquiry">{t('Услуги','Services')}</option>
+        </select>
         <input
           type="search"
           value={text}

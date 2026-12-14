@@ -1,3 +1,5 @@
+import {VehicleDetails,useVehicleTerms} from './VehicleTerms'
+import {vehicleKey,vehicleMatches} from '../domain/vehicleTerms'
 import {AirportTransfer} from './AirportTransfer'
 import {LocalTranslation} from './LocalTranslation';
 import {publishedPrice} from '../domain/catalogPresentation';
@@ -307,10 +309,16 @@ export default function ServicesMarketplace({
   const [teamFilter, setTeamFilter] = useState<'all' | 'inhouse' | 'partner'>('all');
   const [billingFilter, setBillingFilter] = useState<'all' | 'one_off' | 'monthly'>('all');
 
+  const terms=useVehicleTerms(destinationId)
+  const [gear,setGear]=useState('all')
+  const vehicleCard=(id:string,capacity?:number)=>id?<VehicleDetails key={destinationId+id} region={destinationId} id={id} admin={isAdmin} data={terms[id]} capacity={capacity}/>:null
+  const carKey=(id:string)=>vehicleKey('cars','fleet',id)
+  const offerKey=(o:CatalogOffering)=>vehicleKey(offeringPath(o)[0].id,'catalog',o.id)
+  const providerKey=(o:ServiceProvider)=>vehicleKey(servicePath(o)[0].id,'provider',o.id)
   const [carCapacityFilter, setCarCapacityFilter] = useState<'all' | 'up_to_5' | 'mpv_6_plus'>('all');
 
   useEffect(() => {
-    if(initialCategory!==selectedCategory){setSelectedCategory(initialCategory);browse.choose([]);}setCarCapacityFilter('all');
+    if(initialCategory!==selectedCategory){setSelectedCategory(initialCategory);browse.choose([]);}setCarCapacityFilter('all');setGear('all');
   }, [initialCategory]);
 
   const [targetDate, setTargetDate] = useState(
@@ -467,11 +475,11 @@ export default function ServicesMarketplace({
     trail:browse.trail,query:q,billing:billingFilter,team:teamFilter,car:carCapacityFilter,
     maxTHB:browse.maxTHB,date:quickDate,area:browse.near,order:sortBy,only:browse.only,ids:browse.ids,
     captions:path=>shelf.text('services',path),
-  }).filter(r=>browse.accepts(r.path[0].id,r.path[1].id));
+  }).filter(r=>gear==='all'&&browse.accepts(r.path[0].id,r.path[1].id));
   const paths=[...directory.map(s=>s.path),...nicheProviders.map(servicePath),...nicheOffers.map(offeringPath),...nicheCars.map(()=>carPath)];
   const effectiveAreaFilter=areaFilter;
   const filteredOfferings = sortPrices(scopedOfferings.filter((o) => {
-    if(carCapacityFilter!=='all')return false;
+    if(!vehicleMatches(offerKey(o),terms[offerKey(o)],o.capacity,carCapacityFilter,gear))return false;
     if(!browse.matches(o,offeringPath(o)))return false;
     if (!matchesOfferingFilter(o)) return false;
     if (teamFilter === 'inhouse' && !o.managedByInHouseTeam) return false;
@@ -514,7 +522,7 @@ export default function ServicesMarketplace({
   }, [direct, canSubmitDirect, canSubmitPlatform, submittedReference, submittingPayment]);
 
   const filteredProviders = sortPrices(scopedProviders.filter((prov) => {
-    if(carCapacityFilter!=='all')return false;
+    if(!vehicleMatches(providerKey(prov),terms[providerKey(prov)],undefined,carCapacityFilter,gear))return false;
     if(!browse.matches(prov,servicePath(prov)))return false;
     if (teamFilter === 'inhouse') return false;
 
@@ -538,8 +546,7 @@ export default function ServicesMarketplace({
     if(!browse.matches(c,carPath))return false;
     if (c.destinationId !== destinationId || c.category !== 'car') return false;
     if (teamFilter === 'inhouse' || billingFilter === 'monthly') return false;
-    if (carCapacityFilter === 'up_to_5' && c.capacity > 5) return false;
-    if (carCapacityFilter === 'mpv_6_plus' && c.capacity < 6) return false;
+    if(!vehicleMatches(carKey(c.id),terms[carKey(c.id)],c.capacity,carCapacityFilter,gear))return false;
     if (q) {
       const hay = `${shelf.text('services',carPath)} ${pathText(carPath)} ${c.title} ${c.titleRu || ''} ${c.descriptionRu || ''} ${c.specs} ${c.specsRu || ''} ${c.description} ${c.area}`.toLowerCase();
       if (!matchesStorefront(hay, q)) return false;
@@ -554,10 +561,10 @@ export default function ServicesMarketplace({
 
   const supplierCount = filteredOfferings.length + filteredProviders.length + (showCarsSection ? scopedCars.length : 0);
   const results=useMarketResults(JSON.stringify(['services',destinationId,selectedCategory,profile?.userId]),{
-    browse:browse.criteria,searchQuery,teamFilter,billingFilter,carCapacityFilter,sortBy,quickDate,
+    browse:browse.criteria,searchQuery,teamFilter,billingFilter,carCapacityFilter,gear,sortBy,quickDate,
   },v=>{
     browse.restore(v.browse);setSearchQuery(v.searchQuery);setTeamFilter(v.teamFilter);
-    setBillingFilter(v.billingFilter);setCarCapacityFilter(v.carCapacityFilter);setSortBy(v.sortBy);
+    setBillingFilter(v.billingFilter);setCarCapacityFilter(v.carCapacityFilter);setGear(v.gear||'all');setSortBy(v.sortBy);
     setQuickDate(v.quickDate>=today?v.quickDate:'');
   });
   const offers=results.visible('offers',filteredOfferings);
@@ -568,7 +575,7 @@ export default function ServicesMarketplace({
     teamFilter !== 'all' ||
     billingFilter !== 'all' ||
     effectiveAreaFilter !== 'All' ||
-    carCapacityFilter !== 'all';
+    carCapacityFilter !== 'all'||gear!=='all';
 
   const resetFilters = () => {
     browse.reset();setSortBy('featured');
@@ -576,7 +583,7 @@ export default function ServicesMarketplace({
     setTeamFilter('all');
     setBillingFilter('all');
 
-    setCarCapacityFilter('all');
+    setCarCapacityFilter('all');setGear('all');
   };
 
   const handleOpenBooking = (provider: ServiceProvider) => {
@@ -942,7 +949,7 @@ export default function ServicesMarketplace({
           </div>
           <MobileFilters quick={browse.quick} inventoryLabel={destinationId==='phuket'&&selectedCategory==='flowers'}
             activeCount={browse.count+[Boolean(searchQuery.trim()), sortBy!=='featured', teamFilter !== 'all', billingFilter !== 'all',
-              carCapacityFilter !== 'all'].filter(Boolean).length}
+              carCapacityFilter !== 'all',gear!=='all'].filter(Boolean).length}
             resultCount={localRows.length + supplierCount}
             onClear={resetFilters}
           >
@@ -989,7 +996,9 @@ export default function ServicesMarketplace({
                 {effectiveAreaFilter !== 'All' && nicheProviders.some(p => !p.area?.trim()) && (
                   <span>{t('Услуги без указанного района скрыты.', 'Services without a district are hidden.')}</span>
                 )}
-                {showCarsSection && (!browse.trail.length||browse.trail[0]==="cars") && localCars.length>0 && (
+                {showCarsSection && (!browse.trail.length||['cars','bikes'].includes(browse.trail[0])) && (<>
+                  <select className="min-h-11 rounded-lg bg-mist border border-line px-2" aria-label={t('Коробка передач','Transmission')} value={gear} onChange={e=>setGear(e.target.value)}>
+                  <option value="all">{t('Любая коробка','Any transmission')}</option><option value="auto">{t('Автомат','Automatic')}</option><option value="manual">{t('Механика','Manual')}</option></select>
                   <select
                     aria-label={t('Вместимость авто', 'Vehicle seats')}
                     value={carCapacityFilter}
@@ -997,9 +1006,9 @@ export default function ServicesMarketplace({
                     className="px-2.5 py-1 bg-mist border border-line rounded-lg text-ink cursor-pointer"
                   >
                     <option value="all">{t('Любое число мест', 'Any seat count')}</option>
-                    <option value="up_to_5">{t('Седан или внедорожник до 5 мест', 'SUV / Sedan (≤5 seats)')}</option>
-                    <option value="mpv_6_plus">{t('Минивэн от 6 мест', 'Family MPV (6+ seats)')}</option>
-                  </select>
+                    <option value="up_to_5">{t('До 5 мест', 'Up to 5 seats')}</option>
+                    <option value="mpv_6_plus">{t('6 мест и больше', '6+ seats')}</option>
+                  </select></>
                 )}
               </div>
 
@@ -1019,7 +1028,7 @@ export default function ServicesMarketplace({
         </MobileFilters>
           {browse.options}
           <MarketTree compact={selectedCategory!=='All'} scope="services" paths={paths} roots={primaryServices.filter(r=>paths.some(p=>p[0].id===r.id))} trail={browse.trail} choose={trail=>{
-            browse.choose(trail);setCarCapacityFilter('all');
+            browse.choose(trail);setCarCapacityFilter('all');setGear('all');
           }}/>
           {selectedCategory==='flowers'&&!browse.count&&teamFilter==='all'&&billingFilter==='all'&&<BangGuide pager={results} destinationId={destinationId} section="flowers" query={searchQuery}/>}
           </>
@@ -1108,6 +1117,7 @@ export default function ServicesMarketplace({
 
                   <p className="text-sm text-muted leading-relaxed">{pickText(lang, off.description, off.descriptionRu)}<LocalTranslation text={pickText(lang, off.description, off.descriptionRu)}/></p>
 
+                  {vehicleCard(offerKey(off),off.capacity)}
                   {off.highlights && off.highlights.length > 0 && (
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-xs text-[#424950]">
                       {off.highlights.slice(0, 3).map((hl) => (
@@ -1171,6 +1181,7 @@ export default function ServicesMarketplace({
                           {lang==='ru'&&car.titleRu||car.title}
                         </h3>
                         <p className="text-xs text-muted line-clamp-2"> {lang==='ru'&&car.specsRu||car.specs||car.description}</p>
+                        {vehicleCard(carKey(car.id),car.capacity)}
                         {car.description&&car.specs&&<details className="text-xs text-muted"><summary className="cursor-pointer py-2">{t('Описание и условия','Details and terms')}</summary>{lang==='ru'&&car.descriptionRu||car.description}</details>}
                         {publishedPrice(car.pricePerWeek)&&<p className="text-xs text-muted">{t('От 7 дней','7+ days')} · {formatPrice(car.pricePerWeek)} {t('за неделю','per week')}</p>}
                         <div className="flex items-center justify-between pt-2 border-t border-ink/[0.06]">
@@ -1250,6 +1261,7 @@ export default function ServicesMarketplace({
                       title: pickText(lang, provider.name, provider.nameRu), image: provider.image, area: provider.area || ''
                     }} />
                 <div className="space-y-2 w-full max-w-xl min-w-0 [overflow-wrap:anywhere]">
+                    {vehicleCard(providerKey(provider))}
                     {provider.area && <p className="text-xs font-semibold text-brand">{provider.area}</p>}
                     <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
                       <span className="text-ochre font-semibold">
@@ -1609,6 +1621,7 @@ export default function ServicesMarketplace({
                       <input className="block w-full rounded-xl border p-3" type="number" min={1} max={maxUnits} value={units||''} onChange={e=>setUnits(Number(e.target.value))}/>
                       {invalidRental&&<span role="alert">{t('Допустимо от 1 до ','Enter 1 to ')}{maxUnits}</span>}
                     </label>}
+                    {bookingForCar?vehicleCard(carKey(bookingForCar.id),bookingForCar.capacity):bookingForOffering?vehicleCard(offerKey(bookingForOffering),bookingForOffering.capacity):bookingForProvider?vehicleCard(providerKey(bookingForProvider)):null}
                     {bookingForCar && (
                       <div className="space-y-1.5">
                         <label className="text-xs font-medium text-muted block">

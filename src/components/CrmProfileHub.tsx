@@ -1,3 +1,4 @@
+import {GuestVoucher} from './GuestVoucher'
 import {ResortRequest} from './ResortRequest'
 import {LocalTranslation} from './LocalTranslation';
 import {openCenter} from '../domain/resolution';
@@ -525,7 +526,7 @@ export default function CrmProfileHub({
   const myReviewByRef = new Map<string, ReviewRecord>();
   reviews
     .filter((r) => r.userId === profile.userId)
-    .forEach((r) => myReviewByRef.set(r.referenceId, r));
+    .forEach((r) => myReviewByRef.set(r.referenceType+':'+r.referenceId, r));
 
   return (
     <div id="my-abroad-hub" className="space-y-6 text-ink">
@@ -662,12 +663,12 @@ export default function CrmProfileHub({
               ) : (
                 <div className="space-y-3">
                   {myBookings.map((bk) => {
-                    const existingRev = myReviewByRef.get(bk.id);
+                    const existingRev = myReviewByRef.get('booking:'+bk.id);
                     const linkedInv = myInvoices.find((inv) => inv.referenceId === bk.id && inv.billingType === 'rental');
                     const canReview =
                       Boolean(onCreateReview) &&
                       (bk.status === 'active' || bk.status === 'completed');
-                    const isReviewOpen = reviewFormTargetId === bk.id;
+                    const isReviewOpen = reviewFormTargetId === 'booking:'+bk.id;
                     const isPayingHere = payingInvoiceBookingId === bk.id && linkedInv?.status === 'unpaid';
                     const isCancellingHere = cancellingBookingId === bk.id;
                     const offlineOrder = linkedInv?.paymentMethod === 'bank_wire' || linkedInv?.paymentMethod === 'manager_invoice';
@@ -698,10 +699,12 @@ export default function CrmProfileHub({
                               {bk.stayTitle}
                             </span><button type="button" className="block text-brand underline min-h-11" onClick={()=>openCenter('bookings:'+bk.id)}>{t('Возникла проблема?','Report an issue')}</button>
                             <span className="text-muted font-mono tabular-nums mt-0.5 block">
-                              {t('Заезд', 'Check-in')} {bk.checkInDate} → {stayRange(bk.checkInDate,bk.durationMonths,bk.durationUnit??'months')?.end||'—'} {bk.departedAt?t('Выезд отмечен','Checked out'):bk.arrivedAt?t('Гость заехал','Checked in'):''} · {bk.durationMonths}{' '}
+                              {!isPropertyStay ? <>{t('Дата начала','Start date')} {bk.checkInDate}
+                              {bk.durationUnit==='days'&&bk.durationMonths>1?' · '+t('Дней','Days')+' '+bk.durationMonths:''}
+                              {bk.guestsCount?' · '+t('Гостей','Guests')+' '+bk.guestsCount:''}</> : <>{t('Заезд', 'Check-in')} {bk.checkInDate} → {stayRange(bk.checkInDate,bk.durationMonths,bk.durationUnit??'months')?.end||'—'} {bk.departedAt?t('Выезд отмечен','Checked out'):bk.arrivedAt?t('Гость заехал','Checked in'):''} · {bk.durationMonths}{' '}
                               {bk.durationUnit === 'days'
                                 ? t('ноч./дн.', 'nights/days')
-                                : t('мес.', 'months')}
+                                : t('мес.', 'months')}</>}
                             </span>
                             {(bk.receiptNumber || linkedInv?.receiptNumber || bk.paymentMethod || linkedInv?.paymentMethod) && (
                               <span className="text-[11px] text-muted font-mono mt-0.5 block">
@@ -942,6 +945,7 @@ export default function CrmProfileHub({
                           </div>
                         )}
 
+                        <GuestVoucher order={bk} invoice={linkedInv} user={profile.userId}/>
                         {existingRev && (
                           <div className="p-2.5 rounded-lg bg-[#ECF7F2] border border-confirmed/25 text-ink">
                             <span className="font-semibold text-confirmed inline-flex items-center gap-1">
@@ -952,7 +956,7 @@ export default function CrmProfileHub({
                           </div>
                         )}
 
-                        {isReviewOpen && onCreateReview && !existingRev && (
+                        {isReviewOpen && canReview && onCreateReview && !existingRev && (
                           <form
                             onSubmit={async (e) => {
                               e.preventDefault();
@@ -1104,7 +1108,7 @@ export default function CrmProfileHub({
                             <button
                               type="button"
                               onClick={() => {
-                                setReviewFormTargetId(bk.id);
+                                setReviewFormTargetId('booking:'+bk.id);
                                 setReviewRating(5);
                                 setReviewComment('');
                               }}
@@ -1214,8 +1218,8 @@ export default function CrmProfileHub({
               ) : (
                 <div className="space-y-3">
                   {myTickets.map((tk) => {
-                    const existingTicketRev = myReviewByRef.get(tk.id);
-                    const isTicketReviewOpen = reviewFormTargetId === tk.id;
+                    const existingTicketRev = myReviewByRef.get('service_ticket:'+tk.id);
+                    const isTicketReviewOpen = reviewFormTargetId === 'service_ticket:'+tk.id;
                     return (
                       <div
                         key={tk.id}
@@ -1243,6 +1247,7 @@ export default function CrmProfileHub({
                           </span>
                         </div>
 
+                        <GuestVoucher order={tk} invoice={myInvoices.find(i => i.referenceId === tk.id && i.billingType === 'service')} user={profile.userId}/>
                         {existingTicketRev && (
                           <div className="p-2.5 rounded-lg bg-[#ECF7F2] border border-confirmed/25 text-ink">
                             <span className="font-semibold text-confirmed inline-flex items-center gap-1">
@@ -1253,7 +1258,7 @@ export default function CrmProfileHub({
                           </div>
                         )}
 
-                        {isTicketReviewOpen && onCreateReview && !existingTicketRev && (
+                        {isTicketReviewOpen && tk.status === 'completed' && onCreateReview && !existingTicketRev && (
                           <form
                             onSubmit={async (e) => {
                               e.preventDefault();
@@ -1350,7 +1355,7 @@ export default function CrmProfileHub({
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    setReviewFormTargetId(tk.id);
+                                    setReviewFormTargetId('service_ticket:'+tk.id);
                                     setReviewRating(5);
                                     setReviewComment('');
                                   }}

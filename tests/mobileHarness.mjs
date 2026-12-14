@@ -5,7 +5,7 @@ const base='http://127.0.0.1:5385';
 export async function mobileRun(check, localPort, {desktop=false}={}){
 if(localPort!==undefined)assert.ok(Number.isInteger(localPort)&&localPort>0&&localPort<65536);
 const vite=await createServer({
-  cacheDir:'/tmp/oss-mobile55',
+  cacheDir:(process.env.TMPDIR||'/tmp')+'/oss-mobile55',
   server:{proxy:localPort?{"/api/admin/sale-finance":"http://127.0.0.1:"+localPort}:undefined,host:'127.0.0.1',port:5385,strictPort:true,hmr:false,watch:null},
     plugins: [
       {

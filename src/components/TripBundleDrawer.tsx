@@ -259,7 +259,7 @@ export default function TripBundleDrawer({
           });
         } else if (p.kind === 'charter') {
           await handlers.onBookCharter({
-            charter: p.charter,deliveryPoint:p.deliveryPoint,relatedBookingId:p.relatedBookingId,
+            charter: p.charter,guestsCount:p.guestsCount,deliveryPoint:p.deliveryPoint,relatedBookingId:p.relatedBookingId,
             bookingDate: p.bookingDate,
             durationDays: p.durationDays,
             notes: [p.notes, `Trip Bundle (${payment.receiptNumber})`].filter(Boolean).join(' · '),
