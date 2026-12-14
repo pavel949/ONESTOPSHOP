@@ -1,3 +1,4 @@
+import { buildAdminWhatsAppUrl } from "../utils/contactRouting";
 import { createPortal } from "react-dom";
 import { ResortGroups } from "./LayantaraHero";
 import React, { useContext, useEffect, useState } from "react";
@@ -141,6 +142,36 @@ export function Layantara() {
       villas.some((c) => c.bedrooms === beds && c.units.includes(o.code)),
   );
   const featured = available?.find((o) => o.code === preferred);
+  const validParty =
+    /^[0-9]+$/.test(adults) &&
+    /^[0-9]+$/.test(children) &&
+    Number(adults) > 0 &&
+    Number(adults) + Number(children) <= 500;
+  const quoteText = [
+    t(
+      "Запрос на бронирование · Layantara Villa Resort",
+      "Booking request · Layantara Villa Resort",
+    ),
+    from + " — " + until,
+    t("Взрослые", "Adults") +
+      " " +
+      adults +
+      " · " +
+      t("Дети", "Children") +
+      " " +
+      children,
+    ...selected.map((o) =>
+      [
+        o.code,
+        villas.find((c) => c.units.includes(o.code))?.name,
+        o.total === null ? t("По запросу", "On request") : money(o.total),
+      ].join(" · "),
+    ),
+    t(
+      "Подтвердите, пожалуйста, наличие и условия.",
+      "Please confirm availability and terms.",
+    ),
+  ].join("\n");
   async function request(e: React.FormEvent) {
     e.preventDefault();
     if (!contact || !selected.length || busy) return;
@@ -150,25 +181,44 @@ export function Layantara() {
         await contact.signIn();
         return;
       }
-      await call("request", {
+      const receipt = await call("request", {
         from,
         until,
         selected,
         adults: Number(adults),
         children: Number(children),
       });
+      if (!receipt?.id) throw Error("missing confirmation");
       done(true);
       say(
         t(
           "Запрос отправлен. Дождитесь подтверждения курорта до оплаты.",
           "Request sent. Please wait for confirmation from the resort before paying.",
-        ),
+        ) +
+          " · " +
+          selected.map((o) => o.code).join(", ") +
+          " · " +
+          from +
+          " — " +
+          until,
       );
     } catch (error) {
-      choose([]);
-      show(undefined);
-      warn((error as Error).message === "409" ? changed : unavailable);
+      if ((error as Error).message === "409") {
+        choose([]);
+        show(undefined);
+        warn(changed);
+      } else {
+        warn(
+          t(
+            "Не удалось подтвердить отправку. Проверьте сообщения перед повторной попыткой.",
+            "Submission could not be verified. Check messages before trying again.",
+          ),
+        );
+      }
     } finally {
+      document
+        .getElementById("villa-results")
+        ?.scrollIntoView({ block: "start" });
       lock(false);
     }
   }
@@ -177,6 +227,24 @@ export function Layantara() {
       id="villa-dates"
       className="scroll-mt-36 grid grid-cols-2 md:grid-cols-[1fr_1fr_.7fr_.7fr_auto] gap-3 p-4 border border-line rounded-2xl bg-white shadow-sm items-end text-sm font-medium"
     >
+      <div className="col-span-full flex flex-wrap gap-2">
+        {[0, 2, 3].map((n) => (
+          <button
+            key={n}
+            type="button"
+            className="min-h-11 rounded-full px-4 bg-mist aria-pressed:bg-brand aria-pressed:text-white"
+            aria-pressed={beds === n}
+            onClick={() => {
+              filter(n);
+              prefer("");
+            }}
+          >
+            {n
+              ? n + " " + t("спальни", "bedrooms")
+              : t("Все виллы", "All villas")}
+          </button>
+        ))}
+      </div>
       <label className="min-w-0 grid gap-1">
         {t("Заезд", "Check-in")}
         <input
@@ -267,7 +335,7 @@ export function Layantara() {
               (result
                 ? t("Свободно на весь срок", "Available for the entire stay") +
                   " · " +
-                  result.options.length
+                  (available?.length ?? 0)
                 : t("Проверяем наличие…", "Checking availability…"))}
           </span>
           <button
@@ -320,10 +388,12 @@ export function Layantara() {
         </p>
         {mount ? createPortal(picker, mount) : picker}
         <NightBoard
+          beds={beds}
+          arrival={from}
           disabled={busy}
           onSelect={(d, code) => {
             prefer(code);
-            filter(0);
+
             reset();
             start(d);
             if (until <= d) end("");
@@ -452,21 +522,6 @@ export function Layantara() {
             {note}
           </p>
         )}
-        <div className="flex flex-wrap gap-2">
-          {[0, 2, 3].map((n) => (
-            <button
-              key={n}
-              type="button"
-              className="min-h-11 rounded-full px-4 bg-mist aria-pressed:bg-brand aria-pressed:text-white"
-              aria-pressed={beds === n}
-              onClick={() => filter(n)}
-            >
-              {n
-                ? n + " " + t("спальни", "bedrooms")
-                : t("Все виллы", "All villas")}
-            </button>
-          ))}
-        </div>
         {available && !sent && !note && (
           <div className="rounded-xl bg-mist p-3 space-y-2">
             <p role="status">
@@ -535,7 +590,7 @@ export function Layantara() {
               const rows = result?.options.filter((o) =>
                 c.units.includes(o.code),
               );
-              if (available?.length && !rows?.length) return null;
+              if (result?.options.length && !rows?.length) return null;
               return (
                 <div className="pt-3 border-t border-line" key={c.id}>
                   <VillaPhotos index={index} />
@@ -592,7 +647,8 @@ export function Layantara() {
                     choose(selected.filter((x) => x.code !== s.code))
                   }
                 >
-                  {s.code} ×
+                  {s.code} ·{" "}
+                  {villas.find((c) => c.units.includes(s.code))?.name} ×
                 </button>
               ))}{" "}
               ·{" "}
@@ -602,14 +658,38 @@ export function Layantara() {
             </p>
             <button
               className={button}
-              disabled={
-                busy || !contact || Number(adults) + Number(children) > 500
-              }
+              disabled={busy || !contact || !validParty}
             >
               {contact?.authenticated
                 ? t("Запросить бронирование", "Request a booking")
                 : t("Войти для отправки запроса", "Sign in to request")}
             </button>
+            {!validParty && (
+              <p role="alert">
+                {t(
+                  "Проверьте число взрослых и детей.",
+                  "Check the adult and child counts.",
+                )}
+              </p>
+            )}
+            {validParty && !busy && (
+              <div>
+                <a
+                  className="inline-flex items-center text-brand min-h-11 underline"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  href={buildAdminWhatsAppUrl(quoteText)}
+                >
+                  {t("Открыть запрос в WhatsApp", "Open request in WhatsApp")}
+                </a>
+                <p className="text-sm text-muted">
+                  {t(
+                    "Нажмите «Отправить» в WhatsApp. Вилла будет забронирована после подтверждения курорта.",
+                    "Tap Send in WhatsApp. Your stay requires confirmation by the resort.",
+                  )}
+                </p>
+              </div>
+            )}
           </>
         )}
       </form>
@@ -802,9 +882,13 @@ type Board = {
   units: { code: string; nights: (number | null)[] }[];
 };
 function NightBoard({
+  beds,
+  arrival,
   onSelect,
   disabled,
 }: {
+  beds: number;
+  arrival: string;
   onSelect: (date: string, code: string) => void;
   disabled: boolean;
 }) {
@@ -837,7 +921,15 @@ function NightBoard({
       clearTimeout(timer);
     };
   }, []);
-  const cat = villas.find((c) => c.id === category)!;
+  const categories = villas.filter((c) => !beds || c.bedrooms === beds);
+  const cat = categories.find((c) => c.id === category) ?? categories[0];
+  const firstDay = board?.dates[0];
+  useEffect(() => {
+    if (firstDay && arrival >= firstDay) {
+      const diff = (Date.parse(arrival) - Date.parse(firstDay)) / 86400000;
+      if (diff < 60) move(Math.floor(diff / 7) * 7);
+    }
+  }, [arrival, firstDay]);
   const dates = board?.dates.slice(offset, offset + 7) ?? [];
   return (
     <section
@@ -849,11 +941,11 @@ function NightBoard({
       </h3>
       <select
         className={field}
-        value={category}
+        value={cat.id}
         onChange={(e) => select(e.target.value)}
         aria-label={t("Категория виллы", "Villa category")}
       >
-        {villas.map((c) => (
+        {categories.map((c) => (
           <option key={c.id} value={c.id}>
             {c.name}
           </option>
