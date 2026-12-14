@@ -6,7 +6,7 @@ import type { UnitListingInput } from './unitListing';
  * the only new knowledge here is who may start it, what must exist first, and how to prefill it.
  */
 
-export const RENTAL_ONBOARDING_STAGES: DealStage[] = ['handover', 'closed'];
+const RENTAL_ONBOARDING_STAGES: DealStage[] = ['handover', 'closed'];
 
 export function canStartRentalOnboarding(stage: DealStage): boolean {
   return RENTAL_ONBOARDING_STAGES.includes(stage);

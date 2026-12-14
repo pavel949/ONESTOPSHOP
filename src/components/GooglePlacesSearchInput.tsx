@@ -20,7 +20,7 @@ import { useLanguage } from '../i18n';
 
 import { useMapsApiKey } from '../services/mapsKey';
 
-export interface SelectedPlacePayload {
+interface SelectedPlacePayload {
   name: string;
   formattedAddress: string;
   area: string;

@@ -16,9 +16,9 @@ export const serviceCategories: ServiceProviderCategory[] = [
 ];
 export const serviceUnits = ['per_visit','monthly','per_hour'] as const;
 export const maxSupplierRows = 100;
-export const maxPreviewRows = 1000;
+const maxPreviewRows = 1000;
 export const maxPreviewBytes = 2 * 1024 * 1024;
-export const maxSupplierBytes = 512 * 1024;
+const maxSupplierBytes = 512 * 1024;
 export type SupplierScope = {
   uid: string;
   destinationId: string;

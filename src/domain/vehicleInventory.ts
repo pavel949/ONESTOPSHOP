@@ -30,7 +30,7 @@ export function vehicleInventory(inputs:{listing:VehicleSource;key:string;kind:s
  }
  return {bindings,terms:resolved,visible:(row:VehicleSource)=>shown.has(row)}
 }
-export function resolveTerms(terms:TermRegistry,id:string,legacy:string[]){
+function resolveTerms(terms:TermRegistry,id:string,legacy:string[]){
  return terms[id]??legacy.map(k=>terms[k]).find(Boolean)
 }
 // Lazy migration on the first admin edit. A conflicting legacy record remains

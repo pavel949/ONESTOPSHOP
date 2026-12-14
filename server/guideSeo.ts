@@ -169,7 +169,7 @@ function article(g: Guide, image: string) {
  </article>`;
 }
 
-export function guideHtml(origin: string, rows: Guide[], g?: Guide) {
+function guideHtml(origin: string, rows: Guide[], g?: Guide) {
   const url = origin + root + (g ? '/' + g.id : '');
   const heading = g?.title ?? 'Гиды по Пхукету';
   const title = esc(heading + ' · OneStopShop');

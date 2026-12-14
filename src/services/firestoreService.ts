@@ -112,7 +112,7 @@ import {
   type PropertyStructureInput,
 } from './propertyStructure';
 
-export function sanitizeId(raw: string): string {
+function sanitizeId(raw: string): string {
   const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
   return cleaned || `id_${Date.now()}`;
 }

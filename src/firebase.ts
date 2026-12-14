@@ -45,7 +45,7 @@ function preferRu(): boolean {
 }
 
 /** Turns SDK errors into a sentence a guest can act on; technical details stay in the console. */
-export function humanizeFirestoreError(error: unknown, operationType?: OperationType): string {
+function humanizeFirestoreError(error: unknown, operationType?: OperationType): string {
   const ru = preferRu();
   const name = (error as Error)?.name;
   const raw = error instanceof Error ? error.message : String(error);
@@ -69,7 +69,7 @@ export function humanizeFirestoreError(error: unknown, operationType?: Operation
   return ru ? 'Что-то пошло не так. Попробуйте ещё раз.' : 'Something went wrong. Please try again.';
 }
 
-export async function testConnection(): Promise<boolean> {
+async function testConnection(): Promise<boolean> {
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
     return true;

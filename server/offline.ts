@@ -100,7 +100,7 @@ function slotClear(i:DocumentData,slot?:DocumentData){
   return validId(i.slotReservationId)&&slot?.invoiceId===i.id&&['completed','resolved'].includes(slot.status);
 }
 
-export async function slotPayoutAllowed(db:Firestore,tx:Transaction,i:DocumentData){
+async function slotPayoutAllowed(db:Firestore,tx:Transaction,i:DocumentData){
   return slotClear(i,validId(i.slotReservationId)?(await tx.get(db.doc('slotReservations/'+i.slotReservationId))).data():undefined);
 }
 

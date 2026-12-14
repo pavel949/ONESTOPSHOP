@@ -6,7 +6,7 @@ export type StayPolicy = NonNullable<
   PropertyRateCard['bookingPolicies']
 >[number];
 
-export function stayPolicy(
+function stayPolicy(
   card?: PropertyRateCard,
   unitId?: string,
 ): StayPolicy {

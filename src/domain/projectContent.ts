@@ -38,7 +38,7 @@ export const DOC_TYPE_LABEL: Record<DocumentType, { ru: string; en: string }> = 
 };
 
 /** A buyer joins the owners' circle once the deal reaches this stage. */
-export const OWNER_FROM_STAGE: DealStage = 'contract';
+const OWNER_FROM_STAGE: DealStage = 'contract';
 const OWNER_STAGES: DealStage[] = ['contract', 'paying', 'handover', 'closed'];
 
 export function becomesOwnerAt(stage: DealStage): boolean {
@@ -180,6 +180,6 @@ export function buildOwnerBody(uid: string, propertyId: string, dealId: string |
 }
 
 /** One post to several projects: ids are derived from one batch so they stay traceable. */
-export function batchIdFor(now: number = Date.now()): string {
+function batchIdFor(now: number = Date.now()): string {
   return `batch_${now}`;
 }

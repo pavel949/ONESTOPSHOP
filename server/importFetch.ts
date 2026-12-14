@@ -4,7 +4,7 @@
  * internal address. The sheet must be shared as "anyone with the link".
  */
 
-export type ImportSourceKind = 'sheet' | 'drive';
+type ImportSourceKind = 'sheet' | 'drive';
 
 export interface ResolvedImportUrl {
   kind: ImportSourceKind;
@@ -49,7 +49,7 @@ export function isAllowedImportHost(hostname: string): boolean {
   );
 }
 
-export const IMPORT_MAX_BYTES = 5 * 1024 * 1024;
+const IMPORT_MAX_BYTES = 5 * 1024 * 1024;
 
 export interface FetchedImport {
   kind: ImportSourceKind;

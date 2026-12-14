@@ -30,7 +30,7 @@ export async function authHeaders(): Promise<Record<string, string>> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-export type SettlementState =
+type SettlementState =
   | 'escrow'
   | 'awaiting_payment'
   | 'awaiting_transfer'

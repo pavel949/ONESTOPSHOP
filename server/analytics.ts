@@ -1,10 +1,10 @@
 import type { Express, RequestHandler } from 'express';
 
 /** The funnel events the product measures (docs/PRODUCT_AUDIT.md, section 8). Anything else is dropped. */
-export const EVENT_NAMES = [
+const EVENT_NAMES = [
   'web_vital', 'tab_view', 'search_submit', 'filter_apply', 'project_view', 'contact_click', 'enquiry_submit','partner_submit','order_submit',
 ] as const;
-export type EventName = (typeof EVENT_NAMES)[number];
+type EventName = (typeof EVENT_NAMES)[number];
 
 export interface AnalyticsEvent {
   name: EventName;

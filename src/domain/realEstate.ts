@@ -150,7 +150,7 @@ export function foreignTenureOptions(
   return ['leasehold_30', 'thai_company'];
 }
 
-export interface CostLine {
+interface CostLine {
   key: 'transfer_fee' | 'seller_tax' | 'lease_registration';
   amount: number;
   /** Customary split; always negotiable. */
@@ -197,7 +197,7 @@ export function estimatePurchaseCosts(params: {
 export type Intent = 'stay' | 'relocate' | 'buy';
 
 /** Does an offer answer what the visitor wants to do? */
-export function offerMatchesIntent(offer: UnitOffer, intent: Intent): boolean {
+function offerMatchesIntent(offer: UnitOffer, intent: Intent): boolean {
   if (intent === 'buy') return offer.mode === 'sale';
   if (offer.mode !== 'rent') return false;
   const band = stayBand(offer.minStayDays);
@@ -209,7 +209,7 @@ export function offersForIntent(offers: UnitOffer[], intent: Intent): UnitOffer[
   return offers.filter((o) => offerMatchesIntent(o, intent));
 }
 
-export function saleOfferTenures(o: SaleOffer): Tenure[] {
+function saleOfferTenures(o: SaleOffer): Tenure[] {
   return o.tenures.length ? o.tenures : ['leasehold_30'];
 }
 

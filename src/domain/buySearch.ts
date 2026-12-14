@@ -48,14 +48,14 @@ export function isBuyCriteriaEmpty(c: BuyCriteria): boolean {
   return !c.developers?.length && !c.areas.length && !c.kinds.length && !c.homeTypes.length && !c.priceBands.length && !c.installment && !c.advise;
 }
 
-export const SALE_MODES: DealMode[] = ['buy_new', 'buy_resale', 'buy_assignment'];
+const SALE_MODES: DealMode[] = ['buy_new', 'buy_resale', 'buy_assignment'];
 
 export function isForSale(dealModes: DealMode[]): boolean {
   return dealModes.some((m) => SALE_MODES.includes(m));
 }
 
 /** The kinds of purchase a listing offers. */
-export function buyKindsOf(c: Pick<PropertyComplex, 'dealModes'>): BuyKind[] {
+function buyKindsOf(c: Pick<PropertyComplex, 'dealModes'>): BuyKind[] {
   const kinds: BuyKind[] = [];
   if (c.dealModes.includes('buy_new')) kinds.push('new_build');
   if (c.dealModes.includes('buy_assignment')) kinds.push('assignment');
@@ -68,7 +68,7 @@ const HOME_TYPE_CLASSES: Record<BuyHomeType, string[]> = {
   condo: ['condo', 'serviced_apartment', 'resort'],
 };
 
-export function homeTypeOf(propertyClass: string): BuyHomeType | null {
+function homeTypeOf(propertyClass: string): BuyHomeType | null {
   for (const [type, classes] of Object.entries(HOME_TYPE_CLASSES) as Array<[BuyHomeType, string[]]>) {
     if (classes.includes(propertyClass)) return type;
   }

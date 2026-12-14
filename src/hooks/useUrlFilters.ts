@@ -50,10 +50,10 @@ export function useUrlFilters(
 }
 
 /** Search context set from the home search (query, date, guests): carried across pages, never cleared on navigation. */
-export const SEARCH_CONTEXT_KEYS = ['q', 'date', 'guests'];
+const SEARCH_CONTEXT_KEYS = ['q', 'date', 'guests'];
 
 /** Every filter key any page may put in the URL. */
-export const ALL_FILTER_KEYS = [
+const ALL_FILTER_KEYS = [
   // experiences
   'cat', 'cap', 'scope', 'dur', 'sort', 'q', 'date', 'transfer', 'inhouse',
   // rentals

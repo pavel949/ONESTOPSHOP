@@ -1871,7 +1871,7 @@ export function buildSeedProperties(ownerId: string): PropertyComplex[] {
 }
 
 /** Unit types (room categories and layouts); phases, buildings and units come from buildSeedStructure. */
-export function buildSeedPropertyUnits(ownerId: string): PropertyUnit[] {
+function buildSeedPropertyUnits(ownerId: string): PropertyUnit[] {
   return buildSeedStructure(ownerId).unitTypes;
 }
 
@@ -2949,7 +2949,7 @@ export function buildSeedStaffRoster(): StaffMember[] {
   ];
 }
 
-export const SEED_DEVELOPER_PROFILES: DeveloperProfile[] = [
+const SEED_DEVELOPER_PROFILES: DeveloperProfile[] = [
   {
     id: 'dev_siam_horizon',
     destinationId: 'phuket',

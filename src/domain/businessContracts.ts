@@ -12,7 +12,7 @@ export const contractModes = {
   partner: 'Партнёрские продажи',
 };
 export type AssetSource = keyof typeof contractSources;
-export type ContractMode = keyof typeof contractModes;
+type ContractMode = keyof typeof contractModes;
 export type ContractDraft = {
   id: string;
   revision: number;

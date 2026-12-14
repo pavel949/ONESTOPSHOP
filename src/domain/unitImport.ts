@@ -15,7 +15,7 @@ import { dealHoldsUnit } from './deals';
 export const IMPORT_MAX_ROWS = 2000;
 export const IMPORT_FILE_MAX_ROWS = 10000;
 /** Price moves above this share are flagged: usually a wrong column or a currency mix-up. */
-export const PRICE_JUMP_WARN = 0.25;
+const PRICE_JUMP_WARN = 0.25;
 
 export type ImportField = 'code' | 'status' | 'price' | 'floor' | 'bedrooms' | 'bathrooms' | 'area' | 'view' | 'building';
 export type ImportStatus = PhysicalUnit['status'];
@@ -262,7 +262,7 @@ function parsePart(table: string[][], mapping: ColumnMapping, opts: ParseOptions
 
 // ---------------------------------------------------------------- diff
 
-export type ChangeKind = 'new' | 'status' | 'price' | 'details' | 'blocked' | 'unchanged';
+type ChangeKind = 'new' | 'status' | 'price' | 'details' | 'blocked' | 'unchanged';
 
 export interface UnitChange {
   kind: ChangeKind;
@@ -304,7 +304,7 @@ export interface DiffContext {
   updateDetails: boolean;
 }
 
-export function salePriceOf(unit: Pick<PhysicalUnit, 'offers'>): number | undefined {
+function salePriceOf(unit: Pick<PhysicalUnit, 'offers'>): number | undefined {
   const o = unit.offers.find((x): x is SaleOffer => x.mode === 'sale');
   return o?.price;
 }
@@ -495,7 +495,7 @@ export function heldUnitIdsFrom(deals: Array<{ unitId?: string; stage: DealStage
   return held;
 }
 
-export const JOURNAL_MAX_LINES = 60;
+const JOURNAL_MAX_LINES = 60;
 
 /** Short human lines for the import journal, most important first, capped. */
 export function journalLines(diff: ImportDiff, applied: UnitChange[]): string[] {

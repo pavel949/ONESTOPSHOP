@@ -26,7 +26,7 @@ import { db } from '../firebase';
  * reservations of the same night cannot both commit. Resources with several identical units
  * (availableCount > 1) use one lock series per physical unit: `{base}_u1`, `{base}_u2`, …
  */
-export const MAX_LOCKED_NIGHTS = 480;
+const MAX_LOCKED_NIGHTS = 480;
 
 export class InventoryUnavailableError extends Error {
   constructor(public readonly unavailableDates: string[]) {
