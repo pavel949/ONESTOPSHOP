@@ -1,4 +1,5 @@
 import {vehicleInventory} from '../domain/vehicleInventory'
+import { useUrlFilters, oneOf } from '../hooks/useUrlFilters';
 import {VehicleDetails,useVehicleTerms,MigrateVehicleTerms} from './VehicleTerms'
 import {vehicleKey,vehicleMatches,lateReturnEstimate} from '../domain/vehicleTerms'
 import {AirportTransfer} from './AirportTransfer'
@@ -318,7 +319,7 @@ export default function ServicesMarketplace({
   const [carCapacityFilter, setCarCapacityFilter] = useState<'all' | 'up_to_5' | 'mpv_6_plus'>('all');
 
   useEffect(() => {
-    if(initialCategory!==selectedCategory){setSelectedCategory(initialCategory);browse.choose([]);}setCarCapacityFilter('all');setGear('all');
+    if(initialCategory!==selectedCategory){setSelectedCategory(initialCategory);browse.choose([]);setTeamFilter('all');setBillingFilter('all');setSearchQuery('');setSortBy('featured');}setCarCapacityFilter('all');setGear('all');
   }, [initialCategory]);
 
   const [targetDate, setTargetDate] = useState(
@@ -448,6 +449,17 @@ export default function ServicesMarketplace({
   const instructions=kind==='flowers'?{...preferences,substitution:preferences.substitution??'contact' as const}:preferences;
   const {text:fullOrderNotes,tooLong}=supplierNotes(kind,destinationId,serviceAddress,instructions,orderNotes,t);
   const [sortBy,setSortBy]=useState<ServiceSort>('featured');
+  useUrlFilters(
+    { q: searchQuery.trim(), team: teamFilter, bill: billingFilter, carcap: carCapacityFilter, sort: sortBy },
+    { q: '', team: 'all', bill: 'all', carcap: 'all', sort: 'featured' },
+    (get) => {
+      setSearchQuery((get('q') || '').slice(0, 80));
+      setTeamFilter(oneOf(get('team'), ['all', 'inhouse', 'partner'] as const, 'all'));
+      setBillingFilter(oneOf(get('bill'), ['all', 'one_off', 'monthly'] as const, 'all'));
+      setCarCapacityFilter(oneOf(get('carcap'), ['all', 'up_to_5', 'mpv_6_plus'] as const, 'all'));
+      setSortBy(oneOf(get('sort'), ['featured', 'price_asc', 'price_desc'] as const, 'featured'));
+    }
+  );
   const rawOffers = serviceOfferings(catalogOfferings, catalogVerticals, destinationId);
 
   const matchesOfferingFilter = (o:CatalogOffering) => {
@@ -1079,7 +1091,7 @@ export default function ServicesMarketplace({
             className="px-4 py-2.5 bg-brand hover:bg-brand-hover text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
           >
             <Send className="w-3.5 h-3.5" />
-            <span>{t('Оставить заявку', 'Send request')}</span>
+            <span>{t('Оставить заявку', 'Send enquiry')}</span>
           </button>
           {!tickets.length&&isAuthenticated&&onGoToMyHub&&<button type="button" onClick={onGoToMyHub} className="min-h-11 text-sm text-brand px-3 underline">{t('Мои заказы','My orders')}</button>}
           {canPublish && (
@@ -1399,7 +1411,7 @@ export default function ServicesMarketplace({
               className="w-full py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
               <Send className="w-3.5 h-3.5" />
-              <span>{t('Оставить заявку', 'Send request')}</span>
+              <span>{t('Оставить заявку', 'Send enquiry')}</span>
             </button>
             <div className="grid grid-cols-1 gap-2 pt-1 text-xs">
               <a

@@ -1,4 +1,5 @@
 import {Publications,usePublications} from './components/ProjectDirectory';
+import { ALL_FILTER_KEYS } from './hooks/useUrlFilters';
 import {ResortListing} from './components/ResortListing'
 import { editorialDevelopment } from './data/developments';
 import {Safety,safetyCopy,safetyUrl} from './components/Safety';
@@ -411,7 +412,19 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
   const [activeRole, setActiveRole] = useState<PlatformRole>(initialParams.role);
   const [reading,setReading]=useState(()=>new URLSearchParams(window.location.search).has('read'))
-  const [activeTab, setActiveTab] = useState<AppTab>(initialParams.tab);
+  const [activeTab, setActiveTabRaw] = useState<AppTab>(initialParams.tab);
+  // Filters belong to the page they were set on. They are removed from the address synchronously, before the new
+  // page mounts, so it cannot read the previous page's filters.
+  const setActiveTab = (next: AppTab) => {
+    if (next !== activeTab && !restoringHistoryRef.current && typeof window !== 'undefined') {
+      const p = new URLSearchParams(window.location.search);
+      if (ALL_FILTER_KEYS.some((k) => p.has(k))) {
+        ALL_FILTER_KEYS.forEach((k) => p.delete(k));
+        window.history.replaceState(window.history.state, '', `${window.location.pathname}${p.toString() ? `?${p}` : ''}`);
+      }
+    }
+    setActiveTabRaw(next);
+  };
   const lastPageKeyRef = useRef<string | null>(null);
   const lastFilterSigRef = useRef('');
   const restoringHistoryRef = useRef(false);
@@ -1977,12 +1990,16 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       params.delete('inv');
     }
     if(new URLSearchParams(location.search).get('demo')==='1')params.set('demo','1');
+    // Filters belong to the page they were set on: drop them when the user moves to another page.
+    const pageKey = marketPageKey(params);
+    if (lastPageKeyRef.current && lastPageKeyRef.current !== pageKey && !restoringHistoryRef.current) {
+      ALL_FILTER_KEYS.forEach((k) => params.delete(k));
+    }
     const path=marketPath(params);
     const route=marketRoute(path);
     const nextUrl=path+'?'+params.toString();
     // A new page (tab or project) gets its own history entry so Back works;
     // filter tweaks only replace the current one.
-    const pageKey = marketPageKey(params);
     if (lastPageKeyRef.current && lastPageKeyRef.current !== pageKey && !restoringHistoryRef.current) {
       const previous = window.history.state;
       const search = searchForNewPage(
