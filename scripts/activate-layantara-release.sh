@@ -27,6 +27,12 @@ installerDir=$PWD/scripts
 work=$(mktemp -d)
 git archive "$release" | tar -x -C "$work"
 cd "$work"
+storageLocation=''
+if [[ ${1:-} == --create-storage=asia-southeast1 ]]; then
+  [[ ${2:-} == --finish ]] || stop 'Use --create-storage=asia-southeast1 only with --finish --public'
+  storageLocation=asia-southeast1
+  shift
+fi
 finish=false
 resume=false
 if [[ ${1:-} == --finish ]]; then
@@ -130,7 +136,8 @@ if [[ ${1:-} == --public ]]; then
   g services enable firebaserules.googleapis.com
   if $finish; then
     cp "$installerDir/finish-layantara.mjs" scripts/
-    CLOUD_URL="$url" node scripts/finish-layantara.mjs
+    g services enable firebasestorage.googleapis.com
+    STORAGE_LOCATION="$storageLocation" CLOUD_URL="$url" node scripts/finish-layantara.mjs
   fi
   CLOUD_URL="$url" node --input-type=module <<'NODE'
 import {readFileSync} from 'node:fs';

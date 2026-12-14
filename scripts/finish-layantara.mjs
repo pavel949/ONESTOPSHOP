@@ -15,11 +15,12 @@ const token=type=>execFileSync('gcloud',['auth','print-'+type+'-token'],{encodin
 const build=await fetch(origin.origin+'/api/release',{headers:{'X-Serverless-Authorization':'Bearer '+token('identity')},redirect:'error'});
 assert.ok(build.ok && (await build.json()).sourceId===sourceId(),'Cloud Run and the pinned release differ. Stopping.');
 const access=token('access');
-async function call(path,method='GET',body){
+async function call(path,method='GET',body,optional=false){
   assert.ok(path.startsWith(base+'/'));
   const auth=path.startsWith(base+'/config');
-  const url=(auth?'https://identitytoolkit.googleapis.com/admin/v2/':'https://firebaserules.googleapis.com/v1/')+path;
+  const url=(path===base+'/defaultBucket'?'https://firebasestorage.googleapis.com/v1alpha/':auth?'https://identitytoolkit.googleapis.com/admin/v2/':'https://firebaserules.googleapis.com/v1/')+path;
   const r=await fetch(url,{method,redirect:'error',headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(optional && r.status===404)return null;
   if(!r.ok)throw Error(method+' '+path+' HTTP '+r.status+' '+((await r.json().catch(()=>({}))).error?.message||'').slice(0,280));
   return r.json();
 }
@@ -27,11 +28,28 @@ const backup=homedir()+'/layantara-backup-'+Date.now();
 mkdirSync(backup,{mode:0o700});
 const save=(name,data)=>writeFileSync(backup+'/'+name,JSON.stringify(data,null,2),{mode:0o600});
 console.log('Backup:',backup);
+const bucketPath=base+'/defaultBucket';
+assert.equal(config.storageBucket,config.projectId+'.firebasestorage.app');
+let bucket=await call(bucketPath,'GET',undefined,true);
+if(!bucket){
+  if(process.env.STORAGE_LOCATION!=='asia-southeast1')throw Error('Firebase Storage missing. Use --create-storage=asia-southeast1 --finish --public or https://console.firebase.google.com/project/'+config.projectId+'/storage');
+  console.log('Creating or linking Firebase default bucket in asia-southeast1');
+  bucket=await call(bucketPath,'POST',{location:'ASIA-SOUTHEAST1',storageClass:'STANDARD'});
+}
+assert.equal(bucket.bucket?.name?.split('/').pop(),config.storageBucket,'Unexpected Firebase default bucket. Stopping.');
+console.log('Verified Firebase Storage:',config.storageBucket);
+const storageRelease=base+'/releases/firebase.storage/'+config.storageBucket;
+const current=async name=>{
+  const release=await call(name,'GET',undefined,name===storageRelease);
+  if(release===null)return null;
+  assert.ok(release.rulesetName?.startsWith(base+'/rulesets/'));
+  return release.rulesetName;
+};
 const changes=[];
 for(const [suffix,file] of [['cloud.firestore/'+config.firestoreDatabaseId,'firestore.rules'],['firebase.storage/'+config.storageBucket,'storage.rules']]){
   const name=base+'/releases/'+suffix;
-  const {rulesetName:previous}=await call(name);
-  const {source}=await call(previous);
+  const previous=await current(name);
+  const source=previous?(await call(previous)).source:{files:[]};
   save(file+'.json',{name,previous,source});
   const content=readFileSync(file,'utf8');
   if(source.files.length===1 && source.files[0].content===content)continue;
@@ -49,9 +67,12 @@ const update=(name,rulesetName)=>call(name,'PATCH',{release:{name,rulesetName}})
 const applied=[];
 try {
   for(const c of changes){
-    assert.equal((await call(c.name)).rulesetName,c.previous,'Concurrent rules change');
+    assert.equal(await current(c.name),c.previous,'Concurrent rules change');
     applied.push(c);
-    await update(c.name,c.next);
+    if(c.previous===null){
+      assert.equal(c.name,storageRelease);
+      await call(base+'/releases','POST',{name:c.name,rulesetName:c.next});
+    }else await update(c.name,c.next);
     assert.equal((await call(c.name)).rulesetName,c.next);
   }
   if(!old.includes(origin.hostname)){
@@ -61,6 +82,8 @@ try {
   }
 } catch(error){
   for(const c of applied.reverse()){
+    // Never delete the first protective Storage release on a later failure.
+    if(c.previous===null)continue;
     try {if((await call(c.name)).rulesetName===c.next)await update(c.name,c.previous)}
     catch {console.error('Check rollback manually:',c.name,c.previous)}
   }
