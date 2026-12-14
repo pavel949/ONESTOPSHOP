@@ -13,7 +13,7 @@ import {
 } from '../src/domain/pricing';
 import { calculateAirbnbStayQuote } from '../src/utils/pricingCalendar';
 import { resolveCommission } from '../src/utils/platformRegistries';
-import { splitDiscount } from '../src/domain/bundle83';
+import { splitDiscount } from '../src/domain/bundle';
 import { checkoutFx } from '../server/paymentConfig';
 import { stripeAmountCents } from '../server/stripe';
 import { refundProof } from '../server/refundProof';

@@ -1,6 +1,6 @@
 import {afterFlowerCutoff,validCutoff} from './flowerCutoff';
 import {acceptsShift,validShifts,type DiningShifts} from '../src/domain/diningShifts';
-import {slotInvoice} from './slotInvoice87';
+import {slotInvoice} from './slotInvoice';
 import {touchPattern} from '../src/domain/attribution';
 import { slotGroup } from './physicalCalendar';
 import { isDeliveryPoint } from '../src/domain/deliveryPoint';

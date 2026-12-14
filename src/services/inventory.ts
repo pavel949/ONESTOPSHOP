@@ -1,4 +1,4 @@
-import { allocateRoom, roomBase, roomPages, type Occupancy } from '../domain/roomCapacity124';
+import { allocateRoom, roomBase, roomPages, type Occupancy } from '../domain/roomCapacity';
 import { stayRange } from '../domain/realEstate';
 import {
   collection,

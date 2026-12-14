@@ -1,5 +1,5 @@
-import { acquisition } from '../domain/acquisition86';
-import { funnel, campaigns, phaseNames } from '../domain/funnel83';
+import { acquisition } from '../domain/acquisition';
+import { funnel, campaigns, phaseNames } from '../domain/funnel';
 import React, { useEffect, useState } from 'react';
 import { authHeaders } from '../services/ledgerClient';
 import type { Journey } from '../../server/journey';

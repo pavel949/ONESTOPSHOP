@@ -5,7 +5,7 @@ import {
   splitDiscount,
   stageBundle,
   tripQuestion,
-} from '../src/domain/bundle83';
+} from '../src/domain/bundle';
 test('exact invoice totals despite rounding and minimum amounts', () => {
   for (const p of [
     [1, 2, 27],
@@ -70,7 +70,7 @@ test('concierge draft excludes other destinations, customer notes and personal d
   assert.doesNotMatch(text, /secret|яхта/);
   assert.equal(tripQuestion(items, 'z', false), '');
 });
-import { tripChecklist } from '../src/domain/bundle83';
+import { tripChecklist } from '../src/domain/bundle';
 test('offline checklist is local, category-only and region-specific', () => {
   const items = ['stay', 'complex_unit', 'service', 'offering', 'charter'].map(
     (kind) => ({ destinationId: 'phuket', payload: { kind, notes: 'secret' } }),

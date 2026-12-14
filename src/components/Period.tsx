@@ -1,4 +1,4 @@
-import { cashPeriodLabel } from '../domain/ownerFinance123';
+import { cashPeriodLabel } from '../domain/ownerFinance';
 import React from 'react';
 import type { cashCheck } from '../../server/cashCheck';
 type Report = Awaited<ReturnType<typeof cashCheck>>;

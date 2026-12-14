@@ -4,7 +4,7 @@ import {
   totals,
   type Opportunity,
   type Pipeline,
-} from '../domain/crm106';
+} from '../domain/crm';
 
 export default function CrmReport({
   items,

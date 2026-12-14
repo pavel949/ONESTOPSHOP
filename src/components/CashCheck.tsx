@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import type { cashCheck } from '../../server/cashCheck';
-import { parseStatement, type StatementLine } from '../domain/statement84';
+import { parseStatement, type StatementLine } from '../domain/statement';
 import { authHeaders } from '../services/ledgerClient';
 
 type Summary = Awaited<ReturnType<typeof cashCheck>>;
-import { balanceInput } from '../domain/monthBooks86';
-import { Period86 } from './Period86';
+import { balanceInput } from '../domain/monthBooks';
+import { Period86 } from './Period';
 const money = (v: number) =>
   (v / 100).toLocaleString('ru-RU', { style: 'currency', currency: 'USD' });
 const names: Record<string, string> = {

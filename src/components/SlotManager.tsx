@@ -1,5 +1,5 @@
 import {acceptsShift,toggleShift,type DiningShifts} from '../domain/diningShifts';
-import {VisitBill,BouquetStock,type BillRow,type BouquetInventory} from './SlotCommerce86';
+import {VisitBill,BouquetStock,type BillRow,type BouquetInventory} from './SlotCommerce';
 import {BouquetChange,SlotIssue,incidentState,type IncidentRow} from './SlotIncidents';
 import {DeliveryPointLink} from './DeliveryPointLink';
 import type {DeliveryPoint} from '../domain/deliveryPoint';

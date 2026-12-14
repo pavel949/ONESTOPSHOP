@@ -3,7 +3,7 @@ import test from 'node:test';
 import { existsSync } from 'node:fs';
 import { areas, airportDistance, selectGuides } from '../src/domain/guides';
 import { beaches, starterGuides } from '../src/data/islandGuides';
-import { phuketPlaces } from '../src/data/areas80';
+import { phuketPlaces } from '../src/data/areas';
 
 test('Every area has one guide, a plausible Phuket landmark, and a cited picture or no picture', () => {
   const districts = starterGuides.filter((row) => row.kind === 'Район');

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { parseStatement, compareCash } from '../src/domain/statement84';
+import { parseStatement, compareCash } from '../src/domain/statement';
 const month = '2025-10',
   day = month + '-01';
 const csv = 'reference,date,amount,currency\n';

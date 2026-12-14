@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Journey } from '../server/journey';
 import type { Results } from '../src/domain/businessResults';
-import { funnel } from '../src/domain/funnel83';
-import { acquisition } from '../src/domain/acquisition86';
+import { funnel } from '../src/domain/funnel';
+import { acquisition } from '../src/domain/acquisition';
 function run(times: string[], invalid = false) {
   const items = times.map((_, i) => ({
     key: 'bookings_' + i,

@@ -11,7 +11,7 @@ import {
   paymentFlags,
   cashPeriodLabel,
   checkOwnerReport,
-} from '../src/domain/ownerFinance123';
+} from '../src/domain/ownerFinance';
 import { results, type Results } from '../src/domain/businessResults';
 
 const asOf = '2026-12-10T04:00:00.000Z';

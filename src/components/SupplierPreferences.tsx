@@ -4,7 +4,7 @@ import { destinationZone } from '../domain/destinationClock';
 import type {
   Fulfilment,
   emptyPreferences,
-} from '../domain/serviceFulfilment71';
+} from '../domain/serviceFulfilment';
 
 export default function SupplierPreferences({
   kind,

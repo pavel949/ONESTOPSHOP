@@ -1,7 +1,7 @@
 import {tableRequest} from '../domain/localMarkets';
 import {tableFits,waitlistHours} from '../domain/diningSearch';
-import {SlotInvoice} from "./SlotInvoice87";
-import {VisitBill,type BillRow} from './SlotCommerce86';
+import {SlotInvoice} from "./SlotInvoice";
+import {VisitBill,type BillRow} from './SlotCommerce';
 import {BouquetChange,SlotIssue,incidentState,type IncidentRow} from './SlotIncidents';
 import {AddressPresets} from './BangGuide';
 import DeliveryPointPicker from './DeliveryPointPicker';

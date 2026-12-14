@@ -5,7 +5,7 @@ import {
   loadOwnerSnapshot,
   ownerBreakdown,
   ownerState,
-} from '../src/domain/ownerFinance123';
+} from '../src/domain/ownerFinance';
 
 function fixture(destination: string, amount: number): Results {
   const ids = ['A', 'a', 'A1'];

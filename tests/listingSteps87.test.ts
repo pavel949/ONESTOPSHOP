@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { listingSteps } from '../src/domain/listingSteps87';
+import { listingSteps } from '../src/domain/listingSteps';
 import {
   emptyExperience,
   buildExperience,

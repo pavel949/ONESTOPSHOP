@@ -1,4 +1,4 @@
-import {allocateRoom,type Occupancy} from '../src/domain/roomCapacity124';
+import {allocateRoom,type Occupancy} from '../src/domain/roomCapacity';
 import {bookingNotice} from '../src/domain/residenceTerms';
 import { dayGroup } from './physicalCalendar';
 import { isDemoDocument } from '../src/data/seedPaths';

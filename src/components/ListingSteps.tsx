@@ -1,6 +1,6 @@
 import React from 'react';
 import { useLanguage } from '../i18n';
-import type { listingSteps } from '../domain/listingSteps87';
+import type { listingSteps } from '../domain/listingSteps';
 
 export function ListingSteps({
   steps,

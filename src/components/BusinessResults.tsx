@@ -6,9 +6,9 @@ import {
   paymentLabels,
   checkOwnerReport,
   type PaymentFilter,
-} from '../domain/ownerFinance123';
+} from '../domain/ownerFinance';
 import { destinationZone } from '../domain/destinationClock';
-import { AgentPayments87 } from './AgentPayments87';
+import { AgentPayments87 } from './AgentPayments';
 import { CashCheck } from './CashCheck';
 import { PropertyReview } from './PropertyReview';
 import { JourneyDesk } from './Journey';

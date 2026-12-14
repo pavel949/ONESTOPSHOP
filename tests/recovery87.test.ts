@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { monthBooks } from '../src/domain/monthBooks86';
+import { monthBooks } from '../src/domain/monthBooks';
 import { financialSummary } from '../src/domain/financialSummary';
 import type { BusinessReport, Movement } from '../server/businessReport';
 

@@ -5,7 +5,7 @@ import {
   where,
   type Firestore,
 } from 'firebase/firestore';
-import { bundleInvoiceId } from '../domain/bundle83';
+import { bundleInvoiceId } from '../domain/bundle';
 
 // Never decide that a checkout is absent from a local cache or pending writes.
 // An authenticated query can see only this buyer's invoices, including cancelled ones.

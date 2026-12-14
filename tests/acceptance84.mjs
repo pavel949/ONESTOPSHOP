@@ -480,7 +480,7 @@ try {
     month = day.slice(0, 7);
   const statement = await owner.evaluate(
     async ({ receipt, pay, day, month }) =>
-      (await import('/src/domain/statement84.ts')).parseStatement(
+      (await import('/src/domain/statement.ts')).parseStatement(
         'reference,date,amount,currency\n' +
           receipt.cashReceipt +
           ',' +
@@ -554,7 +554,7 @@ try {
   assert.equal(missing.differences[0].issue, 'missingStatement');
   const debit = await owner.evaluate(
     async ({ bank, day, month }) =>
-      (await import('/src/domain/statement84.ts')).parseStatement(
+      (await import('/src/domain/statement.ts')).parseStatement(
         'reference,date,amount,currency\n' + bank + ',' + day + ',-1.50,USD',
         month,
       ),

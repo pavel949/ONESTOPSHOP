@@ -5,7 +5,7 @@ import {
   roomPages,
   roomBase,
   type Occupancy,
-} from '../src/domain/roomCapacity124';
+} from '../src/domain/roomCapacity';
 
 const day = '2031-05-21',
   next = '2031-05-22';

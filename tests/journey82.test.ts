@@ -1,4 +1,4 @@
-import { funnel, campaigns } from '../src/domain/funnel83';
+import { funnel, campaigns } from '../src/domain/funnel';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initializeApp, deleteApp } from 'firebase-admin/app';

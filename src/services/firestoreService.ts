@@ -668,7 +668,7 @@ export async function fetchOperationalRecords(uid: string, isAdmin: boolean, liv
 
 // 6. Real Stay Booking & Escrow Flow
 export async function createStayBooking(params: {
-  bundleLine?: import('../domain/bundle83').BundleLine;
+  bundleLine?: import('../domain/bundle').BundleLine;
   stay: StayListing;
   durationMonths: number;
   checkInDate: string;
@@ -832,7 +832,7 @@ function deliveryFields(point?: DeliveryPoint) {
 }
 
 export async function createCharterBooking(params: {
-  bundleLine?: import('../domain/bundle83').BundleLine;
+  bundleLine?: import('../domain/bundle').BundleLine;
   charter: CharterListing;
     yachtRoute?: {name:string;quotedThb:number};
     guestsCount?: number;
@@ -989,7 +989,7 @@ async function serviceLineKey(uid: string, kind: string, listing: string, owner:
 }
 
 export async function createServiceOrder(params: {
-  bundleLine?: import('../domain/bundle83').BundleLine;
+  bundleLine?: import('../domain/bundle').BundleLine;
   provider: ServiceProvider;
   dateScheduled: string;
   notes?: string;
@@ -2629,7 +2629,7 @@ function isValidIdFormat(id: string): boolean {
 }
 
 export async function bookPropertyUnitRental(params: {
-  bundleLine?: import('../domain/bundle83').BundleLine;
+  bundleLine?: import('../domain/bundle').BundleLine;
   complex: PropertyComplex;
   unitName: string;
   unitId?:string;
@@ -3038,7 +3038,7 @@ export async function createCatalogOffering(
 
 export async function bookCatalogOffering(params: {
     childrenCount?:number; childUsd?:number; childMaxAge?:number;
-  bundleLine?: import('../domain/bundle83').BundleLine;
+  bundleLine?: import('../domain/bundle').BundleLine;
   offering: CatalogOffering;
   vertical?: CatalogVertical;
   quantity: number;

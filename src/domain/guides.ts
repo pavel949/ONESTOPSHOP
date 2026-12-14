@@ -1,4 +1,4 @@
-import { phuketPlaces } from '../data/areas80';
+import { phuketPlaces } from '../data/areas';
 export const topics = [
   'Районы',
   'Экстренная помощь',

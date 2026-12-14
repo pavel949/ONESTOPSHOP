@@ -6,11 +6,11 @@ import {
   ledgerDb,
   BOOTSTRAPPED_ADMIN_EMAIL,
 } from '../server/ledger';
-import { agentPayment } from '../server/agentPayment87';
+import { agentPayment } from '../server/agentPayment';
 import { businessReport } from '../server/businessReport';
 import { cashCheck } from '../server/cashCheck';
-import { hash87 } from '../server/agentBooks87';
-import { parseStatement } from '../src/domain/statement84';
+import { hash87 } from '../server/agentBooks';
+import { parseStatement } from '../src/domain/statement';
 import { recordChannel } from '../server/journey';
 test('Agent and operator statements reconcile actual batch withdrawals once, reject wrong/stale amounts and close month', async () => {
   assert.match(process.env.FIRESTORE_EMULATOR_HOST ?? '', /^127\.0\.0\.1:\d+$/);
