@@ -213,7 +213,7 @@ function Summary({ data, go }: { data: Results; go: Go }) {
             ))}
           </select>
         </label>
-        <button
+        <button type="button"
           className="underline"
           onClick={() => {
             period('');
@@ -261,7 +261,7 @@ function Summary({ data, go }: { data: Results; go: Go }) {
       </p>
       <div className="flex flex-wrap gap-2">
         {(['contracts', 'costs', 'finance', 'developers'] as const).map((k) => (
-          <button key={k} className={field} onClick={() => go(k)}>
+          <button type="button" key={k} className={field} onClick={() => go(k)}>
             {
               {
                 contracts: 'Договоры',

@@ -166,7 +166,7 @@ function AccessManager({ uid }: { uid: string; key?: string }) {
             ))}
           </select>
         </label>
-        <button className={button} disabled={busy} onClick={() => perform()}>
+        <button type="button" className={button} disabled={busy} onClick={() => perform()}>
           Обновить список
         </button>
       </div>
@@ -178,7 +178,7 @@ function AccessManager({ uid }: { uid: string; key?: string }) {
           <p>ID {r.uid}</p>
           <div className="flex flex-wrap gap-2 mt-2">
             {(['author', 'publisher', 'decline'] as const).map((k) => (
-              <button
+              <button type="button"
                 key={k}
                 disabled={busy || (uid === r.uid && k !== 'decline')}
                 className={button}
@@ -203,7 +203,7 @@ function AccessManager({ uid }: { uid: string; key?: string }) {
                 : 'Действует до'}{' '}
               {format(r.expiresAt)}
             </p>
-            <button
+            <button type="button"
               className="text-red-800 underline min-h-11"
               disabled={busy}
               onClick={() => decide(r, 'revoked')}
@@ -312,7 +312,7 @@ function EmployeeSession({ uid }: { uid: string; key?: string }) {
       <p>
         Администратор получит ваш адрес {email} и ID {uid}.
       </p>
-      <button className={button} onClick={request} disabled={busy}>
+      <button type="button" className={button} onClick={request} disabled={busy}>
         {allowed ? 'Запросить изменение прав' : 'Запросить доступ'}
       </button>
       <p role="status">{status}</p>

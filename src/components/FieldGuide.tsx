@@ -49,11 +49,11 @@ export function FieldGuide({article:p,i,image,go}:{article:typeof articles[numbe
      {p.checklist.map((item,n)=><label key={n} className="flex items-center gap-3 min-h-12 py-2 cursor-pointer">
        <input className="size-5 shrink-0 accent-teal-800" type="checkbox" checked={done.includes(n)} onChange={e=>save(e.target.checked?[...done,n]:done.filter(x=>x!==n))}/>{item[i]}
      </label>)}
-     <button disabled={!done.length} onClick={()=>save([])} className="underline text-brand min-h-11 disabled:opacity-50">{i?'Clear checks':'Снять отметки'}</button>
+     <button type="button" disabled={!done.length} onClick={()=>save([])} className="underline text-brand min-h-11 disabled:opacity-50">{i?'Clear checks':'Снять отметки'}</button>
    </section>
    <div className="flex gap-2 flex-wrap">
-    <button className="home-tool" onClick={()=>go('rent',area)}>{i?'Find stays':'Найти жильё'}{area?' · '+area:''} →</button>
-    {niche&&<button className="home-tool" onClick={()=>go('services','',niche[5])}>{niche[i?3:2]} →</button>}
+    <button type="button" className="home-tool" onClick={()=>go('rent',area)}>{i?'Find stays':'Найти жильё'}{area?' · '+area:''} →</button>
+    {niche&&<button type="button" className="home-tool" onClick={()=>go('services','',niche[5])}>{niche[i?3:2]} →</button>}
    </div>
  </article>
 }
