@@ -1,3 +1,4 @@
+import { phuketHomes } from '../src/data/phuketHomes';
 import { editorialDevelopment } from '../src/data/developments';
 import { language, languages, localText, type Locale } from '../src/locales';
 import de from '../src/locales/de.json';
@@ -230,7 +231,7 @@ export function registerPrerender(
         return notFound(req, res);
       }
       let project: ProjectSummary | null = null;
-      const entry = editorialDevelopment(projectId);
+      const entry = editorialDevelopment(projectId) ?? (projectId==='layantara-villa-resort'?phuketHomes.find(h=>h.id===projectId):undefined);
       if (entry) {
         const locale = language(String(req.query.lang ?? firstLanguage ?? '')) ?? preferred;
         q.lang = locale === 'ru' ? 'ru' : 'en';

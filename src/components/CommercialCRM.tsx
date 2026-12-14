@@ -1,3 +1,4 @@
+import {ResortDesk} from './Layantara'
 import {authHeaders} from '../services/ledgerClient';
 import CrmMarketing from './CrmMarketing';
 import { lifecycle, states, tags } from '../domain/crmMarketing';
@@ -1073,6 +1074,7 @@ export default function CommercialCRM(props: Props) {
           >
             Добавить контакт
           </button>
+          {region==='phuket'&&<ResortDesk open={contact}/>}
           {toolbar(['Компании', ...roles, ...states])}
           <div className={grid}>
             {list.map(([id, c]) => (

@@ -1,3 +1,4 @@
+import {Layantara} from './Layantara'
 import {Development} from './Development'
 import type {useMarketResults} from './MarketResults';
 import { GuideContact } from './GuideContact';
@@ -466,6 +467,7 @@ export function ProfileFields({ item,onChoice,offers }: { offers?: React.ReactNo
               </div>
             ))}
           </dl>
+          {item.id==='layantara-villa-resort'&&<Layantara/>}
           {item.development&&<Development item={item} onChoice={onChoice} offers={offers}/>}
           {p.details?.map(d=>{
             const body=t(d.ru,d.en)

@@ -1,0 +1,222 @@
+import type { Express } from "express";
+import { createHash } from "node:crypto";
+import { FieldValue } from "firebase-admin/firestore";
+import { ledgerDb, requireUser, isLedgerAdmin } from "./ledger";
+import { createRateLimiter, clientIp } from "./security";
+import {
+  availability,
+  matchesSelection,
+  parseRates,
+  serial,
+  today,
+  type Inventory,
+} from "./layantaraModel";
+import { readSource, enabled, syncGuests } from "./layantaraSync";
+import {
+  ADMIN_CONTACT_EMAIL,
+  ADMIN_WHATSAPP_DISPLAY,
+} from "../src/utils/contactRouting";
+
+let cached: { at: number; data: Inventory } | undefined;
+let loading: Promise<Inventory> | undefined;
+async function refresh() {
+  const { inventory } = await readSource();
+  cached = { data: inventory, at: Date.now() };
+  return inventory;
+}
+async function browse() {
+  if (cached && Date.now() - cached.at < 60000) return cached.data;
+  return (loading ??= refresh().finally(() => {
+    loading = undefined;
+  }));
+}
+export function registerLayantara(app: Express) {
+  const limiter = createRateLimiter({
+    windowMs: 60000,
+    max: () => 30,
+    key: clientIp,
+  });
+  app.post("/api/layantara/:action", limiter, async (req, res) => {
+    res.set("Cache-Control", "private, no-store");
+    const db = ledgerDb();
+    if (!db) return res.sendStatus(503);
+    const action = req.params.action;
+    const input = req.body ?? {};
+    try {
+      const rates = db.doc("layantaraConfig/rates");
+      if (["manage", "save", "sync"].includes(action)) {
+        const actor = await requireUser(req);
+        if (!actor || !(await isLedgerAdmin(actor))) return res.sendStatus(403);
+        if (action === "sync") return res.json(await syncGuests(db));
+        if (action === "save") {
+          let rows;
+          try {
+            rows = parseRates(input.csv);
+          } catch {
+            return res.sendStatus(400);
+          }
+          const ok = await db.runTransaction(async (tx) => {
+            const record = await tx.get(rates);
+            if ((record.get("revision") ?? 0) !== input.revision) return false;
+            tx.set(rates, {
+              csv: input.csv,
+              revision: input.revision + 1,
+              updated: FieldValue.serverTimestamp(),
+              actor: actor.uid,
+            });
+            return true;
+          });
+          return ok ? res.json({ count: rows.length }) : res.sendStatus(409);
+        }
+        const [rate, sync, stays] = await Promise.all([
+          rates.get(),
+          db.doc("layantaraConfig/sync").get(),
+          db
+            .collection("layantaraStays")
+            .orderBy("arrival", "desc")
+            .limit(2000)
+            .get(),
+        ]);
+        return res.json({
+          enabled: enabled(),
+          csv: rate.get("csv") ?? "",
+          revision: rate.get("revision") ?? 0,
+          lastSync: sync.get("at") ?? null,
+          missing: sync.get("missing") ?? 0,
+          stays: stays.docs.map((d) => {
+            const { digest, updated, ...r } = d.data();
+            return r;
+          }),
+        });
+      }
+      if (!enabled() || !["search", "request"].includes(action))
+        return res.sendStatus(503);
+      const { from, until, selected, adults, children } = input;
+      if (
+        typeof from !== "string" ||
+        typeof until !== "string" ||
+        from < today()
+      )
+        return res.sendStatus(400);
+      try {
+        if (serial(until) <= serial(from)) return res.sendStatus(400);
+      } catch {
+        return res.sendStatus(400);
+      }
+      const user = action === "request" ? await requireUser(req) : null;
+      if (action === "request" && !user) return res.sendStatus(401);
+      const [inv, config] = await Promise.all([
+        user ? refresh() : browse(),
+        rates.get(),
+      ]);
+      if (serial(from) < inv.start || serial(until) > inv.end)
+        return res.sendStatus(422);
+      const csv = config.get("csv");
+      const result = availability(inv, csv ? parseRates(csv) : [], from, until);
+      if (!user) return res.json(result);
+      if (
+        !Array.isArray(selected) ||
+        !selected.length ||
+        selected.length > 39 ||
+        new Set(selected.map((s) => s?.code)).size !== selected.length ||
+        !Number.isInteger(adults) ||
+        adults < 1 ||
+        !Number.isInteger(children) ||
+        children < 0 ||
+        adults + children > 500
+      )
+        return res.sendStatus(400);
+      if (!matchesSelection(selected, result.options))
+        return res.sendStatus(409);
+      const options = result.options.filter((o) =>
+        selected.some((s) => s?.code === o.code && s.total === o.total),
+      );
+
+      const units = options.map((o) => o.code).join(", ");
+      const total = options.some((o) => o.total === null)
+        ? null
+        : options.reduce((n, o) => n + o.total!, 0);
+      const id =
+        "enq_" +
+        createHash("sha256")
+          .update(
+            JSON.stringify([
+              "layantara",
+              user.uid,
+              from,
+              until,
+              options,
+              adults,
+              children,
+            ]),
+          )
+          .digest("hex")
+          .slice(0, 40);
+      const record = db.collection("enquiries").doc(id);
+      const profile = await db.collection("users").doc(user.uid).get();
+      const clientName = String(
+        profile.get("name") || user.email || "Guest",
+      ).slice(0, 120);
+      const message = [
+        "Layantara Villa Resort",
+        units,
+        from + " – " + until,
+        adults + " adults",
+        children + " children",
+        total === null ? "Quote requested" : (total / 100).toFixed(2) + " THB",
+        "Subject to occupancy and resort confirmation",
+      ].join(" · ");
+      const now = FieldValue.serverTimestamp();
+      const ok = await db.runTransaction(async (tx) => {
+        const [prior, latest] = await tx.getAll(record, rates);
+        if (latest.get("revision") !== config.get("revision")) return false;
+        if (!prior.exists)
+          tx.create(record, {
+            id,
+            userId: user.uid,
+            destinationId: "phuket",
+            propertyId: "layantara-villa-resort",
+            enquiryType: "booking_inquiry",
+            subjectTitle: "Layantara Villa Resort · " + units,
+            unitName: units,
+            checkInDate: from,
+            checkOutDate: until,
+            guests: adults + children,
+            clientEmail: user.email ?? "",
+            clientName,
+            clientPhone: String(profile.get("phone") ?? "").slice(0, 60),
+            message,
+            messages: [
+              {
+                senderRole: "client",
+                senderName: clientName,
+                text: message,
+                sentAtText: today(),
+              },
+            ],
+            recipientEmail: ADMIN_CONTACT_EMAIL,
+            recipientWhatsApp: ADMIN_WHATSAPP_DISPLAY,
+            status: "new",
+            createdAtText: today(),
+            createdAt: now,
+            updatedAt: now,
+          });
+        return true;
+      });
+      return ok ? res.json({ id }) : res.sendStatus(409);
+    } catch {
+      return res.sendStatus(503);
+    }
+  });
+  if (enabled() && process.env.LAYANTARA_CRM_SYNC === "true") {
+    const tick = () => {
+      const db = ledgerDb();
+      if (db)
+        void syncGuests(db).catch(() =>
+          console.warn("Layantara sync needs review"),
+        );
+    };
+    tick();
+    setInterval(tick, 15 * 60000).unref();
+  }
+}

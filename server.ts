@@ -1,3 +1,4 @@
+import {registerLayantara} from './server/layantara'
 import {fetchImportSource} from './server/importFetch'
 import {publicLink,reviewedFacts} from './src/domain/developerSources'
 import {previewSources,sourceKey,startDevelopmentWatch} from "./server/developerSources";
@@ -124,6 +125,7 @@ app.get('/api/admin/readiness',async(req,res)=>{
   })
 })
 registerOwnerCrm(app);
+registerLayantara(app)
 registerMarketSignals(app);
 registerJourney(app);
 registerBusinessOverview(app);

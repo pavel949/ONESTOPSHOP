@@ -1,0 +1,161 @@
+[
+  {
+    "id": "gr2",
+    "name": "2BR Garden Retreat",
+    "bedrooms": 2,
+    "area": "115.75",
+    "units": [
+      "V1",
+      "V7"
+    ],
+    "publicNightly": {
+      "green": 7280,
+      "shoulder": 8060,
+      "high": 9750,
+      "peak": 12350,
+      "festive": 21450
+    }
+  },
+  {
+    "id": "sup2",
+    "name": "2BR Superior",
+    "bedrooms": 2,
+    "area": "155.55–175.05",
+    "units": [
+      "A8",
+      "A9",
+      "A10",
+      "A11",
+      "A12",
+      "A13",
+      "A14",
+      "A15",
+      "A16",
+      "A17",
+      "A18",
+      "B27",
+      "B28",
+      "B29",
+      "A19"
+    ],
+    "publicNightly": {
+      "green": 8450,
+      "shoulder": 9360,
+      "high": 11050,
+      "peak": 13650,
+      "festive": 24050
+    }
+  },
+  {
+    "id": "pool2",
+    "name": "2BR Grand Deluxe · Poolside Garden",
+    "bedrooms": 2,
+    "area": "158.86–162.82",
+    "units": [
+      "B20",
+      "B21",
+      "B24",
+      "B25",
+      "B22",
+      "B26"
+    ],
+    "publicNightly": {
+      "green": 10010,
+      "shoulder": 11050,
+      "high": 13000,
+      "peak": 16250,
+      "festive": 29250
+    }
+  },
+  {
+    "id": "gr3",
+    "name": "3BR Garden Retreat",
+    "bedrooms": 3,
+    "area": "148",
+    "units": [
+      "V2",
+      "V3",
+      "V4",
+      "V5",
+      "V6"
+    ],
+    "publicNightly": {
+      "green": 10530,
+      "shoulder": 11700,
+      "high": 13910,
+      "peak": 17550,
+      "festive": 30550
+    }
+  },
+  {
+    "id": "sup3",
+    "name": "3BR Superior",
+    "bedrooms": 3,
+    "area": "254.74–350",
+    "units": [
+      "B23",
+      "GUY1",
+      "GUY2"
+    ],
+    "publicNightly": {
+      "green": 11570,
+      "shoulder": 12870,
+      "high": 15210,
+      "peak": 18850,
+      "festive": 33150
+    }
+  },
+  {
+    "id": "gd15",
+    "name": "3BR Grand Deluxe G1–G5",
+    "bedrooms": 3,
+    "area": "379.8–379.9",
+    "units": [
+      "G1",
+      "G2",
+      "G3",
+      "G4",
+      "G5"
+    ],
+    "publicNightly": {
+      "green": 12610,
+      "shoulder": 14040,
+      "high": 16510,
+      "peak": 20800,
+      "festive": 36400
+    }
+  },
+  {
+    "id": "gd67",
+    "name": "3BR Grand Deluxe G6–G7",
+    "bedrooms": 3,
+    "area": "335.4–345.6",
+    "units": [
+      "G6",
+      "G7"
+    ],
+    "publicNightly": {
+      "green": 17680,
+      "shoulder": 19500,
+      "high": 23010,
+      "peak": 28730,
+      "festive": 51480
+    }
+  },
+  {
+    "id": "gd8",
+    "name": "3BR Grand Deluxe G8",
+    "bedrooms": 3,
+    "area": "402.6",
+    "units": [
+      "G8"
+    ],
+    "publicNightly": {
+      "green": 18460,
+      "shoulder": 20410,
+      "high": 24050,
+      "peak": 30030,
+      "festive": 53820
+    }
+  }
+]

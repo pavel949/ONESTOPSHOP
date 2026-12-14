@@ -227,8 +227,8 @@ export const phuketHomes: (BangCard & { project: ProjectFacts })[] = [
     description:
       'Одноэтажные виллы в Таланге, в глубине острова со стороны пляжа Лаян. У каждой виллы свой огороженный сад и бассейн. Для отдыха с семьёй или друзьями есть общая гостиная и отдельные спальни.',
     en: 'Single-storey villas in Thalang, inland from Layan Beach. Each villa has an enclosed garden and private pool. Separate bedrooms open onto shared living areas designed for families or friends travelling together.',
-    tags: ['Лаян', '2–3 спальни', 'Частный бассейн', '125–320 м²'],
-    tagsEn: ['Layan', '2–3 bedrooms', 'Private pool', '125–320 m²'],
+    tags: ['Лаян', '2–3 спальни', 'Частный бассейн', '115.75–402.6 м²'],
+    tagsEn: ['Layan', '2–3 bedrooms', 'Private pool', '115.75–402.6 m²'],
     images: gallery('layantara'),
     source: lay,
     project: {
@@ -238,12 +238,12 @@ export const phuketHomes: (BangCard & { project: ProjectFacts })[] = [
       developerOrBrand: 'Layantara Resort',
       developerWebsite: lay,
       developerDescription:
-        'На сайте курорта есть виллы категорий Standard, Superior и Grand Deluxe с двумя или тремя спальнями. Подтвердить, кто построил комплекс, пока не удалось.',
+        'На сайте курорта есть виллы категорий Garden Retreat, Superior и Grand Deluxe с двумя или тремя спальнями. Подтвердить, кто построил комплекс, пока не удалось.',
       developerDescriptionEn:
-        'The resort lists Standard, Superior and Grand Deluxe villas with two or three bedrooms. The original developer has not been verified.',
-      specifications: { totalUnits: 25, buildings: 25, floors: 1 },
-      minAreaSqm: 125,
-      maxAreaSqm: 320,
+        'The resort lists Garden Retreat, Superior and Grand Deluxe villas with two or three bedrooms. The original developer has not been verified.',
+      specifications: { totalUnits: 39, buildings: 25, floors: 1 },
+      minAreaSqm: 115.75,
+      maxAreaSqm: 402.6,
       bedroomRange: [2, 3],
       amenities: [
         'Частный бассейн',
@@ -267,8 +267,8 @@ export const phuketHomes: (BangCard & { project: ProjectFacts })[] = [
       nearbyEn: ['Layan Beach', 'Laguna Phuket', 'Bang Tao'],
       details: [
         {
-          ru: 'По данным курорта, площадь виллы Standard с двумя спальнями — 125 м², из них 30 м² занимает гостиная. У виллы Grand Deluxe с тремя спальнями общая площадь — 320 м², гостиная — 60 м².',
-          en: 'The two-bedroom Standard offers 125 m² including a 30 m² lounge. The three-bedroom Grand Deluxe offers 320 m² with a 60 m² lounge, according to the resort.',
+          ru: 'Восемь категорий вилл с двумя или тремя спальнями. Точную планировку и допустимое число гостей подтвердит курорт.',
+          en: 'Choose from eight categories with two or three bedrooms. The resort confirms the exact layout and guest capacity.',
         },
       ],
       sources: [

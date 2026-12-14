@@ -1,0 +1,116 @@
+import { matchesSelection, season } from "../server/layantaraModel";
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  parseInventory,
+  availability,
+  parseRates,
+  codes,
+  iso,
+} from "../server/layantaraModel";
+import { guestRecord } from "../server/layantaraSync";
+const headers = [
+  "Booking ID",
+  "",
+  "",
+  "",
+  "",
+  "Check-in",
+  "Check-out",
+  "",
+  "Rooms",
+  "",
+  "",
+  "",
+  "Booking status",
+  "",
+  "",
+  "",
+  "Contact",
+];
+const source = {
+  headers: [headers],
+  ids: [["RES-1"], ["RES-2"], ["RES-3"]],
+  dates: [
+    [46370, 46372],
+    [46373, 46377],
+    [46370, 46373],
+  ],
+  rooms: [["aa, V1"], ["G8"], ["V2"]],
+  status: [["Confirmed"], ["Pending"], ["Cancelled"]],
+  active: codes.map((c) => [c, "Yes"]),
+  days: [Array.from({ length: 60 }, (_, i) => 46370 + i)],
+  closures: [["B21", 46376, 46380]],
+};
+test("Layantara: same villa across nights, multiple rooms, aliases, holds, closure, checkout and cancellation", () => {
+  const inv = parseInventory(source);
+  assert.equal(new Set(codes).size, 39);
+  const open = (n: number) =>
+    availability(inv, [], iso(n), iso(n + 5)).options.map((o) => o.code);
+  assert(!open(46370).includes("A13"));
+  assert(!open(46370).includes("V1"));
+  assert(!open(46370).includes("G8"));
+  assert(open(46370).includes("V2"));
+  assert(open(46372).includes("V1"));
+  assert(!open(46372).includes("B21"));
+  assert.equal(availability(inv, [], iso(46370), iso(46371)).options.length, 0);
+  assert.throws(() => availability(inv, [], iso(46423), iso(46431)));
+  assert.throws(() =>
+    parseInventory({ ...source, status: [["Undetermined"]] }),
+  );
+  assert.throws(() => parseInventory({ ...source, rooms: [["BAD"]] }));
+});
+test("Net price plus 20 percent, whole stay, dated override, no net exposed or missing nights guessed", () => {
+  const inv = parseInventory(source);
+  const rate = "gr2,2026-12-14,2026-12-22,20000,1,29";
+  const quote = (s: string) =>
+    availability(inv, parseRates(s), iso(46370), iso(46375)).options.find(
+      (o) => o.code === "V7",
+    );
+  assert.deepEqual(quote(rate), { code: "V7", total: 12000000 });
+  assert.deepEqual(quote(rate + "\nV7,2026-12-14,2026-12-15,30000,1,29"), {
+    code: "V7",
+    total: 13200000,
+  });
+  assert.equal(quote(rate.replace("12-22", "12-16"))?.total, null);
+  assert.equal(quote(rate.replace("20000", "5000"))?.total, null);
+  assert.throws(() => parseRates(rate + "\n" + rate));
+  assert.throws(() => parseRates(rate.replace("20000", "-1")));
+});
+test("CRM allowlist retains service requests without passport, dietary or internal notes", () => {
+  const data = {
+    names: [["web", "Test Guest"]],
+    contact: [["guest@example.test"]],
+    party: [[2, 1, "nightly", "yes"]],
+    country: [],
+    payment: [],
+    services: [],
+    notes: [["private"]],
+    passport: [["private"]],
+    dietary: [["private"]],
+  };
+  const row = guestRecord(parseInventory(source).bookings[0], data);
+  assert.equal(row.email, "guest@example.test");
+  assert(!JSON.stringify(row).includes("private"));
+});
+
+test("Revalidate every selected villa, reject changed prices, holds and duplicate unit codes", () => {
+  const selection = [
+    { code: "V1", total: null },
+    { code: "V7", total: 10000000 },
+  ];
+  assert(matchesSelection(selection, selection));
+  assert(!matchesSelection(selection, selection.slice(1)));
+  assert(
+    !matchesSelection(selection, [
+      selection[0],
+      { code: "V7", total: 10000001 },
+    ]),
+  );
+  assert(!matchesSelection([selection[0], selection[0]], selection));
+  assert.equal(season("12-16"), "high");
+  assert.equal(season("12-17"), "festive");
+  assert.equal(season("12-22"), "peak");
+  assert.equal(season("01-10"), "peak");
+  assert.equal(season("01-11"), "high");
+});
