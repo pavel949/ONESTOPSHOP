@@ -493,3 +493,40 @@ it('home and guide controls fit eight viewport widths with keyboard access',asyn
   }
  }finally{await page.close()}
 })
+
+describe('filters in the address bar', () => {
+  const state = (page: import('playwright').Page) => new URL(page.url()).search;
+
+  it('a shared link restores rentals, experiences and services filters, and Reset clears them', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await ctx.newPage();
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+
+    await page.goto(`${BASE}/phuket/real-estate/rentals?lang=ru&beds=3&sort=price_asc&type=villa&instant=1`);
+    await page.waitForSelector('header button', { timeout: 30000 });
+    await page.waitForTimeout(2500);
+    for (const part of ['beds=3', 'sort=price_asc', 'type=villa', 'instant=1']) assert.ok(state(page).includes(part), `${part} kept: ${state(page)}`);
+    await page.getByRole('button', { name: 'Сбросить фильтры' }).first().click();
+    await page.waitForTimeout(600);
+    assert.doesNotMatch(state(page), /beds=|sort=|type=|instant=/, 'Reset clears the address');
+
+    await page.goto(`${BASE}/phuket/experiences/tours?lang=ru&cap=3-6&dur=full_day&sort=price_asc`);
+    await page.waitForSelector('header button', { timeout: 30000 });
+    await page.waitForTimeout(2500);
+    for (const part of ['cap=3-6', 'dur=full_day', 'sort=price_asc']) assert.ok(state(page).includes(part), `${part} kept: ${state(page)}`);
+
+    await page.goto(`${BASE}/phuket/services/car-rental?lang=ru&team=inhouse&bill=monthly`);
+    await page.waitForSelector('header button', { timeout: 30000 });
+    await page.waitForTimeout(2500);
+    for (const part of ['team=inhouse', 'bill=monthly']) assert.ok(state(page).includes(part), `${part} kept: ${state(page)}`);
+
+    // Garbage in the address never breaks the page.
+    await page.goto(`${BASE}/phuket/real-estate/rentals?lang=ru&beds=abc&sort=%3Cscript%3E&guests=9999`);
+    await page.waitForSelector('header button', { timeout: 30000 });
+    await page.waitForTimeout(1500);
+    assert.ok((await page.locator('main').innerText()).length > 100);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+});

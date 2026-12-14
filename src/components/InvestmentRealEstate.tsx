@@ -944,7 +944,7 @@ export default function InvestmentRealEstate({
                           : 'text-muted hover:text-ink'
                       }`}
                     >
-                      {t('Задать вопрос', 'Ask a Question')}
+                      {t('Задать вопрос', 'Ask a question')}
                     </button>
                   </div>
 

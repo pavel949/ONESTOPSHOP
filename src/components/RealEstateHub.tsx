@@ -1,4 +1,5 @@
 import {areaKey,canonicalArea} from '../domain/areaNames';
+import { useUrlFilters, oneOf, intIn } from '../hooks/useUrlFilters';
 import {resortId,resortMatch} from '../domain/resortSearch';
 import {RentalFilters} from './RentalFilters';
 import {useProjects} from './ProjectDirectory';
@@ -248,6 +249,7 @@ type CategoryTab =
   | 'land_townhouse'
   | (string & {});
 
+const CATEGORY_TABS = ['all', 'villa', 'condo', 'buy_new', 'buy_resale', 'land_townhouse'] as const;
 type SortOption = 'recommended' | 'price_asc' | 'price_desc';
 
 type UnifiedCardItem =
@@ -467,6 +469,22 @@ export default function RealEstateHub({
   const [ownershipFilter, setOwnershipFilter] = useState<'all' | 'freehold' | 'leasehold'>('all');
   const [instantBookOnly, setInstantBookOnly] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>('recommended');
+  useUrlFilters(
+    {
+      q: searchArea.trim(), type: categoryTab, beds: String(minBedrooms), own: ownershipFilter,
+      instant: instantBookOnly ? '1' : '', sort: sortBy, guests: String(guestsCount),
+    },
+    { q: '', type: 'all', beds: '0', own: 'all', instant: '', sort: 'recommended', guests: '2' },
+    (get, initial) => {
+      if (get('q') !== null || !initial) setSearchArea((get('q') || '').slice(0, 80));
+      setCategoryTab(oneOf(get('type'), CATEGORY_TABS, 'all'));
+      setMinBedrooms(intIn(get('beds'), 0, 10, 0));
+      setOwnershipFilter(oneOf(get('own'), ['all', 'freehold', 'leasehold'] as const, 'all'));
+      setInstantBookOnly(get('instant') === '1');
+      setSortBy(oneOf(get('sort'), ['recommended', 'price_asc', 'price_desc'] as const, 'recommended'));
+      if (get('guests') !== null || !initial) setGuestsCount(intIn(get('guests'), 1, 30, 2));
+    }
+  );
 
   // Carousel index per card
   const [slideByCard, setSlideByCard] = useState<Record<string, number>>({});
@@ -2419,7 +2437,7 @@ export default function RealEstateHub({
                             }`}
                           >
                             <MessageSquare className="w-3.5 h-3.5" />
-                            <span>{t('Задать вопрос', 'Ask a Question')}</span>
+                            <span>{t('Задать вопрос', 'Ask a question')}</span>
                           </button>
                         </div>
                       )}

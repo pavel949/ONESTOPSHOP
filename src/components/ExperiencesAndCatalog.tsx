@@ -32,6 +32,7 @@ import { buildExperience, emptyExperience, experienceCategories } from '../domai
 import { experienceVertical } from '../domain/market';
 import { watchResourcesLockedOn, inventoryResourceId } from '../services/inventory';
 import React, { useState, useMemo, useEffect } from 'react';
+import { useUrlFilters, oneOf } from '../hooks/useUrlFilters';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Anchor,
@@ -289,6 +290,25 @@ export default function ExperiencesAndCatalog({
   const [transferOnly, setTransferOnly] = useState(false);
   const [inHouseOnly, setInHouseOnly] = useState(false);
   const [sortBy, setSortBy] = useState<'featured' | 'price_asc' | 'price_desc' | 'capacity_desc'>('featured');
+  // Filters live in the address bar so a filtered view can be shared and Back/Forward restores it.
+  useUrlFilters(
+    {
+      cat: selectedSubcategory, cap: capacityFilter, scope: pricingScopeFilter, dur: durationFilter, sort: sortBy,
+      q: searchQuery.trim(), date: dateFilter, transfer: transferOnly ? '1' : '', inhouse: inHouseOnly ? '1' : '',
+    },
+    { cat: 'All', cap: 'all', scope: 'all', dur: 'all', sort: 'featured', q: '', date: '', transfer: '', inhouse: '' },
+    (get, initial) => {
+      setSelectedSubcategory((get('cat') || 'All').slice(0, 80));
+      setCapacityFilter(oneOf(get('cap'), ['all', '1-2', '3-6', '7-12', '12+'] as const, 'all'));
+      setPricingScopeFilter(oneOf(get('scope'), ['all', 'private_group', 'per_guest'] as const, 'all'));
+      setDurationFilter(oneOf(get('dur'), ['all', 'short', 'half_day', 'full_day'] as const, 'all'));
+      setSortBy(oneOf(get('sort'), ['featured', 'price_asc', 'price_desc', 'capacity_desc'] as const, 'featured'));
+      if (get('q') !== null || !initial) setSearchQuery((get('q') || '').slice(0, 80));
+      if (get('date') !== null || !initial) setDateFilter(/^\d{4}-\d{2}-\d{2}$/.test(get('date') || '') ? (get('date') as string) : '');
+      setTransferOnly(get('transfer') === '1');
+      setInHouseOnly(get('inhouse') === '1');
+    }
+  );
 
   useEffect(() => {
     if(initialVerticalId!==selectedVerticalId){
@@ -299,8 +319,9 @@ export default function ExperiencesAndCatalog({
       setTransferOnly(false);
       setDurationFilter('all');
       setPricingScopeFilter('all');
+      setSelectedSubcategory('All');
+      setCapacityFilter('all');setSearchQuery('');setDateFilter('');setSortBy('featured');setInHouseOnly(false);
     }
-    setSelectedSubcategory('All');
   }, [initialVerticalId]);
 
   // Offering booking modal
@@ -1470,7 +1491,7 @@ export default function ExperiencesAndCatalog({
                             : 'text-muted hover:text-ink'
                         }`}
                       >
-                        {t('Задать вопрос', 'Ask Question')}
+                        {t('Задать вопрос', 'Ask a question')}
                       </button>
                     </div>
                   )}
