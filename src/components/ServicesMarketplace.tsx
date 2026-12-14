@@ -356,7 +356,7 @@ export default function ServicesMarketplace({
     }
   }, [preselectedBookingId]);
 
-  // Service Enquiry modal (routed to Firestore + pavel@ignatevestate.com & WA +66 65 4243332)
+  // Service Enquiry modal (routed to Firestore + pavel@ignatevestate.com & WhatsApp)
   const [showEnquiryModal, setShowEnquiryModal] = useState(false);
   const [enquiryTopic, setEnquiryTopic] = useState('');
   const [enquiryServiceId, setEnquiryServiceId] = useState<string | undefined>(undefined);
@@ -1744,7 +1744,7 @@ export default function ServicesMarketplace({
         )}
       </AnimatePresence>
 
-      {/* Service Enquiry Modal -> pavel@ignatevestate.com & WA +66 65 4243332 */}
+      {/* Service Enquiry Modal -> pavel@ignatevestate.com & WhatsApp */}
       <AnimatePresence>
         {showEnquiryModal && (
           <motion.div

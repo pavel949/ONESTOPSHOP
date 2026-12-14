@@ -12,7 +12,7 @@ export interface ContactTopic {
 }
 
 export interface ContactChannels {
-  /** Digits only, with country code, e.g. 66654243332. */
+  /** Digits only, with country code, e.g. 66954243332. */
   whatsappNumber: string;
   email: string;
   /** Telegram username without @; the channel is left out when empty. */

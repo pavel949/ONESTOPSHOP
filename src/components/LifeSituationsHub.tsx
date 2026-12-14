@@ -1,3 +1,4 @@
+import {TeamContact} from './TeamContact';
 import {usePage} from './Storefront'
 import {PhuketHelp} from './PhuketHelp';
 import {CategoryArt} from './CategoryArt';
@@ -41,6 +42,7 @@ import {
   ADMIN_WHATSAPP_NUMBER,
   ADMIN_WHATSAPP_DISPLAY,
   buildAdminMailtoUrl,
+  buildAdminTelegramUrl,
   buildAdminWhatsAppUrl,
 } from '../utils/contactRouting';
 import type { ServicesFilterKey } from './ServicesMarketplace';
@@ -632,7 +634,7 @@ export default function LifeSituationsHub({
   onNavigateMarketplace,
   onCreateEnquiry,
 }: LifeSituationsHubProps) {
-  const { lang, t } = useLanguage();
+  const { lang, t, locale } = useLanguage();
   const quickIds=usePage('situations').enabled;
   const userBookings = bookings.filter(b => b.userId === profile?.userId && b.status !== 'cancelled'
     && b.status !== 'completed' && b.verticalKey !== 'experience_charter'
@@ -805,6 +807,7 @@ export default function LifeSituationsHub({
           </button></>}
       />
 
+      {!(destinationId==='phuket'&&(topics.includes('emergency_24_7')||selectedCategory==='emergency_24_7'))&&<TeamContact locale={locale}/>}
       {/* Search & Urgency Filter Bar */}
       <div className="bg-white border border-line p-3.5 rounded-2xl shadow-[0_2px_12px_rgba(20,23,26,0.03)] flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
@@ -1146,6 +1149,7 @@ export default function LifeSituationsHub({
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
                     </a>
+                    <a className="min-h-11 flex items-center justify-center gap-2 rounded-xl border border-line font-semibold text-brand" href={buildAdminTelegramUrl(contactText)} target="_blank" rel="noopener noreferrer"><Send size={16}/>Telegram</a>
                     {HAS_PUBLIC_CONTACT_EMAIL && <a
                       href={mailtoUrl}
                       target="_blank"

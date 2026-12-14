@@ -9,8 +9,8 @@ export const ADMIN_CONTACT_EMAIL: string =
   'pavel@ignatevestate.com';
 /** True only when a shared mailbox is configured; the personal fallback is never shown on screen. */
 export const HAS_PUBLIC_CONTACT_EMAIL: boolean = !!((import.meta as { env?: Record<string, string | undefined> }).env?.VITE_CONTACT_EMAIL || '').trim();
-export const ADMIN_WHATSAPP_DISPLAY = '+66 65 4243332';
-export const ADMIN_WHATSAPP_NUMBER = '66654243332';
+export const ADMIN_WHATSAPP_DISPLAY = '+66 95 424 3332';
+export const ADMIN_WHATSAPP_NUMBER = ADMIN_WHATSAPP_DISPLAY.replace(/\D/g, '');
 
 /**
  * Generates a guaranteed-unique, human-readable Property ID for any new listing
@@ -53,7 +53,7 @@ export function getPropertyDisplayCode(
 }
 
 /**
- * Builds a safe WhatsApp deep-link targeting +66 65 4243332 (rendered via <a target="_blank" rel="noopener noreferrer">).
+ * Builds a safe WhatsApp deep-link targeting +66 95 424 3332 (rendered via <a target="_blank" rel="noopener noreferrer">).
  */
 export function buildAdminWhatsAppUrl(message: string): string {
   return `https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
@@ -68,3 +68,7 @@ export function buildAdminMailtoUrl(subject: string, body: string): string {
 
 export const buildWhatsAppUrl = buildAdminWhatsAppUrl;
 export const buildMailtoUrl = buildAdminMailtoUrl;
+
+export function buildAdminTelegramUrl(message:string):string {
+  return `https://t.me/+${ADMIN_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+}

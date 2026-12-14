@@ -1,3 +1,4 @@
+import {TeamContact} from './TeamContact';
 import React,{useState} from 'react'
 import type {Locale} from '../locales'
 
@@ -64,6 +65,7 @@ export function Safety({locale,compact=false}:{locale:Locale;compact?:boolean}){
       <h2 className="font-semibold text-base">{topic.name[i]} · <a className="underline text-red-800" href={'tel:'+topic.phone}>{topic.phone}</a></h2>
       <p>{topic.body[i]}</p>
     </article>)}
+    <TeamContact locale={locale}/>
     <a href={'/?tab=situations&sit=emergency_24_7&dest=phuket&lang='+locale} className="block rounded-xl bg-brand text-white font-semibold p-3">{t('support')} →</a>
     {compact&&<a className="block text-brand underline" href={safetyUrl(locale)}>{t('full')} →</a>}
     <a className="block text-muted underline" href="https://www.touristpolice.go.th/en/main">{t('source')}</a>

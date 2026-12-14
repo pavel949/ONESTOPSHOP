@@ -1,13 +1,9 @@
 import { useLanguage } from '../i18n';
-import {
-  ADMIN_WHATSAPP_NUMBER,
-  buildAdminWhatsAppUrl,
-} from '../utils/contactRouting';
-
+import {TeamContact} from './TeamContact';
 // https://www.phuketcity.go.th/new/tel_emergency
 // https://www.touristpolice.go.th/en/main
 export function PhuketHelp() {
-  const { t } = useLanguage();
+  const { t,locale } = useLanguage();
   const contacts = [
     [
       '1669',
@@ -73,24 +69,7 @@ export function PhuketHelp() {
           'Platform team · language and coordination support. Response time is not guaranteed.',
         )}
       </p>
-      <div className="flex flex-wrap gap-2">
-        <a
-          className="bg-teal-900 text-white rounded-xl p-3"
-          href={'tel:+' + ADMIN_WHATSAPP_NUMBER}
-        >
-          {t('Позвонить команде', 'Call team')}
-        </a>
-        <a
-          className="border rounded-xl p-3"
-          href={buildAdminWhatsAppUrl(
-            t('Нужна помощь на Пхукете', 'I need help in Phuket'),
-          )}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          WhatsApp
-        </a>
-      </div>
+      <TeamContact locale={locale}/>
     </section>
   );
 }
