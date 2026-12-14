@@ -1,3 +1,5 @@
+import Resolution from './components/Resolution';
+import {openCenter} from './domain/resolution';
 import {Pages,usePages} from './components/Storefront'
 import {normalize,type Market} from './domain/storefront'
 import MarketAdvice from './components/MarketAdvice';
@@ -2366,7 +2368,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   uid={liveUid}
                   notifications={notifications}
                   onOpen={n => {
-                    if(n.kind==='guide'&&n.link&&/^\/phuket\/guides\/[a-zA-Z0-9_-]+$/.test(n.link))location.assign(n.link)
+                    if(n.kind==='resolution')openCenter('',n.link || '')
+                    else if(n.kind==='guide'&&n.link&&/^\/phuket\/guides\/[a-zA-Z0-9_-]+$/.test(n.link))location.assign(n.link)
                     else if(isAdmin&&n.kind==='guide-watch'&&n.link&&/^https:\/\/thailand\.prd\.go\.th\/en\/content\/category\/detail\/id\/2078\/iid\/\d+$/.test(n.link))window.open(n.link,'_blank','noopener,noreferrer')
                     else setActiveTab('crm-profile')
                   }}
@@ -2459,6 +2462,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
                     {/* Workspace Navigation Links */}
                     <div className="grid grid-cols-1 gap-1">
+                      <button type="button" className="text-left rounded-xl hover:bg-mist min-h-11 px-3 font-medium" onClick={()=>{setAccountMenuOpen(false);openCenter()}}>{t('Решение спорных ситуаций','Resolution center')}</button>
                       <button
                         type="button"
                         onClick={() => {
@@ -2830,6 +2834,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             <strong>{t('Нет подключения к интернету','No internet connection')}</strong>
             <p>{t('Цены и доступность могут измениться. Перед заказом восстановите соединение.', 'Prices and availability may change. Reconnect before placing an order.')}</p>
           </div>}
+          <Resolution uid={liveUid} admin={isAdmin} destination={activeDestinationId} bookings={bookings} tickets={serviceTickets} providers={serviceProviders} login={handleSignIn} specialists={(query)=>{setHeroServiceSearch({query,timestamp:Date.now()});setServiceCategoryFilter('legal');setActiveTab('services');window.scrollTo(0,0)}}/>
           {shelf.warning && (activeTab==="crm-profile" || activeTab==="stays") && <p role="alert">{t("Не удалось сохранить избранное. Проверьте подключение и обновите страницу.","Could not save favorites. Check your connection and reload.")}</p>}
           {activeDestinationId==='phuket' && reading &&
             <Suspense fallback={<p>Загружаем гиды…</p>}>
@@ -3280,6 +3285,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   transition={{ duration: 0.16 }}
                 >
                   {liveUid && profile?.userId===liveUid ? (
+                    <><button type="button" className="mb-3 text-brand font-semibold min-h-11 px-4 rounded-xl border border-line" onClick={()=>openCenter()}>{t('Мои обращения · Центр урегулирования','My cases · Resolution center')}</button>
                     <CrmProfileHub key={JSON.stringify([liveUid,activeDestinationId])}
                       staffTools={!isAdmin&&<Suspense fallback={null}><OperatorTasks admin={false} uid={liveUid} destination={activeDestinationId}/><EmployeeDesk uid={liveUid}/></Suspense>}
                       otherSaved={savedTripOffers}
@@ -3322,7 +3328,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       onSettleInvoice={handleSettleInvoice}
                       onCancelBooking={handleCancelBookingRefund}
                       onReleaseOrRefundInvoice={handleReleaseOrRefundInvoice}
-                    />
+                    /></>
                   ) : (
                     <section className="mx-auto my-4 grid max-w-4xl overflow-hidden rounded-3xl border border-line bg-white md:my-12 md:grid-cols-2">
                       <div className="relative h-36 md:h-auto">
@@ -3688,9 +3694,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             {/* Col 4: 24/7 Direct Concierge & SOS */}
             <div className="lg:col-span-3 space-y-3">
               <div className="font-display font-bold text-xs uppercase tracking-wider text-ink">
-                {t('Связаться с командой', 'Contact the team')}
+                {t('Помощь и контакты', 'Help & contacts')}
               </div>
               <div className="space-y-1.5">
+                <button type="button" className="block text-left py-2 text-brand font-semibold" onClick={()=>openCenter()}>{t('Решение спорных ситуаций','Resolution center')}</button>
                 <a
                   href={buildAdminWhatsAppUrl(`Hello! Requesting assistance in ${activeDestinationName}.`)}
                   target="_blank"

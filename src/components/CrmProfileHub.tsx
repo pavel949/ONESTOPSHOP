@@ -1,3 +1,4 @@
+import {openCenter} from '../domain/resolution';
 import { profilePhone } from '../domain/profilePhone';
 import { purchaseNotes } from '../domain/purchaseNotes';
 import { DeliveryPointLink } from './DeliveryPointLink';
@@ -693,7 +694,7 @@ export default function CrmProfileHub({
                           <div>
                             <span className="font-semibold text-sm text-ink block">
                               {bk.stayTitle}
-                            </span>
+                            </span><button type="button" className="block text-brand underline min-h-11" onClick={()=>openCenter('bookings:'+bk.id)}>{t('Возникла проблема?','Report an issue')}</button>
                             <span className="text-muted font-mono tabular-nums mt-0.5 block">
                               {t('Заезд', 'Check-in')} {bk.checkInDate} → {stayRange(bk.checkInDate,bk.durationMonths,bk.durationUnit??'months')?.end||'—'} {bk.departedAt?t('Выезд отмечен','Checked out'):bk.arrivedAt?t('Гость заехал','Checked in'):''} · {bk.durationMonths}{' '}
                               {bk.durationUnit === 'days'
@@ -1222,7 +1223,7 @@ export default function CrmProfileHub({
                           <div>
                             <span className="font-semibold text-sm text-ink block">
                               {tk.providerName}
-                            </span>
+                            </span><button type="button" className="block text-brand underline min-h-11" onClick={()=>openCenter('serviceTickets:'+tk.id)}>{t('Возникла проблема?','Report an issue')}</button>
                             <span className="text-muted capitalize">
                               {enumLabel(tk.category, t)} ·{' '}
                               <span className="font-mono tabular-nums">{tk.dateScheduled}</span>

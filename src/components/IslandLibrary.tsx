@@ -1,3 +1,4 @@
+import {openCenter} from '../domain/resolution';
 import {guideDestination,guideLinkLabel} from '../domain/guides';
 import React, { useEffect, useState, useRef } from 'react';
 import {
@@ -192,6 +193,7 @@ export default function IslandLibrary({
         ) : (
           <>
             <h3 className="text-2xl font-semibold">Что вы хотите узнать?</h3>
+            <button type="button" className="text-left rounded-xl bg-teal-50 p-4 w-full text-brand" onClick={()=>{close();openCenter()}}><strong>Решение спорных ситуаций →</strong><span className="block">Депозит, ДТП, отмена или качество услуг. Как действовать и куда обратиться.</span></button>
             <div className="flex flex-wrap gap-2">
               {['Район', 'Справочник', 'Новость', 'Изменение правил', ...['Статья','Видео','Подборка','Планы развития'].filter(format=>rows.some(g=>g.kind===format))].map(
                 (k) => (

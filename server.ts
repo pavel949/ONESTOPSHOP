@@ -1,3 +1,4 @@
+import {registerResolution} from './server/resolution';
 import {quoteLifetimeMs} from './server/basketQuote';
 import { registerKyc } from './server/kyc';
 import { BUILTIN_PROMO_RATES, checkoutTotals, MAX_CHECKOUT_PERCENT, validCheckoutPromo } from './src/domain/checkoutPricing';
@@ -128,6 +129,7 @@ registerBusinessContracts(app);
 registerBusinessTasks(app);
 registerBusinessStaff(app);
 registerReviewWorkflow(app);
+registerResolution(app);
 registerOffline(app);
 registerDirect(app);
 registerSlots(app);

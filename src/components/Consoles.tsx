@@ -1,3 +1,4 @@
+import {openCenter} from '../domain/resolution';
 import {StorefrontEditor} from './Storefront'
 import { KycReview, type KycReviewAction } from './KycReview';
 import { savedCancellation } from '../domain/savedCancellation';
@@ -684,6 +685,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
 
   return (
     <div className="bg-white text-ink min-w-0 rounded-2xl sm:p-4 sm:border sm:border-line">
+      <button className="mb-3 rounded-xl px-4 min-h-11 border border-line text-brand font-semibold" type="button" onClick={()=>openCenter()}>{isAdmin?t('Центр урегулирования · Очередь','Resolution center · Queue'):t('Мои обращения','My cases')}</button>
       <div className="flex flex-col lg:flex-row gap-6 items-start">
         {/* LEFT VERTICAL SIDEBAR (Desktop) */}
         <aside className="hidden lg:flex lg:w-64 shrink-0 flex-col bg-mist border border-line rounded-2xl p-4 space-y-4 sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto">
