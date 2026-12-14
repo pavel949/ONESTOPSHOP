@@ -1,3 +1,4 @@
+import { observeListenRecovery } from './firestoreBackoff';
 import assert from 'node:assert/strict';
 import { after, before, it } from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -224,6 +225,7 @@ it('live client, partner and admin queues see a scheduled case, follow-up and cl
   const partner = await api(owner);
   const ops = await api(admin);
   const rows = new Map<string, CustomerEnquiry[]>();
+  const recovery = observeListenRecovery();
   const stop = [buyer, partner, ops].map((client, i) => {
     const uid = [user, owner, admin][i];
     return client.subscribeUserOps(uid, uid === admin, { enquiries: (list) => rows.set(uid, list) });
@@ -232,7 +234,7 @@ it('live client, partner and admin queues see a scheduled case, follow-up and cl
     const id = await buyer.createCustomerEnquiry(input('experience_enquiry'));
     async function seen(status: string, messages: number) {
       const until = Date.now() + 10000;
-      while (Date.now() < until) {
+      while (Date.now() < recovery.deadline(until)) {
         if (
           [user, owner, admin].every((uid) =>
             rows
@@ -274,6 +276,7 @@ it('live client, partner and admin queues see a scheduled case, follow-up and cl
     });
     await seen('closed', 4);
   } finally {
+    recovery.stop();
     stop.forEach((fn) => fn());
   }
 });

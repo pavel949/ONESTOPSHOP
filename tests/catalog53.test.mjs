@@ -1,3 +1,4 @@
+import { observeListenRecovery } from './firestoreBackoff';
 import {shortStayMatch,hasPool} from '../src/domain/shortStaySearch';
 import assert from 'node:assert/strict';
 import { before, after, test } from 'node:test';
@@ -319,6 +320,7 @@ test('OSS-20 open catalog reacts to locks and release only on June 2', async () 
   const reference = 'audit53_lock';
   await admin.releaseInventoryLocks(reference);
   let latest;
+  const recovery = observeListenRecovery();
   const stop = guest.watchResourcesLockedOn(dateFilter, (set) => {
     latest = set;
   });
@@ -328,7 +330,7 @@ test('OSS-20 open catalog reacts to locks and release only on June 2', async () 
     );
   async function waitFor(count) {
     const end = Date.now() + 8000;
-    while (latest?.size !== count && Date.now() < end)
+    while (latest?.size !== count && Date.now() < recovery.deadline(end))
       await new Promise((resolve) => setTimeout(resolve, 30));
     assert.equal(latest?.size, count);
   }
@@ -377,6 +379,7 @@ test('OSS-20 open catalog reacts to locks and release only on June 2', async () 
     await waitFor(0);
     assert.deepEqual(matching(latest), resources.slice().sort());
   } finally {
+    recovery.stop();
     stop();
     await admin.releaseInventoryLocks(reference);
   }
